@@ -7,6 +7,22 @@ export const WOOD_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M5 10h8M7 14h7" stroke="#6b4325" stroke-width="1.2" stroke-linecap="round"/>
 </svg>`;
 
+export const STONE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M3 17l3-7 5-3 6 2 4 6-2 4H5z" fill="#a9a59c"/>
+  <path d="M6 10l5-3 6 2-4 4z" fill="#c8c4bb"/>
+  <path d="M13 13l4-4 4 6z" fill="#8e8a82"/>
+  <path d="M3 17l10-4 6 6H5z" fill="#7d7972"/>
+</svg>`;
+
+/** Big round portrait of a stone deposit for the selection panel. */
+export const STONE_NODE_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+  <path d="M8 36l5-12 9-6 10 3 8 10-3 6H11z" fill="#a9a59c"/>
+  <path d="M13 24l9-6 10 3-7 7z" fill="#c8c4bb"/>
+  <path d="M25 28l7-7 8 10z" fill="#8e8a82"/>
+  <path d="M8 36l17-8 12 9H11z" fill="#7d7972"/>
+</svg>`;
+
 /** Hooded woodcutter bust (the chosen worker look) in the team color. */
 export function workerPortrait(teamColor: string): string {
   return `<svg viewBox="0 0 48 48" aria-hidden="true">

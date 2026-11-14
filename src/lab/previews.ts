@@ -23,6 +23,7 @@ import type { ActiveDesign } from '../design/design';
 import { FLORA_STYLES } from '../render/catalog/flora';
 import { GROUND_STYLES } from '../render/catalog/grounds';
 import { ROCK_STYLES } from '../render/catalog/rocks';
+import { STONE_DEPOSIT_STYLES } from '../render/catalog/stoneDeposits';
 import { TOWN_HALL_VARIANTS } from '../render/catalog/townHalls';
 import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
 import type { CatalogCategory } from '../render/catalog/types';
@@ -95,6 +96,30 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         group.add(mesh);
       });
       return showcase(s, group, 3.2);
+    }
+    case 'stone': {
+      // A small stone area (three deposits) next to a worker for scale.
+      const style = resolveVariant(STONE_DEPOSIT_STYLES, variantId);
+      const group = new Group();
+      const spots: [number, number][] = [
+        [0, 0],
+        [2.5, 1.0],
+        [-1.6, 2.2],
+      ];
+      spots.forEach(([x, z], i) => {
+        const mesh = new Mesh(style.build(i * 17 + 3), PAINTED_FLAT);
+        mesh.position.set(x, 0, z);
+        mesh.rotation.y = i * 1.7;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      });
+      const scale = s.design.worker.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, chop: 0, time: 1 });
+      scale.root.position.set(1.6, 0, -1.4);
+      scale.root.rotation.y = -0.6;
+      group.add(scale.root);
+      return showcase(s, group, 4.2);
     }
     case 'flora': {
       const flora = resolveVariant(FLORA_STYLES, variantId);

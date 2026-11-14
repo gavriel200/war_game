@@ -2,8 +2,16 @@
  * Bottom-center selection panel. Renders a SelectionInfo view model:
  * a card grid for groups, a detail sheet for one unit, building or tree.
  */
-import type { EntityId } from '../sim/types';
-import { activityIcon, TREE_ICON, townHallIcon, WOOD_ICON, workerPortrait } from './icons';
+import type { EntityId, ResourceType } from '../sim/types';
+import {
+  activityIcon,
+  STONE_ICON,
+  STONE_NODE_ICON,
+  TREE_ICON,
+  townHallIcon,
+  WOOD_ICON,
+  workerPortrait,
+} from './icons';
 import type { BuildingDetail, NodeDetail, SelectionInfo, Stat, UnitCard, UnitDetail } from './selectionInfo';
 
 export interface SelectionPanelEvents {
@@ -86,18 +94,25 @@ function buildingSheet(b: BuildingDetail): string {
     </div>`;
 }
 
+const NODE_LOOK: Record<ResourceType, { portrait: string; icon: string; role: string; bar: string }> = {
+  wood: { portrait: TREE_ICON, icon: WOOD_ICON, role: 'Tree', bar: 'Wood left' },
+  stone: { portrait: STONE_NODE_ICON, icon: STONE_ICON, role: 'Stone', bar: 'Stone left' },
+};
+
 function nodeSheet(n: NodeDetail): string {
-  const who =
-    n.gatherers === 0
-      ? 'Nobody is gathering here'
-      : `${n.gatherers} worker${n.gatherers === 1 ? '' : 's'} gathering`;
+  const look = NODE_LOOK[n.resource];
+  const who = !n.gatherable
+    ? 'Quarrying comes later: workers can’t gather stone yet.'
+    : n.gatherers === 0
+      ? 'Nobody is gathering here. Disappears when empty.'
+      : `${n.gatherers} worker${n.gatherers === 1 ? '' : 's'} gathering. Disappears when empty.`;
   return `
     <div class="sel-sheet">
-      <div class="sel-big-portrait">${TREE_ICON}</div>
+      <div class="sel-big-portrait">${look.portrait}</div>
       <div class="sel-body">
-        <div class="sel-title"><h3>${n.name}</h3><span class="sel-role">Tree</span></div>
-        ${bar('Wood left', n.amount, n.max, WOOD_ICON)}
-        <div class="sel-line muted">${who}. Disappears when empty.</div>
+        <div class="sel-title"><h3>${n.name}</h3><span class="sel-role">${look.role}</span></div>
+        ${bar(look.bar, n.amount, n.max, look.icon)}
+        <div class="sel-line muted">${who}</div>
       </div>
     </div>`;
 }

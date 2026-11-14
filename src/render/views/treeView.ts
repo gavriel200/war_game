@@ -7,6 +7,7 @@ import type { World } from '../../sim/world';
 import type { TreeSpecies, TreeStyle } from '../catalog/trees';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../models/geometryKit';
 import { AmountBar } from './amountBar';
+import type { NodeView } from './nodeView';
 import { type RingState, SelectionRing } from './selectionRing';
 
 /** Shape variants generated per species (more = more variety, more memory). */
@@ -53,11 +54,10 @@ export function stumpGeometry(style: TreeStyle): BufferGeometry {
  * One tree. Wobbles when chopped, shrinks as its wood runs out, and shows a
  * wood bar when hovered, selected or recently chopped.
  */
-export class TreeView {
+export class TreeView implements NodeView {
   readonly root = new Group();
-  /** Raycast target; carries `userData.entityId`. */
   readonly pickTarget: Mesh;
-  readonly speciesName: string;
+  readonly displayName: string;
   private readonly ring = new SelectionRing(0.85);
   private readonly bar = new AmountBar(1.0, 0.13);
   private readonly baseScale: number;
@@ -74,13 +74,13 @@ export class TreeView {
     const { species, index } = pickSpecies(style, hash2Unit(node.id, 7, world.seed));
     const shape = Math.floor(hash2Unit(node.id, 9, world.seed) * SHAPES_PER_SPECIES);
     const geometry = treeGeometry(style, index, shape);
-    this.speciesName = species.name;
+    this.displayName = species.name;
     this.pickTarget = new Mesh(geometry, species.smooth ? PAINTED_SMOOTH : PAINTED_FLAT);
     this.pickTarget.castShadow = true;
     this.pickTarget.receiveShadow = true;
     this.pickTarget.rotation.y = hash2Unit(node.id, 11, world.seed) * Math.PI * 2;
     this.pickTarget.userData['entityId'] = node.id;
-    this.pickTarget.userData['pickKind'] = 'tree';
+    this.pickTarget.userData['pickKind'] = 'node';
     this.baseScale = 0.85 + hash2Unit(node.id, 13, world.seed) * 0.4;
     this.height = (geometry.boundingBox?.max.y ?? 4) * this.baseScale;
 
@@ -113,7 +113,7 @@ export class TreeView {
   }
 
   /** Static stump left behind once the tree is cut down. */
-  createStump(): Mesh {
+  createRemains(): Mesh {
     const stump = new Mesh(stumpGeometry(this.style), PAINTED_FLAT);
     stump.position.copy(this.root.position);
     stump.rotation.y = this.pickTarget.rotation.y;

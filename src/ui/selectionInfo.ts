@@ -3,7 +3,7 @@
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
 import { BUILDING_DEFS, RESOURCE_NODE_DEFS, UNIT_DEFS } from '../sim/config';
-import type { Building, EntityId, ResourceNode, Unit } from '../sim/types';
+import type { Building, EntityId, ResourceNode, ResourceType, Unit } from '../sim/types';
 import { getPlayer, storageCapacity, storageFree, type World } from '../sim/world';
 import { unitKindName } from './describe';
 import { villagerName } from './names';
@@ -44,6 +44,9 @@ export interface BuildingDetail {
 export interface NodeDetail {
   id: EntityId;
   name: string;
+  resource: ResourceType;
+  /** Whether any unit type can gather this yet. */
+  gatherable: boolean;
   amount: number;
   max: number;
   gatherers: number;
@@ -63,8 +66,8 @@ export interface SelectionInput {
 }
 
 export interface InfoContext {
-  /** Display name for a tree's species, from the renderer. */
-  treeSpecies: (id: EntityId) => string | undefined;
+  /** Display name for a resource node ("Pine", "Stone deposit"), from the renderer. */
+  nodeName: (id: EntityId) => string | undefined;
 }
 
 export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoContext): SelectionInfo {
@@ -129,7 +132,10 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
   let workplace: string | null = null;
   if (unit.task.kind === 'gather' && unit.task.nodeId !== null) {
     const node = world.nodes.get(unit.task.nodeId);
-    if (node) workplace = `${ctx.treeSpecies(node.id) ?? 'Tree'} · ${node.amount} wood left`;
+    if (node) {
+      const resource = RESOURCE_NODE_DEFS[node.kind].resource;
+      workplace = `${ctx.nodeName(node.id) ?? 'Resource'} · ${node.amount} ${resource} left`;
+    }
   }
   return {
     ...unitCard(world, unit),
@@ -161,6 +167,10 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
         label: 'Wood stored',
         value: `${player.stockpile.wood} / ${storageCapacity(world, building.owner, 'wood')}`,
       },
+      {
+        label: 'Stone stored',
+        value: `${player.stockpile.stone} / ${storageCapacity(world, building.owner, 'stone')}`,
+      },
       { label: 'Drop-off for', value: accepts },
       { label: 'Workers', value: `${workers.length} (${gathering} gathering)` },
     ],
@@ -174,7 +184,11 @@ function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDet
   }
   return {
     id: node.id,
-    name: `${ctx.treeSpecies(node.id) ?? 'Tree'}`,
+    name: ctx.nodeName(node.id) ?? 'Resource',
+    resource: RESOURCE_NODE_DEFS[node.kind].resource,
+    gatherable: Object.values(UNIT_DEFS).some((d) =>
+      d.gathers.includes(RESOURCE_NODE_DEFS[node.kind].resource),
+    ),
     amount: node.amount,
     max: RESOURCE_NODE_DEFS[node.kind].amount,
     gatherers,
