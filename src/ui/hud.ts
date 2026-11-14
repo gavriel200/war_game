@@ -27,8 +27,9 @@ const HELP_HTML = `
     <dt>Right click ground</dt><dd>Move</dd>
     <dt>WASD / arrows / edges</dt><dd>Pan camera</dd>
     <dt>Wheel</dt><dd>Zoom</dd>
-    <dt>Middle drag / Q E</dt><dd>Rotate camera</dd>
-    <dt>H</dt><dd>Jump to town hall</dd>
+    <dt>Middle drag ↔ / Q E</dt><dd>Rotate camera</dd>
+    <dt>Middle drag ↕ / R F</dt><dd>Tilt: ground level ↔ top-down</dd>
+    <dt>H</dt><dd>Jump to town hall (resets tilt)</dd>
     <dt>X</dt><dd>Stop</dd>
     <dt>Esc</dt><dd>Deselect</dd>
     <dt>Space</dt><dd>Pause</dd>

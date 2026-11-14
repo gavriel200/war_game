@@ -184,6 +184,7 @@ export class Game {
         break;
       case 'KeyH':
         this.camera.flyTo(this.homePosition());
+        this.camera.resetTilt();
         break;
       case 'F1':
         this.hud.toggleHelp();
