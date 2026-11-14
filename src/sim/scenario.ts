@@ -5,7 +5,7 @@
 import { BUILDING_DEFS, RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
 import { rngInt, rngRange } from './core/rng';
 import { distanceSq, type Vec2 } from './core/vec2';
-import { terrainSlope } from './terrain';
+import { terrainSlope, waterDepth } from './terrain';
 import { addPlayer, createWorld, spawnBuilding, spawnResourceNode, spawnUnit, type World } from './world';
 
 /** Max slope for placing resources (keeps them off banks and cliffs). */
@@ -36,9 +36,11 @@ export function createStartingScenario(seed = 1): World {
   return world;
 }
 
-/** Ground where resources may sit: not too steep. */
+/** Ground where resources may sit: dry and not too steep. */
 function goodGround(world: World, p: Vec2): boolean {
-  return terrainSlope(world.terrain, p.x, p.z) < MAX_PLACEMENT_SLOPE;
+  return (
+    terrainSlope(world.terrain, p.x, p.z) < MAX_PLACEMENT_SLOPE && waterDepth(world.terrain, p.x, p.z) === 0
+  );
 }
 
 /**

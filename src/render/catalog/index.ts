@@ -1,7 +1,9 @@
 /** Registry of all catalog categories, in the order the Design Lab shows them. */
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
+import { MOUNTAIN_STYLES } from './mountains';
 import { ROCK_STYLES } from './rocks';
+import { WATER_STYLES } from './water';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
@@ -45,6 +47,18 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Ground',
     description: 'Terrain colors: grass, dirt and rock.',
     variants: GROUND_STYLES,
+  },
+  {
+    id: 'mountains',
+    label: 'Mountains',
+    description: 'How mountain rock, cliffs and peaks look (snow, strata, moss).',
+    variants: MOUNTAIN_STYLES,
+  },
+  {
+    id: 'water',
+    label: 'Water',
+    description: 'River water: color by depth, shore foam and ripples. Fords are the light shallow parts.',
+    variants: WATER_STYLES,
   },
   {
     id: 'rocks',

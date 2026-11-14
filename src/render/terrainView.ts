@@ -1,6 +1,7 @@
 import { BufferAttribute, Color, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
-import { terrainHeight, type TerrainSpec } from '../sim/terrain';
+import { riverDistance, riverSurface, terrainHeight, type TerrainSpec } from '../sim/terrain';
 import type { GroundStyle } from './catalog/grounds';
+import type { MountainStyle } from './catalog/mountains';
 import { groundDetailTexture } from './groundTexture';
 import { groundColor, type Relief } from './terrainStyle';
 
@@ -18,7 +19,12 @@ export interface TerrainPatch {
  * (slope- and crease-aware) and an optional fine detail texture.
  * By default covers the whole map; pass `patch` for a smaller piece (Design Lab).
  */
-export function createTerrainMesh(spec: TerrainSpec, style: GroundStyle, patch?: TerrainPatch): Mesh {
+export function createTerrainMesh(
+  spec: TerrainSpec,
+  styles: { ground: GroundStyle; mountains?: MountainStyle },
+  patch?: TerrainPatch,
+): Mesh {
+  const style = styles.ground;
   const size = patch?.size ?? spec.size;
   const cx = patch?.centerX ?? 0;
   const cz = patch?.centerZ ?? 0;
@@ -53,7 +59,13 @@ export function createTerrainMesh(spec: TerrainSpec, style: GroundStyle, patch?:
       // Average over a 2-cell radius so creases read at terrace scale.
       const around = (h(ix + 2, iz) + h(ix - 2, iz) + h(ix, iz + 2) + h(ix, iz - 2)) / 4;
       relief.hollow = around - y;
-      groundColor(spec, style, positions.getX(i), positions.getZ(i), y, color, relief);
+      const px = positions.getX(i);
+      const pz = positions.getZ(i);
+      relief.waterDepth =
+        riverDistance(spec, px, pz) < spec.river.halfWidth * 1.2
+          ? Math.max(0, riverSurface(spec, px) - y)
+          : 0;
+      groundColor(spec, style, px, pz, y, color, relief, styles.mountains);
       colors[i * 3] = color.r * brighten;
       colors[i * 3 + 1] = color.g * brighten;
       colors[i * 3 + 2] = color.b * brighten;

@@ -1,11 +1,39 @@
 /**
- * Terrain height field. Pure function of (spec, x, z), shared by the
- * simulation and the renderer so units always stand exactly on the ground.
+ * Terrain: height field, mountains, the river and its water. Everything is a
+ * pure function of a TerrainSpec (plain data built from the seed), shared by
+ * the simulation (walkability, placement) and the renderer, so units always
+ * stand exactly on the ground and water sits exactly in its channel.
+ *
+ * Only + - * / sqrt in here (no trig): results must be bit-identical everywhere.
  */
 import { MAP } from './config';
 import { clamp, lerp, smoothstep } from './core/math';
-import { fbm2 } from './core/noise';
-import type { Vec2 } from './core/vec2';
+import { fbm2, valueNoise2 } from './core/noise';
+import { createRng, rngRange } from './core/rng';
+import { distanceSq, type Vec2 } from './core/vec2';
+
+export interface Massif {
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number;
+  /** Peak height above the surrounding land (m). */
+  readonly height: number;
+}
+
+export interface RiverSpec {
+  /** Mean z of the centerline; the river runs along x across the whole map. */
+  readonly baseZ: number;
+  /** How far the meanders swing north/south (m). */
+  readonly amplitude: number;
+  /** Meander frequency along x. */
+  readonly frequency: number;
+  readonly halfWidth: number;
+  /** Depth of the main channel below the surface (m). */
+  readonly depth: number;
+  /** x positions of the fords (shallow crossings). */
+  readonly fords: readonly number[];
+  readonly fordHalfWidth: number;
+}
 
 export interface TerrainSpec {
   readonly seed: number;
@@ -13,18 +41,97 @@ export interface TerrainSpec {
   /** Center of the flat starting area. */
   readonly baseCenter: Vec2;
   readonly baseFlatRadius: number;
+  readonly massifs: readonly Massif[];
+  readonly river: RiverSpec;
 }
+
+/** Water deeper than this cannot be waded (see sim navigation). */
+export const WADE_DEPTH = 0.65;
 
 export function createTerrainSpec(seed: number): TerrainSpec {
-  return { seed, size: MAP.size, baseCenter: { x: 0, z: 0 }, baseFlatRadius: MAP.baseFlatRadius };
+  const rng = createRng((seed ^ 0x7e44a1) >>> 0);
+  const baseCenter = { x: 0, z: 0 };
+
+  const river: RiverSpec = {
+    baseZ: -44 + rngRange(rng, -3, 3),
+    amplitude: 8,
+    frequency: 0.022,
+    halfWidth: 5.5,
+    depth: 2.3,
+    fords: [-48 + rngRange(rng, -6, 6), -4 + rngRange(rng, -6, 6), 40 + rngRange(rng, -6, 6)],
+    fordHalfWidth: 7,
+  };
+
+  // Mountain massifs: ring around the base, clear of the river and each other.
+  const massifs: Massif[] = [];
+  for (let attempt = 0; attempt < 500 && massifs.length < 3; attempt++) {
+    const p = { x: rngRange(rng, -66, 66), z: rngRange(rng, -66, 66) };
+    const d2 = distanceSq(p, baseCenter);
+    if (d2 < 46 * 46 || d2 > 68 * 68) continue;
+    if (Math.abs(p.z - river.baseZ) < river.amplitude + 24) continue;
+    if (massifs.some((m) => distanceSq(p, m) < 46 * 46)) continue;
+    massifs.push({ x: p.x, z: p.z, radius: rngRange(rng, 15, 21), height: rngRange(rng, 18, 26) });
+  }
+
+  return { seed, size: MAP.size, baseCenter, baseFlatRadius: MAP.baseFlatRadius, massifs, river };
 }
 
-/** Ground height (meters) at a world position. */
-export function terrainHeight(spec: TerrainSpec, x: number, z: number): number {
-  const dx = x - spec.baseCenter.x;
-  const dz = z - spec.baseCenter.z;
-  const distFromBase = Math.sqrt(dx * dx + dz * dz);
+// ---------------------------------------------------------------- river geometry
 
+/** Centerline z of the river at x (smooth noise meander, no trig). */
+export function riverCenterZ(spec: TerrainSpec, x: number): number {
+  const r = spec.river;
+  return r.baseZ + (valueNoise2(x * r.frequency, 0.37, spec.seed + 401) - 0.5) * 2 * r.amplitude;
+}
+
+/** Perpendicular distance from (x, z) to the river centerline (approximate). */
+export function riverDistance(spec: TerrainSpec, x: number, z: number): number {
+  const c = riverCenterZ(spec, x);
+  const slope = (riverCenterZ(spec, x + 0.5) - riverCenterZ(spec, x - 0.5)) / 1.0;
+  return Math.abs(z - c) / Math.sqrt(1 + slope * slope);
+}
+
+/** 1 at the middle of a ford, 0 away from fords. */
+export function fordFactor(spec: TerrainSpec, x: number): number {
+  const r = spec.river;
+  let f = 0;
+  for (const fx of r.fords)
+    f = Math.max(f, 1 - smoothstep(r.fordHalfWidth * 0.35, r.fordHalfWidth, Math.abs(x - fx)));
+  return f;
+}
+
+/** Height of the water surface along the river at x (follows the land gently downhill). */
+export function riverSurface(spec: TerrainSpec, x: number): number {
+  const cz = riverCenterZ(spec, x);
+  const broad = (fbm2(x * 0.012, cz * 0.012, spec.seed + 3, 2) - 0.5) * 2;
+  return broad * 2.2 - 0.8;
+}
+
+// ---------------------------------------------------------------- height field
+
+function massifHeight(spec: TerrainSpec, x: number, z: number): number {
+  let h = 0;
+  for (let i = 0; i < spec.massifs.length; i++) {
+    const m = spec.massifs[i] as Massif;
+    const dx = x - m.x;
+    const dz = z - m.z;
+    const q2 = (dx * dx + dz * dz) / (m.radius * m.radius);
+    if (q2 >= 1) continue;
+    const falloff = (1 - q2) * (1 - q2);
+    // Ridged noise: sharp crests and gullies instead of smooth domes.
+    const ridge = 1 - Math.abs(2 * fbm2(x * 0.045, z * 0.045, spec.seed + 600 + i, 4) - 1);
+    h += m.height * falloff * (0.4 + 0.8 * ridge * ridge);
+  }
+  return h;
+}
+
+/** Land before the river is carved (hills, terraces, mountains). */
+function landHeight(
+  spec: TerrainSpec,
+  x: number,
+  z: number,
+  distFromBase: number,
+): { height: number; detail: number } {
   // Broad rolling hills that get taller away from the start area.
   const broad = (fbm2(x * 0.018, z * 0.018, spec.seed, 4) - 0.5) * 2;
   const hillAmplitude = lerp(3.2, 12, smoothstep(22, 80, distFromBase));
@@ -36,8 +143,7 @@ export function terrainHeight(spec: TerrainSpec, x: number, z: number): number {
 
   let height = broad * hillAmplitude + mounds * moundAmplitude + detail;
 
-  // Soft terraces on hills and valleys alike: flat shelves joined by short,
-  // steeper banks. This is what gives the land visible "levels".
+  // Soft terraces on hills and valleys: flat shelves joined by short, steeper banks.
   const depth = Math.abs(height);
   if (depth > 0.6) {
     const step = 1.8;
@@ -47,15 +153,54 @@ export function terrainHeight(spec: TerrainSpec, x: number, z: number): number {
     height = lerp(height, terraced, 0.8 * smoothstep(0.6, 2.5, depth));
   }
 
+  // Mountains rise on top (not terraced).
+  height += massifHeight(spec, x, z);
+  return { height, detail };
+}
+
+/** Ground height (meters) at a world position. */
+export function terrainHeight(spec: TerrainSpec, x: number, z: number): number {
+  const dx = x - spec.baseCenter.x;
+  const dz = z - spec.baseCenter.z;
+  const distFromBase = Math.sqrt(dx * dx + dz * dz);
+  const land = landHeight(spec, x, z, distFromBase);
+  let height = land.height;
+
+  // River: a broad, flattened valley around a channel that is deep in the
+  // middle, rises to the banks, and is shallow at the fords.
+  const r = spec.river;
+  const d = riverDistance(spec, x, z);
+  if (d < r.halfWidth + 14) {
+    const surface = riverSurface(spec, x);
+    const bankTop = surface + 0.5;
+    const valley = 1 - smoothstep(r.halfWidth + 2, r.halfWidth + 14, d);
+    // Low ground is filled up to the bank (no flooded meadows); high ground
+    // is pulled down toward it (a valley, not a canyon).
+    const target = height < bankTop ? bankTop : bankTop + (height - bankTop) * 0.2;
+    height = lerp(height, target, valley);
+    if (d < r.halfWidth * 1.15) {
+      const t = clamp(d / r.halfWidth, 0, 1.15);
+      const depth = r.depth * (1 - 0.82 * fordFactor(spec, x));
+      const bed = surface - depth * Math.max(0, 1 - t * t) + 0.55 * t * t;
+      height = Math.min(height, bed);
+    }
+  }
+
   // Flatten the start area so buildings sit nicely.
   const flatness = smoothstep(spec.baseFlatRadius, spec.baseFlatRadius + 12, distFromBase);
-  height = lerp(detail * 0.25, height, flatness);
+  height = lerp(land.detail * 0.25, height, flatness);
 
   // Raise a ridge around the map edge so the world doesn't end abruptly.
   const edge = Math.max(Math.abs(x), Math.abs(z));
   height += smoothstep(MAP.playableHalfSize - 2, spec.size / 2, edge) * 14;
 
   return height;
+}
+
+/** Water depth at (x, z): 0 on dry land. */
+export function waterDepth(spec: TerrainSpec, x: number, z: number): number {
+  if (riverDistance(spec, x, z) > spec.river.halfWidth * 1.2) return 0;
+  return Math.max(0, riverSurface(spec, x) - terrainHeight(spec, x, z));
 }
 
 /** Height gradient magnitude at (x, z): 0 = flat, 1 = 45°. */
