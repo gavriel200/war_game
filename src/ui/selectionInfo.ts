@@ -4,7 +4,7 @@
  */
 import { BUILDING_DEFS, RESOURCE_NODE_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Building, EntityId, ResourceNode, Unit } from '../sim/types';
-import { getPlayer, type World } from '../sim/world';
+import { getPlayer, storageCapacity, storageFree, type World } from '../sim/world';
 import { unitKindName } from './describe';
 import { villagerName } from './names';
 
@@ -90,10 +90,13 @@ export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoC
 
 // ---------------------------------------------------------------- units
 
-function activityOf(unit: Unit): { activity: ActivityKind; label: string } {
+function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: string } {
   const task = unit.task;
   switch (task.kind) {
     case 'idle':
+      if (unit.cargo && storageFree(world, unit.owner, unit.cargo.resource) <= 0) {
+        return { activity: 'idle', label: 'Waiting: storage full' };
+      }
       return { activity: 'idle', label: 'Idle' };
     case 'move':
       return { activity: 'moving', label: 'Moving' };
@@ -109,7 +112,7 @@ function teamHex(world: World, playerId: number): string {
 }
 
 function unitCard(world: World, unit: Unit): UnitCard {
-  const { activity, label } = activityOf(unit);
+  const { activity, label } = activityOf(world, unit);
   return {
     id: unit.id,
     name: villagerName(unit.id, world.seed),
@@ -154,7 +157,10 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     teamColor: teamHex(world, building.owner),
     description: 'The heart of your settlement. Workers drop off resources here.',
     stats: [
-      { label: 'Wood stored', value: `${player.stockpile.wood}` },
+      {
+        label: 'Wood stored',
+        value: `${player.stockpile.wood} / ${storageCapacity(world, building.owner, 'wood')}`,
+      },
       { label: 'Drop-off for', value: accepts },
       { label: 'Workers', value: `${workers.length} (${gathering} gathering)` },
     ],

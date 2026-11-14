@@ -24,7 +24,8 @@ gathering is automated so the player thinks about empire, not micro.
 | Gathering      | Right-click a tree → loop: chop until full → nearest drop-off → deposit → back. Tree gone → nearest tree within 14 m of it; none left → bring cargo home and idle | `UNIT_DEFS.worker.gatherSearchRadius` |
 | Tree           | 40 wood (4 full loads), thins out as it's chopped, removed when empty (stump remains). Wood bar shows on hover/select/chop                                        | `RESOURCE_NODE_DEFS.tree`             |
 | Selection      | Click a worker, the town hall or a tree for an info panel; groups show as cards (click one to focus it)                                                           | `ui/selectionInfo.ts`                 |
-| Town hall (L1) | Drop-off for wood                                                                                                                                                 | `BUILDING_DEFS.townHall`              |
+| Town hall (L1) | Drop-off for wood; stores up to 200 wood                                                                                                                          | `BUILDING_DEFS.townHall`              |
+| Storage cap    | Sum of buildings' storage. When full, gatherers deposit what fits and stop (keeping the rest); a notice appears                                                   | `BUILDING_DEFS[*].storage`            |
 | Group move     | Units spread into a grid formation around the target                                                                                                              | `FORMATION_SPACING`                   |
 
 ## Open questions

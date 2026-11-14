@@ -11,6 +11,7 @@ import { SelectionPanel, type SelectionPanelEvents } from './selectionPanel';
 
 export interface HudState {
   wood: number;
+  woodCapacity: number;
   gameSeconds: number;
   speed: number;
   paused: boolean;
@@ -41,6 +42,9 @@ const HELP_HTML = `
 export class Hud {
   private readonly root: HTMLElement;
   private readonly woodValue: HTMLElement;
+  private readonly woodCap: HTMLElement;
+  private readonly woodBox: HTMLElement;
+  private readonly toasts: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly speedLabel: HTMLElement;
   private readonly help: HTMLElement;
@@ -53,7 +57,7 @@ export class Hud {
     this.root = el('div', 'hud');
     this.root.innerHTML = `
       <div class="hud-top">
-        <div class="hud-resource" title="Wood">${WOOD_ICON}<span class="hud-value" data-ref="wood">0</span></div>
+        <div class="hud-resource" data-ref="woodBox" title="Wood (stored / storage capacity)">${WOOD_ICON}<span class="hud-value" data-ref="wood">0</span><span class="hud-cap" data-ref="woodCap"></span></div>
         <div class="hud-spacer"></div>
         <a class="hud-link" href="/lab.html" target="_blank" title="Pick models and styles">Design Lab ↗</a>
         <div class="hud-clock" data-ref="clock">0:00</div>
@@ -64,12 +68,16 @@ export class Hud {
       <pre class="hud-debug hidden" data-ref="debug"></pre>
       <div class="hud-select-box hidden" data-ref="box"></div>
       <div class="hud-floaters" data-ref="floaters"></div>
+      <div class="hud-toasts" data-ref="toasts"></div>
     `;
     this.selectionPanel = new SelectionPanel(events);
     this.root.appendChild(this.selectionPanel.root);
     container.appendChild(this.root);
 
     this.woodValue = this.ref('wood');
+    this.woodCap = this.ref('woodCap');
+    this.woodBox = this.ref('woodBox');
+    this.toasts = this.ref('toasts');
     this.clock = this.ref('clock');
     this.speedLabel = this.ref('speed');
     this.help = this.ref('help');
@@ -81,6 +89,8 @@ export class Hud {
 
   update(state: HudState): void {
     setText(this.woodValue, String(state.wood));
+    setText(this.woodCap, `/ ${state.woodCapacity}`);
+    this.woodBox.classList.toggle('full', state.wood >= state.woodCapacity);
     setText(this.clock, formatGameTime(state.gameSeconds));
     setText(this.speedLabel, state.paused ? 'Paused' : state.speed === 1 ? '' : `×${state.speed}`);
     this.speedLabel.classList.toggle('paused', state.paused);
@@ -105,6 +115,14 @@ export class Hud {
     node.style.top = `${y}px`;
     node.addEventListener('animationend', () => node.remove());
     this.floaters.appendChild(node);
+  }
+
+  /** A short message at the top of the screen that fades out by itself. */
+  notify(html: string): void {
+    const node = el('div', 'hud-toast');
+    node.innerHTML = html;
+    node.addEventListener('animationend', () => node.remove());
+    this.toasts.appendChild(node);
   }
 
   woodPopup(x: number, y: number, amount: number): void {

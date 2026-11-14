@@ -97,6 +97,8 @@ export interface Building {
 export type SimEvent =
   | { type: 'resourceHarvested'; unitId: EntityId; nodeId: EntityId; resource: ResourceType }
   | { type: 'nodeDepleted'; nodeId: EntityId; pos: Vec2 }
+  /** A worker stopped gathering because the player's storage is full. */
+  | { type: 'storageFull'; playerId: PlayerId; resource: ResourceType; unitId: EntityId }
   | {
       type: 'resourceDeposited';
       playerId: PlayerId;
