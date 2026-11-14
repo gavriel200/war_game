@@ -31,6 +31,8 @@ export interface GroundStyle extends VariantMeta {
   patches?: { color: number; amount: number; scale: number };
   /** Fine surface texture multiplied over the ground. */
   texture?: { kind: GroundTextureKind; strength: number; tileMeters: number };
+  /** Per-vertex brightness grain (default 0.08 = ±4%). */
+  speckle?: number;
 }
 
 export const GROUND_STYLES: readonly GroundStyle[] = [
@@ -213,7 +215,9 @@ export const GROUND_STYLES: readonly GroundStyle[] = [
     altitude: { low: 0x376b34, high: 0x7f9a5a, strength: 0.4 },
     ao: 0.45,
     patches: { color: 0x9a4f9e, amount: 0.55, scale: 0.11 },
-    texture: { kind: 'mottled', strength: 0.22, tileMeters: 8 },
+    // User feedback: "a bit more texture". Stronger, finer mottling + grain.
+    texture: { kind: 'mottled', strength: 0.34, tileMeters: 5.5 },
+    speckle: 0.17,
   },
   {
     id: 'storybook-hills',

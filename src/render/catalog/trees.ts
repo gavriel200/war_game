@@ -91,12 +91,14 @@ const tallFir: TreeSpecies = {
     const rng = createRng(seed);
     const green = pick([0x24583a, 0x2b6544, 0x1f4f34], rngFloat(rng));
     const height = rngRange(rng, 0.9, 1.15);
-    const parts = [painted(cyl(0.1, 0.16, 1.0), BARK_DARK, { at: [0, 0.5, 0] })];
+    // Taller visible trunk (user feedback): crown starts ~0.7 m higher.
+    const trunk = 1.75;
+    const parts = [painted(cyl(0.1, 0.17, trunk), BARK_DARK, { at: [0, trunk / 2, 0] })];
     for (let i = 0; i < 5; i++) {
       const r = 0.95 - i * 0.16;
       parts.push(
         painted(new ConeGeometry(r, 1.2, 8), green, {
-          at: [0, (1.2 + i * 0.75) * height, 0],
+          at: [0, (1.2 + i * 0.75) * height + 0.7, 0],
           rot: [0, i * 0.4, 0],
           seed: i,
         }),
@@ -112,11 +114,13 @@ const spruce: TreeSpecies = {
   build(seed) {
     const rng = createRng(seed);
     const green = pick([0x2d6a4f, 0x35745a], rngFloat(rng));
+    // Taller visible trunk (user feedback): crown lifted 0.6 m.
+    const lift = 0.6;
     return mergeParts([
-      painted(cyl(0.12, 0.18, 0.9), BARK_DARK, { at: [0, 0.45, 0] }),
-      painted(new ConeGeometry(1.3, 2.2, 6), green, { at: [0, 1.7, 0] }),
-      painted(new ConeGeometry(0.95, 1.9, 6), green, { at: [0, 2.7, 0], rot: [0, 0.5, 0], seed: 1 }),
-      painted(new ConeGeometry(0.55, 1.4, 6), green, { at: [0, 3.6, 0], seed: 2 }),
+      painted(cyl(0.12, 0.19, 0.9 + lift), BARK_DARK, { at: [0, (0.9 + lift) / 2, 0] }),
+      painted(new ConeGeometry(1.3, 2.2, 6), green, { at: [0, 1.7 + lift, 0] }),
+      painted(new ConeGeometry(0.95, 1.9, 6), green, { at: [0, 2.7 + lift, 0], rot: [0, 0.5, 0], seed: 1 }),
+      painted(new ConeGeometry(0.55, 1.4, 6), green, { at: [0, 3.6 + lift, 0], seed: 2 }),
     ]);
   },
 };
