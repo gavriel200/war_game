@@ -7,15 +7,17 @@ export const WOOD_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M5 10h8M7 14h7" stroke="#6b4325" stroke-width="1.2" stroke-linecap="round"/>
 </svg>`;
 
-/** Villager bust in the team color. */
+/** Hooded woodcutter bust (the chosen worker look) in the team color. */
 export function workerPortrait(teamColor: string): string {
   return `<svg viewBox="0 0 48 48" aria-hidden="true">
     <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
-    <path d="M9 46c1-10 7-15 15-15s14 5 15 15z" fill="${teamColor}"/>
-    <path d="M17 33l7 6 7-6" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
-    <circle cx="24" cy="21" r="8" fill="#e4b68e"/>
-    <ellipse cx="24" cy="14" rx="13" ry="2.6" fill="#d9b765"/>
-    <path d="M17 14q7-10 14 0z" fill="#d9b765"/>
+    <path d="M10 46c1-9 6-14 14-14s13 5 14 14z" fill="#d9cdb0"/>
+    <path d="M17 46l2-12h10l2 12z" fill="#5e3d24"/>
+    <path d="M9 40c2-7 7-10 15-10s13 3 15 10l-5 2c-2-4-6-6-10-6s-8 2-10 6z" fill="${teamColor}"/>
+    <path d="M12 26c0-9 5-15 12-15s12 6 12 15c0 3-1 5-2 6H14c-1-1-2-3-2-6z" fill="${teamColor}"/>
+    <ellipse cx="24" cy="24" rx="7" ry="8" fill="#c99670"/>
+    <path d="M18 26c1 5 3 7 6 7s5-2 6-7c-2 2-4 2-6 2s-4 0-6-2z" fill="#4a3020"/>
+    <path d="M14 22c1-6 5-9 10-9s9 3 10 9c-2-4-6-6-10-6s-8 2-10 6z" fill="rgba(0,0,0,.18)"/>
   </svg>`;
 }
 

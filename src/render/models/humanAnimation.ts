@@ -156,14 +156,14 @@ const WALK_KEYS: readonly Key[] = [
 
 // ---------------------------------------------------------------- chop
 
-/** Feet apart, knees bent: a stable stance for the whole swing. */
+/** Wide, low stance (feet apart, knees bent) held through the whole swing. */
 const STANCE: PoseInput = {
-  lHip: [-0.28, 0, -0.12],
-  lKnee: [0.35, 0, 0],
-  lAnkle: [-0.07, 0, 0],
-  rHip: [0.18, 0, 0.12],
-  rKnee: [0.32, 0, 0],
-  rAnkle: [-0.5, 0, 0],
+  lHip: [-0.22, 0, -0.17],
+  lKnee: [0.38, 0, 0],
+  lAnkle: [-0.16, 0, 0],
+  rHip: [0.14, 0, 0.17],
+  rKnee: [0.34, 0, 0],
+  rAnkle: [-0.48, 0, 0],
 };
 
 /**
@@ -173,65 +173,95 @@ const STANCE: PoseInput = {
  */
 const arms = (worldAngle: number, torsoLean: number): number => -worldAngle - torsoLean;
 
-// Impact: torso leans ~26°, arms ~18° below horizontal, so the blade lands
-// at about waist height on a trunk ~1.15 m away (the sim's reach distance).
-const IMPACT_LEAN = 0.45;
+/**
+ * Side (horizontal) felling swing, like a woodsman chopping a standing tree:
+ * the hips and torso twist far to the right with the axe drawn back at
+ * shoulder height, then unwind so the axe sweeps level through the trunk at
+ * about waist height. The arms stay long; the power comes from the twist.
+ * The axe is turned in the hands (see `animateHuman`) so its edge leads.
+ *
+ * Total body twist = hips.y + torso.y; the neck counter-turns to keep the
+ * eyes on the tree.
+ */
+const LEAN = 0.2;
+const LEVEL = 1.45; // arms just below horizontal
+
+// Impact: body slightly past square to the tree, arms extended forward.
 const IMPACT: PoseInput = {
   ...STANCE,
-  hips: [0, -0.15, 0],
-  torso: [IMPACT_LEAN, -0.35, 0],
-  neck: [-0.35, 0.3, 0],
-  rShoulder: [arms(1.25, IMPACT_LEAN), 0, -0.3],
+  hips: [0, -0.3, 0],
+  torso: [LEAN, -0.35, 0],
+  neck: [-0.15, 0.6, 0],
+  rShoulder: [arms(LEVEL, LEAN), 0, -0.3],
   rElbow: [-0.08, 0, 0],
-  lShoulder: [arms(1.22, IMPACT_LEAN), 0, 0.45],
-  lElbow: [-0.12, 0, 0],
+  lShoulder: [arms(LEVEL, LEAN), 0, 0.5],
+  lElbow: [-0.1, 0, 0],
   lift: -0.07,
 };
+
+/**
+ * How far (radians) a chopping worker turns away from the tree so that the
+ * twisted body at impact points the axe straight at the trunk. The woodsman
+ * stands side-on to the tree, as in real felling.
+ */
+export const CHOP_STANCE_YAW = -((IMPACT.hips?.[1] ?? 0) + (IMPACT.torso?.[1] ?? 0));
 
 /** t = 0 is the moment of impact; the strike lands again at t = 1. */
 const CHOP_KEYS: readonly Key[] = [
   key(0, IMPACT),
-  // Recoil: pull the blade free, arms bend in.
+  // Follow-through: momentum carries the body a little further left.
   key(
-    0.18,
+    0.1,
     {
       ...STANCE,
-      hips: [0, -0.05, 0],
-      torso: [0.3, -0.1, 0],
-      neck: [-0.2, 0.1, 0],
-      rShoulder: [arms(0.95, 0.3), 0, -0.2],
-      rElbow: [-0.95, 0, 0],
-      lShoulder: [arms(0.95, 0.3), 0, 0.4],
-      lElbow: [-0.85, 0, 0],
-      lift: -0.05,
+      hips: [0, -0.42, 0],
+      torso: [LEAN + 0.05, -0.55, 0],
+      neck: [-0.15, 0.85, 0],
+      rShoulder: [arms(1.35, LEAN + 0.05), 0, -0.3],
+      rElbow: [-0.15, 0, 0],
+      lShoulder: [arms(1.35, LEAN + 0.05), 0, 0.5],
+      lElbow: [-0.2, 0, 0],
+      lift: -0.075,
     },
     'out',
   ),
-  // Wind-up: torso twists back, hands overhead, axe head behind the head.
-  key(0.7, {
+  // Recover: pull the blade free, elbows bend, body squares up.
+  key(0.3, {
     ...STANCE,
-    hips: [0, 0.22, 0],
-    torso: [-0.06, 0.65, 0],
-    neck: [0.05, -0.55, 0],
-    rShoulder: [arms(2.85, -0.06), 0, 0.2],
-    rElbow: [-1.0, 0, 0],
-    lShoulder: [arms(2.7, -0.06), 0, 0.7],
-    lElbow: [-0.95, 0, 0],
-    lift: -0.03,
+    hips: [0, -0.05, 0],
+    torso: [0.15, 0.05, 0],
+    neck: [-0.1, 0.05, 0],
+    rShoulder: [arms(1.15, 0.15), 0, -0.2],
+    rElbow: [-0.85, 0, 0],
+    lShoulder: [arms(1.15, 0.15), 0, 0.45],
+    lElbow: [-0.8, 0, 0],
+    lift: -0.05,
   }),
-  // Mid-swing: the torso unwinds and the arms extend; accelerating.
+  // Wind-up: twisted far right, axe drawn back level behind the right shoulder.
+  key(0.72, {
+    ...STANCE,
+    hips: [0, 0.55, 0],
+    torso: [0.02, 0.95, 0],
+    neck: [-0.05, -1.15, 0],
+    rShoulder: [arms(1.6, 0.02), 0, -0.1],
+    rElbow: [-0.45, 0, 0],
+    lShoulder: [arms(1.55, 0.02), 0, 0.65],
+    lElbow: [-0.35, 0, 0],
+    lift: -0.04,
+  }),
+  // Mid-swing: unwinding fast, arms extending.
   key(
-    0.87,
+    0.88,
     {
       ...STANCE,
-      hips: [0, 0.05, 0],
-      torso: [0.25, 0.15, 0],
-      neck: [-0.15, -0.1, 0],
-      rShoulder: [arms(2.15, 0.25), 0, -0.1],
-      rElbow: [-0.45, 0, 0],
-      lShoulder: [arms(2.05, 0.25), 0, 0.55],
-      lElbow: [-0.4, 0, 0],
-      lift: -0.05,
+      hips: [0, 0.15, 0],
+      torso: [0.15, 0.3, 0],
+      neck: [-0.1, -0.35, 0],
+      rShoulder: [arms(1.5, 0.15), 0, -0.25],
+      rElbow: [-0.12, 0, 0],
+      lShoulder: [arms(1.5, 0.15), 0, 0.55],
+      lElbow: [-0.12, 0, 0],
+      lift: -0.06,
     },
     'in',
   ),
@@ -288,8 +318,10 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   m.carry.visible = carrying;
   m.handAxe.visible = !carrying;
   m.beltAxe.visible = carrying;
-  // Wrist: tilt the axe back over the shoulder while walking.
-  m.handAxe.rotation.x = s.action === 'walk' ? -1.35 : 0;
+  // Wrist: chopping turns the axe so its edge leads the level swing (toward
+  // the model's left, -x); walking and idling rest it back over the shoulder.
+  if (s.action === 'chop') m.handAxe.rotation.set(0, -Math.PI / 2, 0);
+  else m.handAxe.rotation.set(-1.35, 0, 0);
 }
 
 function set(p: Pose, j: JointName, x: number, y: number, z: number): void {
@@ -322,20 +354,46 @@ function mirrorInPlace(p: Pose): void {
   }
 }
 
+/** 0 most of the time, rising smoothly to 1 for `width` of every `period` seconds. */
+function pulse(time: number, period: number, width: number): number {
+  const t = (time % period) / width;
+  return t < 1 ? Math.sin(t * Math.PI) ** 2 : 0;
+}
+
+/**
+ * Relaxed standing: breathing, slow weight shifts from leg to leg (the
+ * unloaded knee bends, hips tilt), looking around with pauses, the axe
+ * resting on the right shoulder and an occasional shoulder roll.
+ * Callers offset `time` per unit so a group never moves in sync.
+ */
 function idlePose(p: Pose, time: number): void {
-  const breathe = Math.sin(time * 1.7);
-  set(p, 'hips', 0, 0, 0);
-  set(p, 'torso', 0.03 + breathe * 0.012, 0, 0);
-  set(p, 'neck', -0.03 - breathe * 0.01, Math.sin(time * 0.4) * 0.15, 0);
-  set(p, 'lShoulder', 0.02, 0, -0.08);
-  set(p, 'rShoulder', -0.15, 0, 0.1);
-  set(p, 'lElbow', -0.15, 0, 0);
-  set(p, 'rElbow', -0.35, 0, 0);
-  set(p, 'lHip', 0, 0, -0.04);
-  set(p, 'rHip', 0, 0, 0.04);
-  set(p, 'lKnee', 0.04, 0, 0);
-  set(p, 'rKnee', 0.04, 0, 0);
-  set(p, 'lAnkle', -0.04, 0, 0);
-  set(p, 'rAnkle', -0.04, 0, 0);
-  p.lift = -0.003 + breathe * 0.002;
+  const breathe = Math.sin(time * 1.6);
+  // Weight shift: smooth, lingering on each leg.
+  const raw = Math.sin(time * 0.55);
+  const shift = Math.sign(raw) * Math.abs(raw) ** 0.6;
+  // Glances: turn the head, hold, come back.
+  const look = Math.sin(time * 0.31) * 0.55 * (0.5 + 0.5 * Math.sin(time * 0.13));
+  const roll = pulse(time + 2.3, 9, 1.4);
+
+  set(p, 'hips', 0, shift * 0.06, shift * 0.05);
+  set(p, 'torso', 0.03 + breathe * 0.012 - roll * 0.06, -shift * 0.05, -shift * 0.04);
+  set(p, 'neck', -0.04 - breathe * 0.01 + roll * 0.1, look, -shift * 0.03);
+
+  // Axe on the right shoulder; the shoulder lifts a little in the roll.
+  set(p, 'rShoulder', -0.35 - roll * 0.15, 0, 0.1 + roll * 0.08);
+  set(p, 'rElbow', -2.3, 0, 0);
+  // Left arm hangs relaxed and sways slightly with the weight shift.
+  set(p, 'lShoulder', 0.03 + shift * 0.04 - roll * 0.2, 0, -0.1 - roll * 0.15);
+  set(p, 'lElbow', -0.22 - roll * 0.4, 0, 0);
+
+  // The loaded leg straightens; the free leg bends and turns out a touch.
+  const left = Math.max(0, shift);
+  const right = Math.max(0, -shift);
+  set(p, 'lHip', -right * 0.05, 0, -0.05 - shift * 0.03);
+  set(p, 'rHip', -left * 0.05, 0, 0.05 - shift * 0.03);
+  set(p, 'lKnee', 0.03 + right * 0.2, 0, 0);
+  set(p, 'rKnee', 0.03 + left * 0.2, 0, 0);
+  set(p, 'lAnkle', -0.03 - right * 0.15, 0, 0);
+  set(p, 'rAnkle', -0.03 - left * 0.15, 0, 0);
+  p.lift = -0.004 - Math.abs(shift) * 0.008 + breathe * 0.002;
 }

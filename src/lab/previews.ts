@@ -29,7 +29,7 @@ import type { CatalogCategory } from '../render/catalog/types';
 import { WORKER_VARIANTS } from '../render/catalog/workers';
 import { FULL_MAP_AREA, scatterGroundDetail } from '../render/decorations';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../render/models/geometryKit';
-import { animateHuman, type HumanAction } from '../render/models/humanAnimation';
+import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../render/models/humanAnimation';
 import type { HumanModel } from '../render/models/humanRig';
 import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
@@ -211,6 +211,8 @@ function animateWorker(model: HumanModel, pose: WorkerPoseMode, time: number): v
     chop: (time / UNIT_DEFS.worker.gatherSeconds) % 1,
     time,
   });
+  // Same side-on stance as in game, so the swing lands on the trunk.
+  model.root.rotation.y = action === 'chop' ? CHOP_STANCE_YAW : 0;
 }
 
 /** A trunk in front of the worker (where a real tree would be) to show the chop. */
@@ -227,7 +229,7 @@ function choppingTrunk(): Group {
   );
   trunk.castShadow = true;
   g.add(trunk);
-  g.position.set(0.15, 0, 1.15);
+  g.position.set(0, 0, 1.15);
   return g;
 }
 

@@ -160,6 +160,7 @@ export function groundColor(
   }
 
   // Fine per-vertex speckle so flat areas don't look like plastic.
-  const speckle = 0.96 + hash2Unit(Math.floor(x * 1.5), Math.floor(z * 1.5), spec.seed) * 0.08;
+  const grain = style.speckle ?? 0.08;
+  const speckle = 1 - grain / 2 + hash2Unit(Math.floor(x * 1.5), Math.floor(z * 1.5), spec.seed) * grain;
   return out.multiplyScalar(speckle);
 }
