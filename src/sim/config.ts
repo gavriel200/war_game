@@ -12,7 +12,7 @@ export function secondsToTicks(seconds: number): number {
   return Math.max(1, Math.round(seconds * TICK_RATE));
 }
 
-export const RESOURCE_TYPES: readonly ResourceType[] = ['wood'];
+export const RESOURCE_TYPES: readonly ResourceType[] = ['wood', 'stone'];
 
 export const MAP = {
   /** Side length of the square terrain, centered on the origin. */
@@ -54,7 +54,7 @@ export interface BuildingDef {
 }
 
 export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
-  townHall: { radius: 3.2, dropOff: ['wood'], storage: { wood: 200 } },
+  townHall: { radius: 3.2, dropOff: ['wood'], storage: { wood: 200, stone: 200 } },
 };
 
 export interface ResourceNodeDef {
@@ -65,6 +65,17 @@ export interface ResourceNodeDef {
 
 export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
   tree: { resource: 'wood', amount: 40, radius: 0.5 },
+  /** Not gatherable yet: no unit lists 'stone' in `gathers`. */
+  stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1 },
+};
+
+/** Stone areas in the starting scenario. */
+export const STONE_AREAS = {
+  count: 3,
+  depositsPerArea: [4, 6] as const,
+  minDistanceFromBase: 18,
+  maxDistanceFromBase: 38,
+  spread: 5,
 };
 
 /** Extra edge-to-edge distance allowed when harvesting or dropping off. */
@@ -76,4 +87,4 @@ export const FORMATION_SPACING = 1.2;
 /** Fraction of overlap resolved per tick when units bump into each other. */
 export const SEPARATION_STRENGTH = 0.5;
 
-export const STARTING_STOCKPILE: Readonly<Stockpile> = { wood: 0 };
+export const STARTING_STOCKPILE: Readonly<Stockpile> = { wood: 0, stone: 0 };

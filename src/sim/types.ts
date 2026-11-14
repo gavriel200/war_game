@@ -9,12 +9,12 @@ import type { Vec2 } from './core/vec2';
 export type EntityId = number;
 export type PlayerId = number;
 
-export type ResourceType = 'wood';
+export type ResourceType = 'wood' | 'stone';
 export type Stockpile = Record<ResourceType, number>;
 
 export type UnitKind = 'worker';
 export type BuildingKind = 'townHall';
-export type ResourceNodeKind = 'tree';
+export type ResourceNodeKind = 'tree' | 'stoneDeposit';
 
 export interface Player {
   readonly id: PlayerId;

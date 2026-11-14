@@ -17,16 +17,25 @@ import { TICK_SECONDS } from '../sim/config';
 import { createStartingScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
-import type { PlayerId, SimEvent } from '../sim/types';
+import type { PlayerId, ResourceType, SimEvent } from '../sim/types';
 import { getPlayer, storageCapacity, type World } from '../sim/world';
 import { WOOD_ICON } from '../ui/icons';
-import { Hud } from '../ui/hud';
+import { Hud, type ResourceReading } from '../ui/hud';
 import { buildSelectionInfo } from '../ui/selectionInfo';
 import type { ActiveDesign } from '../design/design';
 import { GameLoop } from './gameLoop';
 
 /** The human player's id. */
 export const LOCAL_PLAYER: PlayerId = 0;
+
+function resourceReadings(world: World): Record<ResourceType, ResourceReading> {
+  const stockpile = getPlayer(world, LOCAL_PLAYER).stockpile;
+  const read = (r: ResourceType): ResourceReading => ({
+    amount: stockpile[r],
+    capacity: storageCapacity(world, LOCAL_PLAYER, r),
+  });
+  return { wood: read('wood'), stone: read('stone') };
+}
 
 export class Game {
   readonly world: World;
@@ -144,12 +153,11 @@ export class Game {
     const selection = buildSelectionInfo(
       this.world,
       { units: this.selection.unitIds(), building: this.selection.building, node: this.selection.node },
-      { treeSpecies: (id) => this.view.treeSpecies(id) },
+      { nodeName: (id) => this.view.nodeName(id) },
     );
 
     this.hud.update({
-      wood: getPlayer(this.world, LOCAL_PLAYER).stockpile.wood,
-      woodCapacity: storageCapacity(this.world, LOCAL_PLAYER, 'wood'),
+      resources: resourceReadings(this.world),
       gameSeconds: this.world.tick * TICK_SECONDS,
       speed: this.loop.speed,
       paused: this.loop.paused,

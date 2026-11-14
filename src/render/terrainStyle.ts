@@ -5,7 +5,7 @@
 import { Color } from 'three';
 import { smoothstep } from '../sim/core/math';
 import { fbm2, hash2Unit } from '../sim/core/noise';
-import { terrainHeight, type TerrainSpec } from '../sim/terrain';
+import { type TerrainSpec, terrainSlope } from '../sim/terrain';
 import type { GroundStyle } from './catalog/grounds';
 
 interface GroundColors {
@@ -82,14 +82,6 @@ const FLAT: Relief = { slope: 0, hollow: 0 };
 /** How much a steep slope shows bare bank (0–1) for this style. */
 export function bankAmount(style: GroundStyle, slope: number): number {
   return style.bank ? smoothstep(0.32, 0.75, slope) * style.bank.strength : 0;
-}
-
-/** Terrain slope at (x, z) from the height field (for placement decisions). */
-export function terrainSlope(spec: TerrainSpec, x: number, z: number): number {
-  const e = 0.5;
-  const dx = (terrainHeight(spec, x + e, z) - terrainHeight(spec, x - e, z)) / (2 * e);
-  const dz = (terrainHeight(spec, x, z + e) - terrainHeight(spec, x, z - e)) / (2 * e);
-  return Math.sqrt(dx * dx + dz * dz);
 }
 
 /** 0 = grassy, 1 = bare (dirt patch, yard or steep bank). Plants avoid bare ground. */

@@ -9,11 +9,13 @@ import type { ActiveDesign } from '../design/design';
 import type { EntityId } from '../sim/types';
 import { getPlayer, type World } from '../sim/world';
 import { TownHallView } from './views/townHallView';
-import { TreeView } from './views/treeView';
+import type { NodeView } from './views/nodeView';
 import { ringState } from './views/selectionRing';
+import { StoneView } from './views/stoneView';
+import { TreeView } from './views/treeView';
 import { WorkerView } from './views/workerView';
 
-export type PickKind = 'unit' | 'building' | 'tree';
+export type PickKind = 'unit' | 'building' | 'node';
 
 export interface Hover {
   kind: PickKind;
@@ -39,7 +41,7 @@ export interface FrameInfo {
 export class WorldView {
   private readonly root = new Group();
   private readonly units = new Map<EntityId, WorkerView>();
-  private readonly trees = new Map<EntityId, TreeView>();
+  private readonly nodes = new Map<EntityId, NodeView>();
   private readonly buildings = new Map<EntityId, TownHallView>();
 
   constructor(
@@ -77,22 +79,26 @@ export class WorldView {
       }
     }
 
-    // Trees
+    // Resource nodes (trees, stone deposits)
     for (const node of world.nodes.values()) {
-      let view = this.trees.get(node.id);
+      let view = this.nodes.get(node.id);
       if (!view) {
-        view = new TreeView(node, world, this.design.trees);
-        this.trees.set(node.id, view);
+        view =
+          node.kind === 'tree'
+            ? new TreeView(node, world, this.design.trees)
+            : new StoneView(node, world, this.design.stone);
+        this.nodes.set(node.id, view);
         this.root.add(view.root);
       }
-      const ring = ringState(f.selection.node === node.id, isHovered('tree', node.id));
+      const ring = ringState(f.selection.node === node.id, isHovered('node', node.id));
       view.update(node, f.dt, f.time, ring, f.camera.quaternion);
     }
-    for (const [id, view] of this.trees) {
+    for (const [id, view] of this.nodes) {
       if (!world.nodes.has(id)) {
         this.root.remove(view.root);
-        this.root.add(view.createStump());
-        this.trees.delete(id);
+        const remains = view.createRemains();
+        if (remains) this.root.add(remains);
+        this.nodes.delete(id);
       }
     }
 
@@ -105,17 +111,17 @@ export class WorldView {
     }
   }
 
-  treePickTargets(): Object3D[] {
-    return [...this.trees.values()].map((t) => t.pickTarget);
+  nodePickTargets(): Object3D[] {
+    return [...this.nodes.values()].map((n) => n.pickTarget);
   }
 
   buildingPickTargets(): Object3D[] {
     return [...this.buildings.values()].map((b) => b.pickTarget);
   }
 
-  /** Display name of a tree's species ("Pine", "Oak"…). */
-  treeSpecies(id: EntityId): string | undefined {
-    return this.trees.get(id)?.speciesName;
+  /** Display name of a resource node ("Pine", "Oak", "Stone deposit"…). */
+  nodeName(id: EntityId): string | undefined {
+    return this.nodes.get(id)?.displayName;
   }
 
   /** Writes the on-screen anchor point of a unit (chest height) into `out`. */

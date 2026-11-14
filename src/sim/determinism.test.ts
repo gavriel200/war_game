@@ -48,6 +48,22 @@ describe('starting scenario', () => {
     expect(world.nodes.size).toBeGreaterThan(30);
   });
 
+  it('has a few stone areas, away from the base', () => {
+    const world = createStartingScenario(1);
+    const stones = [...world.nodes.values()].filter((n) => n.kind === 'stoneDeposit');
+    expect(stones.length).toBeGreaterThanOrEqual(8);
+    for (const s of stones) expect(Math.hypot(s.pos.x, s.pos.z)).toBeGreaterThan(12);
+  });
+
+  it('ignores gather orders on stone (not gatherable yet)', () => {
+    const world = createStartingScenario(1);
+    const worker = [...world.units.values()][0]!;
+    const stone = [...world.nodes.values()].find((n) => n.kind === 'stoneDeposit')!;
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: stone.id });
+    runTicks(world, 5);
+    expect(worker.task.kind).toBe('idle');
+  });
+
   it('keeps the base area nearly flat', () => {
     const world = createStartingScenario(1);
     for (let x = -8; x <= 8; x += 2) {

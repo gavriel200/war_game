@@ -4,7 +4,7 @@ import { createStartingScenario } from '../sim/scenario';
 import { runUntil } from '../sim/testUtils';
 import { buildSelectionInfo, type SelectionInput } from './selectionInfo';
 
-const ctx = { treeSpecies: () => 'Pine' };
+const ctx = { nodeName: () => 'Pine' };
 const none: SelectionInput = { units: [], building: null, node: null };
 
 describe('buildSelectionInfo', () => {
@@ -55,6 +55,14 @@ describe('buildSelectionInfo', () => {
       expect(info.node.amount).toBe(info.node.max);
       expect(info.node.gatherers).toBe(0);
     }
+  });
+
+  it('marks stone deposits as not gatherable yet', () => {
+    const stone = [...world.nodes.values()].find((n) => n.kind === 'stoneDeposit');
+    expect(stone).toBeDefined();
+    const info = buildSelectionInfo(world, { ...none, node: stone!.id }, ctx);
+    expect(info.kind === 'node' && info.node.resource).toBe('stone');
+    expect(info.kind === 'node' && info.node.gatherable).toBe(false);
   });
 
   it('ignores ids that no longer exist', () => {

@@ -1,4 +1,5 @@
-import { Box3 } from 'three';
+import { Box3, Vector3 } from 'three';
+import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { describe, expect, it } from 'vitest';
 import { animateHuman } from '../models/humanAnimation';
 import { FLORA_STYLES } from './flora';
@@ -59,6 +60,16 @@ describe('catalog', () => {
         expect(geo.boundingBox?.max.y ?? 0).toBeGreaterThan(2.5);
       }
       expect(style.buildStump().getAttribute('color')).toBeDefined();
+    }
+  });
+
+  it('builds every stone deposit at resource size (bigger than decorative rocks)', () => {
+    for (const style of STONE_DEPOSIT_STYLES) {
+      const geo = style.build(3);
+      const size = geo.boundingBox!.getSize(new Vector3());
+      expect(Math.max(size.x, size.z), style.id).toBeGreaterThan(1.4);
+      expect(Math.max(size.x, size.z), style.id).toBeLessThan(3.2);
+      expect(geo.getAttribute('color'), style.id).toBeDefined();
     }
   });
 

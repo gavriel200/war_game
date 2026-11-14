@@ -33,19 +33,19 @@ export class Picker {
     return hit ? { x: hit.point.x, z: hit.point.z } : null;
   }
 
-  /** Tree under the cursor. */
-  tree(clientX: number, clientY: number): EntityId | null {
+  /** Resource node (tree, stone deposit…) under the cursor. */
+  node(clientX: number, clientY: number): EntityId | null {
     this.setRay(clientX, clientY);
-    const hit = this.raycaster.intersectObjects(this.view.treePickTargets(), true)[0];
+    const hit = this.raycaster.intersectObjects(this.view.nodePickTargets(), true)[0];
     return hit ? (findPickable(hit.object)?.id ?? null) : null;
   }
 
-  /** Whatever is under the cursor: units first (screen-space), then the nearest building or tree. */
+  /** Whatever is under the cursor: units first (screen-space), then the nearest building or node. */
   pick(clientX: number, clientY: number): Hover | null {
     const unitId = this.unit(clientX, clientY);
     if (unitId !== null) return { kind: 'unit', id: unitId };
     this.setRay(clientX, clientY);
-    const targets = [...this.view.buildingPickTargets(), ...this.view.treePickTargets()];
+    const targets = [...this.view.buildingPickTargets(), ...this.view.nodePickTargets()];
     const hit = this.raycaster.intersectObjects(targets, true)[0];
     return hit ? findPickable(hit.object) : null;
   }
@@ -110,7 +110,7 @@ function findPickable(object: Object3D | null): Hover | null {
   for (let o = object; o; o = o.parent) {
     const id: unknown = o.userData['entityId'];
     const kind: unknown = o.userData['pickKind'];
-    if (typeof id === 'number' && (kind === 'tree' || kind === 'building')) return { kind, id };
+    if (typeof id === 'number' && (kind === 'node' || kind === 'building')) return { kind, id };
   }
   return null;
 }

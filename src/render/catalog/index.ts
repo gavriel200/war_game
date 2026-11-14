@@ -2,6 +2,7 @@
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
 import { ROCK_STYLES } from './rocks';
+import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
 import type { CatalogCategory, VariantMeta } from './types';
@@ -32,6 +33,12 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Trees',
     description: 'Forest style. Each style mixes a few species.',
     variants: TREE_STYLES,
+  },
+  {
+    id: 'stone',
+    label: 'Stone Deposits',
+    description: 'Stone resource nodes (quarrying comes later). Must read as "resource" at a glance.',
+    variants: STONE_DEPOSIT_STYLES,
   },
   {
     id: 'ground',

@@ -58,6 +58,14 @@ export function terrainHeight(spec: TerrainSpec, x: number, z: number): number {
   return height;
 }
 
+/** Height gradient magnitude at (x, z): 0 = flat, 1 = 45°. */
+export function terrainSlope(spec: TerrainSpec, x: number, z: number): number {
+  const e = 0.5;
+  const dx = (terrainHeight(spec, x + e, z) - terrainHeight(spec, x - e, z)) / (2 * e);
+  const dz = (terrainHeight(spec, x, z + e) - terrainHeight(spec, x, z - e)) / (2 * e);
+  return Math.sqrt(dx * dx + dz * dz);
+}
+
 export function clampToPlayableArea(pos: Vec2): Vec2 {
   const h = MAP.playableHalfSize;
   return { x: clamp(pos.x, -h, h), z: clamp(pos.z, -h, h) };

@@ -5,6 +5,7 @@
 import type { Effects } from '../render/effects';
 import type { Hover } from '../render/worldView';
 import type { Command } from '../sim/commands';
+import { canGather } from '../sim/systems/gathering';
 import type { EntityId, PlayerId } from '../sim/types';
 import type { World } from '../sim/world';
 import type { Picker, ScreenRect } from './picking';
@@ -107,7 +108,7 @@ export class InputController {
       case 'building':
         selection.selectBuilding(target.id);
         return;
-      case 'tree':
+      case 'node':
         selection.selectNode(target.id);
         return;
     }
@@ -134,17 +135,26 @@ export class InputController {
 
   // ---------------------------------------------------------------- helpers
 
-  /** Right-click with units selected: gather if over a tree, otherwise move. */
+  /**
+   * Right-click with units selected: gather if over a resource some of them
+   * can gather (trees today), otherwise move (e.g. next to a stone deposit).
+   */
   private commandAt(x: number, y: number): void {
     const { selection, picker, world, playerId, effects } = this.deps;
     if (selection.unitCount === 0) return;
     const unitIds = selection.unitIds();
 
-    const treeId = picker.tree(x, y);
-    const tree = treeId === null ? undefined : world.nodes.get(treeId);
-    if (tree) {
-      this.deps.issue({ type: 'gather', playerId, unitIds, nodeId: tree.id });
-      effects.gatherPing(tree.pos);
+    const nodeId = picker.node(x, y);
+    const node = nodeId === null ? undefined : world.nodes.get(nodeId);
+    const gatherable =
+      node &&
+      unitIds.some((id) => {
+        const unit = world.units.get(id);
+        return unit !== undefined && canGather(unit, node);
+      });
+    if (node && gatherable) {
+      this.deps.issue({ type: 'gather', playerId, unitIds, nodeId: node.id });
+      effects.gatherPing(node.pos);
       return;
     }
 

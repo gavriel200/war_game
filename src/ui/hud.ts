@@ -4,14 +4,23 @@
  * Reads state, never mutates the World.
  */
 import type { ScreenRect } from '../input/picking';
+import { RESOURCE_TYPES } from '../sim/config';
+import type { ResourceType } from '../sim/types';
 import { formatGameTime } from './describe';
-import { WOOD_ICON } from './icons';
+import { STONE_ICON, WOOD_ICON } from './icons';
 import type { SelectionInfo } from './selectionInfo';
 import { SelectionPanel, type SelectionPanelEvents } from './selectionPanel';
 
+export const RESOURCE_ICONS: Record<ResourceType, string> = { wood: WOOD_ICON, stone: STONE_ICON };
+const RESOURCE_LABELS: Record<ResourceType, string> = { wood: 'Wood', stone: 'Stone' };
+
+export interface ResourceReading {
+  amount: number;
+  capacity: number;
+}
+
 export interface HudState {
-  wood: number;
-  woodCapacity: number;
+  resources: Record<ResourceType, ResourceReading>;
   gameSeconds: number;
   speed: number;
   paused: boolean;
@@ -21,7 +30,7 @@ export interface HudState {
 const HELP_HTML = `
   <h3>Controls</h3>
   <dl>
-    <dt>Left click</dt><dd>Select a worker, the town hall or a tree</dd>
+    <dt>Left click</dt><dd>Select a worker, building, tree or stone</dd>
     <dt>Drag</dt><dd>Box-select workers</dd>
     <dt>Double-click</dt><dd>Select all workers on screen</dd>
     <dt>Right click tree</dt><dd>Gather wood</dd>
@@ -41,9 +50,10 @@ const HELP_HTML = `
 
 export class Hud {
   private readonly root: HTMLElement;
-  private readonly woodValue: HTMLElement;
-  private readonly woodCap: HTMLElement;
-  private readonly woodBox: HTMLElement;
+  private readonly resourceEls = new Map<
+    ResourceType,
+    { box: HTMLElement; value: HTMLElement; cap: HTMLElement }
+  >();
   private readonly toasts: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly speedLabel: HTMLElement;
@@ -57,7 +67,10 @@ export class Hud {
     this.root = el('div', 'hud');
     this.root.innerHTML = `
       <div class="hud-top">
-        <div class="hud-resource" data-ref="woodBox" title="Wood (stored / storage capacity)">${WOOD_ICON}<span class="hud-value" data-ref="wood">0</span><span class="hud-cap" data-ref="woodCap"></span></div>
+        ${RESOURCE_TYPES.map(
+          (r) =>
+            `<div class="hud-resource" data-ref="${r}Box" title="${RESOURCE_LABELS[r]} (stored / storage capacity)">${RESOURCE_ICONS[r]}<span class="hud-value" data-ref="${r}">0</span><span class="hud-cap" data-ref="${r}Cap"></span></div>`,
+        ).join('')}
         <div class="hud-spacer"></div>
         <a class="hud-link" href="/lab.html" target="_blank" title="Pick models and styles">Design Lab ↗</a>
         <div class="hud-clock" data-ref="clock">0:00</div>
@@ -74,9 +87,9 @@ export class Hud {
     this.root.appendChild(this.selectionPanel.root);
     container.appendChild(this.root);
 
-    this.woodValue = this.ref('wood');
-    this.woodCap = this.ref('woodCap');
-    this.woodBox = this.ref('woodBox');
+    for (const r of RESOURCE_TYPES) {
+      this.resourceEls.set(r, { box: this.ref(`${r}Box`), value: this.ref(r), cap: this.ref(`${r}Cap`) });
+    }
     this.toasts = this.ref('toasts');
     this.clock = this.ref('clock');
     this.speedLabel = this.ref('speed');
@@ -88,9 +101,12 @@ export class Hud {
   }
 
   update(state: HudState): void {
-    setText(this.woodValue, String(state.wood));
-    setText(this.woodCap, `/ ${state.woodCapacity}`);
-    this.woodBox.classList.toggle('full', state.wood >= state.woodCapacity);
+    for (const [r, els] of this.resourceEls) {
+      const { amount, capacity } = state.resources[r];
+      setText(els.value, String(amount));
+      setText(els.cap, `/ ${capacity}`);
+      els.box.classList.toggle('full', amount >= capacity);
+    }
     setText(this.clock, formatGameTime(state.gameSeconds));
     setText(this.speedLabel, state.paused ? 'Paused' : state.speed === 1 ? '' : `×${state.speed}`);
     this.speedLabel.classList.toggle('paused', state.paused);
