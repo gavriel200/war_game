@@ -49,10 +49,12 @@ export interface BuildingDef {
   radius: number;
   /** Resources workers can deposit here. */
   dropOff: readonly ResourceType[];
+  /** How much of each resource this building adds to the owner's storage cap. */
+  storage: Partial<Record<ResourceType, number>>;
 }
 
 export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
-  townHall: { radius: 3.2, dropOff: ['wood'] },
+  townHall: { radius: 3.2, dropOff: ['wood'], storage: { wood: 200 } },
 };
 
 export interface ResourceNodeDef {

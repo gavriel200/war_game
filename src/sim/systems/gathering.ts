@@ -5,7 +5,7 @@
 import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
 import { copyVec2 } from '../core/vec2';
 import type { GatherTask, ResourceNode, Unit } from '../types';
-import { findNearestDropoff, findNearestNode, getPlayer, type World } from '../world';
+import { findNearestDropoff, findNearestNode, getPlayer, storageFree, type World } from '../world';
 import { stepToward, unitStepDistance } from './movement';
 
 export function canGather(unit: Unit, node: ResourceNode): boolean {
@@ -33,6 +33,12 @@ export function gatheringSystem(world: World): void {
 }
 
 function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
+  // Storage full: stop gathering (keep any cargo) until there's room again.
+  if (task.phase !== 'toDropoff' && storageFree(world, unit.owner, task.resource) <= 0) {
+    stopForFullStorage(world, unit, task);
+    return;
+  }
+
   switch (task.phase) {
     case 'toNode': {
       const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
@@ -73,11 +79,17 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
       const reach = UNIT_DEFS[unit.kind].radius + BUILDING_DEFS[dropoff.kind].radius + INTERACTION_MARGIN;
       if (stepToward(unit.pos, dropoff.pos, unitStepDistance(unit), reach)) {
         deposit(world, unit);
-        task.phase = 'toNode';
+        if (storageFree(world, unit.owner, task.resource) <= 0) stopForFullStorage(world, unit, task);
+        else task.phase = 'toNode';
       }
       return;
     }
   }
+}
+
+function stopForFullStorage(world: World, unit: Unit, task: GatherTask): void {
+  unit.task = { kind: 'idle' };
+  world.events.push({ type: 'storageFull', playerId: unit.owner, resource: task.resource, unitId: unit.id });
 }
 
 function harvestOne(world: World, unit: Unit, node: ResourceNode, task: GatherTask): void {
@@ -94,19 +106,23 @@ function harvestOne(world: World, unit: Unit, node: ResourceNode, task: GatherTa
   }
 }
 
+/** Deposits as much cargo as storage allows; any excess stays in the worker's hands. */
 function deposit(world: World, unit: Unit): void {
   const cargo = unit.cargo;
   if (!cargo || cargo.amount <= 0) return;
-  getPlayer(world, unit.owner).stockpile[cargo.resource] += cargo.amount;
+  const amount = Math.min(cargo.amount, storageFree(world, unit.owner, cargo.resource));
+  if (amount <= 0) return;
+  getPlayer(world, unit.owner).stockpile[cargo.resource] += amount;
   world.events.push({
     type: 'resourceDeposited',
     playerId: unit.owner,
     unitId: unit.id,
     resource: cargo.resource,
-    amount: cargo.amount,
+    amount,
     pos: copyVec2(unit.pos),
   });
-  unit.cargo = null;
+  cargo.amount -= amount;
+  if (cargo.amount <= 0) unit.cargo = null;
 }
 
 /** The target node is gone: switch to the nearest one nearby, or wrap up. */

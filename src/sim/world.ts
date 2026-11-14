@@ -104,6 +104,26 @@ export function getPlayer(world: World, id: PlayerId): Player {
   return player;
 }
 
+/**
+ * Total storage for `resource`: the sum of what the player's buildings hold.
+ * Storage buildings and upgrades will raise it later.
+ */
+export function storageCapacity(world: World, playerId: PlayerId, resource: ResourceType): number {
+  let total = 0;
+  for (const b of world.buildings.values()) {
+    if (b.owner === playerId) total += BUILDING_DEFS[b.kind].storage[resource] ?? 0;
+  }
+  return total;
+}
+
+/** Room left in the player's storage for `resource` (never negative). */
+export function storageFree(world: World, playerId: PlayerId, resource: ResourceType): number {
+  return Math.max(
+    0,
+    storageCapacity(world, playerId, resource) - getPlayer(world, playerId).stockpile[resource],
+  );
+}
+
 /** Nearest node yielding `resource` within `maxDistance` of `from`. */
 export function findNearestNode(
   world: World,

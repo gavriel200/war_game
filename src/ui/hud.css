@@ -85,6 +85,68 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.hud-cap {
+  margin-left: -4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-resource.full {
+  border-color: #ffb347;
+}
+
+.hud-resource.full .hud-value,
+.hud-resource.full .hud-cap {
+  color: #ffb347;
+}
+
+.hud-toasts {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+
+.hud-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid #ffb347;
+  border-radius: 8px;
+  background: var(--panel-bg);
+  color: #ffd9a0;
+  font-size: 13.5px;
+  font-weight: 600;
+  animation: toast 3.2s ease forwards;
+}
+
+.hud-toast svg {
+  width: 20px;
+  height: 20px;
+}
+
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 .hud-clock,
 .hud-speed {
   padding: 5px 12px;

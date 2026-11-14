@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
 import { UNIT_DEFS } from '../config';
 import { createTestWorld, runTicks, runUntil } from '../testUtils';
-import { getPlayer, spawnBuilding, spawnResourceNode, spawnUnit } from '../world';
+import { getPlayer, spawnBuilding, spawnResourceNode, spawnUnit, storageCapacity } from '../world';
 
 const CAPACITY = UNIT_DEFS.worker.carryCapacity;
 
@@ -84,6 +84,38 @@ describe('gathering', () => {
     expect(tree.amount + wood() + [worker, ...others].reduce((s, u) => s + (u.cargo?.amount ?? 0), 0)).toBe(
       100,
     );
+  });
+
+  it('deposits only what fits in storage, then stops and keeps the rest', () => {
+    const { world, worker, gather, wood } = setup();
+    const cap = storageCapacity(world, 0, 'wood');
+    getPlayer(world, 0).stockpile.wood = cap - 4;
+    gather();
+    runUntil(world, () => wood() === cap);
+    runTicks(world, 2);
+    expect(worker.task.kind).toBe('idle');
+    expect(worker.cargo?.amount).toBe(CAPACITY - 4);
+  });
+
+  it('does not start gathering while storage is full', () => {
+    const { world, worker, tree, gather } = setup();
+    getPlayer(world, 0).stockpile.wood = storageCapacity(world, 0, 'wood');
+    gather();
+    runTicks(world, 3);
+    expect(worker.task.kind).toBe('idle');
+    expect(tree.amount).toBe(100);
+    expect(worker.pos).toEqual({ x: 0, z: 6 });
+  });
+
+  it('resumes when ordered again after storage frees up', () => {
+    const { world, worker, gather, wood } = setup();
+    getPlayer(world, 0).stockpile.wood = storageCapacity(world, 0, 'wood');
+    gather();
+    runTicks(world, 3);
+    getPlayer(world, 0).stockpile.wood = 0;
+    gather();
+    runUntil(world, () => wood() > 0);
+    expect(worker.task.kind).toBe('gather');
   });
 
   it('a move order interrupts gathering', () => {

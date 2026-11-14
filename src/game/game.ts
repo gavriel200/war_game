@@ -18,7 +18,8 @@ import { createStartingScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type { PlayerId, SimEvent } from '../sim/types';
-import { getPlayer, type World } from '../sim/world';
+import { getPlayer, storageCapacity, type World } from '../sim/world';
+import { WOOD_ICON } from '../ui/icons';
 import { Hud } from '../ui/hud';
 import { buildSelectionInfo } from '../ui/selectionInfo';
 import type { ActiveDesign } from '../design/design';
@@ -43,6 +44,7 @@ export class Game {
   private fps = 60;
   /** Real seconds since start (for UI animation only). */
   private time = 0;
+  private lastStorageNotice = -Infinity;
 
   constructor(container: HTMLElement, design: ActiveDesign, seed = 1) {
     this.world = createStartingScenario(seed);
@@ -127,6 +129,13 @@ export class Game {
         const screen = this.picker.worldToScreen(this.tmp.set(event.pos.x, y, event.pos.z));
         if (screen) this.hud.woodPopup(screen.x, screen.y, event.amount);
       }
+      if (event.type === 'storageFull' && event.playerId === LOCAL_PLAYER) {
+        // Several workers stop at once; one notice is enough.
+        if (this.time - this.lastStorageNotice > 6) {
+          this.lastStorageNotice = this.time;
+          this.hud.notify(`${WOOD_ICON} Wood storage full: workers stopped gathering`);
+        }
+      }
     }
     this.pendingEvents.length = 0;
   }
@@ -140,6 +149,7 @@ export class Game {
 
     this.hud.update({
       wood: getPlayer(this.world, LOCAL_PLAYER).stockpile.wood,
+      woodCapacity: storageCapacity(this.world, LOCAL_PLAYER, 'wood'),
       gameSeconds: this.world.tick * TICK_SECONDS,
       speed: this.loop.speed,
       paused: this.loop.paused,
