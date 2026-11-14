@@ -5,8 +5,15 @@
 import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
 import { copyVec2 } from '../core/vec2';
 import type { GatherTask, ResourceNode, Unit } from '../types';
-import { findNearestDropoff, findNearestNode, getPlayer, storageFree, type World } from '../world';
-import { stepToward, unitStepDistance } from './movement';
+import {
+  findNearestDropoff,
+  findNearestNode,
+  getPlayer,
+  removeResourceNode,
+  storageFree,
+  type World,
+} from '../world';
+import { moveAlong } from './movement';
 
 export function canGather(unit: Unit, node: ResourceNode): boolean {
   return UNIT_DEFS[unit.kind].gathers.includes(RESOURCE_NODE_DEFS[node.kind].resource);
@@ -47,9 +54,12 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         return;
       }
       const reach = UNIT_DEFS[unit.kind].radius + RESOURCE_NODE_DEFS[node.kind].radius + INTERACTION_MARGIN;
-      if (stepToward(unit.pos, node.pos, unitStepDistance(unit), reach)) {
+      const result = moveAlong(world, unit, node.pos, reach);
+      if (result === 'arrived') {
         task.phase = 'harvesting';
         task.progress = 0;
+      } else if (result === 'stuck') {
+        unit.task = { kind: 'idle' }; // can't reach this resource
       }
       return;
     }
@@ -77,10 +87,13 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         return;
       }
       const reach = UNIT_DEFS[unit.kind].radius + BUILDING_DEFS[dropoff.kind].radius + INTERACTION_MARGIN;
-      if (stepToward(unit.pos, dropoff.pos, unitStepDistance(unit), reach)) {
+      const result = moveAlong(world, unit, dropoff.pos, reach);
+      if (result === 'arrived') {
         deposit(world, unit);
         if (storageFree(world, unit.owner, task.resource) <= 0) stopForFullStorage(world, unit, task);
         else task.phase = 'toNode';
+      } else if (result === 'stuck') {
+        unit.task = { kind: 'idle' }; // can't reach a drop-off
       }
       return;
     }
@@ -101,7 +114,7 @@ function harvestOne(world: World, unit: Unit, node: ResourceNode, task: GatherTa
   world.events.push({ type: 'resourceHarvested', unitId: unit.id, nodeId: node.id, resource: task.resource });
 
   if (node.amount <= 0) {
-    world.nodes.delete(node.id);
+    removeResourceNode(world, node);
     world.events.push({ type: 'nodeDepleted', nodeId: node.id, pos: copyVec2(node.pos) });
   }
 }

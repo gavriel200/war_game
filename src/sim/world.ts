@@ -10,6 +10,7 @@ import type { Command } from './commands';
 import { BUILDING_DEFS, RESOURCE_NODE_DEFS, STARTING_STOCKPILE } from './config';
 import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
+import { buildNavGrid, markBlocker, type NavGrid } from './nav/navGrid';
 import { createTerrainSpec, type TerrainSpec } from './terrain';
 import type {
   Building,
@@ -35,6 +36,8 @@ export interface World {
   readonly units: Map<EntityId, Unit>;
   readonly nodes: Map<EntityId, ResourceNode>;
   readonly buildings: Map<EntityId, Building>;
+  /** Walkability and movement costs (terrain + blockers). */
+  readonly nav: NavGrid;
   /** Commands applied at the start of the next tick. */
   commandQueue: Command[];
   /** Events emitted during the most recent tick. */
@@ -42,20 +45,26 @@ export interface World {
 }
 
 export function createWorld(seed: number): World {
+  const terrain = createTerrainSpec(seed);
   return {
     seed,
     tick: 0,
     rng: createRng(seed),
-    terrain: createTerrainSpec(seed),
+    terrain,
     nextEntityId: 1,
     players: [],
     units: new Map(),
     nodes: new Map(),
     buildings: new Map(),
+    nav: buildNavGrid(terrain),
     commandQueue: [],
     events: [],
   };
 }
+
+/** Blocked radius = footprint minus a margin, so units can still reach the edge. */
+const BUILDING_BLOCK_MARGIN = 0.4;
+const NODE_BLOCK_MARGIN = 0.2;
 
 // ---------------------------------------------------------------- spawning
 
@@ -74,6 +83,7 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     prevPos: copyVec2(pos),
     task: { kind: 'idle' },
     cargo: null,
+    path: null,
   };
   world.units.set(unit.id, unit);
   return unit;
@@ -82,7 +92,15 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
 export function spawnBuilding(world: World, kind: BuildingKind, owner: PlayerId, pos: Vec2): Building {
   const building: Building = { id: world.nextEntityId++, kind, owner, pos: copyVec2(pos) };
   world.buildings.set(building.id, building);
+  markBlocker(world.nav, building.pos, BUILDING_DEFS[kind].radius - BUILDING_BLOCK_MARGIN, 1);
   return building;
+}
+
+/** Removes a resource node (e.g. depleted), freeing its cells if it blocked movement. */
+export function removeResourceNode(world: World, node: ResourceNode): void {
+  world.nodes.delete(node.id);
+  const def = RESOURCE_NODE_DEFS[node.kind];
+  if (def.blocksMovement) markBlocker(world.nav, node.pos, def.radius - NODE_BLOCK_MARGIN, -1);
 }
 
 export function spawnResourceNode(
@@ -93,6 +111,8 @@ export function spawnResourceNode(
 ): ResourceNode {
   const node: ResourceNode = { id: world.nextEntityId++, kind, pos: copyVec2(pos), amount };
   world.nodes.set(node.id, node);
+  const def = RESOURCE_NODE_DEFS[kind];
+  if (def.blocksMovement) markBlocker(world.nav, node.pos, def.radius - NODE_BLOCK_MARGIN, 1);
   return node;
 }
 

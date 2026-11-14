@@ -50,7 +50,7 @@ Built feature by feature. Each milestone should be playable.
 - More resources: food (berries/farms), stone, gold
 - Train workers from the town hall (cost + queue)
 - Build placement: houses (population cap), lumber camp (closer drop-off)
-- Obstacle-aware pathfinding (grid/flow field) instead of straight lines
+- ~~Obstacle-aware pathfinding~~ (done: nav grid + A*)
 
 ## M2: Research & progression
 
@@ -74,7 +74,8 @@ Built feature by feature. Each milestone should be playable.
 
 ## Known shortcuts (pay down when relevant)
 
-- Units walk in straight lines through trees and buildings (no pathfinding yet).
+- Pathfinding is per-unit A* on a 1 m grid (fine for dozens of units; move to
+  flow fields / hierarchical paths when armies get big). Trees don't block.
 - Unit separation is O(n²); replace with a spatial hash grid as counts grow.
 - Trees are one merged mesh each (one draw call per tree); move to `InstancedMesh`
   per species/shape when forests get big.

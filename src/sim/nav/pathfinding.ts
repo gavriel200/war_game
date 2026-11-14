@@ -1,0 +1,277 @@
+/**
+ * A* pathfinding on the navigation grid (8 directions, no corner cutting),
+ * then string-pulling so units walk natural straight lines between turns.
+ *
+ * Deterministic: the open list is a binary heap ordered by (f, cell index).
+ * Scratch buffers are reused between searches (not part of the World).
+ */
+import type { Vec2 } from '../core/vec2';
+import { cellCenter, cellCost, cellIndex, type NavGrid } from './navGrid';
+
+const SQRT2 = Math.SQRT2;
+const NEIGHBORS: readonly (readonly [number, number, number])[] = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, SQRT2],
+  [1, -1, SQRT2],
+  [-1, 1, SQRT2],
+  [-1, -1, SQRT2],
+];
+
+interface Scratch {
+  size: number;
+  g: Float64Array;
+  parent: Int32Array;
+  closed: Uint8Array;
+  heapIdx: Int32Array;
+  heapF: Float64Array;
+}
+let scratch: Scratch | null = null;
+
+function getScratch(cells: number): Scratch {
+  if (!scratch || scratch.size !== cells) {
+    scratch = {
+      size: cells,
+      g: new Float64Array(cells),
+      parent: new Int32Array(cells),
+      closed: new Uint8Array(cells),
+      heapIdx: new Int32Array(cells * 8),
+      heapF: new Float64Array(cells * 8),
+    };
+  }
+  return scratch;
+}
+
+/**
+ * Nearest walkable cell to `p` within `maxRadius` cells (ring search), or -1.
+ * Among equally near cells, prefers the one closest to `prefer` (e.g. the
+ * unit's position, so it approaches a building from its own side).
+ */
+export function nearestWalkableCell(grid: NavGrid, p: Vec2, maxRadius = 10, prefer?: Vec2): number {
+  const ci = Math.floor((p.x - grid.origin) / grid.cellSize);
+  const cj = Math.floor((p.z - grid.origin) / grid.cellSize);
+  let best = -1;
+  let bestD = Infinity;
+  for (let r = 0; r <= maxRadius; r++) {
+    for (let j = cj - r; j <= cj + r; j++) {
+      for (let i = ci - r; i <= ci + r; i++) {
+        if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
+        if (i < 0 || j < 0 || i >= grid.size || j >= grid.size) continue;
+        const k = j * grid.size + i;
+        if (cellCost(grid, k) <= 0) continue;
+        const c = cellCenter(grid, k);
+        const ref = prefer ?? p;
+        const d = (c.x - ref.x) ** 2 + (c.z - ref.z) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = k;
+        }
+      }
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+
+/**
+ * True if a unit can walk straight from a to b: every grid cell the segment
+ * passes through is walkable (exact grid traversal, so corners aren't skipped).
+ */
+export function lineOfSight(grid: NavGrid, a: Vec2, b: Vec2): boolean {
+  const s = grid.cellSize;
+  const ax = (a.x - grid.origin) / s;
+  const az = (a.z - grid.origin) / s;
+  const bx = (b.x - grid.origin) / s;
+  const bz = (b.z - grid.origin) / s;
+  let i = Math.floor(ax);
+  let j = Math.floor(az);
+  const endI = Math.floor(bx);
+  const endJ = Math.floor(bz);
+  const dx = bx - ax;
+  const dz = bz - az;
+  const stepI = dx > 0 ? 1 : -1;
+  const stepJ = dz > 0 ? 1 : -1;
+  const tDeltaI = dx !== 0 ? Math.abs(1 / dx) : Infinity;
+  const tDeltaJ = dz !== 0 ? Math.abs(1 / dz) : Infinity;
+  let tMaxI = dx !== 0 ? (dx > 0 ? i + 1 - ax : ax - i) * tDeltaI : Infinity;
+  let tMaxJ = dz !== 0 ? (dz > 0 ? j + 1 - az : az - j) * tDeltaJ : Infinity;
+
+  const walkable = (ci: number, cj: number): boolean =>
+    ci >= 0 && cj >= 0 && ci < grid.size && cj < grid.size && cellCost(grid, cj * grid.size + ci) > 0;
+
+  // The start cell may be blocked (unit nudged into an edge); only later cells count.
+  for (let guard = 0; guard < grid.size * 4; guard++) {
+    if (i === endI && j === endJ) return true;
+    if (Math.abs(tMaxI - tMaxJ) < 1e-9) {
+      // Passing exactly through a corner: both side cells must be open.
+      if (!walkable(i + stepI, j) || !walkable(i, j + stepJ)) return false;
+      i += stepI;
+      j += stepJ;
+      tMaxI += tDeltaI;
+      tMaxJ += tDeltaJ;
+    } else if (tMaxI < tMaxJ) {
+      i += stepI;
+      tMaxI += tDeltaI;
+    } else {
+      j += stepJ;
+      tMaxJ += tDeltaJ;
+    }
+    if (!walkable(i, j)) return false;
+  }
+  return true;
+}
+
+export interface PathResult {
+  /** Waypoints to walk through, excluding the start position. */
+  waypoints: Vec2[];
+  /** False when the goal itself can't be reached; the path ends as close as possible. */
+  complete: boolean;
+}
+
+/**
+ * Path from `from` to `to`. If `to` is inside an obstacle, aims for the
+ * nearest walkable spot; if it's cut off entirely, goes as close as it can.
+ */
+export function findPath(grid: NavGrid, from: Vec2, to: Vec2): PathResult {
+  const cells = grid.size * grid.size;
+  let start = cellIndex(grid, from.x, from.z);
+  if (start < 0) start = nearestWalkableCell(grid, from, 4);
+  let goal = cellIndex(grid, to.x, to.z);
+  const goalWalkable = cellCost(grid, goal) > 0;
+  if (!goalWalkable) goal = nearestWalkableCell(grid, to, 10, from);
+  if (start < 0 || goal < 0) return { waypoints: [], complete: false };
+  if (start === goal) return { waypoints: [goalWalkable ? to : cellCenter(grid, goal)], complete: true };
+
+  const s = getScratch(cells);
+  s.g.fill(Infinity);
+  s.parent.fill(-1);
+  s.closed.fill(0);
+  const gi = goal % grid.size;
+  const gj = (goal - gi) / grid.size;
+  const heuristic = (k: number): number => {
+    const i = k % grid.size;
+    const j = (k - i) / grid.size;
+    const dx = Math.abs(i - gi);
+    const dz = Math.abs(j - gj);
+    return dx + dz + (SQRT2 - 2) * Math.min(dx, dz);
+  };
+
+  // Binary heap of (f, index).
+  let heapSize = 0;
+  const push = (k: number, f: number): void => {
+    let n = heapSize++;
+    while (n > 0) {
+      const p = (n - 1) >> 1;
+      const pf = s.heapF[p] ?? 0;
+      const pk = s.heapIdx[p] ?? 0;
+      if (pf < f || (pf === f && pk < k)) break;
+      s.heapF[n] = pf;
+      s.heapIdx[n] = pk;
+      n = p;
+    }
+    s.heapF[n] = f;
+    s.heapIdx[n] = k;
+  };
+  const pop = (): number => {
+    const top = s.heapIdx[0] ?? -1;
+    heapSize--;
+    const lastF = s.heapF[heapSize] ?? 0;
+    const lastK = s.heapIdx[heapSize] ?? 0;
+    let n = 0;
+    for (;;) {
+      const l = 2 * n + 1;
+      if (l >= heapSize) break;
+      const r = l + 1;
+      let c = l;
+      const lf = s.heapF[l] ?? 0;
+      const rf = s.heapF[r] ?? 0;
+      if (r < heapSize && (rf < lf || (rf === lf && (s.heapIdx[r] ?? 0) < (s.heapIdx[l] ?? 0)))) c = r;
+      const cf = s.heapF[c] ?? 0;
+      const ck = s.heapIdx[c] ?? 0;
+      if (lastF < cf || (lastF === cf && lastK <= ck)) break;
+      s.heapF[n] = cf;
+      s.heapIdx[n] = ck;
+      n = c;
+    }
+    s.heapF[n] = lastF;
+    s.heapIdx[n] = lastK;
+    return top;
+  };
+
+  s.g[start] = 0;
+  push(start, heuristic(start));
+  let best = start;
+  let bestH = heuristic(start);
+  let reached = false;
+
+  while (heapSize > 0) {
+    const cur = pop();
+    if (s.closed[cur]) continue;
+    s.closed[cur] = 1;
+    if (cur === goal) {
+      reached = true;
+      break;
+    }
+    const h = heuristic(cur);
+    if (h < bestH) {
+      bestH = h;
+      best = cur;
+    }
+    const ci = cur % grid.size;
+    const cj = (cur - ci) / grid.size;
+    const curCost = cur === start ? Math.max(1, cellCost(grid, cur)) : cellCost(grid, cur);
+    for (const [di, dj, dist] of NEIGHBORS) {
+      const ni = ci + di;
+      const nj = cj + dj;
+      if (ni < 0 || nj < 0 || ni >= grid.size || nj >= grid.size) continue;
+      const nk = nj * grid.size + ni;
+      if (s.closed[nk]) continue;
+      const nCost = cellCost(grid, nk);
+      if (nCost <= 0) continue;
+      // No squeezing diagonally between two blocked cells.
+      if (di !== 0 && dj !== 0) {
+        if (cellCost(grid, cj * grid.size + ni) <= 0 || cellCost(grid, nj * grid.size + ci) <= 0) continue;
+      }
+      const tentative = (s.g[cur] ?? 0) + dist * (curCost + nCost) * 0.5;
+      if (tentative < (s.g[nk] ?? Infinity)) {
+        s.g[nk] = tentative;
+        s.parent[nk] = cur;
+        push(nk, tentative + heuristic(nk));
+      }
+    }
+  }
+
+  const end = reached ? goal : best;
+  const cellsPath: number[] = [];
+  for (let k = end; k !== -1; k = s.parent[k] ?? -1) cellsPath.push(k);
+  cellsPath.reverse();
+
+  const points = cellsPath.slice(1).map((k) => cellCenter(grid, k));
+  const complete = reached && goalWalkable;
+  if (reached && goalWalkable && points.length > 0) points[points.length - 1] = { x: to.x, z: to.z };
+  return { waypoints: smooth(grid, from, points), complete };
+}
+
+/** String-pulling: skip waypoints that are in straight line of sight. */
+function smooth(grid: NavGrid, from: Vec2, points: Vec2[]): Vec2[] {
+  if (points.length <= 1) return points;
+  const out: Vec2[] = [];
+  let anchor = from;
+  let i = 0;
+  while (i < points.length) {
+    let far = i;
+    for (let j = points.length - 1; j > i; j--) {
+      if (lineOfSight(grid, anchor, points[j] as Vec2)) {
+        far = j;
+        break;
+      }
+    }
+    const next = points[far] as Vec2;
+    out.push(next);
+    anchor = next;
+    i = far + 1;
+  }
+  return out;
+}

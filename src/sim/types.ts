@@ -63,6 +63,17 @@ export type UnitTask = IdleTask | MoveTask | GatherTask;
 
 // ---------------------------------------------------------------- entities
 
+/** The path a unit is currently following (see sim/nav). */
+export interface UnitPath {
+  /** Where this path was planned to; a different goal triggers a re-plan. */
+  goal: Vec2;
+  waypoints: Vec2[];
+  /** Index of the waypoint being walked to. */
+  index: number;
+  /** False when the goal can't be reached and the path stops short. */
+  complete: boolean;
+}
+
 export interface Unit {
   readonly id: EntityId;
   readonly kind: UnitKind;
@@ -72,6 +83,7 @@ export interface Unit {
   prevPos: Vec2;
   task: UnitTask;
   cargo: Cargo | null;
+  path: UnitPath | null;
 }
 
 export interface ResourceNode {

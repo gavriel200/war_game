@@ -11,6 +11,7 @@
  *   ?skip=40       fast-forward 40 seconds of game time before showing
  *   ?cam=-20,12,14 point the camera at x=-20, z=12 from 14 m away
  *   ?select=hall | tree | worker   select something (tree = the one being gathered)
+ *   ?nav=1         show the walkability overlay (same as N)
  */
 import { TICK_RATE } from '../sim/config';
 import { findNearestNode } from '../sim/world';
@@ -63,6 +64,8 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
     const unit = [...world.units.values()].find((u) => u.owner === LOCAL_PLAYER);
     if (unit) game.selection.selectUnits([unit.id]);
   }
+
+  if (params.get('nav') === '1') game.toggleNavOverlay();
 
   const cam = params.get('cam')?.split(',').map(Number);
   if (cam && cam.length >= 2 && cam.every(Number.isFinite)) {

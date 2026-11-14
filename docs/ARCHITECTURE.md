@@ -16,7 +16,8 @@ src/
   render/            Three.js: scene, terrain, decorations, models, views, effects
   sim/               pure deterministic simulation (no three, no DOM)
     core/            math, vec2, seeded rng, noise
-    systems/         movement, gathering, separation …
+    nav/             navigation grid (walkability, costs) + A* pathfinding
+    systems/         movement (path following), gathering, separation …
     config.ts        all balance numbers & entity definitions
     types.ts         entity/task/event data types
     world.ts         World state + spawn/query helpers

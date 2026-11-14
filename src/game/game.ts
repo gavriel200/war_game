@@ -11,6 +11,7 @@ import { createDecorations } from '../render/decorations';
 import { Effects } from '../render/effects';
 import { createSceneContext, type SceneContext, updateSun } from '../render/sceneSetup';
 import { createTerrainMesh } from '../render/terrainView';
+import { NavOverlay } from '../render/navOverlay';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
 import { type Command, enqueueCommand } from '../sim/commands';
@@ -46,6 +47,7 @@ export class Game {
   private readonly view: WorldView;
   private readonly effects: Effects;
   private readonly water: WaterView;
+  private navOverlay: NavOverlay | null = null;
   readonly camera: CameraController;
   private readonly input: InputController;
   private readonly picker: Picker;
@@ -98,6 +100,15 @@ export class Game {
 
   start(): void {
     this.loop.start();
+  }
+
+  /** Shows/hides the walkability overlay (N). */
+  toggleNavOverlay(): void {
+    if (!this.navOverlay) {
+      this.navOverlay = new NavOverlay(this.world.nav, this.world.terrain);
+      this.ctx.scene.add(this.navOverlay.getMesh());
+    }
+    this.navOverlay.toggle();
   }
 
   /** Entry point for all player/AI actions into the simulation. */
@@ -214,6 +225,9 @@ export class Game {
         break;
       case 'Backquote':
         this.hud.toggleDebug();
+        break;
+      case 'KeyN':
+        this.toggleNavOverlay();
         break;
     }
   }
