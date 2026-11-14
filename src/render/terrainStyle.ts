@@ -5,8 +5,9 @@
 import { Color } from 'three';
 import { smoothstep } from '../sim/core/math';
 import { fbm2, hash2Unit } from '../sim/core/noise';
-import { type TerrainSpec, terrainSlope } from '../sim/terrain';
+import { terrainHeight, type TerrainSpec, terrainSlope, waterDepth } from '../sim/terrain';
 import type { GroundStyle } from './catalog/grounds';
+import type { MountainStyle } from './catalog/mountains';
 
 interface GroundColors {
   grassDark: Color;
@@ -75,19 +76,87 @@ export interface Relief {
   slope: number;
   /** Meters below the neighbors' average: + in hollows/creases, − on ridges. */
   hollow: number;
+  /** Water above this point (m); 0 on dry land. */
+  waterDepth?: number;
 }
 
 const FLAT: Relief = { slope: 0, hollow: 0 };
+const BED_SAND = new Color(0xb7a17a);
+const BED_MUD = new Color(0x5e5342);
+
+interface MountainColors {
+  rock: Color;
+  rockDark: Color;
+  cliff: Color;
+  snow?: Color;
+  strata?: Color;
+  moss?: Color;
+}
+const mountainCache = new WeakMap<MountainStyle, MountainColors>();
+
+function mountainColorsOf(m: MountainStyle): MountainColors {
+  let c = mountainCache.get(m);
+  if (!c) {
+    c = { rock: new Color(m.rock), rockDark: new Color(m.rockDark), cliff: new Color(m.cliff) };
+    if (m.snow) c.snow = new Color(m.snow.color);
+    if (m.strata) c.strata = new Color(m.strata.color);
+    if (m.moss) c.moss = new Color(m.moss.color);
+    mountainCache.set(m, c);
+  }
+  return c;
+}
+
+/** How much of a point is mountain rock (high or very steep ground). */
+export function mountainAmount(height: number, slope: number): number {
+  return Math.max(smoothstep(5, 10, height), smoothstep(0.85, 1.3, slope));
+}
 
 /** How much a steep slope shows bare bank (0–1) for this style. */
 export function bankAmount(style: GroundStyle, slope: number): number {
   return style.bank ? smoothstep(0.32, 0.75, slope) * style.bank.strength : 0;
 }
 
-/** 0 = grassy, 1 = bare (dirt patch, yard or steep bank). Plants avoid bare ground. */
+/**
+ * 0 = grassy, 1 = bare (dirt patch, yard, steep bank, mountain rock or
+ * underwater). Plants avoid bare ground.
+ */
 export function groundBareness(spec: TerrainSpec, style: GroundStyle, x: number, z: number): number {
-  const dirt = dirtAmount(spec, style, x, z);
-  return style.bank ? Math.max(dirt, bankAmount(style, terrainSlope(spec, x, z))) : dirt;
+  if (waterDepth(spec, x, z) > 0) return 1;
+  const slope = terrainSlope(spec, x, z);
+  const rock = mountainAmount(terrainHeight(spec, x, z), slope);
+  return Math.max(dirtAmount(spec, style, x, z), bankAmount(style, slope), rock);
+}
+
+function applyMountain(
+  spec: TerrainSpec,
+  m: MountainStyle,
+  x: number,
+  z: number,
+  height: number,
+  slope: number,
+  dirtMix: number,
+  out: Color,
+): void {
+  const amount = mountainAmount(height, slope);
+  if (amount <= 0) return;
+  const c = mountainColorsOf(m);
+  tmpB.lerpColors(c.rock, c.rockDark, dirtMix);
+  if (m.strata && c.strata) {
+    const band = (height / m.strata.spacing) % 1;
+    tmpB.lerp(c.strata, band < 0.35 ? 0.6 : 0);
+  }
+  tmpB.lerp(c.cliff, smoothstep(1.1, 1.8, slope));
+  if (m.moss && c.moss) {
+    const patch = smoothstep(0.4, 0.65, fbm2(x * 0.15, z * 0.15, spec.seed + 222, 2));
+    tmpB.lerp(c.moss, m.moss.amount * patch * (1 - smoothstep(0.55, 1.05, slope)));
+  }
+  out.lerp(tmpB, amount);
+  if (m.snow && c.snow) {
+    const edge = (fbm2(x * 0.2, z * 0.2, spec.seed + 333, 2) - 0.5) * 3;
+    const snow =
+      smoothstep(m.snow.level, m.snow.level + 2.5, height + edge) * (1 - smoothstep(1.0, 1.5, slope));
+    out.lerp(c.snow, snow);
+  }
 }
 
 /** Writes the ground color at (x, z) into `out`. */
@@ -99,6 +168,7 @@ export function groundColor(
   height: number,
   out: Color,
   relief: Relief = FLAT,
+  mountain?: MountainStyle,
 ): Color {
   const c = colorsOf(style);
   const s = style.toneScale;
@@ -138,11 +208,22 @@ export function groundColor(
     out.lerp(tmpB, bank);
   }
 
-  // Rocky high ground.
-  const rocky = smoothstep(7, 12, height);
-  if (rocky > 0) {
-    tmpB.lerpColors(c.rock, c.rockDark, dirtMix);
-    out.lerp(tmpB, rocky);
+  // Rocky high ground: the mountain style if given, else the ground's rock.
+  if (mountain) {
+    applyMountain(spec, mountain, x, z, height, relief.slope, dirtMix, out);
+  } else {
+    const rocky = smoothstep(7, 12, height);
+    if (rocky > 0) {
+      tmpB.lerpColors(c.rock, c.rockDark, dirtMix);
+      out.lerp(tmpB, rocky);
+    }
+  }
+
+  // Riverbed: sand in the shallows, darker mud in the deep channel.
+  const depth = relief.waterDepth ?? 0;
+  if (depth > 0) {
+    tmpB.lerpColors(BED_SAND, BED_MUD, smoothstep(0.2, 2, depth));
+    out.lerp(tmpB, smoothstep(0, 0.12, depth));
   }
 
   // Darker creases and hollows, slightly brighter ridges.

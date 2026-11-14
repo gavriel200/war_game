@@ -22,7 +22,10 @@ import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
 import { FLORA_STYLES } from '../render/catalog/flora';
 import { GROUND_STYLES } from '../render/catalog/grounds';
+import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
 import { ROCK_STYLES } from '../render/catalog/rocks';
+import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
+import { WaterView } from '../render/waterView';
 import { STONE_DEPOSIT_STYLES } from '../render/catalog/stoneDeposits';
 import { TOWN_HALL_VARIANTS } from '../render/catalog/townHalls';
 import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
@@ -37,7 +40,7 @@ import { UNIT_DEFS } from '../sim/config';
 import { PALETTE } from '../render/palette';
 import { createTerrainMesh } from '../render/terrainView';
 import { stumpGeometry, treeGeometry } from '../render/views/treeView';
-import { createTerrainSpec, terrainHeight } from '../sim/terrain';
+import { createTerrainSpec, riverCenterZ, terrainHeight } from '../sim/terrain';
 
 export type WorkerPoseMode = 'idle' | 'walk' | 'chop' | 'carry';
 
@@ -141,6 +144,10 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'ground':
       return groundPatch(resolveVariant(GROUND_STYLES, variantId), s);
+    case 'mountains':
+      return mountainPatch(resolveVariant(MOUNTAIN_STYLES, variantId), s);
+    case 'water':
+      return waterPatch(resolveVariant(WATER_STYLES, variantId), s);
   }
 }
 
@@ -287,46 +294,89 @@ function treeGrove(style: TreeStyle): Group {
   return group;
 }
 
-/** A real piece of the game map (near the start area) in this ground style. */
-function groundPatch(style: (typeof GROUND_STYLES)[number], s: PreviewSettings): PreviewScene {
+interface PatchOptions {
+  design: Pick<ActiveDesign, 'ground' | 'mountains' | 'water' | 'rocks' | 'flora'>;
+  center: { x: number; z: number };
+  size: number;
+  /** Camera offset from the patch center (y is added to the ground height there). */
+  camera: [number, number, number];
+}
+
+/** A real piece of the game map (terrain, plants, rocks, water) in the given styles. */
+function mapPatch(s: PreviewSettings, o: PatchOptions): PreviewScene {
   const scene = new Scene();
   scene.background = new Color(PALETTE.skyHorizon);
-  // A hilly stretch just outside the start area: shows terrain levels and banks.
-  const size = 58;
+  const { center, size } = o;
   lights(scene, size / 2);
   const spec = createTerrainSpec(1);
-  const center = { x: -24, z: 24 };
   const half = size / 2;
 
   const turntable = new Group();
-  turntable.add(createTerrainMesh(spec, style, { centerX: center.x, centerZ: center.z, size }));
+  turntable.add(createTerrainMesh(spec, o.design, { centerX: center.x, centerZ: center.z, size }));
   turntable.add(
     scatterGroundDetail({
       spec,
       seed: 7,
       area: { minX: center.x - half, maxX: center.x + half, minZ: center.z - half, maxZ: center.z + half },
-      ground: style,
-      rocks: s.design.rocks,
-      flora: s.design.flora,
+      ground: o.design.ground,
+      rocks: o.design.rocks,
+      flora: o.design.flora,
       density: (size * size) / FULL_MAP_AREA,
     }),
   );
+  const water = new WaterView(spec, o.design.water, { minX: center.x - half, maxX: center.x + half });
+  turntable.add(water.mesh);
   turntable.position.set(-center.x, 0, -center.z);
   const pivot = new Group();
   pivot.add(turntable);
   scene.add(pivot);
 
-  const camera = new PerspectiveCamera(32, 4 / 3, 0.1, 500);
+  const camera = new PerspectiveCamera(32, 4 / 3, 0.1, 600);
   const groundY = terrainHeight(spec, center.x, center.z);
-  camera.position.set(32, groundY + 20, 32);
+  camera.position.set(o.camera[0], groundY + o.camera[1], o.camera[2]);
   const target = new Vector3(0, groundY, 0);
   camera.lookAt(target);
   return {
     scene,
     camera,
     target,
-    update(dt) {
+    update(dt, time) {
+      water.update(time);
       if (s.turntable) pivot.rotation.y += dt * 0.12;
     },
   };
+}
+
+/** A hilly stretch just outside the start area: shows terrain levels and banks. */
+function groundPatch(style: (typeof GROUND_STYLES)[number], s: PreviewSettings): PreviewScene {
+  return mapPatch(s, {
+    design: { ...s.design, ground: style },
+    center: { x: -24, z: 24 },
+    size: 58,
+    camera: [32, 20, 32],
+  });
+}
+
+/** The nearest mountain massif, whole, in this mountain style. */
+function mountainPatch(style: MountainStyle, s: PreviewSettings): PreviewScene {
+  const spec = createTerrainSpec(1);
+  const m = spec.massifs[0] ?? { x: 50, z: 30, radius: 18 };
+  return mapPatch(s, {
+    design: { ...s.design, mountains: style },
+    center: { x: m.x, z: m.z },
+    size: m.radius * 3,
+    camera: [m.radius * 2.4, m.radius * 1.9, m.radius * 2.4],
+  });
+}
+
+/** A bend of the river including a ford (the light, shallow crossing). */
+function waterPatch(style: WaterStyle, s: PreviewSettings): PreviewScene {
+  const spec = createTerrainSpec(1);
+  const ford = spec.river.fords[1] ?? 0;
+  return mapPatch(s, {
+    design: { ...s.design, water: style },
+    center: { x: ford + 6, z: riverCenterZ(spec, ford + 6) },
+    size: 34,
+    camera: [16, 14, 18],
+  });
 }

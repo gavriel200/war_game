@@ -3,7 +3,8 @@
  * user picks from in the Design Lab (lab.html). New options are added as a
  * new `round`; earlier rounds stay for comparison.
  */
-export type CatalogCategory = 'townHall' | 'worker' | 'trees' | 'stone' | 'ground' | 'rocks' | 'flora';
+export type CatalogCategory =
+  'townHall' | 'worker' | 'trees' | 'stone' | 'ground' | 'mountains' | 'water' | 'rocks' | 'flora';
 
 export interface VariantMeta {
   /** Stable id stored in design/choices.json. Never rename once published. */

@@ -11,6 +11,7 @@ import { createDecorations } from '../render/decorations';
 import { Effects } from '../render/effects';
 import { createSceneContext, type SceneContext, updateSun } from '../render/sceneSetup';
 import { createTerrainMesh } from '../render/terrainView';
+import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
 import { type Command, enqueueCommand } from '../sim/commands';
 import { TICK_SECONDS } from '../sim/config';
@@ -44,6 +45,7 @@ export class Game {
   private readonly ctx: SceneContext;
   private readonly view: WorldView;
   private readonly effects: Effects;
+  private readonly water: WaterView;
   readonly camera: CameraController;
   private readonly input: InputController;
   private readonly picker: Picker;
@@ -60,8 +62,9 @@ export class Game {
     this.ctx = createSceneContext(container);
     const canvas = this.ctx.renderer.domElement;
 
-    const terrainMesh = createTerrainMesh(this.world.terrain, design.ground);
-    this.ctx.scene.add(terrainMesh, createDecorations(this.world, design));
+    const terrainMesh = createTerrainMesh(this.world.terrain, design);
+    this.water = new WaterView(this.world.terrain, design.water);
+    this.ctx.scene.add(terrainMesh, this.water.mesh, createDecorations(this.world, design));
     this.view = new WorldView(this.ctx.scene, this.world, design);
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
     this.hud = new Hud(container, {
@@ -122,6 +125,7 @@ export class Game {
       hover: this.input.hover,
     });
     this.effects.update(dt);
+    this.water.update(this.time);
     this.handleEvents();
 
     updateSun(this.ctx.sun, this.camera.focus, this.camera.viewDistance);

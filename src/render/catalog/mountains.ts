@@ -1,0 +1,70 @@
+/**
+ * Mountain looks: how high and steep ground is colored (rock faces, cliffs,
+ * optional snow caps and rock strata). Applied on top of the ground style.
+ */
+import type { VariantMeta } from './types';
+
+export interface MountainStyle extends VariantMeta {
+  rock: number;
+  rockDark: number;
+  /** Near-vertical faces. */
+  cliff: number;
+  /** Snow above `level` meters on surfaces flatter than ~55°. */
+  snow?: { color: number; level: number };
+  /** Horizontal rock bands every `spacing` meters. */
+  strata?: { color: number; spacing: number };
+  /** Moss/grass holding on flatter mountain ground. */
+  moss?: { color: number; amount: number };
+}
+
+export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
+  {
+    id: 'granite-peaks',
+    name: 'Granite Peaks',
+    description: 'Gray granite with darker cliffs and snow on the high summits.',
+    round: 1,
+    rock: 0x8d8b85,
+    rockDark: 0x6c6a65,
+    cliff: 0x5d5b57,
+    snow: { color: 0xf3f5f8, level: 17 },
+  },
+  {
+    id: 'dark-slate',
+    name: 'Dark Slate',
+    description: 'Moody blue-gray slate, no snow. Dramatic and heavy.',
+    round: 1,
+    rock: 0x6b7280,
+    rockDark: 0x50566a,
+    cliff: 0x3f4352,
+  },
+  {
+    id: 'sandstone-cliffs',
+    name: 'Sandstone Cliffs',
+    description: 'Warm ochre and red rock in horizontal layers, like canyon walls.',
+    round: 1,
+    rock: 0xc0905e,
+    rockDark: 0x9c6c44,
+    cliff: 0x8a5636,
+    strata: { color: 0xa25c3a, spacing: 1.6 },
+  },
+  {
+    id: 'mossy-crags',
+    name: 'Mossy Crags',
+    description: 'Gray crags with green moss clinging to every ledge. Fits the highland ground.',
+    round: 1,
+    rock: 0x838680,
+    rockDark: 0x666962,
+    cliff: 0x55574f,
+    moss: { color: 0x5f8f40, amount: 0.65 },
+  },
+  {
+    id: 'alpine-snow',
+    name: 'Alpine Snow',
+    description: 'Light stone and big snowfields starting low. Bright, wintry summits.',
+    round: 1,
+    rock: 0x9e9e9a,
+    rockDark: 0x7e7e7a,
+    cliff: 0x66666a,
+    snow: { color: 0xf6f8fb, level: 11 },
+  },
+];
