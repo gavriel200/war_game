@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "categories": {
+    "townHall": {
+      "selected": "nordic-longhall",
+      "approved": true,
+      "notes": "",
+      "variantNotes": {
+        "nordic-longhall": "remove the flag please and add maybe abit more log like structure"
+      }
+    },
+    "worker": {
+      "selected": null,
+      "approved": false,
+      "notes": "vili",
+      "variantNotes": {}
+    },
+    "trees": {
+      "selected": "tall-firs",
+      "approved": true,
+      "notes": "",
+      "variantNotes": {}
+    },
+    "ground": {
+      "selected": null,
+      "approved": false,
+      "notes": "",
+      "variantNotes": {}
+    },
+    "rocks": {
+      "selected": "lowpoly-boulders",
+      "approved": true,
+      "notes": "",
+      "variantNotes": {}
+    },
+    "flora": {
+      "selected": "fine-blades",
+      "approved": true,
+      "notes": "",
+      "variantNotes": {}
+    }
+  },
+  "updatedAt": "2026-11-14T19:21:17.465Z"
+}
