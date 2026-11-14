@@ -1,0 +1,153 @@
+/**
+ * RTS camera: orbits a focus point on the ground.
+ * Pan with WASD / arrows / screen edges, zoom with the wheel,
+ * rotate with middle-drag or Q/E. Pitch flattens as you zoom in.
+ */
+import { type PerspectiveCamera, Vector3 } from 'three';
+import { MAP } from '../sim/config';
+import { clamp, lerp } from '../sim/core/math';
+import type { Vec2 } from '../sim/core/vec2';
+import { terrainHeight, type TerrainSpec } from '../sim/terrain';
+
+const MIN_DISTANCE = 10;
+const MAX_DISTANCE = 100;
+// Pitch (radians above the horizon) flattens as you zoom in. At the default
+// distance this gives ~45°, the classic RTS view.
+const MIN_PITCH = 0.62;
+const MAX_PITCH = 1.18;
+const DEFAULT_DISTANCE = 36;
+/** Start looking diagonally across the map (camera at +x/+z, 45° around). */
+const DEFAULT_YAW = Math.PI / 4;
+const EDGE_PAN_PX = 8;
+const ROTATE_KEY_SPEED = 1.8; // rad/s
+const ROTATE_DRAG_SPEED = 0.006; // rad/px
+const ZOOM_SENSITIVITY = 0.0012;
+const SMOOTHING = 10; // higher = snappier
+
+export class CameraController {
+  /** Point on the ground the camera looks at. */
+  readonly focus = new Vector3();
+  private readonly goal = new Vector3();
+  private yaw = DEFAULT_YAW;
+  private distance = DEFAULT_DISTANCE;
+  private targetDistance = DEFAULT_DISTANCE;
+  private readonly keys = new Set<string>();
+  private pointer: { x: number; y: number } | null = null;
+  private rotateDrag: number | null = null;
+  private readonly abort = new AbortController();
+
+  constructor(
+    private readonly camera: PerspectiveCamera,
+    canvas: HTMLCanvasElement,
+    private readonly terrain: TerrainSpec,
+  ) {
+    const signal = this.abort.signal;
+    window.addEventListener('keydown', (e) => this.keys.add(e.code), { signal });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code), { signal });
+    window.addEventListener('blur', () => this.keys.clear(), { signal });
+    canvas.addEventListener('wheel', (e) => this.onWheel(e), { signal, passive: false });
+    canvas.addEventListener('pointerdown', (e) => this.onPointerDown(e), { signal });
+    window.addEventListener('pointermove', (e) => this.onPointerMove(e), { signal });
+    window.addEventListener('pointerup', (e) => e.button === 1 && (this.rotateDrag = null), { signal });
+    // Stop edge-panning when the mouse leaves the window.
+    document.documentElement.addEventListener('mouseleave', () => (this.pointer = null), { signal });
+  }
+
+  get viewDistance(): number {
+    return this.distance;
+  }
+
+  /** Smoothly flies the camera to look at a world position. */
+  flyTo(pos: Vec2): void {
+    this.goal.set(pos.x, 0, pos.z);
+  }
+
+  /** Instantly places the camera, optionally at a given zoom distance. */
+  jumpTo(pos: Vec2, distance?: number): void {
+    this.goal.set(pos.x, 0, pos.z);
+    this.focus.set(pos.x, terrainHeight(this.terrain, pos.x, pos.z), pos.z);
+    if (distance !== undefined) {
+      this.distance = this.targetDistance = clamp(distance, MIN_DISTANCE, MAX_DISTANCE);
+    }
+  }
+
+  update(dt: number): void {
+    // Keyboard + edge panning, relative to the view direction.
+    let forward = 0;
+    let right = 0;
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) forward += 1;
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) forward -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) right += 1;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) right -= 1;
+    if (this.pointer && this.rotateDrag === null) {
+      if (this.pointer.y <= EDGE_PAN_PX) forward += 1;
+      if (this.pointer.y >= window.innerHeight - EDGE_PAN_PX) forward -= 1;
+      if (this.pointer.x <= EDGE_PAN_PX) right -= 1;
+      if (this.pointer.x >= window.innerWidth - EDGE_PAN_PX) right += 1;
+    }
+    if (forward !== 0 || right !== 0) {
+      const speed = this.distance * 1.1 * dt;
+      const sin = Math.sin(this.yaw);
+      const cos = Math.cos(this.yaw);
+      this.goal.x += (-sin * forward + cos * right) * speed;
+      this.goal.z += (-cos * forward - sin * right) * speed;
+    }
+    const h = MAP.playableHalfSize;
+    this.goal.x = clamp(this.goal.x, -h, h);
+    this.goal.z = clamp(this.goal.z, -h, h);
+
+    if (this.keys.has('KeyQ')) this.yaw -= ROTATE_KEY_SPEED * dt;
+    if (this.keys.has('KeyE')) this.yaw += ROTATE_KEY_SPEED * dt;
+
+    // Smooth toward goals.
+    const k = Math.min(1, dt * SMOOTHING);
+    this.focus.x = lerp(this.focus.x, this.goal.x, k);
+    this.focus.z = lerp(this.focus.z, this.goal.z, k);
+    this.focus.y = lerp(
+      this.focus.y,
+      Math.max(0, terrainHeight(this.terrain, this.focus.x, this.focus.z)),
+      k,
+    );
+    this.distance = lerp(this.distance, this.targetDistance, k);
+
+    // Place the camera.
+    const t = (this.distance - MIN_DISTANCE) / (MAX_DISTANCE - MIN_DISTANCE);
+    const pitch = lerp(MIN_PITCH, MAX_PITCH, t);
+    const horizontal = Math.cos(pitch) * this.distance;
+    const cam = this.camera.position;
+    cam.set(
+      this.focus.x + Math.sin(this.yaw) * horizontal,
+      this.focus.y + Math.sin(pitch) * this.distance,
+      this.focus.z + Math.cos(this.yaw) * horizontal,
+    );
+    cam.y = Math.max(cam.y, terrainHeight(this.terrain, cam.x, cam.z) + 2);
+    this.camera.lookAt(this.focus);
+  }
+
+  dispose(): void {
+    this.abort.abort();
+  }
+
+  private onWheel(e: WheelEvent): void {
+    e.preventDefault();
+    this.targetDistance = clamp(
+      this.targetDistance * Math.exp(e.deltaY * ZOOM_SENSITIVITY),
+      MIN_DISTANCE,
+      MAX_DISTANCE,
+    );
+  }
+
+  private onPointerDown(e: PointerEvent): void {
+    if (e.button !== 1) return;
+    e.preventDefault(); // no browser auto-scroll
+    this.rotateDrag = e.clientX;
+  }
+
+  private onPointerMove(e: PointerEvent): void {
+    this.pointer = { x: e.clientX, y: e.clientY };
+    if (this.rotateDrag !== null) {
+      this.yaw -= (e.clientX - this.rotateDrag) * ROTATE_DRAG_SPEED;
+      this.rotateDrag = e.clientX;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+/**
+ * The model catalog: every visual element exists as a list of variants the
+ * user picks from in the Design Lab (lab.html). New options are added as a
+ * new `round`; earlier rounds stay for comparison.
+ */
+export type CatalogCategory = 'townHall' | 'worker' | 'trees' | 'ground' | 'rocks' | 'flora';
+
+export interface VariantMeta {
+  /** Stable id stored in design/choices.json. Never rename once published. */
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  /** Iteration round in which this option was introduced. */
+  readonly round: number;
+}

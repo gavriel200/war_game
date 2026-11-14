@@ -1,0 +1,72 @@
+# Roadmap
+
+Built feature by feature. Each milestone should be playable.
+
+## ✅ M0: Foundation (done)
+
+- Vite + TS strict + Three.js + Vitest + ESLint/Prettier; AI rules (`CLAUDE.md`) and docs
+- Deterministic fixed-tick simulation, Commands, seeded RNG, checksum test
+- Stylized terrain (gentle hills, grass/dirt coloring, grass tufts, flowers, rocks)
+- Level 1 town hall (drop-off; wood stockpile grows visually)
+- 3 workers: select (click, box, double-click), move (formation), stop
+- Wood gathering loop: walk → chop → carry → deposit → repeat; auto-retarget nearby trees
+- Trees wobble when chopped, shrink as depleted, leave stumps
+- RTS camera (pan, edge pan, zoom, rotate, jump home), HUD, help, debug overlay, game speed/pause
+
+## ✅ M0.5: Look & feel round 1 (done; awaiting the user's picks)
+
+- Design Lab (`/lab.html`): live 3D options per category, choose/notes/final, saves to `design/choices.json`
+- Catalog round 1: 6 town halls, 6 workers (shared rig), 6 tree styles, 6 ground styles, 6 rock styles, 6 flora styles
+- Selectable town hall and trees (plus workers); info panel per selection; card grid for groups
+- Trees hold 40 wood (4 loads), thin out visibly, show a wood bar when hovered/selected/chopped
+- Nicer selection rings (pulse + glow); 45° diagonal starting camera
+- Villager names
+
+## ✅ M0.6: Look & feel round 2 (done; awaiting the user's picks)
+
+- Workers: new anatomical rig (knees, elbows, waist, neck, ankles) with
+  keyframed walk (heel-strike, knee bend, axe on shoulder), carry, idle and a
+  two-handed diagonal chop timed to the harvest tick; 5 outfit options
+- Terrain: mid-size mounds and soft terraces (visible levels); round 2 ground
+  styles add earthy banks on slopes, crease shading, altitude tint, color
+  patches and a procedural detail texture (5 options)
+- Refinements of approved picks: Log Longhall (+ carved), Tall Firs detailed /
+  wild mix, Boulders detailed / weathered, Fine Blades rich / meadow
+- Baked vertex shading (`shadeVertical`) and lumpy displacement for props
+
+## ⏭ M1: Economy basics (next candidates)
+
+- More resources: food (berries/farms), stone, gold
+- Train workers from the town hall (cost + queue)
+- Build placement: houses (population cap), lumber camp (closer drop-off)
+- Obstacle-aware pathfinding (grid/flow field) instead of straight lines
+
+## M2: Research & progression
+
+- Research tree (data-driven), upgrades as modifiers over unit/building defs
+- Town hall levels (visual + unlocks)
+
+## M3: First AI player
+
+- AI issues the same Commands as the player; builds an economy
+- AI-vs-AI headless runs for balance testing
+
+## M4: Military
+
+- Soldiers, combat, formations/armies
+
+## M5: Scale
+
+- Bigger map, multiple settlements and AI players
+- Simulation LOD (aggregated far regions), sim in a Web Worker
+- Fast travel / jumping between locations, minimap
+
+## Known shortcuts (pay down when relevant)
+
+- Units walk in straight lines through trees and buildings (no pathfinding yet).
+- Unit separation is O(n²); replace with a spatial hash grid as counts grow.
+- Trees are one merged mesh each (one draw call per tree); move to `InstancedMesh`
+  per species/shape when forests get big.
+- Unchosen catalog variants stay in the bundle; prune once categories are final.
+- Trees can hide units at low camera angles; consider fading/see-through trees near units.
+- Only one player; ownership checks exist but there's no AI or diplomacy yet.

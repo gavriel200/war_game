@@ -1,0 +1,87 @@
+# Decision log
+
+Short records of significant choices. Newest at the bottom. Format: context →
+decision → consequences.
+
+## 001: Web stack (TypeScript + Three.js + Vite)
+
+- **Context:** Large-scale real-time strategy game; development is heavily
+  AI-assisted. Editor-centric engines (Unity/Unreal) are hard to drive from code.
+- **Decision:** Browser game in TypeScript with Three.js (WebGL), Vite, Vitest.
+- **Consequences:** Fast iteration, everything is text/code, easy sharing.
+  Performance ceiling handled by architecture (sim LOD, workers, typed arrays,
+  WASM for hot loops). Desktop distribution later via Tauri/Electron.
+
+## 002: Deterministic fixed-timestep simulation, separate from rendering
+
+- **Context:** Need save/load, replays, game speed control, testable
+  mechanics, and the option of multiplayer.
+- **Decision:** Pure `sim/` layer stepping at 20 Hz; seeded RNG; Commands as
+  the only input; render interpolates.
+- **Consequences:** Mechanics are unit-testable headlessly. Strict rules on
+  sim code (no wall clock, no Math.random, no trig in state math). Cheap now,
+  very expensive to retrofit later.
+
+## 003: Plain-data World with Maps, not a full ECS library (yet)
+
+- **Context:** Few entity types so far; readability matters most early.
+- **Decision:** Typed entity interfaces in `Map<EntityId, T>`, systems as
+  plain functions over the World.
+- **Consequences:** Simple and readable. When profiling shows need, hot
+  components migrate to struct-of-arrays without changing the Command boundary.
+
+## 004: WebGL renderer first, WebGPU later
+
+- **Context:** WebGPU is broadly available but WebGLRenderer is the most
+  mature Three.js path.
+- **Decision:** Start with `WebGLRenderer`; revisit when we need compute
+  (e.g. GPU grass, massive instancing).
+- **Consequences:** Stable baseline; migration is localized to `render/`.
+
+## 005: Data-driven definitions for units, buildings, resource nodes
+
+- **Context:** The game will have a deep research and progression tree that
+  upgrades many stats.
+- **Decision:** `UNIT_DEFS`, `BUILDING_DEFS`, `RESOURCE_NODE_DEFS` in
+  `sim/config.ts`; entities store only their kind plus dynamic state.
+- **Consequences:** Upgrades become modifiers over defs (per player) rather
+  than per-entity edits.
+
+## 007: The user picks every look, via a Design Lab
+
+- **Context:** The user wants to choose the style of each element from
+  several options, leave notes, and iterate until it's perfect.
+- **Decision:** A model catalog (`render/catalog/`) with variants per
+  category and rounds; a separate page (`lab.html`) renders them live in 3D;
+  choices + notes save to `design/choices.json` through a dev-server
+  endpoint; the game renders whatever is chosen (`ActiveDesign`).
+- **Consequences:** Options-first is a standing rule for new visuals (see
+  `docs/DESIGN_WORKFLOW.md`). Choices are versioned in git. Render code takes
+  styles as parameters instead of hard-coding them.
+
+## 008: Anatomical human rig with data-driven keyframes
+
+- **Context:** The user wanted more human-accurate workers with a realistic
+  chop and walk; the first rig had only hips/shoulders.
+- **Decision:** 13-joint rig (`models/humanRig.ts`), outfits as data
+  (`models/humanBody.ts`), poses as keyframe tables with easing and
+  left/right mirroring (`models/humanAnimation.ts`). Chop impact is at t = 0/1
+  so it lands exactly on the sim's harvest tick.
+- **Consequences:** New characters are mostly outfit data. Soldiers etc. can
+  reuse the rig and add clips. No skinned meshes or external animation files.
+
+## 009: Terraced terrain for visible "levels"
+
+- **Context:** The user wanted the ground to show different levels.
+- **Decision:** The sim height field adds mid-size mounds and soft terraces
+  (flat shelves joined by steeper banks) on hills and valleys; the start area
+  stays flat. Rendering colors steep banks and creases per ground style.
+- **Consequences:** Terrain shape is shared by all ground styles (it's sim
+  data). Units still walk straight; height affects visuals only for now.
+
+## 006: Single-player against AI first; keep the multiplayer door open
+
+- **Context:** Multiplayer is undecided.
+- **Decision:** Build single-player; keep the sim deterministic and
+  Command-driven so lockstep multiplayer stays possible.
+- **Consequences:** No networking code yet; no design choices that would block it.

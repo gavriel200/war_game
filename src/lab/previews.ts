@@ -1,0 +1,305 @@
+/**
+ * Builds a small 3D showcase scene for one catalog variant: the model on a
+ * round stand of grass, lit like the game, with a camera framing it.
+ */
+import {
+  Box3,
+  CircleGeometry,
+  Color,
+  CylinderGeometry,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  type Object3D,
+  PerspectiveCamera,
+  Scene,
+  Sphere,
+  Vector3,
+} from 'three';
+import { resolveVariant } from '../design/choices';
+import type { ActiveDesign } from '../design/design';
+import { FLORA_STYLES } from '../render/catalog/flora';
+import { GROUND_STYLES } from '../render/catalog/grounds';
+import { ROCK_STYLES } from '../render/catalog/rocks';
+import { TOWN_HALL_VARIANTS } from '../render/catalog/townHalls';
+import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
+import type { CatalogCategory } from '../render/catalog/types';
+import { WORKER_VARIANTS } from '../render/catalog/workers';
+import { FULL_MAP_AREA, scatterGroundDetail } from '../render/decorations';
+import { PAINTED_FLAT, PAINTED_SMOOTH } from '../render/models/geometryKit';
+import { animateHuman, type HumanAction } from '../render/models/humanAnimation';
+import type { HumanModel } from '../render/models/humanRig';
+import { mergeParts, painted } from '../render/models/geometryKit';
+import { UNIT_DEFS } from '../sim/config';
+import { PALETTE } from '../render/palette';
+import { createTerrainMesh } from '../render/terrainView';
+import { stumpGeometry, treeGeometry } from '../render/views/treeView';
+import { createTerrainSpec, terrainHeight } from '../sim/terrain';
+
+export type WorkerPoseMode = 'idle' | 'walk' | 'chop' | 'carry';
+
+/** Live settings the previews read every frame. */
+export interface PreviewSettings {
+  teamColor: number;
+  pose: WorkerPoseMode;
+  turntable: boolean;
+  /** Current picks in other categories (for the stand, grass, etc.). */
+  design: ActiveDesign;
+}
+
+export interface PreviewScene {
+  scene: Scene;
+  camera: PerspectiveCamera;
+  /** What the camera looks at (for orbit controls). */
+  target: Vector3;
+  update(dt: number, time: number): void;
+}
+
+/** Flora previews show more plants than the game so each item is visible. */
+export const FLORA_PREVIEW_DENSITY_BOOST = 6;
+
+export function buildPreview(category: CatalogCategory, variantId: string, s: PreviewSettings): PreviewScene {
+  switch (category) {
+    case 'townHall': {
+      const model = resolveVariant(TOWN_HALL_VARIANTS, variantId).build(s.teamColor);
+      model.setWoodStock(120);
+      return showcase(s, model.root, 6.5);
+    }
+    case 'worker': {
+      const model = resolveVariant(WORKER_VARIANTS, variantId).build(s.teamColor);
+      const group = new Group();
+      group.add(model.root, choppingTrunk());
+      // Side-on view so the walk and the axe swing read clearly.
+      const preview = showcase(s, group, 1.9, 0.28, 1, 1.35);
+      return withUpdate(preview, (_dt, time) => animateWorker(model, s.pose, time));
+    }
+    case 'trees':
+      return showcase(s, treeGrove(resolveVariant(TREE_STYLES, variantId)), 5.5);
+    case 'rocks': {
+      const style = resolveVariant(ROCK_STYLES, variantId);
+      const group = new Group();
+      const spots = [
+        [0, 0],
+        [1.7, 0.6],
+        [-1.6, 0.8],
+        [0.9, -1.5],
+        [-1.0, -1.4],
+      ];
+      spots.forEach(([x, z], i) => {
+        const mesh = new Mesh(style.build(i * 31 + 7), PAINTED_FLAT);
+        mesh.position.set(x ?? 0, 0, z ?? 0);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      });
+      return showcase(s, group, 3.2);
+    }
+    case 'flora': {
+      const flora = resolveVariant(FLORA_STYLES, variantId);
+      const r = 3.4;
+      const patch = scatterGroundDetail({
+        spec: createTerrainSpec(1),
+        seed: 99,
+        area: { minX: -r, maxX: r, minZ: -r, maxZ: r },
+        ground: s.design.ground,
+        rocks: s.design.rocks,
+        flora,
+        density: ((4 * r * r) / FULL_MAP_AREA) * FLORA_PREVIEW_DENSITY_BOOST,
+        blocked: (x, z) => x * x + z * z > r * r,
+        heightAt: () => 0,
+        dirtAt: () => 0,
+        includeRocks: false,
+      });
+      return showcase(s, patch, r, 0.55, 0.6);
+    }
+    case 'ground':
+      return groundPatch(resolveVariant(GROUND_STYLES, variantId), s);
+  }
+}
+
+// ---------------------------------------------------------------- scene helpers
+
+function lights(scene: Scene, radius: number): void {
+  scene.add(new HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.5));
+  const sun = new DirectionalLight(PALETTE.sun, 2.6);
+  sun.position.set(-radius * 1.6, radius * 2.6, radius * 1.1);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  const cam = sun.shadow.camera;
+  cam.left = cam.bottom = -radius * 1.6;
+  cam.right = cam.top = radius * 1.6;
+  cam.near = 0.1;
+  cam.far = radius * 8;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+}
+
+/** Model on a round grass stand, framed by the camera, optionally turning. */
+function showcase(
+  s: PreviewSettings,
+  content: Object3D,
+  standRadius: number,
+  elevation = 0.5,
+  zoom = 1,
+  azimuth = 0.7,
+): PreviewScene {
+  const scene = new Scene();
+  scene.background = new Color(PALETTE.skyHorizon);
+  lights(scene, standRadius);
+
+  const stand = new Mesh(
+    new CircleGeometry(standRadius, 48).rotateX(-Math.PI / 2),
+    new MeshStandardMaterial({ color: s.design.ground.grassMid, roughness: 1 }),
+  );
+  stand.position.y = -0.005;
+  stand.receiveShadow = true;
+
+  const turntable = new Group();
+  turntable.add(stand, content);
+  scene.add(turntable);
+
+  const { camera, target } = frame(content, elevation, zoom, azimuth);
+  return {
+    scene,
+    camera,
+    target,
+    update(dt) {
+      if (s.turntable) turntable.rotation.y += dt * 0.35;
+    },
+  };
+}
+
+/** Camera looking at `content` from above-front, fitting its bounds (zoom < 1 = closer). */
+function frame(
+  content: Object3D,
+  elevation: number,
+  zoom: number,
+  azimuth: number,
+): { camera: PerspectiveCamera; target: Vector3 } {
+  const camera = new PerspectiveCamera(32, 4 / 3, 0.05, 500);
+  const sphere = new Box3().setFromObject(content).getBoundingSphere(new Sphere());
+  const distance = (sphere.radius / Math.sin((camera.fov * Math.PI) / 360)) * 0.95 * zoom;
+  camera.position.set(
+    sphere.center.x + Math.sin(azimuth) * Math.cos(elevation) * distance,
+    sphere.center.y + Math.sin(elevation) * distance,
+    sphere.center.z + Math.cos(azimuth) * Math.cos(elevation) * distance,
+  );
+  camera.lookAt(sphere.center);
+  return { camera, target: sphere.center.clone() };
+}
+
+function withUpdate(preview: PreviewScene, extra: (dt: number, time: number) => void): PreviewScene {
+  return {
+    ...preview,
+    update(dt, time) {
+      preview.update(dt, time);
+      extra(dt, time);
+    },
+  };
+}
+
+function animateWorker(model: HumanModel, pose: WorkerPoseMode, time: number): void {
+  const speed = UNIT_DEFS.worker.speed;
+  const action: HumanAction =
+    pose === 'walk' ? 'walk' : pose === 'carry' ? 'carry' : pose === 'chop' ? 'chop' : 'idle';
+  animateHuman(model, {
+    action,
+    walkPhase: (time * speed) / 1.15,
+    chop: (time / UNIT_DEFS.worker.gatherSeconds) % 1,
+    time,
+  });
+}
+
+/** A trunk in front of the worker (where a real tree would be) to show the chop. */
+function choppingTrunk(): Group {
+  const g = new Group();
+  const trunk = new Mesh(
+    mergeParts([
+      painted(new CylinderGeometry(0.13, 0.18, 1.6, 8), 0x6b4a2f, { at: [0, 0.8, 0], jitter: 0.08 }),
+      painted(new CylinderGeometry(0.125, 0.125, 0.02, 8), 0xdcbc8a, { at: [0, 1.61, 0], jitter: 0 }),
+      // Pale notch where the axe bites.
+      painted(new CylinderGeometry(0.135, 0.135, 0.1, 8), 0xc9a06a, { at: [0, 0.78, 0], jitter: 0 }),
+    ]),
+    PAINTED_FLAT,
+  );
+  trunk.castShadow = true;
+  g.add(trunk);
+  g.position.set(0.15, 0, 1.15);
+  return g;
+}
+
+function treeGrove(style: TreeStyle): Group {
+  const group = new Group();
+  const spots: [number, number][] = [
+    [0, 0],
+    [2.4, 0.9],
+    [-2.2, 1.1],
+    [1.1, -2.2],
+    [-1.4, -2.0],
+  ];
+  spots.forEach(([x, z], i) => {
+    const speciesIndex = i % style.species.length;
+    const species = style.species[speciesIndex];
+    const mesh = new Mesh(
+      treeGeometry(style, speciesIndex, i % 3),
+      species?.smooth ? PAINTED_SMOOTH : PAINTED_FLAT,
+    );
+    mesh.position.set(x, 0, z);
+    mesh.rotation.y = i * 1.3;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  });
+  const stump = new Mesh(stumpGeometry(style), PAINTED_FLAT);
+  stump.position.set(2.6, 0, -1.6);
+  stump.castShadow = true;
+  group.add(stump);
+  return group;
+}
+
+/** A real piece of the game map (near the start area) in this ground style. */
+function groundPatch(style: (typeof GROUND_STYLES)[number], s: PreviewSettings): PreviewScene {
+  const scene = new Scene();
+  scene.background = new Color(PALETTE.skyHorizon);
+  // A hilly stretch just outside the start area: shows terrain levels and banks.
+  const size = 58;
+  lights(scene, size / 2);
+  const spec = createTerrainSpec(1);
+  const center = { x: -24, z: 24 };
+  const half = size / 2;
+
+  const turntable = new Group();
+  turntable.add(createTerrainMesh(spec, style, { centerX: center.x, centerZ: center.z, size }));
+  turntable.add(
+    scatterGroundDetail({
+      spec,
+      seed: 7,
+      area: { minX: center.x - half, maxX: center.x + half, minZ: center.z - half, maxZ: center.z + half },
+      ground: style,
+      rocks: s.design.rocks,
+      flora: s.design.flora,
+      density: (size * size) / FULL_MAP_AREA,
+    }),
+  );
+  turntable.position.set(-center.x, 0, -center.z);
+  const pivot = new Group();
+  pivot.add(turntable);
+  scene.add(pivot);
+
+  const camera = new PerspectiveCamera(32, 4 / 3, 0.1, 500);
+  const groundY = terrainHeight(spec, center.x, center.z);
+  camera.position.set(32, groundY + 20, 32);
+  const target = new Vector3(0, groundY, 0);
+  camera.lookAt(target);
+  return {
+    scene,
+    camera,
+    target,
+    update(dt) {
+      if (s.turntable) pivot.rotation.y += dt * 0.12;
+    },
+  };
+}

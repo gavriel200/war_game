@@ -1,0 +1,29 @@
+import { resolve } from 'node:path';
+import { defineConfig } from 'vitest/config';
+import { designChoicesPlugin } from './tools/designChoicesPlugin.ts';
+
+export default defineConfig({
+  plugins: [designChoicesPlugin()],
+  server: {
+    port: 5173,
+    open: false,
+    // Saved by the Design Lab on every edit; the game fetches it instead (see designChoicesPlugin).
+    watch: { ignored: ['**/design/choices.json'] },
+  },
+  build: {
+    target: 'es2022',
+    sourcemap: true,
+    // three.js alone is ~600 kB minified; split chunks once we add lazy-loaded content.
+    chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      input: {
+        game: resolve(import.meta.dirname, 'index.html'),
+        lab: resolve(import.meta.dirname, 'lab.html'),
+      },
+    },
+  },
+  test: {
+    include: ['src/**/*.test.ts'],
+    environment: 'node',
+  },
+});

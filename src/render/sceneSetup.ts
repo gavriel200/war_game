@@ -1,0 +1,133 @@
+/** Renderer, scene, camera, sky and lighting. */
+import {
+  ACESFilmicToneMapping,
+  BackSide,
+  Color,
+  DirectionalLight,
+  Fog,
+  HemisphereLight,
+  Mesh,
+  PCFShadowMap,
+  PerspectiveCamera,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  type Vector3,
+  WebGLRenderer,
+} from 'three';
+import { PALETTE } from './palette';
+
+export interface SceneContext {
+  renderer: WebGLRenderer;
+  scene: Scene;
+  camera: PerspectiveCamera;
+  sun: DirectionalLight;
+  sky: Mesh;
+  dispose: () => void;
+}
+
+/** Sun direction (relative to the focus point): high and from the left, so shadows fall toward the viewer's right. */
+const SUN_OFFSET = { x: -50, y: 75, z: 18 };
+
+export function createSceneContext(container: HTMLElement): SceneContext {
+  const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  container.appendChild(renderer.domElement);
+
+  const scene = new Scene();
+  scene.background = new Color(PALETTE.skyHorizon);
+  scene.fog = new Fog(PALETTE.skyHorizon, 120, 280);
+
+  const camera = new PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 700);
+
+  scene.add(new HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.5));
+
+  const sun = new DirectionalLight(PALETTE.sun, 2.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 220;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.04;
+  scene.add(sun, sun.target);
+
+  const sky = createSkyDome();
+  scene.add(sky);
+
+  const onResize = (): void => {
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  };
+  window.addEventListener('resize', onResize);
+
+  return {
+    renderer,
+    scene,
+    camera,
+    sun,
+    sky,
+    dispose: () => {
+      window.removeEventListener('resize', onResize);
+      renderer.dispose();
+    },
+  };
+}
+
+let currentShadowExtent = 0;
+
+/**
+ * Keeps the sun's shadow frustum centered on the camera focus and sized to
+ * the zoom level, so shadows stay crisp near the player's view.
+ */
+export function updateSun(sun: DirectionalLight, focus: Vector3, viewDistance: number): void {
+  sun.position.set(focus.x + SUN_OFFSET.x, focus.y + SUN_OFFSET.y, focus.z + SUN_OFFSET.z);
+  sun.target.position.copy(focus);
+
+  const extent = Math.round(Math.min(90, Math.max(28, viewDistance * 1.1)));
+  if (extent !== currentShadowExtent) {
+    currentShadowExtent = extent;
+    const cam = sun.shadow.camera;
+    cam.left = -extent;
+    cam.right = extent;
+    cam.top = extent;
+    cam.bottom = -extent;
+    cam.updateProjectionMatrix();
+  }
+}
+
+function createSkyDome(): Mesh {
+  const material = new ShaderMaterial({
+    side: BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {
+      topColor: { value: new Color(PALETTE.skyTop) },
+      horizonColor: { value: new Color(PALETTE.skyHorizon) },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      varying vec3 vDir;
+      void main() {
+        float t = smoothstep(-0.02, 0.55, vDir.y);
+        gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const sky = new Mesh(new SphereGeometry(500, 24, 12), material);
+  sky.frustumCulled = false;
+  sky.renderOrder = -1;
+  return sky;
+}

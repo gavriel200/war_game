@@ -1,0 +1,125 @@
+# War Game: AI working rules
+
+Real-time, civilization-scale medieval strategy game (think "Civilization, but
+real-time RTS"): a huge, live map, many AI players, deep research/progression,
+automated resource gathering. Everything stays within the Middle Ages.
+Built feature by feature, starting small. Read these before changing code:
+
+- [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md): vision, pillars, current mechanics
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, data flow, the tick loop
+- [docs/DECISIONS.md](docs/DECISIONS.md): why things are the way they are (ADR log)
+- [docs/ROADMAP.md](docs/ROADMAP.md): milestones, what's next, known shortcuts
+- [docs/DESIGN_WORKFLOW.md](docs/DESIGN_WORKFLOW.md): how visual options are offered and chosen
+
+## ⚠ The user chooses every look: options first
+
+**Before adding any new visual element (building, unit, prop, terrain style…),
+add several options to the model catalog and let the user pick in the Design
+Lab** (`/lab.html`). Never ship a single look on your own. When the user says
+they've picked, read `design/choices.json` and either keep the approved pick
+or build the next round from their selection + notes. Full loop:
+[docs/DESIGN_WORKFLOW.md](docs/DESIGN_WORKFLOW.md).
+
+## ⚠ Git workflow: every task is committed
+
+- `master` is the stable line: always green (`npm run check` passes).
+- Start each task on a branch: `git switch -c <type>/<short-name>` (e.g.
+  `feat/train-workers`, `design/round-3-ground`, `fix/lab-reload`).
+- Commit at each working checkpoint, only with `npm run check` green.
+  Conventional messages: `feat(sim): …`, `feat(lab): …`, `fix(render): …`,
+  `design(catalog): …`, `docs: …`, `chore: …`. Explain the _why_ in the body.
+- When the task is done: merge into master with `git merge --no-ff`, so each
+  task stays one readable unit in the history, then delete the branch.
+- The user's Design Lab picks (`design/choices.json`) get their own commit
+  (`chore(design): record lab picks`) before starting the next round.
+- Never leave finished work uncommitted. Don't push unless asked (no remote yet).
+
+## Commands
+
+```
+npm run dev        # Vite dev server → http://localhost:5173
+npm run check      # typecheck + lint + format check + tests (run before saying "done")
+npm test           # vitest (sim tests are headless and fast)
+npm run format     # prettier --write
+npm run build      # production build
+```
+
+Pages: `/` = game, `/lab.html` = Design Lab.
+
+Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
+`?demo=gather`, `?skip=40` (seconds), `?cam=x,z,zoom`, `?select=hall|tree|worker`.
+In dev, `window.game` exposes the game. Lab deep links: `/lab.html#trees`.
+
+## Architecture rules (enforced by ESLint where possible)
+
+Layers, outer may import inner, never the reverse:
+
+```
+game/, lab/  (composition roots)  →  input/, ui/, render/, design/  →  sim/
+```
+
+- `render/catalog/` holds every visual option (variants per category);
+  `design/` resolves the user's picks (`design/choices.json`) into an
+  `ActiveDesign` that render code receives as a parameter.
+- Only `game/` may import `design/activeDesign.ts` (it imports the JSON; the
+  lab importing it would reload on every save).
+
+1. **`src/sim/` is pure and deterministic.** No `three`, no DOM, no `window`,
+   no `Math.random`, no `Date.now`/`performance.now`. Same seed + same commands
+   = bit-identical world (tested by `determinism.test.ts`). Randomness comes
+   from the world's seeded `Rng`. Avoid `Math.sin/cos/atan2/pow/exp` in sim
+   state math (not bit-identical across browsers); use them freely in render.
+2. **World state is plain data**: interfaces, no classes, no functions, no
+   references to render objects. Entities live in `Map<EntityId, T>`;
+   iterate in insertion order.
+3. **Only Commands change the World from outside.** Input/UI/AI build a
+   `Command` and call `game.issue()`; the sim applies it next tick. Never
+   mutate the World from render/input/ui.
+4. **Fixed timestep.** The sim runs at `TICK_RATE` (20 Hz). Express durations
+   in seconds in `config.ts` and convert with `secondsToTicks`. Render
+   interpolates with `prevPos → pos` and `alpha`.
+5. **All balance numbers live in `src/sim/config.ts`** (unit/building/node
+   defs). Data-driven defs, not per-entity magic numbers, so research and
+   upgrades can modify them later.
+6. **Render reconciles, it doesn't own state.** `WorldView.sync` creates,
+   updates and removes views to match the World each frame. Visual-only
+   randomness (tree variants, grass) derives from entity id/seed hashes.
+7. **SimEvents are for feedback only** (popups, sounds, particles). Game
+   logic must never depend on them.
+
+## Code style
+
+- TypeScript strict (incl. `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
+  No `any`. No non-null `!` in game code (allowed in tests).
+- Small focused modules; one concept per file. File header comment says what
+  the module is for when it isn't obvious.
+- Comments explain _why_, not what. Doc-comment exported functions whose
+  behavior isn't obvious from the name.
+- Names: `camelCase` functions/vars, `PascalCase` types/classes,
+  `SCREAMING_CASE` constants. Distances in meters, speeds in m/s, time in seconds.
+- Performance: no per-frame allocations in hot paths (reuse `Vector3` temps);
+  share geometries/materials (`modelKit.flatMaterial`); use `InstancedMesh` for
+  anything numerous. Optimize where measured (debug overlay: backquote key).
+- Prettier formats; don't hand-fight it.
+
+## Testing
+
+- Every sim mechanic gets a Vitest test using `src/sim/testUtils.ts`
+  (`createTestWorld`, `runTicks`, `runUntil`). Test behavior through commands
+  and ticks, not internals.
+- Keep the determinism test passing; extend its script when adding systems.
+- Pure UI helpers (e.g. `ui/describe.ts`, `ui/selectionInfo.ts`) get unit tests too.
+- `render/catalog/catalog.test.ts` builds every variant; keep it passing.
+- For visual changes, check in the browser (or a headless screenshot with the
+  dev URL options).
+
+## Adding a feature (checklist)
+
+1. Types in `sim/types.ts`, numbers in `sim/config.ts`.
+2. Logic as a system in `sim/systems/`, registered in `sim/simulation.ts`
+   (order matters). New player actions = new `Command` variant.
+3. Tests for the mechanic and update the determinism script.
+4. Visuals: **options first** (see above). Variants in `render/catalog/`, view
+   in `render/views/`, reconciled in `WorldView`, preview case in `lab/previews.ts`.
+5. Input/HUD wiring; update help text in `ui/hud.ts`.
+6. `npm run check` green. Update `docs/` (ROADMAP status, DECISIONS if a choice was made, GAME_DESIGN mechanics).

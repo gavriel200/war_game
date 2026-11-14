@@ -1,0 +1,129 @@
+/**
+ * Resource gathering: the automated walk → harvest → carry → deposit loop.
+ * See GatherTask in types.ts for the state machine.
+ */
+import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
+import { copyVec2 } from '../core/vec2';
+import type { GatherTask, ResourceNode, Unit } from '../types';
+import { findNearestDropoff, findNearestNode, getPlayer, type World } from '../world';
+import { stepToward, unitStepDistance } from './movement';
+
+export function canGather(unit: Unit, node: ResourceNode): boolean {
+  return UNIT_DEFS[unit.kind].gathers.includes(RESOURCE_NODE_DEFS[node.kind].resource);
+}
+
+/** Builds the task for ordering `unit` to gather from `node`. */
+export function createGatherTask(unit: Unit, node: ResourceNode): GatherTask {
+  const resource = RESOURCE_NODE_DEFS[node.kind].resource;
+  const full = unit.cargo !== null && unit.cargo.amount >= UNIT_DEFS[unit.kind].carryCapacity;
+  return {
+    kind: 'gather',
+    resource,
+    nodeId: node.id,
+    anchor: copyVec2(node.pos),
+    phase: full ? 'toDropoff' : 'toNode',
+    progress: 0,
+  };
+}
+
+export function gatheringSystem(world: World): void {
+  for (const unit of world.units.values()) {
+    if (unit.task.kind === 'gather') updateGatherer(world, unit, unit.task);
+  }
+}
+
+function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
+  switch (task.phase) {
+    case 'toNode': {
+      const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
+      if (!node) {
+        retarget(world, unit, task);
+        return;
+      }
+      const reach = UNIT_DEFS[unit.kind].radius + RESOURCE_NODE_DEFS[node.kind].radius + INTERACTION_MARGIN;
+      if (stepToward(unit.pos, node.pos, unitStepDistance(unit), reach)) {
+        task.phase = 'harvesting';
+        task.progress = 0;
+      }
+      return;
+    }
+
+    case 'harvesting': {
+      const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
+      if (!node) {
+        retarget(world, unit, task);
+        return;
+      }
+      task.progress += 1;
+      if (task.progress < secondsToTicks(UNIT_DEFS[unit.kind].gatherSeconds)) return;
+      task.progress = 0;
+      harvestOne(world, unit, node, task);
+      if (unit.cargo && unit.cargo.amount >= UNIT_DEFS[unit.kind].carryCapacity) {
+        task.phase = 'toDropoff';
+      }
+      return;
+    }
+
+    case 'toDropoff': {
+      const dropoff = findNearestDropoff(world, unit.owner, task.resource, unit.pos);
+      if (!dropoff) {
+        unit.task = { kind: 'idle' };
+        return;
+      }
+      const reach = UNIT_DEFS[unit.kind].radius + BUILDING_DEFS[dropoff.kind].radius + INTERACTION_MARGIN;
+      if (stepToward(unit.pos, dropoff.pos, unitStepDistance(unit), reach)) {
+        deposit(world, unit);
+        task.phase = 'toNode';
+      }
+      return;
+    }
+  }
+}
+
+function harvestOne(world: World, unit: Unit, node: ResourceNode, task: GatherTask): void {
+  if (!unit.cargo || unit.cargo.resource !== task.resource) {
+    unit.cargo = { resource: task.resource, amount: 0 };
+  }
+  node.amount -= 1;
+  unit.cargo.amount += 1;
+  world.events.push({ type: 'resourceHarvested', unitId: unit.id, nodeId: node.id, resource: task.resource });
+
+  if (node.amount <= 0) {
+    world.nodes.delete(node.id);
+    world.events.push({ type: 'nodeDepleted', nodeId: node.id, pos: copyVec2(node.pos) });
+  }
+}
+
+function deposit(world: World, unit: Unit): void {
+  const cargo = unit.cargo;
+  if (!cargo || cargo.amount <= 0) return;
+  getPlayer(world, unit.owner).stockpile[cargo.resource] += cargo.amount;
+  world.events.push({
+    type: 'resourceDeposited',
+    playerId: unit.owner,
+    unitId: unit.id,
+    resource: cargo.resource,
+    amount: cargo.amount,
+    pos: copyVec2(unit.pos),
+  });
+  unit.cargo = null;
+}
+
+/** The target node is gone: switch to the nearest one nearby, or wrap up. */
+function retarget(world: World, unit: Unit, task: GatherTask): void {
+  const next = findNearestNode(world, task.resource, task.anchor, UNIT_DEFS[unit.kind].gatherSearchRadius);
+  if (next) {
+    task.nodeId = next.id;
+    task.anchor = copyVec2(next.pos);
+    task.phase = 'toNode';
+    task.progress = 0;
+    return;
+  }
+  // Nothing left nearby: bring home what we carry, then stop.
+  task.nodeId = null;
+  if (unit.cargo && unit.cargo.amount > 0) {
+    task.phase = 'toDropoff';
+  } else {
+    unit.task = { kind: 'idle' };
+  }
+}

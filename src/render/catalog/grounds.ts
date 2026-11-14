@@ -1,0 +1,264 @@
+/** Ground color styles: terrain vertex colors and grass tuft tints. */
+import type { GroundTextureKind } from '../groundTexture';
+import type { VariantMeta } from './types';
+
+export interface GroundStyle extends VariantMeta {
+  grassDark: number;
+  grassMid: number;
+  grassLight: number;
+  grassDry: number;
+  dirt: number;
+  dirtDark: number;
+  rock: number;
+  rockDark: number;
+  /** Noise threshold for bare dirt patches; higher = fewer patches. */
+  patchThreshold: number;
+  /** Frequency of the large grass color variation. */
+  toneScale: number;
+  /** How strongly dry grass mixes in (0–1). */
+  dryAmount: number;
+  /** Tints applied to grass tufts (picked randomly per tuft). */
+  tuftShades: readonly number[];
+
+  // ---- Round 2 detail (optional; round 1 styles leave these off)
+  /** Exposed earth on steep slopes and terrace banks. */
+  bank?: { color: number; dark: number; strength: number };
+  /** Tint by altitude: hollows lean to `low`, hilltops to `high`. */
+  altitude?: { low: number; high: number; strength: number };
+  /** How much hollows and creases darken (0–1). */
+  ao?: number;
+  /** Secondary color patches (heather, clover, sun-bleached grass…). */
+  patches?: { color: number; amount: number; scale: number };
+  /** Fine surface texture multiplied over the ground. */
+  texture?: { kind: GroundTextureKind; strength: number; tileMeters: number };
+}
+
+export const GROUND_STYLES: readonly GroundStyle[] = [
+  {
+    id: 'lush-meadow',
+    name: 'Lush Meadow',
+    description: 'Fresh, saturated greens with small dirt patches. Bright and friendly.',
+    round: 1,
+    grassDark: 0x5c963c,
+    grassMid: 0x76b04a,
+    grassLight: 0x93c75c,
+    grassDry: 0xa9b95c,
+    dirt: 0xa07c52,
+    dirtDark: 0x806246,
+    rock: 0x8e8b82,
+    rockDark: 0x6f6d66,
+    patchThreshold: 0.73,
+    toneScale: 0.025,
+    dryAmount: 0.6,
+    tuftShades: [0x76b04a, 0x5c963c, 0x93c75c],
+  },
+  {
+    id: 'golden-summer',
+    name: 'Golden Summer',
+    description: 'Warm yellow-greens and sun-dried grass. Late-summer feel.',
+    round: 1,
+    grassDark: 0x7f9a3c,
+    grassMid: 0x9db24a,
+    grassLight: 0xbcc35c,
+    grassDry: 0xd6c477,
+    dirt: 0xb48d5a,
+    dirtDark: 0x94714a,
+    rock: 0x9c958a,
+    rockDark: 0x7d776d,
+    patchThreshold: 0.71,
+    toneScale: 0.03,
+    dryAmount: 0.9,
+    tuftShades: [0xa8b84e, 0x8fa646, 0xc9c46a],
+  },
+  {
+    id: 'spring-pastel',
+    name: 'Spring Pastel',
+    description: 'Soft, light greens with gentle contrast. Calm storybook look.',
+    round: 1,
+    grassDark: 0x7fbf5c,
+    grassMid: 0x96d06c,
+    grassLight: 0xaedf82,
+    grassDry: 0xc8e294,
+    dirt: 0xbb9c78,
+    dirtDark: 0x9f8263,
+    rock: 0xa3a39c,
+    rockDark: 0x86867f,
+    patchThreshold: 0.76,
+    toneScale: 0.02,
+    dryAmount: 0.4,
+    tuftShades: [0x9ad470, 0x86c862, 0xb2e086],
+  },
+  {
+    id: 'highland-green',
+    name: 'Highland Green',
+    description: 'Deep, cool greens with darker earth and more rock. Moody and rich.',
+    round: 1,
+    grassDark: 0x3d7438,
+    grassMid: 0x4f8a42,
+    grassLight: 0x67a04e,
+    grassDry: 0x8a9a55,
+    dirt: 0x7d6750,
+    dirtDark: 0x5f4f3e,
+    rock: 0x84857f,
+    rockDark: 0x64655f,
+    patchThreshold: 0.72,
+    toneScale: 0.03,
+    dryAmount: 0.35,
+    tuftShades: [0x4f8a42, 0x3d7438, 0x67a04e],
+  },
+  {
+    id: 'painterly-patchwork',
+    name: 'Painterly Patchwork',
+    description: 'Bold variation between grass shades, like a painted countryside.',
+    round: 1,
+    grassDark: 0x568f37,
+    grassMid: 0x84bd4d,
+    grassLight: 0xa9d25e,
+    grassDry: 0xcdc264,
+    dirt: 0xa77f50,
+    dirtDark: 0x85643f,
+    rock: 0x938f85,
+    rockDark: 0x737067,
+    patchThreshold: 0.72,
+    toneScale: 0.05,
+    dryAmount: 1,
+    tuftShades: [0x84bd4d, 0x568f37, 0xa9d25e, 0xb8c45c],
+  },
+  {
+    id: 'autumn-fields',
+    name: 'Autumn Fields',
+    description: 'Olive and ochre tones of early autumn. Warm and earthy.',
+    round: 1,
+    grassDark: 0x6f7f34,
+    grassMid: 0x8f9a40,
+    grassLight: 0xaeb050,
+    grassDry: 0xc9a04e,
+    dirt: 0x9e6f46,
+    dirtDark: 0x7d5638,
+    rock: 0x938b80,
+    rockDark: 0x736b61,
+    patchThreshold: 0.71,
+    toneScale: 0.03,
+    dryAmount: 0.8,
+    tuftShades: [0x8f9a40, 0x6f7f34, 0xb3a44c],
+  },
+
+  // ---------------------------------------------------------------- round 2
+  // Every round 2 style shows terrain levels (earthy banks on slopes, darker
+  // hollows, altitude tint) and adds a fine surface texture.
+  {
+    id: 'meadow-terraces',
+    name: 'Meadow Terraces',
+    description: 'Lush greens with earthy banks where the ground steps up. Fine speckled texture.',
+    round: 2,
+    grassDark: 0x5a9a3a,
+    grassMid: 0x74b048,
+    grassLight: 0x90c55a,
+    grassDry: 0xa8bb5c,
+    dirt: 0xa07c52,
+    dirtDark: 0x7f6146,
+    rock: 0x8e8b82,
+    rockDark: 0x6f6d66,
+    patchThreshold: 0.74,
+    toneScale: 0.028,
+    dryAmount: 0.5,
+    tuftShades: [0x74b048, 0x5a9a3a, 0x90c55a],
+    bank: { color: 0x9a7650, dark: 0x6e5238, strength: 0.9 },
+    altitude: { low: 0x4f8f38, high: 0xa6c464, strength: 0.35 },
+    ao: 0.35,
+    patches: { color: 0x8fbf4e, amount: 0.35, scale: 0.08 },
+    texture: { kind: 'speckle', strength: 0.18, tileMeters: 7 },
+  },
+  {
+    id: 'sunlit-valley',
+    name: 'Sunlit Valley',
+    description: 'Deep green hollows rising to golden hilltops. Painterly brush-stroke texture.',
+    round: 2,
+    grassDark: 0x5f973c,
+    grassMid: 0x84b24c,
+    grassLight: 0xa8c25c,
+    grassDry: 0xd2bf6c,
+    dirt: 0xb08a5a,
+    dirtDark: 0x8c6c48,
+    rock: 0x9c958a,
+    rockDark: 0x7b756c,
+    patchThreshold: 0.74,
+    toneScale: 0.03,
+    dryAmount: 0.7,
+    tuftShades: [0x84b24c, 0x6a9e40, 0xb4bf5c],
+    bank: { color: 0xb08656, dark: 0x82603e, strength: 0.85 },
+    altitude: { low: 0x4b8a36, high: 0xd4c06a, strength: 0.55 },
+    ao: 0.3,
+    patches: { color: 0xc2c25e, amount: 0.3, scale: 0.06 },
+    texture: { kind: 'strokes', strength: 0.2, tileMeters: 9 },
+  },
+  {
+    id: 'highland-moor',
+    name: 'Highland Moor',
+    description: 'Cool deep greens with purple heather patches and gray rock on the slopes.',
+    round: 2,
+    grassDark: 0x3f7639,
+    grassMid: 0x52893f,
+    grassLight: 0x6c9e4c,
+    grassDry: 0x8e9a58,
+    dirt: 0x7d6750,
+    dirtDark: 0x5c4b3a,
+    rock: 0x86877f,
+    rockDark: 0x63645e,
+    patchThreshold: 0.73,
+    toneScale: 0.032,
+    dryAmount: 0.35,
+    tuftShades: [0x52893f, 0x3f7639, 0x6c9e4c],
+    bank: { color: 0x7e7c72, dark: 0x5a5a54, strength: 0.95 },
+    altitude: { low: 0x376b34, high: 0x7f9a5a, strength: 0.4 },
+    ao: 0.45,
+    patches: { color: 0x9a4f9e, amount: 0.55, scale: 0.11 },
+    texture: { kind: 'mottled', strength: 0.22, tileMeters: 8 },
+  },
+  {
+    id: 'storybook-hills',
+    name: 'Storybook Hills',
+    description: 'Bright, soft greens with clean sandy banks and gentle color patches.',
+    round: 2,
+    grassDark: 0x6cb04c,
+    grassMid: 0x86c45c,
+    grassLight: 0xa2d46e,
+    grassDry: 0xc4dc82,
+    dirt: 0xc8a46e,
+    dirtDark: 0xa88654,
+    rock: 0xa7a59c,
+    rockDark: 0x88867e,
+    patchThreshold: 0.76,
+    toneScale: 0.022,
+    dryAmount: 0.45,
+    tuftShades: [0x86c45c, 0x6cb04c, 0xa2d46e],
+    bank: { color: 0xd2b07a, dark: 0xb08c5c, strength: 0.8 },
+    altitude: { low: 0x5aa046, high: 0xb6dc7a, strength: 0.35 },
+    ao: 0.22,
+    patches: { color: 0xb0d870, amount: 0.4, scale: 0.05 },
+    texture: { kind: 'strokes', strength: 0.12, tileMeters: 10 },
+  },
+  {
+    id: 'rich-earth',
+    name: 'Rich Earth',
+    description: 'Saturated greens over warm red-brown earth banks, with deeper shading in hollows.',
+    round: 2,
+    grassDark: 0x4f8f34,
+    grassMid: 0x6aa63e,
+    grassLight: 0x86bc4e,
+    grassDry: 0xa6b45a,
+    dirt: 0x9a6a46,
+    dirtDark: 0x744e34,
+    rock: 0x8d867c,
+    rockDark: 0x6a645c,
+    patchThreshold: 0.73,
+    toneScale: 0.03,
+    dryAmount: 0.45,
+    tuftShades: [0x6aa63e, 0x4f8f34, 0x86bc4e],
+    bank: { color: 0x9a5e3c, dark: 0x6c3e28, strength: 0.95 },
+    altitude: { low: 0x427e2e, high: 0x98b858, strength: 0.4 },
+    ao: 0.5,
+    patches: { color: 0x7eaa40, amount: 0.3, scale: 0.09 },
+    texture: { kind: 'speckle', strength: 0.24, tileMeters: 6 },
+  },
+];

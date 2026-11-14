@@ -1,0 +1,77 @@
+/**
+ * Game balance and simulation constants: the single place to tune numbers.
+ * Units: distances in meters, speeds in meters/second, times in seconds.
+ * Convert times to ticks with `secondsToTicks`; never hard-code tick counts.
+ */
+import type { BuildingKind, ResourceNodeKind, ResourceType, Stockpile, UnitKind } from './types';
+
+export const TICK_RATE = 20;
+export const TICK_SECONDS = 1 / TICK_RATE;
+
+export function secondsToTicks(seconds: number): number {
+  return Math.max(1, Math.round(seconds * TICK_RATE));
+}
+
+export const RESOURCE_TYPES: readonly ResourceType[] = ['wood'];
+
+export const MAP = {
+  /** Side length of the square terrain, centered on the origin. */
+  size: 180,
+  /** Units and the camera stay within [-h, h] on both axes. */
+  playableHalfSize: 72,
+  /** Radius around the start position that is kept flat for building. */
+  baseFlatRadius: 15,
+} as const;
+
+export interface UnitDef {
+  speed: number;
+  radius: number;
+  carryCapacity: number;
+  /** Seconds to harvest one resource unit. */
+  gatherSeconds: number;
+  /** How far a worker looks for a new node when the current one is gone. */
+  gatherSearchRadius: number;
+  gathers: readonly ResourceType[];
+}
+
+export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
+  worker: {
+    speed: 3.2,
+    radius: 0.35,
+    carryCapacity: 10,
+    gatherSeconds: 0.6,
+    gatherSearchRadius: 14,
+    gathers: ['wood'],
+  },
+};
+
+export interface BuildingDef {
+  radius: number;
+  /** Resources workers can deposit here. */
+  dropOff: readonly ResourceType[];
+}
+
+export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
+  townHall: { radius: 3.2, dropOff: ['wood'] },
+};
+
+export interface ResourceNodeDef {
+  resource: ResourceType;
+  amount: number;
+  radius: number;
+}
+
+export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
+  tree: { resource: 'wood', amount: 40, radius: 0.5 },
+};
+
+/** Extra edge-to-edge distance allowed when harvesting or dropping off. */
+export const INTERACTION_MARGIN = 0.3;
+
+/** Distance between units in a group move. */
+export const FORMATION_SPACING = 1.2;
+
+/** Fraction of overlap resolved per tick when units bump into each other. */
+export const SEPARATION_STRENGTH = 0.5;
+
+export const STARTING_STOCKPILE: Readonly<Stockpile> = { wood: 0 };

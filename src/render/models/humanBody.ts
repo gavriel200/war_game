@@ -1,0 +1,229 @@
+/**
+ * Dresses a human rig from a declarative outfit: body build, skin, hair,
+ * clothing layers and headwear. All parts attach to rig joints so they move
+ * with the animation.
+ */
+import { BoxGeometry, ConeGeometry, CylinderGeometry, type Group, SphereGeometry } from 'three';
+import type { HumanModel } from './humanRig';
+import { part } from './modelKit';
+
+export type Build = 'slim' | 'normal' | 'broad';
+
+export interface Outfit {
+  build: Build;
+  skin: number;
+  hair: number;
+  hairStyle: 'short' | 'long' | 'bald';
+  beard?: number;
+  /** Shirt or tunic: chest and sleeves. */
+  shirt: number;
+  sleeves: 'long' | 'rolled';
+  trousers: number;
+  boots: number;
+  belt?: number;
+  /** Tunic hem over the hips (thigh length). */
+  tunicSkirt?: number;
+  /** Long skirt down to the ankles. */
+  dress?: number;
+  apron?: number;
+  vest?: number;
+  /** Short shoulder cape. */
+  capelet?: number;
+  hood?: number;
+  hat?: { kind: 'straw' | 'knitCap' | 'coif' | 'kerchief'; color: number };
+  /** Padded gambeson stitching on the torso. */
+  quilted?: boolean;
+}
+
+const WIDTH: Record<Build, number> = { slim: 0.9, normal: 1, broad: 1.16 };
+const GOLD = 0xd7b04a;
+
+/** Elliptical (front-to-back flattened) cylinder section. */
+function torsoPiece(
+  parent: Group,
+  color: number,
+  y: number,
+  top: number,
+  bottom: number,
+  height: number,
+  depth = 0.66,
+): void {
+  part(new CylinderGeometry(top, bottom, height, 12), color, 0, y, 0, parent, { scale: [1, 1, depth] });
+}
+
+export function dressHuman(m: HumanModel, o: Outfit): void {
+  const w = WIDTH[o.build];
+  const p = m.proportions;
+  const { hips, torso, neck } = m.joints;
+
+  // ---- pelvis & torso
+  torsoPiece(hips, o.trousers, -0.03, 0.125 * w, 0.115 * w, 0.13);
+  torsoPiece(torso, o.shirt, 0.09, 0.128 * w, 0.125 * w, 0.18);
+  torsoPiece(torso, o.shirt, 0.3, 0.165 * w, 0.13 * w, 0.24, 0.62);
+  for (const side of [-1, 1]) {
+    part(new SphereGeometry(0.055 * w, 10, 8), o.shirt, side * p.shoulderHalf, p.torso - 0.045, 0, torso);
+  }
+  if (o.quilted) {
+    for (let i = 0; i < 6; i++) {
+      const y = 0.03 + i * 0.065;
+      const r = (i < 3 ? 0.13 : 0.14 + (i - 3) * 0.01) * w + 0.004;
+      torsoPiece(torso, darken(o.shirt, 0.72), y, r, r, 0.012);
+    }
+  }
+  if (o.vest !== undefined) {
+    torsoPiece(torso, o.vest, 0.24, 0.172 * w, 0.135 * w, 0.32, 0.64);
+    part(new BoxGeometry(0.05, 0.3, 0.02), o.shirt, 0, 0.24, 0.112 * w, torso);
+  }
+  if (o.belt !== undefined) {
+    torsoPiece(torso, o.belt, 0.005, 0.132 * w, 0.132 * w, 0.045);
+    part(new BoxGeometry(0.04, 0.035, 0.015), GOLD, 0, 0.005, 0.088 * w, torso);
+  }
+  if (o.tunicSkirt !== undefined) {
+    torsoPiece(hips, o.tunicSkirt, -0.12, 0.13 * w, 0.175 * w, 0.24, 0.72);
+  }
+  if (o.dress !== undefined) {
+    torsoPiece(hips, o.dress, -0.33, 0.13 * w, 0.27 * w, 0.66, 0.8);
+  }
+  if (o.apron !== undefined) {
+    part(new BoxGeometry(0.22 * w, 0.24, 0.015), o.apron, 0, 0.1, 0.095 * w, torso);
+    part(new BoxGeometry(0.24 * w, 0.32, 0.015), o.apron, 0, -0.17, 0.115 * w, hips, {
+      rotation: [0.08, 0, 0],
+    });
+  }
+  if (o.capelet !== undefined) {
+    part(new CylinderGeometry(0.11, 0.23 * w, 0.17, 12), o.capelet, 0, p.torso - 0.05, 0, torso, {
+      scale: [1, 1, 0.8],
+    });
+  }
+
+  // ---- neck & head
+  part(new CylinderGeometry(0.038, 0.045, 0.08, 8), o.skin, 0, 0.03, 0, neck);
+  const head = 0.155;
+  part(new SphereGeometry(0.1, 14, 10), o.skin, 0, head, 0, neck, { scale: [0.88, 1.05, 0.95] });
+  part(new ConeGeometry(0.017, 0.045, 4), darken(o.skin, 0.92), 0, head - 0.01, 0.1, neck, {
+    rotation: [Math.PI / 2, 0, 0],
+  });
+  for (const side of [-1, 1]) {
+    part(new SphereGeometry(0.012, 6, 4), 0x2a2220, side * 0.033, head + 0.018, 0.085, neck);
+    part(new SphereGeometry(0.02, 6, 4), o.skin, side * 0.088, head, 0, neck, { scale: [0.5, 1, 0.8] });
+  }
+  if (o.hairStyle !== 'bald') {
+    part(
+      new SphereGeometry(0.104, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.48),
+      o.hair,
+      0,
+      head + 0.012,
+      -0.008,
+      neck,
+      {
+        scale: [0.9, 1.05, 0.98],
+      },
+    );
+    part(
+      new SphereGeometry(0.095, 10, 8, Math.PI * 1.15, Math.PI * 0.7, Math.PI * 0.3, Math.PI * 0.45),
+      o.hair,
+      0,
+      head,
+      -0.01,
+      neck,
+    );
+  }
+  if (o.hairStyle === 'long') {
+    part(new BoxGeometry(0.16, 0.2, 0.05), o.hair, 0, head - 0.1, -0.08, neck);
+  }
+  if (o.beard !== undefined) {
+    part(new SphereGeometry(0.07, 10, 8), o.beard, 0, head - 0.065, 0.045, neck, { scale: [1, 0.95, 0.75] });
+    part(new BoxGeometry(0.07, 0.015, 0.02), o.beard, 0, head - 0.025, 0.098, neck);
+  }
+  if (o.hood !== undefined) {
+    part(
+      new SphereGeometry(0.122, 14, 10, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.72),
+      o.hood,
+      0,
+      head + 0.01,
+      -0.01,
+      neck,
+    );
+    part(new ConeGeometry(0.06, 0.16, 6), o.hood, 0, head + 0.03, -0.14, neck, { rotation: [-1.9, 0, 0] });
+  }
+  if (o.hat) hat(neck, head, o.hat.kind, o.hat.color);
+
+  // ---- arms
+  const sleeve = o.shirt;
+  const forearmColor = o.sleeves === 'long' ? o.shirt : o.skin;
+  for (const [shoulder, elbow, hand] of [
+    [m.joints.lShoulder, m.joints.lElbow, m.lHand],
+    [m.joints.rShoulder, m.joints.rElbow, m.rHand],
+  ] as const) {
+    part(new CylinderGeometry(0.046 * w, 0.04 * w, p.upperArm, 8), sleeve, 0, -p.upperArm / 2, 0, shoulder);
+    part(new CylinderGeometry(0.04 * w, 0.032 * w, p.forearm, 8), forearmColor, 0, -p.forearm / 2, 0, elbow);
+    if (o.sleeves === 'rolled') {
+      part(new CylinderGeometry(0.046 * w, 0.046 * w, 0.04, 8), sleeve, 0, -0.01, 0, elbow);
+    }
+    part(new SphereGeometry(0.038, 8, 6), o.skin, 0, -0.03, 0.005, hand, { scale: [0.75, 1.1, 0.6] });
+  }
+
+  // ---- legs
+  for (const [hip, knee, ankle] of [
+    [m.joints.lHip, m.joints.lKnee, m.joints.lAnkle],
+    [m.joints.rHip, m.joints.rKnee, m.joints.rAnkle],
+  ] as const) {
+    part(new CylinderGeometry(0.068 * w, 0.052 * w, p.thigh, 8), o.trousers, 0, -p.thigh / 2, 0, hip);
+    part(new SphereGeometry(0.052 * w, 8, 6), o.trousers, 0, 0, 0, knee);
+    part(new CylinderGeometry(0.05 * w, 0.038 * w, p.shin * 0.5, 8), o.trousers, 0, -p.shin * 0.25, 0, knee);
+    part(new CylinderGeometry(0.048 * w, 0.046 * w, p.shin * 0.55, 8), o.boots, 0, -p.shin * 0.73, 0, knee);
+    part(new BoxGeometry(0.085 * w, 0.07, 0.19), o.boots, 0, -p.ankle / 2 + 0.003, 0.035, ankle);
+  }
+}
+
+function hat(neck: Group, head: number, kind: NonNullable<Outfit['hat']>['kind'], color: number): void {
+  switch (kind) {
+    case 'straw':
+      part(new CylinderGeometry(0.2, 0.2, 0.014, 16), color, 0, head + 0.065, 0, neck);
+      part(new CylinderGeometry(0.075, 0.098, 0.085, 12), color, 0, head + 0.11, 0, neck);
+      part(new CylinderGeometry(0.1, 0.1, 0.018, 12), darken(color, 0.7), 0, head + 0.078, 0, neck);
+      return;
+    case 'knitCap':
+      part(
+        new SphereGeometry(0.108, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        color,
+        0,
+        head + 0.02,
+        -0.005,
+        neck,
+        {
+          scale: [0.92, 1.1, 1],
+        },
+      );
+      part(new CylinderGeometry(0.1, 0.1, 0.035, 12), darken(color, 0.8), 0, head + 0.025, -0.005, neck);
+      return;
+    case 'coif':
+      part(
+        new SphereGeometry(0.118, 14, 10, Math.PI * 0.8, Math.PI * 1.4, 0, Math.PI * 0.82),
+        color,
+        0,
+        head - 0.005,
+        -0.01,
+        neck,
+      );
+      return;
+    case 'kerchief':
+      part(
+        new SphereGeometry(0.112, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        color,
+        0,
+        head + 0.005,
+        -0.012,
+        neck,
+      );
+      part(new ConeGeometry(0.05, 0.1, 4), color, 0, head - 0.04, -0.1, neck, { rotation: [0.5, 0, 0] });
+      return;
+  }
+}
+
+function darken(color: number, k: number): number {
+  const r = Math.round(((color >> 16) & 255) * k);
+  const g = Math.round(((color >> 8) & 255) * k);
+  const b = Math.round((color & 255) * k);
+  return (r << 16) | (g << 8) | b;
+}

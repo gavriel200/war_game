@@ -1,0 +1,28 @@
+/**
+ * The fixed-timestep simulation step. One call = one tick = TICK_SECONDS of game time.
+ * System order matters and is part of the deterministic contract.
+ */
+import { applyCommand } from './commands';
+import { gatheringSystem } from './systems/gathering';
+import { movementSystem } from './systems/movement';
+import { separationSystem } from './systems/separation';
+import type { World } from './world';
+
+export function stepWorld(world: World): void {
+  world.events = [];
+
+  for (const unit of world.units.values()) {
+    unit.prevPos.x = unit.pos.x;
+    unit.prevPos.z = unit.pos.z;
+  }
+
+  const commands = world.commandQueue;
+  world.commandQueue = [];
+  for (const command of commands) applyCommand(world, command);
+
+  movementSystem(world);
+  gatheringSystem(world);
+  separationSystem(world);
+
+  world.tick += 1;
+}

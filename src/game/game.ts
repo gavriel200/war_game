@@ -1,0 +1,197 @@
+/**
+ * Composition root: creates the World and wires simulation, rendering,
+ * input and UI together. Owns the per-frame orchestration.
+ */
+import { Vector3 } from 'three';
+import { CameraController } from '../input/cameraController';
+import { InputController } from '../input/inputController';
+import { Picker } from '../input/picking';
+import { Selection } from '../input/selection';
+import { createDecorations } from '../render/decorations';
+import { Effects } from '../render/effects';
+import { createSceneContext, type SceneContext, updateSun } from '../render/sceneSetup';
+import { createTerrainMesh } from '../render/terrainView';
+import { WorldView } from '../render/worldView';
+import { type Command, enqueueCommand } from '../sim/commands';
+import { TICK_SECONDS } from '../sim/config';
+import { createStartingScenario } from '../sim/scenario';
+import { stepWorld } from '../sim/simulation';
+import { terrainHeight } from '../sim/terrain';
+import type { PlayerId, SimEvent } from '../sim/types';
+import { getPlayer, type World } from '../sim/world';
+import { Hud } from '../ui/hud';
+import { buildSelectionInfo } from '../ui/selectionInfo';
+import type { ActiveDesign } from '../design/design';
+import { GameLoop } from './gameLoop';
+
+/** The human player's id. */
+export const LOCAL_PLAYER: PlayerId = 0;
+
+export class Game {
+  readonly world: World;
+  readonly loop: GameLoop;
+  readonly selection = new Selection();
+  private readonly ctx: SceneContext;
+  private readonly view: WorldView;
+  private readonly effects: Effects;
+  readonly camera: CameraController;
+  private readonly input: InputController;
+  private readonly picker: Picker;
+  private readonly hud: Hud;
+  private readonly pendingEvents: SimEvent[] = [];
+  private readonly tmp = new Vector3();
+  private fps = 60;
+  /** Real seconds since start (for UI animation only). */
+  private time = 0;
+
+  constructor(container: HTMLElement, design: ActiveDesign, seed = 1) {
+    this.world = createStartingScenario(seed);
+    this.ctx = createSceneContext(container);
+    const canvas = this.ctx.renderer.domElement;
+
+    const terrainMesh = createTerrainMesh(this.world.terrain, design.ground);
+    this.ctx.scene.add(terrainMesh, createDecorations(this.world, design));
+    this.view = new WorldView(this.ctx.scene, this.world, design);
+    this.effects = new Effects(this.ctx.scene, this.world.terrain);
+    this.hud = new Hud(container, {
+      onUnitCard: (id, shift) => {
+        if (shift) this.selection.toggleUnit(id);
+        else this.selection.selectUnits([id]);
+      },
+    });
+
+    this.camera = new CameraController(this.ctx.camera, canvas, this.world.terrain);
+    this.camera.jumpTo(this.homePosition());
+
+    this.picker = new Picker(this.ctx.camera, canvas, this.view, terrainMesh);
+    this.input = new InputController({
+      canvas,
+      world: this.world,
+      playerId: LOCAL_PLAYER,
+      picker: this.picker,
+      selection: this.selection,
+      effects: this.effects,
+      issue: (command) => this.issue(command),
+      showSelectBox: (rect) => this.hud.showSelectBox(rect),
+    });
+
+    window.addEventListener('keydown', (e) => this.onKeyDown(e));
+    this.loop = new GameLoop(
+      () => this.tick(),
+      (alpha, dt) => this.frame(alpha, dt),
+    );
+  }
+
+  start(): void {
+    this.loop.start();
+  }
+
+  /** Entry point for all player/AI actions into the simulation. */
+  issue(command: Command): void {
+    enqueueCommand(this.world, command);
+  }
+
+  private tick(): void {
+    stepWorld(this.world);
+    for (const event of this.world.events) this.pendingEvents.push(event);
+  }
+
+  private frame(alpha: number, dt: number): void {
+    this.time += dt;
+    this.camera.update(dt);
+    this.input.update();
+    this.selection.prune(this.world);
+
+    this.view.sync(this.world, {
+      alpha,
+      dt,
+      time: this.time,
+      camera: this.ctx.camera,
+      selection: this.selection,
+      hover: this.input.hover,
+    });
+    this.effects.update(dt);
+    this.handleEvents();
+
+    updateSun(this.ctx.sun, this.camera.focus, this.camera.viewDistance);
+    this.ctx.sky.position.copy(this.ctx.camera.position);
+    this.ctx.renderer.render(this.ctx.scene, this.ctx.camera);
+
+    this.updateHud(dt);
+  }
+
+  private handleEvents(): void {
+    for (const event of this.pendingEvents) {
+      if (event.type === 'resourceDeposited' && event.playerId === LOCAL_PLAYER) {
+        const y = terrainHeight(this.world.terrain, event.pos.x, event.pos.z) + 2;
+        const screen = this.picker.worldToScreen(this.tmp.set(event.pos.x, y, event.pos.z));
+        if (screen) this.hud.woodPopup(screen.x, screen.y, event.amount);
+      }
+    }
+    this.pendingEvents.length = 0;
+  }
+
+  private updateHud(dt: number): void {
+    const selection = buildSelectionInfo(
+      this.world,
+      { units: this.selection.unitIds(), building: this.selection.building, node: this.selection.node },
+      { treeSpecies: (id) => this.view.treeSpecies(id) },
+    );
+
+    this.hud.update({
+      wood: getPlayer(this.world, LOCAL_PLAYER).stockpile.wood,
+      gameSeconds: this.world.tick * TICK_SECONDS,
+      speed: this.loop.speed,
+      paused: this.loop.paused,
+      selection,
+    });
+
+    if (this.hud.debugVisible) {
+      this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * 0.05;
+      const info = this.ctx.renderer.info.render;
+      this.hud.setDebugText(
+        [
+          `fps        ${this.fps.toFixed(0)}`,
+          `sim ms     ${this.loop.lastSimMs.toFixed(2)}`,
+          `tick       ${this.world.tick}`,
+          `draw calls ${info.calls}`,
+          `triangles  ${info.triangles}`,
+          `units      ${this.world.units.size}`,
+          `trees      ${this.world.nodes.size}`,
+        ].join('\n'),
+      );
+    }
+  }
+
+  private homePosition(): { x: number; z: number } {
+    const hall = [...this.world.buildings.values()].find((b) => b.owner === LOCAL_PLAYER);
+    return hall ? hall.pos : { x: 0, z: 0 };
+  }
+
+  private onKeyDown(e: KeyboardEvent): void {
+    switch (e.code) {
+      case 'Space':
+        this.loop.paused = !this.loop.paused;
+        e.preventDefault();
+        break;
+      case 'Equal':
+      case 'NumpadAdd':
+        this.loop.faster();
+        break;
+      case 'Minus':
+      case 'NumpadSubtract':
+        this.loop.slower();
+        break;
+      case 'KeyH':
+        this.camera.flyTo(this.homePosition());
+        break;
+      case 'F1':
+        this.hud.toggleHelp();
+        e.preventDefault();
+        break;
+      case 'Backquote':
+        this.hud.toggleDebug();
+        break;
+    }
+  }
+}

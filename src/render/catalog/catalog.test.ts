@@ -1,0 +1,76 @@
+import { Box3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { animateHuman } from '../models/humanAnimation';
+import { FLORA_STYLES } from './flora';
+import { GROUND_STYLES } from './grounds';
+import { CATALOG } from './index';
+import { ROCK_STYLES } from './rocks';
+import { TOWN_HALL_VARIANTS } from './townHalls';
+import { TREE_STYLES } from './trees';
+import { WORKER_VARIANTS } from './workers';
+
+describe('catalog', () => {
+  it('has unique variant ids per category and at least 3 options each', () => {
+    for (const cat of CATALOG) {
+      const ids = cat.variants.map((v) => v.id);
+      expect(new Set(ids).size, cat.id).toBe(ids.length);
+      expect(ids.length, cat.id).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('builds every town hall within the building footprint', () => {
+    for (const v of TOWN_HALL_VARIANTS) {
+      const model = v.build(0x3a6fd8);
+      model.setWoodStock(200);
+      const box = new Box3().setFromObject(model.root);
+      expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z), v.id).toBeLessThan(5.5);
+      expect(box.max.y, v.id).toBeGreaterThan(3);
+    }
+  });
+
+  it('builds every worker on the anatomical rig with every action', () => {
+    const actions = ['idle', 'walk', 'carry', 'chop'] as const;
+    for (const v of WORKER_VARIANTS) {
+      const m = v.build(0x3a6fd8);
+      for (const joint of ['lKnee', 'rElbow', 'lAnkle', 'neck'] as const) {
+        expect(m.joints[joint].children.length, `${v.id}/${joint}`).toBeGreaterThan(0);
+      }
+      animateHuman(m, { action: 'idle', walkPhase: 0, chop: 0, time: 0 });
+      const height = new Box3().setFromObject(m.root).max.y;
+      expect(height, v.id).toBeGreaterThan(1.3);
+      expect(height, v.id).toBeLessThan(1.8);
+      for (const action of actions) {
+        for (const t of [0, 0.3, 0.6, 0.9]) {
+          animateHuman(m, { action, walkPhase: t, chop: t, time: t });
+          // Feet must stay near the ground (no sinking or floating limbs).
+          const box = new Box3().setFromObject(m.root);
+          expect(box.min.y, `${v.id} ${action} ${t}`).toBeGreaterThan(-0.15);
+          expect(box.min.y, `${v.id} ${action} ${t}`).toBeLessThan(0.12);
+        }
+      }
+    }
+  });
+
+  it('builds every tree species and stump as painted geometry', () => {
+    for (const style of TREE_STYLES) {
+      for (const species of style.species) {
+        const geo = species.build(1);
+        expect(geo.getAttribute('color'), `${style.id}/${species.name}`).toBeDefined();
+        expect(geo.boundingBox?.max.y ?? 0).toBeGreaterThan(2.5);
+      }
+      expect(style.buildStump().getAttribute('color')).toBeDefined();
+    }
+  });
+
+  it('builds every rock and flora geometry', () => {
+    for (const style of ROCK_STYLES) expect(style.build(3).getAttribute('position').count).toBeGreaterThan(0);
+    for (const style of FLORA_STYLES) {
+      expect(style.tuft().getAttribute('color'), style.id).toBeDefined();
+      for (const item of style.items) expect(item.build().getAttribute('color')).toBeDefined();
+    }
+  });
+
+  it('gives every ground style tuft shades', () => {
+    for (const g of GROUND_STYLES) expect(g.tuftShades.length, g.id).toBeGreaterThan(0);
+  });
+});

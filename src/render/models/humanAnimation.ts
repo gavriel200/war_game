@@ -1,0 +1,341 @@
+/**
+ * Keyframed animation for the human rig: walk cycle (contact → down →
+ * passing → up), carrying walk, idle breathing and a two-handed diagonal
+ * axe chop that lands exactly when the sim harvests.
+ *
+ * Rotation conventions (model faces +z): negative x on a shoulder or hip
+ * swings the limb forward; positive x on a knee bends it; negative x on an
+ * elbow bends the forearm forward. Positive y on hips/torso turns the right
+ * (+x) side backward. Positive z on the left shoulder swings that arm toward
+ * the body's center.
+ */
+import { type HumanModel, JOINTS, type JointName } from './humanRig';
+
+type Angles = readonly [number, number, number];
+type PoseInput = Partial<Record<JointName, Angles>> & { lift?: number };
+
+interface Pose {
+  angles: Record<JointName, [number, number, number]>;
+  /** Vertical offset of the hips (bob / crouch). */
+  lift: number;
+}
+
+type Ease = 'inOut' | 'in' | 'out' | 'linear';
+
+interface Key {
+  t: number;
+  pose: Pose;
+  /** Easing used from the previous key to this one. */
+  ease: Ease;
+}
+
+function pose(input: PoseInput): Pose {
+  const angles = {} as Record<JointName, [number, number, number]>;
+  for (const j of JOINTS) {
+    const a = input[j];
+    angles[j] = a ? [a[0], a[1], a[2]] : [0, 0, 0];
+  }
+  return { angles, lift: input.lift ?? 0 };
+}
+
+const key = (t: number, input: PoseInput, ease: Ease = 'inOut'): Key => ({ t, pose: pose(input), ease });
+
+/** Mirror a pose left↔right (swap sides, flip y/z rotations). */
+function mirror(p: Pose): Pose {
+  const out = pose({ lift: p.lift });
+  for (const j of JOINTS) {
+    const src = j.startsWith('l')
+      ? (`r${j.slice(1)}` as JointName)
+      : j.startsWith('r')
+        ? (`l${j.slice(1)}` as JointName)
+        : j;
+    const [x, y, z] = p.angles[src];
+    out.angles[j] = [x, -y, -z];
+  }
+  return out;
+}
+
+function ease(t: number, e: Ease): number {
+  switch (e) {
+    case 'linear':
+      return t;
+    case 'in':
+      return t * t * t;
+    case 'out':
+      return 1 - (1 - t) ** 2;
+    case 'inOut':
+      return t * t * (3 - 2 * t);
+  }
+}
+
+function sample(keys: readonly Key[], t: number, out: Pose): Pose {
+  let i = 1;
+  while (i < keys.length - 1 && (keys[i] as Key).t < t) i++;
+  const a = keys[i - 1] as Key;
+  const b = keys[i] as Key;
+  const f = ease(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t || 1))), b.ease);
+  for (const j of JOINTS) {
+    const pa = a.pose.angles[j];
+    const pb = b.pose.angles[j];
+    const o = out.angles[j];
+    o[0] = pa[0] + (pb[0] - pa[0]) * f;
+    o[1] = pa[1] + (pb[1] - pa[1]) * f;
+    o[2] = pa[2] + (pb[2] - pa[2]) * f;
+  }
+  out.lift = a.pose.lift + (b.pose.lift - a.pose.lift) * f;
+  return out;
+}
+
+// ---------------------------------------------------------------- walk
+
+/** Half a walk cycle with the right leg leading; the second half is mirrored. */
+const WALK_CONTACT: PoseInput = {
+  hips: [0, -0.08, 0],
+  torso: [0.06, 0.07, 0],
+  rHip: [-0.42, 0, 0],
+  rKnee: [0.08, 0, 0],
+  rAnkle: [0.14, 0, 0],
+  lHip: [0.38, 0, 0],
+  lKnee: [0.3, 0, 0],
+  lAnkle: [-0.38, 0, 0],
+  lShoulder: [-0.38, 0, -0.05],
+  lElbow: [-0.35, 0, 0],
+  rShoulder: [0.32, 0, 0.05],
+  rElbow: [-0.15, 0, 0],
+  lift: -0.01,
+};
+
+const WALK_KEYS: readonly Key[] = [
+  key(0, WALK_CONTACT),
+  key(0.2, {
+    hips: [0, -0.05, 0],
+    torso: [0.07, 0.05, 0],
+    rHip: [-0.3, 0, 0],
+    rKnee: [0.28, 0, 0],
+    rAnkle: [0.02, 0, 0],
+    lHip: [0.25, 0, 0],
+    lKnee: [0.6, 0, 0],
+    lAnkle: [-0.45, 0, 0],
+    lShoulder: [-0.3, 0, -0.05],
+    lElbow: [-0.35, 0, 0],
+    rShoulder: [0.25, 0, 0.05],
+    rElbow: [-0.2, 0, 0],
+    lift: -0.035,
+  }),
+  key(0.5, {
+    torso: [0.06, 0, 0],
+    rHip: [0, 0, 0],
+    rKnee: [0.12, 0, 0],
+    rAnkle: [-0.12, 0, 0],
+    lHip: [-0.25, 0, 0],
+    lKnee: [0.95, 0, 0],
+    lAnkle: [-0.45, 0, 0],
+    lShoulder: [-0.05, 0, -0.05],
+    lElbow: [-0.3, 0, 0],
+    rShoulder: [0.05, 0, 0.05],
+    rElbow: [-0.3, 0, 0],
+    lift: 0.012,
+  }),
+  key(0.75, {
+    hips: [0, 0.04, 0],
+    torso: [0.06, -0.03, 0],
+    rHip: [0.22, 0, 0],
+    rKnee: [0.05, 0, 0],
+    rAnkle: [-0.02, 0, 0],
+    lHip: [-0.45, 0, 0],
+    lKnee: [0.45, 0, 0],
+    lAnkle: [-0.1, 0, 0],
+    lShoulder: [0.2, 0, -0.05],
+    lElbow: [-0.2, 0, 0],
+    rShoulder: [-0.25, 0, 0.05],
+    rElbow: [-0.3, 0, 0],
+    lift: 0.03,
+  }),
+  { t: 1, pose: mirror(pose(WALK_CONTACT)), ease: 'inOut' },
+];
+
+// ---------------------------------------------------------------- chop
+
+/** Feet apart, knees bent: a stable stance for the whole swing. */
+const STANCE: PoseInput = {
+  lHip: [-0.28, 0, -0.12],
+  lKnee: [0.35, 0, 0],
+  lAnkle: [-0.07, 0, 0],
+  rHip: [0.18, 0, 0.12],
+  rKnee: [0.32, 0, 0],
+  rAnkle: [-0.5, 0, 0],
+};
+
+/**
+ * Arm angles are relative to the torso, so a forward-leaning torso already
+ * tilts the arms back. `arms(worldAngle, torsoLean)` gives the shoulder x for
+ * an arm pointing `worldAngle` radians forward from straight down.
+ */
+const arms = (worldAngle: number, torsoLean: number): number => -worldAngle - torsoLean;
+
+// Impact: torso leans ~26°, arms ~18° below horizontal, so the blade lands
+// at about waist height on a trunk ~1.15 m away (the sim's reach distance).
+const IMPACT_LEAN = 0.45;
+const IMPACT: PoseInput = {
+  ...STANCE,
+  hips: [0, -0.15, 0],
+  torso: [IMPACT_LEAN, -0.35, 0],
+  neck: [-0.35, 0.3, 0],
+  rShoulder: [arms(1.25, IMPACT_LEAN), 0, -0.3],
+  rElbow: [-0.08, 0, 0],
+  lShoulder: [arms(1.22, IMPACT_LEAN), 0, 0.45],
+  lElbow: [-0.12, 0, 0],
+  lift: -0.07,
+};
+
+/** t = 0 is the moment of impact; the strike lands again at t = 1. */
+const CHOP_KEYS: readonly Key[] = [
+  key(0, IMPACT),
+  // Recoil: pull the blade free, arms bend in.
+  key(
+    0.18,
+    {
+      ...STANCE,
+      hips: [0, -0.05, 0],
+      torso: [0.3, -0.1, 0],
+      neck: [-0.2, 0.1, 0],
+      rShoulder: [arms(0.95, 0.3), 0, -0.2],
+      rElbow: [-0.95, 0, 0],
+      lShoulder: [arms(0.95, 0.3), 0, 0.4],
+      lElbow: [-0.85, 0, 0],
+      lift: -0.05,
+    },
+    'out',
+  ),
+  // Wind-up: torso twists back, hands overhead, axe head behind the head.
+  key(0.7, {
+    ...STANCE,
+    hips: [0, 0.22, 0],
+    torso: [-0.06, 0.65, 0],
+    neck: [0.05, -0.55, 0],
+    rShoulder: [arms(2.85, -0.06), 0, 0.2],
+    rElbow: [-1.0, 0, 0],
+    lShoulder: [arms(2.7, -0.06), 0, 0.7],
+    lElbow: [-0.95, 0, 0],
+    lift: -0.03,
+  }),
+  // Mid-swing: the torso unwinds and the arms extend; accelerating.
+  key(
+    0.87,
+    {
+      ...STANCE,
+      hips: [0, 0.05, 0],
+      torso: [0.25, 0.15, 0],
+      neck: [-0.15, -0.1, 0],
+      rShoulder: [arms(2.15, 0.25), 0, -0.1],
+      rElbow: [-0.45, 0, 0],
+      lShoulder: [arms(2.05, 0.25), 0, 0.55],
+      lElbow: [-0.4, 0, 0],
+      lift: -0.05,
+    },
+    'in',
+  ),
+  key(1, IMPACT, 'linear'),
+];
+
+// ---------------------------------------------------------------- public
+
+export type HumanAction = 'idle' | 'walk' | 'carry' | 'chop';
+
+export interface HumanAnimState {
+  action: HumanAction;
+  /** Walk cycles completed (fractional part = position in the cycle). */
+  walkPhase: number;
+  /** Progress through one axe swing, 0–1 (impact at 0/1). */
+  chop: number;
+  /** Seconds, for idle breathing. */
+  time: number;
+}
+
+const scratch = pose({});
+
+export function animateHuman(m: HumanModel, s: HumanAnimState): void {
+  const p = scratch;
+  if (s.action === 'walk' || s.action === 'carry') {
+    const phase = s.walkPhase - Math.floor(s.walkPhase);
+    if (phase < 0.5) sample(WALK_KEYS, phase * 2, p);
+    else mirrorInPlace(sample(WALK_KEYS, (phase - 0.5) * 2, p));
+    if (s.action === 'carry') {
+      // Both arms hold the log bundle in front of the chest.
+      set(p, 'lShoulder', -0.55, 0, 0.18);
+      set(p, 'rShoulder', -0.55, 0, -0.18);
+      set(p, 'lElbow', -1.35, 0, 0);
+      set(p, 'rElbow', -1.35, 0, 0);
+      p.angles.torso[0] = -0.03;
+    } else {
+      // Axe resting on the right shoulder; only the left arm swings.
+      set(p, 'rShoulder', -0.35, 0, 0.1);
+      set(p, 'rElbow', -2.3, 0, 0);
+    }
+  } else if (s.action === 'chop') {
+    sample(CHOP_KEYS, s.chop, p);
+  } else {
+    idlePose(p, s.time);
+  }
+
+  for (const j of JOINTS) {
+    const [x, y, z] = p.angles[j];
+    m.joints[j].rotation.set(x, y, z);
+  }
+  m.joints.hips.position.y = m.hipHeight + p.lift;
+
+  const carrying = s.action === 'carry';
+  m.carry.visible = carrying;
+  m.handAxe.visible = !carrying;
+  m.beltAxe.visible = carrying;
+  // Wrist: tilt the axe back over the shoulder while walking.
+  m.handAxe.rotation.x = s.action === 'walk' ? -1.35 : 0;
+}
+
+function set(p: Pose, j: JointName, x: number, y: number, z: number): void {
+  const a = p.angles[j];
+  a[0] = x;
+  a[1] = y;
+  a[2] = z;
+}
+
+const SIDE_PAIRS: readonly (readonly [JointName, JointName])[] = [
+  ['lShoulder', 'rShoulder'],
+  ['lElbow', 'rElbow'],
+  ['lHip', 'rHip'],
+  ['lKnee', 'rKnee'],
+  ['lAnkle', 'rAnkle'],
+];
+
+/** Allocation-free version of `mirror` for the per-frame path. */
+function mirrorInPlace(p: Pose): void {
+  for (const [l, r] of SIDE_PAIRS) {
+    const [lx, ly, lz] = p.angles[l];
+    const [rx, ry, rz] = p.angles[r];
+    set(p, l, rx, -ry, -rz);
+    set(p, r, lx, -ly, -lz);
+  }
+  for (const j of ['hips', 'torso', 'neck'] as const) {
+    const a = p.angles[j];
+    a[1] = -a[1];
+    a[2] = -a[2];
+  }
+}
+
+function idlePose(p: Pose, time: number): void {
+  const breathe = Math.sin(time * 1.7);
+  set(p, 'hips', 0, 0, 0);
+  set(p, 'torso', 0.03 + breathe * 0.012, 0, 0);
+  set(p, 'neck', -0.03 - breathe * 0.01, Math.sin(time * 0.4) * 0.15, 0);
+  set(p, 'lShoulder', 0.02, 0, -0.08);
+  set(p, 'rShoulder', -0.15, 0, 0.1);
+  set(p, 'lElbow', -0.15, 0, 0);
+  set(p, 'rElbow', -0.35, 0, 0);
+  set(p, 'lHip', 0, 0, -0.04);
+  set(p, 'rHip', 0, 0, 0.04);
+  set(p, 'lKnee', 0.04, 0, 0);
+  set(p, 'rKnee', 0.04, 0, 0);
+  set(p, 'lAnkle', -0.04, 0, 0);
+  set(p, 'rAnkle', -0.04, 0, 0);
+  p.lift = -0.003 + breathe * 0.002;
+}

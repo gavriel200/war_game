@@ -1,0 +1,107 @@
+/**
+ * Core simulation data types.
+ *
+ * Everything here is plain data (no classes, no functions) so the whole World
+ * can be cloned, saved, hashed, or posted to a Web Worker.
+ */
+import type { Vec2 } from './core/vec2';
+
+export type EntityId = number;
+export type PlayerId = number;
+
+export type ResourceType = 'wood';
+export type Stockpile = Record<ResourceType, number>;
+
+export type UnitKind = 'worker';
+export type BuildingKind = 'townHall';
+export type ResourceNodeKind = 'tree';
+
+export interface Player {
+  readonly id: PlayerId;
+  name: string;
+  /** Team color as 0xRRGGBB. */
+  color: number;
+  stockpile: Stockpile;
+}
+
+export interface Cargo {
+  resource: ResourceType;
+  amount: number;
+}
+
+// ---------------------------------------------------------------- unit tasks
+
+export interface IdleTask {
+  kind: 'idle';
+}
+
+export interface MoveTask {
+  kind: 'move';
+  target: Vec2;
+}
+
+/**
+ * The gather loop: walk to node, harvest until full, carry to the nearest
+ * drop-off, deposit, repeat. When a node runs out, the worker automatically
+ * picks the nearest node of the same resource around `anchor`.
+ */
+export type GatherPhase = 'toNode' | 'harvesting' | 'toDropoff';
+
+export interface GatherTask {
+  kind: 'gather';
+  resource: ResourceType;
+  /** Current target node, or null when looking for a new one. */
+  nodeId: EntityId | null;
+  /** Where to search for replacement nodes (last node's position). */
+  anchor: Vec2;
+  phase: GatherPhase;
+  /** Ticks spent on the current harvest cycle. */
+  progress: number;
+}
+
+export type UnitTask = IdleTask | MoveTask | GatherTask;
+
+// ---------------------------------------------------------------- entities
+
+export interface Unit {
+  readonly id: EntityId;
+  readonly kind: UnitKind;
+  readonly owner: PlayerId;
+  pos: Vec2;
+  /** Position at the start of the current tick; used for render interpolation. */
+  prevPos: Vec2;
+  task: UnitTask;
+  cargo: Cargo | null;
+}
+
+export interface ResourceNode {
+  readonly id: EntityId;
+  readonly kind: ResourceNodeKind;
+  readonly pos: Vec2;
+  amount: number;
+}
+
+export interface Building {
+  readonly id: EntityId;
+  readonly kind: BuildingKind;
+  readonly owner: PlayerId;
+  readonly pos: Vec2;
+}
+
+// ---------------------------------------------------------------- events
+
+/**
+ * Facts that happened during a tick. The presentation layer uses them for
+ * feedback (sounds, popups, particles). Game logic must never depend on them.
+ */
+export type SimEvent =
+  | { type: 'resourceHarvested'; unitId: EntityId; nodeId: EntityId; resource: ResourceType }
+  | { type: 'nodeDepleted'; nodeId: EntityId; pos: Vec2 }
+  | {
+      type: 'resourceDeposited';
+      playerId: PlayerId;
+      unitId: EntityId;
+      resource: ResourceType;
+      amount: number;
+      pos: Vec2;
+    };
