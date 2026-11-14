@@ -33,6 +33,11 @@ or build the next round from their selection + notes. Full loop:
 - The user's Design Lab picks (`design/choices.json`) get their own commit
   (`chore(design): record lab picks`) before starting the next round.
 - Never leave finished work uncommitted. Don't push unless asked (no remote yet).
+- Gate commits on the check: `npm run check && git commit …` (never `;`).
+- On Windows, run npm scripts from PowerShell, not Git Bash: under Git Bash
+  the drive letter's case differs (`/c/` vs `C:`), Vitest loads twice and
+  every suite fails with "Cannot read properties of undefined (reading
+  'config')". Git itself is fine in either shell.
 
 ## Commands
 
