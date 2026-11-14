@@ -61,12 +61,14 @@ export interface ResourceNodeDef {
   resource: ResourceType;
   amount: number;
   radius: number;
+  /** Units walk around it (stone) rather than through it (trees). */
+  blocksMovement: boolean;
 }
 
 export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
-  tree: { resource: 'wood', amount: 40, radius: 0.5 },
+  tree: { resource: 'wood', amount: 40, radius: 0.5, blocksMovement: false },
   /** Not gatherable yet: no unit lists 'stone' in `gathers`. */
-  stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1 },
+  stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1, blocksMovement: true },
 };
 
 /** Stone areas in the starting scenario. */
@@ -77,6 +79,19 @@ export const STONE_AREAS = {
   maxDistanceFromBase: 38,
   spread: 5,
 };
+
+/** Walkability rules for the navigation grid. */
+export const NAV = {
+  /** Cell size (m). */
+  cell: 1,
+  /** Steeper than this (height gradient; 0.9 ≈ 42°) is impassable: cliffs, mountains. */
+  maxSlope: 0.9,
+  /** From this slope on, walking is slower (up to `steepCost` at maxSlope). */
+  slowSlope: 0.5,
+  steepCost: 1.5,
+  /** Wading through shallow water (fords) costs this much (half speed). */
+  shallowWaterCost: 2,
+} as const;
 
 /** Extra edge-to-edge distance allowed when harvesting or dropping off. */
 export const INTERACTION_MARGIN = 0.3;

@@ -1,10 +1,12 @@
 import { SEPARATION_STRENGTH, UNIT_DEFS } from '../config';
+import { isWalkable } from '../nav/navGrid';
 import { clampToPlayableArea } from '../terrain';
 import type { Unit } from '../types';
 import type { World } from '../world';
 
 /**
  * Gently pushes overlapping units apart so groups don't stack on one spot.
+ * A push that would move a unit into a blocked cell is skipped.
  *
  * O(n²) is fine for a handful of units. Replace with a spatial hash grid
  * once unit counts grow (see docs/ROADMAP.md).
@@ -26,10 +28,8 @@ export function separationSystem(world: World): void {
       const nx = dist > 1e-6 ? dx / dist : 1;
       const nz = dist > 1e-6 ? dz / dist : 0;
       const push = ((minDist - dist) * SEPARATION_STRENGTH) / 2;
-      a.pos.x -= nx * push;
-      a.pos.z -= nz * push;
-      b.pos.x += nx * push;
-      b.pos.z += nz * push;
+      nudge(world, a, -nx * push, -nz * push);
+      nudge(world, b, nx * push, nz * push);
     }
   }
   for (const unit of units) {
@@ -37,4 +37,12 @@ export function separationSystem(world: World): void {
     unit.pos.x = clamped.x;
     unit.pos.z = clamped.z;
   }
+}
+
+function nudge(world: World, unit: Unit, dx: number, dz: number): void {
+  const x = unit.pos.x + dx;
+  const z = unit.pos.z + dz;
+  if (!isWalkable(world.nav, x, z)) return;
+  unit.pos.x = x;
+  unit.pos.z = z;
 }
