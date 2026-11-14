@@ -5,7 +5,7 @@ import { terrainHeight } from '../../sim/terrain';
 import type { Unit } from '../../sim/types';
 import type { World } from '../../sim/world';
 import type { WorkerVariant } from '../catalog/workers';
-import { animateHuman, type HumanAction } from '../models/humanAnimation';
+import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../models/humanAnimation';
 import type { HumanModel } from '../models/humanRig';
 import { type RingState, SelectionRing } from './selectionRing';
 
@@ -49,7 +49,8 @@ export class WorkerView {
       targetYaw = Math.atan2(dx, dz);
     } else if (harvesting && task.nodeId !== null) {
       const node = world.nodes.get(task.nodeId);
-      if (node) targetYaw = Math.atan2(node.pos.x - x, node.pos.z - z);
+      // Stand side-on so the twisted swing lands on the trunk.
+      if (node) targetYaw = Math.atan2(node.pos.x - x, node.pos.z - z) + CHOP_STANCE_YAW;
     }
     this.yaw = turnToward(this.yaw, targetYaw, TURN_RATE * dt);
     this.model.root.rotation.y = this.yaw;
@@ -66,7 +67,8 @@ export class WorkerView {
       walkPhase: this.walkPhase,
       // Impact at t = 0/1 coincides with the harvest tick.
       chop: harvesting ? Math.min(1, (task.progress + alpha) / cycle) : 0,
-      time,
+      // Offset per unit so idle villagers never move in unison.
+      time: time + unit.id * 3.7,
     });
 
     this.ring.update(ring, time);
