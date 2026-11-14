@@ -34,6 +34,17 @@ Built feature by feature. Each milestone should be playable.
   wild mix, Boulders detailed / weathered, Fine Blades rich / meadow
 - Baked vertex shading (`shadeVertical`) and lumpy displacement for props
 
+## ✅ M0.7: Round 2 feedback applied (all categories final)
+
+- Picks: Log Longhall · Carved, Hooded Woodcutter, Tall Firs, Highland Moor,
+  Low-Poly Boulders, Fine Blades
+- Woodcutter: axe edge now leads the swing; chop is a level side swing driven
+  by a hip/torso twist with a side-on stance (`CHOP_STANCE_YAW`); idle has
+  weight shifts, glances, breathing, shoulder rolls, axe on the shoulder,
+  desynced per unit
+- Tall Firs: taller visible trunks. Highland Moor: stronger, finer texture + grain
+- HUD portrait matches the hooded woodcutter
+
 ## ⏭ M1: Economy basics (next candidates)
 
 - More resources: food (berries/farms), stone, gold
