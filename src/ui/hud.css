@@ -490,10 +490,28 @@ body {
   margin: 0;
 }
 
-.hud-debug {
+.minimap {
   position: absolute;
   right: 12px;
   bottom: 12px;
+  padding: 4px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+.minimap canvas {
+  display: block;
+  border-radius: 7px;
+  cursor: crosshair;
+}
+
+.hud-debug {
+  position: absolute;
+  right: 12px;
+  bottom: 228px;
   margin: 0;
   padding: 8px 12px;
   font:

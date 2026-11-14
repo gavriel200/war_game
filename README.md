@@ -29,6 +29,8 @@ saved to `design/choices.json` and the game uses them right away.
 | Middle drag ↔ / Q, E        | Rotate camera                  |
 | Middle drag ↕ / R, F        | Tilt (ground level ↔ top-down) |
 | H                           | Jump to town hall, reset tilt  |
+| Minimap click / right click | Move camera / send selection   |
+| N                           | Walkability overlay            |
 | X / Esc                     | Stop / deselect                |
 | Space, + / −                | Pause, game speed              |
 | F1, \`                      | Help, debug overlay            |

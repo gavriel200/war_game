@@ -40,6 +40,8 @@ const HELP_HTML = `
     <dt>Middle drag ↔ / Q E</dt><dd>Rotate camera</dd>
     <dt>Middle drag ↕ / R F</dt><dd>Tilt: ground level ↔ top-down</dd>
     <dt>H</dt><dd>Jump to town hall (resets tilt)</dd>
+    <dt>Minimap click / drag</dt><dd>Move the camera there</dd>
+    <dt>Minimap right click</dt><dd>Send selected workers there</dd>
     <dt>X</dt><dd>Stop</dd>
     <dt>Esc</dt><dd>Deselect</dd>
     <dt>Space</dt><dd>Pause</dd>

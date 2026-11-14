@@ -2,7 +2,7 @@
  * Composition root: creates the World and wires simulation, rendering,
  * input and UI together. Owns the per-frame orchestration.
  */
-import { Vector3 } from 'three';
+import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CameraController } from '../input/cameraController';
 import { InputController } from '../input/inputController';
 import { Picker } from '../input/picking';
@@ -23,12 +23,22 @@ import type { PlayerId, ResourceType, SimEvent } from '../sim/types';
 import { getPlayer, storageCapacity, type World } from '../sim/world';
 import { WOOD_ICON } from '../ui/icons';
 import { Hud, type ResourceReading } from '../ui/hud';
+import { Minimap } from '../ui/minimap';
+import type { Vec2 } from '../sim/core/vec2';
 import { buildSelectionInfo } from '../ui/selectionInfo';
 import type { ActiveDesign } from '../design/design';
 import { GameLoop } from './gameLoop';
 
 /** The human player's id. */
 export const LOCAL_PLAYER: PlayerId = 0;
+
+const UP = new Vector3(0, 1, 0);
+const FOOTPRINT_CORNERS: readonly (readonly [number, number])[] = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+];
 
 function resourceReadings(world: World): Record<ResourceType, ResourceReading> {
   const stockpile = getPlayer(world, LOCAL_PLAYER).stockpile;
@@ -48,6 +58,10 @@ export class Game {
   private readonly effects: Effects;
   private readonly water: WaterView;
   private navOverlay: NavOverlay | null = null;
+  private readonly minimap: Minimap;
+  private readonly footprintRay = new Raycaster();
+  private readonly footprintPlane = new Plane();
+  private readonly footprintNdc = new Vector2();
   readonly camera: CameraController;
   private readonly input: InputController;
   private readonly picker: Picker;
@@ -79,6 +93,15 @@ export class Game {
     this.camera = new CameraController(this.ctx.camera, canvas, this.world.terrain);
     this.camera.jumpTo(this.homePosition());
 
+    this.minimap = new Minimap(container, this.world, design, {
+      onNavigate: (pos) => this.camera.jumpTo(pos),
+      onCommand: (pos) => {
+        if (this.selection.unitCount === 0) return;
+        this.issue({ type: 'move', playerId: LOCAL_PLAYER, unitIds: this.selection.unitIds(), target: pos });
+        this.effects.movePing(pos);
+      },
+    });
+
     this.picker = new Picker(this.ctx.camera, canvas, this.view, terrainMesh);
     this.input = new InputController({
       canvas,
@@ -100,6 +123,21 @@ export class Game {
 
   start(): void {
     this.loop.start();
+  }
+
+  /** The camera's footprint on the ground: 4 screen corners projected to the focus height. */
+  private viewFootprint(): Vec2[] {
+    const plane = this.footprintPlane.set(UP, -this.camera.focus.y);
+    const corners: Vec2[] = [];
+    for (const [x, y] of FOOTPRINT_CORNERS) {
+      this.footprintRay.setFromCamera(this.footprintNdc.set(x, y), this.ctx.camera);
+      const ray = this.footprintRay.ray;
+      const hit = ray.intersectPlane(plane, this.tmp);
+      // Corners above the horizon: clamp to a far point in that direction.
+      const p = hit ?? ray.at(260, this.tmp);
+      corners.push({ x: p.x, z: p.z });
+    }
+    return corners;
   }
 
   /** Shows/hides the walkability overlay (N). */
@@ -144,6 +182,11 @@ export class Game {
     this.ctx.renderer.render(this.ctx.scene, this.ctx.camera);
 
     this.updateHud(dt);
+    this.minimap.update(dt, {
+      world: this.world,
+      selectedUnits: this.selection.units,
+      view: this.viewFootprint(),
+    });
   }
 
   private handleEvents(): void {

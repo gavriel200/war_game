@@ -1,0 +1,214 @@
+/**
+ * Minimap (bottom-right): shaded terrain in the game's colors, resources,
+ * buildings and units in team color, and the camera's view outline.
+ * Left-click/drag moves the camera; right-click sends selected units there.
+ * World x maps to the right, world z downward (north up).
+ */
+import { Color } from 'three';
+import type { ActiveDesign } from '../design/design';
+import { groundColor, type Relief } from '../render/terrainStyle';
+import { MAP } from '../sim/config';
+import { smoothstep } from '../sim/core/math';
+import type { Vec2 } from '../sim/core/vec2';
+import { riverDistance, riverSurface, terrainHeight } from '../sim/terrain';
+import type { EntityId } from '../sim/types';
+import { getPlayer, type World } from '../sim/world';
+
+const CSS_SIZE = 200;
+/** Base terrain image resolution (pixels per side). */
+const BASE_RES = 160;
+const REFRESH_SECONDS = 0.1;
+
+export interface MinimapEvents {
+  /** Center the camera on a world position. */
+  onNavigate: (pos: Vec2) => void;
+  /** Right-click: order the selected units to this world position. */
+  onCommand: (pos: Vec2) => void;
+}
+
+export interface MinimapFrame {
+  world: World;
+  selectedUnits: ReadonlySet<EntityId>;
+  /** Camera footprint on the ground (4 corners, world x/z). */
+  view: readonly Vec2[];
+}
+
+export class Minimap {
+  readonly root: HTMLElement;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly base: HTMLCanvasElement;
+  private readonly scale: number;
+  private sinceDraw = Infinity;
+  private dragging = false;
+
+  constructor(
+    container: HTMLElement,
+    world: World,
+    design: ActiveDesign,
+    private readonly events: MinimapEvents,
+  ) {
+    this.root = document.createElement('div');
+    this.root.className = 'minimap';
+    this.canvas = document.createElement('canvas');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = CSS_SIZE * dpr;
+    this.canvas.height = CSS_SIZE * dpr;
+    this.canvas.style.width = `${CSS_SIZE}px`;
+    this.canvas.style.height = `${CSS_SIZE}px`;
+    this.root.appendChild(this.canvas);
+    container.appendChild(this.root);
+
+    const ctx = this.canvas.getContext('2d');
+    if (!ctx) throw new Error('2D canvas unavailable');
+    this.ctx = ctx;
+    this.scale = this.canvas.width / (MAP.playableHalfSize * 2);
+    this.base = renderTerrain(world, design);
+
+    this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 0) {
+        this.dragging = true;
+        this.canvas.setPointerCapture(e.pointerId);
+        this.events.onNavigate(this.toWorld(e));
+      } else if (e.button === 2) {
+        this.events.onCommand(this.toWorld(e));
+      }
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (this.dragging) this.events.onNavigate(this.toWorld(e));
+    });
+    this.canvas.addEventListener('pointerup', () => (this.dragging = false));
+  }
+
+  update(dt: number, f: MinimapFrame): void {
+    this.sinceDraw += dt;
+    if (this.sinceDraw < REFRESH_SECONDS) return;
+    this.sinceDraw = 0;
+    this.draw(f);
+  }
+
+  private draw(f: MinimapFrame): void {
+    const { ctx } = this;
+    const size = this.canvas.width;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.base, 0, 0, size, size);
+
+    // Resources.
+    for (const node of f.world.nodes.values()) {
+      const p = this.toMap(node.pos);
+      if (node.kind === 'tree') {
+        ctx.fillStyle = '#1d4a2a';
+        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      } else {
+        ctx.fillStyle = '#d8d4cc';
+        ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+        ctx.strokeStyle = '#5a5650';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(p.x - 2.5, p.y - 2.5, 5, 5);
+      }
+    }
+
+    // Buildings.
+    for (const b of f.world.buildings.values()) {
+      const p = this.toMap(b.pos);
+      ctx.fillStyle = hex(getPlayer(f.world, b.owner).color);
+      ctx.fillRect(p.x - 6, p.y - 6, 12, 12);
+      ctx.strokeStyle = '#fff6dc';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x - 6, p.y - 6, 12, 12);
+    }
+
+    // Units (selected ones get a white ring).
+    for (const u of f.world.units.values()) {
+      const p = this.toMap(u.pos);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = hex(getPlayer(f.world, u.owner).color, 1.25);
+      ctx.fill();
+      ctx.lineWidth = f.selectedUnits.has(u.id) ? 2 : 1;
+      ctx.strokeStyle = f.selectedUnits.has(u.id) ? '#ffffff' : 'rgba(0,0,0,0.6)';
+      ctx.stroke();
+    }
+
+    // Camera view outline.
+    if (f.view.length === 4) {
+      ctx.beginPath();
+      f.view.forEach((v, i) => {
+        const p = this.toMap(v);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 246, 220, 0.9)';
+      ctx.stroke();
+    }
+  }
+
+  private toMap(p: Vec2): { x: number; y: number } {
+    const h = MAP.playableHalfSize;
+    return { x: (p.x + h) * this.scale, y: (p.z + h) * this.scale };
+  }
+
+  private toWorld(e: PointerEvent): Vec2 {
+    const r = this.canvas.getBoundingClientRect();
+    const h = MAP.playableHalfSize;
+    return {
+      x: ((e.clientX - r.left) / r.width) * 2 * h - h,
+      z: ((e.clientY - r.top) / r.height) * 2 * h - h,
+    };
+  }
+}
+
+/** Shaded terrain image using the game's ground, mountain and water colors. */
+function renderTerrain(world: World, design: ActiveDesign): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = BASE_RES;
+  canvas.height = BASE_RES;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+  const image = ctx.createImageData(BASE_RES, BASE_RES);
+  const spec = world.terrain;
+  const half = MAP.playableHalfSize;
+  const step = (half * 2) / BASE_RES;
+  const color = new Color();
+  const water = new Color();
+  const shallow = new Color(design.water.shallow);
+  const deep = new Color(design.water.deep);
+  const relief: Relief = { slope: 0, hollow: 0, waterDepth: 0 };
+
+  for (let py = 0; py < BASE_RES; py++) {
+    for (let px = 0; px < BASE_RES; px++) {
+      const x = -half + (px + 0.5) * step;
+      const z = -half + (py + 0.5) * step;
+      const h = terrainHeight(spec, x, z);
+      const hx = terrainHeight(spec, x + step, z);
+      const hz = terrainHeight(spec, x, z + step);
+      relief.slope = Math.hypot(hx - h, hz - h) / step;
+      const depth =
+        riverDistance(spec, x, z) < spec.river.halfWidth * 1.2 ? Math.max(0, riverSurface(spec, x) - h) : 0;
+      relief.waterDepth = depth;
+      groundColor(spec, design.ground, x, z, h, color, relief, design.mountains);
+      if (depth > 0) {
+        water.lerpColors(shallow, deep, smoothstep(0, design.water.deepAt, depth));
+        color.lerp(water, 0.85);
+      }
+      // Hill shading: light from the north-west.
+      const shade = 1 + (h - hx + (h - hz)) * 0.35;
+      color.multiplyScalar(Math.min(1.3, Math.max(0.6, shade)));
+      const o = (py * BASE_RES + px) * 4;
+      image.data[o] = Math.round(Math.min(1, color.r) ** (1 / 2.2) * 255);
+      image.data[o + 1] = Math.round(Math.min(1, color.g) ** (1 / 2.2) * 255);
+      image.data[o + 2] = Math.round(Math.min(1, color.b) ** (1 / 2.2) * 255);
+      image.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function hex(color: number, brighten = 1): string {
+  const c = new Color(color).multiplyScalar(brighten);
+  return `#${c.getHexString()}`;
+}
