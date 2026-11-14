@@ -2,30 +2,37 @@
   "version": 1,
   "categories": {
     "townHall": {
-      "selected": "nordic-longhall",
+      "selected": "log-longhall-carved",
       "approved": true,
       "notes": "",
       "variantNotes": {
-        "nordic-longhall": "remove the flag please and add maybe abit more log like structure"
+        "nordic-longhall": "remove the flag please and add maybe abit more log like structure",
+        "log-longhall-carved": "amazing"
       }
     },
     "worker": {
-      "selected": null,
-      "approved": false,
-      "notes": "vili",
-      "variantNotes": {}
+      "selected": "hooded-woodcutter",
+      "approved": true,
+      "notes": "",
+      "variantNotes": {
+        "hooded-woodcutter": "axe is fliped wronge fix that\nidle needs better animation\nchop should be from the side better looking"
+      }
     },
     "trees": {
       "selected": "tall-firs",
       "approved": true,
       "notes": "",
-      "variantNotes": {}
+      "variantNotes": {
+        "tall-firs": "abit taller trunk "
+      }
     },
     "ground": {
-      "selected": null,
-      "approved": false,
+      "selected": "highland-moor",
+      "approved": true,
       "notes": "",
-      "variantNotes": {}
+      "variantNotes": {
+        "highland-moor": "abit more texture"
+      }
     },
     "rocks": {
       "selected": "lowpoly-boulders",
@@ -40,5 +47,5 @@
       "variantNotes": {}
     }
   },
-  "updatedAt": "2026-11-14T19:21:17.465Z"
+  "updatedAt": "2026-11-14T19:50:24.383Z"
 }
