@@ -94,11 +94,9 @@
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "lowpoly-boulders": "abit more polygons there"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T17:01:02.461Z",
@@ -108,9 +106,19 @@
             "lowpoly-boulders": "just add abit more veraity and angels and sizes"
           },
           "resolution": "Low-Poly Boulders now pick a layout per cluster (lone boulder, pair, pile, flat slab, leaning standing stone, rubble) with wide size ranges, tilted pieces and varied grays; the game uses 8 shapes instead of 4, tilted and scaled 0.6-1.5x."
+        },
+        {
+          "at": "2026-11-15T17:10:36.043Z",
+          "selected": "lowpoly-boulders",
+          "notes": "",
+          "variantNotes": {
+            "lowpoly-boulders": "abit more polygons there"
+          },
+          "resolution": "Each boulder is now a subdivided, lumpy-displaced stone (80-144 facets instead of 20-36): more polygons, still chunky low-poly."
         }
       ],
-      "updatedAt": "2026-11-15T17:03:31.373Z"
+      "changeSummary": "Each boulder is now a subdivided, lumpy-displaced stone (80-144 facets instead of 20-36): more polygons, still chunky low-poly.",
+      "updatedAt": "2026-11-15T17:10:36.043Z"
     },
     "flora": {
       "selected": "fine-blades",
@@ -149,11 +157,9 @@
     },
     "mountains": {
       "selected": "alpine-crags",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "alpine-crags": "butt why does it keep chaning with angle?"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:11:34.755Z",
@@ -172,9 +178,19 @@
             "alpine-snow": "still abit pixely needs to be more like the stone and rocks abit better "
           },
           "resolution": "New round 2 next to your pick: Alpine Crags / Shards / Chiseled draw the rock as big chiseled facets (each its own angle and shade, cracks between) like the boulders, instead of small triangles + noise. Pick one to use it in game."
+        },
+        {
+          "at": "2026-11-15T17:10:36.835Z",
+          "selected": "alpine-crags",
+          "notes": "",
+          "variantNotes": {
+            "alpine-crags": "butt why does it keep chaning with angle?"
+          },
+          "resolution": "Fixed: the rock facets/texture were drawn in world space, so they slid over the mountain as the lab turntable rotated it. They're now glued to the surface (same look in game)."
         }
       ],
-      "updatedAt": "2026-11-15T17:02:49.025Z"
+      "updatedAt": "2026-11-15T17:10:36.835Z",
+      "changeSummary": "Fixed: the rock facets/texture were drawn in world space, so they slid over the mountain as the lab turntable rotated it. They're now glued to the surface (same look in game)."
     },
     "water": {
       "selected": "clear-blue",
@@ -204,5 +220,5 @@
       "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T17:03:31.883Z"
+  "updatedAt": "2026-11-15T17:10:36.836Z"
 }

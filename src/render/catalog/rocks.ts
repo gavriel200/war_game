@@ -23,6 +23,16 @@ const spin = (rng: Rng): [number, number, number] => [
   rngFloat(rng) * 3,
 ];
 
+/**
+ * One stone for the low-poly boulders: a once-subdivided solid (80 or 144
+ * faces instead of 20 or 36) with its corners pushed in and out, so it keeps
+ * crisp facets without turning into a ball.
+ */
+function chunk(rng: Rng, r: number, seed: number): BufferGeometry {
+  const shape = rngFloat(rng) < 0.6 ? new DodecahedronGeometry(r, 1) : new IcosahedronGeometry(r, 1);
+  return displace(shape, r * 0.14, seed);
+}
+
 // ---------------------------------------------------------------- round 2 helpers
 
 /** A lumpy faceted boulder: subdivided, displaced, shaded dark at the base. */
@@ -76,7 +86,8 @@ export const ROCK_STYLES: readonly RockStyle[] = [
     // User feedback: "more variety, angles and sizes". Same chunky faceted
     // look, but each cluster now picks a layout (lone boulder, pair, pile,
     // flat slab, leaning standing stone, rubble) with wide size ranges,
-    // tilted pieces and slightly varied grays.
+    // tilted pieces and slightly varied grays. Later: "a bit more polygons",
+    // so each stone is a once-subdivided solid, displaced into lumpy facets.
     build(seed) {
       const rng = createRng(seed);
       const grays = [0x8e8b82, 0x7f7c74, 0x98948a, 0x86837b, 0x77746d];
@@ -84,9 +95,8 @@ export const ROCK_STYLES: readonly RockStyle[] = [
       const parts: BufferGeometry[] = [];
       let n = 0;
       const rock = (r: number, x: number, z: number, scale: [number, number, number], sink = 0.35): void => {
-        const shape = rngFloat(rng) < 0.6 ? new DodecahedronGeometry(r, 0) : new IcosahedronGeometry(r, 0);
         parts.push(
-          painted(shape, gray(), {
+          painted(chunk(rng, r, seed * 31 + n), gray(), {
             at: [x, r * scale[1] * (1 - sink), z],
             scale,
             rot: spin(rng),
@@ -124,7 +134,7 @@ export const ROCK_STYLES: readonly RockStyle[] = [
         // A leaning standing stone.
         const r = rngRange(rng, 0.35, 0.5);
         parts.push(
-          painted(new DodecahedronGeometry(r, 0), gray(), {
+          painted(chunk(rng, r, seed * 31 + n), gray(), {
             at: [0, r * 1.3, 0],
             scale: [0.8, rngRange(rng, 1.7, 2.1), 0.65],
             rot: [rngRange(rng, -0.25, 0.25), rngFloat(rng) * 3, rngRange(rng, -0.25, 0.25)],
