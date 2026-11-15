@@ -67,7 +67,7 @@
     },
     "ground": {
       "selected": "highland-moor",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -97,14 +97,15 @@
           "resolution": "New round 3 (from your Mountains note): Highland Moor cut into chiseled blocks like the mountains. Chiseled / Flagstones / Clean Blocks differ in block size and boldness; Walkable Rim, Bold Cliffs and Clean Blocks also mark ground units can't walk on. The preview now includes a mountain flank. Pick one, or keep Highland Moor."
         }
       ],
-      "updatedAt": "2026-11-15T22:11:07.842Z",
-      "changeSummary": "New round 3 (from your Mountains note): Highland Moor cut into chiseled blocks like the mountains. Chiseled / Flagstones / Clean Blocks differ in block size and boldness; Walkable Rim, Bold Cliffs and Clean Blocks also mark ground units can't walk on. The preview now includes a mountain flank. Pick one, or keep Highland Moor."
+      "updatedAt": "2026-11-15T22:27:52.619Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "review",
+      "status": "closed",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "lowpoly-boulders": "alright"
+      },
       "history": [
         {
           "at": "2026-11-15T17:01:02.461Z",
@@ -134,8 +135,7 @@
           "resolution": "Stones no longer tumble onto their edge (lie flat with a slight tilt) and the upright stone is stout instead of a thin blade."
         }
       ],
-      "changeSummary": "Stones no longer tumble onto their edge (lie flat with a slight tilt) and the upright stone is stout instead of a thin blade.",
-      "updatedAt": "2026-11-15T22:11:06.501Z"
+      "updatedAt": "2026-11-15T22:27:35.619Z"
     },
     "flora": {
       "selected": "fine-blades",
@@ -174,9 +174,11 @@
     },
     "mountains": {
       "selected": "alpine-crags",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "alpine-crags": "still the colors looks not good lets try it again improve please check online for some examples"
+      },
       "history": [
         {
           "at": "2026-11-15T14:11:34.755Z",
@@ -215,8 +217,7 @@
           "resolution": "Shading follows the sun: almost no random per-facet shade, gentler tilt kept along the surface, and mountains now cast real shadows. Your 'whole terrain in blocks' idea is a new round 3 under Ground."
         }
       ],
-      "changeSummary": "Shading follows the sun: almost no random per-facet shade, gentler tilt kept along the surface, and mountains now cast real shadows. Your 'whole terrain in blocks' idea is a new round 3 under Ground.",
-      "updatedAt": "2026-11-15T22:11:07.135Z"
+      "updatedAt": "2026-11-15T22:27:26.813Z"
     },
     "water": {
       "selected": "clear-blue",
@@ -246,5 +247,5 @@
       "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T22:11:07.843Z"
+  "updatedAt": "2026-11-15T22:27:53.126Z"
 }
