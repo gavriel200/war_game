@@ -94,9 +94,11 @@
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "lowpoly-boulders": "now some of them are really thin and standing wierd please check but over all better"
+      },
       "history": [
         {
           "at": "2026-11-15T17:01:02.461Z",
@@ -117,8 +119,7 @@
           "resolution": "Each boulder is now a subdivided, lumpy-displaced stone (80-144 facets instead of 20-36): more polygons, still chunky low-poly."
         }
       ],
-      "changeSummary": "Each boulder is now a subdivided, lumpy-displaced stone (80-144 facets instead of 20-36): more polygons, still chunky low-poly.",
-      "updatedAt": "2026-11-15T17:10:36.043Z"
+      "updatedAt": "2026-11-15T21:58:01.062Z"
     },
     "flora": {
       "selected": "fine-blades",
@@ -157,9 +158,11 @@
     },
     "mountains": {
       "selected": "alpine-crags",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "alpine-crags": "yes good bu the shados are wierd should be from the light but also lets update the whole terain to have more blocks like that nice and clean and good looking and will make better visable the walkable terain\n"
+      },
       "history": [
         {
           "at": "2026-11-15T14:11:34.755Z",
@@ -189,8 +192,7 @@
           "resolution": "Fixed: the rock facets/texture were drawn in world space, so they slid over the mountain as the lab turntable rotated it. They're now glued to the surface (same look in game)."
         }
       ],
-      "updatedAt": "2026-11-15T17:10:36.835Z",
-      "changeSummary": "Fixed: the rock facets/texture were drawn in world space, so they slid over the mountain as the lab turntable rotated it. They're now glued to the surface (same look in game)."
+      "updatedAt": "2026-11-15T21:58:52.290Z"
     },
     "water": {
       "selected": "clear-blue",
@@ -220,5 +222,5 @@
       "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T17:10:36.836Z"
+  "updatedAt": "2026-11-15T21:58:52.805Z"
 }
