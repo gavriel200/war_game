@@ -4,10 +4,12 @@
  */
 import {
   Box3,
+  type BufferGeometry,
   CircleGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
+  ExtrudeGeometry,
   Group,
   HemisphereLight,
   Mesh,
@@ -15,6 +17,7 @@ import {
   type Object3D,
   PerspectiveCamera,
   Scene,
+  Shape,
   Sphere,
   Vector3,
 } from 'three';
@@ -26,7 +29,7 @@ import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains
 import { ROCK_STYLES } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { WaterView } from '../render/waterView';
-import { STONE_DEPOSIT_STYLES } from '../render/catalog/stoneDeposits';
+import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { TOWN_HALL_VARIANTS } from '../render/catalog/townHalls';
 import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
 import type { CatalogCategory } from '../render/catalog/types';
@@ -35,7 +38,7 @@ import { FULL_MAP_AREA, scatterGroundDetail } from '../render/decorations';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../render/models/geometryKit';
 import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../render/models/humanAnimation';
 import type { HumanModel } from '../render/models/humanRig';
-import { mergeParts, painted } from '../render/models/geometryKit';
+import { displace, mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
 import { PALETTE } from '../render/palette';
 import { createTerrainMesh } from '../render/terrainView';
@@ -103,6 +106,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'stone': {
       // A small stone area (three deposits) next to a worker for scale.
       const style = resolveVariant(STONE_DEPOSIT_STYLES, variantId);
+      if (style.buildFoot) return stoneAtMountain(style, s);
       const group = new Group();
       const spots: [number, number][] = [
         [0, 0],
@@ -245,6 +249,46 @@ function animateWorker(model: HumanModel, pose: WorkerPoseMode, time: number): v
   });
   // Same side-on stance as in game, so the swing lands on the trunk.
   model.root.rotation.y = action === 'chop' ? CHOP_STANCE_YAW : 0;
+}
+
+/**
+ * Mountain-foot stone: a rock slope rising behind two deposits in their
+ * "foot" form, one open-field deposit in front, and a worker for scale.
+ */
+function stoneAtMountain(style: StoneDepositStyle, s: PreviewSettings): PreviewScene {
+  const group = new Group();
+  const profile = new Shape();
+  profile.moveTo(0, -0.2);
+  profile.lineTo(7, -0.2);
+  profile.lineTo(7, 5);
+  profile.bezierCurveTo(4.5, 3.8, 2, 0.9, 0, 0.15);
+  profile.closePath();
+  const slopeGeo = new ExtrudeGeometry(profile, { depth: 9, bevelEnabled: false, curveSegments: 10 });
+  slopeGeo.rotateY(Math.PI / 2);
+  slopeGeo.translate(-4.5, 0, -1.6);
+  const slope = new Mesh(displace(painted(slopeGeo, 0x9a9a96, { jitter: 0.12 }), 0.25, 3), PAINTED_FLAT);
+  slope.castShadow = true;
+  slope.receiveShadow = true;
+  group.add(slope);
+
+  const place = (geo: BufferGeometry, x: number, z: number, rotY: number): void => {
+    const mesh = new Mesh(geo, PAINTED_FLAT);
+    mesh.position.set(x, 0, z);
+    mesh.rotation.y = rotY;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  place(style.buildFoot?.(13) ?? style.build(13), -1.6, -0.4, 0.15);
+  place(style.buildFoot?.(7932) ?? style.build(7932), 1.9, -0.6, -0.2);
+  place(style.build(15851), 0.4, 3.2, 1.1);
+
+  const worker = s.design.worker.build(s.teamColor);
+  animateHuman(worker, { action: 'idle', walkPhase: 0, chop: 0, time: 1 });
+  worker.root.position.set(2.6, 0, 2.2);
+  worker.root.rotation.y = -0.8;
+  group.add(worker.root);
+  return showcase(s, group, 5.5, 0.42, 0.85);
 }
 
 /** A trunk in front of the worker (where a real tree would be) to show the chop. */

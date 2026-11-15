@@ -58,6 +58,15 @@ Built feature by feature. Each milestone should be playable.
 - Team-colored selection rings, outline highlight (silhouette through trees),
   smaller selection icons
 
+## ✅ M0.9: Round 3 feedback (stone/mountains/water)
+
+- Terrain detail texture projected triplanar (no stretching on cliffs and
+  banks), rock strata on steep faces, per-pixel snow line; finer mesh
+- Water shaded per pixel from a baked depth map: smooth shoreline, thin
+  foam line, soft flowing light
+- Stone areas at the foot of mountains + 3 "mountain foot" stone options
+  (scree fan, rock shelf, half-buried) awaiting the user's pick
+
 ## ⏭ M1: Economy basics (next candidates)
 
 - More resources: food (berries/farms), stone, gold

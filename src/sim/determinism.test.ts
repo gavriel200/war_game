@@ -55,6 +55,15 @@ describe('starting scenario', () => {
     for (const s of stones) expect(Math.hypot(s.pos.x, s.pos.z)).toBeGreaterThan(12);
   });
 
+  it('puts some stone at the foot of the mountains', () => {
+    const world = createStartingScenario(1);
+    const stones = [...world.nodes.values()].filter((n) => n.kind === 'stoneDeposit');
+    const atFoot = stones.filter((s) =>
+      world.terrain.massifs.some((m) => Math.hypot(s.pos.x - m.x, s.pos.z - m.z) < m.radius * 1.45),
+    );
+    expect(atFoot.length).toBeGreaterThanOrEqual(4);
+  });
+
   it('ignores gather orders on stone (not gatherable yet)', () => {
     const world = createStartingScenario(1);
     const worker = [...world.units.values()][0]!;

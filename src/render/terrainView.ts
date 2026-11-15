@@ -6,7 +6,7 @@ import { groundDetailTexture } from './groundTexture';
 import { groundColor, type Relief } from './terrainStyle';
 
 /** Vertices per meter along each axis. */
-const RESOLUTION = 1.35;
+const RESOLUTION = 1.7;
 
 export interface TerrainPatch {
   centerX: number;
@@ -16,7 +16,10 @@ export interface TerrainPatch {
 
 /**
  * Builds a ground mesh from the sim height field with baked vertex colors
- * (slope- and crease-aware) and an optional fine detail texture.
+ * (slope- and crease-aware). The detail texture and snow are applied in the
+ * shader: the texture is projected triplanar (from above on flat ground,
+ * from the side on slopes, so cliffs and terrace banks never look
+ * stretched) and snow is computed per pixel for a crisp snow line.
  * By default covers the whole map; pass `patch` for a smaller piece (Design Lab).
  */
 export function createTerrainMesh(
@@ -25,6 +28,7 @@ export function createTerrainMesh(
   patch?: TerrainPatch,
 ): Mesh {
   const style = styles.ground;
+  const snow = styles.mountains?.snow;
   const size = patch?.size ?? spec.size;
   const cx = patch?.centerX ?? 0;
   const cz = patch?.centerZ ?? 0;
@@ -47,7 +51,7 @@ export function createTerrainMesh(
 
   const colors = new Float32Array(positions.count * 3);
   const color = new Color();
-  const relief: Relief = { slope: 0, hollow: 0 };
+  const relief: Relief = { slope: 0, hollow: 0, skipSnow: snow !== undefined };
   const brighten = style.texture ? 1 + style.texture.strength * 0.5 : 1;
   for (let iz = 0; iz <= segments; iz++) {
     for (let ix = 0; ix <= segments; ix++) {
@@ -56,8 +60,9 @@ export function createTerrainMesh(
       const dx = (h(ix + 1, iz) - h(ix - 1, iz)) / (2 * cell);
       const dz = (h(ix, iz + 1) - h(ix, iz - 1)) / (2 * cell);
       relief.slope = Math.sqrt(dx * dx + dz * dz);
-      // Average over a 2-cell radius so creases read at terrace scale.
-      const around = (h(ix + 2, iz) + h(ix - 2, iz) + h(ix, iz + 2) + h(ix, iz - 2)) / 4;
+      // Average over ~1.2 m so creases read at terrace scale.
+      const r = Math.max(2, Math.round(1.2 / cell));
+      const around = (h(ix + r, iz) + h(ix - r, iz) + h(ix, iz + r) + h(ix, iz - r)) / 4;
       relief.hollow = around - y;
       const px = positions.getX(i);
       const pz = positions.getZ(i);
@@ -81,14 +86,78 @@ export function createTerrainMesh(
     roughness: 0.95,
     metalness: 0,
   });
-  if (style.texture) {
-    const map = groundDetailTexture(style.texture.kind, style.texture.strength).clone();
-    map.repeat.set(size / style.texture.tileMeters, size / style.texture.tileMeters);
-    map.needsUpdate = true;
-    material.map = map;
-  }
+  applyTerrainShader(material, style, snow);
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';
   return mesh;
+}
+
+/**
+ * Injects triplanar detail texture, rock strata on steep faces and per-pixel
+ * snow into the standard material (keeps all of three.js' lighting/shadows).
+ */
+function applyTerrainShader(
+  material: MeshStandardMaterial,
+  style: GroundStyle,
+  snow: MountainStyle['snow'],
+): void {
+  const texture = style.texture ?? { kind: 'speckle' as const, strength: 0.1, tileMeters: 7 };
+  const detail = groundDetailTexture(texture.kind, texture.strength);
+  const snowColor = new Color(snow?.color ?? 0xffffff);
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms['uDetail'] = { value: detail };
+    shader.uniforms['uScale'] = { value: 1 / texture.tileMeters };
+    shader.uniforms['uStrength'] = { value: texture.strength };
+    shader.uniforms['uSnowLevel'] = { value: snow?.level ?? 1e6 };
+    shader.uniforms['uSnowColor'] = { value: snowColor };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTerrainPos;')
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvTerrainPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         varying vec3 vTerrainPos;
+         uniform sampler2D uDetail;
+         uniform float uScale;
+         uniform float uStrength;
+         uniform float uSnowLevel;
+         uniform vec3 uSnowColor;
+         float triplanar(vec3 p, vec3 w, float scale) {
+           return texture2D(uDetail, p.zy * scale).r * w.x
+                + texture2D(uDetail, p.xz * scale).r * w.y
+                + texture2D(uDetail, p.xy * scale).r * w.z;
+         }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         {
+           // Face normal from screen derivatives (matches the flat-shaded look).
+           vec3 n = normalize(cross(dFdx(vTerrainPos), dFdy(vTerrainPos)));
+           if (n.y < 0.0) n = -n;
+           vec3 w = pow(abs(n), vec3(4.0));
+           w /= (w.x + w.y + w.z);
+           float fine = triplanar(vTerrainPos, w, uScale);
+           // A large, faint second layer hides the texture's repetition.
+           float broad = triplanar(vTerrainPos, w, uScale * 0.21) + uStrength * 0.5;
+           float detail = fine * mix(1.0, broad, 0.35);
+           // Rock strata on steep faces: horizontal bands that follow the cliff.
+           float steep = smoothstep(0.45, 0.8, 1.0 - n.y);
+           float strata = texture2D(uDetail, vec2((vTerrainPos.x + vTerrainPos.z) * uScale * 1.7, vTerrainPos.y * uScale * 0.45)).r;
+           detail *= mix(1.0, 0.82 + 0.3 * strata, steep * 0.75);
+           diffuseColor.rgb *= detail;
+           // Snow: per pixel, so the snow line is crisp and follows the faces.
+           float slope = sqrt(max(0.0, 1.0 - n.y * n.y)) / max(n.y, 0.05);
+           float edge = (fine - (1.0 - uStrength * 0.5)) * 6.0;
+           float snowAmt = smoothstep(uSnowLevel, uSnowLevel + 2.0, vTerrainPos.y + edge)
+                         * (1.0 - smoothstep(1.0, 1.45, slope));
+           diffuseColor.rgb = mix(diffuseColor.rgb, uSnowColor * (0.92 + 0.08 * fine), snowAmt);
+         }`,
+      );
+  };
 }

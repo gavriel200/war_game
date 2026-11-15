@@ -78,6 +78,8 @@ export interface Relief {
   hollow: number;
   /** Water above this point (m); 0 on dry land. */
   waterDepth?: number;
+  /** Snow is drawn elsewhere (the terrain shader does it per pixel). */
+  skipSnow?: boolean;
 }
 
 const FLAT: Relief = { slope: 0, hollow: 0 };
@@ -136,6 +138,7 @@ function applyMountain(
   slope: number,
   dirtMix: number,
   out: Color,
+  skipSnow = false,
 ): void {
   const amount = mountainAmount(height, slope);
   if (amount <= 0) return;
@@ -151,7 +154,7 @@ function applyMountain(
     tmpB.lerp(c.moss, m.moss.amount * patch * (1 - smoothstep(0.55, 1.05, slope)));
   }
   out.lerp(tmpB, amount);
-  if (m.snow && c.snow) {
+  if (m.snow && c.snow && !skipSnow) {
     const edge = (fbm2(x * 0.2, z * 0.2, spec.seed + 333, 2) - 0.5) * 3;
     const snow =
       smoothstep(m.snow.level, m.snow.level + 2.5, height + edge) * (1 - smoothstep(1.0, 1.5, slope));
@@ -210,7 +213,7 @@ export function groundColor(
 
   // Rocky high ground: the mountain style if given, else the ground's rock.
   if (mountain) {
-    applyMountain(spec, mountain, x, z, height, relief.slope, dirtMix, out);
+    applyMountain(spec, mountain, x, z, height, relief.slope, dirtMix, out, relief.skipSnow);
   } else {
     const rocky = smoothstep(7, 12, height);
     if (rocky > 0) {
