@@ -84,6 +84,20 @@ decision → consequences.
 - **Consequences:** Terrain shape is shared by all ground styles (it's sim
   data). Units still walk straight; height affects visuals only for now.
 
+## 010: Terrain shading in mesh space, real terrain shadows, walkability drawn from the nav rule
+
+- **Context:** Faceted mountain rock slid over the surface in the lab's
+  turntable, looked randomly dark ("shadows should be from the light"), and
+  the user asked to make walkable ground easier to read.
+- **Decision:** The terrain shader samples texture, facets and snow in mesh
+  space. Facet tilts stay along the surface, so light and shade follow the
+  sun. The terrain casts shadows (`shadowSide = BackSide`, so sunlit slopes
+  can't shadow themselves). Ground styles may mark unwalkable ground; the
+  render uses the same slope rule as the nav grid (`NAV.maxSlope`, heights
+  one nav cell apart), so the drawn border matches where units stop.
+- **Consequences:** Changing `NAV.maxSlope` moves the drawn border too. The
+  sim stays the source of truth; render only mirrors its rule.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

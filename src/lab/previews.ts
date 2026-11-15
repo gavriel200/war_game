@@ -391,13 +391,15 @@ function mapPatch(s: PreviewSettings, o: PatchOptions): PreviewScene {
   };
 }
 
-/** A hilly stretch just outside the start area: shows terrain levels and banks. */
+/** A hilly stretch outside the start area, up to the nearest mountain's flank. */
 function groundPatch(style: (typeof GROUND_STYLES)[number], s: PreviewSettings): PreviewScene {
   return mapPatch(s, {
     design: { ...s.design, ground: style },
-    center: { x: -24, z: 24 },
+    // Meadow in front, a mountain flank behind: shows terrain levels and
+    // where walkable ground ends (round 3 marks it).
+    center: { x: -26, z: 36 },
     size: 58,
-    camera: [32, 20, 32],
+    camera: [-30, 20, -24],
   });
 }
 

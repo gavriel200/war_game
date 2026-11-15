@@ -99,7 +99,9 @@ export const ROCK_STYLES: readonly RockStyle[] = [
           painted(chunk(rng, r, seed * 31 + n), gray(), {
             at: [x, r * scale[1] * (1 - sink), z],
             scale,
-            rot: spin(rng),
+            // Squashed stones lie flat with a slight tilt; a free tumble stood
+            // some on edge, thin and odd-looking (user feedback).
+            rot: [rngRange(rng, -0.3, 0.3), rngFloat(rng) * Math.PI * 2, rngRange(rng, -0.3, 0.3)],
             jitter: 0.12,
             seed: n++,
           }),
@@ -131,13 +133,15 @@ export const ROCK_STYLES: readonly RockStyle[] = [
         rock(rngRange(rng, 0.6, 0.85), 0, 0, [rngRange(rng, 1.3, 1.6), 0.32, rngRange(rng, 0.9, 1.2)], 0.2);
         rock(rngRange(rng, 0.14, 0.22), rngRange(rng, 0.7, 0.9), 0.2, lumpy());
       } else if (layout === 4) {
-        // A leaning standing stone.
-        const r = rngRange(rng, 0.35, 0.5);
+        // An upright stone: stout rather than a thin blade ("some are really
+        // thin and standing weird"), only slightly leaning.
+        const r = rngRange(rng, 0.38, 0.5);
+        const tall = rngRange(rng, 1.25, 1.5);
         parts.push(
           painted(chunk(rng, r, seed * 31 + n), gray(), {
-            at: [0, r * 1.3, 0],
-            scale: [0.8, rngRange(rng, 1.7, 2.1), 0.65],
-            rot: [rngRange(rng, -0.25, 0.25), rngFloat(rng) * 3, rngRange(rng, -0.25, 0.25)],
+            at: [0, r * tall * 0.8, 0],
+            scale: [1, tall, 0.85],
+            rot: [rngRange(rng, -0.12, 0.12), rngFloat(rng) * 3, rngRange(rng, -0.12, 0.12)],
             jitter: 0.12,
             seed: n++,
           }),
