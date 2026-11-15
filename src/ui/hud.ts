@@ -48,7 +48,7 @@ const HELP_HTML = `
     <dt>+ / −</dt><dd>Game speed</dd>
     <dt>F1</dt><dd>Toggle this help</dd>
     <dt>\` (backquote)</dt><dd>Debug overlay</dd>
-    <dt>N</dt><dd>Walkability map (red blocked, yellow slow)</dd>
+    <dt>N</dt><dd>Walkability map (dev check; shows a color key)</dd>
   </dl>`;
 
 export class Hud {
@@ -62,6 +62,7 @@ export class Hud {
   private readonly speedLabel: HTMLElement;
   private readonly help: HTMLElement;
   private readonly debug: HTMLElement;
+  private readonly legend: HTMLElement;
   private readonly selectBox: HTMLElement;
   private readonly floaters: HTMLElement;
   private readonly selectionPanel: SelectionPanel;
@@ -82,6 +83,7 @@ export class Hud {
       </div>
       <div class="hud-help" data-ref="help">${HELP_HTML}</div>
       <pre class="hud-debug hidden" data-ref="debug"></pre>
+      <div class="hud-legend hidden" data-ref="legend"></div>
       <div class="hud-select-box hidden" data-ref="box"></div>
       <div class="hud-floaters" data-ref="floaters"></div>
       <div class="hud-toasts" data-ref="toasts"></div>
@@ -98,6 +100,7 @@ export class Hud {
     this.speedLabel = this.ref('speed');
     this.help = this.ref('help');
     this.debug = this.ref('debug');
+    this.legend = this.ref('legend');
     this.selectBox = this.ref('box');
     this.floaters = this.ref('floaters');
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
@@ -114,6 +117,19 @@ export class Hud {
     setText(this.speedLabel, state.paused ? 'Paused' : state.speed === 1 ? '' : `×${state.speed}`);
     this.speedLabel.classList.toggle('paused', state.paused);
     this.selectionPanel.render(state.selection);
+  }
+
+  /** Shows a color key (e.g. the walkability overlay's), or hides it with null. */
+  showLegend(title: string, items: readonly { label: string; color: string }[] | null): void {
+    this.legend.classList.toggle('hidden', items === null);
+    if (!items) return;
+    this.legend.innerHTML =
+      `<div class="hud-legend-title">${title}</div>` +
+      items
+        .map(
+          (i) => `<div class="hud-legend-item"><span style="background:${i.color}"></span>${i.label}</div>`,
+        )
+        .join('');
   }
 
   showSelectBox(rect: ScreenRect | null): void {

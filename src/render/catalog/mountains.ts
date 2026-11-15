@@ -31,6 +31,24 @@ export interface MountainStyle extends VariantMeta {
    * away from the sun to `cool` (0–1 `strength`), instead of plain gray shade.
    */
   light?: { warm: number; cool: number; strength: number };
+  /**
+   * Rock built as its own low-poly mesh, like the stone deposit's cliff
+   * (see `render/mountainRock.ts`): triangles about `facet` m across, broken
+   * ledges every `ledge` m (`ledgeStrength` 0–1 how stepped), crag lumps up
+   * to `crag` m, chipped corners up to `chips` m, per-face shade `jitter`,
+   * `moss` (0–1) on flat ledges and snow on high flat tops. `outcrops` big
+   * boulders break out of each mountain.
+   */
+  carve?: {
+    facet: number;
+    ledge: number;
+    ledgeStrength: number;
+    crag: number;
+    chips: number;
+    jitter: number;
+    moss: number;
+    outcrops: number;
+  };
 }
 
 export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
@@ -207,5 +225,96 @@ export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
     facets: { size: 2.6, tilt: 0.18, jitter: 0.02, cracks: 0.18 },
     gradient: { low: 0x5f6672, high: 0x9ea6b2, top: 20 },
     light: { warm: 0xffcf96, cool: 0x7480b8, strength: 0.5 },
+  },
+
+  // ---------------------------------------------------------------- round 4
+  // Feedback on the Rock Shelf stone deposit: "make the mountains look
+  // something like that, the cliff here is amazing". That backdrop is real
+  // low-poly geometry: broken ledges, crag lumps and chipped corners,
+  // flat-shaded triangles with their own shade, snow and moss on the flat
+  // tops, boulders breaking out. Each mountain's rock is now built the same
+  // way, as its own mesh on the terrain (render only; the sim's height field
+  // is unchanged).
+  {
+    id: 'cliff-face',
+    name: 'Cliff Face',
+    description:
+      'The stone deposit cliff as a whole mountain: broken ledges, chipped facets, snow and moss on the flat tops.',
+    round: 4,
+    rock: 0xa4a4a0,
+    rockDark: 0x878783,
+    cliff: 0x7c7c80,
+    snow: { color: 0xf6f8fb, level: 13 },
+    carve: {
+      facet: 1,
+      ledge: 2.6,
+      ledgeStrength: 0.55,
+      crag: 2.6,
+      chips: 0.45,
+      jitter: 0.13,
+      moss: 0.6,
+      outcrops: 7,
+    },
+  },
+  {
+    id: 'cliff-terraces',
+    name: 'Cliff Terraces',
+    description: 'Deeper, more regular ledges stepping up the mountain, with green moss on every shelf.',
+    round: 4,
+    rock: 0xa2a29d,
+    rockDark: 0x858580,
+    cliff: 0x7a7a7d,
+    snow: { color: 0xf6f8fb, level: 15 },
+    carve: {
+      facet: 1,
+      ledge: 2.4,
+      ledgeStrength: 0.85,
+      crag: 1.6,
+      chips: 0.35,
+      jitter: 0.11,
+      moss: 0.9,
+      outcrops: 5,
+    },
+  },
+  {
+    id: 'cliff-jagged',
+    name: 'Cliff Jagged',
+    description: 'Rougher and more broken: big crags and sharp chips, few ledges. The wildest silhouette.',
+    round: 4,
+    rock: 0xa0a09b,
+    rockDark: 0x82827d,
+    cliff: 0x76767a,
+    snow: { color: 0xf6f8fb, level: 14 },
+    carve: {
+      facet: 1.3,
+      ledge: 3,
+      ledgeStrength: 0.3,
+      crag: 4,
+      chips: 0.9,
+      jitter: 0.15,
+      moss: 0.3,
+      outcrops: 10,
+    },
+  },
+  {
+    id: 'cliff-face-warm',
+    name: 'Cliff Face · Warm Stone',
+    description: 'Cliff Face in warmer stone: brown-gray at the foot, paler toward the top.',
+    round: 4,
+    rock: 0xa4a4a0,
+    rockDark: 0x878783,
+    cliff: 0x85837f,
+    snow: { color: 0xf6f8fb, level: 13 },
+    gradient: { low: 0x8a7d6c, high: 0xc2bdb2, top: 20 },
+    carve: {
+      facet: 1,
+      ledge: 2.6,
+      ledgeStrength: 0.55,
+      crag: 2.6,
+      chips: 0.45,
+      jitter: 0.13,
+      moss: 0.6,
+      outcrops: 7,
+    },
   },
 ];

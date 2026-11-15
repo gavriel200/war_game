@@ -2,7 +2,7 @@
  * Composition root: creates the World and wires simulation, rendering,
  * input and UI together. Owns the per-frame orchestration.
  */
-import { Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { type Mesh, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CameraController } from '../input/cameraController';
 import { InputController } from '../input/inputController';
 import { Picker } from '../input/picking';
@@ -12,7 +12,7 @@ import { Effects } from '../render/effects';
 import { createSceneContext, type SceneContext, updateSun } from '../render/sceneSetup';
 import { createTerrainMesh } from '../render/terrainView';
 import { Highlighter } from '../render/highlight';
-import { NavOverlay } from '../render/navOverlay';
+import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
 import { type Command, enqueueCommand } from '../sim/commands';
@@ -59,6 +59,8 @@ export class Game {
   private readonly effects: Effects;
   private readonly water: WaterView;
   private navOverlay: NavOverlay | null = null;
+  private readonly terrainMesh: Mesh;
+  private navRefreshTimer = 0;
   private readonly highlighter: Highlighter;
   private readonly minimap: Minimap;
   private readonly footprintRay = new Raycaster();
@@ -88,6 +90,7 @@ export class Game {
     const canvas = this.ctx.renderer.domElement;
 
     const terrainMesh = createTerrainMesh(this.world.terrain, design);
+    this.terrainMesh = terrainMesh;
     this.water = new WaterView(this.world.terrain, design.water);
     this.ctx.scene.add(terrainMesh, this.water.mesh, createDecorations(this.world, design));
     this.view = new WorldView(this.ctx.scene, this.world, design);
@@ -155,7 +158,12 @@ export class Game {
       this.navOverlay = new NavOverlay(this.world.nav, this.world.terrain);
       this.ctx.scene.add(this.navOverlay.getMesh());
     }
-    this.navOverlay.toggle();
+    const on = this.navOverlay.toggle();
+    // The carved mountain rock is decoration over the sim's height field;
+    // hide it so the overlay shows the ground units actually walk on.
+    const rock = this.terrainMesh.getObjectByName('mountain-rock');
+    if (rock) rock.visible = !on;
+    this.hud.showLegend('Walkability (N)', on ? NAV_LEGEND : null);
   }
 
   /** Entry point for all player/AI actions into the simulation. */
@@ -185,6 +193,12 @@ export class Game {
     this.effects.update(dt);
     this.water.update(this.time);
     this.handleEvents();
+    // Keep the dev walkability map current (buildings, used-up deposits).
+    this.navRefreshTimer -= dt;
+    if (this.navOverlay?.visible && this.navRefreshTimer <= 0) {
+      this.navRefreshTimer = 1;
+      this.navOverlay.refresh();
+    }
 
     updateSun(this.ctx.sun, this.camera.focus, this.camera.viewDistance);
     this.ctx.sky.position.copy(this.ctx.camera.position);
