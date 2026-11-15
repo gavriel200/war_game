@@ -45,7 +45,31 @@
       "approved": true,
       "notes": "",
       "variantNotes": {}
+    },
+    "stone": {
+      "selected": "quarry-boulders",
+      "approved": true,
+      "notes": "",
+      "variantNotes": {
+        "quarry-boulders": "and make some options where they are connected to bases of mountains"
+      }
+    },
+    "mountains": {
+      "selected": "alpine-snow",
+      "approved": true,
+      "notes": "",
+      "variantNotes": {
+        "alpine-snow": "like this one but the pixels seem to be streching or something please see that its nicer here and also in terain level changes"
+      }
+    },
+    "water": {
+      "selected": "clear-blue",
+      "approved": true,
+      "notes": "",
+      "variantNotes": {
+        "clear-blue": "too pixely add some nicer looks"
+      }
     }
   },
-  "updatedAt": "2026-11-14T19:50:24.383Z"
+  "updatedAt": "2026-11-15T13:43:43.870Z"
 }
