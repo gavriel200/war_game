@@ -11,6 +11,7 @@ import { createDecorations } from '../render/decorations';
 import { Effects } from '../render/effects';
 import { createSceneContext, type SceneContext, updateSun } from '../render/sceneSetup';
 import { createTerrainMesh } from '../render/terrainView';
+import { Highlighter } from '../render/highlight';
 import { NavOverlay } from '../render/navOverlay';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
@@ -58,6 +59,7 @@ export class Game {
   private readonly effects: Effects;
   private readonly water: WaterView;
   private navOverlay: NavOverlay | null = null;
+  private readonly highlighter: Highlighter;
   private readonly minimap: Minimap;
   private readonly footprintRay = new Raycaster();
   private readonly footprintPlane = new Plane();
@@ -76,6 +78,13 @@ export class Game {
   constructor(container: HTMLElement, design: ActiveDesign, seed = 1) {
     this.world = createStartingScenario(seed);
     this.ctx = createSceneContext(container);
+    this.highlighter = new Highlighter(
+      this.ctx.renderer,
+      this.ctx.scene,
+      this.ctx.camera,
+      container,
+      getPlayer(this.world, LOCAL_PLAYER).color,
+    );
     const canvas = this.ctx.renderer.domElement;
 
     const terrainMesh = createTerrainMesh(this.world.terrain, design);
@@ -179,7 +188,8 @@ export class Game {
 
     updateSun(this.ctx.sun, this.camera.focus, this.camera.viewDistance);
     this.ctx.sky.position.copy(this.ctx.camera.position);
-    this.ctx.renderer.render(this.ctx.scene, this.ctx.camera);
+    this.highlighter.setTargets(this.view.highlightTargets(this.selection, this.input.hover));
+    this.highlighter.render();
 
     this.updateHud(dt);
     this.minimap.update(dt, {

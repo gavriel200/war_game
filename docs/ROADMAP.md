@@ -45,6 +45,19 @@ Built feature by feature. Each milestone should be playable.
 - Tall Firs: taller visible trunks. Highland Moor: stronger, finer texture + grain
 - HUD portrait matches the hooded woodcutter
 
+## ✅ M0.8: World & controls batch (done; new looks await picks in the lab)
+
+- Camera tilt from ground level to top-down (middle-drag ↕ / R F)
+- Storage cap (200 per resource at the town hall); gatherers stop when full
+- Stone resource + 3 stone areas (not gatherable yet); Stone Deposits in the lab
+- Terrain: 3 mountain massifs, a river with deep channel and 3 fords;
+  Mountains and Water in the lab
+- Navigation: walkability rules (cliffs, deep water, buildings, stone) + A* paths;
+  wading is slow; N shows a walkability overlay
+- Minimap (terrain, units, buildings, camera view; click / right-click)
+- Team-colored selection rings, outline highlight (silhouette through trees),
+  smaller selection icons
+
 ## ⏭ M1: Economy basics (next candidates)
 
 - More resources: food (berries/farms), stone, gold
@@ -80,5 +93,8 @@ Built feature by feature. Each milestone should be playable.
 - Trees are one merged mesh each (one draw call per tree); move to `InstancedMesh`
   per species/shape when forests get big.
 - Unchosen catalog variants stay in the bundle; prune once categories are final.
-- Trees can hide units at low camera angles; consider fading/see-through trees near units.
+- Units hidden behind trees show only while hovered/selected (outline silhouette);
+  consider see-through trees near units.
+- The outline pass re-renders scene depth each frame while something is
+  highlighted; watch fps on low-end GPUs.
 - Only one player; ownership checks exist but there's no AI or diplomacy yet.

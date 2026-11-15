@@ -18,7 +18,7 @@ export class TownHallView {
     this.pickTarget = this.model.root;
     this.pickTarget.userData['entityId'] = building.id;
     this.pickTarget.userData['pickKind'] = 'building';
-    this.ring = new SelectionRing(BUILDING_DEFS[building.kind].radius + 1.3);
+    this.ring = new SelectionRing(BUILDING_DEFS[building.kind].radius + 1.3, teamColor);
     this.root.add(this.model.root, this.ring.root);
     const { x, z } = building.pos;
     this.root.position.set(x, terrainHeight(world.terrain, x, z), z);

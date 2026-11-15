@@ -42,6 +42,7 @@ export class WorldView {
   private readonly root = new Group();
   private readonly units = new Map<EntityId, WorkerView>();
   private readonly nodes = new Map<EntityId, NodeView>();
+  private readonly highlightScratch: Object3D[] = [];
   private readonly buildings = new Map<EntityId, TownHallView>();
 
   constructor(
@@ -117,6 +118,37 @@ export class WorldView {
 
   buildingPickTargets(): Object3D[] {
     return [...this.buildings.values()].map((b) => b.pickTarget);
+  }
+
+  /**
+   * Objects to outline: everything selected plus whatever is hovered.
+   * Reuses one array (called every frame).
+   */
+  highlightTargets(selection: SelectionView, hover: Hover | null): Object3D[] {
+    const out = this.highlightScratch;
+    out.length = 0;
+    for (const id of selection.units) {
+      const v = this.units.get(id);
+      if (v) out.push(v.model.root);
+    }
+    if (selection.building !== null) {
+      const v = this.buildings.get(selection.building);
+      if (v) out.push(v.pickTarget);
+    }
+    if (selection.node !== null) {
+      const v = this.nodes.get(selection.node);
+      if (v) out.push(v.pickTarget);
+    }
+    if (hover) {
+      const target =
+        hover.kind === 'unit'
+          ? this.units.get(hover.id)?.model.root
+          : hover.kind === 'building'
+            ? this.buildings.get(hover.id)?.pickTarget
+            : this.nodes.get(hover.id)?.pickTarget;
+      if (target && !out.includes(target)) out.push(target);
+    }
+    return out;
   }
 
   /** Display name of a resource node ("Pine", "Oak", "Stone deposit"…). */
