@@ -5,6 +5,7 @@ import { riverDistance, riverSurface, terrainHeight, type TerrainSpec } from '..
 import type { GroundStyle } from './catalog/grounds';
 import type { MountainStyle } from './catalog/mountains';
 import { groundDetailTexture } from './groundTexture';
+import { createMountainRock } from './mountainRock';
 import { bareAmount, groundColor, mountainAmount, type Relief } from './terrainStyle';
 
 /** Vertices per meter along each axis. */
@@ -110,6 +111,14 @@ export function createTerrainMesh(
   mesh.receiveShadow = true;
   mesh.castShadow = true;
   mesh.name = 'terrain';
+  // Carved mountain styles add their low-poly rock on top (a child, so ground
+  // picking, which only hits the terrain itself, is unaffected).
+  if (styles.mountains) {
+    const half = size / 2;
+    const area = patch ? { minX: cx - half, maxX: cx + half, minZ: cz - half, maxZ: cz + half } : undefined;
+    const rock = createMountainRock(spec, styles.mountains, area);
+    if (rock) mesh.add(rock);
+  }
   return mesh;
 }
 

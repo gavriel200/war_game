@@ -160,8 +160,9 @@ export class CameraController {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
+    // User preference: wheel down (deltaY > 0) zooms in, wheel up zooms out.
     this.targetDistance = clamp(
-      this.targetDistance * Math.exp(e.deltaY * ZOOM_SENSITIVITY),
+      this.targetDistance * Math.exp(-e.deltaY * ZOOM_SENSITIVITY),
       MIN_DISTANCE,
       MAX_DISTANCE,
     );

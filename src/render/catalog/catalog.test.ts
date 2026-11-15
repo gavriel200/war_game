@@ -1,7 +1,9 @@
-import { Box3, Vector3 } from 'three';
+import { Box3, type Mesh, Vector3 } from 'three';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { describe, expect, it } from 'vitest';
+import { createTerrainSpec } from '../../sim/terrain';
 import { animateHuman } from '../models/humanAnimation';
+import { createMountainRock } from '../mountainRock';
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
 import { CATALOG } from './index';
@@ -123,6 +125,23 @@ describe('catalog', () => {
     for (const m of round3) {
       expect(m.gradient?.top, m.id).toBeGreaterThan(5);
       expect(m.light?.strength, m.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('carves the round 4 mountains like the deposit cliff', () => {
+    const round4 = MOUNTAIN_STYLES.filter((m) => m.round === 4);
+    expect(round4.length).toBeGreaterThanOrEqual(3);
+    for (const m of round4) {
+      expect(m.carve?.ledge, m.id).toBeGreaterThan(0.5);
+      expect(m.facets, m.id).toBeUndefined();
+      // Builds rock for every massif, flat-shaded triangles with per-face color.
+      const rock = createMountainRock(createTerrainSpec(1), m)!;
+      expect(rock.children.length, m.id).toBe(createTerrainSpec(1).massifs.length);
+      for (const child of rock.children) {
+        const geo = (child as Mesh).geometry;
+        expect(geo.getAttribute('position').count, m.id).toBeGreaterThan(300);
+        expect(geo.getAttribute('color').count, m.id).toBe(geo.getAttribute('position').count);
+      }
     }
   });
 

@@ -98,6 +98,20 @@ decision → consequences.
 - **Consequences:** Changing `NAV.maxSlope` moves the drawn border too. The
   sim stays the source of truth; render only mirrors its rule.
 
+## 011: Mountains as their own low-poly rock mesh (render only)
+
+- **Context:** The user loved the stone deposit preview's cliff (real
+  low-poly geometry) and wanted the mountains to look like it. Shading or
+  carving the smooth terrain mesh read as noise or streaks at mountain scale.
+- **Decision:** Mountain styles with `carve` get one flat-shaded mesh per
+  massif (`render/mountainRock.ts`), built like the lab's rock face: ledges,
+  crags, chips, per-face colors, outcrop boulders. It sits on the terrain and
+  sinks under the grass where the rock ends. The sim's height field is
+  unchanged.
+- **Consequences:** On steep (unwalkable) rock the visible surface can be up
+  to ~2 m off the sim height; carving is lighter where units can walk. The
+  walkability overlay hides the rock so it shows the real sim ground.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.
