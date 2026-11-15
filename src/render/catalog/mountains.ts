@@ -62,9 +62,10 @@ export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
     name: 'Alpine Snow',
     description: 'Light stone and big snowfields starting low. Bright, wintry summits.',
     round: 1,
-    rock: 0x9e9e9a,
-    rockDark: 0x7e7e7a,
-    cliff: 0x66666a,
+    rock: 0xa4a4a0,
+    rockDark: 0x878783,
+    // Lightened after feedback: steep faces were reading almost black.
+    cliff: 0x7c7c80,
     snow: { color: 0xf6f8fb, level: 11 },
   },
 ];
