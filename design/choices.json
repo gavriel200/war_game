@@ -57,7 +57,7 @@
     "mountains": {
       "selected": "alpine-snow",
       "approved": true,
-      "notes": "",
+      "notes": "still the mountains too pixely",
       "variantNotes": {
         "alpine-snow": "like this one but the pixels seem to be streching or something please see that its nicer here and also in terain level changes"
       }
@@ -71,5 +71,5 @@
       }
     }
   },
-  "updatedAt": "2026-11-15T13:43:43.870Z"
+  "updatedAt": "2026-11-15T13:56:13.486Z"
 }
