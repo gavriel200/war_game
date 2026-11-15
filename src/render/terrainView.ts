@@ -1,4 +1,6 @@
-import { BufferAttribute, Color, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { BackSide, BufferAttribute, Color, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { NAV } from '../sim/config';
+import { smoothstep } from '../sim/core/math';
 import { riverDistance, riverSurface, terrainHeight, type TerrainSpec } from '../sim/terrain';
 import type { GroundStyle } from './catalog/grounds';
 import type { MountainStyle } from './catalog/mountains';
@@ -55,6 +57,8 @@ export function createTerrainMesh(
   // Per-vertex masks for the shader: bare ground (grit texture) and mountain rock (facets).
   const bare = new Float32Array(positions.count);
   const rock = new Float32Array(positions.count);
+  // Ground units can't walk on (only computed when the style shows it).
+  const blocked = new Float32Array(positions.count);
   const color = new Color();
   const relief: Relief = { slope: 0, hollow: 0, skipSnow: snow !== undefined };
   const brighten = style.texture ? 1 + style.texture.strength * 0.5 : 1;
@@ -82,11 +86,13 @@ export function createTerrainMesh(
       colors[i * 3 + 2] = color.b * brighten;
       bare[i] = bareAmount(spec, style, px, pz, y, relief.slope, depth);
       rock[i] = styles.mountains ? mountainAmount(y, relief.slope) : 0;
+      blocked[i] = style.walkable ? blockedAmount(spec, px, pz) : 0;
     }
   }
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
   geometry.setAttribute('aBare', new BufferAttribute(bare, 1));
   geometry.setAttribute('aRock', new BufferAttribute(rock, 1));
+  geometry.setAttribute('aBlocked', new BufferAttribute(blocked, 1));
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
 
@@ -95,11 +101,31 @@ export function createTerrainMesh(
     roughness: 0.95,
     metalness: 0,
   });
+  // Mountains cast real shadows from the sun. Only faces turned away from
+  // the sun go into the shadow map, so sunlit slopes can't shadow themselves
+  // (no acne); those back faces are dark from the lighting anyway.
+  material.shadowSide = BackSide;
   applyTerrainShader(material, style, styles.mountains);
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;
+  mesh.castShadow = true;
   mesh.name = 'terrain';
   return mesh;
+}
+
+/**
+ * 0–1: how far a point's slope is past walkable, measured like the nav grid
+ * (heights one nav cell apart), so the drawn border matches where units stop.
+ */
+function blockedAmount(spec: TerrainSpec, x: number, z: number): number {
+  const d = NAV.cell;
+  const dx = (terrainHeight(spec, x + d, z) - terrainHeight(spec, x - d, z)) / (2 * d);
+  const dz = (terrainHeight(spec, x, z + d) - terrainHeight(spec, x, z - d)) / (2 * d);
+  const slope = Math.sqrt(dx * dx + dz * dz);
+  // A wide ramp centered on the limit: the 0.5 contour (the drawn rim) stays
+  // on the limit, and interpolating across mesh triangles stays smooth (a
+  // narrow ramp drew the rim as a sawtooth).
+  return smoothstep(NAV.maxSlope - 0.25, NAV.maxSlope + 0.25, slope);
 }
 
 /** GLSL helpers: triplanar sampling and 3D Voronoi cells (rock facets). */
@@ -133,6 +159,12 @@ const SHADER_HELPERS = /* glsl */ `
       else if (d < d2) { d2 = d; }
     }
     return vec4(id, sqrt(d2) - sqrt(d1));
+  }
+  // Fine texture calmed toward 1 (by keep), times the facet's shade and crack line.
+  float facetDetail(float detail, vec4 cell, float keep, float jitter, float cracks) {
+    float shade = 1.0 + (cell.x - 0.5) * 2.0 * jitter;
+    float crack = 1.0 - cracks * (1.0 - smoothstep(0.0, 0.07, cell.w));
+    return mix(1.0, detail, keep) * shade * crack;
   }`;
 
 /**
@@ -149,6 +181,8 @@ function applyTerrainShader(
   const detail = groundDetailTexture(texture.kind, texture.strength);
   const snow = mountains?.snow;
   const facets = mountains?.facets;
+  const groundFacets = style.facets;
+  const walk = style.walkable;
   const snowColor = new Color(snow?.color ?? 0xffffff);
   material.onBeforeCompile = (shader) => {
     shader.uniforms['uDetail'] = { value: detail };
@@ -163,12 +197,23 @@ function applyTerrainShader(
     shader.uniforms['uFacetJitter'] = { value: facets?.jitter ?? 0 };
     shader.uniforms['uFacetCrack'] = { value: facets?.cracks ?? 0 };
     shader.uniforms['uFacetOn'] = { value: facets ? 1 : 0 };
+    shader.uniforms['uGFacetSize'] = { value: groundFacets?.size ?? 1 };
+    shader.uniforms['uGFacetTilt'] = { value: groundFacets?.tilt ?? 0 };
+    shader.uniforms['uGFacetJitter'] = { value: groundFacets?.jitter ?? 0 };
+    shader.uniforms['uGFacetCrack'] = { value: groundFacets?.cracks ?? 0 };
+    shader.uniforms['uGFacetOn'] = { value: groundFacets ? 1 : 0 };
+    shader.uniforms['uBlockRim'] = { value: walk?.rim ?? 0 };
+    shader.uniforms['uBlockTint'] = { value: new Color(walk?.tint ?? 0x000000) };
+    shader.uniforms['uBlockTintAmount'] = { value: walk?.tint !== undefined ? (walk.amount ?? 0.5) : 0 };
+    shader.uniforms['uBlockRock'] = { value: walk?.rockFacets ? 1 : 0 };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
          attribute float aBare;
          attribute float aRock;
+         attribute float aBlocked;
+         varying float vBlocked;
          varying vec3 vTerrainPos;
          varying vec3 vTerrainNormal;
          varying float vBare;
@@ -183,7 +228,8 @@ function applyTerrainShader(
          vTerrainPos = transformed;
          vTerrainNormal = normalize(objectNormal);
          vBare = aBare;
-         vRock = aRock;`,
+         vRock = aRock;
+         vBlocked = aBlocked;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -193,6 +239,7 @@ function applyTerrainShader(
          varying vec3 vTerrainNormal;
          varying float vBare;
          varying float vRock;
+         varying float vBlocked;
          uniform float uFacet;
          uniform sampler2D uDetail;
          uniform float uScale;
@@ -205,6 +252,15 @@ function applyTerrainShader(
          uniform float uFacetJitter;
          uniform float uFacetCrack;
          uniform float uFacetOn;
+         uniform float uGFacetSize;
+         uniform float uGFacetTilt;
+         uniform float uGFacetJitter;
+         uniform float uGFacetCrack;
+         uniform float uGFacetOn;
+         uniform float uBlockRim;
+         uniform vec3 uBlockTint;
+         uniform float uBlockTintAmount;
+         uniform float uBlockRock;
          // Not declared for fragment shaders by default; three.js sets it per object.
          uniform mat4 modelMatrix;
          // Set in the color pass, used again in the normal pass.
@@ -238,19 +294,36 @@ function applyTerrainShader(
            float edge = (fine - (1.0 - uStrength * 0.5)) * 6.0;
            float snowAmt = smoothstep(uSnowLevel, uSnowLevel + 2.0, vTerrainPos.y + edge)
                          * (1.0 - smoothstep(1.0, 1.45, slope));
-           // Mountain rock as big chiseled facets (like the boulders): each
-           // cell gets its own tilt and shade, with dark cracks between them.
-           if (uFacetOn > 0.5 && vRock > 0.01) {
+           // Chiseled facets: big cells, each turned slightly toward or away
+           // from the sun, with dark cracks between. Mountain rock (and
+           // unwalkable ground, if the ground style says so) uses the
+           // mountain's facets; the rest of the ground the ground style's.
+           // Fine texture is calmed on facets: the facets carry the detail.
+           float blocked = smoothstep(0.4, 0.6, vBlocked);
+           float rockW = uFacetOn * smoothstep(0.15, 0.6, max(vRock, blocked * uBlockRock));
+           float unsnowed = 1.0 - snowAmt * 0.8;
+           if (rockW > 0.01) {
              vec4 cell = facetCell(vTerrainPos / uFacetSize);
-             gFacetAmount = smoothstep(0.15, 0.6, vRock) * (1.0 - snowAmt * 0.8);
-             gFacetTilt = (cell.xyz - 0.5) * 2.0;
-             float shade = 1.0 + (cell.x - 0.5) * 2.0 * uFacetJitter;
-             float crack = 1.0 - uFacetCrack * (1.0 - smoothstep(0.0, 0.07, cell.w));
-             // Calmer fine texture on rock: the facets carry the detail.
-             float rockDetail = mix(1.0, detail, 0.45) * shade * crack;
-             detail = mix(detail, rockDetail, gFacetAmount);
+             float w = rockW * unsnowed;
+             detail = mix(detail, facetDetail(detail, cell, 0.45, uFacetJitter, uFacetCrack), w);
+             gFacetTilt += (cell.xyz - 0.5) * 2.0 * uFacetTilt * w;
+             gFacetAmount = max(gFacetAmount, w);
            }
+           if (uGFacetOn > 0.5 && rockW < 0.99) {
+             vec4 cell = facetCell(vTerrainPos / uGFacetSize);
+             float w = (1.0 - rockW) * unsnowed;
+             detail = mix(detail, facetDetail(detail, cell, 0.7, uGFacetJitter, uGFacetCrack), w);
+             gFacetTilt += (cell.xyz - 0.5) * 2.0 * uGFacetTilt * w;
+             gFacetAmount = max(gFacetAmount, w);
+           }
+           // Ground units can't walk on: optional tint, and a crisp dark rim
+           // (constant on-screen width) where walkable ground ends.
+           diffuseColor.rgb = mix(diffuseColor.rgb, uBlockTint, blocked * uBlockTintAmount);
            diffuseColor.rgb *= detail;
+           if (uBlockRim > 0.0) {
+             float rim = 1.0 - smoothstep(0.0, fwidth(vBlocked) * 2.2 + 1e-4, abs(vBlocked - 0.5));
+             diffuseColor.rgb *= 1.0 - uBlockRim * rim;
+           }
            diffuseColor.rgb = mix(diffuseColor.rgb, uSnowColor * (0.92 + 0.08 * fine), snowAmt);
          }`,
       )
@@ -264,8 +337,12 @@ function applyTerrainShader(
            if (dot(faceN, normal) < 0.0) faceN = -faceN;
            normal = normalize(mix(normal, faceN, uFacet * (1.0 - gFacetAmount)));
            if (gFacetAmount > 0.0) {
-             vec3 tiltView = mat3(viewMatrix) * mat3(modelMatrix) * gFacetTilt;
-             normal = normalize(normal + tiltView * uFacetTilt * gFacetAmount);
+             // Tilt only along the surface: each facet turns a little toward
+             // or away from the sun, so light and shade follow the light
+             // instead of random cells going dark.
+             vec3 n0 = normalize(vTerrainNormal);
+             vec3 tilt = gFacetTilt - n0 * dot(gFacetTilt, n0);
+             normal = normalize(normal + mat3(viewMatrix) * mat3(modelMatrix) * tilt);
            }
          }`,
       );

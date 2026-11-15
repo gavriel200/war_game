@@ -51,7 +51,53 @@ export interface GroundStyle extends VariantMeta {
   };
   /** Per-vertex brightness grain (default 0.08 = ±4%). */
   speckle?: number;
+
+  // ---- Round 3 (optional)
+  /**
+   * Chiseled facets over all ground, like the mountains' rock (see
+   * `MountainStyle.facets`): `size` m per facet, `tilt` how far each facet
+   * turns toward or away from the sun, `jitter` per-facet shade, `cracks`
+   * dark lines between facets.
+   */
+  facets?: { size: number; tilt: number; jitter: number; cracks: number };
+  /**
+   * Shows where units can't walk (slopes steeper than `NAV.maxSlope`):
+   * `rim` darkens a crisp line along the border, `tint`/`amount` color the
+   * blocked ground, `rockFacets` draws it with the mountain's rock facets.
+   */
+  walkable?: { rim: number; tint?: number; amount?: number; rockFacets?: boolean };
 }
+
+const HIGHLAND_MOOR: GroundStyle = {
+  id: 'highland-moor',
+  name: 'Highland Moor',
+  description: 'Cool deep greens with purple heather patches and gray rock on the slopes.',
+  round: 2,
+  grassDark: 0x3f7639,
+  grassMid: 0x52893f,
+  grassLight: 0x6c9e4c,
+  grassDry: 0x8e9a58,
+  dirt: 0x7d6750,
+  dirtDark: 0x5c4b3a,
+  rock: 0x86877f,
+  rockDark: 0x63645e,
+  patchThreshold: 0.73,
+  toneScale: 0.032,
+  dryAmount: 0.35,
+  tuftShades: [0x52893f, 0x3f7639, 0x6c9e4c],
+  // User feedback: "there is like a fog". Heather blended half-way into the
+  // grass over a long fade made pale mauve-gray haze, and the pale banks
+  // added to it. Heather is now a solid, crisp-edged patch and the banks
+  // darker stony peat with a broken edge, so both read as ground.
+  bank: { color: 0x6c6252, dark: 0x4a4237, strength: 0.95, crisp: true },
+  altitude: { low: 0x376b34, high: 0x7f9a5a, strength: 0.4 },
+  ao: 0.45,
+  patches: { color: 0x7a3672, amount: 0.85, scale: 0.11, crisp: true },
+  // User feedback: "even more texture to the ground and its parts". Tufted
+  // grass texture plus pebbly grit on bare ground (dirt, banks, rock).
+  texture: { kind: 'tufted', strength: 0.4, tileMeters: 4.5, grit: 0.45 },
+  speckle: 0.2,
+};
 
 export const GROUND_STYLES: readonly GroundStyle[] = [
   {
@@ -212,36 +258,7 @@ export const GROUND_STYLES: readonly GroundStyle[] = [
     patches: { color: 0xc2c25e, amount: 0.3, scale: 0.06 },
     texture: { kind: 'strokes', strength: 0.2, tileMeters: 9 },
   },
-  {
-    id: 'highland-moor',
-    name: 'Highland Moor',
-    description: 'Cool deep greens with purple heather patches and gray rock on the slopes.',
-    round: 2,
-    grassDark: 0x3f7639,
-    grassMid: 0x52893f,
-    grassLight: 0x6c9e4c,
-    grassDry: 0x8e9a58,
-    dirt: 0x7d6750,
-    dirtDark: 0x5c4b3a,
-    rock: 0x86877f,
-    rockDark: 0x63645e,
-    patchThreshold: 0.73,
-    toneScale: 0.032,
-    dryAmount: 0.35,
-    tuftShades: [0x52893f, 0x3f7639, 0x6c9e4c],
-    // User feedback: "there is like a fog". Heather blended half-way into the
-    // grass over a long fade made pale mauve-gray haze, and the pale banks
-    // added to it. Heather is now a solid, crisp-edged patch and the banks
-    // darker stony peat with a broken edge, so both read as ground.
-    bank: { color: 0x6c6252, dark: 0x4a4237, strength: 0.95, crisp: true },
-    altitude: { low: 0x376b34, high: 0x7f9a5a, strength: 0.4 },
-    ao: 0.45,
-    patches: { color: 0x7a3672, amount: 0.85, scale: 0.11, crisp: true },
-    // User feedback: "even more texture to the ground and its parts". Tufted
-    // grass texture plus pebbly grit on bare ground (dirt, banks, rock).
-    texture: { kind: 'tufted', strength: 0.4, tileMeters: 4.5, grit: 0.45 },
-    speckle: 0.2,
-  },
+  HIGHLAND_MOOR,
   {
     id: 'storybook-hills',
     name: 'Storybook Hills',
@@ -287,5 +304,58 @@ export const GROUND_STYLES: readonly GroundStyle[] = [
     ao: 0.5,
     patches: { color: 0x7eaa40, amount: 0.3, scale: 0.09 },
     texture: { kind: 'speckle', strength: 0.24, tileMeters: 6 },
+  },
+
+  // ---------------------------------------------------------------- round 3
+  // Feedback on the faceted Alpine Crags: "update the whole terrain to have
+  // more blocks like that, nice and clean, and make the walkable terrain more
+  // visible". Highland Moor with chiseled facets over all ground; the last
+  // three also mark ground units can't walk on (steeper than NAV.maxSlope).
+  {
+    ...HIGHLAND_MOOR,
+    id: 'moor-chiseled',
+    name: 'Moor · Chiseled',
+    description: 'Highland Moor cut into big, calm facets with faint seams. Subtle and clean.',
+    round: 3,
+    facets: { size: 4.5, tilt: 0.16, jitter: 0.03, cracks: 0.16 },
+  },
+  {
+    ...HIGHLAND_MOOR,
+    id: 'moor-flagstones',
+    name: 'Moor · Flagstones',
+    description: 'Smaller facets with clear seams, like the ground is laid in big stone-and-turf blocks.',
+    round: 3,
+    facets: { size: 2.4, tilt: 0.2, jitter: 0.05, cracks: 0.3 },
+  },
+  {
+    ...HIGHLAND_MOOR,
+    id: 'moor-clean-blocks',
+    name: 'Moor · Clean Blocks',
+    description:
+      'Large bold facets that catch the sun, calmer grass texture. The most low-poly, cleanest look.',
+    round: 3,
+    texture: { kind: 'tufted', strength: 0.24, tileMeters: 4.5, grit: 0.3 },
+    speckle: 0.1,
+    facets: { size: 6, tilt: 0.3, jitter: 0.03, cracks: 0.22 },
+    walkable: { rim: 0.35, rockFacets: true },
+  },
+  {
+    ...HIGHLAND_MOOR,
+    id: 'moor-walk-rim',
+    name: 'Moor · Walkable Rim',
+    description:
+      'Chiseled ground with a crisp dark line wherever walkable ground ends; blocked slopes are rock.',
+    round: 3,
+    facets: { size: 3.5, tilt: 0.18, jitter: 0.04, cracks: 0.22 },
+    walkable: { rim: 0.7, rockFacets: true },
+  },
+  {
+    ...HIGHLAND_MOOR,
+    id: 'moor-bold-cliffs',
+    name: 'Moor · Bold Cliffs',
+    description: 'Bright, calm walkable ground; every slope too steep to walk turns dark chiseled rock.',
+    round: 3,
+    facets: { size: 4, tilt: 0.16, jitter: 0.03, cracks: 0.18 },
+    walkable: { rim: 0.3, tint: 0x55574f, amount: 0.65, rockFacets: true },
   },
 ];

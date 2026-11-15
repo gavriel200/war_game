@@ -67,7 +67,7 @@
     },
     "ground": {
       "selected": "highland-moor",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -88,17 +88,23 @@
             "highland-moor": "there is like a fog on the image just make sure its not on the real and also add even more texture to the ground and its parts"
           },
           "resolution": "The 'fog' was the purple heather blended halfway into the grass (a pale mauve-gray haze) plus pale gray banks. Heather is now solid, crisp-edged and clumpy; banks are dark stony peat with a broken edge. More texture: tufted grass pattern and pebbly grit on bare ground (dirt, banks, rock, riverbed). Applies in game too."
+        },
+        {
+          "at": "2026-11-15T22:11:07.842Z",
+          "selected": "highland-moor",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New round 3 (from your Mountains note): Highland Moor cut into chiseled blocks like the mountains. Chiseled / Flagstones / Clean Blocks differ in block size and boldness; Walkable Rim, Bold Cliffs and Clean Blocks also mark ground units can't walk on. The preview now includes a mountain flank. Pick one, or keep Highland Moor."
         }
       ],
-      "updatedAt": "2026-11-15T17:02:21.159Z"
+      "updatedAt": "2026-11-15T22:11:07.842Z",
+      "changeSummary": "New round 3 (from your Mountains note): Highland Moor cut into chiseled blocks like the mountains. Chiseled / Flagstones / Clean Blocks differ in block size and boldness; Walkable Rim, Bold Cliffs and Clean Blocks also mark ground units can't walk on. The preview now includes a mountain flank. Pick one, or keep Highland Moor."
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "lowpoly-boulders": "now some of them are really thin and standing wierd please check but over all better"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T17:01:02.461Z",
@@ -117,9 +123,19 @@
             "lowpoly-boulders": "abit more polygons there"
           },
           "resolution": "Each boulder is now a subdivided, lumpy-displaced stone (80-144 facets instead of 20-36): more polygons, still chunky low-poly."
+        },
+        {
+          "at": "2026-11-15T22:11:06.501Z",
+          "selected": "lowpoly-boulders",
+          "notes": "",
+          "variantNotes": {
+            "lowpoly-boulders": "now some of them are really thin and standing wierd please check but over all better"
+          },
+          "resolution": "Stones no longer tumble onto their edge (lie flat with a slight tilt) and the upright stone is stout instead of a thin blade."
         }
       ],
-      "updatedAt": "2026-11-15T21:58:01.062Z"
+      "changeSummary": "Stones no longer tumble onto their edge (lie flat with a slight tilt) and the upright stone is stout instead of a thin blade.",
+      "updatedAt": "2026-11-15T22:11:06.501Z"
     },
     "flora": {
       "selected": "fine-blades",
@@ -158,11 +174,9 @@
     },
     "mountains": {
       "selected": "alpine-crags",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "alpine-crags": "yes good bu the shados are wierd should be from the light but also lets update the whole terain to have more blocks like that nice and clean and good looking and will make better visable the walkable terain\n"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:11:34.755Z",
@@ -190,9 +204,19 @@
             "alpine-crags": "butt why does it keep chaning with angle?"
           },
           "resolution": "Fixed: the rock facets/texture were drawn in world space, so they slid over the mountain as the lab turntable rotated it. They're now glued to the surface (same look in game)."
+        },
+        {
+          "at": "2026-11-15T22:11:07.135Z",
+          "selected": "alpine-crags",
+          "notes": "",
+          "variantNotes": {
+            "alpine-crags": "yes good bu the shados are wierd should be from the light but also lets update the whole terain to have more blocks like that nice and clean and good looking and will make better visable the walkable terain\n"
+          },
+          "resolution": "Shading follows the sun: almost no random per-facet shade, gentler tilt kept along the surface, and mountains now cast real shadows. Your 'whole terrain in blocks' idea is a new round 3 under Ground."
         }
       ],
-      "updatedAt": "2026-11-15T21:58:52.290Z"
+      "changeSummary": "Shading follows the sun: almost no random per-facet shade, gentler tilt kept along the surface, and mountains now cast real shadows. Your 'whole terrain in blocks' idea is a new round 3 under Ground.",
+      "updatedAt": "2026-11-15T22:11:07.135Z"
     },
     "water": {
       "selected": "clear-blue",
@@ -222,5 +246,5 @@
       "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T21:58:52.805Z"
+  "updatedAt": "2026-11-15T22:11:07.843Z"
 }

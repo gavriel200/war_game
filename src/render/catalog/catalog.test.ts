@@ -109,6 +109,21 @@ describe('catalog', () => {
     expect(Math.max(...sizes) / Math.min(...sizes)).toBeGreaterThan(1.6);
   });
 
+  it('keeps the low-poly boulders stout (no thin stones standing on edge)', () => {
+    const style = ROCK_STYLES.find((s) => s.id === 'lowpoly-boulders')!;
+    for (let i = 0; i < 40; i++) {
+      const box = style.build(i * 37 + 3).boundingBox!.getSize(new Vector3());
+      expect(box.y / Math.max(box.x, box.z), `seed ${i}`).toBeLessThan(1.6);
+    }
+  });
+
+  it('gives the round 3 grounds facets, some marking unwalkable ground', () => {
+    const round3 = GROUND_STYLES.filter((g) => g.round === 3);
+    expect(round3.length).toBeGreaterThanOrEqual(4);
+    for (const g of round3) expect(g.facets?.size, g.id).toBeGreaterThan(1);
+    expect(round3.filter((g) => g.walkable).length).toBeGreaterThanOrEqual(2);
+  });
+
   it('builds the low-poly boulders from subdivided stones (more facets)', () => {
     const style = ROCK_STYLES.find((s) => s.id === 'lowpoly-boulders')!;
     for (let i = 0; i < 12; i++) {

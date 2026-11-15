@@ -89,7 +89,11 @@ export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
     rockDark: 0x878783,
     cliff: 0x7c7c80,
     snow: { color: 0xf6f8fb, level: 11 },
-    facets: { size: 3.2, tilt: 0.55, jitter: 0.12, cracks: 0.35 },
+    // User feedback: "the shadows are weird, should be from the light".
+    // Random per-facet shade made cells go dark on the sunny side; now
+    // almost no random shade and a gentler tilt (kept along the surface by
+    // the shader), so light and dark follow the sun.
+    facets: { size: 3.2, tilt: 0.4, jitter: 0.03, cracks: 0.35 },
   },
   {
     id: 'alpine-shards',
