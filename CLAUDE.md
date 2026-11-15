@@ -16,9 +16,10 @@ Built feature by feature, starting small. Read these before changing code:
 **Before adding any new visual element (building, unit, prop, terrain style…),
 add several options to the model catalog and let the user pick in the Design
 Lab** (`/lab.html`). Never ship a single look on your own. When the user says
-they've picked, read `design/choices.json` and either keep the approved pick
-or build the next round from their selection + notes. Full loop:
-[docs/DESIGN_WORKFLOW.md](docs/DESIGN_WORKFLOW.md).
+they've updated the lab, run the **`/design-review` skill**: it finds new
+notes/picks (`npm run design -- pending`), implements them, and archives the
+handled notes (`npm run design -- resolve …`) so the lab shows a clean slate
+with "Needs your review". Full loop: [docs/DESIGN_WORKFLOW.md](docs/DESIGN_WORKFLOW.md).
 
 ## ⚠ Git workflow: every task is committed
 
