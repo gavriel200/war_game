@@ -109,6 +109,15 @@ describe('catalog', () => {
     expect(Math.max(...sizes) / Math.min(...sizes)).toBeGreaterThan(1.6);
   });
 
+  it('builds the low-poly boulders from subdivided stones (more facets)', () => {
+    const style = ROCK_STYLES.find((s) => s.id === 'lowpoly-boulders')!;
+    for (let i = 0; i < 12; i++) {
+      // Even a lone boulder has at least one 80-face stone.
+      const triangles = style.build(i * 101 + 7).getAttribute('position').count / 3;
+      expect(triangles).toBeGreaterThanOrEqual(80);
+    }
+  });
+
   it('gives the round 2 mountains rock facets', () => {
     for (const id of ['alpine-crags', 'alpine-shards', 'alpine-chiseled']) {
       const m = MOUNTAIN_STYLES.find((s) => s.id === id);

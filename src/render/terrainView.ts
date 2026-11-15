@@ -177,8 +177,11 @@ function applyTerrainShader(
       .replace(
         '#include <worldpos_vertex>',
         `#include <worldpos_vertex>
-         vTerrainPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-         vTerrainNormal = normalize(mat3(modelMatrix) * objectNormal);
+         // Mesh space, not world space: the texture, facets and snow must stay
+         // glued to the surface when the mesh moves (the lab's turntable spins
+         // it; in game the terrain's transform is the identity anyway).
+         vTerrainPos = transformed;
+         vTerrainNormal = normalize(objectNormal);
          vBare = aBare;
          vRock = aRock;`,
       );
@@ -202,6 +205,8 @@ function applyTerrainShader(
          uniform float uFacetJitter;
          uniform float uFacetCrack;
          uniform float uFacetOn;
+         // Not declared for fragment shaders by default; three.js sets it per object.
+         uniform mat4 modelMatrix;
          // Set in the color pass, used again in the normal pass.
          vec3 gFacetTilt = vec3(0.0);
          float gFacetAmount = 0.0;
@@ -259,7 +264,7 @@ function applyTerrainShader(
            if (dot(faceN, normal) < 0.0) faceN = -faceN;
            normal = normalize(mix(normal, faceN, uFacet * (1.0 - gFacetAmount)));
            if (gFacetAmount > 0.0) {
-             vec3 tiltView = mat3(viewMatrix) * gFacetTilt;
+             vec3 tiltView = mat3(viewMatrix) * mat3(modelMatrix) * gFacetTilt;
              normal = normalize(normal + tiltView * uFacetTilt * gFacetAmount);
            }
          }`,
