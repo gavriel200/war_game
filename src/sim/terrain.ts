@@ -47,6 +47,8 @@ export interface TerrainSpec {
 
 /** Water deeper than this cannot be waded (see sim navigation). */
 export const WADE_DEPTH = 0.65;
+/** Rounds mountain crests (soft abs in the ridged noise); 0 = knife edge. */
+const RIDGE_SOFTNESS = 0.12;
 
 export function createTerrainSpec(seed: number): TerrainSpec {
   const rng = createRng((seed ^ 0x7e44a1) >>> 0);
@@ -118,8 +120,12 @@ function massifHeight(spec: TerrainSpec, x: number, z: number): number {
     const q2 = (dx * dx + dz * dz) / (m.radius * m.radius);
     if (q2 >= 1) continue;
     const falloff = (1 - q2) * (1 - q2);
-    // Ridged noise: sharp crests and gullies instead of smooth domes.
-    const ridge = 1 - Math.abs(2 * fbm2(x * 0.045, z * 0.045, spec.seed + 600 + i, 4) - 1);
+    // Ridged noise: crests and gullies instead of smooth domes. Three octaves
+    // (a fourth made ~3 m crags, finer than the render grid) and a soft abs
+    // so crests are rounded over a few cells: a knife-edge crest crossing the
+    // grid diagonally rendered as a staircase ("pixelated" mountains).
+    const v = 2 * fbm2(x * 0.045, z * 0.045, spec.seed + 600 + i, 3) - 1;
+    const ridge = 1 + RIDGE_SOFTNESS - Math.sqrt(v * v + RIDGE_SOFTNESS * RIDGE_SOFTNESS);
     h += m.height * falloff * (0.4 + 0.8 * ridge * ridge);
   }
   return h;
