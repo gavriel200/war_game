@@ -73,12 +73,27 @@ export function designChoicesPlugin(): Plugin {
             }
             void (async () => {
               try {
-                const before = await readFile(file, 'utf8').then(
-                  (text) => selectionsOf(JSON.parse(text)),
-                  () => '',
+                const current: unknown = await readFile(file, 'utf8').then(
+                  (text) => JSON.parse(text) as unknown,
+                  () => null,
                 );
-                await writeFile(file, `${JSON.stringify(parsed, null, 2)}\n`, 'utf8');
-                send(200, '{"ok":true}');
+                const before = current ? selectionsOf(current) : '';
+                // Optimistic concurrency: the lab sends the version it based its
+                // edit on. If the file changed meanwhile (e.g. Claude archived
+                // notes with `npm run design`), reject and return the current file.
+                const { baseUpdatedAt, ...next } = parsed as Record<string, unknown>;
+                const currentStamp = (current as { updatedAt?: unknown } | null)?.updatedAt;
+                if (
+                  typeof baseUpdatedAt === 'string' &&
+                  typeof currentStamp === 'string' &&
+                  baseUpdatedAt !== currentStamp
+                ) {
+                  send(409, JSON.stringify(current));
+                  return;
+                }
+                const updatedAt = new Date().toISOString();
+                await writeFile(file, `${JSON.stringify({ ...next, updatedAt }, null, 2)}\n`, 'utf8');
+                send(200, JSON.stringify({ ok: true, updatedAt }));
                 // Only picks change the game's look; notes don't. The game (not
                 // the lab) listens for this and reloads itself.
                 if (selectionsOf(parsed) !== before) {

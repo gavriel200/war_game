@@ -10,16 +10,31 @@ from options in the Design Lab.** Claude never adds a final look on its own.
    distinct options per round for something new; 3–4 refinements when
    iterating on a pick.
 2. **The user chooses in the lab.** `npm run dev` → <http://localhost:5173/lab.html>.
-   Per category: _Choose this_, notes per option, overall notes, and
-   _Mark as final_ when it's perfect.
-3. **Choices are saved** to `design/choices.json` (via a dev-server endpoint)
-   and the game immediately uses the chosen variants.
-4. **Claude reads `design/choices.json`** when the user says they've picked:
-   - `approved: true` → done; keep it.
-   - `selected` + notes → build the next round as refinements of the pick,
-     applying the notes ("mix the roof of #2 with #4", "more color", …).
-   - `selected: null` + notes → none fit; make a fresh round from the notes.
-5. Repeat until every category is final.
+   Per category: _Choose this_, notes per option, overall notes, _Mark as
+   final_ when it's perfect, _Close design_ to put it away. The sidebar
+   filters/sorts categories by status; the grid filters/sorts options.
+3. **Choices are saved** to `design/choices.json` (via a dev-server endpoint,
+   conflict-safe) and the game immediately uses the chosen variants.
+4. **Claude runs the `/design-review` skill** (`.claude/skills/design-review`)
+   when the user says they've updated the lab. It uses
+   `npm run design -- pending` to find new notes and changed picks,
+   implements them, verifies visually, then **cleans the slate**:
+   `npm run design -- resolve <cat> "<summary>"` archives the handled notes
+   into the category's `history`, clears the boxes and marks it
+   **Needs your review** with the summary.
+5. The user reviews: _Looks good: mark final_, or leaves new notes. Repeat.
+
+### Category status (`design/choices.json`)
+
+| status   | meaning                                             |
+| -------- | --------------------------------------------------- |
+| `open`   | being worked on (default; new notes reopen)         |
+| `review` | Claude handled feedback; the user should look again |
+| `final`  | approved by the user                                |
+| `closed` | done and put away (hidden by the default filter)    |
+
+Notes in `notes` / `variantNotes` are always **unhandled**; handled ones live
+in `history` with Claude's `resolution`.
 
 ## Rules for catalog entries
 

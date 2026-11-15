@@ -3,73 +3,138 @@
   "categories": {
     "townHall": {
       "selected": "log-longhall-carved",
-      "approved": true,
+      "status": "final",
       "notes": "",
-      "variantNotes": {
-        "nordic-longhall": "remove the flag please and add maybe abit more log like structure",
-        "log-longhall-carved": "amazing"
-      }
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-15T14:05:24.412Z",
+          "selected": "log-longhall-carved",
+          "notes": "",
+          "variantNotes": {
+            "nordic-longhall": "remove the flag please and add maybe abit more log like structure",
+            "log-longhall-carved": "amazing"
+          },
+          "resolution": "Flag removed; log longhall with carved details is the pick"
+        }
+      ],
+      "updatedAt": "2026-11-15T14:05:24.412Z"
     },
     "worker": {
       "selected": "hooded-woodcutter",
-      "approved": true,
+      "status": "final",
       "notes": "",
-      "variantNotes": {
-        "hooded-woodcutter": "axe is fliped wronge fix that\nidle needs better animation\nchop should be from the side better looking"
-      }
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-15T14:05:25.360Z",
+          "selected": "hooded-woodcutter",
+          "notes": "",
+          "variantNotes": {
+            "hooded-woodcutter": "axe is fliped wronge fix that\nidle needs better animation\nchop should be from the side better looking"
+          },
+          "resolution": "Axe flipped right way, new idle animation, side-on chop (round 2 rig)"
+        }
+      ],
+      "updatedAt": "2026-11-15T14:05:25.360Z"
     },
     "trees": {
       "selected": "tall-firs",
-      "approved": true,
+      "status": "final",
       "notes": "",
-      "variantNotes": {
-        "tall-firs": "abit taller trunk "
-      }
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-15T14:05:26.283Z",
+          "selected": "tall-firs",
+          "notes": "",
+          "variantNotes": {
+            "tall-firs": "abit taller trunk "
+          },
+          "resolution": "Taller trunks on Tall Firs"
+        }
+      ],
+      "updatedAt": "2026-11-15T14:05:26.283Z"
     },
     "ground": {
       "selected": "highland-moor",
-      "approved": true,
+      "status": "final",
       "notes": "",
-      "variantNotes": {
-        "highland-moor": "abit more texture"
-      }
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-15T14:05:27.177Z",
+          "selected": "highland-moor",
+          "notes": "",
+          "variantNotes": {
+            "highland-moor": "abit more texture"
+          },
+          "resolution": "More texture: triplanar detail, layered colors and terraces"
+        }
+      ],
+      "updatedAt": "2026-11-15T14:05:27.177Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "approved": true,
+      "status": "final",
       "notes": "",
-      "variantNotes": {}
+      "variantNotes": {},
+      "history": []
     },
     "flora": {
       "selected": "fine-blades",
-      "approved": true,
+      "status": "final",
       "notes": "",
-      "variantNotes": {}
+      "variantNotes": {},
+      "history": []
     },
     "stone": {
       "selected": "quarry-boulders",
-      "approved": true,
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "quarry-boulders": "and make some options where they are connected to bases of mountains"
-      }
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-15T14:05:28.105Z",
+          "selected": "quarry-boulders",
+          "notes": "",
+          "variantNotes": {
+            "quarry-boulders": "and make some options where they are connected to bases of mountains"
+          },
+          "resolution": "Stone areas now also sit at mountain feet; 3 new mountain-foot options (Scree Foot, Rock Shelf, Half-Buried) to compare with Quarry Boulders"
+        }
+      ],
+      "changeSummary": "Stone areas now also sit at mountain feet; 3 new mountain-foot options (Scree Foot, Rock Shelf, Half-Buried) to compare with Quarry Boulders",
+      "updatedAt": "2026-11-15T14:05:28.105Z"
     },
     "mountains": {
       "selected": "alpine-snow",
-      "approved": true,
+      "status": "final",
       "notes": "still the mountains too pixely",
       "variantNotes": {
         "alpine-snow": "like this one but the pixels seem to be streching or something please see that its nicer here and also in terain level changes"
-      }
+      },
+      "history": []
     },
     "water": {
       "selected": "clear-blue",
-      "approved": true,
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "clear-blue": "too pixely add some nicer looks"
-      }
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-15T14:05:28.967Z",
+          "selected": "clear-blue",
+          "notes": "",
+          "variantNotes": {
+            "clear-blue": "too pixely add some nicer looks"
+          },
+          "resolution": "Water shaded per pixel from a baked depth map: smooth shallows, thin foam at the shore"
+        }
+      ],
+      "updatedAt": "2026-11-15T14:05:28.967Z",
+      "changeSummary": "Water shaded per pixel from a baked depth map: smooth shallows, thin foam at the shore"
     }
   },
-  "updatedAt": "2026-11-15T13:56:13.486Z"
+  "updatedAt": "2026-11-15T14:05:28.968Z"
 }

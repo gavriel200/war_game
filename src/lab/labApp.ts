@@ -1,18 +1,25 @@
 /**
  * The Design Lab: browse model options per category in live 3D, pick one,
- * leave notes, and mark a category as final. Choices save to
+ * leave notes, mark it final or close it. Choices save to
  * design/choices.json (via the dev server) and the game uses them.
+ *
+ * Review loop: notes the user leaves are *new requests*. When Claude has
+ * handled them (`/design-review`), they're archived into the category's
+ * history, the boxes are cleared, and the category shows "Needs your review"
+ * with a summary of what changed.
  */
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   type CategoryChoice,
+  type ChoiceStatus,
   type DesignChoices,
   emptyChoice,
+  hasPendingNotes,
   parseChoices,
   resolveVariant,
 } from '../design/choices';
 import { designFromChoices } from '../design/design';
-import { CATALOG, categoryInfo } from '../render/catalog/index';
+import { CATALOG, type CategoryInfo, categoryInfo } from '../render/catalog/index';
 import type { CatalogCategory, VariantMeta } from '../render/catalog/types';
 import { ChoicesClient, type SaveStatus } from './choicesClient';
 import { MultiViewRenderer, type View } from './multiViewRenderer';
@@ -43,12 +50,111 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   saving: 'Saving…',
   saved: 'All changes saved ✓',
   offline: 'Not saving: open the lab via npm run dev',
+  reloaded: 'Reloaded: Claude updated the choices',
 };
+
+// ---------------------------------------------------------------- filters & sorting
+
+/** What a category needs right now (drives badges, filters and sorting). */
+type NavState = 'review' | 'notes' | 'unpicked' | 'open' | 'final' | 'closed';
+
+const NAV_FILTERS = {
+  active: { label: 'Active (hide closed)', test: (s: NavState) => s !== 'closed' },
+  attention: {
+    label: 'Needs my attention',
+    test: (s: NavState) => s === 'review' || s === 'unpicked' || s === 'open',
+  },
+  review: { label: 'Needs review', test: (s: NavState) => s === 'review' },
+  notes: { label: 'Notes waiting for Claude', test: (s: NavState) => s === 'notes' },
+  unpicked: { label: 'Not picked yet', test: (s: NavState) => s === 'unpicked' },
+  final: { label: 'Final', test: (s: NavState) => s === 'final' },
+  closed: { label: 'Closed', test: (s: NavState) => s === 'closed' },
+  all: { label: 'Everything', test: () => true },
+} as const;
+type NavFilter = keyof typeof NAV_FILTERS;
+
+const NAV_SORTS = {
+  default: 'Default order',
+  status: 'By status',
+  name: 'By name',
+  recent: 'Recently changed',
+} as const;
+type NavSort = keyof typeof NAV_SORTS;
+
+const STATE_ORDER: Record<NavState, number> = {
+  review: 0,
+  notes: 1,
+  unpicked: 2,
+  open: 3,
+  final: 4,
+  closed: 5,
+};
+
+const VARIANT_SHOWS = {
+  latest: 'Latest round + chosen',
+  all: 'All rounds',
+  chosen: 'Chosen only',
+} as const;
+type VariantShow = keyof typeof VARIANT_SHOWS;
+
+const VARIANT_SORTS = { newest: 'Newest first', oldest: 'Oldest first', name: 'By name' } as const;
+type VariantSort = keyof typeof VARIANT_SORTS;
+
+interface ViewPrefs {
+  navFilter: NavFilter;
+  navSort: NavSort;
+  variantShow: VariantShow;
+  variantSort: VariantSort;
+}
+
+const PREFS_KEY = 'design-lab-view';
+const DEFAULT_PREFS: ViewPrefs = {
+  navFilter: 'active',
+  navSort: 'default',
+  variantShow: 'latest',
+  variantSort: 'newest',
+};
+
+/** Per-viewer convenience only; the lab works without it. */
+function loadPrefs(): ViewPrefs {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<ViewPrefs>;
+    return {
+      navFilter: raw.navFilter && raw.navFilter in NAV_FILTERS ? raw.navFilter : DEFAULT_PREFS.navFilter,
+      navSort: raw.navSort && raw.navSort in NAV_SORTS ? raw.navSort : DEFAULT_PREFS.navSort,
+      variantShow:
+        raw.variantShow && raw.variantShow in VARIANT_SHOWS ? raw.variantShow : DEFAULT_PREFS.variantShow,
+      variantSort:
+        raw.variantSort && raw.variantSort in VARIANT_SORTS ? raw.variantSort : DEFAULT_PREFS.variantSort,
+    };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+function savePrefs(prefs: ViewPrefs): void {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Private mode or blocked storage: preferences just don't persist.
+  }
+}
+
+function options<K extends string>(map: Record<K, string | { label: string }>, current: K): string {
+  return (Object.entries(map) as [K, string | { label: string }][])
+    .map(([key, v]) => {
+      const label = typeof v === 'string' ? v : v.label;
+      return `<option value="${key}" ${key === current ? 'selected' : ''}>${label}</option>`;
+    })
+    .join('');
+}
+
+// ---------------------------------------------------------------- app
 
 export class LabApp {
   private choices: DesignChoices = parseChoices(null);
   private category: CatalogCategory = 'townHall';
-  private showAllRounds = false;
+  private readonly prefs = loadPrefs();
   private readonly settings: PreviewSettings;
   private readonly client: ChoicesClient;
   private readonly renderer: MultiViewRenderer;
@@ -63,9 +169,10 @@ export class LabApp {
     root.innerHTML = `
       <header class="lab-top">
         <div class="lab-brand">⚒ Design Lab <span>War Game</span></div>
-        <p class="lab-how">Pick one option per category · add notes on what to keep or change · mark <b>Final</b> when it's perfect. Then tell Claude to check the lab.</p>
+        <p class="lab-how">Pick an option · leave notes on what to change · mark <b>Final</b> or <b>Close</b> it. Then ask Claude for a design review.</p>
         <div class="lab-status" data-ref="status"></div>
         <a class="lab-game-link" href="/" target="_blank">Open game ↗</a>
+        <button class="lab-close" data-close-lab title="Close the Design Lab">✕ Close lab</button>
       </header>
       <nav class="lab-nav" data-ref="nav"></nav>
       <main class="lab-content" data-ref="content"></main>
@@ -74,7 +181,10 @@ export class LabApp {
     this.content = this.ref('content');
     this.status = this.ref('status');
 
-    this.client = new ChoicesClient((s) => this.setStatus(s));
+    this.client = new ChoicesClient(
+      (s) => this.setStatus(s),
+      (fresh) => this.replaceChoices(fresh),
+    );
     // ?pose=walk / ?spin=0 make screenshots and reviews reproducible.
     const params = new URLSearchParams(window.location.search);
     const poseParam = POSES.find((p) => p.id === params.get('pose'))?.id;
@@ -90,9 +200,14 @@ export class LabApp {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-cat]');
       if (btn) this.openCategory(btn.dataset['cat'] as CatalogCategory);
     });
+    this.nav.addEventListener('change', (e) => this.onNavChange(e));
     this.content.addEventListener('click', (e) => this.onContentClick(e));
     this.content.addEventListener('input', (e) => this.onContentInput(e));
+    this.content.addEventListener('change', (e) => this.onContentChange(e));
+    root.querySelector('[data-close-lab]')?.addEventListener('click', () => closeLab());
     window.addEventListener('keydown', (e) => e.key === 'Escape' && this.closeInspector());
+    // Pick up changes Claude made to choices.json while this tab was in the background.
+    window.addEventListener('focus', () => void this.refreshFromDisk());
   }
 
   async start(): Promise<void> {
@@ -115,14 +230,48 @@ export class LabApp {
     return c;
   }
 
-  private changed(): void {
+  private navState(id: CatalogCategory): NavState {
+    const c = this.choices.categories[id];
+    if (!c) return 'unpicked';
+    if (c.status === 'closed') return 'closed';
+    if (hasPendingNotes(c)) return 'notes';
+    if (c.status === 'review') return 'review';
+    if (c.status === 'final' && c.selected) return 'final';
+    return c.selected ? 'open' : 'unpicked';
+  }
+
+  private changed(c: CategoryChoice = this.choice()): void {
+    c.updatedAt = new Date().toISOString();
     this.client.save(this.choices);
     this.refreshDesign();
     this.renderNav();
   }
 
+  private setChoiceStatus(status: ChoiceStatus): void {
+    const c = this.choice();
+    c.status = status;
+    if (status !== 'review') delete c.changeSummary;
+    this.changed(c);
+    this.renderCategory();
+  }
+
   private refreshDesign(): void {
     this.settings.design = designFromChoices(this.choices);
+  }
+
+  private replaceChoices(fresh: DesignChoices): void {
+    this.choices = fresh;
+    this.refreshDesign();
+    this.renderNav();
+    this.renderCategory();
+  }
+
+  private async refreshFromDisk(): Promise<void> {
+    const fresh = await this.client.refresh();
+    if (fresh) {
+      this.replaceChoices(fresh);
+      this.setStatus('reloaded');
+    }
   }
 
   private setStatus(status: SaveStatus): void {
@@ -130,20 +279,64 @@ export class LabApp {
     this.status.dataset['status'] = status;
   }
 
-  // ---------------------------------------------------------------- rendering
+  // ---------------------------------------------------------------- navigation
+
+  private sortedCategories(): CategoryInfo[] {
+    const list = CATALOG.filter((cat) => NAV_FILTERS[this.prefs.navFilter].test(this.navState(cat.id)));
+    const order = CATALOG.map((c) => c.id);
+    switch (this.prefs.navSort) {
+      case 'status':
+        return list.sort((a, b) => STATE_ORDER[this.navState(a.id)] - STATE_ORDER[this.navState(b.id)]);
+      case 'name':
+        return list.sort((a, b) => a.label.localeCompare(b.label));
+      case 'recent':
+        return list.sort((a, b) =>
+          (this.choices.categories[b.id]?.updatedAt ?? '').localeCompare(
+            this.choices.categories[a.id]?.updatedAt ?? '',
+          ),
+        );
+      case 'default':
+        return list.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    }
+  }
 
   private renderNav(): void {
-    this.nav.innerHTML = CATALOG.map((cat) => {
-      const c = this.choices.categories[cat.id];
-      const picked = c?.selected ? cat.variants.find((v) => v.id === c.selected) : undefined;
-      const state = c?.approved && picked ? 'final' : picked ? 'picked' : 'open';
-      const label = state === 'final' ? '✓ Final' : picked ? picked.name : 'Not picked yet';
-      return `
-        <button class="nav-item ${cat.id === this.category ? 'active' : ''}" data-cat="${cat.id}">
-          <span class="nav-label">${cat.label}</span>
-          <span class="nav-state state-${state}">${escapeHtml(label)}</span>
-        </button>`;
-    }).join('');
+    const shown = this.sortedCategories();
+    const items = shown
+      .map((cat) => {
+        const state = this.navState(cat.id);
+        const c = this.choices.categories[cat.id];
+        const picked = c?.selected ? cat.variants.find((v) => v.id === c.selected) : undefined;
+        const label: Record<NavState, string> = {
+          review: '● Needs your review',
+          notes: '✎ Notes waiting for Claude',
+          unpicked: 'Not picked yet',
+          open: picked?.name ?? 'Picked',
+          final: `✓ Final · ${picked?.name ?? ''}`,
+          closed: `Closed · ${picked?.name ?? ''}`,
+        };
+        return `
+          <button class="nav-item ${cat.id === this.category ? 'active' : ''}" data-cat="${cat.id}">
+            <span class="nav-label">${cat.label}</span>
+            <span class="nav-state state-${state}">${escapeHtml(label[state])}</span>
+          </button>`;
+      })
+      .join('');
+    this.nav.innerHTML = `
+      <div class="nav-tools">
+        <select data-nav-filter title="Filter categories">${options(NAV_FILTERS, this.prefs.navFilter)}</select>
+        <select data-nav-sort title="Sort categories">${options(NAV_SORTS, this.prefs.navSort)}</select>
+      </div>
+      <div class="nav-list">${items || '<p class="nav-empty">Nothing matches this filter.</p>'}</div>
+      <p class="nav-count">${shown.length} of ${CATALOG.length} categories</p>`;
+  }
+
+  private onNavChange(e: Event): void {
+    const t = e.target as HTMLSelectElement;
+    if (t.hasAttribute('data-nav-filter')) this.prefs.navFilter = t.value as NavFilter;
+    if (t.hasAttribute('data-nav-sort')) this.prefs.navSort = t.value as NavSort;
+    savePrefs(this.prefs);
+    this.renderNav();
   }
 
   private openCategory(id: CatalogCategory): void {
@@ -155,36 +348,65 @@ export class LabApp {
     this.content.scrollTop = 0;
   }
 
+  // ---------------------------------------------------------------- category page
+
+  private visibleVariants(info: CategoryInfo, c: CategoryChoice): VariantMeta[] {
+    const latest = Math.max(...info.variants.map((v) => v.round));
+    const shown = info.variants.filter((v) => {
+      if (this.prefs.variantShow === 'all') return true;
+      if (this.prefs.variantShow === 'chosen') return v.id === c.selected;
+      return v.round === latest || v.id === c.selected;
+    });
+    const index = (v: VariantMeta): number => info.variants.indexOf(v);
+    switch (this.prefs.variantSort) {
+      case 'newest':
+        return shown.sort((a, b) => b.round - a.round || index(a) - index(b));
+      case 'oldest':
+        return shown.sort((a, b) => a.round - b.round || index(a) - index(b));
+      case 'name':
+        return shown.sort((a, b) => a.name.localeCompare(b.name));
+    }
+  }
+
   private renderCategory(): void {
     for (const view of this.cardViews) this.renderer.remove(view);
     this.cardViews = [];
 
     const info = categoryInfo(this.category);
     const c = this.choice();
-    const latest = Math.max(...info.variants.map((v) => v.round));
-    const visible = info.variants.filter(
-      (v) => this.showAllRounds || v.round === latest || v.id === c.selected,
-    );
+    const visible = this.visibleVariants(info, c);
     const inGame = resolveVariant(info.variants, c.selected).id;
+    const final = c.status === 'final';
+    const closed = c.status === 'closed';
 
     this.content.innerHTML = `
       <section class="cat-head">
         <div>
-          <h1>${info.label}</h1>
+          <h1>${info.label} ${closed ? '<span class="closed-tag">Closed</span>' : ''}</h1>
           <p>${info.description}</p>
         </div>
-        <div class="toolbar">${this.toolbarHtml(latest)}</div>
+        <div class="toolbar">${this.toolbarHtml()}</div>
       </section>
+      ${c.status === 'review' ? this.reviewBannerHtml(c) : ''}
       <section class="cat-notes">
-        <label>Overall notes for ${info.label}
+        <label>New notes for ${info.label} <span class="hint">(cleared once Claude has handled them)</span>
           <textarea data-cat-notes rows="2" placeholder="e.g. 'Mix the roof of #2 with the walls of #4', 'more color', 'none of these, try…'"></textarea>
         </label>
-        <button class="approve ${c.approved ? 'on' : ''}" data-approve ${c.selected ? '' : 'disabled title="Pick an option first"'}>
-          ${c.approved ? '✓ Final: locked in' : 'Mark as final'}
-        </button>
+        <div class="cat-actions">
+          <button class="approve ${final ? 'on' : ''}" data-approve ${c.selected ? '' : 'disabled title="Pick an option first"'}>
+            ${final ? '✓ Final: locked in' : 'Mark as final'}
+          </button>
+          <button class="chip" data-close-design>${closed ? '↺ Reopen design' : '✕ Close design'}</button>
+        </div>
+      </section>
+      ${this.historyHtml(c, info)}
+      <section class="grid-tools">
+        <label>Show <select data-variant-show>${options(VARIANT_SHOWS, this.prefs.variantShow)}</select></label>
+        <label>Sort <select data-variant-sort>${options(VARIANT_SORTS, this.prefs.variantSort)}</select></label>
+        <span class="tool-hint">${visible.length} of ${info.variants.length} options</span>
       </section>
       <section class="grid">
-        ${visible.map((v, i) => this.cardHtml(v, i + 1, v.id === c.selected, v.id === inGame)).join('')}
+        ${visible.map((v) => this.cardHtml(v, info.variants.indexOf(v) + 1, v.id === c.selected, v.id === inGame)).join('')}
       </section>
     `;
 
@@ -196,7 +418,45 @@ export class LabApp {
     this.buildCardViews();
   }
 
-  private toolbarHtml(latestRound: number): string {
+  private reviewBannerHtml(c: CategoryChoice): string {
+    return `
+      <section class="review-banner">
+        <div><b>● Updated by Claude</b>${c.changeSummary ? `: ${escapeHtml(c.changeSummary)}` : ''}</div>
+        <div class="review-actions">
+          <button class="approve" data-approve>Looks good: mark final</button>
+          <span class="tool-hint">or leave new notes below</span>
+        </div>
+      </section>`;
+  }
+
+  private historyHtml(c: CategoryChoice, info: CategoryInfo): string {
+    if (c.history.length === 0) return '';
+    const name = (id: string | null): string =>
+      info.variants.find((v) => v.id === id)?.name ?? id ?? '(none)';
+    const entries = [...c.history]
+      .reverse()
+      .map((h) => {
+        const variantNotes = Object.entries(h.variantNotes)
+          .map(([id, note]) => `<li><i>${escapeHtml(name(id))}:</i> ${escapeHtml(note)}</li>`)
+          .join('');
+        return `
+          <li class="history-entry">
+            <div class="history-meta">${h.at ? new Date(h.at).toLocaleString() : ''} · picked ${escapeHtml(name(h.selected))}</div>
+            <ul class="history-notes">
+              ${h.notes ? `<li>${escapeHtml(h.notes)}</li>` : ''}${variantNotes}
+            </ul>
+            <div class="history-resolution">→ ${escapeHtml(h.resolution)}</div>
+          </li>`;
+      })
+      .join('');
+    return `
+      <details class="history">
+        <summary>Handled feedback (${c.history.length})</summary>
+        <ol>${entries}</ol>
+      </details>`;
+  }
+
+  private toolbarHtml(): string {
     const parts: string[] = [];
     if (this.category === 'townHall' || this.category === 'worker') {
       parts.push(
@@ -227,11 +487,6 @@ export class LabApp {
     parts.push(
       `<button class="chip ${this.settings.turntable ? 'on' : ''}" data-turntable>⟳ Rotate</button>`,
     );
-    if (latestRound > 1) {
-      parts.push(
-        `<button class="chip ${this.showAllRounds ? 'on' : ''}" data-rounds>${this.showAllRounds ? 'All rounds' : `Round ${latestRound} only`}</button>`,
-      );
-    }
     return parts.join('');
   }
 
@@ -284,10 +539,11 @@ export class LabApp {
     if (t.closest('[data-approve]')) {
       const c = this.choice();
       if (!c.selected) return;
-      c.approved = !c.approved;
-      this.changed();
-      this.renderCategory();
-      return;
+      return this.setChoiceStatus(c.status === 'final' ? 'open' : 'final');
+    }
+
+    if (t.closest('[data-close-design]')) {
+      return this.setChoiceStatus(this.choice().status === 'closed' ? 'open' : 'closed');
     }
 
     const team = t.closest<HTMLElement>('[data-team]');
@@ -309,13 +565,16 @@ export class LabApp {
     if (turn) {
       this.settings.turntable = !this.settings.turntable;
       turn.classList.toggle('on', this.settings.turntable);
-      return;
     }
+  }
 
-    if (t.closest('[data-rounds]')) {
-      this.showAllRounds = !this.showAllRounds;
-      this.renderCategory();
-    }
+  private onContentChange(e: Event): void {
+    const t = e.target as HTMLSelectElement;
+    if (t.hasAttribute('data-variant-show')) this.prefs.variantShow = t.value as VariantShow;
+    else if (t.hasAttribute('data-variant-sort')) this.prefs.variantSort = t.value as VariantSort;
+    else return;
+    savePrefs(this.prefs);
+    this.renderCategory();
   }
 
   private onContentInput(e: Event): void {
@@ -326,30 +585,31 @@ export class LabApp {
       const id = t.dataset['note'];
       if (t.value.trim()) c.variantNotes[id] = t.value;
       else c.variantNotes = Object.fromEntries(Object.entries(c.variantNotes).filter(([k]) => k !== id));
-      this.changed();
     } else if (t.hasAttribute('data-cat-notes')) {
       c.notes = t.value;
-      this.changed();
+    } else {
+      return;
     }
+    // New notes mean changes are wanted: no longer final / in review / closed.
+    if (hasPendingNotes(c) && c.status !== 'open') {
+      c.status = 'open';
+      delete c.changeSummary;
+    }
+    this.changed(c);
   }
 
   private toggleChoose(id: string): void {
     const c = this.choice();
     c.selected = c.selected === id ? null : id;
-    if (!c.selected) c.approved = false;
-    this.changed();
-    for (const card of this.content.querySelectorAll<HTMLElement>('[data-variant]')) {
-      const chosen = card.dataset['variant'] === c.selected;
-      card.classList.toggle('chosen', chosen);
-      const btn = card.querySelector('[data-choose]');
-      if (btn) btn.textContent = chosen ? '✓ Chosen' : 'Choose this';
+    if (c.status !== 'open') {
+      // A different pick reopens the category.
+      c.status = 'open';
+      delete c.changeSummary;
     }
-    const approve = this.content.querySelector<HTMLButtonElement>('[data-approve]');
-    if (approve) {
-      approve.disabled = !c.selected;
-      approve.classList.toggle('on', c.approved);
-      approve.textContent = c.approved ? '✓ Final: locked in' : 'Mark as final';
-    }
+    this.changed(c);
+    this.renderCategory();
+    const inspectorButton = this.inspector?.root.querySelector('[data-choose]');
+    if (inspectorButton) inspectorButton.textContent = c.selected === id ? '✓ Chosen' : 'Choose this';
   }
 
   // ---------------------------------------------------------------- inspector
@@ -387,11 +647,7 @@ export class LabApp {
     root.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('[data-close]')) this.closeInspector();
-      const choose = t.closest<HTMLElement>('[data-choose]');
-      if (choose) {
-        this.toggleChoose(id);
-        choose.textContent = this.choice().selected === id ? '✓ Chosen' : 'Choose this';
-      }
+      if (t.closest('[data-choose]')) this.toggleChoose(id);
     });
   }
 
@@ -409,6 +665,14 @@ export class LabApp {
     if (!el) throw new Error(`Lab element missing: ${name}`);
     return el;
   }
+}
+
+/** Closes the lab tab (works when the game opened it); otherwise goes back to the game. */
+function closeLab(): void {
+  window.close();
+  setTimeout(() => {
+    if (!window.closed) window.location.href = '/';
+  }, 150);
 }
 
 function escapeHtml(s: string): string {
