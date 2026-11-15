@@ -9,7 +9,6 @@ import {
   Color,
   CylinderGeometry,
   DirectionalLight,
-  ExtrudeGeometry,
   Group,
   HemisphereLight,
   Mesh,
@@ -17,7 +16,6 @@ import {
   type Object3D,
   PerspectiveCamera,
   Scene,
-  Shape,
   Sphere,
   Vector3,
 } from 'three';
@@ -38,12 +36,13 @@ import { FULL_MAP_AREA, scatterGroundDetail } from '../render/decorations';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../render/models/geometryKit';
 import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../render/models/humanAnimation';
 import type { HumanModel } from '../render/models/humanRig';
-import { displace, mergeParts, painted } from '../render/models/geometryKit';
+import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
 import { PALETTE } from '../render/palette';
 import { createTerrainMesh } from '../render/terrainView';
 import { stumpGeometry, treeGeometry } from '../render/views/treeView';
 import { createTerrainSpec, riverCenterZ, terrainHeight } from '../sim/terrain';
+import { ROCK_FACE_FOOT_Z, rockFaceGeometry } from './rockFace';
 
 export type WorkerPoseMode = 'idle' | 'walk' | 'chop' | 'carry';
 
@@ -80,6 +79,11 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       group.add(model.root, choppingTrunk());
       // Side-on view so the walk and the axe swing read clearly.
       const preview = showcase(s, group, 1.9, 0.28, 1, 1.35);
+      // Orbit and zoom around the worker (not the worker + trunk bounds).
+      const offset = preview.camera.position.clone().sub(preview.target);
+      preview.target.set(0, model.hipHeight, 0);
+      preview.camera.position.copy(preview.target).add(offset);
+      preview.camera.lookAt(preview.target);
       return withUpdate(preview, (_dt, time) => animateWorker(model, s.pose, time));
     }
     case 'trees':
@@ -89,10 +93,12 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const group = new Group();
       const spots = [
         [0, 0],
-        [1.7, 0.6],
-        [-1.6, 0.8],
-        [0.9, -1.5],
-        [-1.0, -1.4],
+        [1.9, 0.7],
+        [-1.8, 0.9],
+        [1.1, -1.7],
+        [-1.2, -1.6],
+        [0.2, 2.1],
+        [2.4, -0.9],
       ];
       spots.forEach(([x, z], i) => {
         const mesh = new Mesh(style.build(i * 31 + 7), PAINTED_FLAT);
@@ -101,7 +107,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         mesh.receiveShadow = true;
         group.add(mesh);
       });
-      return showcase(s, group, 3.2);
+      return showcase(s, group, 3.4);
     }
     case 'stone': {
       // A small stone area (three deposits) next to a worker for scale.
@@ -257,16 +263,10 @@ function animateWorker(model: HumanModel, pose: WorkerPoseMode, time: number): v
  */
 function stoneAtMountain(style: StoneDepositStyle, s: PreviewSettings): PreviewScene {
   const group = new Group();
-  const profile = new Shape();
-  profile.moveTo(0, -0.2);
-  profile.lineTo(7, -0.2);
-  profile.lineTo(7, 5);
-  profile.bezierCurveTo(4.5, 3.8, 2, 0.9, 0, 0.15);
-  profile.closePath();
-  const slopeGeo = new ExtrudeGeometry(profile, { depth: 9, bevelEnabled: false, curveSegments: 10 });
-  slopeGeo.rotateY(Math.PI / 2);
-  slopeGeo.translate(-4.5, 0, -1.6);
-  const slope = new Mesh(displace(painted(slopeGeo, 0x9a9a96, { jitter: 0.12 }), 0.25, 3), PAINTED_FLAT);
+  // Craggy rock face in the chosen mountain colors (user feedback: the
+  // smooth ramp needed "more liveliness, texture and angles").
+  const slope = new Mesh(rockFaceGeometry(s.design.mountains), PAINTED_FLAT);
+  slope.position.z = -1.6 - ROCK_FACE_FOOT_Z;
   slope.castShadow = true;
   slope.receiveShadow = true;
   group.add(slope);

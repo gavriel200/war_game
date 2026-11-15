@@ -8,6 +8,7 @@
  * history, the boxes are cleared, and the category shows "Needs your review"
  * with a summary of what changed.
  */
+import { Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   type CategoryChoice,
@@ -29,6 +30,8 @@ import {
   type PreviewSettings,
   type WorkerPoseMode,
 } from './previews';
+
+const UP = new Vector3(0, 1, 0);
 
 const TEAM_COLORS: readonly { name: string; value: number }[] = [
   { name: 'Blue', value: 0x3a6fd8 },
@@ -217,6 +220,17 @@ export class LabApp {
     this.refreshDesign();
     this.renderNav();
     this.renderCategory();
+    // ?inspect=<variant id>[&zoom=0.5][&orbit=1.57] opens the full-screen
+    // inspector, optionally closer and turned around the model (screenshots, reviews).
+    const params = new URLSearchParams(window.location.search);
+    const inspect = params.get('inspect');
+    if (inspect) {
+      this.openInspector(
+        inspect,
+        Number(params.get('zoom') ?? 1) || 1,
+        Number(params.get('orbit') ?? 0) || 0,
+      );
+    }
   }
 
   // ---------------------------------------------------------------- state
@@ -614,7 +628,11 @@ export class LabApp {
 
   // ---------------------------------------------------------------- inspector
 
-  private openInspector(id: string): void {
+  /**
+   * @param zoom camera distance factor (< 1 = closer)
+   * @param orbit radians to turn the camera around the model
+   */
+  private openInspector(id: string, zoom = 1, orbit = 0): void {
     this.closeInspector();
     const variant = categoryInfo(this.category).variants.find((v) => v.id === id);
     if (!variant) return;
@@ -635,6 +653,11 @@ export class LabApp {
     const element = root.querySelector<HTMLElement>('[data-ref="view"]');
     if (!element) return;
     const preview = buildPreview(this.category, id, this.settings);
+    preview.camera.position
+      .sub(preview.target)
+      .multiplyScalar(zoom)
+      .applyAxisAngle(UP, orbit)
+      .add(preview.target);
     const controls = new OrbitControls(preview.camera, element);
     controls.target.copy(preview.target);
     controls.enableDamping = true;

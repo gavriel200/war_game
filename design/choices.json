@@ -22,11 +22,9 @@
     },
     "worker": {
       "selected": "hooded-woodcutter",
-      "status": "open",
+      "status": "closed",
       "notes": "",
-      "variantNotes": {
-        "hooded-woodcutter": "lets try to imrpove abit the skeleton and animations and body parts locations"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:05:25.360Z",
@@ -36,9 +34,18 @@
             "hooded-woodcutter": "axe is fliped wronge fix that\nidle needs better animation\nchop should be from the side better looking"
           },
           "resolution": "Axe flipped right way, new idle animation, side-on chop (round 2 rig)"
+        },
+        {
+          "at": "2026-11-15T17:01:00.692Z",
+          "selected": "hooded-woodcutter",
+          "notes": "",
+          "variantNotes": {
+            "hooded-woodcutter": "lets try to imrpove abit the skeleton and animations and body parts locations"
+          },
+          "resolution": "Skeleton: new chest joint (two-part spine), shoulders tucked into the chest, legs set wider. Animations: walk has pelvis tilt, shoulder counter-swing and a steady head; carry cradles the logs on the forearms; chop twist spreads over waist and chest; idle breathes in the chest."
         }
       ],
-      "updatedAt": "2026-11-15T16:37:19.265Z"
+      "updatedAt": "2026-11-15T17:01:51.341Z"
     },
     "trees": {
       "selected": "tall-firs",
@@ -60,11 +67,9 @@
     },
     "ground": {
       "selected": "highland-moor",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "highland-moor": "there is like a fog on the image just make sure its not on the real and also add even more texture to the ground and its parts"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:05:27.177Z",
@@ -74,19 +79,38 @@
             "highland-moor": "abit more texture"
           },
           "resolution": "More texture: triplanar detail, layered colors and terraces"
+        },
+        {
+          "at": "2026-11-15T17:01:01.408Z",
+          "selected": "highland-moor",
+          "notes": "",
+          "variantNotes": {
+            "highland-moor": "there is like a fog on the image just make sure its not on the real and also add even more texture to the ground and its parts"
+          },
+          "resolution": "The 'fog' was the purple heather blended halfway into the grass (a pale mauve-gray haze) plus pale gray banks. Heather is now solid, crisp-edged and clumpy; banks are dark stony peat with a broken edge. More texture: tufted grass pattern and pebbly grit on bare ground (dirt, banks, rock, riverbed). Applies in game too."
         }
       ],
-      "updatedAt": "2026-11-15T16:38:39.790Z"
+      "changeSummary": "The 'fog' was the purple heather blended halfway into the grass (a pale mauve-gray haze) plus pale gray banks. Heather is now solid, crisp-edged and clumpy; banks are dark stony peat with a broken edge. More texture: tufted grass pattern and pebbly grit on bare ground (dirt, banks, rock, riverbed). Applies in game too.",
+      "updatedAt": "2026-11-15T17:01:01.408Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "lowpoly-boulders": "just add abit more veraity and angels and sizes"
-      },
-      "history": [],
-      "updatedAt": "2026-11-15T16:39:41.871Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-15T17:01:02.461Z",
+          "selected": "lowpoly-boulders",
+          "notes": "",
+          "variantNotes": {
+            "lowpoly-boulders": "just add abit more veraity and angels and sizes"
+          },
+          "resolution": "Low-Poly Boulders now pick a layout per cluster (lone boulder, pair, pile, flat slab, leaning standing stone, rubble) with wide size ranges, tilted pieces and varied grays; the game uses 8 shapes instead of 4, tilted and scaled 0.6-1.5x."
+        }
+      ],
+      "changeSummary": "Low-Poly Boulders now pick a layout per cluster (lone boulder, pair, pile, flat slab, leaning standing stone, rubble) with wide size ranges, tilted pieces and varied grays; the game uses 8 shapes instead of 4, tilted and scaled 0.6-1.5x.",
+      "updatedAt": "2026-11-15T17:01:02.461Z"
     },
     "flora": {
       "selected": "fine-blades",
@@ -98,11 +122,9 @@
     },
     "stone": {
       "selected": "quarry-scree-foot",
-      "status": "open",
+      "status": "closed",
       "notes": "",
-      "variantNotes": {
-        "quarry-scree-foot": "the wall its one needs to have some more liveleness not just that some texture and angels"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:05:28.105Z",
@@ -112,17 +134,24 @@
             "quarry-boulders": "and make some options where they are connected to bases of mountains"
           },
           "resolution": "Stone areas now also sit at mountain feet; 3 new mountain-foot options (Scree Foot, Rock Shelf, Half-Buried) to compare with Quarry Boulders"
+        },
+        {
+          "at": "2026-11-15T17:01:03.174Z",
+          "selected": "quarry-scree-foot",
+          "notes": "",
+          "variantNotes": {
+            "quarry-scree-foot": "the wall its one needs to have some more liveleness not just that some texture and angels"
+          },
+          "resolution": "The wall behind the deposits is now a craggy rock face: broken ledges, angled facets, per-face color variety in your mountain colors, moss on the ledges, snow on top and a few outcrops."
         }
       ],
-      "updatedAt": "2026-11-15T16:38:12.559Z"
+      "updatedAt": "2026-11-15T17:01:59.810Z"
     },
     "mountains": {
       "selected": "alpine-snow",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "alpine-snow": "still abit pixely needs to be more like the stone and rocks abit better "
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:11:34.755Z",
@@ -132,17 +161,25 @@
             "alpine-snow": "like this one but the pixels seem to be streching or something please see that its nicer here and also in terain level changes"
           },
           "resolution": "Smoothed: soft shading instead of stretched triangles, rounded crests (no more staircase peaks), smooth snow line and terrace edges"
+        },
+        {
+          "at": "2026-11-15T17:01:03.933Z",
+          "selected": "alpine-snow",
+          "notes": "",
+          "variantNotes": {
+            "alpine-snow": "still abit pixely needs to be more like the stone and rocks abit better "
+          },
+          "resolution": "New round 2 next to your pick: Alpine Crags / Shards / Chiseled draw the rock as big chiseled facets (each its own angle and shade, cracks between) like the boulders, instead of small triangles + noise. Pick one to use it in game."
         }
       ],
-      "updatedAt": "2026-11-15T16:39:03.422Z"
+      "changeSummary": "New round 2 next to your pick: Alpine Crags / Shards / Chiseled draw the rock as big chiseled facets (each its own angle and shade, cracks between) like the boulders, instead of small triangles + noise. Pick one to use it in game.",
+      "updatedAt": "2026-11-15T17:01:03.933Z"
     },
     "water": {
       "selected": "clear-blue",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "clear-blue": "need more texture also there like a fog sort on this image check that"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:05:28.967Z",
@@ -152,10 +189,20 @@
             "clear-blue": "too pixely add some nicer looks"
           },
           "resolution": "Water shaded per pixel from a baked depth map: smooth shallows, thin foam at the shore"
+        },
+        {
+          "at": "2026-11-15T17:01:04.736Z",
+          "selected": "clear-blue",
+          "notes": "",
+          "variantNotes": {
+            "clear-blue": "need more texture also there like a fog sort on this image check that"
+          },
+          "resolution": "The fog was the pale shallows at 50% opacity veiling the riverbed. Clear Blue shallows are now clearer, and the surface has flowing ripple texture, light streaks along the current, sun glints and caustics over the shallows."
         }
       ],
-      "updatedAt": "2026-11-15T16:39:25.393Z"
+      "changeSummary": "The fog was the pale shallows at 50% opacity veiling the riverbed. Clear Blue shallows are now clearer, and the surface has flowing ripple texture, light streaks along the current, sun glints and caustics over the shallows.",
+      "updatedAt": "2026-11-15T17:01:04.736Z"
     }
   },
-  "updatedAt": "2026-11-15T16:39:47.846Z"
+  "updatedAt": "2026-11-15T17:02:00.331Z"
 }

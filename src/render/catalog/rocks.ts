@@ -73,25 +73,72 @@ export const ROCK_STYLES: readonly RockStyle[] = [
     description: 'Chunky faceted gray boulders, one or two together. The current look.',
     round: 1,
     count: 40,
+    // User feedback: "more variety, angles and sizes". Same chunky faceted
+    // look, but each cluster now picks a layout (lone boulder, pair, pile,
+    // flat slab, leaning standing stone, rubble) with wide size ranges,
+    // tilted pieces and slightly varied grays.
     build(seed) {
       const rng = createRng(seed);
-      const parts = [
-        painted(new DodecahedronGeometry(0.55, 0), 0x8e8b82, {
-          at: [0, 0.18, 0],
-          scale: [1.2, 0.7, 1],
-          rot: spin(rng),
-          jitter: 0.1,
-        }),
-      ];
-      if (rngFloat(rng) < 0.5) {
+      const grays = [0x8e8b82, 0x7f7c74, 0x98948a, 0x86837b, 0x77746d];
+      const gray = (): number => grays[rngInt(rng, 0, grays.length - 1)] ?? 0x8e8b82;
+      const parts: BufferGeometry[] = [];
+      let n = 0;
+      const rock = (r: number, x: number, z: number, scale: [number, number, number], sink = 0.35): void => {
+        const shape = rngFloat(rng) < 0.6 ? new DodecahedronGeometry(r, 0) : new IcosahedronGeometry(r, 0);
         parts.push(
-          painted(new DodecahedronGeometry(0.3, 0), 0x7f7c74, {
-            at: [0.6, 0.1, 0.2],
+          painted(shape, gray(), {
+            at: [x, r * scale[1] * (1 - sink), z],
+            scale,
             rot: spin(rng),
-            jitter: 0.1,
-            seed: 2,
+            jitter: 0.12,
+            seed: n++,
           }),
         );
+      };
+      const lumpy = (): [number, number, number] => [
+        rngRange(rng, 1, 1.35),
+        rngRange(rng, 0.55, 0.85),
+        rngRange(rng, 0.85, 1.1),
+      ];
+      const layout = rngInt(rng, 0, 5);
+      if (layout === 0) {
+        // One big lone boulder.
+        rock(rngRange(rng, 0.7, 0.95), 0, 0, lumpy(), 0.3);
+      } else if (layout === 1) {
+        // A pair: big and small.
+        rock(rngRange(rng, 0.45, 0.65), 0, 0, lumpy());
+        rock(rngRange(rng, 0.22, 0.34), rngRange(rng, 0.5, 0.7), rngRange(rng, -0.3, 0.3), lumpy());
+      } else if (layout === 2) {
+        // A pile of three to four, one resting higher on the others.
+        const count = rngInt(rng, 3, 4);
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2 + rngFloat(rng);
+          rock(rngRange(rng, 0.25, 0.45), Math.cos(a) * 0.45, Math.sin(a) * 0.45, lumpy());
+        }
+        rock(rngRange(rng, 0.22, 0.32), 0, 0, lumpy(), -0.6);
+      } else if (layout === 3) {
+        // A flat slab breaking the ground, with a chip beside it.
+        rock(rngRange(rng, 0.6, 0.85), 0, 0, [rngRange(rng, 1.3, 1.6), 0.32, rngRange(rng, 0.9, 1.2)], 0.2);
+        rock(rngRange(rng, 0.14, 0.22), rngRange(rng, 0.7, 0.9), 0.2, lumpy());
+      } else if (layout === 4) {
+        // A leaning standing stone.
+        const r = rngRange(rng, 0.35, 0.5);
+        parts.push(
+          painted(new DodecahedronGeometry(r, 0), gray(), {
+            at: [0, r * 1.3, 0],
+            scale: [0.8, rngRange(rng, 1.7, 2.1), 0.65],
+            rot: [rngRange(rng, -0.25, 0.25), rngFloat(rng) * 3, rngRange(rng, -0.25, 0.25)],
+            jitter: 0.12,
+            seed: n++,
+          }),
+        );
+        rock(rngRange(rng, 0.16, 0.24), 0.45, 0.15, lumpy());
+      } else {
+        // Scattered rubble: several small stones.
+        const count = rngInt(rng, 4, 6);
+        for (let i = 0; i < count; i++) {
+          rock(rngRange(rng, 0.1, 0.24), rngRange(rng, -0.7, 0.7), rngRange(rng, -0.7, 0.7), lumpy(), 0.25);
+        }
       }
       return mergeParts(parts);
     },

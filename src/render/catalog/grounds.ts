@@ -22,15 +22,33 @@ export interface GroundStyle extends VariantMeta {
 
   // ---- Round 2 detail (optional; round 1 styles leave these off)
   /** Exposed earth on steep slopes and terrace banks. */
-  bank?: { color: number; dark: number; strength: number };
+  bank?: {
+    color: number;
+    dark: number;
+    strength: number;
+    /** Narrow, noise-broken edge instead of a long soft fade. */
+    crisp?: boolean;
+  };
   /** Tint by altitude: hollows lean to `low`, hilltops to `high`. */
   altitude?: { low: number; high: number; strength: number };
   /** How much hollows and creases darken (0–1). */
   ao?: number;
   /** Secondary color patches (heather, clover, sun-bleached grass…). */
-  patches?: { color: number; amount: number; scale: number };
+  patches?: {
+    color: number;
+    amount: number;
+    scale: number;
+    /** Short, ragged edge instead of a long soft blend. */
+    crisp?: boolean;
+  };
   /** Fine surface texture multiplied over the ground. */
-  texture?: { kind: GroundTextureKind; strength: number; tileMeters: number };
+  texture?: {
+    kind: GroundTextureKind;
+    strength: number;
+    tileMeters: number;
+    /** Pebbly grit texture on bare ground (dirt, banks, rock), 0–1. */
+    grit?: number;
+  };
   /** Per-vertex brightness grain (default 0.08 = ±4%). */
   speckle?: number;
 }
@@ -211,13 +229,18 @@ export const GROUND_STYLES: readonly GroundStyle[] = [
     toneScale: 0.032,
     dryAmount: 0.35,
     tuftShades: [0x52893f, 0x3f7639, 0x6c9e4c],
-    bank: { color: 0x7e7c72, dark: 0x5a5a54, strength: 0.95 },
+    // User feedback: "there is like a fog". Heather blended half-way into the
+    // grass over a long fade made pale mauve-gray haze, and the pale banks
+    // added to it. Heather is now a solid, crisp-edged patch and the banks
+    // darker stony peat with a broken edge, so both read as ground.
+    bank: { color: 0x6c6252, dark: 0x4a4237, strength: 0.95, crisp: true },
     altitude: { low: 0x376b34, high: 0x7f9a5a, strength: 0.4 },
     ao: 0.45,
-    patches: { color: 0x9a4f9e, amount: 0.55, scale: 0.11 },
-    // User feedback: "a bit more texture". Stronger, finer mottling + grain.
-    texture: { kind: 'mottled', strength: 0.34, tileMeters: 5.5 },
-    speckle: 0.17,
+    patches: { color: 0x7a3672, amount: 0.85, scale: 0.11, crisp: true },
+    // User feedback: "even more texture to the ground and its parts". Tufted
+    // grass texture plus pebbly grit on bare ground (dirt, banks, rock).
+    texture: { kind: 'tufted', strength: 0.4, tileMeters: 4.5, grit: 0.45 },
+    speckle: 0.2,
   },
   {
     id: 'storybook-hills',

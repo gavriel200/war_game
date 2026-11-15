@@ -101,6 +101,8 @@ export class WaterView {
       uOpacity: { value: new Vector2(style.opacity[0], style.opacity[1]) },
       uFoam: { value: style.foam },
       uRipple: { value: style.ripple },
+      uTexture: { value: style.texture ?? 0 },
+      uCaustics: { value: style.caustics ?? 0 },
     };
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
@@ -141,7 +143,29 @@ export class WaterView {
            uniform float uDeepAt;
            uniform vec2 uOpacity;
            uniform float uFoam;
-           uniform float uRipple;`,
+           uniform float uRipple;
+           uniform float uTexture;
+           uniform float uCaustics;
+           float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+           float wNoise(vec2 p) {
+             vec2 i = floor(p);
+             vec2 f = fract(p);
+             vec2 u = f * f * (3.0 - 2.0 * f);
+             return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), u.x),
+                        mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), u.x), u.y);
+           }
+           // Ripples stretched across the flow (the river runs along x).
+           float wRipples(vec2 p) {
+             return wNoise(vec2(p.x * 1.3 - uTime * 0.9, p.y * 2.6)) * 0.6
+                  + wNoise(vec2(p.x * 3.1 - uTime * 1.7, p.y * 4.6 + 3.0)) * 0.4;
+           }
+           // Thin bright lines where two drifting noise fields cross.
+           float wCaustic(vec2 p) {
+             float a = wNoise(p * 1.7 + vec2(uTime * 0.45, uTime * 0.3));
+             float b = wNoise(p * 2.2 - vec2(uTime * 0.35, -uTime * 0.25) + 7.0);
+             float v = clamp(1.0 - abs(a - b) * 5.0, 0.0, 1.0);
+             return v * v * v;
+           }`,
         )
         .replace(
           '#include <color_fragment>',
@@ -160,10 +184,33 @@ export class WaterView {
              float wob = sin(vWaterPos.x * 2.3 + uTime * 1.2) * 0.015 + sin(vWaterPos.z * 3.1 - uTime) * 0.015;
              float wet = smoothstep(-0.01, 0.025, depth);
              float foam = uFoam * (1.0 - smoothstep(0.015, 0.1, depth + wob)) * wet;
+             // Surface texture: darker troughs and lighter crests flowing downstream,
+             // plus long light streaks along the current.
+             float rip = wRipples(vWaterPos.xz);
+             col *= 1.0 + (rip - 0.5) * 0.32 * uTexture;
+             float streak = smoothstep(0.66, 0.86, wNoise(vec2(vWaterPos.x * 0.45 - uTime * 1.1, vWaterPos.z * 5.5)));
+             col += vec3(0.09) * streak * uTexture * (0.4 + 0.6 * t);
+             // Caustics dance over the shallows (fade out with depth).
+             float caustic = wCaustic(vWaterPos.xz) * uCaustics * (1.0 - t) * smoothstep(0.02, 0.15, depth);
+             col += vec3(0.16, 0.19, 0.17) * caustic;
              col = mix(col, vec3(0.96, 0.98, 1.0), foam);
              float alpha = mix(uOpacity.x, uOpacity.y, t) * smoothstep(0.0, 0.06, depth);
              alpha = max(alpha, foam * 0.85);
+             alpha = min(1.0, alpha + (caustic * 0.35 + streak * 0.15 * uTexture) * smoothstep(0.0, 0.06, depth));
              diffuseColor = vec4(col, alpha);
+           }`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+           if (uTexture > 0.0) {
+             // Per-pixel ripple normals for small moving glints of sunlight.
+             vec2 p = vWaterPos.xz;
+             float e = 0.08;
+             float dx = wRipples(p + vec2(e, 0.0)) - wRipples(p - vec2(e, 0.0));
+             float dz = wRipples(p + vec2(0.0, e)) - wRipples(p - vec2(0.0, e));
+             vec3 bump = mat3(viewMatrix) * vec3(-dx, 0.0, -dz) * (1.6 * uTexture);
+             normal = normalize(normal + bump);
            }`,
         );
     };

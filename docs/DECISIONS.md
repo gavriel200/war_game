@@ -63,12 +63,17 @@ decision → consequences.
 
 - **Context:** The user wanted more human-accurate workers with a realistic
   chop and walk; the first rig had only hips/shoulders.
-- **Decision:** 13-joint rig (`models/humanRig.ts`), outfits as data
+- **Decision:** 13-joint rig (`models/humanRig.ts`, 14 since the spine
+  got a chest joint: see the 2026-11-15 note below), outfits as data
   (`models/humanBody.ts`), poses as keyframe tables with easing and
   left/right mirroring (`models/humanAnimation.ts`). Chop impact is at t = 0/1
   so it lands exactly on the sim's harvest tick.
 - **Consequences:** New characters are mostly outfit data. Soldiers etc. can
   reuse the rig and add clips. No skinned meshes or external animation files.
+- **2026-11-15:** Two-part spine (`torso` = waist, `chest` = upper back;
+  shoulders and neck ride on the chest). Bends and twists are spread over
+  both via `spine()` in the keyframes, so the back curves instead of hinging
+  at the belt. Clothing above the chest joint attaches to the chest.
 
 ## 009: Terraced terrain for visible "levels"
 

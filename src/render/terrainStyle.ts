@@ -113,9 +113,35 @@ export function mountainAmount(height: number, slope: number): number {
   return Math.max(smoothstep(5, 10, height), smoothstep(0.85, 1.3, slope));
 }
 
-/** How much a steep slope shows bare bank (0–1) for this style. */
-export function bankAmount(style: GroundStyle, slope: number): number {
-  return style.bank ? smoothstep(0.32, 0.75, slope) * style.bank.strength : 0;
+/**
+ * How much a steep slope shows bare bank (0–1) for this style. With
+ * `bank.crisp`, the edge is narrow and broken by noise (pass x/z), so banks
+ * read as solid ground instead of a soft gray haze over the grass.
+ */
+export function bankAmount(style: GroundStyle, slope: number, x = 0, z = 0, seed = 0): number {
+  const bank = style.bank;
+  if (!bank) return 0;
+  if (!bank.crisp) return smoothstep(0.32, 0.75, slope) * bank.strength;
+  const breakup = (fbm2(x * 0.45, z * 0.45, seed + 77, 2) - 0.5) * 0.3;
+  return smoothstep(0.42, 0.52, slope + breakup) * bank.strength;
+}
+
+/** 0 = grass, 1 = bare ground (dirt, bank, rock, riverbed). Drives the terrain grit texture. */
+export function bareAmount(
+  spec: TerrainSpec,
+  style: GroundStyle,
+  x: number,
+  z: number,
+  height: number,
+  slope: number,
+  depth: number,
+): number {
+  if (depth > 0.02) return 1;
+  return Math.max(
+    dirtAmount(spec, style, x, z),
+    bankAmount(style, slope, x, z, spec.seed),
+    mountainAmount(height, slope),
+  );
 }
 
 /**
@@ -126,7 +152,7 @@ export function groundBareness(spec: TerrainSpec, style: GroundStyle, x: number,
   if (waterDepth(spec, x, z) > 0) return 1;
   const slope = terrainSlope(spec, x, z);
   const rock = mountainAmount(terrainHeight(spec, x, z), slope);
-  return Math.max(dirtAmount(spec, style, x, z), bankAmount(style, slope), rock);
+  return Math.max(dirtAmount(spec, style, x, z), bankAmount(style, slope, x, z, spec.seed), rock);
 }
 
 function applyMountain(
@@ -184,13 +210,21 @@ export function groundColor(
   tmpA.lerp(c.grassDry, dry * style.dryAmount);
 
   // Secondary color patches (heather, clover…).
+  // Crisp patches get a short, ragged edge: a long half-blend of two very
+  // different colors (purple heather over green) reads as gray haze.
   if (style.patches && c.patch) {
-    const p = smoothstep(
-      0.55,
-      0.72,
-      fbm2(x * style.patches.scale, z * style.patches.scale, spec.seed + 444, 3),
-    );
-    tmpA.lerp(c.patch, p * style.patches.amount);
+    const n = fbm2(x * style.patches.scale, z * style.patches.scale, spec.seed + 444, 3);
+    const p = style.patches.crisp
+      ? smoothstep(0.6, 0.63, n + (fbm2(x * 0.6, z * 0.6, spec.seed + 445, 2) - 0.5) * 0.08)
+      : smoothstep(0.55, 0.72, n);
+    if (style.patches.crisp && p > 0) {
+      // Clumpy: dark and bright plants, with some grass showing through.
+      const clump = fbm2(x * 0.9, z * 0.9, spec.seed + 446, 2);
+      tmpB.copy(c.patch).multiplyScalar(0.55 + clump * 0.7);
+      tmpA.lerp(tmpB, p * style.patches.amount * smoothstep(0.18, 0.4, clump));
+    } else {
+      tmpA.lerp(c.patch, p * style.patches.amount);
+    }
   }
 
   // Altitude: lush hollows, sunny hilltops.
@@ -205,7 +239,7 @@ export function groundColor(
   out.lerpColors(tmpA, tmpB, dirtAmount(spec, style, x, z));
 
   // Earthy banks on steep slopes: this is what makes terrain levels readable.
-  const bank = bankAmount(style, relief.slope);
+  const bank = bankAmount(style, relief.slope, x, z, spec.seed);
   if (bank > 0 && c.bank && c.bankDark) {
     tmpB.lerpColors(c.bank, c.bankDark, dirtMix);
     out.lerp(tmpB, bank);
