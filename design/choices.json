@@ -101,11 +101,9 @@
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "closed",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "lowpoly-boulders": "alright"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T17:01:02.461Z",
@@ -133,9 +131,19 @@
             "lowpoly-boulders": "now some of them are really thin and standing wierd please check but over all better"
           },
           "resolution": "Stones no longer tumble onto their edge (lie flat with a slight tilt) and the upright stone is stout instead of a thin blade."
+        },
+        {
+          "at": "2026-11-15T22:43:37.201Z",
+          "selected": "lowpoly-boulders",
+          "notes": "",
+          "variantNotes": {
+            "lowpoly-boulders": "alright"
+          },
+          "resolution": "Thanks! Also, from your chat note: decorative rocks are now a bit smaller (never bigger than a stone deposit) and keep 7 m clear of deposits, so they aren't mistaken for one."
         }
       ],
-      "updatedAt": "2026-11-15T22:27:35.619Z"
+      "changeSummary": "Thanks! Also, from your chat note: decorative rocks are now a bit smaller (never bigger than a stone deposit) and keep 7 m clear of deposits, so they aren't mistaken for one.",
+      "updatedAt": "2026-11-15T22:43:37.201Z"
     },
     "flora": {
       "selected": "fine-blades",
@@ -147,7 +155,7 @@
     },
     "stone": {
       "selected": "quarry-scree-foot",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -168,17 +176,23 @@
             "quarry-scree-foot": "the wall its one needs to have some more liveleness not just that some texture and angels"
           },
           "resolution": "The wall behind the deposits is now a craggy rock face: broken ledges, angled facets, per-face color variety in your mountain colors, moss on the ledges, snow on top and a few outcrops."
+        },
+        {
+          "at": "2026-11-15T22:43:38.465Z",
+          "selected": "quarry-scree-foot",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "From your chat note: world generation now puts mountain-foot deposits on level ground with the slope rising right behind them, spread along the foot, and the model bends onto the real ground, so nothing floats or clips into the mountain (in game; the lab preview is a stand-in slope)."
         }
       ],
-      "updatedAt": "2026-11-15T17:01:59.810Z"
+      "updatedAt": "2026-11-15T22:43:38.465Z",
+      "changeSummary": "From your chat note: world generation now puts mountain-foot deposits on level ground with the slope rising right behind them, spread along the foot, and the model bends onto the real ground, so nothing floats or clips into the mountain (in game; the lab preview is a stand-in slope)."
     },
     "mountains": {
       "selected": "alpine-crags",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "alpine-crags": "still the colors looks not good lets try it again improve please check online for some examples"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:11:34.755Z",
@@ -215,9 +229,19 @@
             "alpine-crags": "yes good bu the shados are wierd should be from the light but also lets update the whole terain to have more blocks like that nice and clean and good looking and will make better visable the walkable terain\n"
           },
           "resolution": "Shading follows the sun: almost no random per-facet shade, gentler tilt kept along the surface, and mountains now cast real shadows. Your 'whole terrain in blocks' idea is a new round 3 under Ground."
+        },
+        {
+          "at": "2026-11-15T22:43:37.832Z",
+          "selected": "alpine-crags",
+          "notes": "",
+          "variantNotes": {
+            "alpine-crags": "still the colors looks not good lets try it again improve please check online for some examples"
+          },
+          "resolution": "New round 3 built on stylized-terrain references: warm sunlit faces + cool blue-violet shadow faces, a height gradient (darker warm stone low, paler high), soft seams instead of dark paving cracks, snow only near the top. Five options incl. your Alpine Crags reworked (Warm Light). Pick one."
         }
       ],
-      "updatedAt": "2026-11-15T22:27:26.813Z"
+      "changeSummary": "New round 3 built on stylized-terrain references: warm sunlit faces + cool blue-violet shadow faces, a height gradient (darker warm stone low, paler high), soft seams instead of dark paving cracks, snow only near the top. Five options incl. your Alpine Crags reworked (Warm Light). Pick one.",
+      "updatedAt": "2026-11-15T22:43:37.832Z"
     },
     "water": {
       "selected": "clear-blue",
@@ -247,5 +271,5 @@
       "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T22:27:53.126Z"
+  "updatedAt": "2026-11-15T22:43:38.466Z"
 }

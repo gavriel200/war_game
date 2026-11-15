@@ -24,6 +24,12 @@ export interface StoneDepositStyle extends VariantMeta {
    * (downhill) and rises into the slope behind it (-z) so it blends in.
    */
   buildFoot?(seed: number): BufferGeometry;
+  /**
+   * How steeply (m per m) the foot form climbs behind z = -0.8, as built. The
+   * game bends the model onto the real slope, so this built-in rise is taken
+   * out first.
+   */
+  footRise?: number;
 }
 
 const spin = (rng: Rng): [number, number, number] => [
@@ -270,6 +276,7 @@ export const STONE_DEPOSIT_STYLES: readonly StoneDepositStyle[] = [
     description: 'At mountains: boulders at the bottom of a fan of loose scree spilling down the slope.',
     round: 2,
     build: quarryBoulders,
+    footRise: 0.65,
     buildFoot(seed) {
       const rng = createRng(seed);
       const parts = quarryParts(rng);

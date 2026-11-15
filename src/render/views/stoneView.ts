@@ -25,6 +25,44 @@ function depositGeometry(style: StoneDepositStyle, shape: number, foot: boolean)
   return geo;
 }
 
+/** Where the built-in foot slope starts (local -z behind this rises). */
+const FOOT_START = 0.8;
+
+/**
+ * Bends a deposit's model onto the real ground: every vertex moves by the
+ * terrain's height difference from the deposit's center (minus the slope a
+ * foot form was built with), so the base hugs the ground and scree lies on
+ * the actual mountainside instead of floating over it or sinking in.
+ */
+function drapeOnTerrain(
+  source: BufferGeometry,
+  terrain: TerrainSpec,
+  pos: Vec2,
+  yaw: number,
+  scale: number,
+  builtRise: number,
+): BufferGeometry {
+  const geo = source.clone();
+  const p = geo.getAttribute('position');
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const h0 = terrainHeight(terrain, pos.x, pos.z);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const z = p.getZ(i);
+    const wx = pos.x + (x * cos + z * sin) * scale;
+    const wz = pos.z + (-x * sin + z * cos) * scale;
+    const ground = (terrainHeight(terrain, wx, wz) - h0) / scale;
+    const built = builtRise * Math.max(0, -z - FOOT_START);
+    p.setY(i, p.getY(i) + ground - built);
+  }
+  p.needsUpdate = true;
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 /** The mountain a deposit sits at the foot of, if any. */
 function mountainAt(terrain: TerrainSpec, pos: Vec2): Massif | undefined {
   return terrain.massifs.find((m) => Math.hypot(pos.x - m.x, pos.z - m.z) < m.radius * 1.45);
@@ -42,18 +80,26 @@ export class StoneView implements NodeView {
   constructor(node: ResourceNode, world: World, style: StoneDepositStyle) {
     const shape = Math.floor(hash2Unit(node.id, 9, world.seed) * SHAPES);
     const mountain = style.buildFoot ? mountainAt(world.terrain, node.pos) : undefined;
-    const geometry = depositGeometry(style, shape, mountain !== undefined);
-    this.pickTarget = new Mesh(geometry, PAINTED_FLAT);
-    this.pickTarget.castShadow = true;
-    this.pickTarget.receiveShadow = true;
     // At a mountain: face away from the peak so the back merges into the slope.
-    this.pickTarget.rotation.y = mountain
+    const yaw = mountain
       ? Math.atan2(node.pos.x - mountain.x, node.pos.z - mountain.z) +
         (hash2Unit(node.id, 11, world.seed) - 0.5) * 0.5
       : hash2Unit(node.id, 11, world.seed) * Math.PI * 2;
+    this.baseScale = 0.9 + hash2Unit(node.id, 13, world.seed) * 0.2;
+    const geometry = drapeOnTerrain(
+      depositGeometry(style, shape, mountain !== undefined),
+      world.terrain,
+      node.pos,
+      yaw,
+      this.baseScale,
+      mountain ? (style.footRise ?? 0) : 0,
+    );
+    this.pickTarget = new Mesh(geometry, PAINTED_FLAT);
+    this.pickTarget.castShadow = true;
+    this.pickTarget.receiveShadow = true;
+    this.pickTarget.rotation.y = yaw;
     this.pickTarget.userData['entityId'] = node.id;
     this.pickTarget.userData['pickKind'] = 'node';
-    this.baseScale = 0.9 + hash2Unit(node.id, 13, world.seed) * 0.2;
     this.bar.root.position.y = (geometry.boundingBox?.max.y ?? 1.2) * this.baseScale + 0.7;
     this.root.add(this.pickTarget, this.ring.root, this.bar.root);
     // Sink slightly so the base never floats on slopes.

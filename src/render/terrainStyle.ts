@@ -93,6 +93,8 @@ interface MountainColors {
   snow?: Color;
   strata?: Color;
   moss?: Color;
+  gradLow?: Color;
+  gradHigh?: Color;
 }
 const mountainCache = new WeakMap<MountainStyle, MountainColors>();
 
@@ -103,6 +105,10 @@ function mountainColorsOf(m: MountainStyle): MountainColors {
     if (m.snow) c.snow = new Color(m.snow.color);
     if (m.strata) c.strata = new Color(m.strata.color);
     if (m.moss) c.moss = new Color(m.moss.color);
+    if (m.gradient) {
+      c.gradLow = new Color(m.gradient.low);
+      c.gradHigh = new Color(m.gradient.high);
+    }
     mountainCache.set(m, c);
   }
   return c;
@@ -169,7 +175,13 @@ function applyMountain(
   const amount = mountainAmount(height, slope);
   if (amount <= 0) return;
   const c = mountainColorsOf(m);
-  tmpB.lerpColors(c.rock, c.rockDark, dirtMix);
+  if (m.gradient && c.gradLow && c.gradHigh) {
+    // Darker, warmer stone low, paler near the top; dirtMix only varies it a little.
+    tmpB.lerpColors(c.gradLow, c.gradHigh, smoothstep(5, m.gradient.top, height));
+    tmpB.lerp(c.rockDark, dirtMix * 0.3);
+  } else {
+    tmpB.lerpColors(c.rock, c.rockDark, dirtMix);
+  }
   if (m.strata && c.strata) {
     const band = (height / m.strata.spacing) % 1;
     tmpB.lerp(c.strata, band < 0.35 ? 0.6 : 0);

@@ -117,6 +117,15 @@ describe('catalog', () => {
     }
   });
 
+  it('gives the round 3 mountains a height gradient and warm/cool light', () => {
+    const round3 = MOUNTAIN_STYLES.filter((m) => m.round === 3);
+    expect(round3.length).toBeGreaterThanOrEqual(4);
+    for (const m of round3) {
+      expect(m.gradient?.top, m.id).toBeGreaterThan(5);
+      expect(m.light?.strength, m.id).toBeGreaterThan(0);
+    }
+  });
+
   it('gives the round 3 grounds facets, some marking unwalkable ground', () => {
     const round3 = GROUND_STYLES.filter((g) => g.round === 3);
     expect(round3.length).toBeGreaterThanOrEqual(4);

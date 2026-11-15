@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { worldChecksum } from './checksum';
 import { enqueueCommand } from './commands';
+import { RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
 import { createStartingScenario } from './scenario';
 import { terrainHeight } from './terrain';
 import { runTicks } from './testUtils';
@@ -62,6 +63,36 @@ describe('starting scenario', () => {
       world.terrain.massifs.some((m) => Math.hypot(s.pos.x - m.x, s.pos.z - m.z) < m.radius * 1.45),
     );
     expect(atFoot.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('sets every stone deposit on level ground', () => {
+    const world = createStartingScenario(1);
+    const r = RESOURCE_NODE_DEFS.stoneDeposit.radius;
+    for (const s of world.nodes.values()) {
+      if (s.kind !== 'stoneDeposit') continue;
+      const h = (dx: number, dz: number): number => terrainHeight(world.terrain, s.pos.x + dx, s.pos.z + dz);
+      const hs = [h(0, 0), h(r, 0), h(-r, 0), h(0, r), h(0, -r)];
+      expect(Math.max(...hs) - Math.min(...hs), `deposit ${s.id}`).toBeLessThanOrEqual(
+        STONE_AREAS.maxFootprintRise,
+      );
+    }
+  });
+
+  it('backs mountain-foot deposits onto the slope', () => {
+    const world = createStartingScenario(1);
+    const d = STONE_AREAS.footBackDistance;
+    let backed = 0;
+    for (const s of world.nodes.values()) {
+      if (s.kind !== 'stoneDeposit') continue;
+      const m = world.terrain.massifs.find((q) => Math.hypot(s.pos.x - q.x, s.pos.z - q.z) < q.radius * 1.45);
+      if (!m) continue;
+      const len = Math.hypot(s.pos.x - m.x, s.pos.z - m.z);
+      const bx = s.pos.x - ((s.pos.x - m.x) / len) * d;
+      const bz = s.pos.z - ((s.pos.z - m.z) / len) * d;
+      if (terrainHeight(world.terrain, bx, bz) - terrainHeight(world.terrain, s.pos.x, s.pos.z) > 0.3)
+        backed++;
+    }
+    expect(backed).toBeGreaterThanOrEqual(4);
   });
 
   it('ignores gather orders on stone (not gatherable yet)', () => {
