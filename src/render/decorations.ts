@@ -17,6 +17,8 @@ import { groundBareness } from './terrainStyle';
 
 /** Geometry variants generated per rock style (instanced separately). */
 const ROCK_SHAPES = 8;
+/** Decorative rocks keep at least this far (m) from stone deposits. */
+const STONE_CLEARANCE = 7;
 
 export interface ScatterArea {
   minX: number;
@@ -36,8 +38,8 @@ export interface ScatterOptions {
   density: number;
   /** True where nothing may be placed (e.g. inside buildings). */
   blocked?: (x: number, z: number, padding: number) => boolean;
-  /** True close to trees (rocks avoid them). */
-  nearTree?: (x: number, z: number) => boolean;
+  /** True close to a resource node (rocks avoid them; see createDecorations). */
+  nearResource?: (x: number, z: number) => boolean;
   /** Ground height; defaults to the terrain height field. */
   heightAt?: (x: number, z: number) => number;
   /** Bare-dirt amount (0–1); defaults to the ground style's dirt patches. */
@@ -67,9 +69,12 @@ export function createDecorations(
       }
       return false;
     },
-    nearTree: (x, z) => {
+    nearResource: (x, z) => {
       for (const n of world.nodes.values()) {
-        if (distanceSq({ x, z }, n.pos) < 2.25) return true;
+        // Decorative rocks stay well clear of stone deposits, so a boulder
+        // in the grass is never mistaken for one (user feedback).
+        const keep = n.kind === 'stoneDeposit' ? STONE_CLEARANCE : 1.5;
+        if (distanceSq({ x, z }, n.pos) < keep * keep) return true;
       }
       return false;
     },
@@ -201,9 +206,10 @@ function scatterRocks(
   let placed = 0;
   for (let attempt = 0; attempt < target * 20 && placed < target; attempt++) {
     const p = randomPoint(rng, o.area);
-    if (o.blocked?.(p.x, p.z, 5) || o.nearTree?.(p.x, p.z)) continue;
-    // Slight tilt and a wide size range so clusters don't look stamped.
-    const scale = rngRange(rng, 0.6, 1.5);
+    if (o.blocked?.(p.x, p.z, 5) || o.nearResource?.(p.x, p.z)) continue;
+    // Slight tilt and some size range so clusters don't look stamped; capped
+    // so decoration stays smaller than a stone deposit and isn't mistaken for one.
+    const scale = rngRange(rng, 0.55, 1.05);
     dummy.position.set(p.x, ground.height(p.x, p.z) - 0.05 * scale, p.z);
     dummy.rotation.set(rngRange(rng, -0.12, 0.12), rngFloat(rng) * Math.PI * 2, rngRange(rng, -0.12, 0.12));
     dummy.scale.setScalar(scale);

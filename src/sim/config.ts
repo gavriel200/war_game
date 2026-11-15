@@ -81,7 +81,19 @@ export const STONE_AREAS = {
   spread: 5,
   /** Areas at the foot of the mountains nearest the base. */
   mountainFootCount: 2,
-  mountainFootSpread: 4,
+  /** Half-length (m) of the stretch along a mountain's foot that deposits spread over. */
+  mountainFootSpread: 5,
+  /** Deposits sit on near-flat ground: max slope (height gradient) at the spot. */
+  maxDepositSlope: 0.3,
+  /** Max height difference across a deposit's footprint (m), so it never hangs over a drop. */
+  maxFootprintRise: 0.45,
+  /**
+   * At a mountain, the ground `footBackDistance` m toward the peak must be at
+   * least `footBackRise` m higher: the deposit backs onto the slope instead of
+   * standing out in the open or perching on it.
+   */
+  footBackDistance: 3,
+  footBackRise: 0.6,
 };
 
 /** Walkability rules for the navigation grid. */

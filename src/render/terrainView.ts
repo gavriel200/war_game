@@ -181,6 +181,7 @@ function applyTerrainShader(
   const detail = groundDetailTexture(texture.kind, texture.strength);
   const snow = mountains?.snow;
   const facets = mountains?.facets;
+  const lightTint = mountains?.light;
   const groundFacets = style.facets;
   const walk = style.walkable;
   const snowColor = new Color(snow?.color ?? 0xffffff);
@@ -197,6 +198,9 @@ function applyTerrainShader(
     shader.uniforms['uFacetJitter'] = { value: facets?.jitter ?? 0 };
     shader.uniforms['uFacetCrack'] = { value: facets?.cracks ?? 0 };
     shader.uniforms['uFacetOn'] = { value: facets ? 1 : 0 };
+    shader.uniforms['uWarm'] = { value: new Color(lightTint?.warm ?? 0xffffff) };
+    shader.uniforms['uCool'] = { value: new Color(lightTint?.cool ?? 0xffffff) };
+    shader.uniforms['uLightTint'] = { value: lightTint?.strength ?? 0 };
     shader.uniforms['uGFacetSize'] = { value: groundFacets?.size ?? 1 };
     shader.uniforms['uGFacetTilt'] = { value: groundFacets?.tilt ?? 0 };
     shader.uniforms['uGFacetJitter'] = { value: groundFacets?.jitter ?? 0 };
@@ -252,6 +256,9 @@ function applyTerrainShader(
          uniform float uFacetJitter;
          uniform float uFacetCrack;
          uniform float uFacetOn;
+         uniform vec3 uWarm;
+         uniform vec3 uCool;
+         uniform float uLightTint;
          uniform float uGFacetSize;
          uniform float uGFacetTilt;
          uniform float uGFacetJitter;
@@ -345,6 +352,25 @@ function applyTerrainShader(
              normal = normalize(normal + mat3(viewMatrix) * mat3(modelMatrix) * tilt);
            }
          }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+         #if NUM_DIR_LIGHTS > 0
+         // Mountain color temperature: faces toward the sun lean warm, faces
+         // turned away lean cool blue-violet (stylized, not just darker gray).
+         if (uLightTint > 0.0 && vRock > 0.01) {
+           float lit = smoothstep(-0.15, 0.55, dot(normal, directionalLights[0].direction));
+           // Hue shifts, not darkening: the lighting already shades the far
+           // side, and a raw blue-gray multiplier is ~3x darker in linear space.
+           const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+           // Normalizing exaggerates saturation, so only part of the shift is kept.
+           vec3 warm = mix(vec3(1.0), uWarm / max(dot(uWarm, LUMA), 0.01), 0.7);
+           vec3 cool = mix(vec3(1.0), uCool / max(dot(uCool, LUMA), 0.01), 0.45) * 0.92;
+           vec3 tint = mix(cool, warm, lit);
+           diffuseColor.rgb *= mix(vec3(1.0), tint, uLightTint * smoothstep(0.15, 0.6, vRock));
+         }
+         #endif`,
       );
   };
 }

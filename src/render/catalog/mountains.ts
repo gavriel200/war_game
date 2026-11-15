@@ -21,6 +21,16 @@ export interface MountainStyle extends VariantMeta {
    * the light, `jitter` per-facet shade, `cracks` dark lines between them.
    */
   facets?: { size: number; tilt: number; jitter: number; cracks: number };
+  /**
+   * Height gradient for the rock: `low` at the mountain's foot (5 m) to
+   * `high` at `top` m. Replaces the flat `rock` color when set.
+   */
+  gradient?: { low: number; high: number; top: number };
+  /**
+   * Stylized color temperature: sunlit faces lean to `warm`, faces turned
+   * away from the sun to `cool` (0–1 `strength`), instead of plain gray shade.
+   */
+  light?: { warm: number; cool: number; strength: number };
 }
 
 export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
@@ -117,5 +127,85 @@ export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
     snow: { color: 0xf6f8fb, level: 11 },
     strata: { color: 0x96948e, spacing: 2.4 },
     facets: { size: 1.9, tilt: 0.45, jitter: 0.1, cracks: 0.28 },
+  },
+
+  // ---------------------------------------------------------------- round 3
+  // Feedback on Alpine Crags: "the colors still don't look good, try again,
+  // check online for examples". Stylized-terrain references share a few
+  // rules this round follows: warm sunlit faces and cool blue-violet shadow
+  // faces (not just darker gray), a height gradient (darker, warmer stone
+  // low, paler near the top), green caps on flatter ledges, a limited muted
+  // palette, snow only near the summit, and soft seams instead of dark
+  // paving-like cracks.
+  {
+    id: 'crags-warm-light',
+    name: 'Alpine Crags · Warm Light',
+    description:
+      'Your Alpine Crags with warm sunlit faces, cool blue shadows, a height gradient and soft seams.',
+    round: 3,
+    rock: 0xa4a4a0,
+    rockDark: 0x878783,
+    cliff: 0x85837f,
+    snow: { color: 0xf6f8fb, level: 13 },
+    facets: { size: 3.2, tilt: 0.18, jitter: 0.02, cracks: 0.14 },
+    gradient: { low: 0x8a857c, high: 0xb8b6b0, top: 20 },
+    light: { warm: 0xffd9a8, cool: 0x8796c8, strength: 0.45 },
+  },
+  {
+    id: 'sunlit-granite',
+    name: 'Sunlit Granite',
+    description:
+      'Warm beige-gray granite glowing in the sun, violet shadows, a small snow cap on the summit.',
+    round: 3,
+    rock: 0xa89c8c,
+    rockDark: 0x857766,
+    cliff: 0x7c6e60,
+    snow: { color: 0xfbf8f2, level: 18 },
+    facets: { size: 4.5, tilt: 0.18, jitter: 0.02, cracks: 0.1 },
+    gradient: { low: 0x857462, high: 0xcbc2b2, top: 21 },
+    light: { warm: 0xffd09a, cool: 0x7d86c0, strength: 0.5 },
+  },
+  {
+    id: 'highland-crags',
+    name: 'Highland Crags',
+    description:
+      'Gray-brown stone with green caps on the ledges, like the moor climbing the mountain. Snow dusting on top.',
+    round: 3,
+    rock: 0x8f897e,
+    rockDark: 0x716b61,
+    cliff: 0x6e685f,
+    snow: { color: 0xf3f5f7, level: 19 },
+    moss: { color: 0x5f8a3e, amount: 0.8 },
+    facets: { size: 3.5, tilt: 0.18, jitter: 0.02, cracks: 0.16 },
+    gradient: { low: 0x7a7368, high: 0xa9a499, top: 21 },
+    light: { warm: 0xffe0b0, cool: 0x8a9ac0, strength: 0.4 },
+  },
+  {
+    id: 'storybook-peaks',
+    name: 'Storybook Peaks',
+    description:
+      'Painterly: sandy ochre stone fading to lavender-gray, soft blue shadows, a bright snow cap.',
+    round: 3,
+    rock: 0xb3a58e,
+    rockDark: 0x958670,
+    cliff: 0x8d8090,
+    snow: { color: 0xffffff, level: 15 },
+    facets: { size: 5, tilt: 0.18, jitter: 0.02, cracks: 0.08 },
+    gradient: { low: 0xb59a76, high: 0xbab6cc, top: 20 },
+    light: { warm: 0xffd8a0, cool: 0x8f8fd8, strength: 0.55 },
+  },
+  {
+    id: 'slate-ridges',
+    name: 'Slate Ridges',
+    description: 'Cool blue-gray slate in faint layers with amber sunlit edges and snowfields on the flats.',
+    round: 3,
+    rock: 0x7d8490,
+    rockDark: 0x626976,
+    cliff: 0x555b66,
+    snow: { color: 0xf4f7fb, level: 14 },
+    strata: { color: 0x737a87, spacing: 2.2 },
+    facets: { size: 2.6, tilt: 0.18, jitter: 0.02, cracks: 0.18 },
+    gradient: { low: 0x5f6672, high: 0x9ea6b2, top: 20 },
+    light: { warm: 0xffcf96, cool: 0x7480b8, strength: 0.5 },
   },
 ];
