@@ -70,6 +70,12 @@ describe('catalog', () => {
       expect(Math.max(size.x, size.z), style.id).toBeGreaterThan(1.4);
       expect(Math.max(size.x, size.z), style.id).toBeLessThan(3.2);
       expect(geo.getAttribute('color'), style.id).toBeDefined();
+      if (style.buildFoot) {
+        // Mountain-foot form: rises behind (-z) into the slope, stays compact.
+        const foot = style.buildFoot(3).boundingBox!;
+        expect(foot.min.z, `${style.id} foot`).toBeLessThan(-1.5);
+        expect(foot.getSize(new Vector3()).x, `${style.id} foot`).toBeLessThanOrEqual(5);
+      }
     }
   });
 

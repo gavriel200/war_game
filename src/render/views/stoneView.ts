@@ -1,7 +1,8 @@
 import { type BufferGeometry, Group, Mesh, type Object3D, type Quaternion } from 'three';
 import { RESOURCE_NODE_DEFS } from '../../sim/config';
 import { hash2Unit } from '../../sim/core/noise';
-import { terrainHeight } from '../../sim/terrain';
+import type { Vec2 } from '../../sim/core/vec2';
+import { type Massif, terrainHeight, type TerrainSpec } from '../../sim/terrain';
 import type { ResourceNode } from '../../sim/types';
 import type { World } from '../../sim/world';
 import type { StoneDepositStyle } from '../catalog/stoneDeposits';
@@ -13,14 +14,20 @@ import { RESOURCE_RING_COLOR, type RingState, SelectionRing } from './selectionR
 const SHAPES = 3;
 const geometryCache = new Map<string, BufferGeometry>();
 
-function depositGeometry(style: StoneDepositStyle, shape: number): BufferGeometry {
-  const key = `${style.id}|${shape}`;
+function depositGeometry(style: StoneDepositStyle, shape: number, foot: boolean): BufferGeometry {
+  const key = `${style.id}|${shape}|${foot ? 'foot' : 'field'}`;
   let geo = geometryCache.get(key);
   if (!geo) {
-    geo = style.build(shape * 7919 + 13);
+    const seed = shape * 7919 + 13;
+    geo = foot && style.buildFoot ? style.buildFoot(seed) : style.build(seed);
     geometryCache.set(key, geo);
   }
   return geo;
+}
+
+/** The mountain a deposit sits at the foot of, if any. */
+function mountainAt(terrain: TerrainSpec, pos: Vec2): Massif | undefined {
+  return terrain.massifs.find((m) => Math.hypot(pos.x - m.x, pos.z - m.z) < m.radius * 1.45);
 }
 
 /** A stone deposit: shows a stone bar on hover/selection and shrinks as it's quarried. */
@@ -34,11 +41,16 @@ export class StoneView implements NodeView {
 
   constructor(node: ResourceNode, world: World, style: StoneDepositStyle) {
     const shape = Math.floor(hash2Unit(node.id, 9, world.seed) * SHAPES);
-    const geometry = depositGeometry(style, shape);
+    const mountain = style.buildFoot ? mountainAt(world.terrain, node.pos) : undefined;
+    const geometry = depositGeometry(style, shape, mountain !== undefined);
     this.pickTarget = new Mesh(geometry, PAINTED_FLAT);
     this.pickTarget.castShadow = true;
     this.pickTarget.receiveShadow = true;
-    this.pickTarget.rotation.y = hash2Unit(node.id, 11, world.seed) * Math.PI * 2;
+    // At a mountain: face away from the peak so the back merges into the slope.
+    this.pickTarget.rotation.y = mountain
+      ? Math.atan2(node.pos.x - mountain.x, node.pos.z - mountain.z) +
+        (hash2Unit(node.id, 11, world.seed) - 0.5) * 0.5
+      : hash2Unit(node.id, 11, world.seed) * Math.PI * 2;
     this.pickTarget.userData['entityId'] = node.id;
     this.pickTarget.userData['pickKind'] = 'node';
     this.baseScale = 0.9 + hash2Unit(node.id, 13, world.seed) * 0.2;

@@ -73,11 +73,15 @@ export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
 
 /** Stone areas in the starting scenario. */
 export const STONE_AREAS = {
-  count: 3,
+  /** Open-field areas near the base (early-game stone). */
+  count: 2,
   depositsPerArea: [4, 6] as const,
   minDistanceFromBase: 18,
   maxDistanceFromBase: 38,
   spread: 5,
+  /** Areas at the foot of the mountains nearest the base. */
+  mountainFootCount: 2,
+  mountainFootSpread: 4,
 };
 
 /** Walkability rules for the navigation grid. */
