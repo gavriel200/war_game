@@ -8,7 +8,7 @@ import type { TreeSpecies, TreeStyle } from '../catalog/trees';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../models/geometryKit';
 import { AmountBar } from './amountBar';
 import type { NodeView } from './nodeView';
-import { type RingState, SelectionRing } from './selectionRing';
+import { RESOURCE_RING_COLOR, type RingState, SelectionRing } from './selectionRing';
 
 /** Shape variants generated per species (more = more variety, more memory). */
 const SHAPES_PER_SPECIES = 3;
@@ -58,7 +58,7 @@ export class TreeView implements NodeView {
   readonly root = new Group();
   readonly pickTarget: Mesh;
   readonly displayName: string;
-  private readonly ring = new SelectionRing(0.85);
+  private readonly ring = new SelectionRing(0.85, RESOURCE_RING_COLOR);
   private readonly bar = new AmountBar(1.0, 0.13);
   private readonly baseScale: number;
   private readonly height: number;

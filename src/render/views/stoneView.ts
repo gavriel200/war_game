@@ -8,7 +8,7 @@ import type { StoneDepositStyle } from '../catalog/stoneDeposits';
 import { PAINTED_FLAT } from '../models/geometryKit';
 import { AmountBar } from './amountBar';
 import type { NodeView } from './nodeView';
-import { type RingState, SelectionRing } from './selectionRing';
+import { RESOURCE_RING_COLOR, type RingState, SelectionRing } from './selectionRing';
 
 const SHAPES = 3;
 const geometryCache = new Map<string, BufferGeometry>();
@@ -28,7 +28,7 @@ export class StoneView implements NodeView {
   readonly root = new Group();
   readonly pickTarget: Mesh;
   readonly displayName = 'Stone deposit';
-  private readonly ring = new SelectionRing(1.65);
+  private readonly ring = new SelectionRing(1.65, RESOURCE_RING_COLOR);
   private readonly bar = new AmountBar(1.3, 0.14);
   private readonly baseScale: number;
 

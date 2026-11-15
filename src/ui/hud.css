@@ -200,9 +200,9 @@ body {
   left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
-  min-width: 340px;
+  min-width: 280px;
   max-width: min(680px, calc(100vw - 24px));
-  padding: 12px 16px 14px;
+  padding: 10px 14px 11px;
   pointer-events: auto;
   background: linear-gradient(180deg, rgba(52, 41, 30, 0.92), rgba(32, 25, 18, 0.92));
   border: 1px solid var(--panel-border);
@@ -235,7 +235,7 @@ body {
 .sel-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .sel-card {
@@ -244,8 +244,8 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 78px;
-  padding: 8px 6px 7px;
+  width: 60px;
+  padding: 6px 4px 5px;
   background: rgba(255, 240, 210, 0.05);
   border: 1px solid rgba(214, 178, 112, 0.3);
   border-radius: 9px;
@@ -266,38 +266,38 @@ body {
 
 .sel-portrait svg {
   display: block;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
 }
 
 .sel-badge {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 3px;
+  right: 3px;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #2a211a;
   border: 1px solid rgba(214, 178, 112, 0.45);
 }
 
 .sel-badge svg {
-  width: 13px;
-  height: 13px;
+  width: 10px;
+  height: 10px;
 }
 
 .sel-name {
   max-width: 100%;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sel-mini {
-  width: 52px;
+  width: 40px;
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
@@ -337,8 +337,8 @@ body {
 
 .sel-big-portrait svg {
   display: block;
-  width: 72px;
-  height: 72px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   box-shadow: 0 0 0 2px rgba(214, 178, 112, 0.5);
 }
@@ -348,7 +348,7 @@ body {
   flex: 1;
   flex-direction: column;
   gap: 7px;
-  min-width: 250px;
+  min-width: 220px;
 }
 
 .sel-title {

@@ -17,12 +17,13 @@ const STRIDE = 1.15;
 export class WorkerView {
   readonly root = new Group();
   readonly model: HumanModel;
-  private readonly ring = new SelectionRing(0.55);
+  private readonly ring: SelectionRing;
   private yaw = 0;
   private walkPhase = 0;
 
   constructor(variant: WorkerVariant, teamColor: number) {
     this.model = variant.build(teamColor);
+    this.ring = new SelectionRing(0.55, teamColor);
     this.root.add(this.model.root, this.ring.root);
   }
 
