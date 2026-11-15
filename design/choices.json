@@ -101,7 +101,7 @@
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -142,8 +142,7 @@
           "resolution": "Thanks! Also, from your chat note: decorative rocks are now a bit smaller (never bigger than a stone deposit) and keep 7 m clear of deposits, so they aren't mistaken for one."
         }
       ],
-      "changeSummary": "Thanks! Also, from your chat note: decorative rocks are now a bit smaller (never bigger than a stone deposit) and keep 7 m clear of deposits, so they aren't mistaken for one.",
-      "updatedAt": "2026-11-15T22:43:37.201Z"
+      "updatedAt": "2026-11-15T22:49:25.371Z"
     },
     "flora": {
       "selected": "fine-blades",
@@ -154,10 +153,12 @@
       "updatedAt": "2026-11-15T16:39:47.333Z"
     },
     "stone": {
-      "selected": "quarry-scree-foot",
-      "status": "review",
+      "selected": "quarry-rock-shelf",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "quarry-rock-shelf": "try to make mountinas look something like that please the clif here is amazing"
+      },
       "history": [
         {
           "at": "2026-11-15T14:05:28.105Z",
@@ -185,8 +186,7 @@
           "resolution": "From your chat note: world generation now puts mountain-foot deposits on level ground with the slope rising right behind them, spread along the foot, and the model bends onto the real ground, so nothing floats or clips into the mountain (in game; the lab preview is a stand-in slope)."
         }
       ],
-      "updatedAt": "2026-11-15T22:43:38.465Z",
-      "changeSummary": "From your chat note: world generation now puts mountain-foot deposits on level ground with the slope rising right behind them, spread along the foot, and the model bends onto the real ground, so nothing floats or clips into the mountain (in game; the lab preview is a stand-in slope)."
+      "updatedAt": "2026-11-15T22:49:10.004Z"
     },
     "mountains": {
       "selected": "alpine-crags",
@@ -271,5 +271,5 @@
       "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T22:43:38.466Z"
+  "updatedAt": "2026-11-15T22:49:25.876Z"
 }
