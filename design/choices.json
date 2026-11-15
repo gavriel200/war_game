@@ -3,7 +3,7 @@
   "categories": {
     "townHall": {
       "selected": "log-longhall-carved",
-      "status": "final",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -18,13 +18,15 @@
           "resolution": "Flag removed; log longhall with carved details is the pick"
         }
       ],
-      "updatedAt": "2026-11-15T14:05:24.412Z"
+      "updatedAt": "2026-11-15T16:36:36.863Z"
     },
     "worker": {
       "selected": "hooded-woodcutter",
-      "status": "final",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hooded-woodcutter": "lets try to imrpove abit the skeleton and animations and body parts locations"
+      },
       "history": [
         {
           "at": "2026-11-15T14:05:25.360Z",
@@ -36,11 +38,11 @@
           "resolution": "Axe flipped right way, new idle animation, side-on chop (round 2 rig)"
         }
       ],
-      "updatedAt": "2026-11-15T14:05:25.360Z"
+      "updatedAt": "2026-11-15T16:37:19.265Z"
     },
     "trees": {
       "selected": "tall-firs",
-      "status": "final",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -54,13 +56,15 @@
           "resolution": "Taller trunks on Tall Firs"
         }
       ],
-      "updatedAt": "2026-11-15T14:05:26.283Z"
+      "updatedAt": "2026-11-15T16:37:30.213Z"
     },
     "ground": {
       "selected": "highland-moor",
-      "status": "final",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "highland-moor": "there is like a fog on the image just make sure its not on the real and also add even more texture to the ground and its parts"
+      },
       "history": [
         {
           "at": "2026-11-15T14:05:27.177Z",
@@ -72,27 +76,33 @@
           "resolution": "More texture: triplanar detail, layered colors and terraces"
         }
       ],
-      "updatedAt": "2026-11-15T14:05:27.177Z"
+      "updatedAt": "2026-11-15T16:38:39.790Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "final",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
-      "history": []
+      "variantNotes": {
+        "lowpoly-boulders": "just add abit more veraity and angels and sizes"
+      },
+      "history": [],
+      "updatedAt": "2026-11-15T16:39:41.871Z"
     },
     "flora": {
       "selected": "fine-blades",
-      "status": "final",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
-      "history": []
+      "history": [],
+      "updatedAt": "2026-11-15T16:39:47.333Z"
     },
     "stone": {
-      "selected": "quarry-boulders",
-      "status": "review",
+      "selected": "quarry-scree-foot",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "quarry-scree-foot": "the wall its one needs to have some more liveleness not just that some texture and angels"
+      },
       "history": [
         {
           "at": "2026-11-15T14:05:28.105Z",
@@ -104,14 +114,15 @@
           "resolution": "Stone areas now also sit at mountain feet; 3 new mountain-foot options (Scree Foot, Rock Shelf, Half-Buried) to compare with Quarry Boulders"
         }
       ],
-      "changeSummary": "Stone areas now also sit at mountain feet; 3 new mountain-foot options (Scree Foot, Rock Shelf, Half-Buried) to compare with Quarry Boulders",
-      "updatedAt": "2026-11-15T14:05:28.105Z"
+      "updatedAt": "2026-11-15T16:38:12.559Z"
     },
     "mountains": {
       "selected": "alpine-snow",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "alpine-snow": "still abit pixely needs to be more like the stone and rocks abit better "
+      },
       "history": [
         {
           "at": "2026-11-15T14:11:34.755Z",
@@ -123,14 +134,15 @@
           "resolution": "Smoothed: soft shading instead of stretched triangles, rounded crests (no more staircase peaks), smooth snow line and terrace edges"
         }
       ],
-      "updatedAt": "2026-11-15T14:11:34.755Z",
-      "changeSummary": "Smoothed: soft shading instead of stretched triangles, rounded crests (no more staircase peaks), smooth snow line and terrace edges"
+      "updatedAt": "2026-11-15T16:39:03.422Z"
     },
     "water": {
       "selected": "clear-blue",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "clear-blue": "need more texture also there like a fog sort on this image check that"
+      },
       "history": [
         {
           "at": "2026-11-15T14:05:28.967Z",
@@ -142,9 +154,8 @@
           "resolution": "Water shaded per pixel from a baked depth map: smooth shallows, thin foam at the shore"
         }
       ],
-      "changeSummary": "Water shaded per pixel from a baked depth map: smooth shallows, thin foam at the shore",
-      "updatedAt": "2026-11-15T14:05:28.967Z"
+      "updatedAt": "2026-11-15T16:39:25.393Z"
     }
   },
-  "updatedAt": "2026-11-15T14:11:34.756Z"
+  "updatedAt": "2026-11-15T16:39:47.846Z"
 }
