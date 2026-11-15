@@ -16,7 +16,7 @@ import { PAINTED_FLAT, PAINTED_GRASS } from './models/geometryKit';
 import { groundBareness } from './terrainStyle';
 
 /** Geometry variants generated per rock style (instanced separately). */
-const ROCK_SHAPES = 4;
+const ROCK_SHAPES = 8;
 
 export interface ScatterArea {
   minX: number;
@@ -202,9 +202,11 @@ function scatterRocks(
   for (let attempt = 0; attempt < target * 20 && placed < target; attempt++) {
     const p = randomPoint(rng, o.area);
     if (o.blocked?.(p.x, p.z, 5) || o.nearTree?.(p.x, p.z)) continue;
-    dummy.position.set(p.x, ground.height(p.x, p.z) - 0.03, p.z);
-    dummy.rotation.set(0, rngFloat(rng) * Math.PI * 2, 0);
-    dummy.scale.setScalar(rngRange(rng, 0.7, 1.4));
+    // Slight tilt and a wide size range so clusters don't look stamped.
+    const scale = rngRange(rng, 0.6, 1.5);
+    dummy.position.set(p.x, ground.height(p.x, p.z) - 0.05 * scale, p.z);
+    dummy.rotation.set(rngRange(rng, -0.12, 0.12), rngFloat(rng) * Math.PI * 2, rngRange(rng, -0.12, 0.12));
+    dummy.scale.setScalar(scale);
     dummy.updateMatrix();
     mesh.setMatrixAt(placed, dummy.matrix);
     placed++;

@@ -15,6 +15,12 @@ export interface MountainStyle extends VariantMeta {
   strata?: { color: number; spacing: number };
   /** Moss/grass holding on flatter mountain ground. */
   moss?: { color: number; amount: number };
+  /**
+   * Big chiseled rock facets drawn in the shader (like the low-poly
+   * boulders): `size` m per facet, `tilt` how strongly each facet turns to
+   * the light, `jitter` per-facet shade, `cracks` dark lines between them.
+   */
+  facets?: { size: number; tilt: number; jitter: number; cracks: number };
 }
 
 export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
@@ -67,5 +73,45 @@ export const MOUNTAIN_STYLES: readonly MountainStyle[] = [
     // Lightened after feedback: steep faces were reading almost black.
     cliff: 0x7c7c80,
     snow: { color: 0xf6f8fb, level: 11 },
+  },
+
+  // ---------------------------------------------------------------- round 2
+  // Feedback on Alpine Snow: "still a bit pixely, needs to be more like the
+  // stone and rocks". The rock is now drawn as big chiseled facets (each
+  // with its own angle and shade, dark cracks between) instead of small
+  // per-triangle facets and noise. Three facet scales to compare.
+  {
+    id: 'alpine-crags',
+    name: 'Alpine Crags',
+    description: 'Alpine Snow carved into medium rock facets with fine cracks, like a giant boulder.',
+    round: 2,
+    rock: 0xa4a4a0,
+    rockDark: 0x878783,
+    cliff: 0x7c7c80,
+    snow: { color: 0xf6f8fb, level: 11 },
+    facets: { size: 3.2, tilt: 0.55, jitter: 0.12, cracks: 0.35 },
+  },
+  {
+    id: 'alpine-shards',
+    name: 'Alpine Shards',
+    description: 'Big bold rock planes with strong light and dark sides. The most low-poly.',
+    round: 2,
+    rock: 0xa4a4a0,
+    rockDark: 0x878783,
+    cliff: 0x7c7c80,
+    snow: { color: 0xf6f8fb, level: 11 },
+    facets: { size: 5.5, tilt: 0.75, jitter: 0.16, cracks: 0.45 },
+  },
+  {
+    id: 'alpine-chiseled',
+    name: 'Alpine Chiseled',
+    description: 'Smaller, finer facets and subtle layering: closest to the quarry stone.',
+    round: 2,
+    rock: 0xa8a7a2,
+    rockDark: 0x8a8984,
+    cliff: 0x7f7f82,
+    snow: { color: 0xf6f8fb, level: 11 },
+    strata: { color: 0x96948e, spacing: 2.4 },
+    facets: { size: 1.9, tilt: 0.45, jitter: 0.1, cracks: 0.28 },
   },
 ];

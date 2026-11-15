@@ -14,6 +14,10 @@ export interface WaterStyle extends VariantMeta {
   foam: number;
   /** Strength of the moving surface ripples (0 = still). */
   ripple: number;
+  /** Flowing surface texture: ripple noise, light streaks and glints (0–1, default 0). */
+  texture?: number;
+  /** Bright caustic web over the shallows (0–1, default 0). */
+  caustics?: number;
 }
 
 export const WATER_STYLES: readonly WaterStyle[] = [
@@ -22,12 +26,18 @@ export const WATER_STYLES: readonly WaterStyle[] = [
     name: 'Clear Blue',
     description: 'Clean blue water you can see the riverbed through at the edges.',
     round: 1,
-    shallow: 0x6fc3d8,
+    // User feedback: "need more texture, also a fog sort of look". The pale
+    // shallows at half opacity veiled the riverbed like mist: shallows are
+    // now clearer and a little deeper in tone, and the surface gets flowing
+    // ripple texture, light streaks, glints and caustics.
+    shallow: 0x4fb2cf,
     deep: 0x1f5f9a,
     deepAt: 2,
-    opacity: [0.5, 0.9],
-    foam: 0.35,
+    opacity: [0.2, 0.9],
+    foam: 0.3,
     ripple: 1,
+    texture: 1,
+    caustics: 1,
   },
   {
     id: 'deep-teal',

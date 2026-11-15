@@ -1,7 +1,11 @@
 /**
  * Keyframed animation for the human rig: walk cycle (contact → down →
- * passing → up), carrying walk, idle breathing and a two-handed diagonal
+ * passing → up), carrying walk, idle breathing and a two-handed level
  * axe chop that lands exactly when the sim harvests.
+ *
+ * The spine has two joints (torso = waist, chest = upper back): bends and
+ * twists are shared between them (`spine`) so the back curves instead of
+ * hinging at the belt.
  *
  * Rotation conventions (model faces +z): negative x on a shoulder or hip
  * swings the limb forward; positive x on a knee bends it; negative x on an
@@ -39,6 +43,15 @@ function pose(input: PoseInput): Pose {
 }
 
 const key = (t: number, input: PoseInput, ease: Ease = 'inOut'): Key => ({ t, pose: pose(input), ease });
+
+/**
+ * Spreads a total spine bend (x, forward) and twist (y) over waist and chest.
+ * The chest takes a little more of the twist, as the thoracic spine does.
+ */
+const spine = (x: number, y: number, z = 0): Pick<PoseInput, 'torso' | 'chest'> => ({
+  torso: [x * 0.5, y * 0.42, z * 0.5],
+  chest: [x * 0.5, y * 0.58, z * 0.5],
+});
 
 /** Mirror a pose left↔right (swap sides, flip y/z rotations). */
 function mirror(p: Pose): Pose {
@@ -89,9 +102,14 @@ function sample(keys: readonly Key[], t: number, out: Pose): Pose {
 // ---------------------------------------------------------------- walk
 
 /** Half a walk cycle with the right leg leading; the second half is mirrored. */
+// The pelvis turns with the leading leg and the shoulders counter-turn
+// (chest), the pelvis dips on the swing-leg side mid-stride, and the neck
+// cancels it all so the head stays level and looks ahead.
 const WALK_CONTACT: PoseInput = {
-  hips: [0, -0.08, 0],
-  torso: [0.06, 0.07, 0],
+  hips: [0, -0.1, 0],
+  torso: [0.03, 0.03, 0],
+  chest: [0.03, 0.11, 0],
+  neck: [0, -0.04, 0],
   rHip: [-0.42, 0, 0],
   rKnee: [0.08, 0, 0],
   rAnkle: [0.14, 0, 0],
@@ -108,8 +126,10 @@ const WALK_CONTACT: PoseInput = {
 const WALK_KEYS: readonly Key[] = [
   key(0, WALK_CONTACT),
   key(0.2, {
-    hips: [0, -0.05, 0],
-    torso: [0.07, 0.05, 0],
+    hips: [0, -0.06, 0.03],
+    torso: [0.035, 0.02, -0.01],
+    chest: [0.035, 0.08, -0.01],
+    neck: [0, -0.04, -0.01],
     rHip: [-0.3, 0, 0],
     rKnee: [0.28, 0, 0],
     rAnkle: [0.02, 0, 0],
@@ -123,22 +143,27 @@ const WALK_KEYS: readonly Key[] = [
     lift: -0.035,
   }),
   key(0.5, {
-    torso: [0.06, 0, 0],
+    hips: [0, 0, 0.05],
+    torso: [0.03, 0, -0.02],
+    chest: [0.03, 0, -0.02],
+    neck: [0, 0, -0.01],
     rHip: [0, 0, 0],
     rKnee: [0.12, 0, 0],
     rAnkle: [-0.12, 0, 0],
     lHip: [-0.25, 0, 0],
     lKnee: [0.95, 0, 0],
     lAnkle: [-0.45, 0, 0],
-    lShoulder: [-0.05, 0, -0.05],
+    lShoulder: [-0.05, 0, -0.06],
     lElbow: [-0.3, 0, 0],
-    rShoulder: [0.05, 0, 0.05],
+    rShoulder: [0.05, 0, 0.06],
     rElbow: [-0.3, 0, 0],
     lift: 0.012,
   }),
   key(0.75, {
-    hips: [0, 0.04, 0],
-    torso: [0.06, -0.03, 0],
+    hips: [0, 0.05, 0.02],
+    torso: [0.03, -0.01, -0.01],
+    chest: [0.03, -0.06, 0],
+    neck: [0, 0.02, -0.01],
     rHip: [0.22, 0, 0],
     rKnee: [0.05, 0, 0],
     rAnkle: [-0.02, 0, 0],
@@ -190,7 +215,7 @@ const LEVEL = 1.45; // arms just below horizontal
 const IMPACT: PoseInput = {
   ...STANCE,
   hips: [0, -0.3, 0],
-  torso: [LEAN, -0.35, 0],
+  ...spine(LEAN, -0.35),
   neck: [-0.15, 0.6, 0],
   rShoulder: [arms(LEVEL, LEAN), 0, -0.3],
   rElbow: [-0.08, 0, 0],
@@ -204,7 +229,11 @@ const IMPACT: PoseInput = {
  * twisted body at impact points the axe straight at the trunk. The woodsman
  * stands side-on to the tree, as in real felling.
  */
-export const CHOP_STANCE_YAW = -((IMPACT.hips?.[1] ?? 0) + (IMPACT.torso?.[1] ?? 0));
+export const CHOP_STANCE_YAW = -(
+  (IMPACT.hips?.[1] ?? 0) +
+  (IMPACT.torso?.[1] ?? 0) +
+  (IMPACT.chest?.[1] ?? 0)
+);
 
 /** t = 0 is the moment of impact; the strike lands again at t = 1. */
 const CHOP_KEYS: readonly Key[] = [
@@ -215,7 +244,7 @@ const CHOP_KEYS: readonly Key[] = [
     {
       ...STANCE,
       hips: [0, -0.42, 0],
-      torso: [LEAN + 0.05, -0.55, 0],
+      ...spine(LEAN + 0.05, -0.55),
       neck: [-0.15, 0.85, 0],
       rShoulder: [arms(1.35, LEAN + 0.05), 0, -0.3],
       rElbow: [-0.15, 0, 0],
@@ -229,7 +258,7 @@ const CHOP_KEYS: readonly Key[] = [
   key(0.3, {
     ...STANCE,
     hips: [0, -0.05, 0],
-    torso: [0.15, 0.05, 0],
+    ...spine(0.15, 0.05),
     neck: [-0.1, 0.05, 0],
     rShoulder: [arms(1.15, 0.15), 0, -0.2],
     rElbow: [-0.85, 0, 0],
@@ -241,7 +270,7 @@ const CHOP_KEYS: readonly Key[] = [
   key(0.72, {
     ...STANCE,
     hips: [0, 0.55, 0],
-    torso: [0.02, 0.95, 0],
+    ...spine(0.02, 0.95),
     neck: [-0.05, -1.15, 0],
     rShoulder: [arms(1.6, 0.02), 0, -0.1],
     rElbow: [-0.45, 0, 0],
@@ -255,7 +284,7 @@ const CHOP_KEYS: readonly Key[] = [
     {
       ...STANCE,
       hips: [0, 0.15, 0],
-      torso: [0.15, 0.3, 0],
+      ...spine(0.15, 0.3),
       neck: [-0.1, -0.35, 0],
       rShoulder: [arms(1.5, 0.15), 0, -0.25],
       rElbow: [-0.12, 0, 0],
@@ -291,12 +320,15 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
     if (phase < 0.5) sample(WALK_KEYS, phase * 2, p);
     else mirrorInPlace(sample(WALK_KEYS, (phase - 0.5) * 2, p));
     if (s.action === 'carry') {
-      // Both arms hold the log bundle in front of the chest.
-      set(p, 'lShoulder', -0.55, 0, 0.18);
-      set(p, 'rShoulder', -0.55, 0, -0.18);
-      set(p, 'lElbow', -1.35, 0, 0);
-      set(p, 'rElbow', -1.35, 0, 0);
-      p.angles.torso[0] = -0.03;
+      // Forearms cradle the log bundle from below (hands under the logs, not
+      // through them); the upper back leans back a little against the load.
+      set(p, 'lShoulder', -0.32, 0, 0.16);
+      set(p, 'rShoulder', -0.32, 0, -0.16);
+      set(p, 'lElbow', -1.22, 0, 0);
+      set(p, 'rElbow', -1.22, 0, 0);
+      p.angles.torso[0] = 0;
+      p.angles.chest[0] = -0.07;
+      p.angles.chest[1] *= 0.4;
     } else {
       // Axe resting on the right shoulder; only the left arm swings.
       set(p, 'rShoulder', -0.35, 0, 0.1);
@@ -347,7 +379,7 @@ function mirrorInPlace(p: Pose): void {
     set(p, l, rx, -ry, -rz);
     set(p, r, lx, -ly, -lz);
   }
-  for (const j of ['hips', 'torso', 'neck'] as const) {
+  for (const j of ['hips', 'torso', 'chest', 'neck'] as const) {
     const a = p.angles[j];
     a[1] = -a[1];
     a[2] = -a[2];
@@ -375,9 +407,11 @@ function idlePose(p: Pose, time: number): void {
   const look = Math.sin(time * 0.31) * 0.55 * (0.5 + 0.5 * Math.sin(time * 0.13));
   const roll = pulse(time + 2.3, 9, 1.4);
 
+  // Breathing lifts the chest; the waist carries the weight-shift lean.
   set(p, 'hips', 0, shift * 0.06, shift * 0.05);
-  set(p, 'torso', 0.03 + breathe * 0.012 - roll * 0.06, -shift * 0.05, -shift * 0.04);
-  set(p, 'neck', -0.04 - breathe * 0.01 + roll * 0.1, look, -shift * 0.03);
+  set(p, 'torso', 0.02 - roll * 0.03, -shift * 0.03, -shift * 0.03);
+  set(p, 'chest', 0.01 - breathe * 0.018 - roll * 0.04, -shift * 0.02, -shift * 0.015);
+  set(p, 'neck', -0.04 + breathe * 0.01 + roll * 0.1, look, -shift * 0.03);
 
   // Axe on the right shoulder; the shoulder lifts a little in the roll.
   set(p, 'rShoulder', -0.35 - roll * 0.15, 0, 0.1 + roll * 0.08);

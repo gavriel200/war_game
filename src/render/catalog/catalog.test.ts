@@ -5,6 +5,7 @@ import { animateHuman } from '../models/humanAnimation';
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
 import { CATALOG } from './index';
+import { MOUNTAIN_STYLES } from './mountains';
 import { ROCK_STYLES } from './rocks';
 import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
@@ -84,6 +85,34 @@ describe('catalog', () => {
     for (const style of FLORA_STYLES) {
       expect(style.tuft().getAttribute('color'), style.id).toBeDefined();
       for (const item of style.items) expect(item.build().getAttribute('color')).toBeDefined();
+    }
+  });
+
+  it('bends the worker spine at the chest: shoulders and neck ride on it', () => {
+    const m = WORKER_VARIANTS[0]!.build(0x3a6fd8);
+    expect(m.joints.chest.parent).toBe(m.joints.torso);
+    for (const joint of ['neck', 'lShoulder', 'rShoulder'] as const) {
+      expect(m.joints[joint].parent, joint).toBe(m.joints.chest);
+    }
+    // The chop twist is shared by waist and chest, not all at the waist.
+    animateHuman(m, { action: 'chop', walkPhase: 0, chop: 0.72, time: 0 });
+    expect(Math.abs(m.joints.chest.rotation.y)).toBeGreaterThan(0.2);
+    expect(Math.abs(m.joints.torso.rotation.y)).toBeGreaterThan(0.2);
+  });
+
+  it('varies the low-poly boulder clusters in size and layout', () => {
+    const style = ROCK_STYLES.find((s) => s.id === 'lowpoly-boulders')!;
+    const sizes = Array.from({ length: 12 }, (_, i) => {
+      const box = style.build(i * 101 + 7).boundingBox!.getSize(new Vector3());
+      return Math.max(box.x, box.y, box.z);
+    });
+    expect(Math.max(...sizes) / Math.min(...sizes)).toBeGreaterThan(1.6);
+  });
+
+  it('gives the round 2 mountains rock facets', () => {
+    for (const id of ['alpine-crags', 'alpine-shards', 'alpine-chiseled']) {
+      const m = MOUNTAIN_STYLES.find((s) => s.id === id);
+      expect(m?.facets?.size, id).toBeGreaterThan(1);
     }
   });
 

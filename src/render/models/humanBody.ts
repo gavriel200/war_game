@@ -54,25 +54,41 @@ function torsoPiece(
 export function dressHuman(m: HumanModel, o: Outfit): void {
   const w = WIDTH[o.build];
   const p = m.proportions;
-  const { hips, torso, neck } = m.joints;
+  const { hips, torso, chest, neck } = m.joints;
+  // Heights below are measured from the waist; parts above the chest joint
+  // ride on the chest so they bend with the upper spine.
+  const cy = p.chest;
 
   // ---- pelvis & torso
   torsoPiece(hips, o.trousers, -0.03, 0.125 * w, 0.115 * w, 0.13);
-  torsoPiece(torso, o.shirt, 0.09, 0.128 * w, 0.125 * w, 0.18);
-  torsoPiece(torso, o.shirt, 0.3, 0.165 * w, 0.13 * w, 0.24, 0.62);
-  for (const side of [-1, 1]) {
-    part(new SphereGeometry(0.055 * w, 10, 8), o.shirt, side * p.shoulderHalf, p.torso - 0.045, 0, torso);
+  torsoPiece(torso, o.shirt, 0.1, 0.128 * w, 0.126 * w, 0.21);
+  torsoPiece(chest, o.shirt, 0.3 - cy, 0.165 * w, 0.13 * w, 0.24, 0.62);
+  // Shoulder caps tucked into the chest so they don't stick out (none under
+  // a capelet, which already covers the shoulders).
+  for (const side of o.capelet === undefined ? [-1, 1] : []) {
+    part(
+      new SphereGeometry(0.05 * w, 10, 8),
+      o.shirt,
+      side * (p.shoulderHalf - 0.008),
+      p.torso - cy - 0.05,
+      0.005,
+      chest,
+    );
   }
   if (o.quilted) {
     for (let i = 0; i < 6; i++) {
       const y = 0.03 + i * 0.065;
       const r = (i < 3 ? 0.13 : 0.14 + (i - 3) * 0.01) * w + 0.004;
-      torsoPiece(torso, darken(o.shirt, 0.72), y, r, r, 0.012);
+      if (y < cy) torsoPiece(torso, darken(o.shirt, 0.72), y, r, r, 0.012);
+      else torsoPiece(chest, darken(o.shirt, 0.72), y - cy, r, r, 0.012);
     }
   }
   if (o.vest !== undefined) {
-    torsoPiece(torso, o.vest, 0.24, 0.172 * w, 0.135 * w, 0.32, 0.64);
-    part(new BoxGeometry(0.05, 0.3, 0.02), o.shirt, 0, 0.24, 0.112 * w, torso);
+    // Two overlapping pieces so no shirt shows through when the spine bends.
+    torsoPiece(torso, o.vest, 0.145, 0.143 * w, 0.135 * w, 0.17, 0.64);
+    torsoPiece(chest, o.vest, 0.29 - cy, 0.172 * w, 0.141 * w, 0.22, 0.64);
+    part(new BoxGeometry(0.05, 0.17, 0.02), o.shirt, 0, 0.145, 0.1 * w, torso);
+    part(new BoxGeometry(0.05, 0.2, 0.02), o.shirt, 0, 0.29 - cy, 0.112 * w, chest);
   }
   if (o.belt !== undefined) {
     torsoPiece(torso, o.belt, 0.005, 0.132 * w, 0.132 * w, 0.045);
@@ -85,13 +101,13 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     torsoPiece(hips, o.dress, -0.33, 0.13 * w, 0.27 * w, 0.66, 0.8);
   }
   if (o.apron !== undefined) {
-    part(new BoxGeometry(0.22 * w, 0.24, 0.015), o.apron, 0, 0.1, 0.095 * w, torso);
+    part(new BoxGeometry(0.22 * w, 0.24, 0.015), o.apron, 0, 0.1, 0.098 * w, torso);
     part(new BoxGeometry(0.24 * w, 0.32, 0.015), o.apron, 0, -0.17, 0.115 * w, hips, {
       rotation: [0.08, 0, 0],
     });
   }
   if (o.capelet !== undefined) {
-    part(new CylinderGeometry(0.11, 0.23 * w, 0.17, 12), o.capelet, 0, p.torso - 0.05, 0, torso, {
+    part(new CylinderGeometry(0.11, 0.23 * w, 0.17, 12), o.capelet, 0, p.torso - cy - 0.05, 0, chest, {
       scale: [1, 1, 0.8],
     });
   }
