@@ -156,9 +156,7 @@
       "selected": "quarry-scree-foot",
       "status": "closed",
       "notes": "",
-      "variantNotes": {
-        "quarry-rock-shelf": "try to make mountinas look something like that please the clif here is amazing"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:05:28.105Z",
@@ -184,9 +182,18 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "From your chat note: world generation now puts mountain-foot deposits on level ground with the slope rising right behind them, spread along the foot, and the model bends onto the real ground, so nothing floats or clips into the mountain (in game; the lab preview is a stand-in slope)."
+        },
+        {
+          "at": "2026-11-15T23:06:01.497Z",
+          "selected": "quarry-scree-foot",
+          "notes": "",
+          "variantNotes": {
+            "quarry-rock-shelf": "try to make mountinas look something like that please the clif here is amazing"
+          },
+          "resolution": "Your Rock Shelf cliff note: the mountains are now built the same way (round 4 under Mountains; you picked Cliff Terraces)."
         }
       ],
-      "updatedAt": "2026-11-15T23:00:43.312Z"
+      "updatedAt": "2026-11-15T23:06:01.497Z"
     },
     "mountains": {
       "selected": "cliff-terraces",
@@ -270,5 +277,5 @@
       "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T23:00:43.823Z"
+  "updatedAt": "2026-11-15T23:06:01.498Z"
 }
