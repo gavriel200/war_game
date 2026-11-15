@@ -109,12 +109,22 @@
     },
     "mountains": {
       "selected": "alpine-snow",
-      "status": "final",
-      "notes": "still the mountains too pixely",
-      "variantNotes": {
-        "alpine-snow": "like this one but the pixels seem to be streching or something please see that its nicer here and also in terain level changes"
-      },
-      "history": []
+      "status": "review",
+      "notes": "",
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-15T14:11:34.755Z",
+          "selected": "alpine-snow",
+          "notes": "still the mountains too pixely",
+          "variantNotes": {
+            "alpine-snow": "like this one but the pixels seem to be streching or something please see that its nicer here and also in terain level changes"
+          },
+          "resolution": "Smoothed: soft shading instead of stretched triangles, rounded crests (no more staircase peaks), smooth snow line and terrace edges"
+        }
+      ],
+      "updatedAt": "2026-11-15T14:11:34.755Z",
+      "changeSummary": "Smoothed: soft shading instead of stretched triangles, rounded crests (no more staircase peaks), smooth snow line and terrace edges"
     },
     "water": {
       "selected": "clear-blue",
@@ -132,9 +142,9 @@
           "resolution": "Water shaded per pixel from a baked depth map: smooth shallows, thin foam at the shore"
         }
       ],
-      "updatedAt": "2026-11-15T14:05:28.967Z",
-      "changeSummary": "Water shaded per pixel from a baked depth map: smooth shallows, thin foam at the shore"
+      "changeSummary": "Water shaded per pixel from a baked depth map: smooth shallows, thin foam at the shore",
+      "updatedAt": "2026-11-15T14:05:28.967Z"
     }
   },
-  "updatedAt": "2026-11-15T14:05:28.968Z"
+  "updatedAt": "2026-11-15T14:11:34.756Z"
 }

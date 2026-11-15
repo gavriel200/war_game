@@ -7,6 +7,8 @@ import { groundColor, type Relief } from './terrainStyle';
 
 /** Vertices per meter along each axis. */
 const RESOLUTION = 1.7;
+/** How much of the flat (per-triangle) normal is mixed into the smooth one. */
+const FACET = 0.25;
 
 export interface TerrainPatch {
   centerX: number;
@@ -82,7 +84,6 @@ export function createTerrainMesh(
 
   const material = new MeshStandardMaterial({
     vertexColors: true,
-    flatShading: true,
     roughness: 0.95,
     metalness: 0,
   });
@@ -111,17 +112,25 @@ function applyTerrainShader(
     shader.uniforms['uStrength'] = { value: texture.strength };
     shader.uniforms['uSnowLevel'] = { value: snow?.level ?? 1e6 };
     shader.uniforms['uSnowColor'] = { value: snowColor };
+    shader.uniforms['uFacet'] = { value: FACET };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vTerrainPos;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vTerrainPos;\nvarying vec3 vTerrainNormal;',
+      )
       .replace(
         '#include <worldpos_vertex>',
-        '#include <worldpos_vertex>\nvTerrainPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        `#include <worldpos_vertex>
+         vTerrainPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+         vTerrainNormal = normalize(mat3(modelMatrix) * objectNormal);`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
          varying vec3 vTerrainPos;
+         varying vec3 vTerrainNormal;
+         uniform float uFacet;
          uniform sampler2D uDetail;
          uniform float uScale;
          uniform float uStrength;
@@ -137,9 +146,9 @@ function applyTerrainShader(
         '#include <color_fragment>',
         `#include <color_fragment>
          {
-           // Face normal from screen derivatives (matches the flat-shaded look).
-           vec3 n = normalize(cross(dFdx(vTerrainPos), dFdy(vTerrainPos)));
-           if (n.y < 0.0) n = -n;
+           // Smooth normal: per-triangle normals made steep faces read as
+           // stretched pixels and gave the snow line a zig-zag edge.
+           vec3 n = normalize(vTerrainNormal);
            vec3 w = pow(abs(n), vec3(4.0));
            w /= (w.x + w.y + w.z);
            float fine = triplanar(vTerrainPos, w, uScale);
@@ -157,6 +166,16 @@ function applyTerrainShader(
            float snowAmt = smoothstep(uSnowLevel, uSnowLevel + 2.0, vTerrainPos.y + edge)
                          * (1.0 - smoothstep(1.0, 1.45, slope));
            diffuseColor.rgb = mix(diffuseColor.rgb, uSnowColor * (0.92 + 0.08 * fine), snowAmt);
+         }`,
+      )
+      .replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+         {
+           // A touch of the face normal keeps the stylized low-poly character.
+           vec3 faceN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+           if (dot(faceN, normal) < 0.0) faceN = -faceN;
+           normal = normalize(mix(normal, faceN, uFacet));
          }`,
       );
   };
