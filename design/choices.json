@@ -67,7 +67,7 @@
     },
     "ground": {
       "selected": "highland-moor",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -90,14 +90,15 @@
           "resolution": "The 'fog' was the purple heather blended halfway into the grass (a pale mauve-gray haze) plus pale gray banks. Heather is now solid, crisp-edged and clumpy; banks are dark stony peat with a broken edge. More texture: tufted grass pattern and pebbly grit on bare ground (dirt, banks, rock, riverbed). Applies in game too."
         }
       ],
-      "changeSummary": "The 'fog' was the purple heather blended halfway into the grass (a pale mauve-gray haze) plus pale gray banks. Heather is now solid, crisp-edged and clumpy; banks are dark stony peat with a broken edge. More texture: tufted grass pattern and pebbly grit on bare ground (dirt, banks, rock, riverbed). Applies in game too.",
-      "updatedAt": "2026-11-15T17:01:01.408Z"
+      "updatedAt": "2026-11-15T17:02:21.159Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "lowpoly-boulders": "abit more polygons there"
+      },
       "history": [
         {
           "at": "2026-11-15T17:01:02.461Z",
@@ -109,8 +110,7 @@
           "resolution": "Low-Poly Boulders now pick a layout per cluster (lone boulder, pair, pile, flat slab, leaning standing stone, rubble) with wide size ranges, tilted pieces and varied grays; the game uses 8 shapes instead of 4, tilted and scaled 0.6-1.5x."
         }
       ],
-      "changeSummary": "Low-Poly Boulders now pick a layout per cluster (lone boulder, pair, pile, flat slab, leaning standing stone, rubble) with wide size ranges, tilted pieces and varied grays; the game uses 8 shapes instead of 4, tilted and scaled 0.6-1.5x.",
-      "updatedAt": "2026-11-15T17:01:02.461Z"
+      "updatedAt": "2026-11-15T17:03:31.373Z"
     },
     "flora": {
       "selected": "fine-blades",
@@ -148,10 +148,12 @@
       "updatedAt": "2026-11-15T17:01:59.810Z"
     },
     "mountains": {
-      "selected": "alpine-snow",
-      "status": "review",
+      "selected": "alpine-crags",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "alpine-crags": "butt why does it keep chaning with angle?"
+      },
       "history": [
         {
           "at": "2026-11-15T14:11:34.755Z",
@@ -172,12 +174,11 @@
           "resolution": "New round 2 next to your pick: Alpine Crags / Shards / Chiseled draw the rock as big chiseled facets (each its own angle and shade, cracks between) like the boulders, instead of small triangles + noise. Pick one to use it in game."
         }
       ],
-      "changeSummary": "New round 2 next to your pick: Alpine Crags / Shards / Chiseled draw the rock as big chiseled facets (each its own angle and shade, cracks between) like the boulders, instead of small triangles + noise. Pick one to use it in game.",
-      "updatedAt": "2026-11-15T17:01:03.933Z"
+      "updatedAt": "2026-11-15T17:02:49.025Z"
     },
     "water": {
       "selected": "clear-blue",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -200,9 +201,8 @@
           "resolution": "The fog was the pale shallows at 50% opacity veiling the riverbed. Clear Blue shallows are now clearer, and the surface has flowing ripple texture, light streaks along the current, sun glints and caustics over the shallows."
         }
       ],
-      "changeSummary": "The fog was the pale shallows at 50% opacity veiling the riverbed. Clear Blue shallows are now clearer, and the surface has flowing ripple texture, light streaks along the current, sun glints and caustics over the shallows.",
-      "updatedAt": "2026-11-15T17:01:04.736Z"
+      "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T17:02:00.331Z"
+  "updatedAt": "2026-11-15T17:03:31.883Z"
 }
