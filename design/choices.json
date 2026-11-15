@@ -153,8 +153,8 @@
       "updatedAt": "2026-11-15T16:39:47.333Z"
     },
     "stone": {
-      "selected": "quarry-rock-shelf",
-      "status": "open",
+      "selected": "quarry-scree-foot",
+      "status": "closed",
       "notes": "",
       "variantNotes": {
         "quarry-rock-shelf": "try to make mountinas look something like that please the clif here is amazing"
@@ -186,11 +186,11 @@
           "resolution": "From your chat note: world generation now puts mountain-foot deposits on level ground with the slope rising right behind them, spread along the foot, and the model bends onto the real ground, so nothing floats or clips into the mountain (in game; the lab preview is a stand-in slope)."
         }
       ],
-      "updatedAt": "2026-11-15T22:49:10.004Z"
+      "updatedAt": "2026-11-15T23:00:43.312Z"
     },
     "mountains": {
-      "selected": "alpine-crags",
-      "status": "review",
+      "selected": "cliff-terraces",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -240,8 +240,7 @@
           "resolution": "New round 3 built on stylized-terrain references: warm sunlit faces + cool blue-violet shadow faces, a height gradient (darker warm stone low, paler high), soft seams instead of dark paving cracks, snow only near the top. Five options incl. your Alpine Crags reworked (Warm Light). Pick one."
         }
       ],
-      "changeSummary": "New round 3 built on stylized-terrain references: warm sunlit faces + cool blue-violet shadow faces, a height gradient (darker warm stone low, paler high), soft seams instead of dark paving cracks, snow only near the top. Five options incl. your Alpine Crags reworked (Warm Light). Pick one.",
-      "updatedAt": "2026-11-15T22:43:37.832Z"
+      "updatedAt": "2026-11-15T23:00:32.694Z"
     },
     "water": {
       "selected": "clear-blue",
@@ -271,5 +270,5 @@
       "updatedAt": "2026-11-15T17:03:03.830Z"
     }
   },
-  "updatedAt": "2026-11-15T22:49:25.876Z"
+  "updatedAt": "2026-11-15T23:00:43.823Z"
 }
