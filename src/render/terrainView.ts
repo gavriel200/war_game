@@ -1,7 +1,7 @@
 import { BackSide, BufferAttribute, Color, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { NAV } from '../sim/config';
 import { smoothstep } from '../sim/core/math';
-import { riverDistance, riverSurface, terrainHeight, type TerrainSpec } from '../sim/terrain';
+import { terrainHeight, type TerrainSpec, waterDepthOver } from '../sim/terrain';
 import type { GroundStyle } from './catalog/grounds';
 import type { MountainStyle } from './catalog/mountains';
 import { groundDetailTexture } from './groundTexture';
@@ -76,10 +76,7 @@ export function createTerrainMesh(
       relief.hollow = around - y;
       const px = positions.getX(i);
       const pz = positions.getZ(i);
-      const depth =
-        riverDistance(spec, px, pz) < spec.river.halfWidth * 1.2
-          ? Math.max(0, riverSurface(spec, px) - y)
-          : 0;
+      const depth = waterDepthOver(spec, px, pz, y);
       relief.waterDepth = depth;
       groundColor(spec, style, px, pz, y, color, relief, styles.mountains);
       colors[i * 3] = color.r * brighten;

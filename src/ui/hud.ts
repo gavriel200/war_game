@@ -34,7 +34,7 @@ const HELP_HTML = `
     <dt>Drag</dt><dd>Box-select workers</dd>
     <dt>Double-click</dt><dd>Select all workers on screen</dd>
     <dt>Right click tree</dt><dd>Gather wood</dd>
-    <dt>Right click ground</dt><dd>Move (walks around obstacles, crosses rivers at fords)</dd>
+    <dt>Right click ground</dt><dd>Move (walks around obstacles)</dd>
     <dt>WASD / arrows / edges</dt><dd>Pan camera</dd>
     <dt>Wheel</dt><dd>Zoom</dd>
     <dt>Middle drag ↔ / Q E</dt><dd>Rotate camera</dd>

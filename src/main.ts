@@ -1,12 +1,13 @@
 import './ui/hud.css';
 import { loadActiveDesign } from './design/activeDesign';
-import { installDevTools } from './game/devTools';
+import { installDevTools, mapLayoutFromUrl } from './game/devTools';
 import { Game } from './game/game';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
 
-const game = new Game(container, await loadActiveDesign());
+const layout = import.meta.env.DEV ? mapLayoutFromUrl(window.location.search) : undefined;
+const game = new Game(container, await loadActiveDesign(), layout ? { layout } : {});
 game.start();
 
 if (import.meta.env.DEV) {

@@ -7,10 +7,9 @@
 import { Color } from 'three';
 import type { ActiveDesign } from '../design/design';
 import { groundColor, type Relief } from '../render/terrainStyle';
-import { MAP } from '../sim/config';
 import { smoothstep } from '../sim/core/math';
 import type { Vec2 } from '../sim/core/vec2';
-import { riverDistance, riverSurface, terrainHeight } from '../sim/terrain';
+import { terrainHeight, waterDepthOver } from '../sim/terrain';
 import type { EntityId } from '../sim/types';
 import { getPlayer, type World } from '../sim/world';
 
@@ -39,6 +38,8 @@ export class Minimap {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly base: HTMLCanvasElement;
   private readonly scale: number;
+  /** Half-size of the playable area the minimap shows (m). */
+  private readonly half: number;
   private sinceDraw = Infinity;
   private dragging = false;
 
@@ -62,7 +63,8 @@ export class Minimap {
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('2D canvas unavailable');
     this.ctx = ctx;
-    this.scale = this.canvas.width / (MAP.playableHalfSize * 2);
+    this.half = world.terrain.playableHalfSize;
+    this.scale = this.canvas.width / (this.half * 2);
     this.base = renderTerrain(world, design);
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -147,13 +149,13 @@ export class Minimap {
   }
 
   private toMap(p: Vec2): { x: number; y: number } {
-    const h = MAP.playableHalfSize;
+    const h = this.half;
     return { x: (p.x + h) * this.scale, y: (p.z + h) * this.scale };
   }
 
   private toWorld(e: PointerEvent): Vec2 {
     const r = this.canvas.getBoundingClientRect();
-    const h = MAP.playableHalfSize;
+    const h = this.half;
     return {
       x: ((e.clientX - r.left) / r.width) * 2 * h - h,
       z: ((e.clientY - r.top) / r.height) * 2 * h - h,
@@ -170,7 +172,7 @@ function renderTerrain(world: World, design: ActiveDesign): HTMLCanvasElement {
   if (!ctx) return canvas;
   const image = ctx.createImageData(BASE_RES, BASE_RES);
   const spec = world.terrain;
-  const half = MAP.playableHalfSize;
+  const half = spec.playableHalfSize;
   const step = (half * 2) / BASE_RES;
   const color = new Color();
   const water = new Color();
@@ -186,8 +188,7 @@ function renderTerrain(world: World, design: ActiveDesign): HTMLCanvasElement {
       const hx = terrainHeight(spec, x + step, z);
       const hz = terrainHeight(spec, x, z + step);
       relief.slope = Math.hypot(hx - h, hz - h) / step;
-      const depth =
-        riverDistance(spec, x, z) < spec.river.halfWidth * 1.2 ? Math.max(0, riverSurface(spec, x) - h) : 0;
+      const depth = waterDepthOver(spec, x, z, h);
       relief.waterDepth = depth;
       groundColor(spec, design.ground, x, z, h, color, relief, design.mountains);
       if (depth > 0) {

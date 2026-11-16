@@ -33,7 +33,7 @@ export function separationSystem(world: World): void {
     }
   }
   for (const unit of units) {
-    const clamped = clampToPlayableArea(unit.pos);
+    const clamped = clampToPlayableArea(world.terrain, unit.pos);
     unit.pos.x = clamped.x;
     unit.pos.z = clamped.z;
   }

@@ -16,8 +16,8 @@ import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
 import { type Command, enqueueCommand } from '../sim/commands';
-import { TICK_SECONDS } from '../sim/config';
-import { createStartingScenario } from '../sim/scenario';
+import { DEFAULT_MAP_LAYOUT, type MapLayoutId, TICK_SECONDS } from '../sim/config';
+import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type { PlayerId, ResourceType, SimEvent } from '../sim/types';
@@ -57,7 +57,8 @@ export class Game {
   private readonly ctx: SceneContext;
   private readonly view: WorldView;
   private readonly effects: Effects;
-  private readonly water: WaterView;
+  /** null on maps without a river. */
+  private readonly water: WaterView | null;
   private navOverlay: NavOverlay | null = null;
   private readonly terrainMesh: Mesh;
   private navRefreshTimer = 0;
@@ -77,8 +78,12 @@ export class Game {
   private time = 0;
   private lastStorageNotice = -Infinity;
 
-  constructor(container: HTMLElement, design: ActiveDesign, seed = 1) {
-    this.world = createStartingScenario(seed);
+  constructor(
+    container: HTMLElement,
+    design: ActiveDesign,
+    options: { seed?: number; layout?: MapLayoutId } = {},
+  ) {
+    this.world = createScenario(options.layout ?? DEFAULT_MAP_LAYOUT, options.seed ?? 1);
     this.ctx = createSceneContext(container);
     this.highlighter = new Highlighter(
       this.ctx.renderer,
@@ -91,8 +96,9 @@ export class Game {
 
     const terrainMesh = createTerrainMesh(this.world.terrain, design);
     this.terrainMesh = terrainMesh;
-    this.water = new WaterView(this.world.terrain, design.water);
-    this.ctx.scene.add(terrainMesh, this.water.mesh, createDecorations(this.world, design));
+    this.water = this.world.terrain.river ? new WaterView(this.world.terrain, design.water) : null;
+    this.ctx.scene.add(terrainMesh, createDecorations(this.world, design));
+    if (this.water) this.ctx.scene.add(this.water.mesh);
     this.view = new WorldView(this.ctx.scene, this.world, design);
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
     this.hud = new Hud(container, {
@@ -191,7 +197,7 @@ export class Game {
       hover: this.input.hover,
     });
     this.effects.update(dt);
-    this.water.update(this.time);
+    this.water?.update(this.time);
     this.handleEvents();
     // Keep the dev walkability map current (buildings, used-up deposits).
     this.navRefreshTimer -= dt;

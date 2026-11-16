@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { worldChecksum } from './checksum';
 import { enqueueCommand } from './commands';
 import { RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
+import { createFrontierScenario } from './frontierScenario';
 import { createStartingScenario } from './scenario';
 import { terrainHeight } from './terrain';
 import { runTicks } from './testUtils';
@@ -15,7 +16,7 @@ function playScript(seed: number): World {
   runTicks(world, 5);
   enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: workers, nodeId: trees[0]! });
   runTicks(world, 400);
-  enqueueCommand(world, { type: 'move', playerId: 0, unitIds: [workers[0]!], target: { x: -8, z: 8 } });
+  enqueueCommand(world, { type: 'move', playerId: 0, unitIds: [workers[0]!], target: { x: -5, z: 12 } });
   runTicks(world, 100);
   enqueueCommand(world, {
     type: 'gather',
@@ -41,23 +42,83 @@ describe('determinism', () => {
   });
 });
 
-describe('starting scenario', () => {
+describe('starting scenario (starter map)', () => {
+  const world = createStartingScenario(1);
+  const stones = [...world.nodes.values()].filter((n) => n.kind === 'stoneDeposit');
+  const trees = [...world.nodes.values()].filter((n) => n.kind === 'tree');
+
+  it('is the tiny map: a town hall, three workers, some trees and some stone', () => {
+    expect(world.terrain.layout).toBe('starter');
+    expect([...world.buildings.values()].map((b) => b.kind)).toEqual(['townHall']);
+    expect(world.units.size).toBe(3);
+    expect(trees.length).toBeGreaterThanOrEqual(15);
+    expect(stones.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('keeps everything inside the playable area and off the base', () => {
+    const h = world.terrain.playableHalfSize;
+    for (const n of world.nodes.values()) {
+      expect(Math.abs(n.pos.x)).toBeLessThan(h - 2);
+      expect(Math.abs(n.pos.z)).toBeLessThan(h - 2);
+      expect(Math.hypot(n.pos.x, n.pos.z)).toBeGreaterThan(8);
+    }
+  });
+
+  it('sets every stone deposit on level ground', () => {
+    expectLevelDeposits(world);
+  });
+
+  it('ignores gather orders on stone (not gatherable yet)', () => {
+    const w = createStartingScenario(1);
+    const worker = [...w.units.values()][0]!;
+    const stone = [...w.nodes.values()].find((n) => n.kind === 'stoneDeposit')!;
+    enqueueCommand(w, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: stone.id });
+    runTicks(w, 5);
+    expect(worker.task.kind).toBe('idle');
+  });
+
+  it('keeps the base area nearly flat', () => {
+    for (let x = -8; x <= 8; x += 2) {
+      for (let z = -8; z <= 8; z += 2) {
+        expect(Math.abs(terrainHeight(world.terrain, x, z))).toBeLessThan(0.3);
+      }
+    }
+  });
+});
+
+function expectLevelDeposits(world: World): void {
+  const r = RESOURCE_NODE_DEFS.stoneDeposit.radius;
+  for (const s of world.nodes.values()) {
+    if (s.kind !== 'stoneDeposit') continue;
+    const h = (dx: number, dz: number): number => terrainHeight(world.terrain, s.pos.x + dx, s.pos.z + dz);
+    const hs = [h(0, 0), h(r, 0), h(-r, 0), h(0, r), h(0, -r)];
+    expect(Math.max(...hs) - Math.min(...hs), `deposit ${s.id}`).toBeLessThanOrEqual(
+      STONE_AREAS.maxFootprintRise,
+    );
+  }
+}
+
+describe('frontier scenario (big map, kept for later)', () => {
+  it('is deterministic', () => {
+    expect(worldChecksum(createFrontierScenario(7))).toBe(worldChecksum(createFrontierScenario(7)));
+  });
+
   it('has a town hall, three workers, and a forest', () => {
-    const world = createStartingScenario(1);
+    const world = createFrontierScenario(1);
     expect([...world.buildings.values()].map((b) => b.kind)).toEqual(['townHall']);
     expect(world.units.size).toBe(3);
     expect(world.nodes.size).toBeGreaterThan(30);
   });
 
   it('has a few stone areas, away from the base', () => {
-    const world = createStartingScenario(1);
+    const world = createFrontierScenario(1);
     const stones = [...world.nodes.values()].filter((n) => n.kind === 'stoneDeposit');
     expect(stones.length).toBeGreaterThanOrEqual(8);
     for (const s of stones) expect(Math.hypot(s.pos.x, s.pos.z)).toBeGreaterThan(12);
   });
 
   it('puts some stone at the foot of the mountains', () => {
-    const world = createStartingScenario(1);
+    const world = createFrontierScenario(1);
     const stones = [...world.nodes.values()].filter((n) => n.kind === 'stoneDeposit');
     const atFoot = stones.filter((s) =>
       world.terrain.massifs.some((m) => Math.hypot(s.pos.x - m.x, s.pos.z - m.z) < m.radius * 1.45),
@@ -65,21 +126,8 @@ describe('starting scenario', () => {
     expect(atFoot.length).toBeGreaterThanOrEqual(4);
   });
 
-  it('sets every stone deposit on level ground', () => {
-    const world = createStartingScenario(1);
-    const r = RESOURCE_NODE_DEFS.stoneDeposit.radius;
-    for (const s of world.nodes.values()) {
-      if (s.kind !== 'stoneDeposit') continue;
-      const h = (dx: number, dz: number): number => terrainHeight(world.terrain, s.pos.x + dx, s.pos.z + dz);
-      const hs = [h(0, 0), h(r, 0), h(-r, 0), h(0, r), h(0, -r)];
-      expect(Math.max(...hs) - Math.min(...hs), `deposit ${s.id}`).toBeLessThanOrEqual(
-        STONE_AREAS.maxFootprintRise,
-      );
-    }
-  });
-
   it('backs mountain-foot deposits onto the slope', () => {
-    const world = createStartingScenario(1);
+    const world = createFrontierScenario(1);
     const d = STONE_AREAS.footBackDistance;
     let backed = 0;
     for (const s of world.nodes.values()) {
@@ -95,21 +143,7 @@ describe('starting scenario', () => {
     expect(backed).toBeGreaterThanOrEqual(4);
   });
 
-  it('ignores gather orders on stone (not gatherable yet)', () => {
-    const world = createStartingScenario(1);
-    const worker = [...world.units.values()][0]!;
-    const stone = [...world.nodes.values()].find((n) => n.kind === 'stoneDeposit')!;
-    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: stone.id });
-    runTicks(world, 5);
-    expect(worker.task.kind).toBe('idle');
-  });
-
-  it('keeps the base area nearly flat', () => {
-    const world = createStartingScenario(1);
-    for (let x = -8; x <= 8; x += 2) {
-      for (let z = -8; z <= 8; z += 2) {
-        expect(Math.abs(terrainHeight(world.terrain, x, z))).toBeLessThan(0.3);
-      }
-    }
+  it('sets every stone deposit on level ground', () => {
+    expectLevelDeposits(createFrontierScenario(1));
   });
 });

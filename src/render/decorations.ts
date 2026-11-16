@@ -4,7 +4,7 @@
  * Everything is instanced: one draw call per geometry.
  */
 import { type BufferGeometry, Color, Group, InstancedMesh, type Material, Object3D } from 'three';
-import { BUILDING_DEFS, MAP } from '../sim/config';
+import { BUILDING_DEFS, MAP_LAYOUTS } from '../sim/config';
 import { createRng, rngFloat, rngInt, rngRange, type Rng } from '../sim/core/rng';
 import { distanceSq } from '../sim/core/vec2';
 import { terrainHeight, type TerrainSpec } from '../sim/terrain';
@@ -48,20 +48,21 @@ export interface ScatterOptions {
   includeRocks?: boolean;
 }
 
-/** Full-map area the catalog counts are tuned for (m²). */
-export const FULL_MAP_AREA = (2 * (MAP.playableHalfSize + 8)) ** 2;
+/** Area the catalog counts are tuned for (m²): the frontier map, where they were picked. */
+export const FULL_MAP_AREA = (2 * (MAP_LAYOUTS.frontier.playableHalfSize + 8)) ** 2;
 
 export function createDecorations(
   world: World,
   design: { ground: GroundStyle; rocks: RockStyle; flora: FloraStyle },
 ): Group {
-  const h = MAP.playableHalfSize + 8;
+  const h = world.terrain.playableHalfSize + 8;
   return scatterGroundDetail({
     spec: world.terrain,
     seed: world.seed ^ 0x5eed_dec0,
     area: { minX: -h, maxX: h, minZ: -h, maxZ: h },
     ...design,
-    density: 1,
+    // Same density per m² on every map size.
+    density: (2 * h) ** 2 / FULL_MAP_AREA,
     blocked: (x, z, padding) => {
       for (const b of world.buildings.values()) {
         const r = BUILDING_DEFS[b.kind].radius + padding;

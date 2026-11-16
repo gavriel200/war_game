@@ -1,5 +1,6 @@
 /** Helpers for simulation tests. Not imported by game code. */
 import { stepWorld } from './simulation';
+import type { MapLayoutId } from './config';
 import { addPlayer, createWorld, type World } from './world';
 
 export function runTicks(world: World, ticks: number): void {
@@ -16,8 +17,8 @@ export function runUntil(world: World, predicate: (w: World) => boolean, maxTick
 }
 
 /** An empty world with one player (id 0). */
-export function createTestWorld(seed = 1): World {
-  const world = createWorld(seed);
+export function createTestWorld(seed = 1, layout?: MapLayoutId): World {
+  const world = createWorld(seed, layout);
   addPlayer(world, 'Test', 0xffffff);
   return world;
 }

@@ -38,7 +38,9 @@ export class WaterView {
   readonly mesh: Mesh;
   private readonly time = { value: 0 };
 
+  /** `spec` must have a river (callers skip water on maps without one). */
   constructor(spec: TerrainSpec, style: WaterStyle, range?: WaterRange) {
+    if (!spec.river) throw new Error('WaterView needs a map with a river');
     const minX = range?.minX ?? -spec.size / 2;
     const maxX = range?.maxX ?? spec.size / 2;
     const half = spec.river.halfWidth * 1.3;
