@@ -5,6 +5,7 @@
 import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
 import { copyVec2 } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
+import { unitStat } from '../tech';
 import type { Building, GatherTask, ResourceNode, Unit } from '../types';
 import { findNearestNode, removeResourceNode, type World } from '../world';
 import { approach, withinReach } from './movement';
@@ -15,14 +16,19 @@ import { approach, withinReach } from './movement';
  */
 const REACH_SLACK = 0.15;
 
+/** How much this unit carries when gathering (whole units; research raises it). */
+export function carryCapacity(world: World, unit: Unit): number {
+  return Math.floor(unitStat(world, unit.owner, unit.kind, 'carryCapacity'));
+}
+
 export function canGather(unit: Unit, node: ResourceNode): boolean {
   return UNIT_DEFS[unit.kind].gathers.includes(RESOURCE_NODE_DEFS[node.kind].resource);
 }
 
 /** Builds the task for ordering `unit` to gather from `node`. */
-export function createGatherTask(unit: Unit, node: ResourceNode): GatherTask {
+export function createGatherTask(world: World, unit: Unit, node: ResourceNode): GatherTask {
   const resource = RESOURCE_NODE_DEFS[node.kind].resource;
-  const full = unit.cargo !== null && unit.cargo.amount >= UNIT_DEFS[unit.kind].carryCapacity;
+  const full = unit.cargo !== null && unit.cargo.amount >= carryCapacity(world, unit);
   return {
     kind: 'gather',
     resource,
@@ -75,10 +81,10 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         return;
       }
       task.progress += 1;
-      if (task.progress < secondsToTicks(UNIT_DEFS[unit.kind].gatherSeconds)) return;
+      if (task.progress < secondsToTicks(unitStat(world, unit.owner, unit.kind, 'gatherSeconds'))) return;
       task.progress = 0;
       harvestOne(world, unit, node, task);
-      if (unit.cargo && unit.cargo.amount >= UNIT_DEFS[unit.kind].carryCapacity) {
+      if (unit.cargo && unit.cargo.amount >= carryCapacity(world, unit)) {
         task.phase = 'toDropoff';
       }
       return;
@@ -127,7 +133,7 @@ function harvestOne(world: World, unit: Unit, node: ResourceNode, task: GatherTa
 function deposit(world: World, unit: Unit, building: Building): void {
   const cargo = unit.cargo;
   if (!cargo || cargo.amount <= 0) return;
-  const amount = storeInto(building, cargo.resource, cargo.amount);
+  const amount = storeInto(world, building, cargo.resource, cargo.amount);
   if (amount <= 0) return;
   world.events.push({
     type: 'resourceDeposited',

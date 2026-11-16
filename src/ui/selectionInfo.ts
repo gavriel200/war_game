@@ -16,6 +16,8 @@ import type {
 } from '../sim/types';
 import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
+import { carryCapacity } from '../sim/systems/gathering';
+import { type UnitStat, unitStat } from '../sim/tech';
 import { buildingName, resourceName, unitKindName } from './describe';
 import { villagerName } from './names';
 
@@ -220,7 +222,7 @@ function unitCard(world: World, unit: Unit): UnitCard {
     activityLabel: label,
     cargo: unit.cargo?.amount ?? 0,
     cargoResource: unit.cargo?.resource ?? null,
-    capacity: UNIT_DEFS[unit.kind].carryCapacity,
+    capacity: carryCapacity(world, unit),
   };
 }
 
@@ -231,6 +233,7 @@ const UNIT_HINTS: Record<UnitKind, string> = {
 
 function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
   const def = UNIT_DEFS[unit.kind];
+  const stat = (s: UnitStat): number => unitStat(world, unit.owner, unit.kind, s);
   let workplace: string | null = null;
   if (unit.task.kind === 'gather' && unit.task.nodeId !== null) {
     const node = world.nodes.get(unit.task.nodeId);
@@ -244,9 +247,9 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
     ...unitCard(world, unit),
     role: unitKindName(unit.kind),
     stats: [
-      { label: 'Speed', value: `${def.speed} m/s` },
-      { label: 'Carries', value: `${def.carryCapacity}` },
-      { label: verb, value: `${(1 / def.gatherSeconds).toFixed(1)}/s` },
+      { label: 'Speed', value: `${stat('speed').toFixed(1)} m/s` },
+      { label: 'Carries', value: `${carryCapacity(world, unit)}` },
+      { label: verb, value: `${(1 / stat('gatherSeconds')).toFixed(1)}/s` },
     ],
     workplace,
     hint: UNIT_HINTS[unit.kind],
@@ -268,10 +271,10 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
 
   const stats: Stat[] = [];
   for (const r of ['wood', 'stone', 'gold'] as const) {
-    if (buildingCapacity(building, r) > 0 || building.store[r] > 0)
+    if (buildingCapacity(world, building, r) > 0 || building.store[r] > 0)
       stats.push({
         label: `${resourceName(r)} here`,
-        value: `${building.store[r]} / ${buildingCapacity(building, r)}`,
+        value: `${building.store[r]} / ${buildingCapacity(world, building, r)}`,
       });
   }
   if (def.dropOff.length > 0)

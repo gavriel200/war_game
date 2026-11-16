@@ -79,9 +79,9 @@ export class WorldView {
         const model = this.design.storehouse.build(team);
         return new ConstructionView(building, world, model.root, team, (b) =>
           model.setStock(b.store, {
-            wood: buildingCapacity(b, 'wood'),
-            stone: buildingCapacity(b, 'stone'),
-            gold: buildingCapacity(b, 'gold'),
+            wood: buildingCapacity(world, b, 'wood'),
+            stone: buildingCapacity(world, b, 'stone'),
+            gold: buildingCapacity(world, b, 'gold'),
           }),
         );
       }

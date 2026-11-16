@@ -9,11 +9,17 @@
  * hands for this site counts as on its way, so nobody fetches too much.
  */
 import { buildTicks } from '../buildings';
-import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_TYPES, UNIT_DEFS } from '../config';
+import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_TYPES } from '../config';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
+import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
 import type { World } from '../world';
 import { approach } from './movement';
+
+/** Delivering only needs to get near the site, not touch the wall (others may be working there). */
+const DELIVER_MARGIN = INTERACTION_MARGIN + 0.6;
+/** Builders waiting for materials stand this far off, out of the way of the ones working. */
+const WAIT_MARGIN = 2.2;
 
 export function constructionSystem(world: World): void {
   for (const unit of world.units.values()) {
@@ -72,7 +78,9 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
 
   switch (task.phase) {
     case 'deliver': {
-      if (approach(world, unit, footprint, site.pos, INTERACTION_MARGIN) !== 'arrived') return;
+      const result = approach(world, unit, footprint, site.pos, DELIVER_MARGIN);
+      if (result === 'stuck') unit.path = null; // blocked (often by another builder): plan again
+      if (result !== 'arrived') return;
       const cargo = unit.cargo;
       if (cargo) {
         const need = (BUILDING_DEFS[site.kind].cost[cargo.resource] ?? 0) - site.delivered[cargo.resource];
@@ -87,12 +95,12 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
 
     case 'work': {
       const result = approach(world, unit, footprint, site.pos, INTERACTION_MARGIN);
-      if (result === 'stuck') {
-        finishJob(unit);
-        return;
-      }
+      if (result === 'stuck') unit.path = null; // blocked: plan again from here
       if (result !== 'arrived') return;
-      site.buildProgress += 1;
+      site.buildProgress = Math.min(
+        workAllowed(site),
+        site.buildProgress + unitStat(world, unit.owner, unit.kind, 'buildRate'),
+      );
       if (site.buildProgress >= buildTicks(site)) {
         site.complete = true;
         world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
@@ -121,7 +129,8 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
         return;
       }
       if (result !== 'arrived') return;
-      const want = Math.min(UNIT_DEFS[unit.kind].haulCapacity, stillNeeded(world, site, resource, unit));
+      const haul = Math.floor(unitStat(world, unit.owner, unit.kind, 'haulCapacity'));
+      const want = Math.min(haul, stillNeeded(world, site, resource, unit));
       const got = takeFrom(source, resource, want);
       if (got > 0) unit.cargo = { resource, amount: got };
       task.sourceId = null;
@@ -153,7 +162,7 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
         return;
       }
       if (result !== 'arrived') return;
-      cargo.amount -= storeInto(store, cargo.resource, cargo.amount);
+      cargo.amount -= storeInto(world, store, cargo.resource, cargo.amount);
       if (cargo.amount <= 0) unit.cargo = null;
       task.phase = unit.cargo ? 'wait' : choosePhase(world, unit, site);
       return;
@@ -161,7 +170,7 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
 
     case 'wait':
       // Stand by at the site until materials turn up.
-      approach(world, unit, footprint, site.pos, INTERACTION_MARGIN + 1.5);
+      if (approach(world, unit, footprint, site.pos, WAIT_MARGIN) === 'stuck') unit.path = null;
       return;
   }
 }
@@ -185,7 +194,7 @@ function choosePhase(world: World, unit: Unit, site: Building): BuildTask['phase
     if (need > 0) return 'deliver';
     // A full-hands builder who can't put it away still builds.
     if (findDropoff(world, unit.owner, unit.cargo.resource, unit.pos)) return 'unload';
-  } else if (UNIT_DEFS[unit.kind].haulCapacity > 0) {
+  } else if (unitStat(world, unit.owner, unit.kind, 'haulCapacity') >= 1) {
     for (const r of RESOURCE_TYPES) {
       if (stillNeeded(world, site, r, unit) <= 0) continue;
       const source = findSource(world, unit.owner, r, unit.pos, site);

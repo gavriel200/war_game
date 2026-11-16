@@ -4,6 +4,7 @@
  * Convert times to ticks with `secondsToTicks`; never hard-code tick counts.
  */
 import { circleFootprint, type Footprint } from './footprint';
+import type { Unlock } from './tech';
 import type { BuildingKind, Cost, ResourceNodeKind, ResourceType, UnitKind } from './types';
 
 export const TICK_RATE = 20;
@@ -64,6 +65,10 @@ export interface UnitDef {
   builds: boolean;
   /** How much building material it carries per trip to a construction site. */
   haulCapacity: number;
+  /** Speed multiplier while carrying something. */
+  carrySpeed: number;
+  /** Construction work done per tick on a site (1 = one tick of `buildSeconds`). */
+  buildRate: number;
 }
 
 export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
@@ -77,6 +82,8 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     gathers: ['wood'],
     builds: true,
     haulCapacity: 20,
+    carrySpeed: 0.85,
+    buildRate: 1,
   },
   /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
   miner: {
@@ -88,6 +95,8 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     gathers: ['stone', 'gold'],
     builds: false,
     haulCapacity: 0,
+    carrySpeed: 0.85,
+    buildRate: 0,
   },
 };
 
@@ -127,6 +136,10 @@ export interface BuildingDef {
   buildSeconds: number;
   trains: readonly TrainOption[];
   retrains: readonly RetrainOption[];
+  /** Research topic that must be done before it can be built (see sim/tech.ts). */
+  unlock?: Unlock;
+  /** Research happens here (the town hall). */
+  researches: boolean;
 }
 
 export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
@@ -149,6 +162,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     buildSeconds: 0,
     trains: [{ unit: 'worker', cost: { gold: 50 }, seconds: 12 }],
     retrains: [],
+    researches: true,
   },
   /** Built with wood; trains workers into miners and takes their stone and gold. */
   miningWorkshop: {
@@ -163,6 +177,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     buildSeconds: 30,
     trains: [],
     retrains: [{ from: 'worker', to: 'miner', cost: {}, seconds: 15 }],
+    researches: false,
   },
   /** Extra storage; the player picks which resources it takes. */
   storehouse: {
@@ -177,6 +192,8 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     buildSeconds: 25,
     trains: [],
     retrains: [],
+    unlock: 'storehouse',
+    researches: false,
   },
 };
 

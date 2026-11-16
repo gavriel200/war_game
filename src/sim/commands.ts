@@ -10,6 +10,7 @@ import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
 import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, Unit, UnitKind } from './types';
 import { pay, refund } from './storage';
+import { canBuild, TECH_DEFS, type TechId, techState } from './tech';
 import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
@@ -69,6 +70,21 @@ export interface CancelTrainCommand {
   index: number;
 }
 
+/** Start researching a tech at a building that does research (paid now). */
+export interface ResearchCommand {
+  type: 'research';
+  playerId: PlayerId;
+  buildingId: EntityId;
+  tech: TechId;
+}
+
+/** Stop the research at a building and get its cost back. */
+export interface CancelResearchCommand {
+  type: 'cancelResearch';
+  playerId: PlayerId;
+  buildingId: EntityId;
+}
+
 /** Remove an unfinished construction site; materials delivered so far go back to storage. */
 export interface CancelBuildingCommand {
   type: 'cancelBuilding';
@@ -110,7 +126,9 @@ export type Command =
   | RetrainCommand
   | DevGiveCommand
   | SetStoreFilterCommand
-  | CancelBuildingCommand;
+  | CancelBuildingCommand
+  | ResearchCommand
+  | CancelResearchCommand;
 
 export function enqueueCommand(world: World, command: Command): void {
   world.commandQueue.push(command);
@@ -131,6 +149,21 @@ export function applyCommand(world: World, command: Command): void {
     case 'devGive':
       refund(world, command.playerId, command.resources);
       return;
+    case 'research': {
+      const b = world.buildings.get(command.buildingId);
+      if (!b || b.owner !== command.playerId || !b.complete || !BUILDING_DEFS[b.kind].researches) return;
+      if (b.research || techState(world, command.playerId, command.tech) !== 'available') return;
+      if (!pay(world, command.playerId, TECH_DEFS[command.tech].cost, b)) return;
+      b.research = { tech: command.tech, progress: 0 };
+      return;
+    }
+    case 'cancelResearch': {
+      const b = world.buildings.get(command.buildingId);
+      if (!b || b.owner !== command.playerId || !b.research) return;
+      refund(world, command.playerId, TECH_DEFS[b.research.tech].cost, b);
+      b.research = null;
+      return;
+    }
     case 'cancelBuilding': {
       const b = world.buildings.get(command.buildingId);
       if (!b || b.owner !== command.playerId || b.complete) return;
@@ -173,7 +206,7 @@ export function applyCommand(world: World, command: Command): void {
       if (!node) return;
       for (const unit of units) {
         if (!canGather(unit, node)) continue;
-        unit.task = createGatherTask(unit, node);
+        unit.task = createGatherTask(world, unit, node);
         unit.path = null; // a fresh order plans from where the unit is now
       }
       return;
@@ -209,8 +242,11 @@ export function applyCommand(world: World, command: Command): void {
 }
 
 function placeBuilding(world: World, c: PlaceBuildingCommand): void {
-  const def = BUILDING_DEFS[c.building];
-  if (!def.buildable || checkPlacement(world, c.playerId, c.building, c.pos) !== 'ok') return;
+  if (
+    !canBuild(world, c.playerId, c.building) ||
+    checkPlacement(world, c.playerId, c.building, c.pos) !== 'ok'
+  )
+    return;
   const building = spawnBuilding(world, c.building, c.playerId, c.pos, false);
   assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);
 }

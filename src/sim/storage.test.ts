@@ -18,7 +18,7 @@ describe('resources live in buildings', () => {
     const wood = BUILDING_DEFS.townHall.storage.wood! + BUILDING_DEFS.storehouse.storage.wood!;
     expect(storageCapacity(world, 0, 'wood')).toBe(wood);
     const site = spawnBuilding(world, 'storehouse', 0, { x: -14, z: 0 }, false);
-    expect(buildingCapacity(site, 'wood')).toBe(0);
+    expect(buildingCapacity(world, site, 'wood')).toBe(0);
     expect(storageCapacity(world, 0, 'wood')).toBe(wood);
   });
 
@@ -30,7 +30,7 @@ describe('resources live in buildings', () => {
     runUntil(world, () => store.store.wood > 0);
     expect(hall.store.wood).toBe(0);
     // Storehouse full of wood: the next load goes to the town hall.
-    store.store.wood = buildingCapacity(store, 'wood');
+    store.store.wood = buildingCapacity(world, store, 'wood');
     runUntil(world, () => hall.store.wood > 0);
   });
 
@@ -39,8 +39,8 @@ describe('resources live in buildings', () => {
     enqueueCommand(world, { type: 'setStoreFilter', playerId: 0, buildingId: store.id, accepts: ['stone'] });
     runTicks(world, 1);
     expect(store.accepts).toEqual(['stone']);
-    expect(buildingCapacity(store, 'wood')).toBe(0);
-    expect(buildingCapacity(store, 'stone')).toBe(BUILDING_DEFS.storehouse.storage.stone);
+    expect(buildingCapacity(world, store, 'wood')).toBe(0);
+    expect(buildingCapacity(world, store, 'stone')).toBe(BUILDING_DEFS.storehouse.storage.stone);
     expect(findDropoff(world, 0, 'wood', store.pos)?.kind).toBe('townHall');
   });
 

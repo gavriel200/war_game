@@ -12,6 +12,7 @@ import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
 import { emptyStockpile } from './storage';
+import { populationBonus } from './tech';
 import { createTerrainSpec, type TerrainSpec } from './terrain';
 import type {
   Building,
@@ -66,7 +67,7 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
 // ---------------------------------------------------------------- spawning
 
 export function addPlayer(world: World, name: string, color: number): Player {
-  const player: Player = { id: world.players.length, name, color };
+  const player: Player = { id: world.players.length, name, color, techs: [] };
   world.players.push(player);
   return player;
 }
@@ -106,6 +107,7 @@ export function spawnBuilding(
     queueProgress: 0,
     store: emptyStockpile(),
     delivered: emptyStockpile(),
+    research: null,
     accepts: null,
   };
   world.buildings.set(building.id, building);
@@ -149,7 +151,9 @@ export function getPlayer(world: World, id: PlayerId): Player {
 export function populationCap(world: World, playerId: PlayerId): number {
   let total = 0;
   for (const b of world.buildings.values()) {
-    if (b.owner === playerId && b.complete) total += BUILDING_DEFS[b.kind].population;
+    if (b.owner !== playerId || !b.complete) continue;
+    if (BUILDING_DEFS[b.kind].population > 0)
+      total += BUILDING_DEFS[b.kind].population + populationBonus(world, playerId, b.kind);
   }
   return total;
 }

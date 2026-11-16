@@ -43,7 +43,7 @@ Design Lab as options first.
       (deterministic order), refunds go back where there's room
 - [x] Storehouse building: big capacity for the resources the player
       ticks (filter command); buildable now, research unlock comes in P4
-- [ ] Town hall storage upgrades (tech)
+- [x] Town hall storage upgrades (tech)
 
 ### P3 · Construction rework
 
@@ -56,11 +56,11 @@ Design Lab as options first.
 
 ### P4 · Tech tree (research)
 
-- [ ] Research at the town hall: one at a time, cost + time, prerequisites
-- [ ] Modifiers: walk speed, speed while carrying, chop speed, mining speed,
+- [x] Research at the town hall: one at a time, cost + time, prerequisites
+- [x] Modifiers: walk speed, speed while carrying, chop speed, mining speed,
       carry capacity, build speed; unlocks (builder, storehouse, roads,
       trench, fence); storage and population bonuses
-- [ ] Research tab: a tree with branches (Workers, Miners, Building,
+- [x] Research tab: a tree with branches (Workers, Miners, Building,
       Logistics, Defense), locked / available / researching / done states
 
 ### P5 · Builders

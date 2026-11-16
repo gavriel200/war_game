@@ -7,6 +7,7 @@
 import { Group } from 'three';
 import { BUILDING_DEFS, INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
 import { lerp } from '../../sim/core/math';
+import { unitStat } from '../../sim/tech';
 import { footprintSurface, type SurfaceInfo } from '../../sim/footprint';
 import { terrainHeight } from '../../sim/terrain';
 import type { Unit, UnitKind } from '../../sim/types';
@@ -91,7 +92,8 @@ export class UnitView {
       }
       action = mining ? 'mine' : 'chop';
       // Impact at t = 0/1 coincides with the harvest tick.
-      swing = Math.min(1, (task.progress + alpha) / secondsToTicks(UNIT_DEFS[unit.kind].gatherSeconds));
+      const seconds = unitStat(world, unit.owner, unit.kind, 'gatherSeconds');
+      swing = Math.min(1, (task.progress + alpha) / secondsToTicks(seconds));
     } else if (task.kind === 'build' && task.phase === 'work') {
       const site = world.buildings.get(task.buildingId);
       if (site) {

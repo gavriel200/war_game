@@ -5,8 +5,9 @@
  */
 import type { ScreenRect } from '../input/picking';
 import { RESOURCE_TYPES } from '../sim/config';
+import type { TechId } from '../sim/tech';
 import type { BuildingKind, Cost, ResourceType } from '../sim/types';
-import { Dock, type BuildOffer } from './dock';
+import { type BuildOffer, Dock, type ResearchView } from './dock';
 import { formatGameTime, resourceName } from './describe';
 import { POP_ICON, RESOURCE_ICONS } from './icons';
 import type { SelectionInfo } from './selectionInfo';
@@ -28,6 +29,7 @@ export interface HudState {
   placing: BuildingKind | null;
   teamColor: string;
   population: { used: number; cap: number };
+  research: ResearchView;
 }
 
 export interface HudEvents {
@@ -35,6 +37,8 @@ export interface HudEvents {
   onAction: (action: PanelAction) => void;
   onBuildPick: (kind: BuildingKind) => void;
   onDevGive: (resources: Cost) => void;
+  onResearch: (tech: TechId) => void;
+  onCancelResearch: () => void;
 }
 
 const HELP_HTML = `
@@ -43,7 +47,8 @@ const HELP_HTML = `
     <dt>Left click / drag</dt><dd>Select / box-select</dd>
     <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
     <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
-    <dt>B</dt><dd>Build tab · click to place, right-click / Esc to cancel, Shift to place more</dd>
+    <dt>B</dt><dd>Build tab · click to place a blueprint, right-click it with workers to build</dd>
+    <dt>T</dt><dd>Research tab</dd>
     <dt>WASD / edges</dt><dd>Pan</dd>
     <dt>Wheel</dt><dd>Zoom</dd>
     <dt>Middle drag / Q E R F</dt><dd>Rotate and tilt</dd>
@@ -98,7 +103,15 @@ export class Hud {
       <div class="hud-toasts" data-ref="toasts"></div>
     `;
     this.selectionPanel = new SelectionPanel({ onUnitCard: events.onUnitCard, onAction: events.onAction });
-    this.dock = new Dock({ onBuildPick: events.onBuildPick, onDevGive: events.onDevGive }, devTools);
+    this.dock = new Dock(
+      {
+        onBuildPick: events.onBuildPick,
+        onDevGive: events.onDevGive,
+        onResearch: events.onResearch,
+        onCancelResearch: events.onCancelResearch,
+      },
+      devTools,
+    );
     this.root.append(this.selectionPanel.root, this.dock.root);
     container.appendChild(this.root);
 

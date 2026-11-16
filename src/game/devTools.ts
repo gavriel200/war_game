@@ -11,6 +11,7 @@
  *   ?demo=mine     build a mining workshop by the gold, train one worker as a
  *                  miner and send them to mine gold (the others chop wood)
  *   ?demo=site     the same workshop, stopped about halfway through construction
+ *   ?tab=research  open a tab of the command dock (build | research | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
  *   ?cam=-20,12,14 point the camera at x=-20, z=12 from 14 m away
@@ -137,6 +138,8 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   }
 
   if (params.get('nav') === '1') game.toggleNavOverlay();
+  const tab = params.get('tab');
+  if (tab === 'build' || tab === 'research' || tab === 'dev') game.openDockTab(tab);
 
   const cam = params.get('cam')?.split(',').map(Number);
   if (cam && cam.length >= 2 && cam.every(Number.isFinite)) {

@@ -5,6 +5,7 @@
  * can be cloned, saved, hashed, or posted to a Web Worker.
  */
 import type { Vec2 } from './core/vec2';
+import type { TechId } from './tech';
 
 export type EntityId = number;
 export type PlayerId = number;
@@ -24,6 +25,8 @@ export interface Player {
   name: string;
   /** Team color as 0xRRGGBB. */
   color: number;
+  /** Researched techs, in the order they were finished. */
+  techs: TechId[];
 }
 
 export interface Cargo {
@@ -151,6 +154,8 @@ export interface Building {
   store: Stockpile;
   /** Building materials brought to this construction site so far (part of its cost). */
   delivered: Stockpile;
+  /** The tech being researched here (paid), and ticks done. */
+  research: { tech: TechId; progress: number } | null;
   /** Which resources a storehouse takes (player's choice); null = whatever its kind takes. */
   accepts: ResourceType[] | null;
 }
@@ -167,6 +172,7 @@ export type SimEvent =
   /** A worker stopped gathering because the player's storage is full. */
   | { type: 'storageFull'; playerId: PlayerId; resource: ResourceType; unitId: EntityId }
   | { type: 'buildingComplete'; playerId: PlayerId; buildingId: EntityId }
+  | { type: 'researchComplete'; playerId: PlayerId; tech: TechId }
   /** A new unit came out of a building (bought), or an existing one finished retraining. */
   | { type: 'unitReady'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; retrained: boolean }
   | {

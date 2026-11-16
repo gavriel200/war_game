@@ -20,6 +20,7 @@ export function worldChecksum(world: World): number {
 
   mixInt(world.tick);
   mixInt(world.rng.state);
+  for (const p of world.players) mixInt(p.techs.length);
   for (const unit of world.units.values()) {
     mixInt(unit.id);
     mixInt(unit.kind === 'worker' ? 0 : 1);
@@ -30,12 +31,13 @@ export function worldChecksum(world: World): number {
   for (const b of world.buildings.values()) {
     mixInt(b.id);
     mixInt(b.complete ? 1 : 0);
-    mixInt(b.buildProgress);
     mixInt(b.queue.length);
     mixInt(b.queueProgress);
     mixFloat(b.store.wood);
     mixFloat(b.store.stone);
     mixFloat(b.store.gold);
+    mixFloat(b.buildProgress);
+    mixInt(b.research ? b.research.progress + 1 : 0);
   }
   for (const node of world.nodes.values()) {
     mixInt(node.id);
