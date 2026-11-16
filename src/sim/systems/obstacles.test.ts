@@ -35,9 +35,10 @@ describe('solid obstacles', () => {
     expect(isWalkable(world.nav, tree.pos.x, tree.pos.z)).toBe(false);
     expect(isWalkable(world.nav, stone.pos.x, stone.pos.z)).toBe(false);
     expect(isWalkable(world.nav, 0, 0)).toBe(false);
-    // The porch and the woodpile count too, not just the walls.
+    // The porch counts too, not just the walls; the empty sides don't.
     expect(isWalkable(world.nav, 0, 3.9)).toBe(false);
-    expect(isWalkable(world.nav, 3.6, -1.3)).toBe(false);
+    expect(isWalkable(world.nav, -3.4, 0)).toBe(true);
+    expect(isWalkable(world.nav, 3.6, -1.3)).toBe(true);
     // Open ground next to a trunk stays walkable.
     expect(isWalkable(world.nav, tree.pos.x + 1.2, tree.pos.z)).toBe(true);
   });
