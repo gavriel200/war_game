@@ -1,13 +1,16 @@
 /**
- * Unit movement along navigation paths. `moveAlong` plans a path when the
- * goal changes, walks its waypoints at terrain speed (slower when wading or
- * on steep ground) and reports when the unit has arrived or is stuck.
+ * Unit movement along navigation paths. `moveAlong` walks to a point;
+ * `approach` walks up to the nearest edge of an obstacle (a tree to chop, a
+ * building to drop off at). Both plan a path when the goal changes, walk its
+ * waypoints at terrain speed (slower when wading or on steep ground) and
+ * report when the unit has arrived or is stuck.
  */
 import { TICK_SECONDS, UNIT_DEFS } from '../config';
 import { distanceSq, type Vec2 } from '../core/vec2';
+import { type Footprint, footprintDistance, standPoint } from '../footprint';
 import { speedFactor } from '../nav/navGrid';
 import { findPath } from '../nav/pathfinding';
-import type { Unit } from '../types';
+import type { Unit, UnitPath } from '../types';
 import type { World } from '../world';
 
 /** Distance at which a plain move order counts as arrived. */
@@ -16,6 +19,13 @@ const ARRIVE_DISTANCE = 0.05;
 const WAYPOINT_REACHED = 0.3;
 /** Goals closer than this to the planned goal reuse the current path. */
 const SAME_GOAL_SQ = 0.01;
+/**
+ * After the grid path, a unit may walk the last stretch to its stand point
+ * straight (the stand point's own cell can be blocked: it hugs an obstacle).
+ * Only this close, and only for this long; otherwise it's stuck.
+ */
+const FINAL_APPROACH_RANGE = 1.5;
+const FINAL_APPROACH_SECONDS = 1.5;
 
 export type MoveResult = 'moving' | 'arrived' | 'stuck';
 
@@ -51,19 +61,11 @@ export function moveAlong(world: World, unit: Unit, goal: Vec2, stopDistance: nu
     unit.path = null;
     return 'arrived';
   }
-  if (!unit.path || distanceSq(unit.path.goal, goal) > SAME_GOAL_SQ) {
-    const result = findPath(world.nav, unit.pos, goal);
-    unit.path = {
-      goal: { x: goal.x, z: goal.z },
-      waypoints: result.waypoints,
-      index: 0,
-      complete: result.complete,
-    };
-  }
-
-  const path = unit.path;
-  const terrain = speedFactor(world.nav, unit.pos.x, unit.pos.z);
-  const step = unitStepDistance(unit) * (terrain > 0 ? terrain : 1);
+  const path =
+    unit.path && !unit.path.approaching && distanceSq(unit.path.goal, goal) <= SAME_GOAL_SQ
+      ? unit.path
+      : planPath(world, unit, goal, null);
+  const step = terrainStep(world, unit);
   const last = path.waypoints.length - 1;
 
   if (path.index > last) {
@@ -84,6 +86,69 @@ export function moveAlong(world: World, unit: Unit, goal: Vec2, stopDistance: nu
   }
   if (stepToward(unit.pos, waypoint, step, isLast ? 0.05 : WAYPOINT_REACHED)) path.index++;
   return 'moving';
+}
+
+/** True when `unit`'s body is within `margin` of the footprint's nearest edge. */
+export function withinReach(unit: Unit, footprint: Footprint, at: Vec2, margin: number): boolean {
+  return footprintDistance(footprint, at, unit.pos) - UNIT_DEFS[unit.kind].radius <= margin;
+}
+
+/**
+ * Walks `unit` up to the footprint placed at `at` until its body is within
+ * `margin` of the nearest edge. The stand point is on the side the unit comes
+ * from. 'stuck' means it can't get there (e.g. walled in by other obstacles).
+ */
+export function approach(
+  world: World,
+  unit: Unit,
+  footprint: Footprint,
+  at: Vec2,
+  margin: number,
+): MoveResult {
+  const radius = UNIT_DEFS[unit.kind].radius;
+  if (withinReach(unit, footprint, at, margin)) {
+    unit.path = null;
+    return 'arrived';
+  }
+  let path = unit.path;
+  if (!path?.approaching || distanceSq(path.approaching, at) > SAME_GOAL_SQ) {
+    // Stand halfway into the margin, so arriving doesn't hinge on rounding.
+    path = planPath(world, unit, standPoint(footprint, at, unit.pos, radius + margin * 0.5), at);
+  }
+
+  const step = terrainStep(world, unit);
+  const last = path.waypoints.length - 1;
+  if (path.index <= last) {
+    const waypoint = path.waypoints[path.index] as Vec2;
+    if (stepToward(unit.pos, waypoint, step, path.index === last ? 0.05 : WAYPOINT_REACHED)) path.index++;
+    return 'moving';
+  }
+  // Final straight stretch; collision keeps the body out of anything in the way.
+  path.finalTicks++;
+  const tooFar = distanceSq(unit.pos, path.goal) > FINAL_APPROACH_RANGE * FINAL_APPROACH_RANGE;
+  if (tooFar || path.finalTicks > FINAL_APPROACH_SECONDS / TICK_SECONDS) return 'stuck';
+  stepToward(unit.pos, path.goal, step, 0);
+  return 'moving';
+}
+
+function planPath(world: World, unit: Unit, goal: Vec2, approaching: Vec2 | null): UnitPath {
+  const result = findPath(world.nav, unit.pos, goal);
+  const path: UnitPath = {
+    goal: { x: goal.x, z: goal.z },
+    waypoints: result.waypoints,
+    index: 0,
+    complete: result.complete,
+    approaching: approaching ? { x: approaching.x, z: approaching.z } : null,
+    finalTicks: 0,
+  };
+  unit.path = path;
+  return path;
+}
+
+/** How far `unit` moves this tick at the terrain speed under it. */
+function terrainStep(world: World, unit: Unit): number {
+  const terrain = speedFactor(world.nav, unit.pos.x, unit.pos.z);
+  return unitStepDistance(unit) * (terrain > 0 ? terrain : 1);
 }
 
 /** Advances units with a plain move order. Gatherers move inside the gathering system. */

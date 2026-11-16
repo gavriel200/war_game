@@ -20,6 +20,11 @@ const NEIGHBORS: readonly (readonly [number, number, number])[] = [
   [-1, -1, SQRT2],
 ];
 
+/** How far (m) to look for open ground when the start is off the grid. */
+const START_SEARCH_METERS = 4;
+/** How far (m) to look for open ground around a blocked goal (e.g. a click on a roof). */
+const GOAL_SEARCH_METERS = 10;
+
 interface Scratch {
   size: number;
   g: Float64Array;
@@ -137,10 +142,11 @@ export interface PathResult {
 export function findPath(grid: NavGrid, from: Vec2, to: Vec2): PathResult {
   const cells = grid.size * grid.size;
   let start = cellIndex(grid, from.x, from.z);
-  if (start < 0) start = nearestWalkableCell(grid, from, 4);
+  if (start < 0) start = nearestWalkableCell(grid, from, Math.ceil(START_SEARCH_METERS / grid.cellSize));
   let goal = cellIndex(grid, to.x, to.z);
   const goalWalkable = cellCost(grid, goal) > 0;
-  if (!goalWalkable) goal = nearestWalkableCell(grid, to, 10, from);
+  if (!goalWalkable)
+    goal = nearestWalkableCell(grid, to, Math.ceil(GOAL_SEARCH_METERS / grid.cellSize), from);
   if (start < 0 || goal < 0) return { waypoints: [], complete: false };
   if (start === goal) return { waypoints: [goalWalkable ? to : cellCenter(grid, goal)], complete: true };
 

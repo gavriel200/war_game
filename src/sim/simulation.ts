@@ -3,6 +3,7 @@
  * System order matters and is part of the deterministic contract.
  */
 import { applyCommand } from './commands';
+import { collisionSystem } from './systems/collision';
 import { gatheringSystem } from './systems/gathering';
 import { movementSystem } from './systems/movement';
 import { separationSystem } from './systems/separation';
@@ -23,6 +24,8 @@ export function stepWorld(world: World): void {
   movementSystem(world);
   gatheringSystem(world);
   separationSystem(world);
+  // Last: whatever moved a unit this tick, its body ends up outside every obstacle.
+  collisionSystem(world);
 
   world.tick += 1;
 }

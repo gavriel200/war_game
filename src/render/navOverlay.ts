@@ -98,7 +98,7 @@ export class NavOverlay {
       data[o + 1] = g;
       data[o + 2] = b;
       if (kind === 'open') {
-        // Faint checkerboard: shows the 1 m cells units path over.
+        // Faint checkerboard: shows the cells units path over.
         const i = k % size;
         const j = (k - i) / size;
         data[o + 3] = (i + j) % 2 === 0 ? 11 : 0;

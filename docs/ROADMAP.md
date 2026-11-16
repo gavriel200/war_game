@@ -74,6 +74,14 @@ Built feature by feature. Each milestone should be playable.
 - Map layouts (`MAP_LAYOUTS`): the big map with mountains and river is kept
   as `frontier` (`?map=frontier`, Design Lab previews) for later
 
+## ✅ M0.11: Solid obstacles
+
+- Footprints (circles/rectangles) for every building and resource: the town
+  hall's walls, porch, woodpile and bench; tree trunks; stone deposits
+- Nav grid at 0.5 m, footprints grown by the unit radius; exact collision
+  keeps bodies out; chop / drop off at the nearest edge
+- Camera: wheel up zooms in; middle-drag down tilts toward top-down
+
 ## ⏭ M1: Economy basics (next candidates)
 
 - Gather stone (needs a mining look: options first in the lab)
@@ -105,8 +113,13 @@ Built feature by feature. Each milestone should be playable.
 ## Known shortcuts (pay down when relevant)
 
 - Pathfinding is per-unit A* on a 1 m grid (fine for dozens of units; move to
-  flow fields / hierarchical paths when armies get big). Trees don't block.
-- Unit separation is O(n²); replace with a spatial hash grid as counts grow.
+  flow fields / hierarchical paths when armies get big).
+- Unit separation is O(n²) and obstacle collision O(units × obstacles); replace
+  both with a spatial hash grid as counts grow.
+- One nav clearance (the largest unit radius); bigger units (carts, siege) will
+  need their own clearance layer.
+- Workers sent to the same tree crowd one side of it; spread stand points
+  around the trunk if it looks off.
 - Trees are one merged mesh each (one draw call per tree); move to `InstancedMesh`
   per species/shape when forests get big.
 - Unchosen catalog variants stay in the bundle; prune once categories are final.

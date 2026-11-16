@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
-import { NAV } from '../config';
+import { BUILDING_DEFS, NAV, UNIT_DEFS } from '../config';
+import { footprintDistance } from '../footprint';
 import { createFrontierScenario } from '../frontierScenario';
 import { fordFactor, riverCenterZ, riverDistance, WADE_DEPTH, waterDepth } from '../terrain';
 import { createTestWorld, runTicks, runUntil } from '../testUtils';
@@ -80,12 +81,16 @@ describe('pathfinding', () => {
 describe('units on the move', () => {
   it('walk around the town hall instead of through it', () => {
     const w = createFrontierScenario(1);
+    const hall = [...w.buildings.values()][0]!.pos;
     const unit = spawnUnit(w, 'worker', 0, { x: -7, z: 0.3 });
     enqueueCommand(w, { type: 'move', playerId: 0, unitIds: [unit.id], target: { x: 7, z: 0.3 } });
     runUntil(
       w,
       () => {
-        expect(isWalkable(w.nav, unit.pos.x, unit.pos.z)).toBe(true);
+        // The body never overlaps the hall (walls, porch, woodpile, bench).
+        expect(footprintDistance(BUILDING_DEFS.townHall.footprint, hall, unit.pos)).toBeGreaterThan(
+          UNIT_DEFS.worker.radius - 1e-6,
+        );
         return unit.task.kind === 'idle' && w.tick > 1;
       },
       2000,

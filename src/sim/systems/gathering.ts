@@ -13,7 +13,13 @@ import {
   storageFree,
   type World,
 } from '../world';
-import { moveAlong } from './movement';
+import { approach, withinReach } from './movement';
+
+/**
+ * A harvester pushed this much past the reach (by other workers crowding the
+ * same tree) steps back in; the slack keeps small nudges from interrupting.
+ */
+const REACH_SLACK = 0.15;
 
 export function canGather(unit: Unit, node: ResourceNode): boolean {
   return UNIT_DEFS[unit.kind].gathers.includes(RESOURCE_NODE_DEFS[node.kind].resource);
@@ -53,11 +59,10 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         retarget(world, unit, task);
         return;
       }
-      const reach = UNIT_DEFS[unit.kind].radius + RESOURCE_NODE_DEFS[node.kind].radius + INTERACTION_MARGIN;
-      const result = moveAlong(world, unit, node.pos, reach);
+      const footprint = RESOURCE_NODE_DEFS[node.kind].footprint;
+      const result = approach(world, unit, footprint, node.pos, INTERACTION_MARGIN);
       if (result === 'arrived') {
         task.phase = 'harvesting';
-        task.progress = 0;
       } else if (result === 'stuck') {
         unit.task = { kind: 'idle' }; // can't reach this resource
       }
@@ -68,6 +73,11 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
       const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
       if (!node) {
         retarget(world, unit, task);
+        return;
+      }
+      const footprint = RESOURCE_NODE_DEFS[node.kind].footprint;
+      if (!withinReach(unit, footprint, node.pos, INTERACTION_MARGIN + REACH_SLACK)) {
+        task.phase = 'toNode'; // keeps the harvest progress
         return;
       }
       task.progress += 1;
@@ -86,8 +96,8 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         unit.task = { kind: 'idle' };
         return;
       }
-      const reach = UNIT_DEFS[unit.kind].radius + BUILDING_DEFS[dropoff.kind].radius + INTERACTION_MARGIN;
-      const result = moveAlong(world, unit, dropoff.pos, reach);
+      const footprint = BUILDING_DEFS[dropoff.kind].footprint;
+      const result = approach(world, unit, footprint, dropoff.pos, INTERACTION_MARGIN);
       if (result === 'arrived') {
         deposit(world, unit);
         if (storageFree(world, unit.owner, task.resource) <= 0) stopForFullStorage(world, unit, task);
