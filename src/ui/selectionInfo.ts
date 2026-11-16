@@ -15,7 +15,7 @@ import type {
   UnitKind,
 } from '../sim/types';
 import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
-import { accepts, buildingCapacity, canAfford, storageFree } from '../sim/storage';
+import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { buildingName, resourceName, unitKindName } from './describe';
 import { villagerName } from './names';
 
@@ -87,7 +87,14 @@ export interface BuildingDetail {
   description: string;
   stats: Stat[];
   /** Set while under construction. */
-  construction: { progress: number; builders: number } | null;
+  construction: {
+    progress: number;
+    builders: number;
+    /** Each material: brought to the site so far / needed. */
+    materials: { resource: ResourceType; delivered: number; needed: number }[];
+    /** Materials missing and none in storage: builders wait. */
+    starved: boolean;
+  } | null;
   trains: TrainOffer[];
   queue: QueueItem[];
   retrains: RetrainOffer[];
@@ -170,7 +177,22 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
     }
     case 'build': {
       const site = world.buildings.get(task.buildingId);
-      return { activity: 'building', label: `Building ${site ? buildingName(site.kind) : ''}`.trim() };
+      const what = site ? buildingName(site.kind) : 'a building';
+      switch (task.phase) {
+        case 'fetch':
+          return { activity: 'toWork', label: `Fetching materials for ${what}` };
+        case 'deliver':
+          return {
+            activity: 'carrying',
+            label: `Bringing ${unit.cargo?.resource ?? 'materials'} to ${what}`,
+          };
+        case 'unload':
+          return { activity: 'carrying', label: 'Putting cargo away first' };
+        case 'wait':
+          return { activity: 'idle', label: `Waiting for materials (${what})` };
+        default: // 'work'
+          return { activity: 'building', label: `Building ${what}` };
+      }
     }
     case 'train': {
       const building = world.buildings.get(task.buildingId);
@@ -257,15 +279,25 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
 
   if (!building.complete) {
     const builders = units.filter((u) => u.task.kind === 'build' && u.task.buildingId === building.id).length;
+    const cost = def.cost;
+    const materials = (['wood', 'stone', 'gold'] as const)
+      .filter((r) => (cost[r] ?? 0) > 0)
+      .map((r) => ({ resource: r, delivered: building.delivered[r], needed: cost[r] ?? 0 }));
+    const stock = playerStock(world, owner);
+    const starved = materials.some((m) => m.delivered < m.needed && stock[m.resource] <= 0);
     return {
       id: building.id,
       kind: building.kind,
       name: buildingName(building.kind),
       teamColor: teamHex(world, owner),
       description:
-        builders > 0 ? 'Under construction.' : 'Waiting for builders: right-click it with workers.',
+        builders === 0
+          ? 'Blueprint: send workers to build it (right-click it with workers, or + below).'
+          : starved
+            ? 'Waiting for materials: none in storage.'
+            : 'Under construction: builders bring materials from storage, then build.',
       stats: [],
-      construction: { progress: buildFraction(building), builders },
+      construction: { progress: buildFraction(building), builders, materials, starved },
       trains: [],
       queue: [],
       retrains: [],

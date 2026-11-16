@@ -79,6 +79,7 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     pos: copyVec2(pos),
     prevPos: copyVec2(pos),
     task: { kind: 'idle' },
+    resume: null,
     cargo: null,
     path: null,
   };
@@ -104,11 +105,18 @@ export function spawnBuilding(
     queue: [],
     queueProgress: 0,
     store: emptyStockpile(),
+    delivered: emptyStockpile(),
     accepts: null,
   };
   world.buildings.set(building.id, building);
   markFootprint(world.nav, BUILDING_DEFS[kind].footprint, building.pos, 1);
   return building;
+}
+
+/** Removes a building (e.g. a cancelled construction site), freeing its ground. */
+export function removeBuilding(world: World, building: Building): void {
+  world.buildings.delete(building.id);
+  markFootprint(world.nav, BUILDING_DEFS[building.kind].footprint, building.pos, -1);
 }
 
 /** Removes a resource node (e.g. depleted), freeing the ground it blocked. */

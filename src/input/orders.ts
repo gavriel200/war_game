@@ -26,14 +26,21 @@ export function chooseBuilders(
   playerId: PlayerId,
   selected: readonly EntityId[],
   site: Vec2,
+  /** Only consider these units when picking (default: all). */
+  among?: readonly EntityId[],
 ): EntityId[] {
   const chosen = selected.filter((id) => {
     const u = world.units.get(id);
     return u !== undefined && u.owner === playerId && UNIT_DEFS[u.kind].builds;
   });
   if (chosen.length > 0) return chosen;
+  const allowed = among ? new Set(among) : null;
   const candidates = [...world.units.values()].filter(
-    (u) => u.owner === playerId && UNIT_DEFS[u.kind].builds && u.task.kind !== 'train',
+    (u) =>
+      u.owner === playerId &&
+      UNIT_DEFS[u.kind].builds &&
+      u.task.kind !== 'train' &&
+      (allowed === null || allowed.has(u.id)),
   );
   const best = byIdleThenDistance(candidates, site)[0];
   return best ? [best.id] : [];

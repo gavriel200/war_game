@@ -62,6 +62,8 @@ export interface UnitDef {
   gathers: readonly ResourceType[];
   /** Can put up buildings. */
   builds: boolean;
+  /** How much building material it carries per trip to a construction site. */
+  haulCapacity: number;
 }
 
 export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
@@ -74,6 +76,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     gatherSearchRadius: 14,
     gathers: ['wood'],
     builds: true,
+    haulCapacity: 20,
   },
   /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
   miner: {
@@ -84,6 +87,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     gatherSearchRadius: 14,
     gathers: ['stone', 'gold'],
     builds: false,
+    haulCapacity: 0,
   },
 };
 

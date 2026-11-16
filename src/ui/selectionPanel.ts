@@ -33,6 +33,9 @@ export type PanelAction =
   | { kind: 'cancelTrain'; buildingId: EntityId; index: number }
   /** Send the best available unit (idle first, nearest) to retrain here. */
   | { kind: 'retrain'; buildingId: EntityId }
+  /** Construction site: send the nearest free worker to help. */
+  | { kind: 'addBuilder'; buildingId: EntityId }
+  | { kind: 'cancelBuilding'; buildingId: EntityId }
   /** Storehouse: take / stop taking a resource. */
   | { kind: 'toggleStore'; buildingId: EntityId; resource: ResourceType };
 
@@ -68,6 +71,12 @@ export class SelectionPanel {
           break;
         case 'retrain':
           events.onAction({ kind: 'retrain', buildingId });
+          break;
+        case 'addBuilder':
+          events.onAction({ kind: 'addBuilder', buildingId });
+          break;
+        case 'cancelBuilding':
+          events.onAction({ kind: 'cancelBuilding', buildingId });
           break;
         case 'store':
           events.onAction({
@@ -143,9 +152,15 @@ function buildingSheet(b: BuildingDetail): string {
       : b.kind === 'storehouse'
         ? storehouseIcon(b.teamColor)
         : workshopIcon(b.teamColor);
-  const body = b.construction
-    ? `${bar('Built', Math.round(b.construction.progress * 100), 100, '')}
-       <div class="sel-line muted">${b.construction.builders} builder${b.construction.builders === 1 ? '' : 's'} at work</div>`
+  const c = b.construction;
+  const body = c
+    ? `${c.materials.map((m) => bar('Brought', m.delivered, m.needed, RESOURCE_ICONS[m.resource])).join('')}
+       ${bar('Built', Math.round(c.progress * 100), 100, '')}
+       <div class="sel-actions">
+         <button class="sel-action" data-action="addBuilder" data-building="${b.id}" title="Send the nearest free worker">+ Worker</button>
+         <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
+         <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" title="Remove it; materials brought go back to storage">Cancel</button>
+       </div>`
     : `${stats(b.stats)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}`;
   return `
     <div class="sel-sheet">

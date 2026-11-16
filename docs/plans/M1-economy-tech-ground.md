@@ -47,12 +47,12 @@ Design Lab as options first.
 
 ### P3 · Construction rework
 
-- [ ] Placing creates a blueprint (ghost) and nobody is sent automatically
-- [ ] Player assigns workers/builders (right-click, or "+ worker" on the site)
-- [ ] Builders haul the cost from storage to the site (fetch → deliver),
+- [x] Placing creates a blueprint (ghost) and nobody is sent automatically
+- [x] Player assigns workers/builders (right-click, or "+ worker" on the site)
+- [x] Builders haul the cost from storage to the site (fetch → deliver),
       then build; status "waiting for materials" if none in stock
-- [ ] When done, builders go back to what they did before (resume task)
-- [ ] Cancel a blueprint: delivered materials go back to storage
+- [x] When done, builders go back to what they did before (resume task)
+- [x] Cancel a blueprint: delivered materials go back to storage
 
 ### P4 · Tech tree (research)
 

@@ -121,7 +121,7 @@ function buildHtml(state: DockState): string {
   return state.buildOffers
     .map(
       (o) => `
-      <button class="dock-card ${state.placing === o.kind ? 'on' : ''}" data-kind="${o.kind}" ${o.affordable ? '' : 'disabled'} title="${o.description}">
+      <button class="dock-card ${state.placing === o.kind ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" title="${o.description}${o.affordable ? '' : ' (not enough in storage yet: builders will wait for it)'}">
         <span class="dock-icon">${ICONS[o.kind]?.(state.teamColor) ?? ''}</span>
         <span class="dock-name">${o.name}</span>
         <span class="dock-costs">${costHtml(o.cost)}</span>

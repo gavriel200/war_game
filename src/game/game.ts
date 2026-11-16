@@ -29,7 +29,7 @@ import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type { BuildingKind, PlayerId, ResourceType, SimEvent } from '../sim/types';
 import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
-import { chooseTrainee } from '../input/orders';
+import { chooseBuilders, chooseTrainee } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
 import type { BuildOffer } from '../ui/dock';
 import { buildingName, resourceName, unitKindName } from '../ui/describe';
@@ -297,6 +297,27 @@ export class Game {
           buildingId: action.buildingId,
           index: action.index,
         });
+        return;
+      case 'addBuilder': {
+        const site = this.world.buildings.get(action.buildingId);
+        if (!site) return;
+        // Not someone already on this site.
+        const free = [...this.world.units.values()].filter(
+          (u) => !(u.task.kind === 'build' && u.task.buildingId === site.id),
+        );
+        const ids = chooseBuilders(
+          this.world,
+          LOCAL_PLAYER,
+          [],
+          site.pos,
+          free.map((u) => u.id),
+        );
+        if (ids.length > 0)
+          this.issue({ type: 'build', playerId: LOCAL_PLAYER, unitIds: ids, buildingId: site.id });
+        return;
+      }
+      case 'cancelBuilding':
+        this.issue({ type: 'cancelBuilding', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
         return;
       case 'toggleStore': {
         const b = this.world.buildings.get(action.buildingId);

@@ -113,6 +113,34 @@ export function refund(world: World, playerId: PlayerId, cost: Cost, first?: Bui
   }
 }
 
+/** Takes up to `amount` of `resource` out of `building`; returns how much came out. */
+export function takeFrom(building: Building, resource: ResourceType, amount: number): number {
+  const take = Math.min(amount, building.store[resource]);
+  building.store[resource] -= take;
+  return take;
+}
+
+/** Nearest building of `owner` (other than `except`) that has some `resource` stored. */
+export function findSource(
+  world: World,
+  owner: PlayerId,
+  resource: ResourceType,
+  from: Vec2,
+  except: Building,
+): Building | undefined {
+  let best: Building | undefined;
+  let bestDist = Infinity;
+  for (const b of world.buildings.values()) {
+    if (b.owner !== owner || b === except || b.store[resource] <= 0) continue;
+    const d = distanceSq(from, b.pos);
+    if (d < bestDist) {
+      best = b;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
 /** Puts up to `amount` into `building` (as room allows); returns how much went in. */
 export function storeInto(building: Building, resource: ResourceType, amount: number): number {
   const put = Math.min(amount, buildingFree(building, resource));

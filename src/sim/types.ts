@@ -61,10 +61,20 @@ export interface GatherTask {
   progress: number;
 }
 
-/** Walk to a construction site and work on it until it's finished. */
+/**
+ * Construction duty at a site: carry the materials it still needs from
+ * storage (`fetch` → `deliver`), put down anything else carried (`unload`),
+ * and build as far as the delivered materials allow (`work`); with nothing
+ * left to carry or build yet, `wait` at the site.
+ */
+export type BuildPhase = 'unload' | 'fetch' | 'deliver' | 'work' | 'wait';
+
 export interface BuildTask {
   kind: 'build';
   buildingId: EntityId;
+  phase: BuildPhase;
+  /** Building being fetched from (phase 'fetch'). */
+  sourceId: EntityId | null;
 }
 
 /**
@@ -111,6 +121,8 @@ export interface Unit {
   /** Position at the start of the current tick; used for render interpolation. */
   prevPos: Vec2;
   task: UnitTask;
+  /** What to go back to after a construction job (e.g. the gathering it was doing). */
+  resume: UnitTask | null;
   cargo: Cargo | null;
   path: UnitPath | null;
 }
@@ -137,6 +149,8 @@ export interface Building {
   queueProgress: number;
   /** Resources kept here (see sim/storage.ts). The only record of the player's resources. */
   store: Stockpile;
+  /** Building materials brought to this construction site so far (part of its cost). */
+  delivered: Stockpile;
   /** Which resources a storehouse takes (player's choice); null = whatever its kind takes. */
   accepts: ResourceType[] | null;
 }
