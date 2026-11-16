@@ -13,17 +13,23 @@ import { createSceneContext, type SceneContext, updateSun } from '../render/scen
 import { createTerrainMesh } from '../render/terrainView';
 import { Highlighter } from '../render/highlight';
 import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
+import { PlacementGhost } from '../render/placementGhost';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
 import { type Command, enqueueCommand } from '../sim/commands';
-import { DEFAULT_MAP_LAYOUT, type MapLayoutId, TICK_SECONDS } from '../sim/config';
+import { BUILDING_DEFS, DEFAULT_MAP_LAYOUT, type MapLayoutId, TICK_SECONDS } from '../sim/config';
 import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
-import type { PlayerId, ResourceType, SimEvent } from '../sim/types';
-import { getPlayer, storageCapacity, type World } from '../sim/world';
-import { WOOD_ICON } from '../ui/icons';
+import type { BuildingKind, PlayerId, ResourceType, SimEvent } from '../sim/types';
+import { canAfford, getPlayer, storageCapacity, type World } from '../sim/world';
+import { chooseTrainee } from '../input/orders';
+import type { BuildOffer } from '../ui/buildMenu';
+import { buildingName, resourceName, unitKindName } from '../ui/describe';
+import { RESOURCE_ICONS } from '../ui/icons';
 import { Hud, type ResourceReading } from '../ui/hud';
+import { villagerName } from '../ui/names';
+import type { PanelAction } from '../ui/selectionPanel';
 import { Minimap } from '../ui/minimap';
 import type { Vec2 } from '../sim/core/vec2';
 import { buildSelectionInfo } from '../ui/selectionInfo';
@@ -47,7 +53,25 @@ function resourceReadings(world: World): Record<ResourceType, ResourceReading> {
     amount: stockpile[r],
     capacity: storageCapacity(world, LOCAL_PLAYER, r),
   });
-  return { wood: read('wood'), stone: read('stone') };
+  return { wood: read('wood'), stone: read('stone'), gold: read('gold') };
+}
+
+const BUILDING_BLURBS: Record<BuildingKind, string> = {
+  townHall: 'The heart of your settlement.',
+  miningWorkshop: 'Train workers into miners, who mine stone and gold.',
+};
+
+/** What the Build tab offers, and whether the player can afford each. */
+function buildOffers(world: World): BuildOffer[] {
+  return (Object.keys(BUILDING_DEFS) as BuildingKind[])
+    .filter((kind) => BUILDING_DEFS[kind].buildable)
+    .map((kind) => ({
+      kind,
+      name: buildingName(kind),
+      description: BUILDING_BLURBS[kind],
+      cost: BUILDING_DEFS[kind].cost,
+      affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
+    }));
 }
 
 export class Game {
@@ -76,7 +100,12 @@ export class Game {
   private fps = 60;
   /** Real seconds since start (for UI animation only). */
   private time = 0;
-  private lastStorageNotice = -Infinity;
+  private readonly lastStorageNotice: Record<ResourceType, number> = {
+    wood: -Infinity,
+    stone: -Infinity,
+    gold: -Infinity,
+  };
+  private readonly teamHex: string;
 
   constructor(
     container: HTMLElement,
@@ -101,12 +130,22 @@ export class Game {
     if (this.water) this.ctx.scene.add(this.water.mesh);
     this.view = new WorldView(this.ctx.scene, this.world, design);
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
+    const team = getPlayer(this.world, LOCAL_PLAYER).color;
+    this.teamHex = `#${team.toString(16).padStart(6, '0')}`;
     this.hud = new Hud(container, {
       onUnitCard: (id, shift) => {
         if (shift) this.selection.toggleUnit(id);
         else this.selection.selectUnits([id]);
       },
+      onAction: (action) => this.onPanelAction(action),
+      onBuildPick: (kind) => {
+        if (this.input.placing === kind) this.input.cancelPlacement();
+        else this.input.startPlacement(kind);
+      },
     });
+    const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind) =>
+      kind === 'townHall' ? design.townHall.build(team).root : design.workshop.build(team).root,
+    );
 
     this.camera = new CameraController(this.ctx.camera, canvas, this.world.terrain);
     this.camera.jumpTo(this.homePosition());
@@ -130,6 +169,7 @@ export class Game {
       effects: this.effects,
       issue: (command) => this.issue(command),
       showSelectBox: (rect) => this.hud.showSelectBox(rect),
+      ghost,
     });
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
@@ -219,19 +259,59 @@ export class Game {
     });
   }
 
+  /** Buttons in the selection panel (train, cancel, send a worker to retrain). */
+  private onPanelAction(action: PanelAction): void {
+    switch (action.kind) {
+      case 'train':
+        this.issue({
+          type: 'train',
+          playerId: LOCAL_PLAYER,
+          buildingId: action.buildingId,
+          unit: action.unit,
+        });
+        return;
+      case 'cancelTrain':
+        this.issue({
+          type: 'cancelTrain',
+          playerId: LOCAL_PLAYER,
+          buildingId: action.buildingId,
+          index: action.index,
+        });
+        return;
+      case 'retrain': {
+        const building = this.world.buildings.get(action.buildingId);
+        const unitId = building ? chooseTrainee(this.world, LOCAL_PLAYER, building) : null;
+        if (building && unitId !== null) {
+          this.issue({ type: 'retrain', playerId: LOCAL_PLAYER, unitIds: [unitId], buildingId: building.id });
+        }
+        return;
+      }
+    }
+  }
+
   private handleEvents(): void {
     for (const event of this.pendingEvents) {
       if (event.type === 'resourceDeposited' && event.playerId === LOCAL_PLAYER) {
         const y = terrainHeight(this.world.terrain, event.pos.x, event.pos.z) + 2;
         const screen = this.picker.worldToScreen(this.tmp.set(event.pos.x, y, event.pos.z));
-        if (screen) this.hud.woodPopup(screen.x, screen.y, event.amount);
+        if (screen) this.hud.resourcePopup(screen.x, screen.y, event.resource, event.amount);
       }
       if (event.type === 'storageFull' && event.playerId === LOCAL_PLAYER) {
-        // Several workers stop at once; one notice is enough.
-        if (this.time - this.lastStorageNotice > 6) {
-          this.lastStorageNotice = this.time;
-          this.hud.notify(`${WOOD_ICON} Wood storage full: workers stopped gathering`);
+        // Several gatherers stop at once; one notice is enough.
+        if (this.time - this.lastStorageNotice[event.resource] > 6) {
+          this.lastStorageNotice[event.resource] = this.time;
+          const r = event.resource;
+          this.hud.notify(`${RESOURCE_ICONS[r]} ${resourceName(r)} storage full: gathering stopped`);
         }
+      }
+      if (event.type === 'buildingComplete' && event.playerId === LOCAL_PLAYER) {
+        const building = this.world.buildings.get(event.buildingId);
+        if (building) this.hud.notify(`${buildingName(building.kind)} finished`);
+      }
+      if (event.type === 'unitReady' && event.playerId === LOCAL_PLAYER) {
+        const name = villagerName(event.unitId, this.world.seed);
+        const kind = unitKindName(event.kind).toLowerCase();
+        this.hud.notify(event.retrained ? `${name} is now a ${kind}` : `New ${kind}: ${name}`);
       }
     }
     this.pendingEvents.length = 0;
@@ -250,6 +330,9 @@ export class Game {
       speed: this.loop.speed,
       paused: this.loop.paused,
       selection,
+      buildOffers: buildOffers(this.world),
+      placing: this.input.placing,
+      teamColor: this.teamHex,
     });
 
     if (this.hud.debugVisible) {
@@ -301,6 +384,10 @@ export class Game {
         break;
       case 'KeyN':
         this.toggleNavOverlay();
+        break;
+      case 'KeyB':
+        this.hud.buildMenu.toggle();
+        if (!this.hud.buildMenu.open) this.input.cancelPlacement();
         break;
     }
   }

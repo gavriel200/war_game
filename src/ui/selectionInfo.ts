@@ -2,13 +2,24 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
-import { BUILDING_DEFS, RESOURCE_NODE_DEFS, UNIT_DEFS } from '../sim/config';
-import type { Building, EntityId, ResourceNode, ResourceType, Unit } from '../sim/types';
-import { getPlayer, storageCapacity, storageFree, type World } from '../sim/world';
-import { unitKindName } from './describe';
+import { buildFraction } from '../sim/buildings';
+import { BUILDING_DEFS, MAX_TRAIN_QUEUE, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../sim/config';
+import type {
+  Building,
+  BuildingKind,
+  Cost,
+  EntityId,
+  ResourceNode,
+  ResourceType,
+  Unit,
+  UnitKind,
+} from '../sim/types';
+import { canAfford, getPlayer, storageCapacity, storageFree, type World } from '../sim/world';
+import { buildingName, resourceName, unitKindName } from './describe';
 import { villagerName } from './names';
 
-export type ActivityKind = 'idle' | 'moving' | 'toWork' | 'chopping' | 'carrying';
+export type ActivityKind =
+  'idle' | 'moving' | 'toWork' | 'chopping' | 'mining' | 'carrying' | 'building' | 'training';
 
 export interface Stat {
   label: string;
@@ -17,11 +28,14 @@ export interface Stat {
 
 export interface UnitCard {
   id: EntityId;
+  kind: UnitKind;
   name: string;
   teamColor: string;
   activity: ActivityKind;
   activityLabel: string;
   cargo: number;
+  /** What the unit carries (for the icon), if anything. */
+  cargoResource: ResourceType | null;
   capacity: number;
 }
 
@@ -30,23 +44,60 @@ export interface UnitDetail extends UnitCard {
   stats: Stat[];
   /** What the unit is working on, if anything. */
   workplace: string | null;
+  /** A short tip on what this kind of unit can do. */
+  hint: string;
+}
+
+/** A unit the building can produce, e.g. "Worker for 50 gold". */
+export interface TrainOffer {
+  unit: UnitKind;
+  label: string;
+  cost: Cost;
+  seconds: number;
+  affordable: boolean;
+  queueFull: boolean;
+}
+
+export interface QueueItem {
+  unit: UnitKind;
+  label: string;
+  /** 0–1; only the first item makes progress. */
+  progress: number;
+}
+
+/** A conversion the building offers, e.g. worker → miner. */
+export interface RetrainOffer {
+  from: UnitKind;
+  to: UnitKind;
+  label: string;
+  cost: Cost;
+  seconds: number;
+  /** Player's units of kind `from` that could be sent (not already on the way). */
+  candidates: number;
+  /** Units walking here or training inside. */
+  trainees: { id: EntityId; name: string; inside: boolean; progress: number }[];
 }
 
 export interface BuildingDetail {
   id: EntityId;
+  kind: BuildingKind;
   name: string;
-  level: number;
   teamColor: string;
   description: string;
   stats: Stat[];
+  /** Set while under construction. */
+  construction: { progress: number; builders: number } | null;
+  trains: TrainOffer[];
+  queue: QueueItem[];
+  retrains: RetrainOffer[];
 }
 
 export interface NodeDetail {
   id: EntityId;
   name: string;
   resource: ResourceType;
-  /** Whether any unit type can gather this yet. */
-  gatherable: boolean;
+  /** Who can gather this ("Workers", "Miners"). */
+  gatheredBy: string;
   amount: number;
   max: number;
   gatherers: number;
@@ -103,10 +154,29 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
       return { activity: 'idle', label: 'Idle' };
     case 'move':
       return { activity: 'moving', label: 'Moving' };
-    case 'gather':
-      if (task.phase === 'harvesting') return { activity: 'chopping', label: 'Chopping wood' };
-      if (task.phase === 'toDropoff') return { activity: 'carrying', label: 'Carrying wood home' };
-      return { activity: 'toWork', label: 'Going to chop wood' };
+    case 'gather': {
+      const r = task.resource;
+      const verb = r === 'wood' ? 'chop' : 'mine';
+      if (task.phase === 'harvesting') {
+        return r === 'wood'
+          ? { activity: 'chopping', label: 'Chopping wood' }
+          : { activity: 'mining', label: `Mining ${r}` };
+      }
+      if (task.phase === 'toDropoff') return { activity: 'carrying', label: `Carrying ${r} home` };
+      return { activity: 'toWork', label: `Going to ${verb} ${r}` };
+    }
+    case 'build': {
+      const site = world.buildings.get(task.buildingId);
+      return { activity: 'building', label: `Building ${site ? buildingName(site.kind) : ''}`.trim() };
+    }
+    case 'train': {
+      const building = world.buildings.get(task.buildingId);
+      const option = building && BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
+      const to = option ? unitKindName(option.to).toLowerCase() : 'something new';
+      return task.phase === 'training'
+        ? { activity: 'training', label: `Training to be a ${to}` }
+        : { activity: 'toWork', label: `Going to train as a ${to}` };
+    }
   }
 }
 
@@ -118,14 +188,21 @@ function unitCard(world: World, unit: Unit): UnitCard {
   const { activity, label } = activityOf(world, unit);
   return {
     id: unit.id,
+    kind: unit.kind,
     name: villagerName(unit.id, world.seed),
     teamColor: teamHex(world, unit.owner),
     activity,
     activityLabel: label,
     cargo: unit.cargo?.amount ?? 0,
+    cargoResource: unit.cargo?.resource ?? null,
     capacity: UNIT_DEFS[unit.kind].carryCapacity,
   };
 }
+
+const UNIT_HINTS: Record<UnitKind, string> = {
+  worker: 'Right-click a tree to chop · Build tab (B) to build · Right-click a workshop to become a miner',
+  miner: 'Right-click stone or gold to mine',
+};
 
 function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
   const def = UNIT_DEFS[unit.kind];
@@ -137,43 +214,113 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
       workplace = `${ctx.nodeName(node.id) ?? 'Resource'} · ${node.amount} ${resource} left`;
     }
   }
+  const verb = def.gathers.includes('wood') ? 'Chops' : 'Mines';
   return {
     ...unitCard(world, unit),
     role: unitKindName(unit.kind),
     stats: [
       { label: 'Speed', value: `${def.speed} m/s` },
       { label: 'Carries', value: `${def.carryCapacity}` },
-      { label: 'Chops', value: `${(1 / def.gatherSeconds).toFixed(1)}/s` },
+      { label: verb, value: `${(1 / def.gatherSeconds).toFixed(1)}/s` },
     ],
     workplace,
+    hint: UNIT_HINTS[unit.kind],
   };
 }
 
 // ---------------------------------------------------------------- buildings & nodes
 
+const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
+  townHall: 'The heart of your settlement. Stores resources; buy new workers here with gold.',
+  miningWorkshop: 'Train workers into miners here. Miners can drop off stone and gold here too.',
+};
+
 function buildingDetail(world: World, building: Building): BuildingDetail {
-  const player = getPlayer(world, building.owner);
-  const workers = [...world.units.values()].filter((u) => u.owner === building.owner);
-  const gathering = workers.filter((u) => u.task.kind === 'gather').length;
-  const accepts = BUILDING_DEFS[building.kind].dropOff.map(capitalize).join(', ');
+  const def = BUILDING_DEFS[building.kind];
+  const owner = building.owner;
+  const player = getPlayer(world, owner);
+  const units = [...world.units.values()].filter((u) => u.owner === owner);
+
+  const stats: Stat[] = [];
+  for (const r of ['wood', 'stone', 'gold'] as const) {
+    if ((def.storage[r] ?? 0) > 0)
+      stats.push({
+        label: `${resourceName(r)} stored`,
+        value: `${player.stockpile[r]} / ${storageCapacity(world, owner, r)}`,
+      });
+  }
+  if (def.dropOff.length > 0)
+    stats.push({ label: 'Drop-off for', value: def.dropOff.map(resourceName).join(', ') });
+
+  if (!building.complete) {
+    const builders = units.filter((u) => u.task.kind === 'build' && u.task.buildingId === building.id).length;
+    return {
+      id: building.id,
+      kind: building.kind,
+      name: buildingName(building.kind),
+      teamColor: teamHex(world, owner),
+      description:
+        builders > 0 ? 'Under construction.' : 'Waiting for builders: right-click it with workers.',
+      stats: [],
+      construction: { progress: buildFraction(building), builders },
+      trains: [],
+      queue: [],
+      retrains: [],
+    };
+  }
+
+  const queueFull = building.queue.length >= MAX_TRAIN_QUEUE;
+  const trains: TrainOffer[] = def.trains.map((t) => ({
+    unit: t.unit,
+    label: unitKindName(t.unit),
+    cost: t.cost,
+    seconds: t.seconds,
+    affordable: canAfford(world, owner, t.cost),
+    queueFull,
+  }));
+  const queue: QueueItem[] = building.queue.map((unit, i) => {
+    const option = def.trains.find((t) => t.unit === unit);
+    const total = option ? secondsToTicks(option.seconds) : 1;
+    return {
+      unit,
+      label: unitKindName(unit),
+      progress: i === 0 ? Math.min(1, building.queueProgress / total) : 0,
+    };
+  });
+  const retrains: RetrainOffer[] = def.retrains.map((r) => {
+    const trainees = units
+      .filter((u) => u.task.kind === 'train' && u.task.buildingId === building.id)
+      .map((u) => {
+        const inside = u.task.kind === 'train' && u.task.phase === 'training';
+        const progress = u.task.kind === 'train' ? u.task.progress / secondsToTicks(r.seconds) : 0;
+        return { id: u.id, name: villagerName(u.id, world.seed), inside, progress: Math.min(1, progress) };
+      });
+    return {
+      from: r.from,
+      to: r.to,
+      label: `${unitKindName(r.from)} → ${unitKindName(r.to)}`,
+      cost: r.cost,
+      seconds: r.seconds,
+      candidates: units.filter((u) => u.kind === r.from && u.task.kind !== 'train').length,
+      trainees,
+    };
+  });
+  if (building.kind === 'townHall') {
+    const busy = units.filter((u) => u.task.kind === 'gather').length;
+    stats.push({ label: 'Villagers', value: `${units.length} (${busy} gathering)` });
+  }
+
   return {
     id: building.id,
-    name: 'Town Hall',
-    level: 1,
-    teamColor: teamHex(world, building.owner),
-    description: 'The heart of your settlement. Workers drop off resources here.',
-    stats: [
-      {
-        label: 'Wood stored',
-        value: `${player.stockpile.wood} / ${storageCapacity(world, building.owner, 'wood')}`,
-      },
-      {
-        label: 'Stone stored',
-        value: `${player.stockpile.stone} / ${storageCapacity(world, building.owner, 'stone')}`,
-      },
-      { label: 'Drop-off for', value: accepts },
-      { label: 'Workers', value: `${workers.length} (${gathering} gathering)` },
-    ],
+    kind: building.kind,
+    name: buildingName(building.kind),
+    teamColor: teamHex(world, owner),
+    description: BUILDING_DESCRIPTIONS[building.kind],
+    stats,
+    construction: null,
+    trains,
+    queue,
+    retrains,
   };
 }
 
@@ -182,19 +329,15 @@ function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDet
   for (const u of world.units.values()) {
     if (u.task.kind === 'gather' && u.task.nodeId === node.id) gatherers++;
   }
+  const resource = RESOURCE_NODE_DEFS[node.kind].resource;
+  const kinds = (Object.keys(UNIT_DEFS) as UnitKind[]).filter((k) => UNIT_DEFS[k].gathers.includes(resource));
   return {
     id: node.id,
     name: ctx.nodeName(node.id) ?? 'Resource',
-    resource: RESOURCE_NODE_DEFS[node.kind].resource,
-    gatherable: Object.values(UNIT_DEFS).some((d) =>
-      d.gathers.includes(RESOURCE_NODE_DEFS[node.kind].resource),
-    ),
+    resource,
+    gatheredBy: kinds.map((k) => unitKindName(k, 2)).join(' and ') || 'Nobody',
     amount: node.amount,
     max: RESOURCE_NODE_DEFS[node.kind].amount,
     gatherers,
   };
-}
-
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }

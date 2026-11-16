@@ -10,7 +10,7 @@ import { BUILDING_DEFS, RESOURCE_NODE_DEFS, UNIT_DEFS } from '../config';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { type Footprint, footprintBoundingRadius, pushOutOfFootprint } from '../footprint';
 import type { Unit } from '../types';
-import type { World } from '../world';
+import { isInside, type World } from '../world';
 
 const boundsCache = new Map<Footprint, number>();
 
@@ -31,6 +31,7 @@ function resolve(unit: Unit, radius: number, footprint: Footprint, at: Vec2): vo
 
 export function collisionSystem(world: World): void {
   for (const unit of world.units.values()) {
+    if (isInside(unit)) continue;
     const radius = UNIT_DEFS[unit.kind].radius;
     for (const b of world.buildings.values()) resolve(unit, radius, BUILDING_DEFS[b.kind].footprint, b.pos);
     for (const n of world.nodes.values()) resolve(unit, radius, RESOURCE_NODE_DEFS[n.kind].footprint, n.pos);

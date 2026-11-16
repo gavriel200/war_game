@@ -3,12 +3,13 @@
  * player input, AI players, and (later) network peers all produce Commands.
  * They are plain data, queued, and applied at the start of the next tick.
  */
-import { FORMATION_SPACING } from './config';
+import { checkPlacement } from './buildingPlacement';
+import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, UNIT_DEFS } from './config';
 import type { Vec2 } from './core/vec2';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
-import type { EntityId, PlayerId, Unit } from './types';
-import type { World } from './world';
+import type { BuildingKind, EntityId, PlayerId, Unit, UnitKind } from './types';
+import { pay, refund, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
   type: 'move';
@@ -30,13 +31,75 @@ export interface StopCommand {
   unitIds: readonly EntityId[];
 }
 
-export type Command = MoveCommand | GatherCommand | StopCommand;
+/** Put down a construction site (paid now) and send `unitIds` (may be empty) to build it. */
+export interface PlaceBuildingCommand {
+  type: 'placeBuilding';
+  playerId: PlayerId;
+  building: BuildingKind;
+  pos: Vec2;
+  unitIds: readonly EntityId[];
+}
+
+/** Send units to work on an unfinished building. */
+export interface BuildCommand {
+  type: 'build';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+}
+
+/** Order a new unit from a building (paid now, queued). */
+export interface TrainCommand {
+  type: 'train';
+  playerId: PlayerId;
+  buildingId: EntityId;
+  unit: UnitKind;
+}
+
+/** Cancel the queued order at `index` (0 = the one in progress) and get its cost back. */
+export interface CancelTrainCommand {
+  type: 'cancelTrain';
+  playerId: PlayerId;
+  buildingId: EntityId;
+  index: number;
+}
+
+/** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
+export interface RetrainCommand {
+  type: 'retrain';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+}
+
+export type Command =
+  | MoveCommand
+  | GatherCommand
+  | StopCommand
+  | PlaceBuildingCommand
+  | BuildCommand
+  | TrainCommand
+  | CancelTrainCommand
+  | RetrainCommand;
 
 export function enqueueCommand(world: World, command: Command): void {
   world.commandQueue.push(command);
 }
 
 export function applyCommand(world: World, command: Command): void {
+  // Building orders first: they don't need any units.
+  switch (command.type) {
+    case 'placeBuilding':
+      placeBuilding(world, command);
+      return;
+    case 'train':
+      train(world, command);
+      return;
+    case 'cancelTrain':
+      cancelTrain(world, command);
+      return;
+  }
+
   const units = ownedUnits(world, command.playerId, command.unitIds);
   if (units.length === 0) return;
 
@@ -74,7 +137,62 @@ export function applyCommand(world: World, command: Command): void {
       }
       return;
     }
+
+    case 'build': {
+      const building = world.buildings.get(command.buildingId);
+      if (!building || building.complete || building.owner !== command.playerId) return;
+      assignBuilders(units, building.id);
+      return;
+    }
+
+    case 'retrain': {
+      const building = world.buildings.get(command.buildingId);
+      if (!building || !building.complete || building.owner !== command.playerId) return;
+      for (const unit of units) {
+        const option = BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
+        if (!option || !pay(world, command.playerId, option.cost)) continue;
+        unit.task = { kind: 'train', buildingId: building.id, phase: 'toBuilding', progress: 0 };
+        unit.path = null;
+      }
+      return;
+    }
   }
+}
+
+function placeBuilding(world: World, c: PlaceBuildingCommand): void {
+  const def = BUILDING_DEFS[c.building];
+  if (!def.buildable || checkPlacement(world, c.playerId, c.building, c.pos) !== 'ok') return;
+  if (!pay(world, c.playerId, def.cost)) return;
+  const building = spawnBuilding(world, c.building, c.playerId, c.pos, false);
+  assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);
+}
+
+function assignBuilders(units: readonly Unit[], buildingId: EntityId): void {
+  for (const unit of units) {
+    if (!UNIT_DEFS[unit.kind].builds) continue;
+    unit.task = { kind: 'build', buildingId };
+    unit.path = null;
+  }
+}
+
+function train(world: World, c: TrainCommand): void {
+  const building = world.buildings.get(c.buildingId);
+  if (!building || !building.complete || building.owner !== c.playerId) return;
+  const option = BUILDING_DEFS[building.kind].trains.find((t) => t.unit === c.unit);
+  if (!option || building.queue.length >= MAX_TRAIN_QUEUE) return;
+  if (!pay(world, c.playerId, option.cost)) return;
+  building.queue.push(c.unit);
+}
+
+function cancelTrain(world: World, c: CancelTrainCommand): void {
+  const building = world.buildings.get(c.buildingId);
+  if (!building || building.owner !== c.playerId) return;
+  const unit = building.queue[c.index];
+  if (unit === undefined) return;
+  const option = BUILDING_DEFS[building.kind].trains.find((t) => t.unit === unit);
+  if (option) refund(world, c.playerId, option.cost);
+  building.queue.splice(c.index, 1);
+  if (c.index === 0) building.queueProgress = 0;
 }
 
 /** Units in `ids` that exist and belong to `playerId`, de-duplicated, in id order given. */

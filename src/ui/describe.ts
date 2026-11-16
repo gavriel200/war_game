@@ -1,12 +1,42 @@
 /** Human-readable text helpers. Pure functions; easy to test. */
-import type { UnitKind } from '../sim/types';
+import { RESOURCE_TYPES } from '../sim/config';
+import type { BuildingKind, Cost, ResourceType, UnitKind } from '../sim/types';
 
 const UNIT_NAMES: Record<UnitKind, [singular: string, plural: string]> = {
   worker: ['Worker', 'Workers'],
+  miner: ['Miner', 'Miners'],
 };
+
+const BUILDING_NAMES: Record<BuildingKind, string> = {
+  townHall: 'Town Hall',
+  miningWorkshop: 'Mining Workshop',
+};
+
+const RESOURCE_NAMES: Record<ResourceType, string> = { wood: 'Wood', stone: 'Stone', gold: 'Gold' };
 
 export function unitKindName(kind: UnitKind, count = 1): string {
   return UNIT_NAMES[kind][count === 1 ? 0 : 1];
+}
+
+export function buildingName(kind: BuildingKind): string {
+  return BUILDING_NAMES[kind];
+}
+
+export function resourceName(resource: ResourceType): string {
+  return RESOURCE_NAMES[resource];
+}
+
+/** The non-zero parts of a cost in a fixed order, e.g. [['wood', 100]]; empty when free. */
+export function costParts(cost: Cost): [ResourceType, number][] {
+  return RESOURCE_TYPES.flatMap((r) =>
+    (cost[r] ?? 0) > 0 ? [[r, cost[r] ?? 0] as [ResourceType, number]] : [],
+  );
+}
+
+/** "100 wood", "50 gold + 20 stone", or "free". */
+export function formatCost(cost: Cost): string {
+  const parts = costParts(cost);
+  return parts.length === 0 ? 'free' : parts.map(([r, n]) => `${n} ${r}`).join(' + ');
 }
 
 export function formatGameTime(seconds: number): string {

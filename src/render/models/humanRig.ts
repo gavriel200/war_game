@@ -5,7 +5,15 @@
  * to the joints by `dressHuman`; `animateHuman` poses the joints.
  * Models face +z and stand on y = 0. Total height is about 1.45 m.
  */
-import { BoxGeometry, CylinderGeometry, Group, type Object3D } from 'three';
+import {
+  BoxGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  DodecahedronGeometry,
+  Group,
+  type Object3D,
+} from 'three';
+import type { ResourceType } from '../../sim/types';
 import { part, pivot } from './modelKit';
 
 export const JOINTS = [
@@ -64,12 +72,14 @@ export interface HumanModel {
   rHand: Group;
   proportions: Proportions;
   hipHeight: number;
-  /** Two-handed felling axe held in the right hand. */
-  handAxe: Object3D;
-  /** The same axe hung on the belt while the hands are busy. */
-  beltAxe: Object3D;
-  /** Log bundle carried in front of the chest. */
-  carry: Group;
+  /** Which tool this person works with (woodcutters: axe, miners: pickaxe). */
+  tool: HumanTool;
+  /** The tool held in the right hand. */
+  handTool: Object3D;
+  /** The same tool hung on the belt while the hands are busy carrying. */
+  beltTool: Object3D;
+  /** Loads carried in front of the chest, one per resource (only one shows at a time). */
+  loads: Record<ResourceType, Group>;
   /** Chest height, used for picking and popups. */
   centerHeight: number;
 }
@@ -78,6 +88,12 @@ const HANDLE = new CylinderGeometry(0.016, 0.02, 0.72, 6);
 const BLADE = new BoxGeometry(0.025, 0.13, 0.15);
 const POLL = new BoxGeometry(0.035, 0.06, 0.05);
 const LOG = new CylinderGeometry(0.07, 0.07, 0.62, 7);
+const PICK_HANDLE = new CylinderGeometry(0.017, 0.021, 0.76, 6);
+const PICK_HEAD = new ConeGeometry(0.03, 0.26, 5);
+const PICK_COLLAR = new BoxGeometry(0.06, 0.07, 0.07);
+const ORE = new DodecahedronGeometry(0.09, 0);
+
+export type HumanTool = 'axe' | 'pickaxe';
 
 function buildAxe(parent: Group): Group {
   // Handle continues along the arm (-y); the blade's edge leads the swing (+z).
@@ -88,7 +104,36 @@ function buildAxe(parent: Group): Group {
   return axe;
 }
 
-export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS): HumanModel {
+/**
+ * Double-pointed pick: handle along the arm (-y), head across it pointing
+ * forward and back (±z) with the points curving slightly toward the hand.
+ */
+function buildPickaxe(parent: Group): Group {
+  const pick = pivot(parent, 0, 0, 0);
+  part(PICK_HANDLE, 0x6b4a2f, 0, -0.28, 0, pick);
+  part(PICK_COLLAR, 0x5d6368, 0, -0.62, 0, pick);
+  part(PICK_HEAD, 0x8e969c, 0, -0.6, 0.14, pick, { rotation: [Math.PI / 2 - 0.25, 0, 0] });
+  part(PICK_HEAD, 0x8e969c, 0, -0.6, -0.14, pick, { rotation: [-Math.PI / 2 + 0.25, 0, 0] });
+  return pick;
+}
+
+/** A small heap of ore chunks held in front of the belly. */
+function oreLoad(parent: Group, colors: readonly number[]): Group {
+  const load = pivot(parent, 0, 0.02, 0.2);
+  const spots: [number, number, number][] = [
+    [-0.08, 0, 0],
+    [0.08, 0, 0.02],
+    [0, 0.07, 0.03],
+    [0, 0.01, 0.1],
+  ];
+  spots.forEach(([x, y, z], i) =>
+    part(ORE, colors[i % colors.length] ?? 0x9a958c, x, y, z, load, { rotation: [i, i * 2, 0] }),
+  );
+  load.visible = false;
+  return load;
+}
+
+export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS, tool: HumanTool = 'axe'): HumanModel {
   const root = new Group();
   const hipHeight = p.thigh + p.shin + p.ankle;
 
@@ -111,20 +156,26 @@ export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS): HumanModel
   const lAnkle = pivot(lKnee, 0, -p.shin, 0);
   const rAnkle = pivot(rKnee, 0, -p.shin, 0);
 
-  const handAxe = buildAxe(rHand);
+  const buildTool = tool === 'pickaxe' ? buildPickaxe : buildAxe;
+  const handTool = buildTool(rHand);
   const beltHolder = pivot(hips, -0.15, 0.0, 0.02);
   beltHolder.rotation.set(0.15, 0, 0.25);
-  const beltAxe = buildAxe(beltHolder);
-  beltAxe.scale.setScalar(0.8);
-  beltAxe.position.y = 0.32;
-  beltAxe.visible = false;
+  const beltTool = buildTool(beltHolder);
+  beltTool.scale.setScalar(0.8);
+  beltTool.position.y = 0.32;
+  beltTool.visible = false;
 
   // Held low against the belly, resting on the forearms.
-  const carry = pivot(chest, 0, 0.0, 0.2);
-  part(LOG, 0x6b4a2f, 0, 0, 0, carry, { rotation: [0, 0, Math.PI / 2] });
-  part(LOG, 0x4f3622, 0, 0.11, -0.02, carry, { rotation: [0, 0, Math.PI / 2] });
-  part(LOG, 0x7a5636, 0, 0.05, 0.1, carry, { rotation: [0, 0, Math.PI / 2] });
-  carry.visible = false;
+  const logs = pivot(chest, 0, 0.0, 0.2);
+  part(LOG, 0x6b4a2f, 0, 0, 0, logs, { rotation: [0, 0, Math.PI / 2] });
+  part(LOG, 0x4f3622, 0, 0.11, -0.02, logs, { rotation: [0, 0, Math.PI / 2] });
+  part(LOG, 0x7a5636, 0, 0.05, 0.1, logs, { rotation: [0, 0, Math.PI / 2] });
+  logs.visible = false;
+  const loads: Record<ResourceType, Group> = {
+    wood: logs,
+    stone: oreLoad(chest, [0xa9a59c, 0x96928a, 0xb8b4ab]),
+    gold: oreLoad(chest, [0x8f877c, 0xf2c23a, 0xffd65a, 0x8f877c]),
+  };
 
   return {
     root,
@@ -148,9 +199,10 @@ export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS): HumanModel
     rHand,
     proportions: p,
     hipHeight,
-    handAxe,
-    beltAxe,
-    carry,
+    tool,
+    handTool,
+    beltTool,
+    loads,
     centerHeight: hipHeight + p.torso * 0.6,
   };
 }

@@ -1,4 +1,5 @@
 /** Inline SVG icons for the HUD. */
+import type { ResourceType } from '../sim/types';
 
 export const WOOD_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <rect x="2" y="7" width="17" height="10" rx="2" fill="#8a5a32"/>
@@ -64,8 +65,70 @@ const ACTIVITY_PATHS: Record<string, string> = {
     '<path d="M5 20L15 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M13 5c4 0 7 3 7 7l-4 0-3-3z" fill="currentColor"/>',
   carrying:
     '<rect x="3" y="9" width="15" height="7" rx="2" fill="currentColor"/><ellipse cx="18" cy="12.5" rx="2.5" ry="3.5" fill="currentColor" opacity=".6"/>',
+  mining:
+    '<path d="M6 20L16 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M9 5c4-2 9-1 12 3-4-1-8-1-11 1z" fill="currentColor"/>',
+  building:
+    '<path d="M5 20l9-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M11 5l4-2 6 6-2 4-3-3-2 1-4-4z" fill="currentColor"/>',
+  training:
+    '<path d="M4 20V10l8-6 8 6v10z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 20v-6h4v6" fill="currentColor"/>',
 };
 
 export function activityIcon(activity: string): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${ACTIVITY_PATHS[activity] ?? ''}</svg>`;
 }
+
+export const GOLD_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M3 16l3-6 5-2 6 2 4 5-3 4H5z" fill="#8f877c"/>
+  <path d="M7 11l3-2 3 1-2 3z" fill="#ffd65a"/>
+  <path d="M13 13l3-2 2 2-3 2z" fill="#f2c23a"/>
+  <path d="M8 16l2-1 2 1-2 2z" fill="#e8b02a"/>
+  <path d="M3 16l9-1 6 4H5z" fill="#6f685e"/>
+</svg>`;
+
+/** Big round portrait of a gold deposit for the selection panel. */
+export const GOLD_NODE_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+  <path d="M8 35l5-11 9-5 10 3 8 9-3 6H11z" fill="#8f877c"/>
+  <path d="M14 25l6-4 5 2-4 5z" fill="#ffd65a"/>
+  <path d="M26 27l5-4 4 4-5 3z" fill="#f2c23a"/>
+  <path d="M17 33l4-2 3 2-4 3z" fill="#e8b02a"/>
+  <path d="M8 35l17-4 12 6H11z" fill="#6f685e"/>
+</svg>`;
+
+/** Hooded miner bust with a pickaxe, in the team color. */
+export function minerPortrait(teamColor: string): string {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    <path d="M36 8l-4 30" stroke="#6b4a2f" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M27 9c5-3 11-3 15 1-5-1-10-1-15 2z" fill="#8e969c"/>
+    <path d="M10 46c1-9 6-14 14-14s13 5 14 14z" fill="#6a4428"/>
+    <path d="M9 40c2-7 7-10 15-10s13 3 15 10l-5 2c-2-4-6-6-10-6s-8 2-10 6z" fill="${teamColor}"/>
+    <path d="M12 26c0-9 5-15 12-15s12 6 12 15c0 3-1 5-2 6H14c-1-1-2-3-2-6z" fill="${teamColor}"/>
+    <ellipse cx="24" cy="24" rx="7" ry="8" fill="#c99670"/>
+    <path d="M18 26c1 5 3 7 6 7s5-2 6-7c-2 2-4 2-6 2s-4 0-6-2z" fill="#4a3020"/>
+    <path d="M14 22c1-6 5-9 10-9s9 3 10 9c-2-4-6-6-10-6s-8 2-10 6z" fill="rgba(0,0,0,.18)"/>
+  </svg>`;
+}
+
+export function workshopIcon(teamColor: string): string {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    <path d="M9 25L24 13l15 12z" fill="#6e4a2e"/>
+    <rect x="12" y="25" width="24" height="13" fill="#8a5e36"/>
+    <rect x="21" y="29" width="6" height="9" fill="#3e2a1a"/>
+    <rect x="18" y="19" width="12" height="7" fill="${teamColor}"/>
+    <path d="M20 20l8 5M28 20l-8 5" stroke="#d8dde0" stroke-width="1.6"/>
+  </svg>`;
+}
+
+/** Hammer, for the Build tab. */
+export const HAMMER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M5 20l9-9" stroke="#c98d4a" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M11 5l4-2 6 6-2 4-3-3-2 1-4-4z" fill="#b8c0c6"/>
+</svg>`;
+
+export const RESOURCE_ICONS: Record<ResourceType, string> = {
+  wood: WOOD_ICON,
+  stone: STONE_ICON,
+  gold: GOLD_ICON,
+};

@@ -4,7 +4,7 @@
  * Convert times to ticks with `secondsToTicks`; never hard-code tick counts.
  */
 import { circleFootprint, type Footprint } from './footprint';
-import type { BuildingKind, ResourceNodeKind, ResourceType, Stockpile, UnitKind } from './types';
+import type { BuildingKind, Cost, ResourceNodeKind, ResourceType, Stockpile, UnitKind } from './types';
 
 export const TICK_RATE = 20;
 export const TICK_SECONDS = 1 / TICK_RATE;
@@ -13,7 +13,7 @@ export function secondsToTicks(seconds: number): number {
   return Math.max(1, Math.round(seconds * TICK_RATE));
 }
 
-export const RESOURCE_TYPES: readonly ResourceType[] = ['wood', 'stone'];
+export const RESOURCE_TYPES: readonly ResourceType[] = ['wood', 'stone', 'gold'];
 
 export interface MapLayout {
   /** Side length of the square terrain mesh, centered on the origin (m). */
@@ -60,9 +60,12 @@ export interface UnitDef {
   /** How far a worker looks for a new node when the current one is gone. */
   gatherSearchRadius: number;
   gathers: readonly ResourceType[];
+  /** Can put up buildings. */
+  builds: boolean;
 }
 
 export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
+  /** Chops wood and builds. Bought at the town hall for gold. */
   worker: {
     speed: 3.2,
     radius: 0.35,
@@ -70,8 +73,37 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     gatherSeconds: 0.6,
     gatherSearchRadius: 14,
     gathers: ['wood'],
+    builds: true,
+  },
+  /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
+  miner: {
+    speed: 3.0,
+    radius: 0.35,
+    carryCapacity: 10,
+    gatherSeconds: 0.9,
+    gatherSearchRadius: 14,
+    gathers: ['stone', 'gold'],
+    builds: false,
   },
 };
+
+/** A unit a building produces: paid when ordered, appears at the door after `seconds`. */
+export interface TrainOption {
+  unit: UnitKind;
+  cost: Cost;
+  seconds: number;
+}
+
+/** A unit a building retrains: it walks in as `from` and comes out as `to` after `seconds`. */
+export interface RetrainOption {
+  from: UnitKind;
+  to: UnitKind;
+  cost: Cost;
+  seconds: number;
+}
+
+/** Most units one building can have ordered at once. */
+export const MAX_TRAIN_QUEUE = 5;
 
 export interface BuildingDef {
   /** Overall size (m): selection ring, keeping scenery and resources clear. */
@@ -82,6 +114,13 @@ export interface BuildingDef {
   dropOff: readonly ResourceType[];
   /** How much of each resource this building adds to the owner's storage cap. */
   storage: Partial<Record<ResourceType, number>>;
+  /** Offered in the build menu. */
+  buildable: boolean;
+  cost: Cost;
+  /** Construction time with one builder (more builders work faster). */
+  buildSeconds: number;
+  trains: readonly TrainOption[];
+  retrains: readonly RetrainOption[];
 }
 
 export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
@@ -95,8 +134,26 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
       { shape: 'rect', minX: -1.05, maxX: 1.05, minZ: 3.45, maxZ: 4.15 },
       { shape: 'rect', minX: 1.75, maxX: 2.7, minZ: 3.45, maxZ: 3.95 },
     ],
-    dropOff: ['wood'],
-    storage: { wood: 200, stone: 200 },
+    dropOff: ['wood', 'stone', 'gold'],
+    storage: { wood: 200, stone: 200, gold: 200 },
+    buildable: false,
+    cost: {},
+    buildSeconds: 0,
+    trains: [{ unit: 'worker', cost: { gold: 50 }, seconds: 12 }],
+    retrains: [],
+  },
+  /** Built with wood; trains workers into miners and takes their stone and gold. */
+  miningWorkshop: {
+    radius: 2.4,
+    // Every workshop option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
+    dropOff: ['stone', 'gold'],
+    storage: {},
+    buildable: true,
+    cost: { wood: 100 },
+    buildSeconds: 30,
+    trains: [],
+    retrains: [{ from: 'worker', to: 'miner', cost: {}, seconds: 15 }],
   },
 };
 
@@ -112,18 +169,21 @@ export interface ResourceNodeDef {
 export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
   /** Trunk only: units walk between trees, under the branches. */
   tree: { resource: 'wood', amount: 40, radius: 0.5, footprint: circleFootprint(0.25) },
-  /** Not gatherable yet: no unit lists 'stone' in `gathers`. */
   stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1, footprint: circleFootprint(1.0) },
+  goldDeposit: { resource: 'gold', amount: 150, radius: 1.0, footprint: circleFootprint(0.85) },
 };
 
 /**
- * What the starter map holds besides the base: one forest and one stone
- * patch, on either side of the town hall. Exact spots inside each area are
- * seeded (same seed = same map).
+ * What the starter map holds besides the base: a forest, a stone patch and
+ * a smaller gold patch around the town hall. Exact spots inside each area
+ * are seeded (same seed = same map).
  */
 export const STARTER_MAP = {
   forests: [{ center: { x: 12, z: -8 }, radius: 5.5, count: 22 }],
-  stonePatches: [{ center: { x: -11, z: 9 }, spread: 3.5, deposits: [4, 5] as const }],
+  depositPatches: [
+    { kind: 'stoneDeposit', center: { x: -11, z: 9 }, spread: 3.5, deposits: [4, 5] },
+    { kind: 'goldDeposit', center: { x: -10, z: -11 }, spread: 2.6, deposits: [2, 3] },
+  ] as const,
 };
 
 /** Stone areas in the frontier scenario (frontier map). */
@@ -171,6 +231,11 @@ export const NAV = {
   shallowWaterCost: 2,
 } as const;
 
+/** Building sites must be easy ground: up to this terrain cost (1 = flat; steeper costs more). */
+export const NAV_PLACEMENT = {
+  maxTerrainCost: 1.15,
+} as const;
+
 /**
  * Gap (m) between a unit's body and a footprint's edge within which it can
  * chop, mine or drop off. Units walk up to within this of the nearest edge.
@@ -183,4 +248,4 @@ export const FORMATION_SPACING = 1.2;
 /** Fraction of overlap resolved per tick when units bump into each other. */
 export const SEPARATION_STRENGTH = 0.5;
 
-export const STARTING_STOCKPILE: Readonly<Stockpile> = { wood: 0, stone: 0 };
+export const STARTING_STOCKPILE: Readonly<Stockpile> = { wood: 0, stone: 0, gold: 0 };

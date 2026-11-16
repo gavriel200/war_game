@@ -1,7 +1,7 @@
 /**
  * Keyframed animation for the human rig: walk cycle (contact → down →
- * passing → up), carrying walk, idle breathing and a two-handed level
- * axe chop that lands exactly when the sim harvests.
+ * passing → up), carrying walk, idle breathing, a two-handed level axe chop
+ * and an overhead pickaxe strike, both landing exactly when the sim harvests.
  *
  * The spine has two joints (torso = waist, chest = upper back): bends and
  * twists are shared between them (`spine`) so the back curves instead of
@@ -13,6 +13,7 @@
  * (+x) side backward. Positive z on the left shoulder swings that arm toward
  * the body's center.
  */
+import type { ResourceType } from '../../sim/types';
 import { type HumanModel, JOINTS, type JointName } from './humanRig';
 
 type Angles = readonly [number, number, number];
@@ -297,18 +298,85 @@ const CHOP_KEYS: readonly Key[] = [
   key(1, IMPACT, 'linear'),
 ];
 
+// ---------------------------------------------------------------- mine
+
+/** Feet apart front to back, knees bent: braced for an overhead strike. */
+const MINE_STANCE: PoseInput = {
+  lHip: [-0.32, 0, -0.1],
+  lKnee: [0.4, 0, 0],
+  lAnkle: [-0.1, 0, 0],
+  rHip: [0.22, 0, 0.1],
+  rKnee: [0.3, 0, 0],
+  rAnkle: [-0.4, 0, 0],
+};
+
+/** Both hands on the handle: shoulders turned in so the hands meet in front. */
+const mineArms = (world: number, lean: number, elbow: number): PoseInput => ({
+  rShoulder: [arms(world, lean), 0, -0.32],
+  rElbow: [elbow, 0, 0],
+  lShoulder: [arms(world, lean), 0, 0.32],
+  lElbow: [elbow, 0, 0],
+});
+
+const MINE_IMPACT: PoseInput = {
+  ...MINE_STANCE,
+  ...spine(0.5, 0),
+  neck: [-0.25, 0, 0],
+  ...mineArms(0.95, 0.5, -0.1),
+  lift: -0.09,
+};
+
+/**
+ * Overhead pickaxe strike facing the rock: the pick goes up over the head,
+ * the back arches a little, then the body folds forward and the arms whip
+ * down so the point bites the rock at t = 0/1.
+ */
+const MINE_KEYS: readonly Key[] = [
+  key(0, MINE_IMPACT),
+  key(
+    0.12,
+    { ...MINE_STANCE, ...spine(0.55, 0), neck: [-0.25, 0, 0], ...mineArms(0.8, 0.55, -0.15), lift: -0.1 },
+    'out',
+  ),
+  // Pull the pick free and straighten up.
+  key(0.35, {
+    ...MINE_STANCE,
+    ...spine(0.22, 0),
+    neck: [-0.1, 0, 0],
+    ...mineArms(1.7, 0.22, -0.7),
+    lift: -0.05,
+  }),
+  // Wind-up: pick high over the head, back arched.
+  key(0.7, {
+    ...MINE_STANCE,
+    ...spine(-0.12, 0),
+    neck: [0.05, 0, 0],
+    ...mineArms(3.0, -0.12, -0.95),
+    lift: -0.02,
+  }),
+  // Swinging down fast.
+  key(
+    0.88,
+    { ...MINE_STANCE, ...spine(0.22, 0), neck: [-0.1, 0, 0], ...mineArms(2.0, 0.22, -0.35), lift: -0.06 },
+    'in',
+  ),
+  key(1, MINE_IMPACT, 'linear'),
+];
+
 // ---------------------------------------------------------------- public
 
-export type HumanAction = 'idle' | 'walk' | 'carry' | 'chop';
+export type HumanAction = 'idle' | 'walk' | 'carry' | 'chop' | 'mine';
 
 export interface HumanAnimState {
   action: HumanAction;
   /** Walk cycles completed (fractional part = position in the cycle). */
   walkPhase: number;
-  /** Progress through one axe swing, 0–1 (impact at 0/1). */
-  chop: number;
+  /** Progress through one tool swing (chop or mine), 0–1 (impact at 0/1). */
+  swing: number;
   /** Seconds, for idle breathing. */
   time: number;
+  /** What is carried during 'carry' (default wood). */
+  load?: ResourceType;
 }
 
 const scratch = pose({});
@@ -335,7 +403,9 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
       set(p, 'rElbow', -2.3, 0, 0);
     }
   } else if (s.action === 'chop') {
-    sample(CHOP_KEYS, s.chop, p);
+    sample(CHOP_KEYS, s.swing, p);
+  } else if (s.action === 'mine') {
+    sample(MINE_KEYS, s.swing, p);
   } else {
     idlePose(p, s.time);
   }
@@ -347,14 +417,19 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   m.joints.hips.position.y = m.hipHeight + p.lift;
 
   const carrying = s.action === 'carry';
-  m.carry.visible = carrying;
-  m.handAxe.visible = !carrying;
-  m.beltAxe.visible = carrying;
+  const load = s.load ?? 'wood';
+  for (const r of LOAD_TYPES) m.loads[r].visible = carrying && r === load;
+  m.handTool.visible = !carrying;
+  m.beltTool.visible = carrying;
   // Wrist: chopping turns the axe so its edge leads the level swing (toward
-  // the model's left, -x); walking and idling rest it back over the shoulder.
-  if (s.action === 'chop') m.handAxe.rotation.set(0, -Math.PI / 2, 0);
-  else m.handAxe.rotation.set(-1.35, 0, 0);
+  // the model's left, -x); mining keeps the pick in the swing plane (its
+  // points along ±z); walking and idling rest the tool over the shoulder.
+  if (s.action === 'chop') m.handTool.rotation.set(0, -Math.PI / 2, 0);
+  else if (s.action === 'mine') m.handTool.rotation.set(0, 0, 0);
+  else m.handTool.rotation.set(-1.35, 0, 0);
 }
+
+const LOAD_TYPES: readonly ResourceType[] = ['wood', 'stone', 'gold'];
 
 function set(p: Pose, j: JointName, x: number, y: number, z: number): void {
   const a = p.angles[j];

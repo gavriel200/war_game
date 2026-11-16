@@ -149,6 +149,26 @@ decision → consequences.
   footprint. A unit can stand in a grid-blocked cell right against a wall;
   pathing handles a blocked start cell.
 
+## 014: Economy: specialists by retraining, buildings placed then built
+
+- **Context:** The user asked for workers that only chop wood, a mining
+  workshop built with wood where a worker trains (over time) into a miner
+  who mines stone and gold, gold to buy more workers, buildings from a tab,
+  and a smaller UI.
+- **Decision:** Unit kinds are data (`UNIT_DEFS[*].gathers`, `builds`).
+  Buildings declare what they produce: `trains` (paid when ordered, queued,
+  appear at the door: workers at the town hall) and `retrains` (a unit walks
+  in, is hidden while inside, comes out changed: worker → miner). A unit's
+  `kind` is mutable so it keeps its id and name across retraining. Placing a
+  building pays its cost and creates a construction site (`complete: false`,
+  no drop-off or storage yet) that builders finish; every builder adds one
+  tick of work per tick. `checkPlacement` is shared by the command and the UI
+  preview. Who builds / who goes to train, when the player didn't pick, is a
+  UI convenience in `input/orders.ts` (the commands always name units).
+- **Consequences:** New buildings and units are mostly config. The
+  construction look is generic (model revealed by a clipping plane, ghost,
+  bar) until the user wants options for it. Builders reuse the chop swing.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

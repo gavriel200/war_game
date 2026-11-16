@@ -40,6 +40,13 @@ export class Picker {
     return hit ? (findPickable(hit.object)?.id ?? null) : null;
   }
 
+  /** Building (or construction site) under the cursor. */
+  building(clientX: number, clientY: number): EntityId | null {
+    this.setRay(clientX, clientY);
+    const hit = this.raycaster.intersectObjects(this.view.buildingPickTargets(), true)[0];
+    return hit ? (findPickable(hit.object)?.id ?? null) : null;
+  }
+
   /** Whatever is under the cursor: units first (screen-space), then the nearest building or node. */
   pick(clientX: number, clientY: number): Hover | null {
     const unitId = this.unit(clientX, clientY);

@@ -1,5 +1,7 @@
 /** Registry of all catalog categories, in the order the Design Lab shows them. */
 import { FLORA_STYLES } from './flora';
+import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
+import { MINER_VARIANTS } from './miners';
 import { GROUND_STYLES } from './grounds';
 import { MOUNTAIN_STYLES } from './mountains';
 import { ROCK_STYLES } from './rocks';
@@ -9,6 +11,7 @@ import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
 import type { CatalogCategory, VariantMeta } from './types';
 import { WORKER_VARIANTS } from './workers';
+import { WORKSHOP_VARIANTS } from './workshops';
 
 export interface CategoryInfo {
   readonly id: CatalogCategory;
@@ -25,10 +28,22 @@ export const CATALOG: readonly CategoryInfo[] = [
     variants: TOWN_HALL_VARIANTS,
   },
   {
+    id: 'workshop',
+    label: 'Mining Workshop',
+    description: 'Built with wood. Workers train here to become miners; miners drop off stone and gold.',
+    variants: WORKSHOP_VARIANTS,
+  },
+  {
     id: 'worker',
     label: 'Workers',
-    description: 'The villagers who gather resources. Try the animation buttons.',
+    description: 'The villagers who chop wood and build. Try the animation buttons.',
     variants: WORKER_VARIANTS,
+  },
+  {
+    id: 'miner',
+    label: 'Miners',
+    description: 'Workers trained at the mining workshop. They mine stone and gold with a pickaxe.',
+    variants: MINER_VARIANTS,
   },
   {
     id: 'trees',
@@ -41,6 +56,12 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Stone Deposits',
     description: 'Stone resource nodes (quarrying comes later). Must read as "resource" at a glance.',
     variants: STONE_DEPOSIT_STYLES,
+  },
+  {
+    id: 'gold',
+    label: 'Gold Deposits',
+    description: 'Rock with gold in it, mined by miners. Must read as "gold" at a glance.',
+    variants: GOLD_DEPOSIT_STYLES,
   },
   {
     id: 'ground',

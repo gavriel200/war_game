@@ -2,7 +2,7 @@ import { SEPARATION_STRENGTH, UNIT_DEFS } from '../config';
 import { isWalkable } from '../nav/navGrid';
 import { clampToPlayableArea } from '../terrain';
 import type { Unit } from '../types';
-import type { World } from '../world';
+import { isInside, type World } from '../world';
 
 /**
  * Gently pushes overlapping units apart so groups don't stack on one spot.
@@ -12,7 +12,8 @@ import type { World } from '../world';
  * once unit counts grow (see docs/ROADMAP.md).
  */
 export function separationSystem(world: World): void {
-  const units = [...world.units.values()];
+  // Units inside a building (retraining) take up no room outside.
+  const units = [...world.units.values()].filter((u) => !isInside(u));
   for (let i = 0; i < units.length; i++) {
     const a = units[i] as Unit;
     for (let j = i + 1; j < units.length; j++) {

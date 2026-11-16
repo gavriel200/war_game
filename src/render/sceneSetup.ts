@@ -37,6 +37,8 @@ export function createSceneContext(container: HTMLElement): SceneContext {
   renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
+  // Construction sites cut their model off at the height built so far.
+  renderer.localClippingEnabled = true;
   container.appendChild(renderer.domElement);
 
   const scene = new Scene();

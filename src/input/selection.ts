@@ -4,7 +4,7 @@
  */
 import type { SelectionView } from '../render/worldView';
 import type { EntityId } from '../sim/types';
-import type { World } from '../sim/world';
+import { isInside, type World } from '../sim/world';
 
 export type SelectionKind = 'none' | 'units' | 'building' | 'node';
 
@@ -77,7 +77,9 @@ export class Selection implements SelectionView {
   /** Drops entities that no longer exist (e.g. a depleted tree). */
   prune(world: World): void {
     for (const id of this.unitSet) {
-      if (!world.units.has(id)) {
+      // Gone, or inside a building (retraining) where it can't take orders.
+      const unit = world.units.get(id);
+      if (!unit || isInside(unit)) {
         this.unitSet.delete(id);
         this.version++;
       }

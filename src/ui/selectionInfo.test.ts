@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../sim/commands';
 import { createStartingScenario } from '../sim/scenario';
-import { runUntil } from '../sim/testUtils';
+import { runTicks, runUntil } from '../sim/testUtils';
+import { getPlayer } from '../sim/world';
 import { buildSelectionInfo, type SelectionInput } from './selectionInfo';
 
 const ctx = { nodeName: () => 'Pine' };
@@ -57,12 +58,51 @@ describe('buildSelectionInfo', () => {
     }
   });
 
-  it('marks stone deposits as not gatherable yet', () => {
-    const stone = [...world.nodes.values()].find((n) => n.kind === 'stoneDeposit');
-    expect(stone).toBeDefined();
-    const info = buildSelectionInfo(world, { ...none, node: stone!.id }, ctx);
-    expect(info.kind === 'node' && info.node.resource).toBe('stone');
-    expect(info.kind === 'node' && info.node.gatherable).toBe(false);
+  it('says who gathers stone and gold (miners)', () => {
+    for (const kind of ['stoneDeposit', 'goldDeposit'] as const) {
+      const node = [...world.nodes.values()].find((n) => n.kind === kind)!;
+      const info = buildSelectionInfo(world, { ...none, node: node.id }, ctx);
+      expect(info.kind === 'node' && info.node.gatheredBy).toBe('Miners');
+    }
+  });
+
+  it('offers workers for gold at the town hall, greyed out when you cannot afford one', () => {
+    const w = createStartingScenario(1);
+    const id = [...w.buildings.keys()][0]!;
+    const poor = buildSelectionInfo(w, { ...none, building: id }, ctx);
+    expect(poor.kind === 'building' && poor.building.trains[0]).toMatchObject({
+      unit: 'worker',
+      affordable: false,
+    });
+    getPlayer(w, 0).stockpile.gold = 50;
+    const rich = buildSelectionInfo(w, { ...none, building: id }, ctx);
+    expect(rich.kind === 'building' && rich.building.trains[0]?.affordable).toBe(true);
+  });
+
+  it('shows construction progress, then the miner training offer once built', () => {
+    const w = createStartingScenario(1);
+    const ids = [...w.units.keys()];
+    getPlayer(w, 0).stockpile.wood = 100;
+    enqueueCommand(w, {
+      type: 'placeBuilding',
+      playerId: 0,
+      building: 'miningWorkshop',
+      pos: { x: -4, z: -9 },
+      unitIds: ids,
+    });
+    runTicks(w, 40);
+    const site = [...w.buildings.values()].find((b) => b.kind === 'miningWorkshop')!;
+    const building = buildSelectionInfo(w, { ...none, building: site.id }, ctx);
+    expect(building.kind === 'building' && building.building.construction?.builders).toBe(3);
+    runUntil(w, () => site.complete);
+    runTicks(w, 1);
+    const done = buildSelectionInfo(w, { ...none, building: site.id }, ctx);
+    expect(done.kind === 'building' && done.building.construction).toBeNull();
+    expect(done.kind === 'building' && done.building.retrains[0]).toMatchObject({
+      from: 'worker',
+      to: 'miner',
+      candidates: 3,
+    });
   });
 
   it('ignores ids that no longer exist', () => {

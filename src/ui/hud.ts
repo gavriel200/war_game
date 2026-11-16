@@ -1,18 +1,16 @@
 /**
- * DOM overlay: resource bar, selection panel, help, debug readout,
- * box-select rectangle and floating "+10 wood" popups.
- * Reads state, never mutates the World.
+ * DOM overlay: compact resource bar, Build tab, selection panel, help (hidden
+ * until asked for), debug readout, box-select rectangle and floating
+ * "+10 wood" popups. Reads state, never mutates the World.
  */
 import type { ScreenRect } from '../input/picking';
 import { RESOURCE_TYPES } from '../sim/config';
-import type { ResourceType } from '../sim/types';
-import { formatGameTime } from './describe';
-import { STONE_ICON, WOOD_ICON } from './icons';
+import type { BuildingKind, ResourceType } from '../sim/types';
+import { BuildMenu, type BuildOffer } from './buildMenu';
+import { formatGameTime, resourceName } from './describe';
+import { RESOURCE_ICONS } from './icons';
 import type { SelectionInfo } from './selectionInfo';
-import { SelectionPanel, type SelectionPanelEvents } from './selectionPanel';
-
-export const RESOURCE_ICONS: Record<ResourceType, string> = { wood: WOOD_ICON, stone: STONE_ICON };
-const RESOURCE_LABELS: Record<ResourceType, string> = { wood: 'Wood', stone: 'Stone' };
+import { type PanelAction, SelectionPanel } from './selectionPanel';
 
 export interface ResourceReading {
   amount: number;
@@ -25,82 +23,84 @@ export interface HudState {
   speed: number;
   paused: boolean;
   selection: SelectionInfo;
+  buildOffers: readonly BuildOffer[];
+  /** The building being placed, if any. */
+  placing: BuildingKind | null;
+  teamColor: string;
+}
+
+export interface HudEvents {
+  onUnitCard: (id: number, shift: boolean) => void;
+  onAction: (action: PanelAction) => void;
+  onBuildPick: (kind: BuildingKind) => void;
 }
 
 const HELP_HTML = `
   <h3>Controls</h3>
   <dl>
-    <dt>Left click</dt><dd>Select a worker, building, tree or stone</dd>
-    <dt>Drag</dt><dd>Box-select workers</dd>
-    <dt>Double-click</dt><dd>Select all workers on screen</dd>
-    <dt>Right click tree</dt><dd>Gather wood</dd>
-    <dt>Right click ground</dt><dd>Move (walks around obstacles)</dd>
-    <dt>WASD / arrows / edges</dt><dd>Pan camera</dd>
+    <dt>Left click / drag</dt><dd>Select / box-select</dd>
+    <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
+    <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
+    <dt>B</dt><dd>Build tab · click to place, right-click / Esc to cancel, Shift to place more</dd>
+    <dt>WASD / edges</dt><dd>Pan</dd>
     <dt>Wheel</dt><dd>Zoom</dd>
-    <dt>Middle drag ↔ / Q E</dt><dd>Rotate camera</dd>
-    <dt>Middle drag ↕ / R F</dt><dd>Tilt: ground level ↔ top-down</dd>
-    <dt>H</dt><dd>Jump to town hall (resets tilt)</dd>
-    <dt>Minimap click / drag</dt><dd>Move the camera there</dd>
-    <dt>Minimap right click</dt><dd>Send selected workers there</dd>
-    <dt>X</dt><dd>Stop</dd>
-    <dt>Esc</dt><dd>Deselect</dd>
-    <dt>Space</dt><dd>Pause</dd>
-    <dt>+ / −</dt><dd>Game speed</dd>
-    <dt>F1</dt><dd>Toggle this help</dd>
-    <dt>\` (backquote)</dt><dd>Debug overlay</dd>
-    <dt>N</dt><dd>Walkability map (dev check; shows a color key)</dd>
+    <dt>Middle drag / Q E R F</dt><dd>Rotate and tilt</dd>
+    <dt>H</dt><dd>Back to the town hall</dd>
+    <dt>X · Esc</dt><dd>Stop · deselect</dd>
+    <dt>Space · + / −</dt><dd>Pause · game speed</dd>
+    <dt>F1 · \` · N</dt><dd>Help · debug · walkability map</dd>
   </dl>`;
 
 export class Hud {
   private readonly root: HTMLElement;
-  private readonly resourceEls = new Map<
-    ResourceType,
-    { box: HTMLElement; value: HTMLElement; cap: HTMLElement }
-  >();
+  private readonly resourceEls = new Map<ResourceType, { box: HTMLElement; value: HTMLElement }>();
   private readonly toasts: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly speedLabel: HTMLElement;
   private readonly help: HTMLElement;
   private readonly debug: HTMLElement;
   private readonly legend: HTMLElement;
+  private readonly hint: HTMLElement;
   private readonly selectBox: HTMLElement;
   private readonly floaters: HTMLElement;
   private readonly selectionPanel: SelectionPanel;
+  readonly buildMenu: BuildMenu;
 
-  constructor(container: HTMLElement, events: SelectionPanelEvents) {
+  constructor(container: HTMLElement, events: HudEvents) {
     this.root = el('div', 'hud');
     this.root.innerHTML = `
       <div class="hud-top">
         ${RESOURCE_TYPES.map(
           (r) =>
-            `<div class="hud-resource" data-ref="${r}Box" title="${RESOURCE_LABELS[r]} (stored / storage capacity)">${RESOURCE_ICONS[r]}<span class="hud-value" data-ref="${r}">0</span><span class="hud-cap" data-ref="${r}Cap"></span></div>`,
+            `<div class="hud-resource" data-ref="${r}Box">${RESOURCE_ICONS[r]}<span class="hud-value" data-ref="${r}">0</span></div>`,
         ).join('')}
         <div class="hud-spacer"></div>
-        <a class="hud-link" href="/lab.html" target="_blank" title="Pick models and styles">Design Lab ↗</a>
-        <div class="hud-clock" data-ref="clock">0:00</div>
         <div class="hud-speed" data-ref="speed"></div>
-        <button class="hud-help-btn" data-ref="helpBtn" title="Help (F1)">?</button>
+        <div class="hud-clock" data-ref="clock">0:00</div>
+        <a class="hud-btn" href="/lab.html" target="_blank" title="Design Lab: pick models and styles">Lab</a>
+        <button class="hud-btn" data-ref="helpBtn" title="Help (F1)">?</button>
       </div>
-      <div class="hud-help" data-ref="help">${HELP_HTML}</div>
+      <div class="hud-help hidden" data-ref="help">${HELP_HTML}</div>
+      <div class="hud-hint hidden" data-ref="hint"></div>
       <pre class="hud-debug hidden" data-ref="debug"></pre>
       <div class="hud-legend hidden" data-ref="legend"></div>
       <div class="hud-select-box hidden" data-ref="box"></div>
       <div class="hud-floaters" data-ref="floaters"></div>
       <div class="hud-toasts" data-ref="toasts"></div>
     `;
-    this.selectionPanel = new SelectionPanel(events);
-    this.root.appendChild(this.selectionPanel.root);
+    this.selectionPanel = new SelectionPanel({ onUnitCard: events.onUnitCard, onAction: events.onAction });
+    this.buildMenu = new BuildMenu({ onPick: events.onBuildPick });
+    this.root.append(this.selectionPanel.root, this.buildMenu.root);
     container.appendChild(this.root);
 
-    for (const r of RESOURCE_TYPES) {
-      this.resourceEls.set(r, { box: this.ref(`${r}Box`), value: this.ref(r), cap: this.ref(`${r}Cap`) });
-    }
+    for (const r of RESOURCE_TYPES) this.resourceEls.set(r, { box: this.ref(`${r}Box`), value: this.ref(r) });
     this.toasts = this.ref('toasts');
     this.clock = this.ref('clock');
     this.speedLabel = this.ref('speed');
     this.help = this.ref('help');
     this.debug = this.ref('debug');
     this.legend = this.ref('legend');
+    this.hint = this.ref('hint');
     this.selectBox = this.ref('box');
     this.floaters = this.ref('floaters');
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
@@ -110,13 +110,19 @@ export class Hud {
     for (const [r, els] of this.resourceEls) {
       const { amount, capacity } = state.resources[r];
       setText(els.value, String(amount));
-      setText(els.cap, `/ ${capacity}`);
+      els.box.title = `${resourceName(r)}: ${amount} stored of ${capacity}`;
       els.box.classList.toggle('full', amount >= capacity);
     }
     setText(this.clock, formatGameTime(state.gameSeconds));
     setText(this.speedLabel, state.paused ? 'Paused' : state.speed === 1 ? '' : `×${state.speed}`);
     this.speedLabel.classList.toggle('paused', state.paused);
     this.selectionPanel.render(state.selection);
+    this.buildMenu.render(state.buildOffers, state.placing, state.teamColor);
+    this.hint.classList.toggle('hidden', state.placing === null);
+    setText(
+      this.hint,
+      state.placing ? 'Click to place · Shift-click to place more · Right-click or Esc to cancel' : '',
+    );
   }
 
   /** Shows a color key (e.g. the walkability overlay's), or hides it with null. */
@@ -160,8 +166,8 @@ export class Hud {
     this.toasts.appendChild(node);
   }
 
-  woodPopup(x: number, y: number, amount: number): void {
-    this.floatText(x, y, `+${amount} ${WOOD_ICON}`);
+  resourcePopup(x: number, y: number, resource: ResourceType, amount: number): void {
+    this.floatText(x, y, `+${amount} ${RESOURCE_ICONS[resource]}`);
   }
 
   toggleHelp(): void {

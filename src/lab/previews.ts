@@ -22,6 +22,9 @@ import {
 import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
 import { FLORA_STYLES } from '../render/catalog/flora';
+import { GOLD_DEPOSIT_STYLES, GOLD_MATERIAL, type GoldDepositStyle } from '../render/catalog/goldDeposits';
+import { MINER_VARIANTS } from '../render/catalog/miners';
+import { WORKSHOP_VARIANTS } from '../render/catalog/workshops';
 import { GROUND_STYLES } from '../render/catalog/grounds';
 import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
 import { ROCK_STYLES } from '../render/catalog/rocks';
@@ -73,18 +76,60 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       model.setWoodStock(120);
       return showcase(s, model.root, 6.5);
     }
-    case 'worker': {
-      const model = resolveVariant(WORKER_VARIANTS, variantId).build(s.teamColor);
+    case 'workshop': {
+      const model = resolveVariant(WORKSHOP_VARIANTS, variantId).build(s.teamColor);
       const group = new Group();
-      group.add(model.root, choppingTrunk());
-      // Side-on view so the walk and the axe swing read clearly.
+      group.add(model.root);
+      // A worker by the door for scale.
+      const scale = s.design.worker.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      scale.root.position.set(1.0, 0, 2.3);
+      scale.root.rotation.y = -0.4;
+      group.add(scale.root);
+      return showcase(s, group, 4.2);
+    }
+    case 'worker':
+    case 'miner': {
+      const miner = category === 'miner';
+      const model = (
+        miner ? resolveVariant(MINER_VARIANTS, variantId) : resolveVariant(WORKER_VARIANTS, variantId)
+      ).build(s.teamColor);
+      const group = new Group();
+      group.add(model.root, miner ? miningRock(s.design.gold) : choppingTrunk());
+      // Side-on view so the walk and the swing read clearly.
       const preview = showcase(s, group, 1.9, 0.28, 1, 1.35);
-      // Orbit and zoom around the worker (not the worker + trunk bounds).
+      // Orbit and zoom around the person (not the person + target bounds).
       const offset = preview.camera.position.clone().sub(preview.target);
       preview.target.set(0, model.hipHeight, 0);
       preview.camera.position.copy(preview.target).add(offset);
       preview.camera.lookAt(preview.target);
-      return withUpdate(preview, (_dt, time) => animateWorker(model, s.pose, time));
+      return withUpdate(preview, (_dt, time) => animateWorker(model, s.pose, time, miner));
+    }
+    case 'gold': {
+      // A small gold patch (three deposits) next to a stone deposit and a miner for scale.
+      const style = resolveVariant(GOLD_DEPOSIT_STYLES, variantId);
+      const group = new Group();
+      const spots: [number, number][] = [
+        [0, 0],
+        [2.2, 0.9],
+        [-1.4, 2.0],
+      ];
+      spots.forEach(([x, z], i) => {
+        const deposit = goldDeposit(style, i * 17 + 3);
+        deposit.position.set(x, 0, z);
+        deposit.rotation.y = i * 1.7;
+        group.add(deposit);
+      });
+      const stone = new Mesh(s.design.stone.build(7), PAINTED_FLAT);
+      stone.position.set(-2.6, 0, -1.2);
+      stone.castShadow = true;
+      group.add(stone);
+      const scale = s.design.miner.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      scale.root.position.set(1.5, 0, -1.4);
+      scale.root.rotation.y = -0.6;
+      group.add(scale.root);
+      return showcase(s, group, 4.2);
     }
     case 'trees':
       return showcase(s, treeGrove(resolveVariant(TREE_STYLES, variantId)), 5.5);
@@ -128,7 +173,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         group.add(mesh);
       });
       const scale = s.design.worker.build(s.teamColor);
-      animateHuman(scale, { action: 'idle', walkPhase: 0, chop: 0, time: 1 });
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
       scale.root.position.set(1.6, 0, -1.4);
       scale.root.rotation.y = -0.6;
       group.add(scale.root);
@@ -243,18 +288,45 @@ function withUpdate(preview: PreviewScene, extra: (dt: number, time: number) => 
   };
 }
 
-function animateWorker(model: HumanModel, pose: WorkerPoseMode, time: number): void {
-  const speed = UNIT_DEFS.worker.speed;
+function animateWorker(model: HumanModel, pose: WorkerPoseMode, time: number, miner: boolean): void {
+  const def = UNIT_DEFS[miner ? 'miner' : 'worker'];
+  // The "work" pose is the chop for workers and the pickaxe strike for miners.
+  const work: HumanAction = miner ? 'mine' : 'chop';
   const action: HumanAction =
-    pose === 'walk' ? 'walk' : pose === 'carry' ? 'carry' : pose === 'chop' ? 'chop' : 'idle';
+    pose === 'walk' ? 'walk' : pose === 'carry' ? 'carry' : pose === 'chop' ? work : 'idle';
   animateHuman(model, {
     action,
-    walkPhase: (time * speed) / 1.15,
-    chop: (time / UNIT_DEFS.worker.gatherSeconds) % 1,
+    walkPhase: (time * def.speed) / 1.15,
+    swing: (time / def.gatherSeconds) % 1,
     time,
+    load: miner ? 'gold' : 'wood',
   });
   // Same side-on stance as in game, so the swing lands on the trunk.
   model.root.rotation.y = action === 'chop' ? CHOP_STANCE_YAW : 0;
+}
+
+/** A gold deposit's rock and gold meshes as one group. */
+function goldDeposit(style: GoldDepositStyle, seed: number): Group {
+  const geo = style.build(seed);
+  const g = new Group();
+  for (const [geometry, material] of [
+    [geo.rock, PAINTED_FLAT],
+    [geo.gold, GOLD_MATERIAL],
+  ] as const) {
+    const mesh = new Mesh(geometry, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+  }
+  return g;
+}
+
+/** A gold deposit in front of the miner (where the pick lands). */
+function miningRock(style: GoldDepositStyle): Group {
+  const rock = goldDeposit(style, 5);
+  rock.scale.setScalar(0.7);
+  rock.position.set(0, 0, 1.45);
+  return rock;
 }
 
 /**
@@ -284,7 +356,7 @@ function stoneAtMountain(style: StoneDepositStyle, s: PreviewSettings): PreviewS
   place(style.build(15851), 0.4, 3.2, 1.1);
 
   const worker = s.design.worker.build(s.teamColor);
-  animateHuman(worker, { action: 'idle', walkPhase: 0, chop: 0, time: 1 });
+  animateHuman(worker, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
   worker.root.position.set(2.6, 0, 2.2);
   worker.root.rotation.y = -0.8;
   group.add(worker.root);

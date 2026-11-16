@@ -8,15 +8,20 @@
  *
  * URL options (combine freely):
  *   ?demo=gather   send all workers to chop the nearest tree
+ *   ?demo=mine     build a mining workshop by the gold, train one worker as a
+ *                  miner and send them to mine gold (the others chop wood)
+ *   ?demo=site     the same workshop, stopped about halfway through construction
+ *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
  *   ?cam=-20,12,14 point the camera at x=-20, z=12 from 14 m away
- *   ?select=hall | tree | worker   select something (tree = the one being gathered)
+ *   ?select=hall | workshop | tree | worker   select something (tree = the one being gathered)
  *   ?nav=1         show the walkability overlay (same as N)
  *   ?map=frontier  play the big map (mountains, river) instead of the starter map
  *                  (read by main.ts, since the map is chosen before the game exists)
  */
-import { type MapLayoutId, TICK_RATE } from '../sim/config';
-import { findNearestNode } from '../sim/world';
+import { enqueueCommand } from '../sim/commands';
+import { type MapLayoutId, RESOURCE_TYPES, TICK_RATE } from '../sim/config';
+import { findNearestNode, getPlayer, type World } from '../sim/world';
 import { stepWorld } from '../sim/simulation';
 import { type Game, LOCAL_PLAYER } from './game';
 
@@ -38,8 +43,63 @@ export function installDevTools(game: Game): void {
   applyUrlOptions(game, new URLSearchParams(window.location.search));
 }
 
+/** Steps until `done` (at most `maxSeconds` of game time). */
+function stepUntil(world: World, done: () => boolean, maxSeconds: number): void {
+  for (let i = 0; i < maxSeconds * TICK_RATE && !done(); i++) stepWorld(world);
+}
+
+/** Workshop by the gold, one miner trained and mining, the other workers chopping. */
+function mineDemo(world: World, stopWhileBuilding = false): void {
+  const stock = getPlayer(world, LOCAL_PLAYER).stockpile;
+  stock.wood = Math.max(stock.wood, 100);
+  const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER).map((u) => u.id);
+  const [first] = workers;
+  if (first === undefined) return;
+  const gold = findNearestNode(world, 'gold', { x: 0, z: 0 }, Infinity);
+  const site = gold
+    ? { x: Math.round(gold.pos.x / 2) * 2 + 6, z: Math.round(gold.pos.z / 2) * 2 + 3 }
+    : { x: -4, z: -9 };
+  enqueueCommand(world, {
+    type: 'placeBuilding',
+    playerId: LOCAL_PLAYER,
+    building: 'miningWorkshop',
+    pos: site,
+    unitIds: workers,
+  });
+  stepWorld(world);
+  const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop');
+  if (!workshop) return;
+  if (stopWhileBuilding) {
+    stepUntil(world, () => workshop.buildProgress > 220, 60);
+    return;
+  }
+  stepUntil(world, () => workshop.complete, 60);
+  enqueueCommand(world, {
+    type: 'retrain',
+    playerId: LOCAL_PLAYER,
+    unitIds: [first],
+    buildingId: workshop.id,
+  });
+  const tree = findNearestNode(world, 'wood', workshop.pos, Infinity);
+  if (tree)
+    enqueueCommand(world, {
+      type: 'gather',
+      playerId: LOCAL_PLAYER,
+      unitIds: workers.slice(1),
+      nodeId: tree.id,
+    });
+  stepUntil(world, () => world.units.get(first)?.kind === 'miner', 60);
+  if (gold)
+    enqueueCommand(world, { type: 'gather', playerId: LOCAL_PLAYER, unitIds: [first], nodeId: gold.id });
+}
+
 function applyUrlOptions(game: Game, params: URLSearchParams): void {
   const { world } = game;
+
+  const give = Number(params.get('give') ?? 0);
+  if (give > 0) for (const r of RESOURCE_TYPES) getPlayer(world, LOCAL_PLAYER).stockpile[r] += give;
+  if (params.get('demo') === 'mine') mineDemo(world);
+  if (params.get('demo') === 'site') mineDemo(world, true);
 
   if (params.get('demo') === 'gather') {
     const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER);
@@ -68,6 +128,9 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
     const target = unit?.task.kind === 'gather' ? unit.task.nodeId : null;
     const tree = target ?? [...world.nodes.keys()][0];
     if (tree !== undefined) game.selection.selectNode(tree);
+  } else if (select === 'workshop') {
+    const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop');
+    if (workshop) game.selection.selectBuilding(workshop.id);
   } else if (select === 'worker') {
     const unit = [...world.units.values()].find((u) => u.owner === LOCAL_PLAYER);
     if (unit) game.selection.selectUnits([unit.id]);

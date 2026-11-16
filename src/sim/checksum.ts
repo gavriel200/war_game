@@ -25,9 +25,17 @@ export function worldChecksum(world: World): number {
   }
   for (const unit of world.units.values()) {
     mixInt(unit.id);
+    mixInt(unit.kind === 'worker' ? 0 : 1);
     mixFloat(unit.pos.x);
     mixFloat(unit.pos.z);
     mixFloat(unit.cargo?.amount ?? -1);
+  }
+  for (const b of world.buildings.values()) {
+    mixInt(b.id);
+    mixInt(b.complete ? 1 : 0);
+    mixInt(b.buildProgress);
+    mixInt(b.queue.length);
+    mixInt(b.queueProgress);
   }
   for (const node of world.nodes.values()) {
     mixInt(node.id);

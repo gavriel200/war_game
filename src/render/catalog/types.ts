@@ -4,7 +4,18 @@
  * new `round`; earlier rounds stay for comparison.
  */
 export type CatalogCategory =
-  'townHall' | 'worker' | 'trees' | 'stone' | 'ground' | 'mountains' | 'water' | 'rocks' | 'flora';
+  | 'townHall'
+  | 'workshop'
+  | 'worker'
+  | 'miner'
+  | 'trees'
+  | 'stone'
+  | 'gold'
+  | 'ground'
+  | 'mountains'
+  | 'water'
+  | 'rocks'
+  | 'flora';
 
 export interface VariantMeta {
   /** Stable id stored in design/choices.json. Never rename once published. */

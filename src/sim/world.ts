@@ -12,6 +12,7 @@ import {
   DEFAULT_MAP_LAYOUT,
   type MapLayoutId,
   RESOURCE_NODE_DEFS,
+  RESOURCE_TYPES,
   STARTING_STOCKPILE,
 } from './config';
 import { createRng, type Rng } from './core/rng';
@@ -21,6 +22,7 @@ import { createTerrainSpec, type TerrainSpec } from './terrain';
 import type {
   Building,
   BuildingKind,
+  Cost,
   EntityId,
   Player,
   PlayerId,
@@ -91,8 +93,24 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
   return unit;
 }
 
-export function spawnBuilding(world: World, kind: BuildingKind, owner: PlayerId, pos: Vec2): Building {
-  const building: Building = { id: world.nextEntityId++, kind, owner, pos: copyVec2(pos) };
+/** Places a building; `complete: false` makes it a construction site that builders must finish. */
+export function spawnBuilding(
+  world: World,
+  kind: BuildingKind,
+  owner: PlayerId,
+  pos: Vec2,
+  complete = true,
+): Building {
+  const building: Building = {
+    id: world.nextEntityId++,
+    kind,
+    owner,
+    pos: copyVec2(pos),
+    buildProgress: 0,
+    complete,
+    queue: [],
+    queueProgress: 0,
+  };
   world.buildings.set(building.id, building);
   markFootprint(world.nav, BUILDING_DEFS[kind].footprint, building.pos, 1);
   return building;
@@ -125,15 +143,39 @@ export function getPlayer(world: World, id: PlayerId): Player {
 }
 
 /**
- * Total storage for `resource`: the sum of what the player's buildings hold.
- * Storage buildings and upgrades will raise it later.
+ * Total storage for `resource`: the sum of what the player's finished
+ * buildings hold. Storage buildings and upgrades will raise it later.
  */
 export function storageCapacity(world: World, playerId: PlayerId, resource: ResourceType): number {
   let total = 0;
   for (const b of world.buildings.values()) {
-    if (b.owner === playerId) total += BUILDING_DEFS[b.kind].storage[resource] ?? 0;
+    if (b.owner === playerId && b.complete) total += BUILDING_DEFS[b.kind].storage[resource] ?? 0;
   }
   return total;
+}
+
+export function canAfford(world: World, playerId: PlayerId, cost: Cost): boolean {
+  const stock = getPlayer(world, playerId).stockpile;
+  return RESOURCE_TYPES.every((r) => stock[r] >= (cost[r] ?? 0));
+}
+
+/** Takes `cost` from the player's stockpile. Returns false (and takes nothing) if they can't afford it. */
+export function pay(world: World, playerId: PlayerId, cost: Cost): boolean {
+  if (!canAfford(world, playerId, cost)) return false;
+  const stock = getPlayer(world, playerId).stockpile;
+  for (const r of RESOURCE_TYPES) stock[r] -= cost[r] ?? 0;
+  return true;
+}
+
+/** Gives `cost` back (a cancelled order). May go over the storage cap, like a refund should. */
+export function refund(world: World, playerId: PlayerId, cost: Cost): void {
+  const stock = getPlayer(world, playerId).stockpile;
+  for (const r of RESOURCE_TYPES) stock[r] += cost[r] ?? 0;
+}
+
+/** True while a unit is inside a building (retraining): hidden, not selectable, not pushed around. */
+export function isInside(unit: Unit): boolean {
+  return unit.task.kind === 'train' && unit.task.phase === 'training';
 }
 
 /** Room left in the player's storage for `resource` (never negative). */
@@ -164,7 +206,7 @@ export function findNearestNode(
   return best;
 }
 
-/** Nearest building owned by `owner` that accepts `resource`. */
+/** Nearest finished building owned by `owner` that accepts `resource`. */
 export function findNearestDropoff(
   world: World,
   owner: PlayerId,
@@ -174,7 +216,7 @@ export function findNearestDropoff(
   let best: Building | undefined;
   let bestDistSq = Infinity;
   for (const building of world.buildings.values()) {
-    if (building.owner !== owner) continue;
+    if (building.owner !== owner || !building.complete) continue;
     if (!BUILDING_DEFS[building.kind].dropOff.includes(resource)) continue;
     const d = distanceSq(from, building.pos);
     if (d < bestDistSq) {
