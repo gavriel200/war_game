@@ -38,6 +38,16 @@ export interface HudState {
   research: ResearchView;
   route: RouteMode;
   devInstantBuild: boolean;
+  /** Control groups that have units (number and size). */
+  groups: readonly { n: number; count: number }[];
+}
+
+/** A Ctrl-highlight label at a screen position. */
+export interface MarkerLabel {
+  x: number;
+  y: number;
+  text: string;
+  kind: string;
 }
 
 export interface HudEvents {
@@ -47,6 +57,8 @@ export interface HudEvents {
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
   onUpgradeHall: () => void;
+  /** A control group chip was clicked. */
+  onGroupPick: (n: number) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: () => void;
   onRouteToggle: () => void;
@@ -76,6 +88,8 @@ const HELP_HTML = `
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
     <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
     <dt><kbd>H</kbd></dt><dd>Back to the town hall</dd>
+    <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show idle units, blueprints without builders, full stores, resource areas</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed</dd>
     <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
@@ -99,6 +113,10 @@ export class Hud {
   private readonly hint: HTMLElement;
   private readonly selectBox: HTMLElement;
   private readonly floaters: HTMLElement;
+  private readonly markers: HTMLElement;
+  private readonly markerEls: HTMLElement[] = [];
+  private readonly groupsBar: HTMLElement;
+  private lastGroups = '';
   private readonly selectionPanel: SelectionPanel;
   readonly dock: Dock;
   private readonly routeBtn: HTMLElement;
@@ -139,6 +157,8 @@ export class Hud {
       <div class="hud-legend frame hidden" data-ref="legend"></div>
       <div class="hud-select-box hidden" data-ref="box"></div>
       <div class="hud-floaters" data-ref="floaters"></div>
+      <div class="hud-markers" data-ref="markers"></div>
+      <div class="hud-groups" data-ref="groups"></div>
       <div class="hud-toasts" data-ref="toasts"></div>
     `;
     this.selectionPanel = new SelectionPanel({ onUnitCard: events.onUnitCard, onAction: events.onAction });
@@ -176,6 +196,12 @@ export class Hud {
     this.hint = this.ref('hint');
     this.selectBox = this.ref('box');
     this.floaters = this.ref('floaters');
+    this.markers = this.ref('markers');
+    this.groupsBar = this.ref('groups');
+    this.groupsBar.addEventListener('click', (e) => {
+      const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-group]');
+      if (chip) events.onGroupPick(Number(chip.dataset['group']));
+    });
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
     this.routeBtn = this.ref('route');
     this.routeBtn.addEventListener('click', () => events.onRouteToggle());
@@ -218,6 +244,7 @@ export class Hud {
     this.speedLabel.classList.toggle('paused', state.paused);
     this.selectionPanel.render(state.selection);
     this.dock.render(state);
+    this.renderGroups(state.groups);
     if (this.routeShown !== state.route) {
       this.routeShown = state.route;
       const fast = state.route === 'fastest';
@@ -258,6 +285,36 @@ export class Hud {
     s.top = `${rect.top}px`;
     s.width = `${rect.right - rect.left}px`;
     s.height = `${rect.bottom - rect.top}px`;
+  }
+
+  /** Ctrl-highlight labels (null hides them). Reuses its elements frame to frame. */
+  setMarkers(labels: readonly MarkerLabel[] | null): void {
+    const list = labels ?? [];
+    while (this.markerEls.length < list.length) {
+      const node = el('div', 'hud-marker');
+      this.markers.appendChild(node);
+      this.markerEls.push(node);
+    }
+    this.markerEls.forEach((node, i) => {
+      const label = list[i];
+      node.classList.toggle('hidden', !label);
+      if (!label) return;
+      if (node.textContent !== label.text) node.textContent = label.text;
+      if (node.dataset['kind'] !== label.kind) node.dataset['kind'] = label.kind;
+      node.style.transform = `translate(${Math.round(label.x)}px, ${Math.round(label.y)}px) translate(-50%, -100%)`;
+    });
+  }
+
+  private renderGroups(groups: readonly { n: number; count: number }[]): void {
+    const html = groups
+      .map(
+        (g) =>
+          `<button class="hud-group" data-group="${g.n}" ${tipAttr({ title: `Group ${g.n}`, body: `${g.count} unit${g.count === 1 ? '' : 's'} · press ${g.n} to select, twice to go there`, hotkey: String(g.n) })}><kbd>${g.n}</kbd><span>${g.count}</span></button>`,
+      )
+      .join('');
+    if (html === this.lastGroups) return;
+    this.lastGroups = html;
+    this.groupsBar.innerHTML = html;
   }
 
   /** A short popup that floats up from a screen position and fades out. */

@@ -39,7 +39,10 @@ import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/d
 import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, techState } from '../sim/tech';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
-import { Hud, type ResourceReading } from '../ui/hud';
+import { Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
+import { computeHighlights, type Highlight } from '../ui/highlights';
+import { HighlightOverlay } from '../render/highlightOverlay';
+import { ControlGroups } from '../input/controlGroups';
 import { villagerName } from '../ui/names';
 import type { PanelAction } from '../ui/selectionPanel';
 import { Minimap } from '../ui/minimap';
@@ -182,6 +185,12 @@ export class Game {
   private readonly terrainMesh: Mesh;
   private navRefreshTimer = 0;
   private readonly highlighter: Highlighter;
+  private readonly highlightOverlay: HighlightOverlay;
+  private readonly groups = new ControlGroups();
+  private ctrlHeld = false;
+  /** Current Ctrl-highlight markers (null when not shown). */
+  private marks: Highlight[] | null = null;
+  private marksTimer = 0;
   private readonly minimap: Minimap;
   private readonly footprintRay = new Raycaster();
   private readonly footprintPlane = new Plane();
@@ -269,6 +278,7 @@ export class Game {
           else this.hud.notify('Research needs a worker to study: train one at the town hall', 'warn');
         },
         onRouteToggle: () => this.toggleRoute(),
+        onGroupPick: (n) => this.selectGroup(n),
         onUpgradeHall: () => {
           const hall = researchHall(this.world);
           if (hall) this.issue({ type: 'upgrade', playerId: LOCAL_PLAYER, buildingId: hall.id });
@@ -334,6 +344,13 @@ export class Game {
     this.fences = new FencesView(this.ctx.scene, design.fences);
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'Control') this.ctrlHeld = false;
+    });
+    window.addEventListener('blur', () => {
+      this.ctrlHeld = false;
+    });
+    this.highlightOverlay = new HighlightOverlay(this.ctx.scene, this.world.terrain);
     this.loop = new GameLoop(
       () => this.tick(),
       (alpha, dt) => this.frame(alpha, dt),
@@ -453,12 +470,60 @@ export class Game {
     this.highlighter.setTargets(this.view.highlightTargets(this.selection, this.input.hover));
     this.highlighter.render();
 
+    this.updateHighlights(dt);
     this.updateHud(dt);
     this.minimap.update(dt, {
       world: this.world,
       selectedUnits: this.selection.units,
       view: this.viewFootprint(),
     });
+  }
+
+  /** While Ctrl is held: rings and labels on what needs attention (recomputed a few times a second). */
+  private updateHighlights(dt: number): void {
+    if (!this.ctrlHeld || this.hud.dock.open) {
+      if (this.marks) {
+        this.marks = null;
+        this.highlightOverlay.update(null, 0);
+        this.hud.setMarkers(null);
+      }
+      return;
+    }
+    this.marksTimer -= dt;
+    if (!this.marks || this.marksTimer <= 0) {
+      this.marksTimer = 0.25;
+      this.marks = computeHighlights(this.world, LOCAL_PLAYER);
+    }
+    this.highlightOverlay.update(this.marks, 0.5 + 0.5 * Math.sin(this.time * 4));
+    const labels: MarkerLabel[] = [];
+    for (const m of this.marks) {
+      if (!m.label) continue;
+      const y = terrainHeight(this.world.terrain, m.pos.x, m.pos.z) + 1.2;
+      const screen = this.picker.worldToScreen(this.tmp.set(m.pos.x, y, m.pos.z));
+      if (screen) labels.push({ x: screen.x, y: screen.y, text: m.label, kind: m.kind });
+    }
+    this.hud.setMarkers(labels);
+  }
+
+  /** Shows the Ctrl highlights as if Ctrl were held (dev URL `?highlight=1`). */
+  showHighlights(on: boolean): void {
+    this.ctrlHeld = on;
+  }
+
+  /** Selects control group `n`; a quick second press jumps the camera to it. */
+  private selectGroup(n: number): void {
+    const ids = this.groups.get(n, this.world);
+    if (ids.length === 0) return;
+    this.selection.selectUnits(ids);
+    if (!this.groups.tap(n, this.time)) return;
+    let x = 0;
+    let z = 0;
+    for (const id of ids) {
+      const u = this.world.units.get(id);
+      x += u?.pos.x ?? 0;
+      z += u?.pos.z ?? 0;
+    }
+    this.camera.jumpTo({ x: x / ids.length, z: z / ids.length });
   }
 
   /** Buttons in the selection panel (train, cancel, send a worker to retrain). */
@@ -608,6 +673,7 @@ export class Game {
       route: this.route,
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
+      groups: this.groups.summary(this.world),
     });
 
     if (this.hud.debugVisible) {
@@ -635,6 +701,21 @@ export class Game {
   private onKeyDown(e: KeyboardEvent): void {
     if (e.code === 'Escape' && this.hud.dock.open) {
       this.hud.dock.close();
+      return;
+    }
+    if (e.key === 'Control') this.ctrlHeld = true;
+    // Control groups: Ctrl (or Alt) + number saves, Shift adds, the number alone selects.
+    const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+    if (digit && !this.hud.dock.open) {
+      const n = Number(digit);
+      if (e.ctrlKey || e.altKey) {
+        const ids = this.selection.unitIds();
+        if (e.shiftKey) this.groups.add(n, ids);
+        else this.groups.set(n, ids);
+        e.preventDefault();
+      } else {
+        this.selectGroup(n);
+      }
       return;
     }
     switch (e.code) {

@@ -384,6 +384,75 @@ h3 {
   }
 }
 
+.hud-markers {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hud-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  background: rgba(24, 17, 12, 0.85);
+  color: var(--text);
+  font:
+    600 11px 'Segoe UI',
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hud-marker[data-kind='blueprint'] {
+  border-color: #7fc3ff;
+  color: #bfe0ff;
+}
+
+.hud-marker[data-kind='full'],
+.hud-marker[data-kind='paused'] {
+  border-color: var(--bad);
+  color: #ffc2b8;
+}
+
+.hud-marker[data-kind='wood'] {
+  border-color: #6fb04e;
+}
+
+.hud-marker[data-kind='gold'] {
+  border-color: #d7b04a;
+}
+
+.hud-groups {
+  position: absolute;
+  left: 10px;
+  bottom: 74px;
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.hud-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 3px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 7px;
+  background: var(--frame-bg);
+  color: var(--text);
+  font:
+    700 11px 'Segoe UI',
+    sans-serif;
+  cursor: pointer;
+}
+
+.hud-group:hover {
+  border-color: var(--brass-hi);
+}
+
 .hud-floaters {
   position: fixed;
   inset: 0;

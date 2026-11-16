@@ -132,6 +132,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('demo') === 'mine') mineDemo(world);
   if (params.get('demo') === 'site') mineDemo(world, true);
   if (params.get('demo') === 'roads') roadsDemo(world);
+  if (params.get('highlight') === '1') game.showHighlights(true);
 
   if (params.get('demo') === 'gather') {
     const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER);
