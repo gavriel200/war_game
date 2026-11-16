@@ -224,6 +224,24 @@ function scatterRocks(
 }
 
 const originalMatrices = new WeakMap<InstancedMesh, Float32Array>();
+
+/** True if the cell at (x, z) or one next to it is covered: tufts there would poke onto the road. */
+function nearCovered(world: World, x: number, z: number): boolean {
+  const { nav, ground } = world;
+  const k = cellIndex(nav, x, z);
+  if (k < 0) return false;
+  const i = k % nav.size;
+  const j = (k - i) / nav.size;
+  for (let dj = -1; dj <= 1; dj++) {
+    for (let di = -1; di <= 1; di++) {
+      const ii = i + di;
+      const jj = j + dj;
+      if (ii < 0 || jj < 0 || ii >= nav.size || jj >= nav.size) continue;
+      if ((ground.surface[jj * nav.size + ii] ?? 0) !== 0) return true;
+    }
+  }
+  return false;
+}
 const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 const scratchMatrix = new Matrix4();
 
@@ -244,8 +262,7 @@ export function hideOnSurfaces(group: Group, world: World): void {
     for (let i = 0; i < o.count; i++) {
       const x = original[i * 16 + 12] ?? 0;
       const z = original[i * 16 + 14] ?? 0;
-      const k = cellIndex(world.nav, x, z);
-      const covered = k >= 0 && (world.ground.surface[k] ?? 0) !== 0;
+      const covered = nearCovered(world, x, z);
       o.getMatrixAt(i, scratchMatrix);
       const hidden = scratchMatrix.elements[0] === 0 && scratchMatrix.elements[5] === 0;
       if (covered === hidden) continue;

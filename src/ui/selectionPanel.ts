@@ -5,6 +5,7 @@
  */
 import type { Cost, EntityId, ResourceType, UnitKind } from '../sim/types';
 import { costParts, unitKindName } from './describe';
+import { tipAttr } from './tooltip';
 import {
   activityIcon,
   builderPortrait,
@@ -126,7 +127,7 @@ function portrait(kind: UnitKind, teamColor: string): string {
 
 function card(u: UnitCard): string {
   return `
-    <button class="sel-card act-${u.activity}" data-unit-id="${u.id}" title="${u.name}: ${u.activityLabel}">
+    <button class="sel-card act-${u.activity}" data-unit-id="${u.id}" ${tipAttr({ title: u.name, body: u.activityLabel })}>
       <span class="sel-portrait">${portrait(u.kind, u.teamColor)}</span>
       <span class="sel-badge">${activityIcon(u.activity)}</span>
       <span class="sel-name">${u.name}</span>
@@ -162,9 +163,9 @@ function buildingSheet(b: BuildingDetail): string {
     ? `${c.materials.map((m) => bar('Brought', m.delivered, m.needed, RESOURCE_ICONS[m.resource])).join('')}
        ${bar('Built', Math.round(c.progress * 100), 100, '')}
        <div class="sel-actions">
-         <button class="sel-action" data-action="addBuilder" data-building="${b.id}" title="Send the nearest free worker">+ Worker</button>
+         <button class="sel-action" data-action="addBuilder" data-building="${b.id}" ${tipAttr({ title: 'Add a builder', body: 'Sends the nearest free builder or worker (builders first).' })}>+ Worker</button>
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
-         <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" title="Remove it; materials brought go back to storage">Cancel</button>
+         <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
     : `${stats(b.stats)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}`;
   return `
@@ -183,7 +184,7 @@ function filterRow(b: BuildingDetail): string {
   const chips = b.filter
     .map(
       (f) =>
-        `<button class="sel-chip ${f.on ? 'on' : ''}" data-action="store" data-building="${b.id}" data-resource="${f.resource}" title="${f.on ? 'Stop storing' : 'Store'} ${f.resource} here">${RESOURCE_ICONS[f.resource]}</button>`,
+        `<button class="sel-chip ${f.on ? 'on' : ''}" data-action="store" data-building="${b.id}" data-resource="${f.resource}" ${tipAttr({ title: `${f.on ? 'Stop storing' : 'Store'} ${f.resource} here`, body: 'What is already inside stays.' })}>${RESOURCE_ICONS[f.resource]}</button>`,
     )
     .join('');
   return `<div class="sel-actions"><span class="sel-bar-label">Takes</span>${chips}</div>`;
@@ -193,7 +194,7 @@ function trainRow(buildingId: EntityId, t: TrainOffer): string {
   const why = t.queueFull ? 'Queue full' : t.affordable ? `${t.seconds} s` : 'Not enough';
   return `
     <div class="sel-actions">
-      <button class="sel-action" data-action="train" data-building="${buildingId}" data-unit="${t.unit}" ${t.affordable && !t.queueFull ? '' : 'disabled'}>
+      <button class="sel-action" data-action="train" data-building="${buildingId}" data-unit="${t.unit}" ${t.affordable && !t.queueFull ? '' : 'disabled'} ${tipAttr({ title: `Train ${t.label}`, body: `Comes out of the door after ${t.seconds} s.`, extra: costHtml(t.cost), ...(t.queueFull ? { warn: 'Queue full' } : t.affordable ? {} : { warn: 'Not enough in storage' }) })}>
         ${portrait(t.unit, '#c9b896')}<span>Train ${t.label}</span>${costHtml(t.cost)}
       </button>
       <span class="sel-action-note">${why}</span>
@@ -205,7 +206,7 @@ function queueRow(b: BuildingDetail): string {
   const items = b.queue
     .map(
       (q, i) => `
-      <button class="sel-queue-item" data-action="cancel" data-building="${b.id}" data-index="${i}" title="${q.label}: click to cancel (refund)">
+      <button class="sel-queue-item" data-action="cancel" data-building="${b.id}" data-index="${i}" ${tipAttr({ title: q.label, body: 'In training. Click to cancel and get the cost back.' })}>
         ${portrait(q.unit, b.teamColor)}<span class="sel-queue-fill" style="height:${Math.round(q.progress * 100)}%"></span>
       </button>`,
     )
@@ -217,7 +218,7 @@ function retrainRow(buildingId: EntityId, r: RetrainOffer): string {
   const trainees = r.trainees
     .map(
       (t) => `
-      <div class="sel-trainee" title="${t.name}">
+      <div class="sel-trainee">
         <span>${t.name}</span>
         <span class="sel-bar-track"><span class="sel-bar-fill" style="width:${Math.round(t.progress * 100)}%"></span></span>
         <span class="muted">${t.inside ? `${Math.round(t.progress * 100)}%` : 'on the way'}</span>

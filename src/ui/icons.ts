@@ -197,3 +197,34 @@ export function fenceIcon(): string {
     <path d="M10 21h28M10 29h28" stroke="#a8763f" stroke-width="2.6" stroke-linecap="round"/>
   </svg>`;
 }
+
+export const LOCK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" class="ico-lock">
+  <rect x="5" y="10" width="14" height="10" rx="2" fill="#c9b896"/>
+  <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#c9b896" stroke-width="2.2" fill="none"/>
+  <circle cx="12" cy="15" r="1.6" fill="#3a2f24"/>
+</svg>`;
+
+const branchIcon = (body: string): string =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true" class="ico-branch">${body}</svg>`;
+
+/** One small emblem per research branch. */
+export const BRANCH_ICONS: Record<string, string> = {
+  workers: branchIcon(
+    '<path d="M5 20L15 10" stroke="#c98d4a" stroke-width="2.4" stroke-linecap="round"/><path d="M13 5c4 0 7 3 7 7h-4l-3-3z" fill="#b8c0c6"/>',
+  ),
+  miners: branchIcon(
+    '<path d="M6 20L16 8" stroke="#c98d4a" stroke-width="2.4" stroke-linecap="round"/><path d="M8 6c4-3 10-2 13 2-4-1-9-1-12 1z" fill="#b8c0c6"/>',
+  ),
+  building: branchIcon(
+    '<path d="M5 20l9-9" stroke="#c98d4a" stroke-width="2.6" stroke-linecap="round"/><path d="M11 5l4-2 6 6-2 4-3-3-2 1-4-4z" fill="#b8c0c6"/>',
+  ),
+  logistics: branchIcon(
+    '<path d="M3 11L12 4l9 7" fill="none" stroke="#d6b070" stroke-width="2"/><rect x="6" y="11" width="12" height="9" fill="#a8763f"/><rect x="10" y="14" width="4" height="6" fill="#5c3b22"/>',
+  ),
+  roads: branchIcon(
+    '<path d="M8 21c2-6 3-12 2-18h4c1 6 0 12 2 18z" fill="#b8864e"/><path d="M12 5v3M12 11v3M12 17v3" stroke="#f0dcb4" stroke-width="1.4"/>',
+  ),
+  defense: branchIcon(
+    '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" fill="#8a5e36" stroke="#d6b070" stroke-width="1.4"/><path d="M12 7v10M8 11h8" stroke="#f0dcb4" stroke-width="1.6"/>',
+  ),
+};

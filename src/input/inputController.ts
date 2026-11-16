@@ -7,7 +7,7 @@
 import type { Effects } from '../render/effects';
 import type { PlacementGhost } from '../render/placementGhost';
 import type { Hover } from '../render/worldView';
-import { checkLinePlacement, checkPlacement } from '../sim/buildingPlacement';
+import { checkLinePlacement, checkPlacement, type PlacementResult } from '../sim/buildingPlacement';
 import type { Command } from '../sim/commands';
 import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
@@ -16,6 +16,15 @@ import type { BuildingKind, EntityId, PlayerId, RouteMode } from '../sim/types';
 import type { World } from '../sim/world';
 import type { Picker, ScreenRect } from './picking';
 import type { Selection } from './selection';
+
+/** What the placement preview currently shows. */
+export interface PlacementPreview {
+  result: PlacementResult;
+  /** Line placement: length of the piece being laid (m), once a start is set. */
+  length: number | null;
+  /** Line placement: the start point has been clicked. */
+  started: boolean;
+}
 
 /** Building sites snap to this grid (m), so rows of buildings line up. */
 const PLACEMENT_SNAP = 0.5;
@@ -51,6 +60,7 @@ export class InputController {
   private placingSpot: Vec2 | null = null;
   /** Start of the road piece being laid (line placement). */
   private lineStart: Vec2 | null = null;
+  private preview: PlacementPreview = { result: 'ok', length: null, started: false };
 
   constructor(private readonly deps: InputDeps) {
     const { canvas } = deps;
@@ -67,6 +77,11 @@ export class InputController {
 
   get placing(): BuildingKind | null {
     return this.placingKind;
+  }
+
+  /** What the placement preview shows right now (for the HUD readout). */
+  get placementPreview(): PlacementPreview | null {
+    return this.placingKind ? this.preview : null;
   }
 
   /** Starts placing a building: a preview follows the cursor until a click places it. */
@@ -114,14 +129,22 @@ export class InputController {
     if (line) {
       // Roads: first click sets the start, the preview runs from there to the cursor.
       const from = this.lineStart ?? spot;
-      const ok = this.lineStart
-        ? checkLinePlacement(this.deps.world, from, spot, line.width) === 'ok'
-        : checkLinePlacement(this.deps.world, spot, { x: spot.x + 1, z: spot.z }, line.width) !== 'blocked';
+      const result = this.lineStart
+        ? checkLinePlacement(this.deps.world, from, spot, line.width)
+        : checkLinePlacement(this.deps.world, spot, { x: spot.x + 1, z: spot.z }, line.width);
+      const ok = this.lineStart ? result === 'ok' : result !== 'blocked' && result !== 'outOfBounds';
+      this.preview = {
+        result: this.lineStart || !ok ? result : 'ok',
+        length: this.lineStart ? Math.hypot(spot.x - from.x, spot.z - from.z) : null,
+        started: this.lineStart !== null,
+      };
       this.deps.ghost.showLine(from, this.lineStart ? spot : { x: spot.x + 0.01, z: spot.z }, line.width, ok);
       this.setCursor(ok ? 'crosshair' : 'not-allowed');
       return;
     }
-    const ok = checkPlacement(this.deps.world, this.deps.playerId, kind, spot) === 'ok';
+    const result = checkPlacement(this.deps.world, this.deps.playerId, kind, spot);
+    const ok = result === 'ok';
+    this.preview = { result, length: null, started: false };
     this.deps.ghost.show(kind, spot, ok);
     this.setCursor(ok ? 'copy' : 'not-allowed');
   }
