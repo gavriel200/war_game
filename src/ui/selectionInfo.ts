@@ -21,11 +21,11 @@ import type {
   Unit,
   UnitKind,
 } from '../sim/types';
-import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
+import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { carryCapacity } from '../sim/systems/gathering';
-import { isUnlocked, type UnitStat, unitStat } from '../sim/tech';
-import { buildingName, resourceName, unitKindName } from './describe';
+import { isUnlocked, TECH_DEFS, type UnitStat, unitStat } from '../sim/tech';
+import { buildingName, resourceName, siteName, unitKindName } from './describe';
 import { villagerName } from './names';
 
 export type ActivityKind =
@@ -56,6 +56,8 @@ export interface UnitDetail extends UnitCard {
   workplace: string | null;
   /** A short tip on what this kind of unit can do. */
   hint: string;
+  /** Builders: whether they go to sites by themselves (null for other kinds). */
+  autoBuild: boolean | null;
 }
 
 /** A unit the building can produce, e.g. "Worker for 50 gold". */
@@ -109,6 +111,21 @@ export interface BuildingDetail {
   retrains: RetrainOffer[];
   /** Storehouses: which resources it takes (toggles); null for other buildings. */
   filter: { resource: ResourceType; on: boolean }[] | null;
+  /** Upgradable buildings: the level now and the next one (null at the top). */
+  upgrade: {
+    level: number;
+    next: { level: number; cost: Cost; seconds: number; affordable: boolean; population: number } | null;
+    /** 0–1 while upgrading, else null. */
+    progress: number | null;
+  } | null;
+  /** Research buildings: the topic under way and who studies it. */
+  study: {
+    topic: string | null;
+    progress: number;
+    scholars: { id: EntityId; name: string; inside: boolean }[];
+    /** Someone could be sent to study. */
+    canSend: boolean;
+  } | null;
 }
 
 export interface NodeDetail {
@@ -213,6 +230,10 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
         ? { activity: 'training', label: `Training to be a ${to}` }
         : { activity: 'toWork', label: `Going to train as a ${to}` };
     }
+    case 'study':
+      return task.phase === 'studying'
+        ? { activity: 'training', label: 'Studying in the town hall (research)' }
+        : { activity: 'toWork', label: 'Going to the town hall to study' };
   }
 }
 
@@ -236,9 +257,10 @@ function unitCard(world: World, unit: Unit): UnitCard {
 }
 
 const UNIT_HINTS: Record<UnitKind, string> = {
-  worker: 'Right-click a tree to chop · Build tab (B) to build · Right-click a workshop to become a miner',
-  miner: 'Right-click stone or gold to mine',
-  builder: 'Right-click a construction site to build it · they bring the materials',
+  worker:
+    'Right-click a tree: chops through that forest · Right-click a blueprint: helps build (slowly), then back to work · Right-click a workshop to become a miner',
+  miner: 'Right-click stone or gold: mines that field until it is empty',
+  builder: 'Right-click a blueprint to build it · they bring the materials · Auto: they find work themselves',
 };
 
 function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
@@ -272,6 +294,7 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
     stats,
     workplace,
     hint: UNIT_HINTS[unit.kind],
+    autoBuild: unit.kind === 'builder' ? unit.autoBuild : null,
   };
 }
 
@@ -317,7 +340,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       kind: building.kind,
       name: building.line
         ? `${buildingName(building.kind)} · ${building.line.length} m`
-        : buildingName(building.kind),
+        : siteName(building.kind, building.accepts),
       teamColor: teamHex(world, owner),
       description:
         builders === 0
@@ -331,6 +354,8 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       queue: [],
       retrains: [],
       filter: null,
+      upgrade: null,
+      study: null,
     };
   }
 
@@ -372,6 +397,41 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       trainees,
     };
   });
+  const levels = def.levels;
+  const nextLevel = levels?.[building.level - 1];
+  const upgrade = levels
+    ? {
+        level: building.level,
+        next: nextLevel
+          ? {
+              level: building.level + 1,
+              cost: nextLevel.cost,
+              seconds: nextLevel.seconds,
+              affordable: canAfford(world, owner, nextLevel.cost),
+              population: nextLevel.population,
+            }
+          : null,
+        progress:
+          building.upgrade && nextLevel
+            ? Math.min(1, building.upgrade.progress / secondsToTicks(nextLevel.seconds))
+            : null,
+      }
+    : null;
+  const research = building.research;
+  const study = def.researches
+    ? {
+        topic: research ? TECH_DEFS[research.tech].name : null,
+        progress: research
+          ? Math.min(1, research.progress / secondsToTicks(TECH_DEFS[research.tech].seconds))
+          : 0,
+        scholars: units
+          .filter((u) => u.task.kind === 'study' && u.task.buildingId === building.id)
+          .map((u) => ({ id: u.id, name: villagerName(u.id, world.seed), inside: isInside(u) })),
+        canSend: units.some(
+          (u) => UNIT_DEFS[u.kind].studies && u.task.kind !== 'study' && u.task.kind !== 'train',
+        ),
+      }
+    : null;
   if (building.kind === 'townHall') {
     const busy = units.filter((u) => u.task.kind === 'gather').length;
     stats.push({
@@ -383,11 +443,13 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   return {
     id: building.id,
     kind: building.kind,
-    name: buildingName(building.kind),
+    name: siteName(building.kind, building.accepts),
     teamColor: teamHex(world, owner),
     description: BUILDING_DESCRIPTIONS[building.kind],
     stats,
     construction: null,
+    upgrade,
+    study,
     trains,
     queue,
     retrains,

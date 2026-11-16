@@ -228,3 +228,15 @@ export const BRANCH_ICONS: Record<string, string> = {
     '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" fill="#8a5e36" stroke="#d6b070" stroke-width="1.4"/><path d="M12 7v10M8 11h8" stroke="#f0dcb4" stroke-width="1.6"/>',
   ),
 };
+
+/** A storehouse medallion with the kept resource's icon on it. */
+export function storeIcon(resource: ResourceType): string {
+  const inner = RESOURCE_ICONS[resource].replace('<svg ', '<svg x="15" y="20" width="18" height="18" ');
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    <path d="M7 22L24 9l17 13z" fill="#6e4a2e"/>
+    <rect x="10" y="22" width="28" height="17" fill="#8a5e36"/>
+    <rect x="12" y="19" width="24" height="3" fill="#5c3b22"/>
+    ${inner}
+  </svg>`;
+}

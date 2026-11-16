@@ -14,7 +14,6 @@ import {
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
-  PlaneGeometry,
   type Object3D,
   PerspectiveCamera,
   Scene,
@@ -33,6 +32,11 @@ import { STOREHOUSE_VARIANTS } from '../render/catalog/storehouses';
 import { GROUND_STYLES } from '../render/catalog/grounds';
 import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
 import { ROAD_STYLES } from '../render/catalog/roads';
+import { GroundOverlay } from '../render/groundOverlay';
+import type { Surface } from '../sim/config';
+import type { Vec2 } from '../sim/core/vec2';
+import { lineCells, setSurface } from '../sim/ground';
+import { createWorld } from '../sim/world';
 import { ROCK_STYLES } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { WaterView } from '../render/waterView';
@@ -96,8 +100,17 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'storehouse': {
       const model = resolveVariant(STOREHOUSE_VARIANTS, variantId).build(s.teamColor);
-      // Fairly full, so the piles show.
-      model.setStock({ wood: 200, stone: 150, gold: 120 }, { wood: 300, stone: 300, gold: 300 });
+      // Cycles Wood → Stone → Gold Store every 3 s, fairly full, so the
+      // resource-specific props and piles all show.
+      const kinds = ['wood', 'stone', 'gold'] as const;
+      const show = (r: (typeof kinds)[number]): void => {
+        model.setFocus?.([r]);
+        model.setStock(
+          { wood: r === 'wood' ? 220 : 0, stone: r === 'stone' ? 220 : 0, gold: r === 'gold' ? 220 : 0 },
+          { wood: r === 'wood' ? 300 : 0, stone: r === 'stone' ? 300 : 0, gold: r === 'gold' ? 300 : 0 },
+        );
+      };
+      show('wood');
       const group = new Group();
       group.add(model.root);
       const scale = s.design.worker.build(s.teamColor);
@@ -105,7 +118,9 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       scale.root.position.set(1.6, 0, 2.3);
       scale.root.rotation.y = -0.4;
       group.add(scale.root);
-      return showcase(s, group, 4.2);
+      return withUpdate(showcase(s, group, 4.2), (_dt, time) =>
+        show(kinds[Math.floor(time / 3) % 3] ?? 'wood'),
+      );
     }
     case 'worker':
     case 'miner':
@@ -251,29 +266,33 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 4.6, 0.45);
     }
     case 'roads': {
-      // Four strips side by side: worn path, dirt, plank and stone road.
+      // The real ground overlay (shader and all) on a small flat world:
+      // a worn path, dirt, plank and stone roads at angles, and a curve.
       const style = resolveVariant(ROAD_STYLES, variantId);
       const group = new Group();
-      (['worn', 'dirtRoad', 'woodRoad', 'stoneRoad'] as const).forEach((surface, i) => {
-        const look = style.surfaces[surface];
-        const strip = new Mesh(
-          new PlaneGeometry(1.6, 6).rotateX(-Math.PI / 2),
-          new MeshStandardMaterial({
-            color: look.color,
-            transparent: true,
-            opacity: look.alpha,
-            roughness: 1,
-          }),
-        );
-        strip.position.set(-3 + i * 2, 0.01, 0);
-        strip.receiveShadow = true;
-        group.add(strip);
-      });
+      const world = createWorld(1, 'starter');
+      const lay = (surface: Surface, a: Vec2, b: Vec2): void => {
+        for (const k of lineCells(world.nav, a, b, 1.6)) setSurface(world, k, surface);
+      };
+      lay('worn', { x: -5, z: -4 }, { x: -2, z: 4 });
+      lay('dirtRoad', { x: -2.5, z: -4 }, { x: 0.5, z: 4 });
+      lay('woodRoad', { x: 0, z: -4 }, { x: 2.5, z: 4 });
+      lay('stoneRoad', { x: 2.6, z: -4 }, { x: 3.6, z: 0 });
+      lay('stoneRoad', { x: 3.6, z: 0 }, { x: 5.4, z: 4 });
+      const overlay = new GroundOverlay(new Scene(), world, style);
+      overlay.mesh.position.y = -terrainHeight(world.terrain, 0, 0);
       const scale = s.design.worker.build(s.teamColor);
       animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
       scale.root.position.set(1, 0, 1);
       group.add(scale.root);
-      return showcase(s, group, 4.6, 0.75);
+      // Frame the camera on the road patch (a stand-in box), then add the
+      // overlay, which spans the whole little map.
+      const patch = new Mesh(new BoxGeometry(11, 0.1, 9));
+      patch.visible = false;
+      group.add(patch);
+      const preview = showcase(s, group, 6.5, 0.8, 0.95);
+      group.add(overlay.mesh);
+      return preview;
     }
     case 'mountains':
       return mountainPatch(resolveVariant(MOUNTAIN_STYLES, variantId), s);

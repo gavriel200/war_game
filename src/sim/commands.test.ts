@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand, formationOffsets } from './commands';
 import { distance } from './core/vec2';
+import { cellIndex } from './nav/navGrid';
+import { TECH_IDS } from './tech';
 import { runTicks, runUntil, createTestWorld } from './testUtils';
-import { addPlayer, spawnUnit } from './world';
+import { addPlayer, spawnBuilding, spawnUnit } from './world';
 
 describe('move command', () => {
   it('moves a unit to the target and then idles', () => {
@@ -76,5 +78,42 @@ describe('formationOffsets', () => {
     const sz = offsets.reduce((s, o) => s + o.z, 0);
     expect(sx).toBeCloseTo(0);
     expect(sz).toBeCloseTo(0);
+  });
+});
+
+describe('dev cheats', () => {
+  it('research all finishes every tech', () => {
+    const world = createTestWorld();
+    enqueueCommand(world, { type: 'devCheat', playerId: 0, cheat: 'researchAll' });
+    runTicks(world, 1);
+    expect(world.players[0]!.techs).toEqual(TECH_IDS);
+  });
+
+  it('instant build places anything, free, and finishes it at once', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    enqueueCommand(world, { type: 'devCheat', playerId: 0, cheat: 'instantBuild', on: true });
+    // A fence needs research and wood; with the cheat neither matters.
+    enqueueCommand(world, {
+      type: 'placeLine',
+      playerId: 0,
+      building: 'fence',
+      points: [
+        { x: -4, z: 10 },
+        { x: 4, z: 10 },
+      ],
+    });
+    enqueueCommand(world, {
+      type: 'placeBuilding',
+      playerId: 0,
+      building: 'miningWorkshop',
+      pos: { x: 10, z: -8 },
+      unitIds: [],
+    });
+    runTicks(world, 2);
+    expect(world.structures).toHaveLength(1);
+    const shop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop');
+    expect(shop?.complete).toBe(true);
+    expect(world.nav.blockers[cellIndex(world.nav, 0, 10)]).toBeGreaterThan(0);
   });
 });

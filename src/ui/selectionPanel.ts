@@ -6,6 +6,7 @@
 import type { Cost, EntityId, ResourceType, UnitKind } from '../sim/types';
 import { costParts, unitKindName } from './describe';
 import { tipAttr } from './tooltip';
+import { roman } from './dock';
 import {
   activityIcon,
   builderPortrait,
@@ -30,8 +31,19 @@ import type {
   UnitDetail,
 } from './selectionInfo';
 
+/** Shift-click on a train button queues this many. */
+const TRAIN_BATCH = 5;
+
 export type PanelAction =
-  | { kind: 'train'; buildingId: EntityId; unit: UnitKind }
+  /** Shift-click queues several (`count`). */
+  | { kind: 'train'; buildingId: EntityId; unit: UnitKind; count: number }
+  /** Start / cancel the building's next upgrade. */
+  | { kind: 'upgrade'; buildingId: EntityId }
+  | { kind: 'cancelUpgrade'; buildingId: EntityId }
+  /** Research building: send a worker in to study. */
+  | { kind: 'sendScholar'; buildingId: EntityId }
+  /** Builders: build by themselves, or wait to be sent. */
+  | { kind: 'autoBuild'; unitId: EntityId; on: boolean }
   | { kind: 'cancelTrain'; buildingId: EntityId; index: number }
   /** Send the best available unit (idle first, nearest) to retrain here. */
   | { kind: 'retrain'; buildingId: EntityId }
@@ -66,7 +78,12 @@ export class SelectionPanel {
       const buildingId = Number(button.dataset['building']);
       switch (button.dataset['action']) {
         case 'train':
-          events.onAction({ kind: 'train', buildingId, unit: button.dataset['unit'] as UnitKind });
+          events.onAction({
+            kind: 'train',
+            buildingId,
+            unit: button.dataset['unit'] as UnitKind,
+            count: e.shiftKey ? TRAIN_BATCH : 1,
+          });
           break;
         case 'cancel':
           events.onAction({ kind: 'cancelTrain', buildingId, index: Number(button.dataset['index']) });
@@ -76,6 +93,22 @@ export class SelectionPanel {
           break;
         case 'addBuilder':
           events.onAction({ kind: 'addBuilder', buildingId });
+          break;
+        case 'upgrade':
+          events.onAction({ kind: 'upgrade', buildingId });
+          break;
+        case 'cancelUpgrade':
+          events.onAction({ kind: 'cancelUpgrade', buildingId });
+          break;
+        case 'sendScholar':
+          events.onAction({ kind: 'sendScholar', buildingId });
+          break;
+        case 'autoBuild':
+          events.onAction({
+            kind: 'autoBuild',
+            unitId: Number(button.dataset['unit']),
+            on: button.dataset['on'] === '1',
+          });
           break;
         case 'cancelBuilding':
           events.onAction({ kind: 'cancelBuilding', buildingId });
@@ -146,9 +179,17 @@ function unitSheet(u: UnitDetail): string {
         ${bar('Carrying', u.cargo, u.capacity, icon)}
         ${u.workplace ? `<div class="sel-line">At <b>${u.workplace}</b></div>` : ''}
         ${stats(u.stats)}
+        ${autoBuildRow(u)}
         <div class="sel-line muted small">${u.hint}</div>
       </div>
     </div>`;
+}
+
+function autoBuildRow(u: UnitDetail): string {
+  if (u.autoBuild === null) return '';
+  const chip = (on: boolean, label: string, body: string): string =>
+    `<button class="sel-chip wide ${u.autoBuild === on ? 'on' : ''}" data-action="autoBuild" data-unit="${u.id}" data-on="${on ? 1 : 0}" ${tipAttr({ title: label, body })}>${label}</button>`;
+  return `<div class="sel-actions"><span class="sel-bar-label">Builds</span>${chip(true, 'Auto', 'Goes to any blueprint that needs building, by itself.')}${chip(false, 'When sent', 'Waits until you send it to a blueprint.')}</div>`;
 }
 
 function buildingSheet(b: BuildingDetail): string {
@@ -167,7 +208,7 @@ function buildingSheet(b: BuildingDetail): string {
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
          <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
-    : `${stats(b.stats)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}`;
+    : `${stats(b.stats)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}`;
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${icon}</div>
@@ -177,6 +218,41 @@ function buildingSheet(b: BuildingDetail): string {
         ${body}
       </div>
     </div>`;
+}
+
+function upgradeRow(b: BuildingDetail): string {
+  const u = b.upgrade;
+  if (!u) return '';
+  const level = `<span class="sel-level">Level ${roman(u.level)}</span>`;
+  if (u.progress !== null && u.next)
+    return `
+      ${bar(`Upgrading to ${roman(u.next.level)}`, Math.round(u.progress * 100), 100, '')}
+      <div class="sel-actions">${level}<button class="sel-action danger" data-action="cancelUpgrade" data-building="${b.id}" ${tipAttr({ title: 'Cancel the upgrade', body: 'The cost goes back to storage.' })}>Cancel</button></div>`;
+  if (!u.next)
+    return `<div class="sel-actions">${level}<span class="sel-action-note">Fully upgraded</span></div>`;
+  const n = u.next;
+  return `
+    <div class="sel-actions">
+      ${level}
+      <button class="sel-action" data-action="upgrade" data-building="${b.id}" ${n.affordable ? '' : 'disabled'} ${tipAttr({ title: `Upgrade to level ${roman(n.level)}`, body: `Opens new research and houses ${n.population} more villagers. Takes ${n.seconds} s.`, extra: costHtml(n.cost), ...(n.affordable ? {} : { warn: 'Not enough in storage' }) })}>
+        <span>⬆ Upgrade to ${roman(n.level)}</span>${costHtml(n.cost)}
+      </button>
+    </div>`;
+}
+
+function studyRow(b: BuildingDetail): string {
+  const s = b.study;
+  if (!s) return '';
+  const who = s.scholars.map((x) => `<b>${x.name}</b>${x.inside ? '' : ' (on the way)'}`).join(', ');
+  const send =
+    s.scholars.length === 0
+      ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a worker to study', body: 'Research only moves while a worker studies inside. They go back to their work when it is done.' })}>📜 Send a worker</button>`
+      : '';
+  if (!s.topic)
+    return `<div class="sel-line muted small">Research (T): a worker goes in to study the topic you pick.</div>`;
+  return `
+    ${bar(`Researching ${s.topic}`, Math.round(s.progress * 100), 100, '')}
+    <div class="sel-actions">${who ? `<span class="sel-action-note">Studying: ${who}</span>` : '<span class="sel-action-note bad">Paused: no one studying</span>'}${send}</div>`;
 }
 
 function filterRow(b: BuildingDetail): string {
@@ -194,7 +270,7 @@ function trainRow(buildingId: EntityId, t: TrainOffer): string {
   const why = t.queueFull ? 'Queue full' : t.affordable ? `${t.seconds} s` : 'Not enough';
   return `
     <div class="sel-actions">
-      <button class="sel-action" data-action="train" data-building="${buildingId}" data-unit="${t.unit}" ${t.affordable && !t.queueFull ? '' : 'disabled'} ${tipAttr({ title: `Train ${t.label}`, body: `Comes out of the door after ${t.seconds} s.`, extra: costHtml(t.cost), ...(t.queueFull ? { warn: 'Queue full' } : t.affordable ? {} : { warn: 'Not enough in storage' }) })}>
+      <button class="sel-action" data-action="train" data-building="${buildingId}" data-unit="${t.unit}" ${t.affordable && !t.queueFull ? '' : 'disabled'} ${tipAttr({ title: `Train ${t.label}`, body: `Comes out of the door after ${t.seconds} s. Shift-click queues ${TRAIN_BATCH}.`, extra: costHtml(t.cost), ...(t.queueFull ? { warn: 'Queue full' } : t.affordable ? {} : { warn: 'Not enough in storage' }) })}>
         ${portrait(t.unit, '#c9b896')}<span>Train ${t.label}</span>${costHtml(t.cost)}
       </button>
       <span class="sel-action-note">${why}</span>

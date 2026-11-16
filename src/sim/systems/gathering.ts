@@ -4,11 +4,12 @@
  */
 import { footprintOf } from '../buildings';
 import { INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
-import { copyVec2 } from '../core/vec2';
+import { resourceArea } from '../areas';
+import { copyVec2, distanceSq } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, GatherTask, ResourceNode, Unit } from '../types';
-import { findNearestNode, removeResourceNode, type World } from '../world';
+import { removeResourceNode, type World } from '../world';
 import { approach, withinReach } from './movement';
 
 /**
@@ -148,16 +149,23 @@ function deposit(world: World, unit: Unit, building: Building): void {
   if (cargo.amount <= 0) unit.cargo = null;
 }
 
-/** The target node is gone: switch to the nearest one nearby, or wrap up. */
+/**
+ * The target node is gone: switch to the nearest one left in the same area
+ * (the forest or field it was sent to, see sim/areas.ts), or wrap up when
+ * the area is empty.
+ */
 function retarget(world: World, unit: Unit, task: GatherTask): void {
   // Moving on by themselves, gatherers leave saplings alone so the forest regrows.
-  const next = findNearestNode(
-    world,
-    task.resource,
-    task.anchor,
-    UNIT_DEFS[unit.kind].gatherSearchRadius,
-    true,
-  );
+  let next: ResourceNode | undefined;
+  let bestSq = Infinity;
+  for (const node of resourceArea(world, task.resource, task.anchor)) {
+    if (node.stage === 'sapling') continue;
+    const d = distanceSq(node.pos, unit.pos);
+    if (d < bestSq) {
+      next = node;
+      bestSq = d;
+    }
+  }
   if (next) {
     task.nodeId = next.id;
     task.anchor = copyVec2(next.pos);

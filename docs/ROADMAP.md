@@ -106,7 +106,20 @@ Built feature by feature. Each milestone should be playable.
 - Game-style HUD; textured roads/trenches; site material piles
 - New looks await picks in the lab: storehouse, builders, roads & paths, fences
 
+## ✅ M1.1: Play feedback (lines, areas, levels, menus)
+
+- Roads/fences laid as one multi-corner line; worn paths last minutes
+- Resource areas: gatherers work their forest/field until it's empty
+- Workers build slowly and go back to work; builders Auto / When sent
+- Training queue of 10, Shift-click queues 5
+- Town hall levels gate research; research needs a worker studying inside
+- Full-screen Build / Research menus; keep placing until exit
+- Hold Ctrl to highlight; control groups 1–9
+- Dev: research all (and top hall level), instant build
+
 ## ⏭ M1.5: Next candidates
+
+- Town hall level looks (options in the lab: the hall changes as it grows)
 
 - Houses for population (instead of research only); demolish buildings
 - Hauling for purchases too (training and research pay instantly from storage now)
@@ -117,7 +130,7 @@ Built feature by feature. Each milestone should be playable.
 ## M2: Research & progression
 
 - Research tree (data-driven), upgrades as modifiers over unit/building defs
-- Town hall levels (visual + unlocks)
+- Town hall level visuals (levels and their unlocks are in, see M1.1)
 
 ## M3: First AI player
 

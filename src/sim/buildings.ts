@@ -36,16 +36,34 @@ export function buildTicks(building: Building): number {
   return secondsToTicks(BUILDING_DEFS[building.kind].buildSeconds);
 }
 
-/** Circles every half meter along a line, relative to its midpoint (for reach and approach). */
-export function lineFootprint(from: Vec2, to: Vec2, width: number): Footprint {
-  const mid = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 };
-  const dx = to.x - from.x;
-  const dz = to.z - from.z;
-  const steps = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dz * dz) / 0.5));
+/** Middle of a line's bounding box: the position of its site. */
+export function lineCenter(points: readonly Vec2[]): Vec2 {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const p of points) {
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minZ = Math.min(minZ, p.z);
+    maxZ = Math.max(maxZ, p.z);
+  }
+  return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+}
+
+/** Circles every half meter along a line, relative to `center` (for reach and approach). */
+export function lineFootprint(points: readonly Vec2[], width: number, center: Vec2): Footprint {
   const parts: FootprintPart[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    parts.push({ shape: 'circle', x: from.x + dx * t - mid.x, z: from.z + dz * t - mid.z, r: width / 2 });
+  for (let s = 1; s < points.length; s++) {
+    const a = points[s - 1] as Vec2;
+    const b = points[s] as Vec2;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const steps = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dz * dz) / 0.5));
+    for (let i = s === 1 ? 0 : 1; i <= steps; i++) {
+      const t = i / steps;
+      parts.push({ shape: 'circle', x: a.x + dx * t - center.x, z: a.z + dz * t - center.z, r: width / 2 });
+    }
   }
   return parts;
 }

@@ -10,7 +10,7 @@ import { RESOURCE_TYPES } from '../sim/config';
 import type { TechId } from '../sim/tech';
 import type { BuildingKind, Cost, ResourceType, RouteMode } from '../sim/types';
 import { formatGameTime, resourceName } from './describe';
-import { type BuildOffer, Dock, type ResearchView } from './dock';
+import { type BuildOffer, type DevCheat, Dock, type ResearchView } from './dock';
 import { POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './icons';
 import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
@@ -28,21 +28,37 @@ export interface HudState {
   paused: boolean;
   selection: SelectionInfo;
   buildOffers: readonly BuildOffer[];
-  /** The building being placed, if any. */
+  /** The building being placed, if any (and the store's resource). */
   placing: BuildingKind | null;
+  placingStore: ResourceType | null;
   /** Live readout while placing (e.g. "Dirt Road · 12 m · free"), HTML. */
   placingInfo: string | null;
   teamColor: string;
   population: { used: number; cap: number };
   research: ResearchView;
   route: RouteMode;
+  devInstantBuild: boolean;
+  /** Control groups that have units (number and size). */
+  groups: readonly { n: number; count: number }[];
+}
+
+/** A Ctrl-highlight label at a screen position. */
+export interface MarkerLabel {
+  x: number;
+  y: number;
+  text: string;
+  kind: string;
 }
 
 export interface HudEvents {
   onUnitCard: (id: number, shift: boolean) => void;
   onAction: (action: PanelAction) => void;
-  onBuildPick: (kind: BuildingKind) => void;
+  onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
   onDevGive: (resources: Cost) => void;
+  onDevCheat: (cheat: DevCheat) => void;
+  onUpgradeHall: () => void;
+  /** A control group chip was clicked. */
+  onGroupPick: (n: number) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: () => void;
   onRouteToggle: () => void;
@@ -65,13 +81,16 @@ const HELP_HTML = `
     <dt>Left click · drag</dt><dd>Select · box-select</dd>
     <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
     <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
-    <dt><kbd>B</kbd> Build</dt><dd>Place a blueprint, then right-click it with workers to build</dd>
-    <dt><kbd>T</kbd> Research</dt><dd>Improve your people and unlock new things</dd>
+    <dt><kbd>B</kbd> Build</dt><dd>Pick something, keep placing it; right-click / <kbd>Esc</kbd> back to the menu</dd>
+    <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line</dd>
+    <dt><kbd>T</kbd> Research</dt><dd>A worker studies it in the town hall · upgrade the hall for more</dd>
     <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
     <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
     <dt><kbd>H</kbd></dt><dd>Back to the town hall</dd>
-    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / cancel placing</dd>
+    <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show idle units, blueprints without builders, full stores, resource areas</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
+    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed</dd>
     <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
   </dl>`;
@@ -94,6 +113,10 @@ export class Hud {
   private readonly hint: HTMLElement;
   private readonly selectBox: HTMLElement;
   private readonly floaters: HTMLElement;
+  private readonly markers: HTMLElement;
+  private readonly markerEls: HTMLElement[] = [];
+  private readonly groupsBar: HTMLElement;
+  private lastGroups = '';
   private readonly selectionPanel: SelectionPanel;
   readonly dock: Dock;
   private readonly routeBtn: HTMLElement;
@@ -134,6 +157,8 @@ export class Hud {
       <div class="hud-legend frame hidden" data-ref="legend"></div>
       <div class="hud-select-box hidden" data-ref="box"></div>
       <div class="hud-floaters" data-ref="floaters"></div>
+      <div class="hud-markers" data-ref="markers"></div>
+      <div class="hud-groups" data-ref="groups"></div>
       <div class="hud-toasts" data-ref="toasts"></div>
     `;
     this.selectionPanel = new SelectionPanel({ onUnitCard: events.onUnitCard, onAction: events.onAction });
@@ -141,6 +166,8 @@ export class Hud {
       {
         onBuildPick: events.onBuildPick,
         onDevGive: events.onDevGive,
+        onDevCheat: events.onDevCheat,
+        onUpgradeHall: events.onUpgradeHall,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,
       },
@@ -169,6 +196,12 @@ export class Hud {
     this.hint = this.ref('hint');
     this.selectBox = this.ref('box');
     this.floaters = this.ref('floaters');
+    this.markers = this.ref('markers');
+    this.groupsBar = this.ref('groups');
+    this.groupsBar.addEventListener('click', (e) => {
+      const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-group]');
+      if (chip) events.onGroupPick(Number(chip.dataset['group']));
+    });
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
     this.routeBtn = this.ref('route');
     this.routeBtn.addEventListener('click', () => events.onRouteToggle());
@@ -211,6 +244,7 @@ export class Hud {
     this.speedLabel.classList.toggle('paused', state.paused);
     this.selectionPanel.render(state.selection);
     this.dock.render(state);
+    this.renderGroups(state.groups);
     if (this.routeShown !== state.route) {
       this.routeShown = state.route;
       const fast = state.route === 'fastest';
@@ -251,6 +285,36 @@ export class Hud {
     s.top = `${rect.top}px`;
     s.width = `${rect.right - rect.left}px`;
     s.height = `${rect.bottom - rect.top}px`;
+  }
+
+  /** Ctrl-highlight labels (null hides them). Reuses its elements frame to frame. */
+  setMarkers(labels: readonly MarkerLabel[] | null): void {
+    const list = labels ?? [];
+    while (this.markerEls.length < list.length) {
+      const node = el('div', 'hud-marker');
+      this.markers.appendChild(node);
+      this.markerEls.push(node);
+    }
+    this.markerEls.forEach((node, i) => {
+      const label = list[i];
+      node.classList.toggle('hidden', !label);
+      if (!label) return;
+      if (node.textContent !== label.text) node.textContent = label.text;
+      if (node.dataset['kind'] !== label.kind) node.dataset['kind'] = label.kind;
+      node.style.transform = `translate(${Math.round(label.x)}px, ${Math.round(label.y)}px) translate(-50%, -100%)`;
+    });
+  }
+
+  private renderGroups(groups: readonly { n: number; count: number }[]): void {
+    const html = groups
+      .map(
+        (g) =>
+          `<button class="hud-group" data-group="${g.n}" ${tipAttr({ title: `Group ${g.n}`, body: `${g.count} unit${g.count === 1 ? '' : 's'} · press ${g.n} to select, twice to go there`, hotkey: String(g.n) })}><kbd>${g.n}</kbd><span>${g.count}</span></button>`,
+      )
+      .join('');
+    if (html === this.lastGroups) return;
+    this.lastGroups = html;
+    this.groupsBar.innerHTML = html;
   }
 
   /** A short popup that floats up from a screen position and fades out. */

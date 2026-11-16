@@ -32,14 +32,17 @@ import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type { Building, BuildingKind, PlayerId, ResourceType, RouteMode, SimEvent } from '../sim/types';
-import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
-import { chooseBuilders, chooseTrainee } from '../input/orders';
+import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
+import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
-import type { BuildOffer, DockTab, ResearchView } from '../ui/dock';
+import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/dock';
 import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, techState } from '../sim/tech';
-import { buildingName, costParts, resourceName, unitKindName } from '../ui/describe';
+import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
-import { Hud, type ResourceReading } from '../ui/hud';
+import { Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
+import { computeHighlights, type Highlight } from '../ui/highlights';
+import { HighlightOverlay } from '../render/highlightOverlay';
+import { ControlGroups } from '../input/controlGroups';
 import { villagerName } from '../ui/names';
 import type { PanelAction } from '../ui/selectionPanel';
 import { Minimap } from '../ui/minimap';
@@ -72,24 +75,24 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
   miningWorkshop: 'Train workers into miners, who mine stone and gold. Stores gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
-  roadDirt: 'Free. Click a start point, then click along the way.',
-  roadWood: 'Wood per meter. Click a start point, then click along the way.',
-  roadStone: 'Stone per meter. Click a start point, then click along the way.',
-  trench: 'Free, slow to dig. Slows anyone crossing. Click a start, then along the way.',
-  fence: 'Wood per meter. Blocks movement. Click a start, then along the way.',
+  roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',
+  roadWood: 'Wood per meter. Faster to walk. Click each corner, right-click to lay it.',
+  roadStone: 'Stone per meter. Fastest to walk. Click each corner, right-click to lay it.',
+  trench: 'Free, slow to dig. Slows anyone crossing. Click each corner, right-click to lay it.',
+  fence: 'Wood per meter. Blocks movement. Click each corner, right-click to lay it.',
 };
 
-/** What the Build tab offers, and whether the player can afford each. */
+/** What the Build tab offers, and whether the player can afford each (one card per store kind). */
 function buildOffers(world: World): BuildOffer[] {
   return (Object.keys(BUILDING_DEFS) as BuildingKind[])
     .filter((kind) => BUILDING_DEFS[kind].buildable)
-    .map((kind) => {
+    .flatMap((kind) => {
       const unlock = BUILDING_DEFS[kind].unlock;
       const tech =
         unlock &&
         TECH_IDS.find((t) => TECH_DEFS[t].effects.some((e) => e.kind === 'unlock' && e.what === unlock));
       const line = BUILDING_DEFS[kind].line;
-      return {
+      const offer: BuildOffer = {
         kind,
         name: buildingName(kind),
         description: BUILDING_BLURBS[kind],
@@ -99,6 +102,14 @@ function buildOffers(world: World): BuildOffer[] {
         affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
         lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
       };
+      if (kind !== 'storehouse') return [offer];
+      return RESOURCE_TYPES.map((r) => ({
+        ...offer,
+        name: siteName(kind, [r]),
+        description: `Keeps ${resourceName(r).toLowerCase()}: room for ${BUILDING_DEFS.storehouse.storage[r] ?? 0}. ${r === 'wood' ? 'Build one first: the hall only keeps a little.' : 'Gatherers bring it here.'}`,
+        group: 'Storage' as const,
+        store: r,
+      }));
     });
 }
 
@@ -110,15 +121,37 @@ function researchHall(world: World): Building | undefined {
 }
 
 /** The Research tab's view of the tech tree. */
+/** The hall's next level for the Research menu. */
+function hallUpgrade(hall: Building | undefined, world: World): ResearchView['upgrade'] {
+  const next = hall && BUILDING_DEFS[hall.kind].levels?.[hall.level - 1];
+  if (!hall || !next) return { next: null, progress: null };
+  return {
+    next: {
+      level: hall.level + 1,
+      cost: next.cost,
+      seconds: next.seconds,
+      affordable: canAfford(world, LOCAL_PLAYER, next.cost),
+    },
+    progress: hall.upgrade ? Math.min(1, hall.upgrade.progress / secondsToTicks(next.seconds)) : null,
+  };
+}
+
 function researchView(world: World): ResearchView {
   const hall = researchHall(world);
+  const scholar = hall ? scholarsAt(world, hall)[0] : undefined;
   return {
     canResearch: hall !== undefined,
     busy: (hall?.research ?? null) !== null,
+    scholar: scholar ? { name: villagerName(scholar.id, world.seed), inside: isInside(scholar) } : null,
+    hallLevel: hall?.level ?? 0,
+    upgrade: hallUpgrade(hall, world),
     branches: BRANCHES.map((b) => ({
       id: b.id,
       name: b.name,
-      techs: TECH_IDS.filter((id) => TECH_DEFS[id].branch === b.id).map((id) => {
+      // Topics two or more hall levels away stay hidden.
+      techs: TECH_IDS.filter(
+        (id) => TECH_DEFS[id].branch === b.id && techState(world, LOCAL_PLAYER, id) !== 'hidden',
+      ).map((id) => {
         const def = TECH_DEFS[id];
         const researching = hall?.research?.tech === id ? hall.research : null;
         return {
@@ -132,6 +165,7 @@ function researchView(world: World): ResearchView {
           requires: def.requires.map((r) => TECH_DEFS[r].name),
           requireIds: [...def.requires],
           progress: researching ? researching.progress / secondsToTicks(def.seconds) : 0,
+          hallLevel: def.hallLevel ?? 1,
         };
       }),
     })),
@@ -151,6 +185,12 @@ export class Game {
   private readonly terrainMesh: Mesh;
   private navRefreshTimer = 0;
   private readonly highlighter: Highlighter;
+  private readonly highlightOverlay: HighlightOverlay;
+  private readonly groups = new ControlGroups();
+  private ctrlHeld = false;
+  /** Current Ctrl-highlight markers (null when not shown). */
+  private marks: Highlight[] | null = null;
+  private marksTimer = 0;
   private readonly minimap: Minimap;
   private readonly footprintRay = new Raycaster();
   private readonly footprintPlane = new Plane();
@@ -211,16 +251,38 @@ export class Game {
           else this.selection.selectUnits([id]);
         },
         onAction: (action) => this.onPanelAction(action),
-        onBuildPick: (kind) => {
-          if (this.input.placing === kind) this.input.cancelPlacement();
-          else this.input.startPlacement(kind);
+        onBuildPick: (kind, store) => {
+          this.input.startPlacement(kind, store ?? null);
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
+        onDevCheat: (cheat) =>
+          this.issue(
+            cheat === 'researchAll'
+              ? { type: 'devCheat', playerId: LOCAL_PLAYER, cheat }
+              : {
+                  type: 'devCheat',
+                  playerId: LOCAL_PLAYER,
+                  cheat,
+                  on: !this.world.players[LOCAL_PLAYER]?.devInstantBuild,
+                },
+          ),
         onResearch: (tech) => {
           const hall = researchHall(this.world);
-          if (hall) this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: hall.id, tech });
+          if (!hall) return;
+          this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: hall.id, tech });
+          // Research needs a worker inside: send one unless someone's already there or on the way.
+          if (scholarsAt(this.world, hall).length > 0) return;
+          const scholar = chooseScholar(this.world, LOCAL_PLAYER, hall);
+          if (scholar !== null)
+            this.issue({ type: 'study', playerId: LOCAL_PLAYER, unitIds: [scholar], buildingId: hall.id });
+          else this.hud.notify('Research needs a worker to study: train one at the town hall', 'warn');
         },
         onRouteToggle: () => this.toggleRoute(),
+        onGroupPick: (n) => this.selectGroup(n),
+        onUpgradeHall: () => {
+          const hall = researchHall(this.world);
+          if (hall) this.issue({ type: 'upgrade', playerId: LOCAL_PLAYER, buildingId: hall.id });
+        },
         onCancelResearch: () => {
           const hall = researchHall(this.world);
           if (hall) this.issue({ type: 'cancelResearch', playerId: LOCAL_PLAYER, buildingId: hall.id });
@@ -228,14 +290,17 @@ export class Game {
       },
       import.meta.env.DEV,
     );
-    const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind) => {
+    const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind, store) => {
       switch (kind) {
         case 'townHall':
           return design.townHall.build(team).root;
         case 'miningWorkshop':
           return design.workshop.build(team).root;
-        case 'storehouse':
-          return design.storehouse.build(team).root;
+        case 'storehouse': {
+          const model = design.storehouse.build(team);
+          model.setFocus?.(store ? [store] : [...RESOURCE_TYPES]);
+          return model.root;
+        }
         default:
           return new Group(); // lines preview as a strip instead
       }
@@ -271,11 +336,21 @@ export class Game {
       showSelectBox: (rect) => this.hud.showSelectBox(rect),
       ghost,
       routeMode: () => this.route,
+      // Placing ends (right-click / Esc): back to the Build menu, where Esc returns to the game.
+      onPlacementExit: () => this.hud.dock.show('build'),
+      menuOpen: () => this.hud.dock.open !== null,
     });
     this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads);
     this.fences = new FencesView(this.ctx.scene, design.fences);
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'Control') this.ctrlHeld = false;
+    });
+    window.addEventListener('blur', () => {
+      this.ctrlHeld = false;
+    });
+    this.highlightOverlay = new HighlightOverlay(this.ctx.scene, this.world.terrain);
     this.loop = new GameLoop(
       () => this.tick(),
       (alpha, dt) => this.frame(alpha, dt),
@@ -321,12 +396,12 @@ export class Game {
     const p = this.input.placementPreview;
     if (!kind || !p) return null;
     const def = BUILDING_DEFS[kind];
-    const name = `<b>${buildingName(kind)}</b>`;
+    const name = `<b>${siteName(kind, this.input.placingStoreResource ? [this.input.placingStoreResource] : null)}</b>`;
     const why: Record<string, string> = {
       blocked: 'Something is in the way',
       outOfBounds: 'Off the map',
       tooShort: 'Too short',
-      tooLong: 'Too long: lay it in pieces (max 30 m)',
+      tooLong: 'Too long (max 120 m in one go)',
     };
     if (def.line) {
       if (!p.started)
@@ -335,7 +410,7 @@ export class Game {
       const cost = costParts(def.line.costPerMeter)
         .map(([r, n]) => `${RESOURCE_ICONS[r]}${n * length}`)
         .join(' ');
-      return `${name}<span>${length} m · ${cost || 'free'}</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : '<span class="muted">Click again to lay it · keeps going from there</span>'}`;
+      return `${name}<span>${length} m · ${cost || 'free'}</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : '<span class="muted">Click to add a corner · Right-click or Enter lays it</span>'}`;
     }
     return `${name}${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : ''}`;
   }
@@ -395,6 +470,7 @@ export class Game {
     this.highlighter.setTargets(this.view.highlightTargets(this.selection, this.input.hover));
     this.highlighter.render();
 
+    this.updateHighlights(dt);
     this.updateHud(dt);
     this.minimap.update(dt, {
       world: this.world,
@@ -403,16 +479,81 @@ export class Game {
     });
   }
 
+  /** While Ctrl is held: rings and labels on what needs attention (recomputed a few times a second). */
+  private updateHighlights(dt: number): void {
+    if (!this.ctrlHeld || this.hud.dock.open) {
+      if (this.marks) {
+        this.marks = null;
+        this.highlightOverlay.update(null, 0);
+        this.hud.setMarkers(null);
+      }
+      return;
+    }
+    this.marksTimer -= dt;
+    if (!this.marks || this.marksTimer <= 0) {
+      this.marksTimer = 0.25;
+      this.marks = computeHighlights(this.world, LOCAL_PLAYER);
+    }
+    this.highlightOverlay.update(this.marks, 0.5 + 0.5 * Math.sin(this.time * 4));
+    const labels: MarkerLabel[] = [];
+    for (const m of this.marks) {
+      if (!m.label) continue;
+      const y = terrainHeight(this.world.terrain, m.pos.x, m.pos.z) + 1.2;
+      const screen = this.picker.worldToScreen(this.tmp.set(m.pos.x, y, m.pos.z));
+      if (screen) labels.push({ x: screen.x, y: screen.y, text: m.label, kind: m.kind });
+    }
+    this.hud.setMarkers(labels);
+  }
+
+  /** Shows the Ctrl highlights as if Ctrl were held (dev URL `?highlight=1`). */
+  showHighlights(on: boolean): void {
+    this.ctrlHeld = on;
+  }
+
+  /** Selects control group `n`; a quick second press jumps the camera to it. */
+  private selectGroup(n: number): void {
+    const ids = this.groups.get(n, this.world);
+    if (ids.length === 0) return;
+    this.selection.selectUnits(ids);
+    if (!this.groups.tap(n, this.time)) return;
+    let x = 0;
+    let z = 0;
+    for (const id of ids) {
+      const u = this.world.units.get(id);
+      x += u?.pos.x ?? 0;
+      z += u?.pos.z ?? 0;
+    }
+    this.camera.jumpTo({ x: x / ids.length, z: z / ids.length });
+  }
+
   /** Buttons in the selection panel (train, cancel, send a worker to retrain). */
   private onPanelAction(action: PanelAction): void {
     switch (action.kind) {
       case 'train':
-        this.issue({
-          type: 'train',
-          playerId: LOCAL_PLAYER,
-          buildingId: action.buildingId,
-          unit: action.unit,
-        });
+        // Each one is paid as it's queued; the sim stops at a full queue or empty purse.
+        for (let i = 0; i < action.count; i++)
+          this.issue({
+            type: 'train',
+            playerId: LOCAL_PLAYER,
+            buildingId: action.buildingId,
+            unit: action.unit,
+          });
+        return;
+      case 'upgrade':
+        this.issue({ type: 'upgrade', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
+        return;
+      case 'cancelUpgrade':
+        this.issue({ type: 'cancelUpgrade', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
+        return;
+      case 'sendScholar': {
+        const hall = this.world.buildings.get(action.buildingId);
+        const scholar = hall ? chooseScholar(this.world, LOCAL_PLAYER, hall) : null;
+        if (hall && scholar !== null)
+          this.issue({ type: 'study', playerId: LOCAL_PLAYER, unitIds: [scholar], buildingId: hall.id });
+        return;
+      }
+      case 'autoBuild':
+        this.issue({ type: 'setAutoBuild', playerId: LOCAL_PLAYER, unitIds: [action.unitId], on: action.on });
         return;
       case 'cancelTrain':
         this.issue({
@@ -482,6 +623,14 @@ export class Game {
       if (event.type === 'researchComplete' && event.playerId === LOCAL_PLAYER) {
         this.hud.notify(`Research done: <b>${TECH_DEFS[event.tech].name}</b>`, 'research');
       }
+      if (event.type === 'upgradeComplete' && event.playerId === LOCAL_PLAYER) {
+        const building = this.world.buildings.get(event.buildingId);
+        if (building)
+          this.hud.notify(
+            `<b>${buildingName(building.kind)}</b> is now level ${roman(event.level)}: new research open`,
+            'done',
+          );
+      }
       if (event.type === 'buildingComplete' && event.playerId === LOCAL_PLAYER) {
         const building = this.world.buildings.get(event.buildingId);
         if (building && !building.line)
@@ -514,6 +663,7 @@ export class Game {
       selection,
       buildOffers: buildOffers(this.world),
       placing: this.input.placing,
+      placingStore: this.input.placingStoreResource,
       teamColor: this.teamHex,
       population: {
         used: populationUsed(this.world, LOCAL_PLAYER),
@@ -522,6 +672,8 @@ export class Game {
       research: researchView(this.world),
       route: this.route,
       placingInfo: this.placingInfo(),
+      devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
+      groups: this.groups.summary(this.world),
     });
 
     if (this.hud.debugVisible) {
@@ -547,6 +699,25 @@ export class Game {
   }
 
   private onKeyDown(e: KeyboardEvent): void {
+    if (e.code === 'Escape' && this.hud.dock.open) {
+      this.hud.dock.close();
+      return;
+    }
+    if (e.key === 'Control') this.ctrlHeld = true;
+    // Control groups: Ctrl (or Alt) + number saves, Shift adds, the number alone selects.
+    const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+    if (digit && !this.hud.dock.open) {
+      const n = Number(digit);
+      if (e.ctrlKey || e.altKey) {
+        const ids = this.selection.unitIds();
+        if (e.shiftKey) this.groups.add(n, ids);
+        else this.groups.set(n, ids);
+        e.preventDefault();
+      } else {
+        this.selectGroup(n);
+      }
+      return;
+    }
     switch (e.code) {
       case 'Space':
         this.loop.paused = !this.loop.paused;
@@ -578,11 +749,12 @@ export class Game {
         this.toggleRoute();
         break;
       case 'KeyT':
+        this.input.cancelPlacement();
         this.hud.dock.toggle('research');
         break;
       case 'KeyB':
+        this.input.cancelPlacement();
         this.hud.dock.toggle('build');
-        if (this.hud.dock.open !== 'build') this.input.cancelPlacement();
         break;
     }
   }

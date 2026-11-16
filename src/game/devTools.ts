@@ -116,8 +116,11 @@ function roadsDemo(world: World): void {
     type: 'placeLine',
     playerId: LOCAL_PLAYER,
     building: 'roadDirt',
-    from: { x: -4, z: 6 },
-    to: { x: -4, z: 18 },
+    points: [
+      { x: -4, z: 6 },
+      { x: -4, z: 14 },
+      { x: 1, z: 18 },
+    ],
   });
 }
 
@@ -129,6 +132,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('demo') === 'mine') mineDemo(world);
   if (params.get('demo') === 'site') mineDemo(world, true);
   if (params.get('demo') === 'roads') roadsDemo(world);
+  if (params.get('highlight') === '1') game.showHighlights(true);
 
   if (params.get('demo') === 'gather') {
     const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER);

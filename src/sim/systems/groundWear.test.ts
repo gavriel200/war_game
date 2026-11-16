@@ -28,11 +28,13 @@ describe('living ground', () => {
     expect(surfaceAt(world, cellIndex(world.nav, 0, 9))).toBe('none');
   });
 
-  it('an unused path grows back', () => {
+  it('an unused path lasts a good while, then grows back', () => {
     const world = createTestWorld();
     shuttle(world, 30);
     const k = cellIndex(world.nav, 0, 5);
-    runTicks(world, secondsToTicks(240));
+    runTicks(world, secondsToTicks(180));
+    expect(surfaceAt(world, k)).toBe('worn');
+    runTicks(world, secondsToTicks(1200));
     expect(surfaceAt(world, k)).toBe('none');
   });
 

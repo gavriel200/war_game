@@ -58,8 +58,6 @@ export interface UnitDef {
   carryCapacity: number;
   /** Seconds to harvest one resource unit. */
   gatherSeconds: number;
-  /** How far a worker looks for a new node when the current one is gone. */
-  gatherSearchRadius: number;
   gathers: readonly ResourceType[];
   /** Can put up buildings. */
   builds: boolean;
@@ -69,7 +67,17 @@ export interface UnitDef {
   carrySpeed: number;
   /** Construction work done per tick on a site (1 = one tick of `buildSeconds`). */
   buildRate: number;
+  /** New units of this kind start with auto-build on (go to any site that needs building by themselves). */
+  autoBuildDefault: boolean;
+  /** Can study in the town hall (research needs someone inside). */
+  studies: boolean;
 }
+
+/** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
+export const RESOURCE_AREA = { link: 4 } as const;
+
+/** Idle auto-builders look for a site to work on this often (s). */
+export const AUTO_BUILD_SECONDS = 1;
 
 export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
   /** Chops wood and builds. Bought at the town hall for gold. */
@@ -78,12 +86,14 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     radius: 0.35,
     carryCapacity: 10,
     gatherSeconds: 0.6,
-    gatherSearchRadius: 14,
     gathers: ['wood'],
     builds: true,
     haulCapacity: 20,
     carrySpeed: 0.85,
-    buildRate: 1,
+    // Builds, but slowly: a quarter of a builder.
+    buildRate: 0.5,
+    autoBuildDefault: false,
+    studies: true,
   },
   /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
   miner: {
@@ -91,25 +101,27 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     radius: 0.35,
     carryCapacity: 10,
     gatherSeconds: 0.9,
-    gatherSearchRadius: 14,
     gathers: ['stone', 'gold'],
     builds: false,
     haulCapacity: 0,
     carrySpeed: 0.85,
     buildRate: 0,
+    autoBuildDefault: false,
+    studies: false,
   },
-  /** Researched specialist: builds twice as fast and hauls more; gathers nothing. */
+  /** Researched specialist: builds four times as fast as a worker and hauls more; gathers nothing. */
   builder: {
     speed: 3.2,
     radius: 0.35,
     carryCapacity: 0,
     gatherSeconds: 1,
-    gatherSearchRadius: 0,
     gathers: [],
     builds: true,
     haulCapacity: 30,
     carrySpeed: 0.9,
     buildRate: 2,
+    autoBuildDefault: true,
+    studies: false,
   },
 };
 
@@ -131,7 +143,7 @@ export interface RetrainOption {
 }
 
 /** Most units one building can have ordered at once. */
-export const MAX_TRAIN_QUEUE = 5;
+export const MAX_TRAIN_QUEUE = 10;
 
 export interface BuildingDef {
   /** Overall size (m): selection ring, keeping scenery and resources clear. */
@@ -157,6 +169,16 @@ export interface BuildingDef {
   researches: boolean;
   /** Line structures (roads): placed as a line, priced per meter, turn into ground when done. */
   line?: LineDef;
+  /** Upgrades: `levels[0]` takes it from level 1 to 2, and so on. */
+  levels?: readonly LevelDef[];
+}
+
+/** One building upgrade: paid when ordered, done after `seconds`. */
+export interface LevelDef {
+  cost: Cost;
+  seconds: number;
+  /** Extra villagers housed from this level on. */
+  population: number;
 }
 
 export interface LineDef {
@@ -218,8 +240,9 @@ export const GROUND_WEAR = {
   perStep: 2,
   /** How often wear fades and paths form or grow back (s). */
   periodSeconds: 2,
-  /** Each period a cell loses ceil(wear / fade). */
+  /** Every `fadeSeconds` a cell loses ceil(wear / fade): slow, so a path lasts minutes after use stops. */
   fade: 40,
+  fadeSeconds: 12,
   /** Grass turns into a worn path at this much wear… */
   wornAt: 40,
   /** …and grows back below this. */
@@ -242,9 +265,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
       { shape: 'rect', minX: -1.05, maxX: 1.05, minZ: 3.45, maxZ: 4.15 },
       { shape: 'rect', minX: 1.75, maxX: 2.7, minZ: 3.45, maxZ: 3.95 },
     ],
-    // Gold is kept at the mining workshop, not here.
-    dropOff: ['wood', 'stone'],
-    storage: { wood: 200, stone: 200 },
+    // Only a small starter stash of wood: real storage is in storehouses.
+    dropOff: ['wood'],
+    storage: { wood: 60 },
     population: 8,
     buildable: false,
     cost: {},
@@ -255,14 +278,20 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     ],
     retrains: [],
     researches: true,
+    // Each level opens more research (TechDef.hallLevel) and houses more villagers.
+    levels: [
+      { cost: { wood: 150, stone: 60 }, seconds: 40, population: 4 },
+      { cost: { wood: 300, stone: 200, gold: 100 }, seconds: 70, population: 6 },
+    ],
   },
   /** Built with wood; trains workers into miners and takes their stone and gold. */
   miningWorkshop: {
     radius: 2.4,
     // Every workshop option fits inside this (door facing +z).
     footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
-    dropOff: ['stone', 'gold'],
-    storage: { stone: 100, gold: 200 },
+    // Trains miners; their stone and gold go to the stone and gold stores.
+    dropOff: [],
+    storage: {},
     population: 0,
     buildable: true,
     cost: { wood: 100 },
@@ -271,7 +300,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     retrains: [{ from: 'worker', to: 'miner', cost: {}, seconds: 15 }],
     researches: false,
   },
-  /** Extra storage; the player picks which resources it takes. */
+  /**
+   * Storage. Placed as a Wood, Stone or Gold Store (the player's choice sets
+   * `Building.accepts`, and its look); it holds 300 of that resource.
+   */
   storehouse: {
     radius: 2.2,
     // Every storehouse option fits inside this (door facing +z).
@@ -280,11 +312,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     storage: { wood: 300, stone: 300, gold: 300 },
     population: 0,
     buildable: true,
-    cost: { wood: 80 },
+    cost: { wood: 40 },
     buildSeconds: 25,
     trains: [],
     retrains: [],
-    unlock: 'storehouse',
     researches: false,
   },
   roadDirt: lineBuilding(

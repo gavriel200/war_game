@@ -4,7 +4,8 @@
  * They are plain data, queued, and applied at the start of the next tick.
  */
 import { checkLinePlacement, checkPlacement } from './buildingPlacement';
-import { lineFootprint } from './buildings';
+import { lineCenter, lineFootprint } from './buildings';
+import { polylineLength } from './ground';
 import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, RESOURCE_TYPES, UNIT_DEFS } from './config';
 import type { Vec2 } from './core/vec2';
 import { canGather, createGatherTask } from './systems/gathering';
@@ -20,7 +21,7 @@ import type {
   UnitKind,
 } from './types';
 import { pay, refund } from './storage';
-import { canBuild, isUnlocked, TECH_DEFS, type TechId, techState } from './tech';
+import { canBuild, isUnlocked, TECH_DEFS, TECH_IDS, type TechId, techState } from './tech';
 import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
@@ -32,13 +33,12 @@ export interface MoveCommand {
   route?: RouteMode;
 }
 
-/** Lay out a line structure (a road) from `from` to `to` as a construction site. */
+/** Lay out a line structure (a road, a fence) through `points` as one construction site. */
 export interface PlaceLineCommand {
   type: 'placeLine';
   playerId: PlayerId;
   building: BuildingKind;
-  from: Vec2;
-  to: Vec2;
+  points: readonly Vec2[];
 }
 
 export interface GatherCommand {
@@ -65,6 +65,8 @@ export interface PlaceBuildingCommand {
   building: BuildingKind;
   pos: Vec2;
   unitIds: readonly EntityId[];
+  /** Storehouses: the resource it will keep (Wood / Stone / Gold Store). */
+  store?: ResourceType;
 }
 
 /** Send units to work on an unfinished building. */
@@ -99,6 +101,28 @@ export interface ResearchCommand {
   tech: TechId;
 }
 
+/** Send workers into a research building to study (research only moves while one is inside). */
+export interface StudyCommand {
+  type: 'study';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+}
+
+/** Start upgrading a building to its next level (BuildingDef.levels); paid now. */
+export interface UpgradeCommand {
+  type: 'upgrade';
+  playerId: PlayerId;
+  buildingId: EntityId;
+}
+
+/** Stop an upgrade and get its cost back. */
+export interface CancelUpgradeCommand {
+  type: 'cancelUpgrade';
+  playerId: PlayerId;
+  buildingId: EntityId;
+}
+
 /** Stop the research at a building and get its cost back. */
 export interface CancelResearchCommand {
   type: 'cancelResearch';
@@ -128,6 +152,23 @@ export interface DevGiveCommand {
   resources: Cost;
 }
 
+/** Developer cheats (dev builds only): research everything, or toggle instant free building. */
+export interface DevCheatCommand {
+  type: 'devCheat';
+  playerId: PlayerId;
+  cheat: 'researchAll' | 'instantBuild';
+  /** For `instantBuild`: on or off. */
+  on?: boolean;
+}
+
+/** Builders: go build any site by themselves when idle (on), or wait to be sent (off). */
+export interface SetAutoBuildCommand {
+  type: 'setAutoBuild';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  on: boolean;
+}
+
 /** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
 export interface RetrainCommand {
   type: 'retrain';
@@ -146,10 +187,15 @@ export type Command =
   | CancelTrainCommand
   | RetrainCommand
   | DevGiveCommand
+  | DevCheatCommand
+  | SetAutoBuildCommand
   | SetStoreFilterCommand
   | CancelBuildingCommand
   | ResearchCommand
   | CancelResearchCommand
+  | StudyCommand
+  | UpgradeCommand
+  | CancelUpgradeCommand
   | PlaceLineCommand;
 
 export function enqueueCommand(world: World, command: Command): void {
@@ -174,6 +220,22 @@ export function applyCommand(world: World, command: Command): void {
     case 'devGive':
       refund(world, command.playerId, command.resources);
       return;
+    case 'devCheat': {
+      const player = world.players[command.playerId];
+      if (!player) return;
+      if (command.cheat === 'researchAll') {
+        for (const tech of TECH_IDS) if (!player.techs.includes(tech)) player.techs.push(tech);
+        // And every building at its top level.
+        for (const b of world.buildings.values()) {
+          if (b.owner !== player.id) continue;
+          b.level = 1 + (BUILDING_DEFS[b.kind].levels?.length ?? 0);
+          b.upgrade = null;
+        }
+      } else {
+        player.devInstantBuild = command.on ?? !player.devInstantBuild;
+      }
+      return;
+    }
     case 'research': {
       const b = world.buildings.get(command.buildingId);
       if (!b || b.owner !== command.playerId || !b.complete || !BUILDING_DEFS[b.kind].researches) return;
@@ -187,6 +249,22 @@ export function applyCommand(world: World, command: Command): void {
       if (!b || b.owner !== command.playerId || !b.research) return;
       refund(world, command.playerId, TECH_DEFS[b.research.tech].cost, b);
       b.research = null;
+      return;
+    }
+    case 'upgrade': {
+      const b = world.buildings.get(command.buildingId);
+      const next = b && BUILDING_DEFS[b.kind].levels?.[b.level - 1];
+      if (!b || !next || b.owner !== command.playerId || !b.complete || b.upgrade) return;
+      if (!pay(world, command.playerId, next.cost, b)) return;
+      b.upgrade = { progress: 0 };
+      return;
+    }
+    case 'cancelUpgrade': {
+      const b = world.buildings.get(command.buildingId);
+      const next = b && BUILDING_DEFS[b.kind].levels?.[b.level - 1];
+      if (!b || !next || b.owner !== command.playerId || !b.upgrade) return;
+      refund(world, command.playerId, next.cost, b);
+      b.upgrade = null;
       return;
     }
     case 'cancelBuilding': {
@@ -207,8 +285,12 @@ export function applyCommand(world: World, command: Command): void {
 
   const units = ownedUnits(world, command.playerId, command.unitIds);
   if (units.length === 0) return;
+  if (command.type === 'setAutoBuild') {
+    for (const unit of units) if (UNIT_DEFS[unit.kind].builds) unit.autoBuild = command.on;
+    return;
+  }
   // A new direct order replaces any job a builder meant to go back to.
-  if (command.type !== 'build') for (const unit of units) unit.resume = null;
+  if (command.type !== 'build' && command.type !== 'study') for (const unit of units) unit.resume = null;
 
   switch (command.type) {
     case 'move': {
@@ -253,6 +335,19 @@ export function applyCommand(world: World, command: Command): void {
       return;
     }
 
+    case 'study': {
+      const building = world.buildings.get(command.buildingId);
+      if (!building || !building.complete || building.owner !== command.playerId) return;
+      if (!BUILDING_DEFS[building.kind].researches) return;
+      for (const unit of units) {
+        if (!UNIT_DEFS[unit.kind].studies) continue;
+        if (unit.task.kind === 'gather') unit.resume = unit.task;
+        unit.task = { kind: 'study', buildingId: building.id, phase: 'toBuilding' };
+        unit.path = null;
+      }
+      return;
+    }
+
     case 'retrain': {
       const building = world.buildings.get(command.buildingId);
       if (!building || !building.complete || building.owner !== command.playerId) return;
@@ -270,14 +365,13 @@ export function applyCommand(world: World, command: Command): void {
 function placeLine(world: World, c: PlaceLineCommand): void {
   const def = BUILDING_DEFS[c.building].line;
   if (!def || !canBuild(world, c.playerId, c.building)) return;
-  if (checkLinePlacement(world, c.from, c.to, def.width) !== 'ok') return;
-  const length = Math.ceil(Math.sqrt((c.to.x - c.from.x) ** 2 + (c.to.z - c.from.z) ** 2));
-  const mid = { x: (c.from.x + c.to.x) / 2, z: (c.from.z + c.to.z) / 2 };
-  spawnBuilding(world, c.building, c.playerId, mid, false, {
-    from: { x: c.from.x, z: c.from.z },
-    to: { x: c.to.x, z: c.to.z },
-    length,
-    footprint: lineFootprint(c.from, c.to, def.width),
+  if (checkLinePlacement(world, c.points, def.width) !== 'ok') return;
+  const points = c.points.map((p) => ({ x: p.x, z: p.z }));
+  const center = lineCenter(points);
+  spawnBuilding(world, c.building, c.playerId, center, false, {
+    points,
+    length: Math.ceil(polylineLength(points)),
+    footprint: lineFootprint(points, def.width, center),
   });
 }
 
@@ -289,6 +383,7 @@ function placeBuilding(world: World, c: PlaceBuildingCommand): void {
   )
     return;
   const building = spawnBuilding(world, c.building, c.playerId, c.pos, false);
+  if (c.store && BUILDING_DEFS[c.building].dropOff.includes(c.store)) building.accepts = [c.store];
   assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);
 }
 

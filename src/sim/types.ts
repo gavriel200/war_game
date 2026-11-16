@@ -42,6 +42,8 @@ export interface Player {
   color: number;
   /** Researched techs, in the order they were finished. */
   techs: TechId[];
+  /** Developer cheat: anything can be placed, and sites finish at once for free. */
+  devInstantBuild: boolean;
 }
 
 export interface Cargo {
@@ -108,7 +110,14 @@ export interface TrainTask {
   progress: number;
 }
 
-export type UnitTask = IdleTask | MoveTask | GatherTask | BuildTask | TrainTask;
+/** A worker goes into a research building and studies there while research runs (hidden inside). */
+export interface StudyTask {
+  kind: 'study';
+  buildingId: EntityId;
+  phase: 'toBuilding' | 'studying';
+}
+
+export type UnitTask = IdleTask | MoveTask | GatherTask | BuildTask | TrainTask | StudyTask;
 
 // ---------------------------------------------------------------- entities
 
@@ -144,6 +153,8 @@ export interface Unit {
   resume: UnitTask | null;
   cargo: Cargo | null;
   path: UnitPath | null;
+  /** Builders: go to any site that needs building by themselves when idle (else wait to be sent). */
+  autoBuild: boolean;
 }
 
 /** Growth stages of a tree; other resources are always 'mature'. */
@@ -176,18 +187,22 @@ export interface Building {
   store: Stockpile;
   /** Building materials brought to this construction site so far (part of its cost). */
   delivered: Stockpile;
-  /** The tech being researched here (paid), and ticks done. */
+  /** The tech being researched here (paid), and ticks done (only while a worker studies inside). */
   research: { tech: TechId; progress: number } | null;
+  /** 1 when built; upgrades raise it (BuildingDef.levels). */
+  level: number;
+  /** An upgrade under way (paid), and ticks done. */
+  upgrade: { progress: number } | null;
   /** Which resources a storehouse takes (player's choice); null = whatever its kind takes. */
   accepts: ResourceType[] | null;
   /** Set for line sites (roads…): the line and its shape; null for ordinary buildings. */
   line: LineSite | null;
 }
 
-/** A construction site laid along a line (a road): it becomes ground when finished. */
+/** A construction site laid along a line of points (a road, a fence): it becomes ground when finished. */
 export interface LineSite {
-  from: Vec2;
-  to: Vec2;
+  /** The corners of the line, in order (at least two). */
+  points: Vec2[];
   /** Meters, rounded up (cost and build time scale with it). */
   length: number;
   /** Circles along the line, relative to the site's position (its midpoint). */
@@ -207,6 +222,7 @@ export type SimEvent =
   | { type: 'storageFull'; playerId: PlayerId; resource: ResourceType; unitId: EntityId }
   | { type: 'buildingComplete'; playerId: PlayerId; buildingId: EntityId }
   | { type: 'researchComplete'; playerId: PlayerId; tech: TechId }
+  | { type: 'upgradeComplete'; playerId: PlayerId; buildingId: EntityId; level: number }
   /** A new unit came out of a building (bought), or an existing one finished retraining. */
   | { type: 'unitReady'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; retrained: boolean }
   | {

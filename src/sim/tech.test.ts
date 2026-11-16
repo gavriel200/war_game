@@ -4,21 +4,31 @@ import { BUILDING_DEFS, secondsToTicks, UNIT_DEFS } from './config';
 import { storageCapacity } from './storage';
 import { canBuild, TECH_DEFS, TECH_IDS, type TechId, techState, unitStat } from './tech';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
-import { populationCap, spawnBuilding, spawnUnit, type World } from './world';
+import { isInside, populationCap, spawnBuilding, spawnResourceNode, spawnUnit, type World } from './world';
 
+/** A town hall at the top level (so every tech is open) and a worker by its door to study. */
 function setup() {
   const world = createTestWorld();
   const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+  hall.level = 3;
+  const scholar = spawnUnit(world, 'worker', 0, { x: 0, z: 5 });
   stockpile(world, 0).wood = 500;
   stockpile(world, 0).stone = 200;
   stockpile(world, 0).gold = 100;
-  return { world, hall };
+  return { world, hall, scholar };
+}
+
+/** Starts research at the hall and sends the first worker in to study it. */
+function startResearch(world: World, hallId: number, tech: TechId): void {
+  enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hallId, tech });
+  const worker = [...world.units.values()].find((u) => u.kind === 'worker');
+  if (worker) enqueueCommand(world, { type: 'study', playerId: 0, unitIds: [worker.id], buildingId: hallId });
+  runTicks(world, 1);
 }
 
 function research(world: World, hallId: number, tech: TechId): void {
-  enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hallId, tech });
-  runTicks(world, 1);
-  runUntil(world, () => techState(world, 0, tech) === 'done', secondsToTicks(TECH_DEFS[tech].seconds) + 5);
+  startResearch(world, hallId, tech);
+  runUntil(world, () => techState(world, 0, tech) === 'done', secondsToTicks(TECH_DEFS[tech].seconds) + 200);
 }
 
 describe('tech tree', () => {
@@ -34,12 +44,11 @@ describe('tech tree', () => {
   it('research is paid at the start, takes its time, then applies', () => {
     const { world, hall } = setup();
     expect(unitStat(world, 0, 'worker', 'speed')).toBe(UNIT_DEFS.worker.speed);
-    enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hall.id, tech: 'swiftFeet' });
-    runTicks(world, 1);
+    startResearch(world, hall.id, 'swiftFeet');
     expect(techState(world, 0, 'swiftFeet')).toBe('researching');
     expect(stockpile(world, 0).wood).toBe(500 - (TECH_DEFS.swiftFeet.cost.wood ?? 0));
-    runTicks(world, secondsToTicks(TECH_DEFS.swiftFeet.seconds));
-    expect(techState(world, 0, 'swiftFeet')).toBe('done');
+    const ticks = runUntil(world, () => techState(world, 0, 'swiftFeet') === 'done');
+    expect(ticks).toBeGreaterThanOrEqual(secondsToTicks(TECH_DEFS.swiftFeet.seconds) - 1);
     expect(unitStat(world, 0, 'worker', 'speed')).toBeCloseTo(UNIT_DEFS.worker.speed * 1.15);
     expect(unitStat(world, 0, 'miner', 'speed')).toBe(UNIT_DEFS.miner.speed);
   });
@@ -77,30 +86,24 @@ describe('tech tree', () => {
     const { world, hall } = setup();
     const wood = storageCapacity(world, 0, 'wood');
     research(world, hall.id, 'biggerStores');
-    expect(storageCapacity(world, 0, 'wood')).toBe(wood + 150);
+    expect(storageCapacity(world, 0, 'wood')).toBe(wood + 100);
 
     const pop = populationCap(world, 0);
     research(world, hall.id, 'longhouse');
     expect(populationCap(world, 0)).toBe(pop + 4);
 
-    expect(canBuild(world, 0, 'storehouse')).toBe(false);
-    enqueueCommand(world, {
-      type: 'placeBuilding',
-      playerId: 0,
-      building: 'storehouse',
-      pos: { x: 10, z: 6 },
-      unitIds: [],
-    });
-    runTicks(world, 1);
-    expect(world.buildings.size).toBe(1);
-    research(world, hall.id, 'storehouses');
     expect(canBuild(world, 0, 'storehouse')).toBe(true);
-    expect(BUILDING_DEFS.storehouse.unlock).toBe('storehouse');
+    expect(canBuild(world, 0, 'roadDirt')).toBe(false);
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 10, z: 8 });
+    const before = storageCapacity(world, 0, 'gold');
+    research(world, hall.id, 'storehouses');
+    expect(storageCapacity(world, 0, 'gold')).toBe(before + 200);
+    expect(store.complete).toBe(true);
   });
 });
 
 describe('builders', () => {
-  it("can only be trained after the Builders' Guild, then build twice as fast as a worker", () => {
+  it("can only be trained after the Builders' Guild, then build four times as fast as a worker", () => {
     const { world, hall } = setup();
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'builder' });
     runTicks(world, 1);
@@ -108,7 +111,7 @@ describe('builders', () => {
     research(world, hall.id, 'buildersGuild');
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'builder' });
     runUntil(world, () => [...world.units.values()].some((u) => u.kind === 'builder'), 1000);
-    expect(unitStat(world, 0, 'builder', 'buildRate')).toBe(2 * unitStat(world, 0, 'worker', 'buildRate'));
+    expect(unitStat(world, 0, 'builder', 'buildRate')).toBe(4 * unitStat(world, 0, 'worker', 'buildRate'));
   });
 
   it('gather nothing, and research makes them faster still', () => {
@@ -117,6 +120,74 @@ describe('builders', () => {
     research(world, hall.id, 'buildersGuild');
     research(world, hall.id, 'scaffolding');
     expect(unitStat(world, 0, 'builder', 'buildRate')).toBeCloseTo(2 * 1.3);
-    expect(unitStat(world, 0, 'worker', 'buildRate')).toBeCloseTo(1.3);
+    expect(unitStat(world, 0, 'worker', 'buildRate')).toBeCloseTo(0.5 * 1.3);
+  });
+});
+
+describe('research needs a worker', () => {
+  it('does not move without someone studying; a scholar goes in, studies, then goes back to work', () => {
+    const { world, hall, scholar } = setup();
+    stockpile(world, 0).wood = TECH_DEFS.swiftFeet.cost.wood ?? 0; // room left to store what's chopped
+    const tree = spawnResourceNode(world, 'tree', { x: 10, z: 8 }, 100);
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [scholar.id], nodeId: tree.id });
+    enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hall.id, tech: 'swiftFeet' });
+    runTicks(world, secondsToTicks(5));
+    expect(hall.research?.progress).toBe(0);
+
+    enqueueCommand(world, { type: 'study', playerId: 0, unitIds: [scholar.id], buildingId: hall.id });
+    runUntil(world, () => isInside(scholar));
+    expect(hall.research?.progress).toBeGreaterThanOrEqual(0);
+    runUntil(world, () => techState(world, 0, 'swiftFeet') === 'done');
+    runTicks(world, 2);
+    // Out at the door, back to chopping.
+    expect(isInside(scholar)).toBe(false);
+    expect(scholar.task.kind).toBe('gather');
+  });
+
+  it('miners and builders cannot study', () => {
+    const { world, hall } = setup();
+    const miner = spawnUnit(world, 'miner', 0, { x: 2, z: 5 });
+    enqueueCommand(world, { type: 'study', playerId: 0, unitIds: [miner.id], buildingId: hall.id });
+    runTicks(world, 1);
+    expect(miner.task.kind).toBe('idle');
+  });
+});
+
+describe('town hall levels', () => {
+  it('higher research needs a higher hall: one level up shows as needing it, two up is hidden', () => {
+    const { world, hall } = setup();
+    hall.level = 1;
+    expect(techState(world, 0, 'swiftFeet')).toBe('available');
+    expect(techState(world, 0, 'longhouse')).toBe('needsHall');
+    expect(techState(world, 0, 'pavedRoads')).toBe('hidden');
+    startResearch(world, hall.id, 'longhouse');
+    expect(hall.research).toBeNull();
+  });
+
+  it('upgrading is paid, takes time, opens research and houses more villagers', () => {
+    const { world, hall } = setup();
+    hall.level = 1;
+    const pop = populationCap(world, 0);
+    const level2 = BUILDING_DEFS.townHall.levels![0]!;
+    enqueueCommand(world, { type: 'upgrade', playerId: 0, buildingId: hall.id });
+    runTicks(world, 1);
+    expect(hall.upgrade).not.toBeNull();
+    expect(stockpile(world, 0).wood).toBe(500 - (level2.cost.wood ?? 0));
+    runUntil(world, () => hall.level === 2);
+    expect(populationCap(world, 0)).toBe(pop + level2.population);
+    expect(techState(world, 0, 'longhouse')).toBe('available');
+    expect(techState(world, 0, 'pavedRoads')).toBe('needsHall');
+  });
+
+  it('cancelling an upgrade gives the cost back', () => {
+    const { world, hall } = setup();
+    hall.level = 1;
+    enqueueCommand(world, { type: 'upgrade', playerId: 0, buildingId: hall.id });
+    runTicks(world, 5);
+    enqueueCommand(world, { type: 'cancelUpgrade', playerId: 0, buildingId: hall.id });
+    runTicks(world, 1);
+    expect(hall.upgrade).toBeNull();
+    expect(hall.level).toBe(1);
+    expect(stockpile(world, 0).wood).toBe(500);
   });
 });

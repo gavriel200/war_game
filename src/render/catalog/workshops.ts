@@ -7,6 +7,7 @@
  */
 import {
   BoxGeometry,
+  ConeGeometry,
   CylinderGeometry,
   DodecahedronGeometry,
   Group,
@@ -226,6 +227,201 @@ function openSmithy(team: number): WorkshopModel {
   return { root };
 }
 
+// ---------------------------------------------------------------- round 2
+// Refinements of your Stone Forge: more mining, more timber and wood
+// texture, more detail and team color, so it never reads as a second hall.
+
+/** Vertical boards with dark gaps: plank cladding on a wall facing ±z (or ±x when `alongX` is false). */
+function planks(parent: Group, w: number, h: number, x: number, y: number, z: number, alongX = true): void {
+  const n = Math.max(2, Math.round(w / 0.22));
+  for (let i = 0; i < n; i++) {
+    const t = -w / 2 + (i + 0.5) * (w / n);
+    const tone = i % 3 === 0 ? 0x7a5230 : i % 3 === 1 ? 0x8f6238 : 0x9c6c3e;
+    part(
+      new BoxGeometry(alongX ? w / n - 0.02 : 0.04, h, alongX ? 0.04 : w / n - 0.02),
+      tone,
+      alongX ? x + t : x,
+      y,
+      alongX ? z : z + t,
+      parent,
+    );
+  }
+}
+
+/** A mine-cart on two short rails, heaped with ore and gold. */
+function cartOnRails(parent: Group, x: number, z: number, rotY: number): void {
+  const g = pivot(parent, x, 0, z);
+  g.rotation.y = rotY;
+  for (const rx of [-0.25, 0.25]) part(new BoxGeometry(0.04, 0.04, 1.1), IRON, rx, 0.03, 0, g);
+  for (let i = 0; i < 3; i++) part(new BoxGeometry(0.7, 0.04, 0.1), TIMBER_DARK, 0, 0.01, -0.4 + i * 0.4, g);
+  part(new BoxGeometry(0.62, 0.32, 0.46), TIMBER, 0, 0.32, 0, g);
+  part(new BoxGeometry(0.66, 0.05, 0.5), IRON, 0, 0.49, 0, g);
+  for (const wx of [-0.27, 0.27]) {
+    for (const wz of [-0.16, 0.16])
+      part(new CylinderGeometry(0.09, 0.09, 0.05, 8), IRON, wx, 0.11, wz, g, {
+        rotation: [0, 0, Math.PI / 2],
+      });
+  }
+  for (let i = 0; i < 6; i++)
+    part(
+      new DodecahedronGeometry(0.09, 0),
+      i % 3 === 1 ? GOLD : ORE_GRAY,
+      -0.18 + (i % 3) * 0.18,
+      0.55 + Math.floor(i / 3) * 0.06,
+      -0.08 + Math.floor(i / 3) * 0.14,
+      g,
+    );
+}
+
+/** A wooden A-frame headframe with a winding wheel (team-colored hub) and a rope down the shaft. */
+function headframe(parent: Group, team: number, x: number, z: number, h: number): void {
+  const g = pivot(parent, x, 0, z);
+  for (const side of [-1, 1]) {
+    part(new BoxGeometry(0.12, h, 0.12), TIMBER_DARK, side * 0.35, h / 2, 0, g, {
+      rotation: [0, 0, side * -0.12],
+    });
+    part(new BoxGeometry(0.1, h * 0.8, 0.1), TIMBER, side * 0.3, h * 0.4, -0.45, g, {
+      rotation: [0.35, 0, side * -0.1],
+    });
+  }
+  part(new BoxGeometry(0.9, 0.12, 0.14), TIMBER_DARK, 0, h * 0.55, 0, g);
+  part(new TorusGeometry(0.32, 0.04, 6, 14), TIMBER, 0, h + 0.05, 0.08, g);
+  for (let i = 0; i < 4; i++)
+    part(new BoxGeometry(0.03, 0.6, 0.03), TIMBER_DARK, 0, h + 0.05, 0.08, g, {
+      rotation: [0, 0, (i * Math.PI) / 4],
+    });
+  part(new CylinderGeometry(0.08, 0.08, 0.1, 8), team, 0, h + 0.05, 0.1, g, {
+    rotation: [Math.PI / 2, 0, 0],
+  });
+  part(new CylinderGeometry(0.012, 0.012, h, 4), 0xc9b48a, 0.3, h / 2 + 0.05, 0.08, g);
+  pennant(g, team, 0, h + 0.4, 0, 0.6);
+}
+
+/** Three pickaxes leaning on a rack against a wall. */
+function pickRack(parent: Group, x: number, z: number, rotY: number): void {
+  const g = pivot(parent, x, 0, z);
+  g.rotation.y = rotY;
+  part(new BoxGeometry(0.8, 0.06, 0.06), TIMBER_DARK, 0, 0.7, 0, g);
+  for (const px of [-0.25, 0, 0.25]) pick(g, px, 0.38, 0.06, [0.25, 0, 0]);
+}
+
+/** A lantern on a post (warm glowing glass). */
+function lantern(parent: Group, x: number, z: number): void {
+  part(new CylinderGeometry(0.04, 0.05, 1.5, 6), TIMBER_DARK, x, 0.75, z, parent);
+  part(new BoxGeometry(0.16, 0.2, 0.16), 0xffc66a, x, 1.55, z, parent, { glow: true });
+  part(new ConeGeometry(0.13, 0.12, 4), IRON, x, 1.71, z, parent, { rotation: [0, Math.PI / 4, 0] });
+}
+
+function forgeMineworks(team: number): WorkshopModel {
+  const root = new Group();
+  // Fieldstone ground floor, plank-clad gable, shingle roof with a team ridge.
+  part(new BoxGeometry(2.6, 1.3, 2.2), STONE, -0.35, 0.65, -0.15, root);
+  for (let i = 0; i < 9; i++) {
+    part(
+      new BoxGeometry(0.34, 0.18, 0.05),
+      i % 2 ? STONE_DARK : 0xa8a296,
+      -1.4 + (i % 5) * 0.52,
+      0.28 + Math.floor(i / 5) * 0.55,
+      0.97,
+      root,
+    );
+  }
+  planks(root, 2.6, 0.55, -0.35, 1.58, 0.96);
+  planks(root, 2.6, 0.55, -0.35, 1.58, -1.26);
+  part(new BoxGeometry(2.62, 0.08, 2.22), TIMBER_DARK, -0.35, 1.31, -0.15, root);
+  part(gableRoof(2.6, 0.9, 2.2), 0x8f6238, -0.35, 1.85, -0.15, root);
+  part(gableRoof(3.0, 1.05, 2.6), SHINGLE, -0.35, 1.8, -0.15, root);
+  part(new BoxGeometry(0.14, 0.1, 2.7), team, -0.35, 2.86, -0.15, root);
+  part(new BoxGeometry(0.7, 1.15, 0.06), DOOR, -0.35, 0.58, 0.97, root);
+  part(new BoxGeometry(0.85, 0.1, 0.1), TIMBER_DARK, -0.35, 1.2, 0.99, root);
+  // Chimney with the forge glow at its foot, and a team banner by the door.
+  part(new BoxGeometry(0.5, 3.0, 0.5), STONE_DARK, -1.3, 1.5, -0.9, root);
+  part(new BoxGeometry(0.34, 0.24, 0.06), 0xff8a2a, -1.3, 0.4, -0.63, root, { glow: true });
+  hangingBanner(root, team, 0.55, 1.25, 0.98, 0.42, 0.85);
+  crossedPicks(root, team, 2.2, 0.98);
+  // Mining: headframe over a shaft, a cart on rails, a pick rack, a lantern.
+  part(new BoxGeometry(0.8, 0.12, 0.8), TIMBER_DARK, 1.35, 0.06, -0.85, root);
+  part(new BoxGeometry(0.6, 0.02, 0.6), 0x1c140e, 1.35, 0.13, -0.85, root);
+  headframe(root, team, 1.35, -0.85, 2.3);
+  cartOnRails(root, 1.25, 0.75, 0);
+  pickRack(root, -1.55, 0.2, Math.PI / 2);
+  lantern(root, 0.45, 1.45);
+  return { root };
+}
+
+function forgeTimbered(team: number): WorkshopModel {
+  const root = new Group();
+  // Stone ground floor, half-timbered upper floor with team shutters.
+  part(new BoxGeometry(3.0, 1.1, 2.3), STONE, 0, 0.55, 0, root);
+  part(new BoxGeometry(3.1, 1.0, 2.4), 0xe8dcc0, 0, 1.6, 0, root);
+  for (const z of [1.21, -1.21]) {
+    for (const x of [-1.5, -0.5, 0.5, 1.5])
+      part(new BoxGeometry(0.1, 1.0, 0.04), TIMBER_DARK, x, 1.6, z, root);
+    part(new BoxGeometry(3.1, 0.1, 0.05), TIMBER_DARK, 0, 1.12, z, root);
+    part(new BoxGeometry(3.1, 0.1, 0.05), TIMBER_DARK, 0, 2.08, z, root);
+    for (const x of [-1.0, 1.0])
+      part(new BoxGeometry(0.08, 1.15, 0.04), TIMBER_DARK, x, 1.6, z, root, {
+        rotation: [0, 0, x > 0 ? 0.75 : -0.75],
+      });
+  }
+  for (const x of [-1.0, 1.0]) {
+    part(new BoxGeometry(0.42, 0.42, 0.05), 0x3a2a1c, x, 1.6, 1.24, root);
+    part(new BoxGeometry(0.18, 0.44, 0.04), team, x - 0.3, 1.6, 1.25, root);
+    part(new BoxGeometry(0.18, 0.44, 0.04), team, x + 0.3, 1.6, 1.25, root);
+  }
+  part(gableRoof(3.6, 1.1, 2.9), 0x7a3e2a, 0, 2.08, 0, root);
+  part(new BoxGeometry(0.7, 1.05, 0.06), DOOR, 0, 0.53, 1.17, root);
+  // Big crossed-pickaxe sign on a team board over the door, team awning below.
+  crossedPicks(root, team, 2.55, 1.25);
+  part(new BoxGeometry(1.2, 0.05, 0.45), team, 0, 1.15, 1.38, root, { rotation: [0.3, 0, 0] });
+  part(new BoxGeometry(1.2, 0.1, 0.04), shade(team, 0.65), 0, 1.03, 1.58, root);
+  part(new BoxGeometry(0.5, 2.7, 0.5), STONE_DARK, 1.2, 1.9, -0.95, root);
+  // Work yard: anvil on a stump, quench barrel, ore heap with gold glints.
+  part(new CylinderGeometry(0.2, 0.24, 0.45, 8), TIMBER_DARK, -1.3, 0.225, 1.35, root);
+  part(new BoxGeometry(0.42, 0.14, 0.2), IRON, -1.3, 0.52, 1.35, root);
+  barrel(root, 1.4, 1.35);
+  for (let i = 0; i < 9; i++)
+    part(
+      new DodecahedronGeometry(0.12 - (i % 3) * 0.02, 0),
+      i % 4 === 0 ? GOLD : ORE_GRAY,
+      0.75 + (i % 3) * 0.16,
+      0.1 + Math.floor(i / 3) * 0.08,
+      1.3 + (i % 2) * 0.12,
+      root,
+    );
+  return { root };
+}
+
+function forgeHeadframe(team: number): WorkshopModel {
+  const root = new Group();
+  // A compact stone forge on the left, a tall timber headframe over the shaft on the right.
+  part(new BoxGeometry(2.0, 1.5, 2.2), STONE, -0.8, 0.75, 0, root);
+  planks(root, 2.0, 0.5, -0.8, 1.75, 1.06);
+  part(gableRoof(2.4, 0.95, 2.6), SHINGLE, -0.8, 1.5, 0, root);
+  part(new BoxGeometry(0.12, 0.08, 2.65), team, -0.8, 2.47, 0, root);
+  part(new BoxGeometry(0.65, 1.15, 0.06), DOOR, -0.8, 0.58, 1.11, root);
+  part(new BoxGeometry(0.45, 2.9, 0.45), STONE_DARK, -1.45, 1.45, -0.85, root);
+  part(new BoxGeometry(0.3, 0.22, 0.06), 0xff8a2a, -1.45, 0.38, -0.6, root, { glow: true });
+  // Shaft collar of timber and the headframe above it.
+  part(new BoxGeometry(1.1, 0.25, 1.1), TIMBER_DARK, 1.15, 0.12, -0.3, root);
+  part(new BoxGeometry(0.75, 0.05, 0.75), 0x140e0a, 1.15, 0.26, -0.3, root);
+  headframe(root, team, 1.15, -0.3, 3.0);
+  // Team banner, a cart at the shaft, ore and gold heaped by the collar.
+  hangingBanner(root, team, -0.1, 1.35, 1.11, 0.4, 0.8);
+  cartOnRails(root, 1.15, 0.95, 0);
+  for (let i = 0; i < 6; i++)
+    part(
+      new DodecahedronGeometry(0.11, 0),
+      i % 3 === 0 ? GOLD : ORE_GRAY,
+      1.65 + (i % 2) * 0.15,
+      0.1 + Math.floor(i / 2) * 0.07,
+      -1.25 + (i % 3) * 0.12,
+      root,
+    );
+  lantern(root, 0.3, 1.4);
+  return { root };
+}
+
 export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
   {
     id: 'timber-workshop',
@@ -263,5 +459,29 @@ export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
     description: 'Open-sided work shelter with a team-colored roof, workbench, sorting table and pickaxes.',
     round: 1,
     build: openSmithy,
+  },
+  {
+    id: 'forge-mineworks',
+    name: 'Stone Forge · Mine Works',
+    description:
+      'Your Stone Forge with plank-clad gables, a headframe over a shaft, an ore cart on rails, a pick rack, a lantern and team trim.',
+    round: 2,
+    build: forgeMineworks,
+  },
+  {
+    id: 'forge-timbered',
+    name: 'Stone Forge · Timbered',
+    description:
+      'Stone ground floor, half-timbered upper floor with team shutters, big crossed-pickaxe sign, anvil, quench barrel, ore heap.',
+    round: 2,
+    build: forgeTimbered,
+  },
+  {
+    id: 'forge-headframe',
+    name: 'Stone Forge · Headframe',
+    description:
+      'A compact forge beside a tall timber mine headframe with a team-colored winding wheel, cart and ore at the shaft.',
+    round: 2,
+    build: forgeHeadframe,
   },
 ];

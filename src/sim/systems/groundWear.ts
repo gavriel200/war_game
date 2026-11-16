@@ -31,11 +31,12 @@ export function groundWearSystem(world: World): void {
 
   if (world.tick % secondsToTicks(GROUND_WEAR.periodSeconds) !== 0) return;
   townWear(world);
+  const fading = world.tick % secondsToTicks(GROUND_WEAR.fadeSeconds) === 0;
   for (let k = 0; k < wear.length; k++) {
     const w = wear[k] ?? 0;
     if (w === 0) continue;
-    // Fades by about 1/40th per period (at least 1), so a path needs steady use.
-    const left = w - Math.ceil(w / GROUND_WEAR.fade);
+    // Fades slowly (about 1/40th, at least 1, every fadeSeconds), so a path outlasts a quiet spell.
+    const left = fading ? w - Math.ceil(w / GROUND_WEAR.fade) : w;
     wear[k] = left;
     const s = surface[k];
     if (s === NONE && left >= GROUND_WEAR.wornAt) setSurface(world, k, 'worn');

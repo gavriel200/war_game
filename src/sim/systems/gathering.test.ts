@@ -4,6 +4,7 @@ import { UNIT_DEFS } from '../config';
 import { createTestWorld, runTicks, runUntil, stockpile } from '../testUtils';
 import { spawnBuilding, spawnResourceNode, spawnUnit } from '../world';
 import { storageCapacity } from '../storage';
+import { areaOf } from '../areas';
 
 const CAPACITY = UNIT_DEFS.worker.carryCapacity;
 
@@ -56,6 +57,29 @@ describe('gathering', () => {
     );
     runUntil(world, () => wood() > 0);
     expect(wood()).toBe(CAPACITY);
+  });
+
+  it('stays in its area: works through the linked forest, never jumps to another one', () => {
+    const { world, worker, tree } = setup();
+    world.nodes.delete(tree.id);
+    // A chain of small trees 3 m apart (one area), and a separate grove 8 m past its end.
+    const chain = [0, 3, 6, 9].map((z) => spawnResourceNode(world, 'tree', { x: 10, z }, 2));
+    const other = spawnResourceNode(world, 'tree', { x: 10, z: 17 }, 50);
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: chain[0]!.id });
+    runUntil(world, () => worker.task.kind === 'idle' && world.tick > 1, 20 * 300);
+    expect(chain.every((t) => !world.nodes.has(t.id))).toBe(true);
+    expect(other.amount).toBe(50);
+  });
+
+  it('the area of a node includes everything linked to it', () => {
+    const world = createTestWorld();
+    const a = spawnResourceNode(world, 'stoneDeposit', { x: 0, z: 10 }, 10);
+    const b = spawnResourceNode(world, 'stoneDeposit', { x: 3, z: 10 }, 10);
+    const c = spawnResourceNode(world, 'stoneDeposit', { x: 6, z: 12 }, 10);
+    const far = spawnResourceNode(world, 'stoneDeposit', { x: 15, z: 12 }, 10);
+    spawnResourceNode(world, 'tree', { x: 1.5, z: 11 }, 10); // another resource: not part of it
+    expect(areaOf(world, a).map((n) => n.id)).toEqual([a.id, b.id, c.id]);
+    expect(areaOf(world, far).map((n) => n.id)).toEqual([far.id]);
   });
 
   it('brings home a partial load and idles when the forest is gone', () => {

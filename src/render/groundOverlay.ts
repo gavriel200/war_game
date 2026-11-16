@@ -78,7 +78,12 @@ export class GroundOverlay {
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
-    applyGroundDetail(material, this.codes);
+    applyGroundDetail(
+      material,
+      this.codes,
+      { wobble: style.wobble ?? 0.6, edging: style.edging ?? 0, contrast: style.contrast ?? 1 },
+      size,
+    );
     this.mesh = new Mesh(geometry, material);
     this.mesh.name = 'ground-overlay';
     this.mesh.renderOrder = 1;

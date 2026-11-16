@@ -1,11 +1,11 @@
 /**
- * The command dock (bottom left), styled like a strategy game's command
- * card: square tab buttons with hotkey badges, each opening a framed panel
- * above. Build (buildings, roads, defenses, grouped, with costs), Research
- * (a tech tree laid out by prerequisites with connector lines) and, in dev
- * builds, Dev (give yourself resources). Pure rendering: state comes in
- * through `render`; clicks go out through DockEvents. Rich hover cards come
- * from `data-tip` (see tooltip.ts).
+ * The command dock (bottom left): square buttons with hotkey badges that
+ * open a full-screen menu with tabs across the top: Build (cards by group,
+ * with sub-tabs), Research (the tech tree by branch, the town hall's level
+ * and upgrade) and, in dev builds, Dev. Picking a building closes the menu
+ * to place it; the game reopens Build when placing ends. Pure rendering:
+ * state comes in through `render`; clicks go out through DockEvents. Rich
+ * hover cards come from `data-tip` (see tooltip.ts).
  */
 import type { TechBranch, TechId, TechState } from '../sim/tech';
 import type { BuildingKind, Cost, ResourceType } from '../sim/types';
@@ -19,6 +19,7 @@ import {
   RESOURCE_ICONS,
   roadIcon,
   storehouseIcon,
+  storeIcon,
   workshopIcon,
 } from './icons';
 import { tipAttr } from './tooltip';
@@ -34,7 +35,9 @@ export interface BuildOffer {
   /** Roads and other lines: `cost` is per meter, and it's placed as a line. */
   perMeter: boolean;
   /** Which group of the Build tab it shows in. */
-  group: 'Buildings' | 'Roads' | 'Defenses';
+  group: 'Buildings' | 'Storage' | 'Roads' | 'Defenses';
+  /** Storehouses: the resource this card's store keeps. */
+  store?: ResourceType;
 }
 
 export interface TechCard {
@@ -50,6 +53,8 @@ export interface TechCard {
   requireIds: TechId[];
   /** 0–1 while researching. */
   progress: number;
+  /** Town hall level it needs. */
+  hallLevel: number;
 }
 
 export interface ResearchView {
@@ -58,24 +63,42 @@ export interface ResearchView {
   canResearch: boolean;
   /** Something is being researched (only one at a time). */
   busy: boolean;
+  /** Who studies in the hall (research only moves while someone is inside). */
+  scholar: { name: string; inside: boolean } | null;
+  /** The town hall's level. */
+  hallLevel: number;
+  /** The hall's next upgrade (null at the top level), and its progress while under way. */
+  upgrade: {
+    next: { level: number; cost: Cost; seconds: number; affordable: boolean } | null;
+    progress: number | null;
+  };
 }
 
 export type DockTab = 'build' | 'research' | 'dev';
 
 export interface DockEvents {
-  onBuildPick: (kind: BuildingKind) => void;
+  onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: () => void;
+  /** Research menu: upgrade the town hall to its next level. */
+  onUpgradeHall: () => void;
   /** Dev tab: add resources to yourself. */
   onDevGive: (resources: Cost) => void;
+  /** Dev tab: research everything, or toggle instant free building. */
+  onDevCheat: (cheat: DevCheat) => void;
 }
+
+export type DevCheat = 'researchAll' | 'instantBuild';
 
 export interface DockState {
   buildOffers: readonly BuildOffer[];
-  /** The building being placed, if any. */
+  /** The building being placed, if any (and the store's resource). */
   placing: BuildingKind | null;
+  placingStore: ResourceType | null;
   teamColor: string;
   research: ResearchView;
+  /** Dev cheat: anything is placeable, and sites finish at once for free. */
+  devInstantBuild: boolean;
 }
 
 const ICONS: Record<BuildingKind, (team: string) => string> = {
@@ -107,12 +130,19 @@ const TABS: { id: DockTab; icon: string; label: string; key: string; tip: string
   },
 ];
 
+const BUILD_GROUPS = ['Buildings', 'Storage', 'Roads', 'Defenses'] as const;
+
 export class Dock {
   readonly root: HTMLElement;
-  private readonly panel: HTMLElement;
   private readonly tabs: HTMLElement;
+  private readonly menu: HTMLElement;
+  private readonly sub: HTMLElement;
+  private readonly body: HTMLElement;
+  private readonly foot: HTMLElement;
   private openTab: DockTab | null = null;
-  private lastHtml = '';
+  /** The chosen sub-tab of each menu ('all' or a group / branch id). */
+  private readonly subTab: Record<DockTab, string> = { build: 'all', research: 'all', dev: 'all' };
+  private last = { sub: '', body: '', foot: '' };
 
   constructor(
     private readonly events: DockEvents,
@@ -126,25 +156,36 @@ export class Dock {
           { id: 'dev' as const, icon: '⚙', label: 'Dev', key: '', tip: 'Developer tools (testing only)' },
         ]
       : TABS;
+    const tabButton = (t: (typeof tabs)[number], cls: string): string => `
+      <button class="${cls}" data-tab="${t.id}" ${tipAttr({ title: t.label, body: t.tip, ...(t.key ? { hotkey: t.key } : {}) })}>
+        <span class="${cls}-icon">${t.icon}</span>
+        <span class="${cls}-label">${t.label}</span>
+        ${t.key ? `<kbd>${t.key}</kbd>` : ''}
+      </button>`;
     this.root.innerHTML = `
-      <div class="dock-panel hidden"></div>
-      <div class="dock-tabs">${tabs
-        .map(
-          (t) => `
-          <button class="dock-tab" data-tab="${t.id}" ${tipAttr({ title: t.label, body: t.tip, ...(t.key ? { hotkey: t.key } : {}) })}>
-            <span class="dock-tab-icon">${t.icon}</span>
-            <span class="dock-tab-label">${t.label}</span>
-            ${t.key ? `<kbd>${t.key}</kbd>` : ''}
-          </button>`,
-        )
-        .join('')}</div>`;
-    this.panel = this.root.querySelector('.dock-panel') as HTMLElement;
-    this.tabs = this.root.querySelector('.dock-tabs') as HTMLElement;
+      <div class="menu hidden">
+        <div class="menu-window">
+          <div class="menu-head">
+            <div class="menu-tabs">${tabs.map((t) => tabButton(t, 'menu-tab')).join('')}</div>
+            <button class="menu-close" data-close ${tipAttr({ title: 'Close', hotkey: 'Esc' })}>✕</button>
+          </div>
+          <div class="menu-sub"></div>
+          <div class="menu-body"></div>
+          <div class="menu-foot"></div>
+        </div>
+      </div>
+      <div class="dock-tabs">${tabs.map((t) => tabButton(t, 'dock-tab')).join('')}</div>`;
+    const q = (sel: string): HTMLElement => this.root.querySelector(sel) as HTMLElement;
+    this.tabs = q('.dock-tabs');
+    this.menu = q('.menu');
+    this.sub = q('.menu-sub');
+    this.body = q('.menu-body');
+    this.foot = q('.menu-foot');
     this.tabs.addEventListener('click', (e) => {
       const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
       if (tab) this.toggle(tab.dataset['tab'] as DockTab);
     });
-    this.panel.addEventListener('click', (e) => this.onPanelClick(e));
+    this.menu.addEventListener('click', (e) => this.onMenuClick(e));
     window.addEventListener('resize', () => this.drawConnectors());
   }
 
@@ -152,39 +193,59 @@ export class Dock {
     return this.openTab;
   }
 
-  /** Opens `tab`, or closes it if it's already open. */
+  /** Opens the menu at `tab`, or closes it if that tab is already open. */
   toggle(tab: DockTab): void {
+    if (this.openTab === tab) this.close();
+    else this.show(tab);
+  }
+
+  /** Opens the menu at `tab`. */
+  show(tab: DockTab): void {
     if (tab === 'dev' && !this.devTools) return;
-    this.openTab = this.openTab === tab ? null : tab;
-    this.panel.classList.toggle('hidden', this.openTab === null);
-    this.panel.dataset['tab'] = this.openTab ?? '';
-    for (const b of this.tabs.querySelectorAll<HTMLElement>('[data-tab]'))
+    this.openTab = tab;
+    this.syncOpen();
+  }
+
+  close(): void {
+    this.openTab = null;
+    this.syncOpen();
+  }
+
+  private syncOpen(): void {
+    this.menu.classList.toggle('hidden', this.openTab === null);
+    this.menu.dataset['tab'] = this.openTab ?? '';
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-tab]'))
       b.classList.toggle('on', b.dataset['tab'] === this.openTab);
-    this.lastHtml = '';
+    this.last = { sub: '', body: '', foot: '' };
   }
 
   render(state: DockState): void {
-    const html =
-      this.openTab === 'build'
-        ? buildHtml(state)
-        : this.openTab === 'research'
-          ? researchHtml(state.research)
-          : this.openTab === 'dev'
-            ? devHtml()
-            : '';
     const researching = state.research.branches
       .flatMap((b) => b.techs)
       .find((t) => t.state === 'researching');
     this.setTabBadge('research', researching ? `${Math.round(researching.progress * 100)}%` : '');
-    if (html === this.lastHtml) return;
-    this.lastHtml = html;
-    this.panel.innerHTML = html;
-    if (this.openTab === 'research') this.drawConnectors();
+    const tab = this.openTab;
+    if (!tab) return;
+    const sub = subTabsHtml(tab, this.subTab[tab], state);
+    const body =
+      tab === 'build'
+        ? buildHtml(state, this.subTab.build)
+        : tab === 'research'
+          ? researchHtml(state.research, this.subTab.research)
+          : devHtml(state);
+    const foot = FOOTS[tab];
+    if (sub !== this.last.sub) this.sub.innerHTML = sub;
+    if (foot !== this.last.foot) this.foot.innerHTML = foot;
+    if (body !== this.last.body) {
+      this.body.innerHTML = body;
+      if (tab === 'research') this.drawConnectors();
+    }
+    this.last = { sub, body, foot };
   }
 
   /** Lines from each tech up to the ones it needs (gold once done). */
   private drawConnectors(): void {
-    const tree = this.panel.querySelector<HTMLElement>('.tech-tree');
+    const tree = this.body.querySelector<HTMLElement>('.tech-tree');
     const svg = tree?.querySelector<SVGSVGElement>('svg.tech-lines');
     if (!tree || !svg) return;
     const base = tree.getBoundingClientRect();
@@ -224,8 +285,29 @@ export class Dock {
     badge.classList.toggle('hidden', text === '');
   }
 
-  private onPanelClick(e: MouseEvent): void {
+  private onMenuClick(e: MouseEvent): void {
     const target = e.target as HTMLElement;
+    // The backdrop around the window, and the close button, close the menu.
+    if (target === this.menu || target.closest('[data-close]')) {
+      this.close();
+      return;
+    }
+    const tab = target.closest<HTMLElement>('.menu-tabs [data-tab]');
+    if (tab) {
+      this.show(tab.dataset['tab'] as DockTab);
+      return;
+    }
+    const sub = target.closest<HTMLElement>('[data-sub]');
+    if (sub && this.openTab) {
+      this.subTab[this.openTab] = sub.dataset['sub'] ?? 'all';
+      this.last.body = '';
+      this.last.sub = '';
+      return;
+    }
+    if (target.closest('[data-upgrade-hall]:not(:disabled)')) {
+      this.events.onUpgradeHall();
+      return;
+    }
     const tech = target.closest<HTMLButtonElement>('[data-tech]');
     if (tech && !tech.disabled) {
       if (tech.dataset['state'] === 'researching') this.events.onCancelResearch();
@@ -234,13 +316,55 @@ export class Dock {
     }
     const card = target.closest<HTMLButtonElement>('[data-kind]');
     if (card && !card.disabled) {
-      this.events.onBuildPick(card.dataset['kind'] as BuildingKind);
+      const store = card.dataset['store'] as ResourceType | undefined;
+      // Off to place it: the game brings the menu back when placing ends.
+      this.close();
+      this.events.onBuildPick(card.dataset['kind'] as BuildingKind, store || undefined);
+      return;
+    }
+    const cheat = target.closest<HTMLElement>('[data-cheat]')?.dataset['cheat'];
+    if (cheat === 'researchAll' || cheat === 'instantBuild') {
+      this.events.onDevCheat(cheat);
       return;
     }
     const gift = target.closest<HTMLElement>('[data-gift]');
     const resources = gift ? DEV_GIFTS[Number(gift.dataset['gift'])]?.resources : undefined;
     if (resources) this.events.onDevGive(resources);
   }
+}
+
+const FOOTS: Record<DockTab, string> = {
+  build:
+    'Pick something to place it · you keep placing the same thing until you right-click or press <kbd>Esc</kbd>, which brings you back here · <kbd>Esc</kbd> again returns to the game',
+  research:
+    'A worker goes into the town hall to study the topic you pick, one at a time · upgrade the hall to open more',
+  dev: 'Testing only',
+};
+
+function subTabsHtml(tab: DockTab, current: string, state: DockState): string {
+  const tabs: { id: string; label: string; icon?: string }[] =
+    tab === 'build'
+      ? [
+          { id: 'all', label: 'All' },
+          ...BUILD_GROUPS.filter((g) => state.buildOffers.some((o) => o.group === g)).map((g) => ({
+            id: g,
+            label: g,
+          })),
+        ]
+      : tab === 'research'
+        ? [
+            { id: 'all', label: 'Whole tree' },
+            ...state.research.branches
+              .filter((b) => b.techs.length > 0)
+              .map((b) => ({ id: b.id, label: b.name, icon: BRANCH_ICONS[b.id] ?? '' })),
+          ]
+        : [];
+  return tabs
+    .map(
+      (t) =>
+        `<button class="menu-subtab ${t.id === current ? 'on' : ''}" data-sub="${t.id}">${t.icon ?? ''}<span>${t.label}</span></button>`,
+    )
+    .join('');
 }
 
 function costHtml(cost: Cost): string {
@@ -261,13 +385,31 @@ function costTip(cost: Cost, perMeter = false): string {
     .join('');
 }
 
-function researchHtml(r: ResearchView): string {
+function hallStrip(r: ResearchView): string {
+  if (!r.canResearch) return '';
+  const u = r.upgrade;
+  const level = `<span class="menu-level">Town Hall ${roman(r.hallLevel)}</span>`;
+  const action =
+    u.progress !== null && u.next
+      ? `<span class="menu-upgrading">Upgrading to ${roman(u.next.level)} · ${Math.round(u.progress * 100)}%<span class="menu-upgrading-fill" style="width:${Math.round(u.progress * 100)}%"></span></span>`
+      : u.next
+        ? `<button class="menu-upgrade" data-upgrade-hall ${u.next.affordable ? '' : 'disabled'} ${tipAttr({ title: `Upgrade to Town Hall ${roman(u.next.level)}`, body: `Opens the next row of research and houses more villagers. Takes ${u.next.seconds} s.`, extra: costTip(u.next.cost), ...(u.next.affordable ? {} : { warn: 'Not enough in storage' }) })}>⬆ Upgrade to ${roman(u.next.level)} ${costHtml(u.next.cost)}</button>`
+        : '<span class="muted">Fully upgraded</span>';
+  return `<div class="menu-strip">${level}${action}</div>`;
+}
+
+function researchHtml(r: ResearchView, branch: string): string {
   const status = !r.canResearch
     ? 'Build a town hall to research.'
-    : r.busy
-      ? 'Researching at the town hall · click the topic in progress to cancel (refund)'
-      : 'Pick a topic · research happens at the town hall, one at a time';
+    : r.busy && !r.scholar
+      ? '<span class="bad">Paused: no one is studying · select the town hall and send a worker</span>'
+      : r.busy && r.scholar && !r.scholar.inside
+        ? `${r.scholar.name} is on the way to the town hall to study`
+        : r.busy && r.scholar
+          ? `${r.scholar.name} is studying in the town hall · click the topic to cancel (refund)`
+          : 'Pick a topic · a worker goes into the town hall to study it, one at a time';
   const columns = r.branches
+    .filter((b) => b.techs.length > 0 && (branch === 'all' || b.id === branch))
     .map((b) => {
       // Rows by depth in the tree: a tech sits one row below what it needs.
       const depth = new Map<TechId, number>();
@@ -289,8 +431,13 @@ function researchHtml(r: ResearchView): string {
     })
     .join('');
   return `
-    <div class="panel-title"><h3>Research</h3><span class="muted">${status}</span></div>
-    <div class="tech-tree"><svg class="tech-lines"></svg>${columns}</div>`;
+    <div class="menu-status">${hallStrip(r)}<span class="muted">${status}</span></div>
+    <div class="tech-tree ${branch === 'all' ? '' : 'single'}"><svg class="tech-lines"></svg>${columns}</div>`;
+}
+
+/** Level numbers as on the town hall's sign. */
+export function roman(n: number): string {
+  return ['', 'I', 'II', 'III', 'IV', 'V'][n] ?? String(n);
 }
 
 function techHtml(t: TechCard, r: ResearchView): string {
@@ -303,13 +450,17 @@ function techHtml(t: TechCard, r: ResearchView): string {
         ? `<span>${Math.round(t.progress * 100)}%</span>`
         : t.state === 'locked'
           ? `${LOCK_ICON}<span>${t.requires.join(', ')}</span>`
-          : `${costHtml(t.cost)}<span class="muted">${t.seconds}s</span>`;
+          : t.state === 'needsHall'
+            ? `${LOCK_ICON}<span>Town Hall ${roman(t.hallLevel)}</span>`
+            : `${costHtml(t.cost)}<span class="muted">${t.seconds}s</span>`;
   const warn =
-    t.state === 'available' && !t.affordable
-      ? 'Not enough in storage'
-      : t.state === 'available' && r.busy
-        ? 'Another topic is being researched'
-        : undefined;
+    t.state === 'needsHall'
+      ? `Upgrade the town hall to level ${roman(t.hallLevel)} first`
+      : t.state === 'available' && !t.affordable
+        ? 'Not enough in storage'
+        : t.state === 'available' && r.busy
+          ? 'Another topic is being researched'
+          : undefined;
   const tip = tipAttr({
     title: t.name,
     body: t.description,
@@ -329,54 +480,61 @@ function techHtml(t: TechCard, r: ResearchView): string {
     </button>`;
 }
 
-function buildHtml(state: DockState): string {
-  const groups = ['Buildings', 'Roads', 'Defenses'] as const;
-  return groups
+function buildHtml(state: DockState, group: string): string {
+  return BUILD_GROUPS.filter((g) => group === 'all' || g === group)
     .map((g) => {
       const offers = state.buildOffers.filter((o) => o.group === g);
       if (offers.length === 0) return '';
       return `
-        <div class="dock-group">
-          <div class="dock-group-title">${g}</div>
-          <div class="dock-cards">${offers.map((o) => cardHtml(o, state)).join('')}</div>
+        <div class="menu-group">
+          <div class="menu-group-title">${g}</div>
+          <div class="menu-cards">${offers.map((o) => cardHtml(o, state)).join('')}</div>
         </div>`;
     })
     .join('');
 }
 
 function cardHtml(o: BuildOffer, state: DockState): string {
-  const icon = ICONS[o.kind](state.teamColor);
+  const icon = o.store ? storeIcon(o.store) : ICONS[o.kind](state.teamColor);
   if (o.lockedBy) {
     return `
-      <button class="dock-card locked" disabled ${tipAttr({ title: o.name, body: o.description, warn: `Research ${o.lockedBy} first` })}>
-        <span class="dock-icon">${icon}<span class="dock-lock">${LOCK_ICON}</span></span>
-        <span class="dock-name">${o.name}</span>
+      <button class="menu-card locked" disabled ${tipAttr({ title: o.name, body: o.description, warn: `Research ${o.lockedBy} first` })}>
+        <span class="menu-card-icon">${icon}<span class="dock-lock">${LOCK_ICON}</span></span>
+        <span class="menu-card-text">
+          <span class="menu-card-name">${o.name}</span>
+          <span class="menu-card-desc">${o.description}</span>
+          <span class="menu-card-lock">${LOCK_ICON}Research ${o.lockedBy}</span>
+        </span>
       </button>`;
   }
   const cost = o.perMeter
     ? costParts(o.cost).length
-      ? `${costHtml(o.cost)}<span class="muted">/m</span>`
-      : '<span class="muted">free</span>'
-    : costHtml(o.cost);
-  const tip = tipAttr({
-    title: o.name,
-    body: o.description,
-    extra: costTip(o.cost, o.perMeter),
-    ...(o.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }),
-  });
+      ? `${costHtml(o.cost)}<span class="muted">per meter</span>`
+      : '<span class="muted">Free</span>'
+    : costParts(o.cost).length
+      ? costHtml(o.cost)
+      : '<span class="muted">Free</span>';
+  const on = state.placing === o.kind && (state.placingStore ?? undefined) === o.store;
   return `
-    <button class="dock-card ${state.placing === o.kind ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" ${tip}>
-      <span class="dock-icon">${icon}</span>
-      <span class="dock-name">${o.name}</span>
-      <span class="dock-costs">${cost}</span>
+    <button class="menu-card ${on ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" data-store="${o.store ?? ''}" ${o.affordable ? '' : tipAttr({ title: o.name, warn: 'Not enough in storage yet: builders will wait for it' })}>
+      <span class="menu-card-icon">${icon}</span>
+      <span class="menu-card-text">
+        <span class="menu-card-name">${o.name}</span>
+        <span class="menu-card-desc">${o.description}</span>
+        <span class="menu-card-cost">${cost}</span>
+      </span>
     </button>`;
 }
 
-function devHtml(): string {
+function devHtml(state: DockState): string {
   const gifts = DEV_GIFTS.map((g, i) => {
     const parts = costParts(g.resources);
     const icon = parts.length === 1 && parts[0] ? RESOURCE_ICONS[parts[0][0]] : '';
     return `<button class="dock-dev" data-gift="${i}">${icon}${g.label}</button>`;
   }).join('');
-  return `<div class="panel-title"><h3>Dev tools</h3><span class="muted">Testing only</span></div><div class="dock-dev-row">${gifts}</div>`;
+  const instant = state.devInstantBuild;
+  const cheats = `
+    <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>📜 Research all</button>
+    <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>⚒ Instant build: ${instant ? 'on' : 'off'}</button>`;
+  return `<div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
 }

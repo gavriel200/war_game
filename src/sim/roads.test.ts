@@ -23,7 +23,7 @@ function placeRoad(
   from = { x: -10, z: 8 },
   to = { x: 10, z: 8 },
 ) {
-  enqueueCommand(world, { type: 'placeLine', playerId: 0, building, from, to });
+  enqueueCommand(world, { type: 'placeLine', playerId: 0, building, points: [from, to] });
   runTicks(world, 1);
   return [...world.buildings.values()].find((b) => b.line !== null);
 }
@@ -65,13 +65,72 @@ describe('roads', () => {
     expect(surfaceAt(world, cellIndex(world.nav, 0, 8))).toBe('stoneRoad');
   });
 
+  it('a road with corners is one site, and finishing it paves every leg', () => {
+    const { world } = setup();
+    const corners = [
+      { x: -10, z: 8 },
+      { x: 6, z: 8 },
+      { x: 6, z: 16 },
+    ];
+    enqueueCommand(world, { type: 'placeLine', playerId: 0, building: 'roadDirt', points: corners });
+    runTicks(world, 1);
+    const sites = [...world.buildings.values()].filter((b) => b.line !== null);
+    expect(sites).toHaveLength(1);
+    const site = sites[0]!;
+    expect(site.line?.length).toBe(24);
+    const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 5 });
+    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [worker.id], buildingId: site.id });
+    runUntil(world, () => !world.buildings.has(site.id));
+    expect(surfaceAt(world, cellIndex(world.nav, -4, 8))).toBe('dirtRoad');
+    expect(surfaceAt(world, cellIndex(world.nav, 6, 13))).toBe('dirtRoad');
+    expect(surfaceAt(world, cellIndex(world.nav, 0, 13))).toBe('none');
+  });
+
   it('cannot be laid through buildings or trees, nor too long', () => {
     const { world } = setup();
     spawnResourceNode(world, 'tree', { x: 0, z: 12 });
-    expect(checkLinePlacement(world, { x: -5, z: 0 }, { x: 5, z: 0 }, 1.6)).toBe('blocked');
-    expect(checkLinePlacement(world, { x: -5, z: 12 }, { x: 5, z: 12 }, 1.6)).toBe('blocked');
-    expect(checkLinePlacement(world, { x: -20, z: 15 }, { x: 20, z: 15 }, 1.6)).toBe('tooLong');
-    expect(checkLinePlacement(world, { x: -5, z: 15 }, { x: 5, z: 15 }, 1.6)).toBe('ok');
+    expect(
+      checkLinePlacement(
+        world,
+        [
+          { x: -5, z: 0 },
+          { x: 5, z: 0 },
+        ],
+        1.6,
+      ),
+    ).toBe('blocked');
+    expect(
+      checkLinePlacement(
+        world,
+        [
+          { x: -5, z: 12 },
+          { x: 5, z: 12 },
+        ],
+        1.6,
+      ),
+    ).toBe('blocked');
+    expect(
+      checkLinePlacement(
+        world,
+        [
+          { x: -20, z: 15 },
+          { x: 20, z: 15 },
+          { x: -20, z: 18 },
+          { x: 20, z: 18 },
+        ],
+        1.6,
+      ),
+    ).toBe('tooLong');
+    expect(
+      checkLinePlacement(
+        world,
+        [
+          { x: -5, z: 15 },
+          { x: 5, z: 15 },
+        ],
+        1.6,
+      ),
+    ).toBe('ok');
   });
 });
 
@@ -116,7 +175,7 @@ describe('route choice', () => {
 describe('trenches and fences', () => {
   function build(world: World, building: 'trench' | 'fence', from: Vec2, to: Vec2) {
     world.players[0]!.techs.push('trenches', 'fences');
-    enqueueCommand(world, { type: 'placeLine', playerId: 0, building, from, to });
+    enqueueCommand(world, { type: 'placeLine', playerId: 0, building, points: [from, to] });
     runTicks(world, 1);
     const site = [...world.buildings.values()].find((b) => b.line !== null)!;
     const worker = spawnUnit(world, 'worker', 0, { x: from.x, z: from.z - 2 });

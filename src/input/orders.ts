@@ -53,6 +53,23 @@ export function chooseBuilders(
 }
 
 /**
+ * A worker to study at `hall` (research needs one inside): an idle one if
+ * there is one, else the nearest busy one (not one already inside somewhere).
+ */
+export function chooseScholar(world: World, playerId: PlayerId, hall: Building): EntityId | null {
+  const candidates = [...world.units.values()].filter(
+    (u) =>
+      u.owner === playerId && UNIT_DEFS[u.kind].studies && u.task.kind !== 'train' && u.task.kind !== 'study',
+  );
+  return byIdleThenDistance(candidates, hall.pos)[0]?.id ?? null;
+}
+
+/** Units on their way to or studying at `hall`. */
+export function scholarsAt(world: World, hall: Building): Unit[] {
+  return [...world.units.values()].filter((u) => u.task.kind === 'study' && u.task.buildingId === hall.id);
+}
+
+/**
  * A unit to send to `building` for retraining: an idle one of the right kind
  * if there is one, else the nearest busy one; null if nobody can go.
  */

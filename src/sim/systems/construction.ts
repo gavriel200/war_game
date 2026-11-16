@@ -9,12 +9,21 @@
  * hands for this site counts as on its way, so nobody fetches too much.
  */
 import { buildTicks, footprintOf, siteCost } from '../buildings';
-import { lineCells, setSurface } from '../ground';
-import { BUILDING_DEFS, INTERACTION_MARGIN, NAV, RESOURCE_TYPES } from '../config';
+import { polylineCells, setSurface } from '../ground';
+import {
+  AUTO_BUILD_SECONDS,
+  BUILDING_DEFS,
+  INTERACTION_MARGIN,
+  NAV,
+  RESOURCE_TYPES,
+  secondsToTicks,
+  UNIT_DEFS,
+} from '../config';
+import { distanceSq } from '../core/vec2';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
-import { removeBuilding, type World } from '../world';
+import { removeBuilding, resumeWork, type World } from '../world';
 import { approach } from './movement';
 
 /** Delivering only needs to get near the site, not touch the wall (others may be working there). */
@@ -23,8 +32,40 @@ const DELIVER_MARGIN = INTERACTION_MARGIN + 0.6;
 const WAIT_MARGIN = 2.2;
 
 export function constructionSystem(world: World): void {
+  // Dev cheat: the player's sites are done the moment they're placed.
+  for (const site of world.buildings.values()) {
+    if (site.complete || !world.players[site.owner]?.devInstantBuild) continue;
+    site.delivered = { ...site.delivered, ...siteCost(site) };
+    finishSite(world, site);
+  }
+  autoBuild(world);
   for (const unit of world.units.values()) {
     if (unit.task.kind === 'build') updateBuilder(world, unit, unit.task);
+  }
+}
+
+/**
+ * Idle auto-builders go to the nearest unfinished site of their player by
+ * themselves (checked every AUTO_BUILD_SECONDS, spread over ticks by id).
+ */
+function autoBuild(world: World): void {
+  const period = secondsToTicks(AUTO_BUILD_SECONDS);
+  for (const unit of world.units.values()) {
+    if (!unit.autoBuild || unit.task.kind !== 'idle' || (world.tick + unit.id) % period !== 0) continue;
+    if (!UNIT_DEFS[unit.kind].builds) continue;
+    let best: Building | undefined;
+    let bestSq = Infinity;
+    for (const site of world.buildings.values()) {
+      if (site.complete || site.owner !== unit.owner) continue;
+      const d = distanceSq(site.pos, unit.pos);
+      if (d < bestSq) {
+        best = site;
+        bestSq = d;
+      }
+    }
+    if (!best) continue;
+    unit.resume = null;
+    unit.task = { kind: 'build', buildingId: best.id, phase: 'wait', sourceId: null };
   }
 }
 
@@ -56,22 +97,10 @@ function workAllowed(site: Building): number {
   return Math.floor(buildTicks(site) * deliveredFraction(site));
 }
 
-function finishJob(unit: Unit): void {
-  const resume = unit.resume;
-  unit.resume = null;
-  unit.path = null;
-  if (resume?.kind === 'gather') {
-    // Start the loop over (the node may be gone; gathering retargets then).
-    unit.task = { ...resume, phase: unit.cargo ? 'toDropoff' : 'toNode', progress: 0 };
-  } else {
-    unit.task = resume ?? { kind: 'idle' };
-  }
-}
-
 function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
   const site = world.buildings.get(task.buildingId);
   if (!site || site.complete) {
-    finishJob(unit);
+    resumeWork(unit);
     return;
   }
   const footprint = footprintOf(site);
@@ -170,14 +199,18 @@ function finishSite(world: World, site: Building): void {
   world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
   const line = BUILDING_DEFS[site.kind].line;
   if (!line || !site.line) return;
-  const { from, to } = site.line;
-  for (const idx of lineCells(world.nav, from, to, line.width)) setSurface(world, idx, line.surface);
+  const { points } = site.line;
+  for (const idx of polylineCells(world.nav, points, line.width)) setSurface(world, idx, line.surface);
   if (line.blocks) {
     // A band wide enough that unit bodies (not just centers) stay clear, with no gaps on diagonals.
-    for (const idx of lineCells(world.nav, from, to, line.width + 2 * NAV.clearance)) {
+    for (const idx of polylineCells(world.nav, points, line.width + 2 * NAV.clearance)) {
       world.nav.blockers[idx] = (world.nav.blockers[idx] ?? 0) + 1;
     }
-    world.structures.push({ kind: 'fence', from: { ...from }, to: { ...to } });
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      if (a && b) world.structures.push({ kind: 'fence', from: { ...a }, to: { ...b } });
+    }
   }
   removeBuilding(world, site);
 }
