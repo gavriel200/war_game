@@ -36,7 +36,7 @@ function playScript(seed: number): World {
     pos: { x: -4, z: -9 },
     unitIds: [workers[1]!, workers[2]!],
   });
-  runTicks(world, 900);
+  runTicks(world, 1600);
   const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop')!;
   enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [workers[1]!], buildingId: workshop.id });
   runTicks(world, 500);

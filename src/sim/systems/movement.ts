@@ -9,6 +9,7 @@ import { TICK_SECONDS, UNIT_DEFS } from '../config';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { type Footprint, footprintDistance, standPoint } from '../footprint';
 import { speedFactor } from '../nav/navGrid';
+import { unitStat } from '../tech';
 import { findPath } from '../nav/pathfinding';
 import type { Unit, UnitPath } from '../types';
 import type { World } from '../world';
@@ -29,9 +30,11 @@ const FINAL_APPROACH_SECONDS = 1.5;
 
 export type MoveResult = 'moving' | 'arrived' | 'stuck';
 
-/** How far `unit` can travel in one tick on normal ground. */
-export function unitStepDistance(unit: Unit): number {
-  return UNIT_DEFS[unit.kind].speed * TICK_SECONDS;
+/** How far `unit` can travel in one tick on normal ground (slower when carrying). */
+export function unitStepDistance(world: World, unit: Unit): number {
+  const speed = unitStat(world, unit.owner, unit.kind, 'speed');
+  const load = unit.cargo && unit.cargo.amount > 0 ? unitStat(world, unit.owner, unit.kind, 'carrySpeed') : 1;
+  return speed * Math.min(1, load) * TICK_SECONDS;
 }
 
 /**
@@ -148,7 +151,7 @@ function planPath(world: World, unit: Unit, goal: Vec2, approaching: Vec2 | null
 /** How far `unit` moves this tick at the terrain speed under it. */
 function terrainStep(world: World, unit: Unit): number {
   const terrain = speedFactor(world.nav, unit.pos.x, unit.pos.z);
-  return unitStepDistance(unit) * (terrain > 0 ? terrain : 1);
+  return unitStepDistance(world, unit) * (terrain > 0 ? terrain : 1);
 }
 
 /** Advances units with a plain move order. Gatherers move inside the gathering system. */

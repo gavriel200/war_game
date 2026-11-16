@@ -22,16 +22,18 @@ import {
   DEFAULT_MAP_LAYOUT,
   type MapLayoutId,
   RESOURCE_TYPES,
+  secondsToTicks,
   TICK_SECONDS,
 } from '../sim/config';
 import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
-import type { BuildingKind, PlayerId, ResourceType, SimEvent } from '../sim/types';
+import type { Building, BuildingKind, PlayerId, ResourceType, SimEvent } from '../sim/types';
 import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
 import { chooseBuilders, chooseTrainee } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
-import type { BuildOffer } from '../ui/dock';
+import type { BuildOffer, DockTab, ResearchView } from '../ui/dock';
+import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, techState } from '../sim/tech';
 import { buildingName, resourceName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { Hud, type ResourceReading } from '../ui/hud';
@@ -73,13 +75,54 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
 function buildOffers(world: World): BuildOffer[] {
   return (Object.keys(BUILDING_DEFS) as BuildingKind[])
     .filter((kind) => BUILDING_DEFS[kind].buildable)
-    .map((kind) => ({
-      kind,
-      name: buildingName(kind),
-      description: BUILDING_BLURBS[kind],
-      cost: BUILDING_DEFS[kind].cost,
-      affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
-    }));
+    .map((kind) => {
+      const unlock = BUILDING_DEFS[kind].unlock;
+      const tech =
+        unlock &&
+        TECH_IDS.find((t) => TECH_DEFS[t].effects.some((e) => e.kind === 'unlock' && e.what === unlock));
+      return {
+        kind,
+        name: buildingName(kind),
+        description: BUILDING_BLURBS[kind],
+        cost: BUILDING_DEFS[kind].cost,
+        affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
+        lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
+      };
+    });
+}
+
+/** The hall where research happens, if the player has a finished one. */
+function researchHall(world: World): Building | undefined {
+  return [...world.buildings.values()].find(
+    (b) => b.owner === LOCAL_PLAYER && b.complete && BUILDING_DEFS[b.kind].researches,
+  );
+}
+
+/** The Research tab's view of the tech tree. */
+function researchView(world: World): ResearchView {
+  const hall = researchHall(world);
+  return {
+    canResearch: hall !== undefined,
+    busy: (hall?.research ?? null) !== null,
+    branches: BRANCHES.map((b) => ({
+      name: b.name,
+      techs: TECH_IDS.filter((id) => TECH_DEFS[id].branch === b.id).map((id) => {
+        const def = TECH_DEFS[id];
+        const researching = hall?.research?.tech === id ? hall.research : null;
+        return {
+          id,
+          name: def.name,
+          description: def.description,
+          cost: def.cost,
+          seconds: def.seconds,
+          state: techState(world, LOCAL_PLAYER, id),
+          affordable: canAfford(world, LOCAL_PLAYER, def.cost),
+          requires: def.requires.map((r) => TECH_DEFS[r].name),
+          progress: researching ? researching.progress / secondsToTicks(def.seconds) : 0,
+        };
+      }),
+    })),
+  };
 }
 
 export class Game {
@@ -153,6 +196,14 @@ export class Game {
           else this.input.startPlacement(kind);
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
+        onResearch: (tech) => {
+          const hall = researchHall(this.world);
+          if (hall) this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: hall.id, tech });
+        },
+        onCancelResearch: () => {
+          const hall = researchHall(this.world);
+          if (hall) this.issue({ type: 'cancelResearch', playerId: LOCAL_PLAYER, buildingId: hall.id });
+        },
       },
       import.meta.env.DEV,
     );
@@ -230,6 +281,11 @@ export class Game {
     const rock = this.terrainMesh.getObjectByName('mountain-rock');
     if (rock) rock.visible = !on;
     this.hud.showLegend('Walkability (N)', on ? NAV_LEGEND : null);
+  }
+
+  /** Opens a tab of the command dock (dev URL `?tab=`). */
+  openDockTab(tab: DockTab): void {
+    if (this.hud.dock.open !== tab) this.hud.dock.toggle(tab);
   }
 
   /** Entry point for all player/AI actions into the simulation. */
@@ -355,6 +411,9 @@ export class Game {
           this.hud.notify(`${RESOURCE_ICONS[r]} ${resourceName(r)} storage full: gathering stopped`);
         }
       }
+      if (event.type === 'researchComplete' && event.playerId === LOCAL_PLAYER) {
+        this.hud.notify(`Research done: ${TECH_DEFS[event.tech].name}`);
+      }
       if (event.type === 'buildingComplete' && event.playerId === LOCAL_PLAYER) {
         const building = this.world.buildings.get(event.buildingId);
         if (building) this.hud.notify(`${buildingName(building.kind)} finished`);
@@ -388,6 +447,7 @@ export class Game {
         used: populationUsed(this.world, LOCAL_PLAYER),
         cap: populationCap(this.world, LOCAL_PLAYER),
       },
+      research: researchView(this.world),
     });
 
     if (this.hud.debugVisible) {
@@ -439,6 +499,9 @@ export class Game {
         break;
       case 'KeyN':
         this.toggleNavOverlay();
+        break;
+      case 'KeyT':
+        this.hud.dock.toggle('research');
         break;
       case 'KeyB':
         this.hud.dock.toggle('build');

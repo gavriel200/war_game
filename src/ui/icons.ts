@@ -152,3 +152,11 @@ export function storehouseIcon(teamColor: string): string {
     <circle cx="40" cy="35" r="3" fill="#c9b48a"/>
   </svg>`;
 }
+
+/** Open book, for the Research tab. */
+export const BOOK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z" fill="#e8dcc0"/>
+  <path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z" fill="#d6c7a4"/>
+  <path d="M12 6v14" stroke="#8a6a3e" stroke-width="1.2"/>
+  <path d="M5 9h5M5 12h5M14 9h5M14 12h5" stroke="#a88a5a" stroke-width="0.9"/>
+</svg>`;

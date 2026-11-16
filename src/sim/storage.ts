@@ -9,6 +9,7 @@
  */
 import { BUILDING_DEFS, RESOURCE_TYPES } from './config';
 import { distanceSq, type Vec2 } from './core/vec2';
+import { storageBonus } from './tech';
 import type { Building, Cost, PlayerId, ResourceType, Stockpile } from './types';
 import type { World } from './world';
 
@@ -22,15 +23,19 @@ export function accepts(building: Building, resource: ResourceType): boolean {
   return building.accepts === null || building.accepts.includes(resource);
 }
 
-/** How much of `resource` this building can hold (0 while under construction or filtered out). */
-export function buildingCapacity(building: Building, resource: ResourceType): number {
+/**
+ * How much of `resource` this building can hold, research included (0 while
+ * under construction or filtered out).
+ */
+export function buildingCapacity(world: World, building: Building, resource: ResourceType): number {
   if (!building.complete || !accepts(building, resource)) return 0;
-  return BUILDING_DEFS[building.kind].storage[resource] ?? 0;
+  const base = BUILDING_DEFS[building.kind].storage[resource] ?? 0;
+  return base > 0 ? base + storageBonus(world, building.owner, building.kind, resource) : 0;
 }
 
 /** Room left for `resource` in this building (never negative). */
-export function buildingFree(building: Building, resource: ResourceType): number {
-  return Math.max(0, buildingCapacity(building, resource) - building.store[resource]);
+export function buildingFree(world: World, building: Building, resource: ResourceType): number {
+  return Math.max(0, buildingCapacity(world, building, resource) - building.store[resource]);
 }
 
 /** The player's total of each resource, over all their buildings. */
@@ -52,14 +57,16 @@ export function storedTotal(world: World, playerId: PlayerId, resource: Resource
 /** Total room for `resource` over the player's finished buildings. */
 export function storageCapacity(world: World, playerId: PlayerId, resource: ResourceType): number {
   let total = 0;
-  for (const b of world.buildings.values()) if (b.owner === playerId) total += buildingCapacity(b, resource);
+  for (const b of world.buildings.values())
+    if (b.owner === playerId) total += buildingCapacity(world, b, resource);
   return total;
 }
 
 /** Room left for `resource` anywhere (never negative). */
 export function storageFree(world: World, playerId: PlayerId, resource: ResourceType): number {
   let free = 0;
-  for (const b of world.buildings.values()) if (b.owner === playerId) free += buildingFree(b, resource);
+  for (const b of world.buildings.values())
+    if (b.owner === playerId) free += buildingFree(world, b, resource);
   return free;
 }
 
@@ -104,7 +111,7 @@ export function refund(world: World, playerId: PlayerId, cost: Cost, first?: Bui
     let left = cost[r] ?? 0;
     for (const b of stores) {
       if (left <= 0) break;
-      const put = Math.min(left, buildingFree(b, r));
+      const put = Math.min(left, buildingFree(world, b, r));
       b.store[r] += put;
       left -= put;
     }
@@ -142,8 +149,8 @@ export function findSource(
 }
 
 /** Puts up to `amount` into `building` (as room allows); returns how much went in. */
-export function storeInto(building: Building, resource: ResourceType, amount: number): number {
-  const put = Math.min(amount, buildingFree(building, resource));
+export function storeInto(world: World, building: Building, resource: ResourceType, amount: number): number {
+  const put = Math.min(amount, buildingFree(world, building, resource));
   building.store[resource] += put;
   return put;
 }
@@ -164,13 +171,13 @@ export function findDropoff(
   let fallback: Building | undefined;
   let fallbackDist = Infinity;
   for (const b of world.buildings.values()) {
-    if (b.owner !== owner || buildingCapacity(b, resource) <= 0) continue;
+    if (b.owner !== owner || buildingCapacity(world, b, resource) <= 0) continue;
     const d = distanceSq(from, b.pos);
     if (d < fallbackDist) {
       fallback = b;
       fallbackDist = d;
     }
-    if (buildingFree(b, resource) > 0 && d < bestDist) {
+    if (buildingFree(world, b, resource) > 0 && d < bestDist) {
       best = b;
       bestDist = d;
     }

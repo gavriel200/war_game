@@ -1,0 +1,230 @@
+/**
+ * The tech tree: research done at the town hall, one topic at a time. Each
+ * tech is plain data: cost, time, prerequisites and effects. Effects are
+ * modifiers over the base defs in config.ts, read through `unitStat`,
+ * `storageBonus` and `populationBonus`, plus unlocks checked with
+ * `isUnlocked`. Systems never read a researched number any other way, so a
+ * new tech is config only.
+ */
+import { BUILDING_DEFS, UNIT_DEFS } from './config';
+import type { BuildingKind, Cost, PlayerId, ResourceType, UnitKind } from './types';
+import type { World } from './world';
+
+/** Unit numbers techs can change. Multipliers: >1 more (speed, capacity), <1 less (seconds). */
+export type UnitStat =
+  | 'speed'
+  /** Speed multiplier while carrying something (base `UnitDef.carrySpeed`). */
+  | 'carrySpeed'
+  | 'gatherSeconds'
+  | 'carryCapacity'
+  | 'haulCapacity'
+  /** Construction work per tick (base `UnitDef.buildRate`). */
+  | 'buildRate';
+
+export type Unlock = 'storehouse';
+
+export type TechEffect =
+  | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
+  | { kind: 'storage'; building: BuildingKind; add: Partial<Record<ResourceType, number>> }
+  | { kind: 'population'; building: BuildingKind; add: number }
+  | { kind: 'unlock'; what: Unlock };
+
+export type TechBranch = 'workers' | 'miners' | 'logistics';
+
+export interface TechDef {
+  name: string;
+  description: string;
+  branch: TechBranch;
+  cost: Cost;
+  seconds: number;
+  requires: readonly TechId[];
+  effects: readonly TechEffect[];
+}
+
+export type TechId =
+  | 'swiftFeet'
+  | 'carryingFrames'
+  | 'sharpAxes'
+  | 'fellingSaws'
+  | 'ironPicks'
+  | 'oreBaskets'
+  | 'sureFooting'
+  | 'storehouses'
+  | 'biggerStores'
+  | 'longhouse'
+  | 'greatLonghouse';
+
+export const BRANCHES: readonly { id: TechBranch; name: string }[] = [
+  { id: 'workers', name: 'Workers' },
+  { id: 'miners', name: 'Miners' },
+  { id: 'logistics', name: 'Storage & homes' },
+];
+
+export const TECH_DEFS: Record<TechId, TechDef> = {
+  swiftFeet: {
+    name: 'Swift Feet',
+    description: 'Workers walk 15% faster.',
+    branch: 'workers',
+    cost: { wood: 40 },
+    seconds: 20,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'speed', mul: 1.15 }],
+  },
+  carryingFrames: {
+    name: 'Carrying Frames',
+    description: 'Workers and miners carry 5 more and walk faster under a load.',
+    branch: 'workers',
+    cost: { wood: 60 },
+    seconds: 25,
+    requires: ['swiftFeet'],
+    effects: [
+      { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carryCapacity', mul: 1.5 },
+      { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carrySpeed', mul: 1.12 },
+    ],
+  },
+  sharpAxes: {
+    name: 'Sharp Axes',
+    description: 'Workers chop 25% faster.',
+    branch: 'workers',
+    cost: { wood: 60 },
+    seconds: 25,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.8 }],
+  },
+  fellingSaws: {
+    name: 'Felling Saws',
+    description: 'Workers chop another 25% faster.',
+    branch: 'workers',
+    cost: { wood: 100, stone: 40 },
+    seconds: 40,
+    requires: ['sharpAxes'],
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.8 }],
+  },
+  ironPicks: {
+    name: 'Iron Picks',
+    description: 'Miners mine 25% faster.',
+    branch: 'miners',
+    cost: { wood: 50, stone: 50 },
+    seconds: 30,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['miner'], stat: 'gatherSeconds', mul: 0.8 }],
+  },
+  oreBaskets: {
+    name: 'Ore Baskets',
+    description: 'Miners carry 5 more and walk faster under a load.',
+    branch: 'miners',
+    cost: { wood: 60, gold: 20 },
+    seconds: 30,
+    requires: ['ironPicks'],
+    effects: [
+      { kind: 'unitStat', units: ['miner'], stat: 'carryCapacity', mul: 1.5 },
+      { kind: 'unitStat', units: ['miner'], stat: 'carrySpeed', mul: 1.12 },
+    ],
+  },
+  sureFooting: {
+    name: 'Sure Footing',
+    description: 'Miners walk 15% faster.',
+    branch: 'miners',
+    cost: { wood: 40, stone: 30 },
+    seconds: 20,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['miner'], stat: 'speed', mul: 1.15 }],
+  },
+  storehouses: {
+    name: 'Storehouses',
+    description: 'Build storehouses: extra storage for the resources you choose.',
+    branch: 'logistics',
+    cost: { wood: 50 },
+    seconds: 20,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'storehouse' }],
+  },
+  biggerStores: {
+    name: 'Bigger Stores',
+    description: 'The town hall holds 150 more wood and stone.',
+    branch: 'logistics',
+    cost: { wood: 100, stone: 50 },
+    seconds: 35,
+    requires: [],
+    effects: [{ kind: 'storage', building: 'townHall', add: { wood: 150, stone: 150 } }],
+  },
+  longhouse: {
+    name: 'Longhouse',
+    description: 'Room for 4 more villagers.',
+    branch: 'logistics',
+    cost: { wood: 100 },
+    seconds: 30,
+    requires: [],
+    effects: [{ kind: 'population', building: 'townHall', add: 4 }],
+  },
+  greatLonghouse: {
+    name: 'Great Longhouse',
+    description: 'Room for 6 more villagers.',
+    branch: 'logistics',
+    cost: { wood: 150, stone: 80 },
+    seconds: 45,
+    requires: ['longhouse'],
+    effects: [{ kind: 'population', building: 'townHall', add: 6 }],
+  },
+};
+
+export const TECH_IDS = Object.keys(TECH_DEFS) as TechId[];
+
+export function hasTech(world: World, playerId: PlayerId, tech: TechId): boolean {
+  return world.players[playerId]?.techs.includes(tech) ?? false;
+}
+
+/** Every effect of the player's researched techs, in research order. */
+function* effects(world: World, playerId: PlayerId): Generator<TechEffect> {
+  for (const id of world.players[playerId]?.techs ?? []) yield* TECH_DEFS[id].effects;
+}
+
+/** A unit stat for `owner`: the base def value with researched multipliers applied. */
+export function unitStat(world: World, owner: PlayerId, kind: UnitKind, stat: UnitStat): number {
+  let value = UNIT_DEFS[kind][stat];
+  for (const e of effects(world, owner)) {
+    if (e.kind === 'unitStat' && e.stat === stat && e.units.includes(kind)) value *= e.mul;
+  }
+  return value;
+}
+
+/** Extra storage researched for this kind of building. */
+export function storageBonus(
+  world: World,
+  owner: PlayerId,
+  building: BuildingKind,
+  resource: ResourceType,
+): number {
+  let add = 0;
+  for (const e of effects(world, owner))
+    if (e.kind === 'storage' && e.building === building) add += e.add[resource] ?? 0;
+  return add;
+}
+
+/** Extra population researched for this kind of building. */
+export function populationBonus(world: World, owner: PlayerId, building: BuildingKind): number {
+  let add = 0;
+  for (const e of effects(world, owner)) if (e.kind === 'population' && e.building === building) add += e.add;
+  return add;
+}
+
+export function isUnlocked(world: World, owner: PlayerId, what: Unlock): boolean {
+  for (const e of effects(world, owner)) if (e.kind === 'unlock' && e.what === what) return true;
+  return false;
+}
+
+/** Whether a building may be placed: buildable, and researched if it needs to be. */
+export function canBuild(world: World, owner: PlayerId, kind: BuildingKind): boolean {
+  const def = BUILDING_DEFS[kind];
+  return def.buildable && (def.unlock === undefined || isUnlocked(world, owner, def.unlock));
+}
+
+export type TechState = 'done' | 'researching' | 'available' | 'locked';
+
+/** Where a tech stands for the player. */
+export function techState(world: World, owner: PlayerId, tech: TechId): TechState {
+  if (hasTech(world, owner, tech)) return 'done';
+  for (const b of world.buildings.values())
+    if (b.owner === owner && b.research?.tech === tech) return 'researching';
+  return TECH_DEFS[tech].requires.every((r) => hasTech(world, owner, r)) ? 'available' : 'locked';
+}
