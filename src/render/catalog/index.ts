@@ -1,5 +1,6 @@
 /** Registry of all catalog categories, in the order the Design Lab shows them. */
 import { BUILDER_VARIANTS } from './builders';
+import { FENCE_STYLES } from './fences';
 import { FLORA_STYLES } from './flora';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
@@ -89,6 +90,12 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Roads & Paths',
     description: 'How worn paths and the dirt, plank and stone roads are painted on the ground.',
     variants: ROAD_STYLES,
+  },
+  {
+    id: 'fences',
+    label: 'Fences',
+    description: 'Wooden fences laid as lines. Nobody walks through them.',
+    variants: FENCE_STYLES,
   },
   {
     id: 'mountains',

@@ -166,10 +166,12 @@ export interface LineDef {
   costPerMeter: Cost;
   /** One builder's time per meter. */
   secondsPerMeter: number;
+  /** A wall-like line (fence): blocks movement once finished. */
+  blocks?: boolean;
 }
 
 /** What a nav cell can be covered with (index = code stored in the ground layer). */
-export const SURFACES = ['none', 'worn', 'dirtRoad', 'woodRoad', 'stoneRoad'] as const;
+export const SURFACES = ['none', 'worn', 'dirtRoad', 'woodRoad', 'stoneRoad', 'trench', 'fence'] as const;
 export type Surface = (typeof SURFACES)[number];
 
 /** Movement cost multiplier per surface: below 1 is faster (0.6 = 1.67× speed). */
@@ -179,6 +181,10 @@ export const SURFACE_DEFS: Record<Surface, { name: string; cost: number }> = {
   dirtRoad: { name: 'Dirt road', cost: 0.8 },
   woodRoad: { name: 'Plank road', cost: 0.7 },
   stoneRoad: { name: 'Stone road', cost: 0.6 },
+  /** Climbing down and up again: a 1.2 m trench takes ~2 s to cross instead of ~0.4 s. */
+  trench: { name: 'Trench', cost: 6 },
+  /** Fence cells are blocked (see LineDef.blocks); the cost never applies. */
+  fence: { name: 'Fence', cost: 1 },
 };
 
 /** The cheapest a cell can cost (keeps the A* heuristic admissible with roads). */
@@ -251,6 +257,11 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   roadStone: lineBuilding(
     { surface: 'stoneRoad', width: 1.6, costPerMeter: { stone: 3 }, secondsPerMeter: 1.5 },
     'pavedRoads',
+  ),
+  trench: lineBuilding({ surface: 'trench', width: 1.2, costPerMeter: {}, secondsPerMeter: 2 }, 'trenches'),
+  fence: lineBuilding(
+    { surface: 'fence', width: 0.3, costPerMeter: { wood: 1 }, secondsPerMeter: 0.8, blocks: true },
+    'fences',
   ),
 };
 

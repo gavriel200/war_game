@@ -21,7 +21,8 @@ export type UnitStat =
   /** Construction work per tick (base `UnitDef.buildRate`). */
   | 'buildRate';
 
-export type Unlock = 'storehouse' | 'builder' | 'dirtRoads' | 'plankRoads' | 'pavedRoads';
+export type Unlock =
+  'storehouse' | 'builder' | 'dirtRoads' | 'plankRoads' | 'pavedRoads' | 'trenches' | 'fences';
 
 export type TechEffect =
   | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
@@ -29,7 +30,7 @@ export type TechEffect =
   | { kind: 'population'; building: BuildingKind; add: number }
   | { kind: 'unlock'; what: Unlock };
 
-export type TechBranch = 'workers' | 'miners' | 'building' | 'logistics' | 'roads';
+export type TechBranch = 'workers' | 'miners' | 'building' | 'logistics' | 'roads' | 'defense';
 
 export interface TechDef {
   name: string;
@@ -56,6 +57,8 @@ export type TechId =
   | 'dirtRoads'
   | 'plankRoads'
   | 'pavedRoads'
+  | 'trenches'
+  | 'fences'
   | 'storehouses'
   | 'biggerStores'
   | 'longhouse'
@@ -67,6 +70,7 @@ export const BRANCHES: readonly { id: TechBranch; name: string }[] = [
   { id: 'building', name: 'Builders' },
   { id: 'logistics', name: 'Storage & homes' },
   { id: 'roads', name: 'Roads' },
+  { id: 'defense', name: 'Defenses' },
 ];
 
 export const TECH_DEFS: Record<TechId, TechDef> = {
@@ -204,6 +208,24 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 35,
     requires: ['plankRoads'],
     effects: [{ kind: 'unlock', what: 'pavedRoads' }],
+  },
+  trenches: {
+    name: 'Trenches',
+    description: 'Dig trenches: anyone crossing has to climb down and up, which takes much longer.',
+    branch: 'defense',
+    cost: { wood: 40 },
+    seconds: 20,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'trenches' }],
+  },
+  fences: {
+    name: 'Fences',
+    description: 'Build wooden fences (1 wood per meter) that nobody can walk through.',
+    branch: 'defense',
+    cost: { wood: 50 },
+    seconds: 20,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'fences' }],
   },
   storehouses: {
     name: 'Storehouses',

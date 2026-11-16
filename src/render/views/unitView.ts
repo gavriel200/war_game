@@ -14,6 +14,7 @@ import { terrainHeight } from '../../sim/terrain';
 import type { Unit, UnitKind } from '../../sim/types';
 import { isInside, type World } from '../../sim/world';
 import type { BuilderVariant } from '../catalog/builders';
+import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
 import type { WorkerVariant } from '../catalog/workers';
 import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../models/humanAnimation';
@@ -23,6 +24,8 @@ import { type RingState, SelectionRing } from './selectionRing';
 const TURN_RATE = 10; // rad/s
 /** Meters covered by one full walk cycle (two steps). */
 const STRIDE = 1.15;
+/** Changing height faster than this (m/s) in a trench's side reads as climbing. */
+const CLIMB_RATE = 0.25;
 /** Seconds per hammering swing while building. */
 const BUILD_SWING_SECONDS = 0.8;
 
@@ -41,6 +44,7 @@ export class UnitView {
   private readonly ring: SelectionRing;
   private yaw = 0;
   private walkPhase = 0;
+  private lastDip = 0;
 
   constructor(
     unit: Unit,
@@ -69,7 +73,11 @@ export class UnitView {
 
     const x = lerp(unit.prevPos.x, unit.pos.x, alpha);
     const z = lerp(unit.prevPos.z, unit.pos.z, alpha);
-    this.root.position.set(x, terrainHeight(world.terrain, x, z), z);
+    const dip = groundDip(world, x, z);
+    this.root.position.set(x, terrainHeight(world.terrain, x, z) - dip, z);
+    // Going down into or up out of a trench: clamber instead of walking.
+    const climbing = dt > 0 && Math.abs(dip - this.lastDip) / dt > CLIMB_RATE;
+    this.lastDip = dip;
 
     const dx = unit.pos.x - unit.prevPos.x;
     const dz = unit.pos.z - unit.prevPos.z;
@@ -84,7 +92,7 @@ export class UnitView {
     let swing = 0;
     if (moving) {
       targetYaw = Math.atan2(dx, dz);
-      action = carrying ? 'carry' : 'walk';
+      action = climbing ? 'climb' : carrying ? 'carry' : 'walk';
     } else if (harvesting && task.nodeId !== null) {
       const node = world.nodes.get(task.nodeId);
       const mining = this.model.tool === 'pickaxe';

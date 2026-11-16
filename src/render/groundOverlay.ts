@@ -19,6 +19,7 @@ import { hash2Unit } from '../sim/core/noise';
 import { terrainHeight } from '../sim/terrain';
 import type { World } from '../sim/world';
 import type { RoadStyle } from './catalog/roads';
+import { applyGroundDip } from './terrainDip';
 
 /** Lift above the terrain so the overlay never flickers into it. */
 const LIFT = 0.05;
@@ -81,6 +82,7 @@ export class GroundOverlay {
     const ground = this.world.ground;
     if (ground.version === this.version) return;
     this.version = ground.version;
+    applyGroundDip(this.mesh, this.world);
     const n = ground.surface.length;
     const speckle = this.style.speckle;
     for (let k = 0; k < n; k++) {

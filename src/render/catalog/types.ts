@@ -15,6 +15,7 @@ export type CatalogCategory =
   | 'gold'
   | 'ground'
   | 'roads'
+  | 'fences'
   | 'mountains'
   | 'water'
   | 'rocks'

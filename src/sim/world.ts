@@ -17,6 +17,7 @@ import { emptyStockpile } from './storage';
 import { populationBonus } from './tech';
 import { createTerrainSpec, type TerrainSpec } from './terrain';
 import type {
+  Structure,
   Building,
   LineSite,
   ResourceType,
@@ -45,6 +46,8 @@ export interface World {
   readonly nav: NavGrid;
   /** Roads, paths and the like, per nav cell. */
   readonly ground: Ground;
+  /** Finished fences (their cells are in the nav grid and ground layer too). */
+  readonly structures: Structure[];
   /** Commands applied at the start of the next tick. */
   commandQueue: Command[];
   /** Events emitted during the most recent tick. */
@@ -66,6 +69,7 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
     buildings: new Map(),
     nav,
     ground: createGround(nav.size * nav.size),
+    structures: [],
     commandQueue: [],
     events: [],
   };

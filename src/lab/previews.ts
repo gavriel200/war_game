@@ -23,6 +23,7 @@ import {
 } from 'three';
 import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
+import { FENCE_STYLES } from '../render/catalog/fences';
 import { FLORA_STYLES } from '../render/catalog/flora';
 import { GOLD_DEPOSIT_STYLES, GOLD_MATERIAL, type GoldDepositStyle } from '../render/catalog/goldDeposits';
 import { BUILDER_VARIANTS } from '../render/catalog/builders';
@@ -223,6 +224,32 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'ground':
       return groundPatch(resolveVariant(GROUND_STYLES, variantId), s);
+    case 'fences': {
+      // A fence along x with a corner, and a worker for scale.
+      const style = resolveVariant(FENCE_STYLES, variantId);
+      const group = new Group();
+      const runs: [number, number, number, number][] = [
+        [-3, 0, 3, 0],
+        [3, 0, 3, -3],
+      ];
+      runs.forEach(([x0, z0, x1, z1], r) => {
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        const panels = Math.max(1, Math.round(len / style.panel));
+        for (let i = 0; i <= panels; i++) {
+          const t = i / panels;
+          const mesh = new Mesh(style.build(i < panels ? len / panels : 0.001, r * 31 + i), PAINTED_FLAT);
+          mesh.position.set(x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t);
+          mesh.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+          mesh.castShadow = true;
+          group.add(mesh);
+        }
+      });
+      const scale = s.design.worker.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      scale.root.position.set(0, 0, 1.2);
+      group.add(scale.root);
+      return showcase(s, group, 4.6, 0.45);
+    }
     case 'roads': {
       // Four strips side by side: worn path, dirt, plank and stone road.
       const style = resolveVariant(ROAD_STYLES, variantId);

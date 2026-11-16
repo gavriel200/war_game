@@ -1,5 +1,5 @@
 /**
- * Ground looks: how worn paths and the three road types are painted onto
+ * Ground looks: how worn paths, the three road types and trenches are painted onto
  * the terrain (the ground overlay, one texture over the map). Each style
  * gives a color per surface, how much the color varies from cell to cell,
  * and how soft the edges are. Dirt < plank < stone should read as better
@@ -22,6 +22,9 @@ export interface RoadStyle extends VariantMeta {
   soft: boolean;
 }
 
+/** Dug earth at the bottom of a trench. */
+const TRENCH = 0x4a3a28;
+
 export const ROAD_STYLES: readonly RoadStyle[] = [
   {
     id: 'earthy',
@@ -35,6 +38,8 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
       dirtRoad: { color: 0x7a5a38, alpha: 0.9 },
       woodRoad: { color: 0xb8864e, alpha: 1 },
       stoneRoad: { color: 0xa8a49a, alpha: 1 },
+      trench: { color: TRENCH, alpha: 0.95 },
+      fence: { color: 0x000000, alpha: 0 },
     },
   },
   {
@@ -49,6 +54,8 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
       dirtRoad: { color: 0x5e4c36, alpha: 0.85 },
       woodRoad: { color: 0x8a6a46, alpha: 1 },
       stoneRoad: { color: 0x8c8a84, alpha: 1 },
+      trench: { color: TRENCH, alpha: 0.95 },
+      fence: { color: 0x000000, alpha: 0 },
     },
   },
   {
@@ -63,6 +70,8 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
       dirtRoad: { color: 0x9a6232, alpha: 0.95 },
       woodRoad: { color: 0xd4a050, alpha: 1 },
       stoneRoad: { color: 0xd2cfc6, alpha: 1 },
+      trench: { color: TRENCH, alpha: 0.95 },
+      fence: { color: 0x000000, alpha: 0 },
     },
   },
   {
@@ -77,6 +86,8 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
       dirtRoad: { color: 0x7a5a38, alpha: 0.9 },
       woodRoad: { color: 0xb8864e, alpha: 1 },
       stoneRoad: { color: 0xa8a49a, alpha: 1 },
+      trench: { color: TRENCH, alpha: 0.95 },
+      fence: { color: 0x000000, alpha: 0 },
     },
   },
 ];

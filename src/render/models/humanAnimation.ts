@@ -422,7 +422,7 @@ const HAMMER_KEYS: readonly Key[] = [
 
 // ---------------------------------------------------------------- public
 
-export type HumanAction = 'idle' | 'walk' | 'carry' | 'chop' | 'mine' | 'hammer';
+export type HumanAction = 'idle' | 'walk' | 'carry' | 'chop' | 'mine' | 'hammer' | 'climb';
 
 export interface HumanAnimState {
   action: HumanAction;
@@ -466,7 +466,8 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   } else if (s.action === 'hammer') {
     sample(HAMMER_KEYS, s.swing, p);
   } else {
-    idlePose(p, s.time);
+    if (s.action === 'climb') climbPose(p, s.walkPhase);
+    else idlePose(p, s.time);
   }
 
   for (const j of JOINTS) {
@@ -518,6 +519,33 @@ function mirrorInPlace(p: Pose): void {
     a[1] = -a[1];
     a[2] = -a[2];
   }
+}
+
+/**
+ * Clambering in or out of a trench: crouched, leaning in, hands reaching for
+ * the edge one after the other, knees lifting high. Driven by the walk phase
+ * so it keeps pace with the (slow) movement.
+ */
+function climbPose(p: Pose, walkPhase: number): void {
+  const t = walkPhase * Math.PI * 2;
+  const s = Math.sin(t);
+  set(p, 'hips', 0.35, 0, 0);
+  set(p, 'torso', 0.3, s * 0.08, 0);
+  set(p, 'chest', 0.25, s * 0.1, 0);
+  set(p, 'neck', -0.45, 0, 0);
+  // Arms reach forward and up, alternating.
+  set(p, 'lShoulder', -2.1 - s * 0.35, 0, 0.15);
+  set(p, 'rShoulder', -2.1 + s * 0.35, 0, -0.15);
+  set(p, 'lElbow', -0.5 + s * 0.3, 0, 0);
+  set(p, 'rElbow', -0.5 - s * 0.3, 0, 0);
+  // Knees come up high in turn.
+  set(p, 'lHip', -1.0 - Math.max(0, s) * 0.5, 0, 0);
+  set(p, 'rHip', -1.0 - Math.max(0, -s) * 0.5, 0, 0);
+  set(p, 'lKnee', 1.4, 0, 0);
+  set(p, 'rKnee', 1.4, 0, 0);
+  set(p, 'lAnkle', -0.3, 0, 0);
+  set(p, 'rAnkle', -0.3, 0, 0);
+  p.lift = -0.28;
 }
 
 /** 0 most of the time, rising smoothly to 1 for `width` of every `period` seconds. */

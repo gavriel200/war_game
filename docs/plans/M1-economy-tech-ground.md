@@ -81,9 +81,9 @@ Design Lab as options first.
 
 ### P7 · Trenches and fences
 
-- [ ] Trench line: slow to cross (climb down / up), drawn dug into the
+- [x] Trench line: slow to cross (climb down / up), drawn dug into the
       ground; climb animation when entering / leaving
-- [ ] Fence line from wood: blocks movement; lab options for the look
+- [x] Fence line from wood: blocks movement; lab options for the look
 
 ### P8 · Living ground
 

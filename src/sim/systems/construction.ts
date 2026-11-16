@@ -10,7 +10,7 @@
  */
 import { buildTicks, footprintOf, siteCost } from '../buildings';
 import { lineCells, setSurface } from '../ground';
-import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_TYPES } from '../config';
+import { BUILDING_DEFS, INTERACTION_MARGIN, NAV, RESOURCE_TYPES } from '../config';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
@@ -170,8 +170,15 @@ function finishSite(world: World, site: Building): void {
   world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
   const line = BUILDING_DEFS[site.kind].line;
   if (!line || !site.line) return;
-  for (const idx of lineCells(world.nav, site.line.from, site.line.to, line.width))
-    setSurface(world, idx, line.surface);
+  const { from, to } = site.line;
+  for (const idx of lineCells(world.nav, from, to, line.width)) setSurface(world, idx, line.surface);
+  if (line.blocks) {
+    // A band wide enough that unit bodies (not just centers) stay clear, with no gaps on diagonals.
+    for (const idx of lineCells(world.nav, from, to, line.width + 2 * NAV.clearance)) {
+      world.nav.blockers[idx] = (world.nav.blockers[idx] ?? 0) + 1;
+    }
+    world.structures.push({ kind: 'fence', from: { ...from }, to: { ...to } });
+  }
   removeBuilding(world, site);
 }
 

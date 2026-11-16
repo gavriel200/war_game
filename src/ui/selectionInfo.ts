@@ -275,6 +275,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   roadDirt: 'A dirt road: walking on it is faster.',
   roadWood: 'A plank road: walking on it is much faster.',
   roadStone: 'A stone road: the fastest ground to walk on.',
+  trench: 'A trench: crossing it means climbing down and up, which is slow.',
+  fence: 'A wooden fence: nobody can walk through it.',
 };
 
 function buildingDetail(world: World, building: Building): BuildingDetail {

@@ -71,7 +71,8 @@ export class LineSiteView implements BuildingView {
     const def = BUILDING_DEFS[site.kind].line;
     this.width = def?.width ?? 1.5;
     const look = def ? style.surfaces[def.surface === 'none' ? 'dirtRoad' : def.surface] : null;
-    const color = look?.color ?? 0x8a7350;
+    // Fences have no ground look: show their site in timber brown.
+    const color = def?.surface === 'fence' ? 0x8a5e36 : (look?.color ?? 0x8a7350);
     this.midY = terrainHeight(world.terrain, site.pos.x, site.pos.z);
     this.root.position.set(site.pos.x, this.midY, site.pos.z);
     const from = line?.from ?? site.pos;
