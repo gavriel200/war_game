@@ -2,7 +2,7 @@
  * Composition root: creates the World and wires simulation, rendering,
  * input and UI together. Owns the per-frame orchestration.
  */
-import { type Mesh, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { Group, type Mesh, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CameraController } from '../input/cameraController';
 import { InputController } from '../input/inputController';
 import { Picker } from '../input/picking';
@@ -13,6 +13,7 @@ import { createSceneContext, type SceneContext, updateSun } from '../render/scen
 import { createTerrainMesh } from '../render/terrainView';
 import { Highlighter } from '../render/highlight';
 import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
+import { GroundOverlay } from '../render/groundOverlay';
 import { PlacementGhost } from '../render/placementGhost';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
@@ -28,7 +29,7 @@ import {
 import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
-import type { Building, BuildingKind, PlayerId, ResourceType, SimEvent } from '../sim/types';
+import type { Building, BuildingKind, PlayerId, ResourceType, RouteMode, SimEvent } from '../sim/types';
 import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
 import { chooseBuilders, chooseTrainee } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
@@ -69,6 +70,9 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
   miningWorkshop: 'Train workers into miners, who mine stone and gold. Stores gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
+  roadDirt: 'Free. Click a start point, then click along the way.',
+  roadWood: 'Wood per meter. Click a start point, then click along the way.',
+  roadStone: 'Stone per meter. Click a start point, then click along the way.',
 };
 
 /** What the Build tab offers, and whether the player can afford each. */
@@ -80,11 +84,13 @@ function buildOffers(world: World): BuildOffer[] {
       const tech =
         unlock &&
         TECH_IDS.find((t) => TECH_DEFS[t].effects.some((e) => e.kind === 'unlock' && e.what === unlock));
+      const line = BUILDING_DEFS[kind].line;
       return {
         kind,
         name: buildingName(kind),
         description: BUILDING_BLURBS[kind],
-        cost: BUILDING_DEFS[kind].cost,
+        perMeter: line !== undefined,
+        cost: line ? line.costPerMeter : BUILDING_DEFS[kind].cost,
         affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
         lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
       };
@@ -157,6 +163,9 @@ export class Game {
     gold: -Infinity,
   };
   private readonly teamHex: string;
+  private readonly groundOverlay: GroundOverlay;
+  /** How move orders choose their way (HUD switch, G). */
+  private route: RouteMode = 'fastest';
 
   constructor(
     container: HTMLElement,
@@ -200,6 +209,7 @@ export class Game {
           const hall = researchHall(this.world);
           if (hall) this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: hall.id, tech });
         },
+        onRouteToggle: () => this.toggleRoute(),
         onCancelResearch: () => {
           const hall = researchHall(this.world);
           if (hall) this.issue({ type: 'cancelResearch', playerId: LOCAL_PLAYER, buildingId: hall.id });
@@ -215,6 +225,8 @@ export class Game {
           return design.workshop.build(team).root;
         case 'storehouse':
           return design.storehouse.build(team).root;
+        default:
+          return new Group(); // lines preview as a strip instead
       }
     });
 
@@ -225,7 +237,13 @@ export class Game {
       onNavigate: (pos) => this.camera.jumpTo(pos),
       onCommand: (pos) => {
         if (this.selection.unitCount === 0) return;
-        this.issue({ type: 'move', playerId: LOCAL_PLAYER, unitIds: this.selection.unitIds(), target: pos });
+        this.issue({
+          type: 'move',
+          playerId: LOCAL_PLAYER,
+          unitIds: this.selection.unitIds(),
+          target: pos,
+          route: this.route,
+        });
         this.effects.movePing(pos);
       },
     });
@@ -241,7 +259,9 @@ export class Game {
       issue: (command) => this.issue(command),
       showSelectBox: (rect) => this.hud.showSelectBox(rect),
       ghost,
+      routeMode: () => this.route,
     });
+    this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads);
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     this.loop = new GameLoop(
@@ -283,6 +303,10 @@ export class Game {
     this.hud.showLegend('Walkability (N)', on ? NAV_LEGEND : null);
   }
 
+  private toggleRoute(): void {
+    this.route = this.route === 'fastest' ? 'direct' : 'fastest';
+  }
+
   /** Opens a tab of the command dock (dev URL `?tab=`). */
   openDockTab(tab: DockTab): void {
     if (this.hud.dock.open !== tab) this.hud.dock.toggle(tab);
@@ -313,6 +337,7 @@ export class Game {
       hover: this.input.hover,
     });
     this.effects.update(dt);
+    this.groundOverlay.update();
     this.water?.update(this.time);
     this.handleEvents();
     // Keep the dev walkability map current (buildings, used-up deposits).
@@ -448,6 +473,7 @@ export class Game {
         cap: populationCap(this.world, LOCAL_PLAYER),
       },
       research: researchView(this.world),
+      route: this.route,
     });
 
     if (this.hud.debugVisible) {
@@ -499,6 +525,9 @@ export class Game {
         break;
       case 'KeyN':
         this.toggleNavOverlay();
+        break;
+      case 'KeyG':
+        this.toggleRoute();
         break;
       case 'KeyT':
         this.hud.dock.toggle('research');

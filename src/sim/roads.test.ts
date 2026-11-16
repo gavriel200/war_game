@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { checkLinePlacement } from './buildingPlacement';
+import { siteCost } from './buildings';
+import { enqueueCommand } from './commands';
+import { SURFACE_DEFS } from './config';
+import { lineCells, setSurface, surfaceAt } from './ground';
+import { cellCost, cellIndex, speedFactor } from './nav/navGrid';
+import { findPath } from './nav/pathfinding';
+import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
+import { spawnBuilding, spawnResourceNode, spawnUnit, type World } from './world';
+
+function setup() {
+  const world = createTestWorld();
+  const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+  world.players[0]!.techs.push('dirtRoads', 'plankRoads', 'pavedRoads');
+  return { world, hall };
+}
+
+function placeRoad(
+  world: World,
+  building: 'roadDirt' | 'roadWood' | 'roadStone',
+  from = { x: -10, z: 8 },
+  to = { x: 10, z: 8 },
+) {
+  enqueueCommand(world, { type: 'placeLine', playerId: 0, building, from, to });
+  runTicks(world, 1);
+  return [...world.buildings.values()].find((b) => b.line !== null);
+}
+
+describe('roads', () => {
+  it('need research, and are laid as a blueprint along the line', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    expect(placeRoad(world, 'roadDirt')).toBeUndefined();
+    world.players[0]!.techs.push('dirtRoads');
+    const site = placeRoad(world, 'roadDirt')!;
+    expect(site.line?.length).toBe(20);
+    expect(site.complete).toBe(false);
+    // Road sites don't block: you can walk across one.
+    expect(cellCost(world.nav, cellIndex(world.nav, 0, 8))).toBeGreaterThan(0);
+  });
+
+  it('a builder finishes a dirt road (free), which turns into faster ground', () => {
+    const { world } = setup();
+    const site = placeRoad(world, 'roadDirt')!;
+    const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 5 });
+    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [worker.id], buildingId: site.id });
+    runUntil(world, () => !world.buildings.has(site.id));
+    const cell = cellIndex(world.nav, 0, 8);
+    expect(surfaceAt(world, cell)).toBe('dirtRoad');
+    expect(speedFactor(world.nav, 0, 8)).toBeCloseTo(1 / SURFACE_DEFS.dirtRoad.cost);
+    expect(surfaceAt(world, cellIndex(world.nav, 0, 10))).toBe('none');
+  });
+
+  it('stone roads cost stone per meter, carried to the site', () => {
+    const { world } = setup();
+    const site = placeRoad(world, 'roadStone', { x: -4, z: 8 }, { x: 4, z: 8 })!;
+    expect(siteCost(site)).toEqual({ stone: 24 });
+    stockpile(world, 0).stone = 30;
+    const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 5 });
+    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [worker.id], buildingId: site.id });
+    runUntil(world, () => !world.buildings.has(site.id));
+    expect(stockpile(world, 0).stone).toBe(6);
+    expect(surfaceAt(world, cellIndex(world.nav, 0, 8))).toBe('stoneRoad');
+  });
+
+  it('cannot be laid through buildings or trees, nor too long', () => {
+    const { world } = setup();
+    spawnResourceNode(world, 'tree', { x: 0, z: 12 });
+    expect(checkLinePlacement(world, { x: -5, z: 0 }, { x: 5, z: 0 }, 1.6)).toBe('blocked');
+    expect(checkLinePlacement(world, { x: -5, z: 12 }, { x: 5, z: 12 }, 1.6)).toBe('blocked');
+    expect(checkLinePlacement(world, { x: -20, z: 15 }, { x: 20, z: 15 }, 1.6)).toBe('tooLong');
+    expect(checkLinePlacement(world, { x: -5, z: 15 }, { x: 5, z: 15 }, 1.6)).toBe('ok');
+  });
+});
+
+describe('route choice', () => {
+  /** A fast stone road along z = -10 from x = -18 to 18; going from (-16, 0) to (16, 0). */
+  function roadWorld() {
+    const world = createTestWorld();
+    for (const idx of lineCells(world.nav, { x: -18, z: -10 }, { x: 18, z: -10 }, 1.6))
+      setSurface(world, idx, 'stoneRoad');
+    for (const idx of lineCells(world.nav, { x: -16, z: 0 }, { x: -16, z: -10 }, 1.6))
+      setSurface(world, idx, 'stoneRoad');
+    for (const idx of lineCells(world.nav, { x: 16, z: 0 }, { x: 16, z: -10 }, 1.6))
+      setSurface(world, idx, 'stoneRoad');
+    return world;
+  }
+
+  it('fastest takes the road detour, direct goes straight', () => {
+    const world = roadWorld();
+    const fast = findPath(world.nav, { x: -16, z: 0 }, { x: 16, z: 0 }, 'fastest');
+    const direct = findPath(world.nav, { x: -16, z: 0 }, { x: 16, z: 0 }, 'direct');
+    expect(Math.min(...fast.waypoints.map((p) => p.z))).toBeLessThan(-9);
+    expect(Math.min(...direct.waypoints.map((p) => p.z))).toBeGreaterThan(-1);
+  });
+
+  it('the road detour really is quicker to walk', () => {
+    const time = (route: 'fastest' | 'direct') => {
+      const world = roadWorld();
+      const unit = spawnUnit(world, 'worker', 0, { x: -16, z: 0 });
+      enqueueCommand(world, {
+        type: 'move',
+        playerId: 0,
+        unitIds: [unit.id],
+        target: { x: 16, z: 0 },
+        route,
+      });
+      return runUntil(world, () => unit.task.kind === 'idle' && world.tick > 1);
+    };
+    expect(time('fastest')).toBeLessThan(time('direct'));
+  });
+});

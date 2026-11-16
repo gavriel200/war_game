@@ -21,7 +21,7 @@ export type UnitStat =
   /** Construction work per tick (base `UnitDef.buildRate`). */
   | 'buildRate';
 
-export type Unlock = 'storehouse' | 'builder';
+export type Unlock = 'storehouse' | 'builder' | 'dirtRoads' | 'plankRoads' | 'pavedRoads';
 
 export type TechEffect =
   | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
@@ -29,7 +29,7 @@ export type TechEffect =
   | { kind: 'population'; building: BuildingKind; add: number }
   | { kind: 'unlock'; what: Unlock };
 
-export type TechBranch = 'workers' | 'miners' | 'building' | 'logistics';
+export type TechBranch = 'workers' | 'miners' | 'building' | 'logistics' | 'roads';
 
 export interface TechDef {
   name: string;
@@ -53,6 +53,9 @@ export type TechId =
   | 'scaffolding'
   | 'handcarts'
   | 'masterBuilders'
+  | 'dirtRoads'
+  | 'plankRoads'
+  | 'pavedRoads'
   | 'storehouses'
   | 'biggerStores'
   | 'longhouse'
@@ -63,6 +66,7 @@ export const BRANCHES: readonly { id: TechBranch; name: string }[] = [
   { id: 'miners', name: 'Miners' },
   { id: 'building', name: 'Builders' },
   { id: 'logistics', name: 'Storage & homes' },
+  { id: 'roads', name: 'Roads' },
 ];
 
 export const TECH_DEFS: Record<TechId, TechDef> = {
@@ -173,6 +177,33 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 45,
     requires: ['scaffolding'],
     effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.3 }],
+  },
+  dirtRoads: {
+    name: 'Dirt Roads',
+    description: 'Lay dirt roads (free): walking on them is 25% faster.',
+    branch: 'roads',
+    cost: { wood: 30 },
+    seconds: 15,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'dirtRoads' }],
+  },
+  plankRoads: {
+    name: 'Plank Roads',
+    description: 'Lay plank roads (2 wood per meter): 43% faster walking.',
+    branch: 'roads',
+    cost: { wood: 80 },
+    seconds: 25,
+    requires: ['dirtRoads'],
+    effects: [{ kind: 'unlock', what: 'plankRoads' }],
+  },
+  pavedRoads: {
+    name: 'Paved Roads',
+    description: 'Lay stone roads (3 stone per meter): 67% faster walking.',
+    branch: 'roads',
+    cost: { wood: 80, stone: 80 },
+    seconds: 35,
+    requires: ['plankRoads'],
+    effects: [{ kind: 'unlock', what: 'pavedRoads' }],
   },
   storehouses: {
     name: 'Storehouses',

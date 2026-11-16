@@ -6,10 +6,10 @@
 import type { ScreenRect } from '../input/picking';
 import { RESOURCE_TYPES } from '../sim/config';
 import type { TechId } from '../sim/tech';
-import type { BuildingKind, Cost, ResourceType } from '../sim/types';
+import type { BuildingKind, Cost, ResourceType, RouteMode } from '../sim/types';
 import { type BuildOffer, Dock, type ResearchView } from './dock';
 import { formatGameTime, resourceName } from './describe';
-import { POP_ICON, RESOURCE_ICONS } from './icons';
+import { POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './icons';
 import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
 
@@ -30,6 +30,7 @@ export interface HudState {
   teamColor: string;
   population: { used: number; cap: number };
   research: ResearchView;
+  route: RouteMode;
 }
 
 export interface HudEvents {
@@ -39,6 +40,7 @@ export interface HudEvents {
   onDevGive: (resources: Cost) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: () => void;
+  onRouteToggle: () => void;
 }
 
 const HELP_HTML = `
@@ -47,6 +49,7 @@ const HELP_HTML = `
     <dt>Left click / drag</dt><dd>Select / box-select</dd>
     <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
     <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
+    <dt>G</dt><dd>Route: fastest (roads) or direct (straight line) for move orders</dd>
     <dt>B</dt><dd>Build tab · click to place a blueprint, right-click it with workers to build</dd>
     <dt>T</dt><dd>Research tab</dd>
     <dt>WASD / edges</dt><dd>Pan</dd>
@@ -77,6 +80,8 @@ export class Hud {
   private readonly floaters: HTMLElement;
   private readonly selectionPanel: SelectionPanel;
   readonly dock: Dock;
+  private readonly routeBtn: HTMLElement;
+  private routeShown: RouteMode | null = null;
 
   /** @param devTools show the Dev tab (dev builds only) */
   constructor(container: HTMLElement, events: HudEvents, devTools = false) {
@@ -89,6 +94,7 @@ export class Hud {
         ).join('')}
         <div class="hud-resource" data-ref="popBox">${POP_ICON}<span class="hud-value" data-ref="pop">0</span></div>
         <div class="hud-spacer"></div>
+        <button class="hud-btn hud-route" data-ref="route" title="Route (G)"></button>
         <div class="hud-speed" data-ref="speed"></div>
         <div class="hud-clock" data-ref="clock">0:00</div>
         <a class="hud-btn" href="/lab.html" target="_blank" title="Design Lab: pick models and styles">Lab</a>
@@ -129,6 +135,8 @@ export class Hud {
     this.selectBox = this.ref('box');
     this.floaters = this.ref('floaters');
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
+    this.routeBtn = this.ref('route');
+    this.routeBtn.addEventListener('click', () => events.onRouteToggle());
   }
 
   update(state: HudState): void {
@@ -148,6 +156,14 @@ export class Hud {
     this.speedLabel.classList.toggle('paused', state.paused);
     this.selectionPanel.render(state.selection);
     this.dock.render(state);
+    if (this.routeShown !== state.route) {
+      this.routeShown = state.route;
+      const fast = state.route === 'fastest';
+      this.routeBtn.innerHTML = `${fast ? ROUTE_FAST_ICON : ROUTE_DIRECT_ICON}<span>${fast ? 'Fastest' : 'Direct'}</span>`;
+      this.routeBtn.title = fast
+        ? 'Move orders take the quickest way (roads, around slow ground). Click or G: walk straight instead.'
+        : 'Move orders walk the shortest way, ignoring roads and slow ground. Click or G: take the quickest way.';
+    }
     this.hint.classList.toggle('hidden', state.placing === null);
     setText(
       this.hint,

@@ -11,6 +11,7 @@ import { buildingCapacity } from '../sim/storage';
 import { getPlayer, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
 import { GoldView } from './views/goldView';
+import { LineSiteView } from './views/lineSiteView';
 import type { NodeView } from './views/nodeView';
 import { ringState } from './views/selectionRing';
 import { StoneView } from './views/stoneView';
@@ -70,7 +71,12 @@ export class WorldView {
 
   private createBuildingView(building: Building, world: World): BuildingView {
     const team = getPlayer(world, building.owner).color;
+    if (building.line) return new LineSiteView(building, world, this.design.roads);
     switch (building.kind) {
+      case 'roadDirt':
+      case 'roadWood':
+      case 'roadStone':
+        return new LineSiteView(building, world, this.design.roads);
       case 'townHall':
         return new TownHallView(building, world, this.design.townHall, team);
       case 'miningWorkshop':

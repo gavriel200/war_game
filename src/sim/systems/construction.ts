@@ -8,12 +8,13 @@
  * Several builders share the hauling: what's already in another builder's
  * hands for this site counts as on its way, so nobody fetches too much.
  */
-import { buildTicks } from '../buildings';
+import { buildTicks, footprintOf, siteCost } from '../buildings';
+import { lineCells, setSurface } from '../ground';
 import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_TYPES } from '../config';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
-import type { World } from '../world';
+import { removeBuilding, type World } from '../world';
 import { approach } from './movement';
 
 /** Delivering only needs to get near the site, not touch the wall (others may be working there). */
@@ -29,7 +30,7 @@ export function constructionSystem(world: World): void {
 
 /** Total units of material a building costs. */
 function costTotal(site: Building): number {
-  const cost = BUILDING_DEFS[site.kind].cost;
+  const cost = siteCost(site);
   return RESOURCE_TYPES.reduce((sum, r) => sum + (cost[r] ?? 0), 0);
 }
 
@@ -42,7 +43,7 @@ export function deliveredFraction(site: Building): number {
 
 /** How much more of `resource` the site needs, minus what other builders are already carrying to it. */
 export function stillNeeded(world: World, site: Building, resource: ResourceType, except?: Unit): number {
-  let need = (BUILDING_DEFS[site.kind].cost[resource] ?? 0) - site.delivered[resource];
+  let need = (siteCost(site)[resource] ?? 0) - site.delivered[resource];
   for (const u of world.units.values()) {
     if (u === except || u.task.kind !== 'build' || u.task.buildingId !== site.id) continue;
     if (u.cargo?.resource === resource) need -= u.cargo.amount;
@@ -73,7 +74,7 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
     finishJob(unit);
     return;
   }
-  const footprint = BUILDING_DEFS[site.kind].footprint;
+  const footprint = footprintOf(site);
   if (task.phase !== 'fetch' && task.phase !== 'unload') task.phase = choosePhase(world, unit, site);
 
   switch (task.phase) {
@@ -83,7 +84,7 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
       if (result !== 'arrived') return;
       const cargo = unit.cargo;
       if (cargo) {
-        const need = (BUILDING_DEFS[site.kind].cost[cargo.resource] ?? 0) - site.delivered[cargo.resource];
+        const need = (siteCost(site)[cargo.resource] ?? 0) - site.delivered[cargo.resource];
         const put = Math.min(cargo.amount, Math.max(0, need));
         site.delivered[cargo.resource] += put;
         cargo.amount -= put;
@@ -101,10 +102,7 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
         workAllowed(site),
         site.buildProgress + unitStat(world, unit.owner, unit.kind, 'buildRate'),
       );
-      if (site.buildProgress >= buildTicks(site)) {
-        site.complete = true;
-        world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
-      }
+      if (site.buildProgress >= buildTicks(site)) finishSite(world, site);
       return;
     }
 
@@ -116,13 +114,7 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
         task.phase = choosePhase(world, unit, site);
         return;
       }
-      const result = approach(
-        world,
-        unit,
-        BUILDING_DEFS[source.kind].footprint,
-        source.pos,
-        INTERACTION_MARGIN,
-      );
+      const result = approach(world, unit, footprintOf(source), source.pos, INTERACTION_MARGIN);
       if (result === 'stuck') {
         task.sourceId = null;
         task.phase = 'wait';
@@ -150,13 +142,7 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
         task.phase = 'wait';
         return;
       }
-      const result = approach(
-        world,
-        unit,
-        BUILDING_DEFS[store.kind].footprint,
-        store.pos,
-        INTERACTION_MARGIN,
-      );
+      const result = approach(world, unit, footprintOf(store), store.pos, INTERACTION_MARGIN);
       if (result === 'stuck') {
         task.phase = 'wait';
         return;
@@ -175,6 +161,20 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
   }
 }
 
+/**
+ * A finished site: a building starts working; a line (road) turns into ground
+ * and the site goes away.
+ */
+function finishSite(world: World, site: Building): void {
+  site.complete = true;
+  world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
+  const line = BUILDING_DEFS[site.kind].line;
+  if (!line || !site.line) return;
+  for (const idx of lineCells(world.nav, site.line.from, site.line.to, line.width))
+    setSurface(world, idx, line.surface);
+  removeBuilding(world, site);
+}
+
 /** The resource this builder should fetch from `source` for `site`, if any. */
 function neededFrom(world: World, unit: Unit, site: Building, source: Building): ResourceType | undefined {
   return RESOURCE_TYPES.find((r) => source.store[r] > 0 && stillNeeded(world, site, r, unit) > 0);
@@ -189,8 +189,7 @@ function choosePhase(world: World, unit: Unit, site: Building): BuildTask['phase
   const task = unit.task;
   if (task.kind !== 'build') return 'wait';
   if (unit.cargo) {
-    const need =
-      (BUILDING_DEFS[site.kind].cost[unit.cargo.resource] ?? 0) - site.delivered[unit.cargo.resource];
+    const need = (siteCost(site)[unit.cargo.resource] ?? 0) - site.delivered[unit.cargo.resource];
     if (need > 0) return 'deliver';
     // A full-hands builder who can't put it away still builds.
     if (findDropoff(world, unit.owner, unit.cargo.resource, unit.pos)) return 'unload';

@@ -3,12 +3,22 @@
  * player input, AI players, and (later) network peers all produce Commands.
  * They are plain data, queued, and applied at the start of the next tick.
  */
-import { checkPlacement } from './buildingPlacement';
+import { checkLinePlacement, checkPlacement } from './buildingPlacement';
+import { lineFootprint } from './buildings';
 import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, RESOURCE_TYPES, UNIT_DEFS } from './config';
 import type { Vec2 } from './core/vec2';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
-import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, Unit, UnitKind } from './types';
+import type {
+  BuildingKind,
+  Cost,
+  EntityId,
+  PlayerId,
+  ResourceType,
+  RouteMode,
+  Unit,
+  UnitKind,
+} from './types';
 import { pay, refund } from './storage';
 import { canBuild, isUnlocked, TECH_DEFS, type TechId, techState } from './tech';
 import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
@@ -18,6 +28,17 @@ export interface MoveCommand {
   playerId: PlayerId;
   unitIds: readonly EntityId[];
   target: Vec2;
+  /** Default 'fastest' (uses roads). */
+  route?: RouteMode;
+}
+
+/** Lay out a line structure (a road) from `from` to `to` as a construction site. */
+export interface PlaceLineCommand {
+  type: 'placeLine';
+  playerId: PlayerId;
+  building: BuildingKind;
+  from: Vec2;
+  to: Vec2;
 }
 
 export interface GatherCommand {
@@ -128,7 +149,8 @@ export type Command =
   | SetStoreFilterCommand
   | CancelBuildingCommand
   | ResearchCommand
-  | CancelResearchCommand;
+  | CancelResearchCommand
+  | PlaceLineCommand;
 
 export function enqueueCommand(world: World, command: Command): void {
   world.commandQueue.push(command);
@@ -139,6 +161,9 @@ export function applyCommand(world: World, command: Command): void {
   switch (command.type) {
     case 'placeBuilding':
       placeBuilding(world, command);
+      return;
+    case 'placeLine':
+      placeLine(world, command);
       return;
     case 'train':
       train(world, command);
@@ -192,6 +217,7 @@ export function applyCommand(world: World, command: Command): void {
         const offset = offsets[i] ?? { x: 0, z: 0 };
         unit.task = {
           kind: 'move',
+          route: command.route ?? 'fastest',
           target: clampToPlayableArea(world.terrain, {
             x: command.target.x + offset.x,
             z: command.target.z + offset.z,
@@ -241,7 +267,22 @@ export function applyCommand(world: World, command: Command): void {
   }
 }
 
+function placeLine(world: World, c: PlaceLineCommand): void {
+  const def = BUILDING_DEFS[c.building].line;
+  if (!def || !canBuild(world, c.playerId, c.building)) return;
+  if (checkLinePlacement(world, c.from, c.to, def.width) !== 'ok') return;
+  const length = Math.ceil(Math.sqrt((c.to.x - c.from.x) ** 2 + (c.to.z - c.from.z) ** 2));
+  const mid = { x: (c.from.x + c.to.x) / 2, z: (c.from.z + c.to.z) / 2 };
+  spawnBuilding(world, c.building, c.playerId, mid, false, {
+    from: { x: c.from.x, z: c.from.z },
+    to: { x: c.to.x, z: c.to.z },
+    length,
+    footprint: lineFootprint(c.from, c.to, def.width),
+  });
+}
+
 function placeBuilding(world: World, c: PlaceBuildingCommand): void {
+  if (BUILDING_DEFS[c.building].line) return; // lines are placed with placeLine
   if (
     !canBuild(world, c.playerId, c.building) ||
     checkPlacement(world, c.playerId, c.building, c.pos) !== 'ok'

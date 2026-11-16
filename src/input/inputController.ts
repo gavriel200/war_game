@@ -7,12 +7,12 @@
 import type { Effects } from '../render/effects';
 import type { PlacementGhost } from '../render/placementGhost';
 import type { Hover } from '../render/worldView';
-import { checkPlacement } from '../sim/buildingPlacement';
+import { checkLinePlacement, checkPlacement } from '../sim/buildingPlacement';
 import type { Command } from '../sim/commands';
 import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { canGather } from '../sim/systems/gathering';
-import type { BuildingKind, EntityId, PlayerId } from '../sim/types';
+import type { BuildingKind, EntityId, PlayerId, RouteMode } from '../sim/types';
 import type { World } from '../sim/world';
 import type { Picker, ScreenRect } from './picking';
 import type { Selection } from './selection';
@@ -34,6 +34,8 @@ export interface InputDeps {
   /** Shows (or hides, with null) the box-selection rectangle. */
   showSelectBox: (rect: ScreenRect | null) => void;
   ghost: PlacementGhost;
+  /** How move orders choose their way (the HUD's route switch). */
+  routeMode: () => RouteMode;
 }
 
 export class InputController {
@@ -47,6 +49,8 @@ export class InputController {
   /** The building being placed, if any. */
   private placingKind: BuildingKind | null = null;
   private placingSpot: Vec2 | null = null;
+  /** Start of the road piece being laid (line placement). */
+  private lineStart: Vec2 | null = null;
 
   constructor(private readonly deps: InputDeps) {
     const { canvas } = deps;
@@ -68,6 +72,7 @@ export class InputController {
   /** Starts placing a building: a preview follows the cursor until a click places it. */
   startPlacement(kind: BuildingKind): void {
     this.placingKind = kind;
+    this.lineStart = null;
     this.dragStart = null;
     this.boxSelecting = false;
     this.deps.showSelectBox(null);
@@ -76,6 +81,7 @@ export class InputController {
   cancelPlacement(): void {
     this.placingKind = null;
     this.placingSpot = null;
+    this.lineStart = null;
     this.deps.ghost.hide();
   }
 
@@ -104,9 +110,45 @@ export class InputController {
       z: Math.round(ground.z / PLACEMENT_SNAP) * PLACEMENT_SNAP,
     };
     this.placingSpot = spot;
+    const line = BUILDING_DEFS[kind].line;
+    if (line) {
+      // Roads: first click sets the start, the preview runs from there to the cursor.
+      const from = this.lineStart ?? spot;
+      const ok = this.lineStart
+        ? checkLinePlacement(this.deps.world, from, spot, line.width) === 'ok'
+        : checkLinePlacement(this.deps.world, spot, { x: spot.x + 1, z: spot.z }, line.width) !== 'blocked';
+      this.deps.ghost.showLine(from, this.lineStart ? spot : { x: spot.x + 0.01, z: spot.z }, line.width, ok);
+      this.setCursor(ok ? 'crosshair' : 'not-allowed');
+      return;
+    }
     const ok = checkPlacement(this.deps.world, this.deps.playerId, kind, spot) === 'ok';
     this.deps.ghost.show(kind, spot, ok);
     this.setCursor(ok ? 'copy' : 'not-allowed');
+  }
+
+  /**
+   * Line placement click: the first click sets the start; each next click lays
+   * a piece from there and continues from its end (chained road). Returns
+   * whether something was placed.
+   */
+  private placeLinePoint(kind: BuildingKind): boolean {
+    const spot = this.placingSpot;
+    const line = BUILDING_DEFS[kind].line;
+    if (!spot || !line) return false;
+    if (!this.lineStart) {
+      this.lineStart = spot;
+      return false;
+    }
+    if (checkLinePlacement(this.deps.world, this.lineStart, spot, line.width) !== 'ok') return false;
+    this.deps.issue({
+      type: 'placeLine',
+      playerId: this.deps.playerId,
+      building: kind,
+      from: this.lineStart,
+      to: spot,
+    });
+    this.lineStart = spot;
+    return true;
   }
 
   /** Places the building at the previewed spot, if allowed. Returns whether it was placed. */
@@ -129,8 +171,9 @@ export class InputController {
   private onPointerDown(e: PointerEvent): void {
     if (this.placingKind) {
       if (e.button === 0) {
-        // Shift keeps placing (more of the same) if the player can afford it.
-        if (this.place(this.placingKind) && !e.shiftKey) this.cancelPlacement();
+        if (BUILDING_DEFS[this.placingKind].line) this.placeLinePoint(this.placingKind);
+        // Shift keeps placing (more of the same).
+        else if (this.place(this.placingKind) && !e.shiftKey) this.cancelPlacement();
       } else if (e.button === 2) {
         this.cancelPlacement();
       }
@@ -260,7 +303,7 @@ export class InputController {
 
     const ground = picker.ground(x, y);
     if (ground) {
-      this.deps.issue({ type: 'move', playerId, unitIds, target: ground });
+      this.deps.issue({ type: 'move', playerId, unitIds, target: ground, route: this.deps.routeMode() });
       effects.movePing(ground);
     }
   }

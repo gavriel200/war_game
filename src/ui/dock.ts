@@ -7,7 +7,7 @@
 import type { TechId, TechState } from '../sim/tech';
 import type { BuildingKind, Cost, ResourceType } from '../sim/types';
 import { costParts } from './describe';
-import { BOOK_ICON, HAMMER_ICON, RESOURCE_ICONS, storehouseIcon, workshopIcon } from './icons';
+import { BOOK_ICON, HAMMER_ICON, RESOURCE_ICONS, roadIcon, storehouseIcon, workshopIcon } from './icons';
 
 export interface BuildOffer {
   kind: BuildingKind;
@@ -17,6 +17,8 @@ export interface BuildOffer {
   affordable: boolean;
   /** Set when research is needed first: what to research. */
   lockedBy: string | null;
+  /** Roads: `cost` is per meter, and it's placed as a line. */
+  perMeter: boolean;
 }
 
 export interface TechCard {
@@ -62,6 +64,9 @@ export interface DockState {
 const ICONS: Partial<Record<BuildingKind, (team: string) => string>> = {
   miningWorkshop: workshopIcon,
   storehouse: storehouseIcon,
+  roadDirt: () => roadIcon('#7a5a38'),
+  roadWood: () => roadIcon('#b8864e'),
+  roadStone: () => roadIcon('#a8a49a'),
 };
 
 const DEV_GIFTS: readonly { label: string; resources: Cost }[] = [
@@ -236,7 +241,7 @@ function buildHtml(state: DockState): string {
       <button class="dock-card ${state.placing === o.kind ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" title="${o.description}${o.affordable ? '' : ' (not enough in storage yet: builders will wait for it)'}">
         <span class="dock-icon">${ICONS[o.kind]?.(state.teamColor) ?? ''}</span>
         <span class="dock-name">${o.name}</span>
-        <span class="dock-costs">${costHtml(o.cost)}</span>
+        <span class="dock-costs">${o.perMeter ? (costParts(o.cost).length ? `${costHtml(o.cost)}<span class="muted">/m</span>` : '<span class="muted">free</span>') : costHtml(o.cost)}</span>
       </button>`,
     )
     .join('');

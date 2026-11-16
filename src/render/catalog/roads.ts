@@ -1,0 +1,82 @@
+/**
+ * Ground looks: how worn paths and the three road types are painted onto
+ * the terrain (the ground overlay, one texture over the map). Each style
+ * gives a color per surface, how much the color varies from cell to cell,
+ * and how soft the edges are. Dirt < plank < stone should read as better
+ * and better roads at a glance.
+ */
+import type { Surface } from '../../sim/config';
+import type { VariantMeta } from './types';
+
+export interface SurfaceLook {
+  color: number;
+  /** 0–1 opacity over the grass. */
+  alpha: number;
+}
+
+export interface RoadStyle extends VariantMeta {
+  surfaces: Record<Exclude<Surface, 'none'>, SurfaceLook>;
+  /** Per-cell brightness variation (0 = flat). */
+  speckle: number;
+  /** Smooth (linear) or crisp (blocky) cell edges. */
+  soft: boolean;
+}
+
+export const ROAD_STYLES: readonly RoadStyle[] = [
+  {
+    id: 'earthy',
+    name: 'Earthy',
+    description: 'Warm brown dirt, honey planks, pale gray cobbles. Soft edges that blend into the grass.',
+    round: 1,
+    speckle: 0.12,
+    soft: true,
+    surfaces: {
+      worn: { color: 0x8a7350, alpha: 0.45 },
+      dirtRoad: { color: 0x7a5a38, alpha: 0.9 },
+      woodRoad: { color: 0xb8864e, alpha: 1 },
+      stoneRoad: { color: 0xa8a49a, alpha: 1 },
+    },
+  },
+  {
+    id: 'muted',
+    name: 'Muted',
+    description: 'Darker, desaturated tones that sit quietly in the landscape.',
+    round: 1,
+    speckle: 0.08,
+    soft: true,
+    surfaces: {
+      worn: { color: 0x6e6450, alpha: 0.4 },
+      dirtRoad: { color: 0x5e4c36, alpha: 0.85 },
+      woodRoad: { color: 0x8a6a46, alpha: 1 },
+      stoneRoad: { color: 0x8c8a84, alpha: 1 },
+    },
+  },
+  {
+    id: 'bold',
+    name: 'Bold',
+    description: 'High-contrast, easy to read from far: orange dirt, golden planks, near-white stone.',
+    round: 1,
+    speckle: 0.15,
+    soft: true,
+    surfaces: {
+      worn: { color: 0xa07a48, alpha: 0.5 },
+      dirtRoad: { color: 0x9a6232, alpha: 0.95 },
+      woodRoad: { color: 0xd4a050, alpha: 1 },
+      stoneRoad: { color: 0xd2cfc6, alpha: 1 },
+    },
+  },
+  {
+    id: 'pixel-crisp',
+    name: 'Crisp Tiles',
+    description: 'Same warm colors with hard, tile-like edges: every half-meter cell shows.',
+    round: 1,
+    speckle: 0.18,
+    soft: false,
+    surfaces: {
+      worn: { color: 0x8a7350, alpha: 0.4 },
+      dirtRoad: { color: 0x7a5a38, alpha: 0.9 },
+      woodRoad: { color: 0xb8864e, alpha: 1 },
+      stoneRoad: { color: 0xa8a49a, alpha: 1 },
+    },
+  },
+];

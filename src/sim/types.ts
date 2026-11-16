@@ -5,6 +5,7 @@
  * can be cloned, saved, hashed, or posted to a Web Worker.
  */
 import type { Vec2 } from './core/vec2';
+import type { Footprint } from './footprint';
 import type { TechId } from './tech';
 
 export type EntityId = number;
@@ -20,7 +21,11 @@ export type Cost = Partial<Stockpile>;
  * gold; builders (researched, trained at the town hall) build and haul fast.
  */
 export type UnitKind = 'worker' | 'miner' | 'builder';
-export type BuildingKind = 'townHall' | 'miningWorkshop' | 'storehouse';
+export type BuildingKind =
+  'townHall' | 'miningWorkshop' | 'storehouse' | 'roadDirt' | 'roadWood' | 'roadStone';
+
+/** How a unit chooses its way: the quickest (roads, avoiding slow ground) or the shortest. */
+export type RouteMode = 'fastest' | 'direct';
 export type ResourceNodeKind = 'tree' | 'stoneDeposit' | 'goldDeposit';
 
 export interface Player {
@@ -46,6 +51,7 @@ export interface IdleTask {
 export interface MoveTask {
   kind: 'move';
   target: Vec2;
+  route: RouteMode;
 }
 
 /**
@@ -161,6 +167,18 @@ export interface Building {
   research: { tech: TechId; progress: number } | null;
   /** Which resources a storehouse takes (player's choice); null = whatever its kind takes. */
   accepts: ResourceType[] | null;
+  /** Set for line sites (roads…): the line and its shape; null for ordinary buildings. */
+  line: LineSite | null;
+}
+
+/** A construction site laid along a line (a road): it becomes ground when finished. */
+export interface LineSite {
+  from: Vec2;
+  to: Vec2;
+  /** Meters, rounded up (cost and build time scale with it). */
+  length: number;
+  /** Circles along the line, relative to the site's position (its midpoint). */
+  footprint: Footprint;
 }
 
 // ---------------------------------------------------------------- events

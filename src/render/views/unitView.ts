@@ -4,8 +4,9 @@
  * a miner, the view swaps to the miner model. Units inside a building
  * (retraining) are hidden.
  */
+import { footprintOf } from '../../sim/buildings';
 import { Group } from 'three';
-import { BUILDING_DEFS, INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
+import { INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
 import { lerp } from '../../sim/core/math';
 import { unitStat } from '../../sim/tech';
 import { footprintSurface, type SurfaceInfo } from '../../sim/footprint';
@@ -99,7 +100,7 @@ export class UnitView {
     } else if (task.kind === 'build' && task.phase === 'work') {
       const site = world.buildings.get(task.buildingId);
       if (site) {
-        footprintSurface(BUILDING_DEFS[site.kind].footprint, site.pos, unit.pos, surface);
+        footprintSurface(footprintOf(site), site.pos, unit.pos, surface);
         if (surface.distance - UNIT_DEFS[unit.kind].radius <= INTERACTION_MARGIN + 0.05) {
           // Face the wall: builders hammer at it, workers swing their axe (side-on).
           const hammer = this.model.tool === 'hammer';

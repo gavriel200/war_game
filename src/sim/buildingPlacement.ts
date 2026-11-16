@@ -5,11 +5,32 @@
  */
 import { BUILDING_DEFS, NAV, NAV_PLACEMENT } from './config';
 import type { Vec2 } from './core/vec2';
+import { lineCells } from './ground';
 import { forEachFootprintCell } from './nav/navGrid';
 import type { BuildingKind, PlayerId } from './types';
 import type { World } from './world';
 
-export type PlacementResult = 'ok' | 'blocked' | 'outOfBounds';
+export type PlacementResult = 'ok' | 'blocked' | 'outOfBounds' | 'tooShort' | 'tooLong';
+
+/** Lines (roads) are laid in pieces between these lengths (m). */
+export const LINE_LENGTH = { min: 1, max: 30 } as const;
+
+/**
+ * Checks a line structure (a road): within the length limits, on the map,
+ * and over open ground (no buildings, trees, rocks or cliffs in the way).
+ */
+export function checkLinePlacement(world: World, from: Vec2, to: Vec2, width: number): PlacementResult {
+  const length = Math.sqrt((to.x - from.x) ** 2 + (to.z - from.z) ** 2);
+  if (length < LINE_LENGTH.min) return 'tooShort';
+  if (length > LINE_LENGTH.max) return 'tooLong';
+  const h = world.terrain.playableHalfSize - 0.5;
+  for (const p of [from, to]) if (Math.abs(p.x) > h || Math.abs(p.z) > h) return 'outOfBounds';
+  for (const idx of lineCells(world.nav, from, to, width)) {
+    const cost = world.nav.terrainCost[idx] ?? 0;
+    if ((world.nav.blockers[idx] ?? 0) > 0 || cost <= 0) return 'blocked';
+  }
+  return 'ok';
+}
 
 /**
  * Checks a building site (materials don't matter: a site is a blueprint and

@@ -25,6 +25,8 @@ export class PlacementGhost {
     depthWrite: false,
   });
   private kind: BuildingKind | null = null;
+  /** A unit-size strip, scaled and turned to preview a line. */
+  private readonly line: Mesh;
 
   constructor(
     scene: Scene,
@@ -36,6 +38,11 @@ export class PlacementGhost {
     this.root.visible = false;
     this.root.renderOrder = 5;
     scene.add(this.root);
+    this.line = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.groundMaterial);
+    this.line.visible = false;
+    this.line.renderOrder = 5;
+    this.line.raycast = () => undefined;
+    scene.add(this.line);
   }
 
   show(kind: BuildingKind, pos: Vec2, valid: boolean): void {
@@ -49,6 +56,23 @@ export class PlacementGhost {
 
   hide(): void {
     this.root.visible = false;
+    this.line.visible = false;
+  }
+
+  /** Preview of a line (a road) from `from` to `to`, `width` across. */
+  showLine(from: Vec2, to: Vec2, width: number, valid: boolean): void {
+    this.root.visible = false;
+    const color = valid ? OK : BAD;
+    this.groundMaterial.color.setHex(color);
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const len = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+    const mx = (from.x + to.x) / 2;
+    const mz = (from.z + to.z) / 2;
+    this.line.position.set(mx, terrainHeight(this.terrain, mx, mz) + 0.1, mz);
+    this.line.rotation.set(0, Math.atan2(dx, dz), 0);
+    this.line.scale.set(width, 1, len);
+    this.line.visible = true;
   }
 
   private rebuild(kind: BuildingKind): void {

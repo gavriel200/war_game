@@ -43,5 +43,10 @@ export function worldChecksum(world: World): number {
     mixInt(node.id);
     mixFloat(node.amount);
   }
+  // Ground layer: a cheap rolling sum of the surface codes.
+  let ground = 0;
+  for (let k = 0; k < world.ground.surface.length; k++)
+    ground = (ground * 31 + (world.ground.surface[k] ?? 0)) >>> 0;
+  mixInt(ground);
   return h >>> 0;
 }

@@ -2,7 +2,7 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
-import { buildFraction } from '../sim/buildings';
+import { buildFraction, siteCost } from '../sim/buildings';
 import { BUILDING_DEFS, MAX_TRAIN_QUEUE, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../sim/config';
 import type {
   Building,
@@ -272,6 +272,9 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement. Stores resources; buy new workers here with gold.',
   miningWorkshop: 'Train workers into miners here. Stores gold (and some stone).',
   storehouse: 'Extra storage for the resources you tick.',
+  roadDirt: 'A dirt road: walking on it is faster.',
+  roadWood: 'A plank road: walking on it is much faster.',
+  roadStone: 'A stone road: the fastest ground to walk on.',
 };
 
 function buildingDetail(world: World, building: Building): BuildingDetail {
@@ -292,7 +295,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
 
   if (!building.complete) {
     const builders = units.filter((u) => u.task.kind === 'build' && u.task.buildingId === building.id).length;
-    const cost = def.cost;
+    const cost = siteCost(building);
     const materials = (['wood', 'stone', 'gold'] as const)
       .filter((r) => (cost[r] ?? 0) > 0)
       .map((r) => ({ resource: r, delivered: building.delivered[r], needed: cost[r] ?? 0 }));
@@ -301,7 +304,9 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     return {
       id: building.id,
       kind: building.kind,
-      name: buildingName(building.kind),
+      name: building.line
+        ? `${buildingName(building.kind)} · ${building.line.length} m`
+        : buildingName(building.kind),
       teamColor: teamHex(world, owner),
       description:
         builders === 0

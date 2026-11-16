@@ -999,3 +999,14 @@ body {
   height: 3px;
   background: #9fd4ff;
 }
+
+.hud-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hud-route svg {
+  width: 14px;
+  height: 14px;
+}

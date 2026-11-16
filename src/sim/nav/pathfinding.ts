@@ -2,11 +2,18 @@
  * A* pathfinding on the navigation grid (8 directions, no corner cutting),
  * then string-pulling so units walk natural straight lines between turns.
  *
+ * Two route modes: 'fastest' uses the real cell costs (roads are cheap, wading
+ * and trenches dear), with a heuristic scaled by the cheapest possible cell so
+ * it stays admissible, and smoothing only takes a shortcut that isn't slower;
+ * 'direct' sees every open cell alike (the shortest way).
+ *
  * Deterministic: the open list is a binary heap ordered by (f, cell index).
  * Scratch buffers are reused between searches (not part of the World).
  */
 import type { Vec2 } from '../core/vec2';
-import { cellCenter, cellCost, cellIndex, type NavGrid } from './navGrid';
+import { MIN_SURFACE_COST } from '../config';
+import type { RouteMode } from '../types';
+import { cellCenter, cellCost, cellIndex, type NavGrid, routeCost } from './navGrid';
 
 const SQRT2 = Math.SQRT2;
 const NEIGHBORS: readonly (readonly [number, number, number])[] = [
@@ -139,7 +146,9 @@ export interface PathResult {
  * Path from `from` to `to`. If `to` is inside an obstacle, aims for the
  * nearest walkable spot; if it's cut off entirely, goes as close as it can.
  */
-export function findPath(grid: NavGrid, from: Vec2, to: Vec2): PathResult {
+export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 'fastest'): PathResult {
+  const cost = (k: number): number => routeCost(grid, k, mode);
+  const minCost = mode === 'fastest' ? MIN_SURFACE_COST : 1;
   const cells = grid.size * grid.size;
   let start = cellIndex(grid, from.x, from.z);
   if (start < 0) start = nearestWalkableCell(grid, from, Math.ceil(START_SEARCH_METERS / grid.cellSize));
@@ -161,7 +170,7 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2): PathResult {
     const j = (k - i) / grid.size;
     const dx = Math.abs(i - gi);
     const dz = Math.abs(j - gj);
-    return dx + dz + (SQRT2 - 2) * Math.min(dx, dz);
+    return (dx + dz + (SQRT2 - 2) * Math.min(dx, dz)) * minCost;
   };
 
   // Binary heap of (f, index).
@@ -227,14 +236,15 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2): PathResult {
     }
     const ci = cur % grid.size;
     const cj = (cur - ci) / grid.size;
-    const curCost = cur === start ? Math.max(1, cellCost(grid, cur)) : cellCost(grid, cur);
+    // The start cell may be blocked (a unit pressed against a wall): price it as plain ground.
+    const curCost = cost(cur) > 0 ? cost(cur) : 1;
     for (const [di, dj, dist] of NEIGHBORS) {
       const ni = ci + di;
       const nj = cj + dj;
       if (ni < 0 || nj < 0 || ni >= grid.size || nj >= grid.size) continue;
       const nk = nj * grid.size + ni;
       if (s.closed[nk]) continue;
-      const nCost = cellCost(grid, nk);
+      const nCost = cost(nk);
       if (nCost <= 0) continue;
       // No squeezing diagonally between two blocked cells.
       if (di !== 0 && dj !== 0) {
@@ -255,9 +265,60 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2): PathResult {
   cellsPath.reverse();
 
   const points = cellsPath.slice(1).map((k) => cellCenter(grid, k));
+  const gs = cellsPath.slice(1).map((k) => s.g[k] ?? 0);
   const complete = reached && goalWalkable;
   if (reached && goalWalkable && points.length > 0) points[points.length - 1] = { x: to.x, z: to.z };
-  return { waypoints: smooth(grid, from, points), complete };
+  const waypoints = mode === 'direct' ? smooth(grid, from, points) : smoothByCost(grid, from, points, gs);
+  return { waypoints, complete };
+}
+
+/** How far ahead (waypoints) smoothing looks for a shortcut; keeps long paths cheap to smooth. */
+const SMOOTH_WINDOW = 48;
+/** A shortcut may cost this much more than the path it replaces (rounding slack). */
+const SHORTCUT_SLACK = 1.02;
+
+/** Cost (in cell units, like A*'s g) of walking straight from a to b; Infinity if blocked. */
+function straightCost(grid: NavGrid, a: Vec2, b: Vec2): number {
+  const dist = Math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2) / grid.cellSize;
+  const steps = Math.max(1, Math.ceil(dist * 4));
+  let total = 0;
+  for (let i = 0; i < steps; i++) {
+    const t = (i + 0.5) / steps;
+    const c = cellCost(grid, cellIndex(grid, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t));
+    if (c <= 0) return Infinity;
+    total += c;
+  }
+  return (total / steps) * dist;
+}
+
+/**
+ * String-pulling that respects costs: skip ahead to a later waypoint only if
+ * it's in sight and the straight walk costs no more than following the path
+ * (so units stay on roads instead of cutting across grass).
+ */
+function smoothByCost(grid: NavGrid, from: Vec2, points: Vec2[], gs: number[]): Vec2[] {
+  if (points.length <= 1) return points;
+  const out: Vec2[] = [];
+  let anchor = from;
+  let anchorG = 0;
+  let i = 0;
+  while (i < points.length) {
+    let far = i;
+    for (let j = Math.min(points.length - 1, i + SMOOTH_WINDOW); j > i; j--) {
+      const p = points[j] as Vec2;
+      if (!lineOfSight(grid, anchor, p)) continue;
+      if (straightCost(grid, anchor, p) <= ((gs[j] ?? 0) - anchorG) * SHORTCUT_SLACK + 1e-6) {
+        far = j;
+        break;
+      }
+    }
+    const next = points[far] as Vec2;
+    out.push(next);
+    anchor = next;
+    anchorG = gs[far] ?? 0;
+    i = far + 1;
+  }
+  return out;
 }
 
 /** String-pulling: skip waypoints that are in straight line of sight. */

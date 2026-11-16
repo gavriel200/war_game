@@ -5,6 +5,7 @@ import { GOLD_DEPOSIT_STYLES, type GoldDepositStyle } from '../render/catalog/go
 import { MINER_VARIANTS, type MinerVariant } from '../render/catalog/miners';
 import { GROUND_STYLES, type GroundStyle } from '../render/catalog/grounds';
 import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
+import { ROAD_STYLES, type RoadStyle } from '../render/catalog/roads';
 import { ROCK_STYLES, type RockStyle } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
@@ -26,6 +27,7 @@ export interface ActiveDesign {
   trees: TreeStyle;
   stone: StoneDepositStyle;
   ground: GroundStyle;
+  roads: RoadStyle;
   mountains: MountainStyle;
   water: WaterStyle;
   rocks: RockStyle;
@@ -45,6 +47,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     trees: resolveVariant(TREE_STYLES, pick('trees')),
     stone: resolveVariant(STONE_DEPOSIT_STYLES, pick('stone')),
     ground: resolveVariant(GROUND_STYLES, pick('ground')),
+    roads: resolveVariant(ROAD_STYLES, pick('roads')),
     mountains: resolveVariant(MOUNTAIN_STYLES, pick('mountains')),
     water: resolveVariant(WATER_STYLES, pick('water')),
     rocks: resolveVariant(ROCK_STYLES, pick('rocks')),

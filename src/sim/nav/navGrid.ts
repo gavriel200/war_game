@@ -10,6 +10,7 @@
 import { NAV } from '../config';
 import { lerp, smoothstep } from '../core/math';
 import type { Vec2 } from '../core/vec2';
+import type { RouteMode } from '../types';
 import { type Footprint, footprintBoundingRadius, footprintDistance } from '../footprint';
 import { terrainHeight, type TerrainSpec, WADE_DEPTH, waterDepthOver } from '../terrain';
 
@@ -23,6 +24,8 @@ export interface NavGrid {
   readonly terrainCost: Float32Array;
   /** Number of buildings/solid resources covering each cell. */
   readonly blockers: Uint8Array;
+  /** Ground surface cost multiplier per cell (roads < 1); see sim/ground.ts. */
+  readonly surfaceFactor: Float32Array;
 }
 
 /** Terrain costs depend only on seed + layout: compute once, copy per world. */
@@ -38,7 +41,14 @@ export function buildNavGrid(spec: TerrainSpec): NavGrid {
     cached = computeTerrainCost(spec, size, origin, cellSize);
     terrainCostCache.set(key, cached);
   }
-  return { size, origin, cellSize, terrainCost: cached.slice(), blockers: new Uint8Array(size * size) };
+  return {
+    size,
+    origin,
+    cellSize,
+    terrainCost: cached.slice(),
+    blockers: new Uint8Array(size * size),
+    surfaceFactor: new Float32Array(size * size).fill(1),
+  };
 }
 
 function computeTerrainCost(spec: TerrainSpec, size: number, origin: number, cellSize: number): Float32Array {
@@ -100,7 +110,13 @@ export function cellCenter(grid: NavGrid, index: number): Vec2 {
 export function cellCost(grid: NavGrid, index: number): number {
   if (index < 0) return 0;
   if ((grid.blockers[index] ?? 0) > 0) return 0;
-  return grid.terrainCost[index] ?? 0;
+  return (grid.terrainCost[index] ?? 0) * (grid.surfaceFactor[index] ?? 1);
+}
+
+/** Cost for planning in a route mode: 'direct' sees every open cell as the same (shortest way). */
+export function routeCost(grid: NavGrid, index: number, mode: RouteMode): number {
+  const cost = cellCost(grid, index);
+  return mode === 'direct' && cost > 0 ? 1 : cost;
 }
 
 export function isWalkable(grid: NavGrid, x: number, z: number): boolean {

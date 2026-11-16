@@ -71,13 +71,13 @@ Design Lab as options first.
 
 ### P6 · Roads and route choice
 
-- [ ] Ground layer + surface cost factors; A* with an admissible heuristic
+- [x] Ground layer + surface cost factors; A* with an admissible heuristic
       for costs below 1
-- [ ] Line tool (drag a line on the ground) for roads: dirt (free), wood,
+- [x] Line tool (click a start, then click along the way) for roads: dirt (free), wood,
       stone; built like buildings (per-cell cost, hauled)
-- [ ] Route mode toggle: Fastest (uses roads, avoids slow ground) or Direct
+- [x] Route mode toggle: Fastest (uses roads, avoids slow ground) or Direct
       (shortest, ignores road bonuses and slowdowns)
-- [ ] Overlay rendering; lab options for the three road looks
+- [x] Overlay rendering; lab options for the three road looks
 
 ### P7 · Trenches and fences
 

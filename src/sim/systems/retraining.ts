@@ -3,7 +3,7 @@
  * `isInside`), trains, and comes out at the door as another kind of unit
  * (a worker becomes a miner at the mining workshop).
  */
-import { doorSpot } from '../buildings';
+import { doorSpot, footprintOf } from '../buildings';
 import { BUILDING_DEFS, INTERACTION_MARGIN, secondsToTicks } from '../config';
 import type { TrainTask, Unit } from '../types';
 import type { World } from '../world';
@@ -25,7 +25,7 @@ function updateTrainee(world: World, unit: Unit, task: TrainTask): void {
   }
 
   if (task.phase === 'toBuilding') {
-    const footprint = BUILDING_DEFS[building.kind].footprint;
+    const footprint = footprintOf(building);
     const result = approach(world, unit, footprint, building.pos, INTERACTION_MARGIN);
     if (result === 'arrived') task.phase = 'training';
     else if (result === 'stuck') unit.task = { kind: 'idle' };
