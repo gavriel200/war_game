@@ -82,13 +82,25 @@ Built feature by feature. Each milestone should be playable.
   keeps bodies out; chop / drop off at the nearest edge
 - Camera: wheel up zooms in; middle-drag down tilts toward top-down
 
+## ✅ M0.12: Mining economy (new looks await picks in the lab)
+
+- Gold resource and gold deposits on the starter map
+- Workers only chop wood (and build); miners mine stone and gold
+- Build tab (B) with placement preview; construction by workers (more = faster)
+- Mining workshop (100 wood): retrains workers into miners (15 s inside),
+  drop-off for stone and gold
+- Town hall trains workers for gold (queue, cancel = refund)
+- Compact HUD: smaller resource bar and panels, help hidden until asked
+- Lab: Mining Workshop, Miners (pickaxe strike) and Gold Deposits, 5 options each
+
 ## ⏭ M1: Economy basics (next candidates)
 
-- Gather stone (needs a mining look: options first in the lab)
-- More resources: food (berries/farms), gold
-- Train workers from the town hall (cost + queue)
-- Build placement: houses (population cap), lumber camp (closer drop-off)
-- ~~Obstacle-aware pathfinding~~ (done: nav grid + A*)
+- Houses and a population cap (workers are only limited by gold now)
+- Lumber camp (closer wood drop-off); more stone uses (buildings cost stone)
+- Food (berries/farms)
+- Construction look options (now: the model rises with a ghost + bar) and
+  a hammering animation (builders swing their axe at the wall for now)
+- ~~Train workers from the town hall~~ (done) · ~~Obstacle-aware pathfinding~~ (done)
 
 ## M2: Research & progression
 
@@ -120,6 +132,9 @@ Built feature by feature. Each milestone should be playable.
   need their own clearance layer.
 - Workers sent to the same tree crowd one side of it; spread stand points
   around the trunk if it looks off.
+- Buildings can't be rotated (doors face +z); footprints are axis-aligned.
+- Retraining has no capacity limit: any number of workers train at once.
+- No way yet to cancel a construction site (refund) or demolish a building.
 - Trees are one merged mesh each (one draw call per tree); move to `InstancedMesh`
   per species/shape when forests get big.
 - Unchosen catalog variants stay in the bundle; prune once categories are final.

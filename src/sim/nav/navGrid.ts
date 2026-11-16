@@ -114,25 +114,42 @@ export function speedFactor(grid: NavGrid, x: number, z: number): number {
 }
 
 /**
- * Adds (+1) or removes (-1) a footprint placed at `at`: blocks every cell whose
- * center is closer than NAV.clearance to it. Adding then removing the same
- * footprint restores the grid exactly.
+ * Calls `fn` for every cell whose center is closer than `grow` to the
+ * footprint placed at `at`, with the cell index, or -1 for a cell that would
+ * lie off the grid.
  */
-export function markFootprint(grid: NavGrid, footprint: Footprint, at: Vec2, delta: 1 | -1): void {
-  const reach = footprintBoundingRadius(footprint) + NAV.clearance;
+export function forEachFootprintCell(
+  grid: NavGrid,
+  footprint: Footprint,
+  at: Vec2,
+  grow: number,
+  fn: (index: number) => void,
+): void {
+  const reach = footprintBoundingRadius(footprint) + grow;
   const s = grid.cellSize;
-  const i0 = Math.max(0, Math.floor((at.x - reach - grid.origin) / s));
-  const i1 = Math.min(grid.size - 1, Math.floor((at.x + reach - grid.origin) / s));
-  const j0 = Math.max(0, Math.floor((at.z - reach - grid.origin) / s));
-  const j1 = Math.min(grid.size - 1, Math.floor((at.z + reach - grid.origin) / s));
+  const i0 = Math.floor((at.x - reach - grid.origin) / s);
+  const i1 = Math.floor((at.x + reach - grid.origin) / s);
+  const j0 = Math.floor((at.z - reach - grid.origin) / s);
+  const j1 = Math.floor((at.z + reach - grid.origin) / s);
   const c = { x: 0, z: 0 };
   for (let j = j0; j <= j1; j++) {
     for (let i = i0; i <= i1; i++) {
       c.x = grid.origin + (i + 0.5) * s;
       c.z = grid.origin + (j + 0.5) * s;
-      if (footprintDistance(footprint, at, c) >= NAV.clearance) continue;
-      const idx = j * grid.size + i;
-      grid.blockers[idx] = Math.max(0, (grid.blockers[idx] ?? 0) + delta);
+      if (footprintDistance(footprint, at, c) >= grow) continue;
+      const inside = i >= 0 && j >= 0 && i < grid.size && j < grid.size;
+      fn(inside ? j * grid.size + i : -1);
     }
   }
+}
+
+/**
+ * Adds (+1) or removes (-1) a footprint placed at `at`: blocks every cell whose
+ * center is closer than NAV.clearance to it. Adding then removing the same
+ * footprint restores the grid exactly.
+ */
+export function markFootprint(grid: NavGrid, footprint: Footprint, at: Vec2, delta: 1 | -1): void {
+  forEachFootprintCell(grid, footprint, at, NAV.clearance, (idx) => {
+    if (idx >= 0) grid.blockers[idx] = Math.max(0, (grid.blockers[idx] ?? 0) + delta);
+  });
 }

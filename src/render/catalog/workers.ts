@@ -7,7 +7,7 @@
  * anatomically accurate people, which needed a new skeleton.
  */
 import { dressHuman, type Outfit } from '../models/humanBody';
-import { createHumanRig, DEFAULT_PROPORTIONS, type HumanModel } from '../models/humanRig';
+import { createHumanRig, DEFAULT_PROPORTIONS, type HumanModel, type HumanTool } from '../models/humanRig';
 import { shade } from '../models/modelKit';
 import type { VariantMeta } from './types';
 
@@ -21,9 +21,14 @@ const LINEN = 0xd9cdb0;
 const LEATHER = 0x6a4428;
 const BOOT = 0x3b2a1e;
 
-function worker(outfit: (team: number) => Outfit, proportions = DEFAULT_PROPORTIONS) {
+/** A person on the shared rig, dressed in `outfit`, working with `tool`. */
+export function person(
+  outfit: (team: number) => Outfit,
+  proportions = DEFAULT_PROPORTIONS,
+  tool: HumanTool = 'axe',
+) {
   return (team: number): HumanModel => {
-    const model = createHumanRig(proportions);
+    const model = createHumanRig(proportions, tool);
     dressHuman(model, outfit(team));
     return model;
   };
@@ -35,7 +40,7 @@ export const WORKER_VARIANTS: readonly WorkerVariant[] = [
     name: 'Peasant Farmer',
     description: 'Team-colored tunic over linen, leather belt and boots, wide straw hat.',
     round: 2,
-    build: worker((team) => ({
+    build: person((team) => ({
       build: 'normal',
       skin: SKIN,
       hair: 0x6b4426,
@@ -54,7 +59,7 @@ export const WORKER_VARIANTS: readonly WorkerVariant[] = [
     name: 'Hooded Woodcutter',
     description: 'Linen shirt with rolled sleeves, leather vest, team hood and capelet, beard.',
     round: 2,
-    build: worker((team) => ({
+    build: person((team) => ({
       build: 'normal',
       skin: SKIN_TAN,
       hair: 0x4a3020,
@@ -75,7 +80,7 @@ export const WORKER_VARIANTS: readonly WorkerVariant[] = [
     name: 'Village Woman',
     description: 'Long team-colored dress, linen apron and headscarf, braided hair.',
     round: 2,
-    build: worker(
+    build: person(
       (team) => ({
         build: 'slim',
         skin: SKIN,
@@ -98,7 +103,7 @@ export const WORKER_VARIANTS: readonly WorkerVariant[] = [
     name: 'Sturdy Laborer',
     description: 'Broad-shouldered, rolled sleeves, leather work apron, knit cap and dark beard.',
     round: 2,
-    build: worker(
+    build: person(
       (team) => ({
         build: 'broad',
         skin: SKIN_TAN,
@@ -121,7 +126,7 @@ export const WORKER_VARIANTS: readonly WorkerVariant[] = [
     name: 'Gambeson Peasant',
     description: 'Padded, quilted team gambeson with a linen coif. Most "medieval" of the set.',
     round: 2,
-    build: worker((team) => ({
+    build: person((team) => ({
       build: 'normal',
       skin: SKIN,
       hair: 0x5a3a22,

@@ -32,13 +32,13 @@ export interface StoneDepositStyle extends VariantMeta {
   footRise?: number;
 }
 
-const spin = (rng: Rng): [number, number, number] => [
+export const spin = (rng: Rng): [number, number, number] => [
   rngFloat(rng) * 3,
   rngFloat(rng) * 3,
   rngFloat(rng) * 3,
 ];
 
-function boulder(
+export function boulder(
   rng: Rng,
   r: number,
   color: number,
@@ -58,7 +58,7 @@ function boulder(
   );
 }
 
-function chips(rng: Rng, count: number, spread: number, color: number): BufferGeometry[] {
+export function chips(rng: Rng, count: number, spread: number, color: number): BufferGeometry[] {
   return Array.from({ length: count }, (_, i) =>
     painted(new IcosahedronGeometry(rngRange(rng, 0.07, 0.14), 0), color, {
       at: [rngRange(rng, -spread, spread), 0.04, rngRange(rng, -spread, spread)],

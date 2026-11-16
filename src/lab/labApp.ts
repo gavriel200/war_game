@@ -44,7 +44,7 @@ const TEAM_COLORS: readonly { name: string; value: number }[] = [
 const POSES: readonly { id: WorkerPoseMode; label: string }[] = [
   { id: 'idle', label: 'Idle' },
   { id: 'walk', label: 'Walk' },
-  { id: 'chop', label: 'Chop' },
+  { id: 'chop', label: 'Work' },
   { id: 'carry', label: 'Carry' },
 ];
 
@@ -472,7 +472,9 @@ export class LabApp {
 
   private toolbarHtml(): string {
     const parts: string[] = [];
-    if (this.category === 'townHall' || this.category === 'worker') {
+    const people = this.category === 'worker' || this.category === 'miner';
+    const teamColored = people || this.category === 'townHall' || this.category === 'workshop';
+    if (teamColored) {
       parts.push(
         `<div class="tool-group"><span>Team</span>${TEAM_COLORS.map(
           (t) =>
@@ -480,7 +482,7 @@ export class LabApp {
         ).join('')}</div>`,
       );
     }
-    if (this.category === 'worker') {
+    if (people) {
       parts.push(
         `<div class="tool-group"><span>Animation</span>${POSES.map(
           (p) =>

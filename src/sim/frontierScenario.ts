@@ -66,7 +66,7 @@ export function spawnStoneAreas(world: World, forests: readonly { center: Vec2; 
     if (foot) feet.push(foot);
   }
 
-  for (const center of centers) placeDeposits(world, center, spread, depositsPerArea);
+  for (const center of centers) placeDeposits(world, 'stoneDeposit', center, spread, depositsPerArea);
   for (const foot of feet) placeFootDeposits(world, foot, depositsPerArea);
   return [...centers, ...feet.map((f) => f.center)];
 }

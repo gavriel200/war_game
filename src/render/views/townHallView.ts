@@ -2,11 +2,12 @@ import { Group } from 'three';
 import { BUILDING_DEFS } from '../../sim/config';
 import { terrainHeight } from '../../sim/terrain';
 import type { Building } from '../../sim/types';
-import type { World } from '../../sim/world';
+import { getPlayer, type World } from '../../sim/world';
 import type { TownHallModel, TownHallVariant } from '../catalog/townHalls';
-import { type RingState, SelectionRing } from './selectionRing';
+import type { BuildingFrame, BuildingView } from './constructionView';
+import { SelectionRing } from './selectionRing';
 
-export class TownHallView {
+export class TownHallView implements BuildingView {
   readonly root = new Group();
   /** Raycast target; carries `userData.entityId`. */
   readonly pickTarget: Group;
@@ -24,8 +25,8 @@ export class TownHallView {
     this.root.position.set(x, terrainHeight(world.terrain, x, z), z);
   }
 
-  update(wood: number, time: number, ring: RingState): void {
-    this.model.setWoodStock(wood);
-    this.ring.update(ring, time);
+  update(building: Building, world: World, f: BuildingFrame): void {
+    this.model.setWoodStock(getPlayer(world, building.owner).stockpile.wood);
+    this.ring.update(f.ring, f.time);
   }
 }

@@ -19,6 +19,8 @@ src/
     nav/             navigation grid (walkability, costs) + A* pathfinding
     systems/         movement (path following, approach), gathering, separation, collision …
     footprint.ts     solid ground shapes (circles/rects): nav blocking, collision, reach
+    buildingPlacement.ts  where a building may go (command + UI preview share it)
+    buildings.ts     construction progress, door spot
     config.ts        all balance numbers & entity definitions
     types.ts         entity/task/event data types
     world.ts         World state + spawn/query helpers

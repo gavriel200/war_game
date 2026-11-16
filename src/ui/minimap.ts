@@ -9,11 +9,12 @@ import type { ActiveDesign } from '../design/design';
 import { groundColor, type Relief } from '../render/terrainStyle';
 import { smoothstep } from '../sim/core/math';
 import type { Vec2 } from '../sim/core/vec2';
+import { BUILDING_DEFS } from '../sim/config';
 import { terrainHeight, waterDepthOver } from '../sim/terrain';
 import type { EntityId } from '../sim/types';
 import { getPlayer, type World } from '../sim/world';
 
-const CSS_SIZE = 200;
+const CSS_SIZE = 168;
 /** Base terrain image resolution (pixels per side). */
 const BASE_RES = 160;
 const REFRESH_SECONDS = 0.1;
@@ -103,7 +104,7 @@ export class Minimap {
         ctx.fillStyle = '#1d4a2a';
         ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
       } else {
-        ctx.fillStyle = '#d8d4cc';
+        ctx.fillStyle = node.kind === 'goldDeposit' ? '#f2c23a' : '#d8d4cc';
         ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
         ctx.strokeStyle = '#5a5650';
         ctx.lineWidth = 1;
@@ -114,11 +115,15 @@ export class Minimap {
     // Buildings.
     for (const b of f.world.buildings.values()) {
       const p = this.toMap(b.pos);
+      // Square scaled to the building; construction sites are see-through.
+      const half = Math.max(3, BUILDING_DEFS[b.kind].radius * this.scale * 0.8);
+      ctx.globalAlpha = b.complete ? 1 : 0.45;
       ctx.fillStyle = hex(getPlayer(f.world, b.owner).color);
-      ctx.fillRect(p.x - 6, p.y - 6, 12, 12);
+      ctx.fillRect(p.x - half, p.y - half, half * 2, half * 2);
       ctx.strokeStyle = '#fff6dc';
       ctx.lineWidth = 2;
-      ctx.strokeRect(p.x - 6, p.y - 6, 12, 12);
+      ctx.strokeRect(p.x - half, p.y - half, half * 2, half * 2);
+      ctx.globalAlpha = 1;
     }
 
     // Units (selected ones get a white ring).

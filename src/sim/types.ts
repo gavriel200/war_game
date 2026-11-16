@@ -9,12 +9,15 @@ import type { Vec2 } from './core/vec2';
 export type EntityId = number;
 export type PlayerId = number;
 
-export type ResourceType = 'wood' | 'stone';
+export type ResourceType = 'wood' | 'stone' | 'gold';
 export type Stockpile = Record<ResourceType, number>;
+/** An amount of some resources, e.g. a price. */
+export type Cost = Partial<Stockpile>;
 
-export type UnitKind = 'worker';
-export type BuildingKind = 'townHall';
-export type ResourceNodeKind = 'tree' | 'stoneDeposit';
+/** Workers chop wood and build; miners (trained from workers) mine stone and gold. */
+export type UnitKind = 'worker' | 'miner';
+export type BuildingKind = 'townHall' | 'miningWorkshop';
+export type ResourceNodeKind = 'tree' | 'stoneDeposit' | 'goldDeposit';
 
 export interface Player {
   readonly id: PlayerId;
@@ -59,7 +62,25 @@ export interface GatherTask {
   progress: number;
 }
 
-export type UnitTask = IdleTask | MoveTask | GatherTask;
+/** Walk to a construction site and work on it until it's finished. */
+export interface BuildTask {
+  kind: 'build';
+  buildingId: EntityId;
+}
+
+/**
+ * Become another kind of unit at a building (a worker training as a miner
+ * at the mining workshop): walk there, go inside, train, come out changed.
+ */
+export interface TrainTask {
+  kind: 'train';
+  buildingId: EntityId;
+  phase: 'toBuilding' | 'training';
+  /** Ticks trained so far. */
+  progress: number;
+}
+
+export type UnitTask = IdleTask | MoveTask | GatherTask | BuildTask | TrainTask;
 
 // ---------------------------------------------------------------- entities
 
@@ -84,7 +105,8 @@ export interface UnitPath {
 
 export interface Unit {
   readonly id: EntityId;
-  readonly kind: UnitKind;
+  /** Changes when the unit is retrained (worker → miner). */
+  kind: UnitKind;
   readonly owner: PlayerId;
   pos: Vec2;
   /** Position at the start of the current tick; used for render interpolation. */
@@ -106,6 +128,14 @@ export interface Building {
   readonly kind: BuildingKind;
   readonly owner: PlayerId;
   readonly pos: Vec2;
+  /** Ticks of construction work done (summed over builders). */
+  buildProgress: number;
+  /** False while under construction: no drop-off, storage or training yet. */
+  complete: boolean;
+  /** Units ordered here, in order; the first one is being trained. Already paid for. */
+  queue: UnitKind[];
+  /** Ticks of training done on the first unit in `queue`. */
+  queueProgress: number;
 }
 
 // ---------------------------------------------------------------- events
@@ -119,6 +149,9 @@ export type SimEvent =
   | { type: 'nodeDepleted'; nodeId: EntityId; pos: Vec2 }
   /** A worker stopped gathering because the player's storage is full. */
   | { type: 'storageFull'; playerId: PlayerId; resource: ResourceType; unitId: EntityId }
+  | { type: 'buildingComplete'; playerId: PlayerId; buildingId: EntityId }
+  /** A new unit came out of a building (bought), or an existing one finished retraining. */
+  | { type: 'unitReady'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; retrained: boolean }
   | {
       type: 'resourceDeposited';
       playerId: PlayerId;

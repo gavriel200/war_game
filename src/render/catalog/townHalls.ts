@@ -46,7 +46,7 @@ const BARK = 0x6b4a2f;
 // ---------------------------------------------------------------- shared details
 
 /** Triangular prism roof, ridge along z, sitting on y = 0. */
-function gableRoof(width: number, height: number, depth: number): BufferGeometry {
+export function gableRoof(width: number, height: number, depth: number): BufferGeometry {
   const shape = new Shape();
   shape.moveTo(-width / 2, 0);
   shape.lineTo(width / 2, 0);
@@ -86,7 +86,7 @@ function woodPile(parent: Group, x: number, z: number, rotY = 0): (wood: number)
 }
 
 /** Cloth banner hanging from a short rod, with gold trim and emblem. Faces +z. */
-function hangingBanner(
+export function hangingBanner(
   parent: Group,
   team: number,
   x: number,
@@ -107,7 +107,7 @@ function hangingBanner(
 }
 
 /** Pole with a triangular pennant flying toward +x. */
-function pennant(parent: Group, team: number, x: number, y: number, z: number, poleH = 1.4): void {
+export function pennant(parent: Group, team: number, x: number, y: number, z: number, poleH = 1.4): void {
   part(new CylinderGeometry(0.035, 0.04, poleH, 5), WOOD_DARK, x, y + poleH / 2, z, parent);
   const shape = new Shape();
   shape.moveTo(0, 0);
@@ -125,7 +125,7 @@ function pennant(parent: Group, team: number, x: number, y: number, z: number, p
 }
 
 /** Tall flag pole with a rectangular team flag. */
-function flagPole(parent: Group, team: number, x: number, z: number, h = 5.2): void {
+export function flagPole(parent: Group, team: number, x: number, z: number, h = 5.2): void {
   part(new CylinderGeometry(0.06, 0.07, h, 6), WOOD_DARK, x, h / 2, z, parent);
   part(new BoxGeometry(1.3, 0.85, 0.04), team, x + 0.7, h - 0.5, z, parent);
   part(new BoxGeometry(1.3, 0.1, 0.05), GOLD, x + 0.7, h - 0.88, z, parent);

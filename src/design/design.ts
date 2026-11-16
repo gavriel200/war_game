@@ -1,5 +1,7 @@
 /** Resolves design choices into concrete catalog variants. No JSON import here (safe for the lab). */
 import { FLORA_STYLES, type FloraStyle } from '../render/catalog/flora';
+import { GOLD_DEPOSIT_STYLES, type GoldDepositStyle } from '../render/catalog/goldDeposits';
+import { MINER_VARIANTS, type MinerVariant } from '../render/catalog/miners';
 import { GROUND_STYLES, type GroundStyle } from '../render/catalog/grounds';
 import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
 import { ROCK_STYLES, type RockStyle } from '../render/catalog/rocks';
@@ -8,11 +10,15 @@ import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/
 import { TOWN_HALL_VARIANTS, type TownHallVariant } from '../render/catalog/townHalls';
 import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
 import { WORKER_VARIANTS, type WorkerVariant } from '../render/catalog/workers';
+import { WORKSHOP_VARIANTS, type WorkshopVariant } from '../render/catalog/workshops';
 import { type DesignChoices, resolveVariant } from './choices';
 
 export interface ActiveDesign {
   townHall: TownHallVariant;
+  workshop: WorkshopVariant;
   worker: WorkerVariant;
+  miner: MinerVariant;
+  gold: GoldDepositStyle;
   trees: TreeStyle;
   stone: StoneDepositStyle;
   ground: GroundStyle;
@@ -26,7 +32,10 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
   const pick = (c: keyof DesignChoices['categories']) => choices.categories[c]?.selected;
   return {
     townHall: resolveVariant(TOWN_HALL_VARIANTS, pick('townHall')),
+    workshop: resolveVariant(WORKSHOP_VARIANTS, pick('workshop')),
     worker: resolveVariant(WORKER_VARIANTS, pick('worker')),
+    miner: resolveVariant(MINER_VARIANTS, pick('miner')),
+    gold: resolveVariant(GOLD_DEPOSIT_STYLES, pick('gold')),
     trees: resolveVariant(TREE_STYLES, pick('trees')),
     stone: resolveVariant(STONE_DEPOSIT_STYLES, pick('stone')),
     ground: resolveVariant(GROUND_STYLES, pick('ground')),

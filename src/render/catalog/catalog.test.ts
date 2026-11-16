@@ -11,7 +11,11 @@ import { MOUNTAIN_STYLES } from './mountains';
 import { ROCK_STYLES } from './rocks';
 import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
+import { BUILDING_DEFS } from '../../sim/config';
+import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
+import { MINER_VARIANTS } from './miners';
 import { WORKER_VARIANTS } from './workers';
+import { WORKSHOP_VARIANTS } from './workshops';
 
 describe('catalog', () => {
   it('has unique variant ids per category and at least 3 options each', () => {
@@ -32,20 +36,71 @@ describe('catalog', () => {
     }
   });
 
-  it('builds every worker on the anatomical rig with every action', () => {
-    const actions = ['idle', 'walk', 'carry', 'chop'] as const;
-    for (const v of WORKER_VARIANTS) {
+  it('gives workers an axe and miners a pickaxe, and a load for every resource', () => {
+    for (const v of WORKER_VARIANTS) expect(v.build(0x3a6fd8).tool, v.id).toBe('axe');
+    for (const v of MINER_VARIANTS) {
+      const m = v.build(0x3a6fd8);
+      expect(m.tool, v.id).toBe('pickaxe');
+      animateHuman(m, { action: 'carry', walkPhase: 0.2, swing: 0, time: 0, load: 'gold' });
+      expect(m.loads.gold.visible && !m.loads.wood.visible && m.beltTool.visible, v.id).toBe(true);
+    }
+  });
+
+  it('builds every mining workshop inside its sim footprint, door side +z', () => {
+    const fp = BUILDING_DEFS.miningWorkshop.footprint[0]!;
+    if (fp.shape !== 'rect') throw new Error('expected a rectangular workshop footprint');
+    for (const v of WORKSHOP_VARIANTS) {
+      const model = v.build(0x3a6fd8).root;
+      model.updateMatrixWorld(true);
+      // Everything at body height must stand inside the footprint (roofs may overhang above).
+      const low = new Box3();
+      const p = new Vector3();
+      model.traverse((o) => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh) return;
+        const pos = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i++) {
+          p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+          if (p.y < 1.5) low.expandByPoint(p);
+        }
+      });
+      const slack = 0.12;
+      expect(low.min.x, v.id).toBeGreaterThan(fp.minX - slack);
+      expect(low.max.x, v.id).toBeLessThan(fp.maxX + slack);
+      expect(low.min.z, v.id).toBeGreaterThan(fp.minZ - slack);
+      expect(low.max.z, v.id).toBeLessThan(fp.maxZ + slack);
+      expect(new Box3().setFromObject(model).max.y, v.id).toBeGreaterThan(2);
+    }
+  });
+
+  it('builds every gold deposit as rock plus shiny gold, about the size of its footprint', () => {
+    for (const style of GOLD_DEPOSIT_STYLES) {
+      for (const seed of [3, 29, 6180]) {
+        const { rock, gold } = style.build(seed);
+        expect(gold.getAttribute('position').count, style.id).toBeGreaterThan(0);
+        rock.computeBoundingBox();
+        const box = rock.boundingBox!;
+        const reach = Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
+        expect(reach, `${style.id} ${seed}`).toBeGreaterThan(0.6);
+        expect(reach, `${style.id} ${seed}`).toBeLessThan(1.5);
+      }
+    }
+  });
+
+  it('builds every worker and miner on the anatomical rig with every action', () => {
+    const actions = ['idle', 'walk', 'carry', 'chop', 'mine'] as const;
+    for (const v of [...WORKER_VARIANTS, ...MINER_VARIANTS]) {
       const m = v.build(0x3a6fd8);
       for (const joint of ['lKnee', 'rElbow', 'lAnkle', 'neck'] as const) {
         expect(m.joints[joint].children.length, `${v.id}/${joint}`).toBeGreaterThan(0);
       }
-      animateHuman(m, { action: 'idle', walkPhase: 0, chop: 0, time: 0 });
+      animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 0 });
       const height = new Box3().setFromObject(m.root).max.y;
       expect(height, v.id).toBeGreaterThan(1.3);
       expect(height, v.id).toBeLessThan(1.8);
       for (const action of actions) {
         for (const t of [0, 0.3, 0.6, 0.9]) {
-          animateHuman(m, { action, walkPhase: t, chop: t, time: t });
+          animateHuman(m, { action, walkPhase: t, swing: t, time: t });
           // Feet must stay near the ground (no sinking or floating limbs).
           const box = new Box3().setFromObject(m.root);
           expect(box.min.y, `${v.id} ${action} ${t}`).toBeGreaterThan(-0.15);
@@ -97,7 +152,7 @@ describe('catalog', () => {
       expect(m.joints[joint].parent, joint).toBe(m.joints.chest);
     }
     // The chop twist is shared by waist and chest, not all at the waist.
-    animateHuman(m, { action: 'chop', walkPhase: 0, chop: 0.72, time: 0 });
+    animateHuman(m, { action: 'chop', walkPhase: 0, swing: 0.72, time: 0 });
     expect(Math.abs(m.joints.chest.rotation.y)).toBeGreaterThan(0.2);
     expect(Math.abs(m.joints.torso.rotation.y)).toBeGreaterThan(0.2);
   });

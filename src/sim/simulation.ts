@@ -4,8 +4,11 @@
  */
 import { applyCommand } from './commands';
 import { collisionSystem } from './systems/collision';
+import { constructionSystem } from './systems/construction';
 import { gatheringSystem } from './systems/gathering';
 import { movementSystem } from './systems/movement';
+import { productionSystem } from './systems/production';
+import { retrainingSystem } from './systems/retraining';
 import { separationSystem } from './systems/separation';
 import type { World } from './world';
 
@@ -23,6 +26,9 @@ export function stepWorld(world: World): void {
 
   movementSystem(world);
   gatheringSystem(world);
+  constructionSystem(world);
+  retrainingSystem(world);
+  productionSystem(world);
   separationSystem(world);
   // Last: whatever moved a unit this tick, its body ends up outside every obstacle.
   collisionSystem(world);

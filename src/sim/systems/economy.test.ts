@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest';
+import { checkPlacement } from '../buildingPlacement';
+import { enqueueCommand } from '../commands';
+import { BUILDING_DEFS, MAX_TRAIN_QUEUE, secondsToTicks, TICK_RATE, UNIT_DEFS } from '../config';
+import { footprintDistance } from '../footprint';
+import { createStartingScenario } from '../scenario';
+import { createTestWorld, runTicks, runUntil } from '../testUtils';
+import { getPlayer, isInside, spawnBuilding, spawnResourceNode, spawnUnit, type World } from '../world';
+
+const WORKSHOP_COST = BUILDING_DEFS.miningWorkshop.cost.wood ?? 0;
+const WORKER_COST = BUILDING_DEFS.townHall.trains[0]!.cost.gold ?? 0;
+
+function setup() {
+  const world = createTestWorld();
+  const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+  const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 6 });
+  return { world, hall, worker, stock: getPlayer(world, 0).stockpile };
+}
+
+function placeWorkshop(world: World, unitIds: number[], pos = { x: 10, z: 6 }) {
+  enqueueCommand(world, { type: 'placeBuilding', playerId: 0, building: 'miningWorkshop', pos, unitIds });
+  runTicks(world, 1);
+  return [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop');
+}
+
+function buildWorkshop(world: World, unitIds: number[]) {
+  getPlayer(world, 0).stockpile.wood += WORKSHOP_COST;
+  const site = placeWorkshop(world, unitIds)!;
+  runUntil(world, () => site.complete);
+  return site;
+}
+
+describe('building a mining workshop', () => {
+  it('costs wood and starts as a construction site that builders finish', () => {
+    const { world, worker, stock } = setup();
+    stock.wood = WORKSHOP_COST + 5;
+    const site = placeWorkshop(world, [worker.id]);
+    expect(site).toBeDefined();
+    expect(site!.complete).toBe(false);
+    expect(stock.wood).toBe(5);
+    const ticks = runUntil(world, () => site!.complete);
+    // One builder: the full build time plus the walk there.
+    expect(ticks).toBeGreaterThanOrEqual(secondsToTicks(BUILDING_DEFS.miningWorkshop.buildSeconds));
+    expect(world.events.some((e) => e.type === 'buildingComplete')).toBe(true);
+    runTicks(world, 1); // builders notice the next tick
+    expect(worker.task.kind).toBe('idle');
+  });
+
+  it('goes faster with more builders', () => {
+    const one = setup();
+    one.stock.wood = WORKSHOP_COST;
+    const siteA = placeWorkshop(one.world, [one.worker.id])!;
+    const slow = runUntil(one.world, () => siteA.complete);
+
+    const three = setup();
+    const helpers = [
+      spawnUnit(three.world, 'worker', 0, { x: 1, z: 6 }),
+      spawnUnit(three.world, 'worker', 0, { x: -1, z: 6 }),
+    ];
+    three.stock.wood = WORKSHOP_COST;
+    const siteB = placeWorkshop(three.world, [three.worker.id, ...helpers.map((h) => h.id)])!;
+    const fast = runUntil(three.world, () => siteB.complete);
+    expect(fast).toBeLessThan(slow * 0.6);
+  });
+
+  it('refuses sites you cannot afford, that overlap something, or that leave the map', () => {
+    const { world, stock } = setup();
+    expect(checkPlacement(world, 0, 'miningWorkshop', { x: 10, z: 6 })).toBe('unaffordable');
+    stock.wood = WORKSHOP_COST;
+    expect(checkPlacement(world, 0, 'miningWorkshop', { x: 10, z: 6 })).toBe('ok');
+    expect(checkPlacement(world, 0, 'miningWorkshop', { x: 3, z: 1 })).toBe('blocked');
+    expect(checkPlacement(world, 0, 'miningWorkshop', { x: 23.5, z: 0 })).toBe('outOfBounds');
+    // The command checks it too: nothing is placed and nothing is paid.
+    placeWorkshop(world, [], { x: 3, z: 1 });
+    expect(world.buildings.size).toBe(1);
+    expect(stock.wood).toBe(WORKSHOP_COST);
+  });
+
+  it('is not a drop-off or a training place until it is finished', () => {
+    const { world, worker, stock } = setup();
+    stock.wood = WORKSHOP_COST;
+    const site = placeWorkshop(world, [])!;
+    enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [worker.id], buildingId: site.id });
+    runTicks(world, 2);
+    expect(worker.task.kind).toBe('idle');
+  });
+
+  it('can be finished by sending builders later', () => {
+    const { world, worker, stock } = setup();
+    stock.wood = WORKSHOP_COST;
+    const site = placeWorkshop(world, [])!;
+    runTicks(world, 20);
+    expect(site.buildProgress).toBe(0);
+    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [worker.id], buildingId: site.id });
+    runUntil(world, () => site.complete);
+  });
+});
+
+describe('training miners', () => {
+  it('a worker goes into the workshop, trains, and comes out a miner at the door', () => {
+    const { world, worker } = setup();
+    const workshop = buildWorkshop(world, [worker.id]);
+    enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [worker.id], buildingId: workshop.id });
+    runUntil(world, () => isInside(worker));
+    const seconds = BUILDING_DEFS.miningWorkshop.retrains[0]!.seconds;
+    runTicks(world, secondsToTicks(seconds) - 2);
+    expect(worker.kind).toBe('worker');
+    runUntil(world, () => worker.kind === 'miner', 10);
+    expect(isInside(worker)).toBe(false);
+    expect(worker.pos.z).toBeGreaterThan(workshop.pos.z + 1.6);
+    expect(world.events.some((e) => e.type === 'unitReady' && e.retrained)).toBe(true);
+  });
+
+  it('only workers can be retrained', () => {
+    const { world, worker } = setup();
+    const workshop = buildWorkshop(world, [worker.id]);
+    const miner = spawnUnit(world, 'miner', 0, { x: 4, z: 8 });
+    enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [miner.id], buildingId: workshop.id });
+    runTicks(world, 2);
+    expect(miner.task.kind).toBe('idle');
+  });
+});
+
+describe('who gathers what', () => {
+  it('workers chop wood but cannot mine; miners mine stone and gold but cannot chop', () => {
+    const { world, worker } = setup();
+    const miner = spawnUnit(world, 'miner', 0, { x: 2, z: 6 });
+    const gold = spawnResourceNode(world, 'goldDeposit', { x: -8, z: 8 });
+    const tree = spawnResourceNode(world, 'tree', { x: 8, z: 8 });
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id, miner.id], nodeId: gold.id });
+    runTicks(world, 2);
+    expect(worker.task.kind).toBe('idle');
+    expect(miner.task.kind).toBe('gather');
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id, miner.id], nodeId: tree.id });
+    runTicks(world, 2);
+    expect(worker.task.kind).toBe('gather');
+    expect(miner.task.kind).toBe('gather'); // still on the gold
+    expect(UNIT_DEFS.miner.gathers).toEqual(['stone', 'gold']);
+  });
+
+  it('miners bring gold and stone home and drop them at the nearest workshop', () => {
+    const { world, worker, stock } = setup();
+    const workshop = buildWorkshop(world, [worker.id]);
+    const miner = spawnUnit(world, 'miner', 0, { x: workshop.pos.x, z: workshop.pos.z + 4 });
+    const gold = spawnResourceNode(world, 'goldDeposit', { x: workshop.pos.x + 6, z: workshop.pos.z + 4 });
+    const stone = spawnResourceNode(world, 'stoneDeposit', { x: workshop.pos.x - 6, z: workshop.pos.z + 5 });
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [miner.id], nodeId: gold.id });
+    runUntil(world, () => stock.gold > 0);
+    const deposit = world.events.find((e) => e.type === 'resourceDeposited');
+    const footprint = BUILDING_DEFS.miningWorkshop.footprint;
+    expect(deposit && footprintDistance(footprint, workshop.pos, deposit.pos)).toBeLessThan(1);
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [miner.id], nodeId: stone.id });
+    runUntil(world, () => stock.stone > 0);
+  });
+});
+
+describe('buying workers at the town hall', () => {
+  it('costs gold and brings a new worker out of the door after the training time', () => {
+    const { world, hall, stock } = setup();
+    stock.gold = WORKER_COST;
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
+    runTicks(world, 1);
+    expect(stock.gold).toBe(0);
+    expect(hall.queue).toEqual(['worker']);
+    const seconds = BUILDING_DEFS.townHall.trains[0]!.seconds;
+    runUntil(world, () => world.units.size === 2, seconds * TICK_RATE + 5);
+    const newcomer = [...world.units.values()][1]!;
+    expect(newcomer.kind).toBe('worker');
+    expect(newcomer.pos.z).toBeGreaterThan(4);
+    expect(hall.queue).toEqual([]);
+  });
+
+  it('refuses orders you cannot afford and caps the queue', () => {
+    const { world, hall, stock } = setup();
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
+    runTicks(world, 1);
+    expect(hall.queue).toEqual([]);
+    stock.gold = WORKER_COST * (MAX_TRAIN_QUEUE + 2);
+    for (let i = 0; i < MAX_TRAIN_QUEUE + 2; i++)
+      enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
+    runTicks(world, 1);
+    expect(hall.queue.length).toBe(MAX_TRAIN_QUEUE);
+    expect(stock.gold).toBe(WORKER_COST * 2);
+  });
+
+  it('cancelling an order gives the gold back', () => {
+    const { world, hall, stock } = setup();
+    stock.gold = WORKER_COST * 2;
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
+    runTicks(world, 40);
+    enqueueCommand(world, { type: 'cancelTrain', playerId: 0, buildingId: hall.id, index: 0 });
+    runTicks(world, 1);
+    expect(stock.gold).toBe(WORKER_COST);
+    expect(hall.queue.length).toBe(1);
+    expect(hall.queueProgress).toBeLessThan(3);
+  });
+});
+
+describe('the starter map', () => {
+  it('has gold to mine', () => {
+    const world = createStartingScenario(1);
+    const gold = [...world.nodes.values()].filter((n) => n.kind === 'goldDeposit');
+    expect(gold.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('the whole loop works: wood → workshop → miner → gold → a new worker', () => {
+    const world = createStartingScenario(1);
+    const stock = getPlayer(world, 0).stockpile;
+    const workers = [...world.units.values()];
+    const ids = workers.map((u) => u.id);
+    const hall = [...world.buildings.values()][0]!;
+    const tree = [...world.nodes.values()].find((n) => n.kind === 'tree')!;
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: ids, nodeId: tree.id });
+    runUntil(world, () => stock.wood >= WORKSHOP_COST, 20_000);
+    const site = placeWorkshop(world, ids, { x: -4, z: -9 });
+    expect(site).toBeDefined();
+    runUntil(world, () => site!.complete, 10_000);
+    enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [ids[0]!], buildingId: site!.id });
+    runUntil(world, () => workers[0]!.kind === 'miner', 5_000);
+    const gold = [...world.nodes.values()].find((n) => n.kind === 'goldDeposit')!;
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [ids[0]!], nodeId: gold.id });
+    runUntil(world, () => stock.gold >= WORKER_COST, 20_000);
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
+    runUntil(world, () => world.units.size === 4, 2_000);
+  });
+});

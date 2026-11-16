@@ -6,6 +6,7 @@
 import { BUILDING_DEFS, RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
 import { rngInt, rngRange } from './core/rng';
 import { distanceSq, type Vec2 } from './core/vec2';
+import type { ResourceNodeKind } from './types';
 import { terrainHeight, terrainSlope, waterDepth } from './terrain';
 import { addPlayer, spawnBuilding, spawnResourceNode, spawnUnit, type World } from './world';
 
@@ -13,6 +14,8 @@ import { addPlayer, spawnBuilding, spawnResourceNode, spawnUnit, type World } fr
 const MAX_PLACEMENT_SLOPE = 0.45;
 
 export const PLAYER_COLOR = 0x3a6fd8;
+
+export type DepositKind = Extract<ResourceNodeKind, 'stoneDeposit' | 'goldDeposit'>;
 
 /** The player, their town hall at the base center, and three workers in front of it. */
 export function spawnBase(world: World): void {
@@ -33,13 +36,13 @@ export function goodGround(world: World, p: Vec2): boolean {
 }
 
 /**
- * A spot a stone deposit can sit on: near-flat, dry, and level across its
- * footprint (so the model never floats over a drop or sinks into a bank).
+ * A spot a deposit (stone, gold) can sit on: near-flat, dry, and level across
+ * its footprint (so the model never floats over a drop or sinks into a bank).
  */
-export function goodDepositSpot(world: World, p: Vec2): boolean {
+export function goodDepositSpot(world: World, p: Vec2, kind: DepositKind = 'stoneDeposit'): boolean {
   const t = world.terrain;
   if (terrainSlope(t, p.x, p.z) > STONE_AREAS.maxDepositSlope || waterDepth(t, p.x, p.z) > 0) return false;
-  const r = RESOURCE_NODE_DEFS.stoneDeposit.radius;
+  const r = RESOURCE_NODE_DEFS[kind].radius;
   const hs = [
     terrainHeight(t, p.x, p.z),
     terrainHeight(t, p.x + r, p.z),
@@ -50,14 +53,15 @@ export function goodDepositSpot(world: World, p: Vec2): boolean {
   return Math.max(...hs) - Math.min(...hs) <= STONE_AREAS.maxFootprintRise;
 }
 
-/** A cluster of stone deposits within `spread` of `center`, kept apart from each other. */
+/** A cluster of deposits within `spread` of `center`, kept apart from each other. */
 export function placeDeposits(
   world: World,
+  kind: DepositKind,
   center: Vec2,
   spread: number,
   perArea: readonly [number, number],
 ): void {
-  const minSpacing = RESOURCE_NODE_DEFS.stoneDeposit.radius * 2.6;
+  const minSpacing = RESOURCE_NODE_DEFS[kind].radius * 2.6;
   const want = rngInt(world.rng, perArea[0], perArea[1] + 1);
   const placed: Vec2[] = [];
   for (let attempt = 0; attempt < want * 40 && placed.length < want; attempt++) {
@@ -67,9 +71,9 @@ export function placeDeposits(
     };
     if (distanceSq(p, center) > spread * spread) continue;
     if (placed.some((q) => distanceSq(p, q) < minSpacing * minSpacing)) continue;
-    if (!goodDepositSpot(world, p)) continue;
+    if (!goodDepositSpot(world, p, kind)) continue;
     placed.push(p);
-    spawnResourceNode(world, 'stoneDeposit', p);
+    spawnResourceNode(world, kind, p);
   }
 }
 

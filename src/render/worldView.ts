@@ -6,14 +6,16 @@
  */
 import { type Camera, Group, type Object3D, type Scene, type Vector3 } from 'three';
 import type { ActiveDesign } from '../design/design';
-import type { EntityId } from '../sim/types';
+import type { Building, EntityId, ResourceNode } from '../sim/types';
 import { getPlayer, type World } from '../sim/world';
-import { TownHallView } from './views/townHallView';
+import { type BuildingView, ConstructionView } from './views/constructionView';
+import { GoldView } from './views/goldView';
 import type { NodeView } from './views/nodeView';
 import { ringState } from './views/selectionRing';
 import { StoneView } from './views/stoneView';
+import { TownHallView } from './views/townHallView';
 import { TreeView } from './views/treeView';
-import { WorkerView } from './views/workerView';
+import { UnitView } from './views/unitView';
 
 export type PickKind = 'unit' | 'building' | 'node';
 
@@ -40,22 +42,38 @@ export interface FrameInfo {
 
 export class WorldView {
   private readonly root = new Group();
-  private readonly units = new Map<EntityId, WorkerView>();
+  private readonly units = new Map<EntityId, UnitView>();
   private readonly nodes = new Map<EntityId, NodeView>();
   private readonly highlightScratch: Object3D[] = [];
-  private readonly buildings = new Map<EntityId, TownHallView>();
+  private readonly buildings = new Map<EntityId, BuildingView>();
 
   constructor(
     scene: Scene,
-    world: World,
+    _world: World,
     private readonly design: ActiveDesign,
   ) {
     this.root.name = 'world';
     scene.add(this.root);
-    for (const building of world.buildings.values()) {
-      const view = new TownHallView(building, world, design.townHall, getPlayer(world, building.owner).color);
-      this.buildings.set(building.id, view);
-      this.root.add(view.root);
+  }
+
+  private createNodeView(node: ResourceNode, world: World): NodeView {
+    switch (node.kind) {
+      case 'tree':
+        return new TreeView(node, world, this.design.trees);
+      case 'stoneDeposit':
+        return new StoneView(node, world, this.design.stone);
+      case 'goldDeposit':
+        return new GoldView(node, world, this.design.gold);
+    }
+  }
+
+  private createBuildingView(building: Building, world: World): BuildingView {
+    const team = getPlayer(world, building.owner).color;
+    switch (building.kind) {
+      case 'townHall':
+        return new TownHallView(building, world, this.design.townHall, team);
+      case 'miningWorkshop':
+        return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
     }
   }
 
@@ -66,7 +84,7 @@ export class WorldView {
     for (const unit of world.units.values()) {
       let view = this.units.get(unit.id);
       if (!view) {
-        view = new WorkerView(this.design.worker, getPlayer(world, unit.owner).color);
+        view = new UnitView(unit, this.design, getPlayer(world, unit.owner).color);
         this.units.set(unit.id, view);
         this.root.add(view.root);
       }
@@ -80,14 +98,11 @@ export class WorldView {
       }
     }
 
-    // Resource nodes (trees, stone deposits)
+    // Resource nodes (trees, stone and gold deposits)
     for (const node of world.nodes.values()) {
       let view = this.nodes.get(node.id);
       if (!view) {
-        view =
-          node.kind === 'tree'
-            ? new TreeView(node, world, this.design.trees)
-            : new StoneView(node, world, this.design.stone);
+        view = this.createNodeView(node, world);
         this.nodes.set(node.id, view);
         this.root.add(view.root);
       }
@@ -103,12 +118,22 @@ export class WorldView {
       }
     }
 
-    // Buildings
+    // Buildings (new ones appear as construction sites)
+    for (const building of world.buildings.values()) {
+      let view = this.buildings.get(building.id);
+      if (!view) {
+        view = this.createBuildingView(building, world);
+        this.buildings.set(building.id, view);
+        this.root.add(view.root);
+      }
+      const ring = ringState(f.selection.building === building.id, isHovered('building', building.id));
+      view.update(building, world, { time: f.time, ring, cameraQuat: f.camera.quaternion });
+    }
     for (const [id, view] of this.buildings) {
-      const building = world.buildings.get(id);
-      if (!building) continue;
-      const ring = ringState(f.selection.building === id, isHovered('building', id));
-      view.update(getPlayer(world, building.owner).stockpile.wood, f.time, ring);
+      if (!world.buildings.has(id)) {
+        this.root.remove(view.root);
+        this.buildings.delete(id);
+      }
     }
   }
 
@@ -156,10 +181,10 @@ export class WorldView {
     return this.nodes.get(id)?.displayName;
   }
 
-  /** Writes the on-screen anchor point of a unit (chest height) into `out`. */
+  /** Writes the on-screen anchor point of a unit (chest height) into `out`; null if hidden. */
   unitAnchor(id: EntityId, out: Vector3): Vector3 | null {
     const view = this.units.get(id);
-    if (!view) return null;
+    if (!view?.visible) return null;
     return out.copy(view.root.position).setY(view.root.position.y + view.model.centerHeight);
   }
 

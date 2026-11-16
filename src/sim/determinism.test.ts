@@ -25,6 +25,28 @@ function playScript(seed: number): World {
     nodeId: trees[trees.length - 1]!,
   });
   runTicks(world, 1500);
+
+  // Economy: build a workshop, retrain a miner, mine gold, buy a worker.
+  const stock = world.players[0]!.stockpile;
+  stock.wood += 100; // setup, so the script doesn't depend on how much was chopped
+  enqueueCommand(world, {
+    type: 'placeBuilding',
+    playerId: 0,
+    building: 'miningWorkshop',
+    pos: { x: -4, z: -9 },
+    unitIds: [workers[1]!, workers[2]!],
+  });
+  runTicks(world, 900);
+  const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop')!;
+  enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [workers[1]!], buildingId: workshop.id });
+  runTicks(world, 500);
+  const gold = [...world.nodes.values()].find((n) => n.kind === 'goldDeposit')!;
+  enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [workers[1]!], nodeId: gold.id });
+  runTicks(world, 600);
+  stock.gold += 50;
+  const hall = [...world.buildings.values()][0]!;
+  enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
+  runTicks(world, 300);
   return world;
 }
 
@@ -37,8 +59,12 @@ describe('determinism', () => {
     expect(worldChecksum(createStartingScenario(1))).not.toBe(worldChecksum(createStartingScenario(2)));
   });
 
-  it('the scripted playthrough actually gathers wood', () => {
-    expect(playScript(123).players[0]!.stockpile.wood).toBeGreaterThan(0);
+  it('the scripted playthrough gathers, builds, retrains and buys', () => {
+    const world = playScript(123);
+    expect(world.players[0]!.stockpile.wood).toBeGreaterThan(0);
+    expect([...world.buildings.values()].some((b) => b.kind === 'miningWorkshop' && b.complete)).toBe(true);
+    expect([...world.units.values()].filter((u) => u.kind === 'miner')).toHaveLength(1);
+    expect(world.units.size).toBe(4);
   });
 });
 
@@ -47,12 +73,13 @@ describe('starting scenario (starter map)', () => {
   const stones = [...world.nodes.values()].filter((n) => n.kind === 'stoneDeposit');
   const trees = [...world.nodes.values()].filter((n) => n.kind === 'tree');
 
-  it('is the tiny map: a town hall, three workers, some trees and some stone', () => {
+  it('is the tiny map: a town hall, three workers, trees, stone and gold', () => {
     expect(world.terrain.layout).toBe('starter');
     expect([...world.buildings.values()].map((b) => b.kind)).toEqual(['townHall']);
     expect(world.units.size).toBe(3);
     expect(trees.length).toBeGreaterThanOrEqual(15);
     expect(stones.length).toBeGreaterThanOrEqual(4);
+    expect([...world.nodes.values()].some((n) => n.kind === 'goldDeposit')).toBe(true);
   });
 
   it('keeps everything inside the playable area and off the base', () => {

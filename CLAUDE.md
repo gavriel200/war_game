@@ -53,7 +53,8 @@ npm run build      # production build
 Pages: `/` = game, `/lab.html` = Design Lab.
 
 Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
-`?demo=gather`, `?skip=40` (seconds), `?cam=x,z,zoom`, `?select=hall|tree|worker`.
+`?demo=gather|mine|site`, `?give=300`, `?skip=40` (seconds), `?cam=x,z,zoom`,
+`?select=hall|workshop|tree|worker`.
 In dev, `window.game` exposes the game. Lab deep links: `/lab.html#trees`;
 `/lab.html?spin=0&pose=walk&inspect=<variant id>&zoom=0.6&orbit=-0.8#worker`
 opens the full-screen inspector, closer and turned around the model.

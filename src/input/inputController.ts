@@ -1,15 +1,25 @@
 /**
  * Translates mouse/keyboard input into selection changes and sim Commands.
  * This layer never mutates the World directly; it only calls `issue`.
+ * Also runs building placement: a preview follows the cursor until the
+ * player clicks a valid spot (or cancels).
  */
 import type { Effects } from '../render/effects';
+import type { PlacementGhost } from '../render/placementGhost';
 import type { Hover } from '../render/worldView';
+import { checkPlacement } from '../sim/buildingPlacement';
 import type { Command } from '../sim/commands';
+import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
+import type { Vec2 } from '../sim/core/vec2';
 import { canGather } from '../sim/systems/gathering';
-import type { EntityId, PlayerId } from '../sim/types';
+import type { BuildingKind, EntityId, PlayerId } from '../sim/types';
 import type { World } from '../sim/world';
+import { chooseBuilders } from './orders';
 import type { Picker, ScreenRect } from './picking';
 import type { Selection } from './selection';
+
+/** Building sites snap to this grid (m), so rows of buildings line up. */
+const PLACEMENT_SNAP = 0.5;
 
 /** Pixels the mouse must move before a left press becomes a box selection. */
 const DRAG_THRESHOLD = 5;
@@ -24,6 +34,7 @@ export interface InputDeps {
   issue: (command: Command) => void;
   /** Shows (or hides, with null) the box-selection rectangle. */
   showSelectBox: (rect: ScreenRect | null) => void;
+  ghost: PlacementGhost;
 }
 
 export class InputController {
@@ -34,6 +45,9 @@ export class InputController {
   private dragStart: { x: number; y: number } | null = null;
   private boxSelecting = false;
   private readonly abort = new AbortController();
+  /** The building being placed, if any. */
+  private placingKind: BuildingKind | null = null;
+  private placingSpot: Vec2 | null = null;
 
   constructor(private readonly deps: InputDeps) {
     const { canvas } = deps;
@@ -48,11 +62,63 @@ export class InputController {
     window.addEventListener('keydown', (e) => this.onKeyDown(e), { signal });
   }
 
+  get placing(): BuildingKind | null {
+    return this.placingKind;
+  }
+
+  /** Starts placing a building: a preview follows the cursor until a click places it. */
+  startPlacement(kind: BuildingKind): void {
+    this.placingKind = kind;
+    this.dragStart = null;
+    this.boxSelecting = false;
+    this.deps.showSelectBox(null);
+  }
+
+  cancelPlacement(): void {
+    this.placingKind = null;
+    this.placingSpot = null;
+    this.deps.ghost.hide();
+  }
+
   /** Refreshes hover state once per frame (cheaper than on every mousemove). */
   update(): void {
+    if (this.placingKind) {
+      this.hover = null;
+      this.updatePlacement(this.placingKind);
+      return;
+    }
     this.hover =
       this.pointer && this.overCanvas && !this.boxSelecting ? this.pickSelectable(this.pointer) : null;
     this.setCursor(this.hover ? 'pointer' : 'default');
+  }
+
+  private updatePlacement(kind: BuildingKind): void {
+    const ground =
+      this.pointer && this.overCanvas ? this.deps.picker.ground(this.pointer.x, this.pointer.y) : null;
+    if (!ground) {
+      this.placingSpot = null;
+      this.deps.ghost.hide();
+      return;
+    }
+    const spot = {
+      x: Math.round(ground.x / PLACEMENT_SNAP) * PLACEMENT_SNAP,
+      z: Math.round(ground.z / PLACEMENT_SNAP) * PLACEMENT_SNAP,
+    };
+    this.placingSpot = spot;
+    const ok = checkPlacement(this.deps.world, this.deps.playerId, kind, spot) === 'ok';
+    this.deps.ghost.show(kind, spot, ok);
+    this.setCursor(ok ? 'copy' : 'not-allowed');
+  }
+
+  /** Places the building at the previewed spot, if allowed. Returns whether it was placed. */
+  private place(kind: BuildingKind): boolean {
+    const { world, playerId, selection } = this.deps;
+    const spot = this.placingSpot;
+    if (!spot || checkPlacement(world, playerId, kind, spot) !== 'ok') return false;
+    const unitIds = chooseBuilders(world, playerId, selection.unitIds(), spot);
+    this.deps.issue({ type: 'placeBuilding', playerId, building: kind, pos: spot, unitIds });
+    this.deps.effects.movePing(spot);
+    return true;
   }
 
   dispose(): void {
@@ -62,6 +128,15 @@ export class InputController {
   // ---------------------------------------------------------------- handlers
 
   private onPointerDown(e: PointerEvent): void {
+    if (this.placingKind) {
+      if (e.button === 0) {
+        // Shift keeps placing (more of the same) if the player can afford it.
+        if (this.place(this.placingKind) && !e.shiftKey) this.cancelPlacement();
+      } else if (e.button === 2) {
+        this.cancelPlacement();
+      }
+      return;
+    }
     if (e.button === 0) {
       this.dragStart = { x: e.clientX, y: e.clientY };
       this.boxSelecting = false;
@@ -127,7 +202,10 @@ export class InputController {
 
   private onKeyDown(e: KeyboardEvent): void {
     const { selection } = this.deps;
-    if (e.code === 'Escape') selection.clear();
+    if (e.code === 'Escape') {
+      if (this.placingKind) this.cancelPlacement();
+      else selection.clear();
+    }
     if (e.code === 'KeyX' && selection.unitCount > 0) {
       this.deps.issue({ type: 'stop', playerId: this.deps.playerId, unitIds: selection.unitIds() });
     }
@@ -136,13 +214,36 @@ export class InputController {
   // ---------------------------------------------------------------- helpers
 
   /**
-   * Right-click with units selected: gather if over a resource some of them
-   * can gather (trees today), otherwise move (e.g. next to a stone deposit).
+   * Right-click with units selected, by what is under the cursor:
+   * - a resource some of them can gather → gather (workers wood, miners stone and gold);
+   * - your construction site → build it;
+   * - your building that retrains some of them → go train there (workers at a workshop);
+   * - anything else → move there.
    */
   private commandAt(x: number, y: number): void {
     const { selection, picker, world, playerId, effects } = this.deps;
     if (selection.unitCount === 0) return;
     const unitIds = selection.unitIds();
+
+    const buildingId = picker.building(x, y);
+    const building = buildingId === null ? undefined : world.buildings.get(buildingId);
+    if (building && building.owner === playerId) {
+      const units = unitIds.map((id) => world.units.get(id));
+      if (!building.complete && units.some((u) => u !== undefined && UNIT_DEFS[u.kind].builds)) {
+        this.deps.issue({ type: 'build', playerId, unitIds, buildingId: building.id });
+        effects.gatherPing(building.pos);
+        return;
+      }
+      const retrains = BUILDING_DEFS[building.kind].retrains;
+      if (
+        building.complete &&
+        units.some((u) => u !== undefined && retrains.some((r) => r.from === u.kind))
+      ) {
+        this.deps.issue({ type: 'retrain', playerId, unitIds, buildingId: building.id });
+        effects.gatherPing(building.pos);
+        return;
+      }
+    }
 
     const nodeId = picker.node(x, y);
     const node = nodeId === null ? undefined : world.nodes.get(nodeId);
