@@ -6,13 +6,14 @@
  * pitch so the default feel stays the classic ~45°.
  */
 import { type PerspectiveCamera, Vector3 } from 'three';
-import { MAP } from '../sim/config';
 import { clamp, lerp } from '../sim/core/math';
 import type { Vec2 } from '../sim/core/vec2';
 import { terrainHeight, type TerrainSpec } from '../sim/terrain';
 
 const MIN_DISTANCE = 10;
 const MAX_DISTANCE = 100;
+/** On small maps, zooming out stops at this many times the playable half-size. */
+const MAX_DISTANCE_PER_HALF_SIZE = 2.6;
 // Pitch (radians above the horizon) flattens as you zoom in. At the default
 // distance this gives ~45°, the classic RTS view.
 const MIN_PITCH = 0.62;
@@ -46,12 +47,15 @@ export class CameraController {
   private pointer: { x: number; y: number } | null = null;
   private drag: { x: number; y: number } | null = null;
   private readonly abort = new AbortController();
+  /** Zoom-out limit for this map (MAX_DISTANCE on big maps). */
+  private readonly maxDistance: number;
 
   constructor(
     private readonly camera: PerspectiveCamera,
     canvas: HTMLCanvasElement,
     private readonly terrain: TerrainSpec,
   ) {
+    this.maxDistance = Math.min(MAX_DISTANCE, terrain.playableHalfSize * MAX_DISTANCE_PER_HALF_SIZE);
     const signal = this.abort.signal;
     window.addEventListener('keydown', (e) => this.keys.add(e.code), { signal });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), { signal });
@@ -78,7 +82,7 @@ export class CameraController {
     this.goal.set(pos.x, 0, pos.z);
     this.focus.set(pos.x, terrainHeight(this.terrain, pos.x, pos.z), pos.z);
     if (distance !== undefined) {
-      this.distance = this.targetDistance = clamp(distance, MIN_DISTANCE, MAX_DISTANCE);
+      this.distance = this.targetDistance = clamp(distance, MIN_DISTANCE, this.maxDistance);
     }
   }
 
@@ -103,7 +107,7 @@ export class CameraController {
       this.goal.x += (-sin * forward + cos * right) * speed;
       this.goal.z += (-cos * forward - sin * right) * speed;
     }
-    const h = MAP.playableHalfSize;
+    const h = this.terrain.playableHalfSize;
     this.goal.x = clamp(this.goal.x, -h, h);
     this.goal.z = clamp(this.goal.z, -h, h);
 
@@ -164,7 +168,7 @@ export class CameraController {
     this.targetDistance = clamp(
       this.targetDistance * Math.exp(-e.deltaY * ZOOM_SENSITIVITY),
       MIN_DISTANCE,
-      MAX_DISTANCE,
+      this.maxDistance,
     );
   }
 

@@ -67,9 +67,17 @@ Built feature by feature. Each milestone should be playable.
 - Stone areas at the foot of mountains + 3 "mountain foot" stone options
   (scree fan, rock shelf, half-buried) awaiting the user's pick
 
+## ✅ M0.10: Back to basics: the starter map
+
+- The game starts on a tiny map: town hall, 3 workers, one forest, one
+  stone patch (no mountains, no river)
+- Map layouts (`MAP_LAYOUTS`): the big map with mountains and river is kept
+  as `frontier` (`?map=frontier`, Design Lab previews) for later
+
 ## ⏭ M1: Economy basics (next candidates)
 
-- More resources: food (berries/farms), stone, gold
+- Gather stone (needs a mining look: options first in the lab)
+- More resources: food (berries/farms), gold
 - Train workers from the town hall (cost + queue)
 - Build placement: houses (population cap), lumber camp (closer drop-off)
 - ~~Obstacle-aware pathfinding~~ (done: nav grid + A*)
@@ -90,7 +98,7 @@ Built feature by feature. Each milestone should be playable.
 
 ## M5: Scale
 
-- Bigger map, multiple settlements and AI players
+- Bigger map (bring back the frontier layout: mountains, river), multiple settlements and AI players
 - Simulation LOD (aggregated far regions), sim in a Web Worker
 - Fast travel / jumping between locations, minimap
 

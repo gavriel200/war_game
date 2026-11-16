@@ -135,8 +135,8 @@ describe('catalog', () => {
       expect(m.carve?.ledge, m.id).toBeGreaterThan(0.5);
       expect(m.facets, m.id).toBeUndefined();
       // Builds rock for every massif, flat-shaded triangles with per-face color.
-      const rock = createMountainRock(createTerrainSpec(1), m)!;
-      expect(rock.children.length, m.id).toBe(createTerrainSpec(1).massifs.length);
+      const rock = createMountainRock(createTerrainSpec(1, 'frontier'), m)!;
+      expect(rock.children.length, m.id).toBe(createTerrainSpec(1, 'frontier').massifs.length);
       for (const child of rock.children) {
         const geo = (child as Mesh).geometry;
         expect(geo.getAttribute('position').count, m.id).toBeGreaterThan(300);

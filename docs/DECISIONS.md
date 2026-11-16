@@ -112,6 +112,23 @@ decision → consequences.
   to ~2 m off the sim height; carving is lighter where units can walk. The
   walkability overlay hides the rock so it shows the real sim ground.
 
+## 012: Start small: a tiny starter map; the big map stays as a layout
+
+- **Context:** The big map (mountains, river, fords, several stone areas)
+  grew ahead of the core loop. The user asked to step back to the simplest
+  possible start: a super small map with the base, 3 workers, some wood and
+  some stone, and to come back to mountains later.
+- **Decision:** Map size and features are a data-driven layout
+  (`MAP_LAYOUTS` in `sim/config.ts`) carried by the `TerrainSpec`
+  (`playableHalfSize`, `river: RiverSpec | null`, massif count). The game
+  starts on `starter` (48 m square, no mountains or river); `frontier` is
+  the old map, kept with its scenario (`frontierScenario.ts`), tests, and
+  Design Lab previews, playable with `?map=frontier`.
+- **Consequences:** Nothing reads a global map size any more: nav grid,
+  camera bounds/zoom limit, minimap and decoration density all follow the
+  world's spec. Mountain/river code is untouched and still tested, so
+  bringing them back is a layout switch.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

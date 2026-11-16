@@ -1,12 +1,13 @@
 /**
  * Terrain: height field, mountains, the river and its water. Everything is a
- * pure function of a TerrainSpec (plain data built from the seed), shared by
+ * pure function of a TerrainSpec (plain data built from the seed and a map
+ * layout; see MAP_LAYOUTS), shared by
  * the simulation (walkability, placement) and the renderer, so units always
  * stand exactly on the ground and water sits exactly in its channel.
  *
  * Only + - * / sqrt in here (no trig): results must be bit-identical everywhere.
  */
-import { MAP } from './config';
+import { DEFAULT_MAP_LAYOUT, MAP_LAYOUTS, type MapLayoutId } from './config';
 import { clamp, lerp, smoothstep } from './core/math';
 import { fbm2, valueNoise2 } from './core/noise';
 import { createRng, rngRange } from './core/rng';
@@ -37,12 +38,19 @@ export interface RiverSpec {
 
 export interface TerrainSpec {
   readonly seed: number;
+  readonly layout: MapLayoutId;
+  /** Side length of the terrain mesh (m). */
   readonly size: number;
+  /** Units and the camera stay within [-h, h] on both axes. */
+  readonly playableHalfSize: number;
+  /** Height of the ridge past the playable edge (m). */
+  readonly edgeRise: number;
   /** Center of the flat starting area. */
   readonly baseCenter: Vec2;
   readonly baseFlatRadius: number;
   readonly massifs: readonly Massif[];
-  readonly river: RiverSpec;
+  /** null on layouts without a river. */
+  readonly river: RiverSpec | null;
 }
 
 /** Water deeper than this cannot be waded (see sim navigation). */
@@ -50,11 +58,14 @@ export const WADE_DEPTH = 0.65;
 /** Rounds mountain crests (soft abs in the ridged noise); 0 = knife edge. */
 const RIDGE_SOFTNESS = 0.12;
 
-export function createTerrainSpec(seed: number): TerrainSpec {
+export function createTerrainSpec(seed: number, layoutId: MapLayoutId = DEFAULT_MAP_LAYOUT): TerrainSpec {
+  const layout = MAP_LAYOUTS[layoutId];
   const rng = createRng((seed ^ 0x7e44a1) >>> 0);
   const baseCenter = { x: 0, z: 0 };
 
-  const river: RiverSpec = {
+  // Drawn even when the layout has no river, so the frontier map's random
+  // sequence (and so its mountains) stays the same.
+  const riverDraw: RiverSpec = {
     baseZ: -44 + rngRange(rng, -3, 3),
     amplitude: 8,
     frequency: 0.022,
@@ -64,30 +75,45 @@ export function createTerrainSpec(seed: number): TerrainSpec {
     fordHalfWidth: 7,
   };
 
+  const river = layout.river ? riverDraw : null;
+
   // Mountain massifs: ring around the base, clear of the river and each other.
+  // (The ring is sized for the frontier map; small layouts have none.)
   const massifs: Massif[] = [];
-  for (let attempt = 0; attempt < 500 && massifs.length < 3; attempt++) {
+  for (let attempt = 0; attempt < 500 && massifs.length < layout.mountains; attempt++) {
     const p = { x: rngRange(rng, -66, 66), z: rngRange(rng, -66, 66) };
     const d2 = distanceSq(p, baseCenter);
     if (d2 < 46 * 46 || d2 > 68 * 68) continue;
-    if (Math.abs(p.z - river.baseZ) < river.amplitude + 24) continue;
+    if (river && Math.abs(p.z - river.baseZ) < river.amplitude + 24) continue;
     if (massifs.some((m) => distanceSq(p, m) < 46 * 46)) continue;
     massifs.push({ x: p.x, z: p.z, radius: rngRange(rng, 15, 21), height: rngRange(rng, 18, 26) });
   }
 
-  return { seed, size: MAP.size, baseCenter, baseFlatRadius: MAP.baseFlatRadius, massifs, river };
+  return {
+    seed,
+    layout: layoutId,
+    size: layout.size,
+    playableHalfSize: layout.playableHalfSize,
+    edgeRise: layout.edgeRise,
+    baseCenter,
+    baseFlatRadius: layout.baseFlatRadius,
+    massifs,
+    river,
+  };
 }
 
 // ---------------------------------------------------------------- river geometry
 
-/** Centerline z of the river at x (smooth noise meander, no trig). */
+/** Centerline z of the river at x (smooth noise meander, no trig); Infinity without a river. */
 export function riverCenterZ(spec: TerrainSpec, x: number): number {
   const r = spec.river;
+  if (!r) return Infinity;
   return r.baseZ + (valueNoise2(x * r.frequency, 0.37, spec.seed + 401) - 0.5) * 2 * r.amplitude;
 }
 
-/** Perpendicular distance from (x, z) to the river centerline (approximate). */
+/** Perpendicular distance from (x, z) to the river centerline (approximate); Infinity without a river. */
 export function riverDistance(spec: TerrainSpec, x: number, z: number): number {
+  if (!spec.river) return Infinity;
   const c = riverCenterZ(spec, x);
   const slope = (riverCenterZ(spec, x + 0.5) - riverCenterZ(spec, x - 0.5)) / 1.0;
   return Math.abs(z - c) / Math.sqrt(1 + slope * slope);
@@ -96,6 +122,7 @@ export function riverDistance(spec: TerrainSpec, x: number, z: number): number {
 /** 1 at the middle of a ford, 0 away from fords. */
 export function fordFactor(spec: TerrainSpec, x: number): number {
   const r = spec.river;
+  if (!r) return 0;
   let f = 0;
   for (const fx of r.fords)
     f = Math.max(f, 1 - smoothstep(r.fordHalfWidth * 0.35, r.fordHalfWidth, Math.abs(x - fx)));
@@ -176,7 +203,7 @@ export function terrainHeight(spec: TerrainSpec, x: number, z: number): number {
   // middle, rises to the banks, and is shallow at the fords.
   const r = spec.river;
   const d = riverDistance(spec, x, z);
-  if (d < r.halfWidth + 14) {
+  if (r && d < r.halfWidth + 14) {
     const surface = riverSurface(spec, x);
     const bankTop = surface + 0.5;
     const valley = 1 - smoothstep(r.halfWidth + 2, r.halfWidth + 14, d);
@@ -198,15 +225,25 @@ export function terrainHeight(spec: TerrainSpec, x: number, z: number): number {
 
   // Raise a ridge around the map edge so the world doesn't end abruptly.
   const edge = Math.max(Math.abs(x), Math.abs(z));
-  height += smoothstep(MAP.playableHalfSize - 2, spec.size / 2, edge) * 14;
+  height += smoothstep(spec.playableHalfSize - 2, spec.size / 2, edge) * spec.edgeRise;
 
   return height;
 }
 
+/** True inside the river channel (where there may be water). */
+export function inRiverChannel(spec: TerrainSpec, x: number, z: number): boolean {
+  return spec.river !== null && riverDistance(spec, x, z) < spec.river.halfWidth * 1.2;
+}
+
+/** Water depth at (x, z) over ground at `groundHeight`: 0 on dry land. */
+export function waterDepthOver(spec: TerrainSpec, x: number, z: number, groundHeight: number): number {
+  return inRiverChannel(spec, x, z) ? Math.max(0, riverSurface(spec, x) - groundHeight) : 0;
+}
+
 /** Water depth at (x, z): 0 on dry land. */
 export function waterDepth(spec: TerrainSpec, x: number, z: number): number {
-  if (riverDistance(spec, x, z) > spec.river.halfWidth * 1.2) return 0;
-  return Math.max(0, riverSurface(spec, x) - terrainHeight(spec, x, z));
+  if (!inRiverChannel(spec, x, z)) return 0;
+  return waterDepthOver(spec, x, z, terrainHeight(spec, x, z));
 }
 
 /** Height gradient magnitude at (x, z): 0 = flat, 1 = 45°. */
@@ -217,7 +254,7 @@ export function terrainSlope(spec: TerrainSpec, x: number, z: number): number {
   return Math.sqrt(dx * dx + dz * dz);
 }
 
-export function clampToPlayableArea(pos: Vec2): Vec2 {
-  const h = MAP.playableHalfSize;
+export function clampToPlayableArea(spec: TerrainSpec, pos: Vec2): Vec2 {
+  const h = spec.playableHalfSize;
   return { x: clamp(pos.x, -h, h), z: clamp(pos.z, -h, h) };
 }

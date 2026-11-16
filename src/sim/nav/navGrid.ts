@@ -5,10 +5,10 @@
  *
  * Typed arrays are plain data (structured-cloneable), so the grid lives in the World.
  */
-import { MAP, NAV } from '../config';
+import { NAV } from '../config';
 import { lerp, smoothstep } from '../core/math';
 import type { Vec2 } from '../core/vec2';
-import { riverDistance, riverSurface, terrainHeight, type TerrainSpec, WADE_DEPTH } from '../terrain';
+import { terrainHeight, type TerrainSpec, WADE_DEPTH, waterDepthOver } from '../terrain';
 
 export interface NavGrid {
   /** Cells per side. */
@@ -22,17 +22,18 @@ export interface NavGrid {
   readonly blockers: Uint8Array;
 }
 
-/** Terrain costs depend only on the seed: compute once per seed, copy per world. */
-const terrainCostCache = new Map<number, Float32Array>();
+/** Terrain costs depend only on seed + layout: compute once, copy per world. */
+const terrainCostCache = new Map<string, Float32Array>();
 
 export function buildNavGrid(spec: TerrainSpec): NavGrid {
   const cellSize = NAV.cell;
-  const size = Math.round((MAP.playableHalfSize * 2) / cellSize);
-  const origin = -MAP.playableHalfSize;
-  let cached = terrainCostCache.get(spec.seed);
+  const size = Math.round((spec.playableHalfSize * 2) / cellSize);
+  const origin = -spec.playableHalfSize;
+  const key = `${spec.layout}:${spec.seed}`;
+  let cached = terrainCostCache.get(key);
   if (!cached) {
     cached = computeTerrainCost(spec, size, origin, cellSize);
-    terrainCostCache.set(spec.seed, cached);
+    terrainCostCache.set(key, cached);
   }
   return { size, origin, cellSize, terrainCost: cached.slice(), blockers: new Uint8Array(size * size) };
 }
@@ -60,11 +61,9 @@ function computeTerrainCost(spec: TerrainSpec, size: number, origin: number, cel
       let cost = 0;
       if (slope <= NAV.maxSlope) {
         cost = lerp(1, NAV.steepCost, smoothstep(NAV.slowSlope, NAV.maxSlope, slope));
-        if (riverDistance(spec, x, z) < spec.river.halfWidth * 1.2) {
-          const depth = riverSurface(spec, x) - h(i, j);
-          if (depth > WADE_DEPTH) cost = 0;
-          else if (depth > 0) cost = Math.max(cost, NAV.shallowWaterCost);
-        }
+        const depth = waterDepthOver(spec, x, z, h(i, j));
+        if (depth > WADE_DEPTH) cost = 0;
+        else if (depth > 0) cost = Math.max(cost, NAV.shallowWaterCost);
       }
       terrainCost[j * size + i] = cost;
     }

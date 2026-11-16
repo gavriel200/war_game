@@ -47,7 +47,10 @@ export function applyCommand(world: World, command: Command): void {
         const offset = offsets[i] ?? { x: 0, z: 0 };
         unit.task = {
           kind: 'move',
-          target: clampToPlayableArea({ x: command.target.x + offset.x, z: command.target.z + offset.z }),
+          target: clampToPlayableArea(world.terrain, {
+            x: command.target.x + offset.x,
+            z: command.target.z + offset.z,
+          }),
         };
       });
       return;

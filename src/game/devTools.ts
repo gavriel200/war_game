@@ -12,8 +12,10 @@
  *   ?cam=-20,12,14 point the camera at x=-20, z=12 from 14 m away
  *   ?select=hall | tree | worker   select something (tree = the one being gathered)
  *   ?nav=1         show the walkability overlay (same as N)
+ *   ?map=frontier  play the big map (mountains, river) instead of the starter map
+ *                  (read by main.ts, since the map is chosen before the game exists)
  */
-import { TICK_RATE } from '../sim/config';
+import { type MapLayoutId, TICK_RATE } from '../sim/config';
 import { findNearestNode } from '../sim/world';
 import { stepWorld } from '../sim/simulation';
 import { type Game, LOCAL_PLAYER } from './game';
@@ -22,6 +24,12 @@ declare global {
   interface Window {
     game?: Game;
   }
+}
+
+/** The map layout asked for with `?map=`, if it names one. */
+export function mapLayoutFromUrl(search: string): MapLayoutId | undefined {
+  const map = new URLSearchParams(search).get('map');
+  return map === 'starter' || map === 'frontier' ? map : undefined;
 }
 
 export function installDevTools(game: Game): void {

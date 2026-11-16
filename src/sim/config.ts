@@ -14,14 +14,41 @@ export function secondsToTicks(seconds: number): number {
 
 export const RESOURCE_TYPES: readonly ResourceType[] = ['wood', 'stone'];
 
-export const MAP = {
-  /** Side length of the square terrain, centered on the origin. */
-  size: 180,
+export interface MapLayout {
+  /** Side length of the square terrain mesh, centered on the origin (m). */
+  size: number;
   /** Units and the camera stay within [-h, h] on both axes. */
-  playableHalfSize: 72,
+  playableHalfSize: number;
   /** Radius around the start position that is kept flat for building. */
-  baseFlatRadius: 15,
-} as const;
+  baseFlatRadius: number;
+  /** Height of the ridge that rises past the playable edge (m). */
+  edgeRise: number;
+  /** Number of mountain massifs. */
+  mountains: number;
+  river: boolean;
+}
+
+export type MapLayoutId = 'starter' | 'frontier';
+
+/**
+ * Map layouts. `starter` is the game's current map: tiny and simple (base,
+ * a forest, a stone patch). `frontier` is the big map with mountains and a
+ * river, kept for the Design Lab and for later milestones.
+ */
+export const MAP_LAYOUTS: Record<MapLayoutId, MapLayout> = {
+  starter: { size: 64, playableHalfSize: 24, baseFlatRadius: 10, edgeRise: 6, mountains: 0, river: false },
+  frontier: {
+    size: 180,
+    playableHalfSize: 72,
+    baseFlatRadius: 15,
+    edgeRise: 14,
+    mountains: 3,
+    river: true,
+  },
+};
+
+/** The layout new games start on. */
+export const DEFAULT_MAP_LAYOUT: MapLayoutId = 'starter';
 
 export interface UnitDef {
   speed: number;
@@ -71,7 +98,17 @@ export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
   stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1, blocksMovement: true },
 };
 
-/** Stone areas in the starting scenario. */
+/**
+ * What the starter map holds besides the base: one forest and one stone
+ * patch, on either side of the town hall. Exact spots inside each area are
+ * seeded (same seed = same map).
+ */
+export const STARTER_MAP = {
+  forests: [{ center: { x: 12, z: -8 }, radius: 5.5, count: 22 }],
+  stonePatches: [{ center: { x: -11, z: 9 }, spread: 3.5, deposits: [4, 5] as const }],
+};
+
+/** Stone areas in the frontier scenario (frontier map). */
 export const STONE_AREAS = {
   /** Open-field areas near the base (early-game stone). */
   count: 2,

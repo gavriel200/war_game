@@ -24,7 +24,9 @@ src/
     commands.ts      Command types + application
     simulation.ts    stepWorld(): one tick
     terrain.ts       height field shared by sim & render
-    scenario.ts      starting map
+    scenario.ts      starting map (starter layout) + createScenario(layout)
+    frontierScenario.ts  the big map (mountains, river), kept for later
+    placement.ts     base / forest / stone placement shared by scenarios
 ```
 
 Dependency direction: `game → input/ui/render → sim`. `sim` imports nothing

@@ -7,7 +7,13 @@
  * - Iterate entity Maps in insertion order; that order is deterministic.
  */
 import type { Command } from './commands';
-import { BUILDING_DEFS, RESOURCE_NODE_DEFS, STARTING_STOCKPILE } from './config';
+import {
+  BUILDING_DEFS,
+  DEFAULT_MAP_LAYOUT,
+  type MapLayoutId,
+  RESOURCE_NODE_DEFS,
+  STARTING_STOCKPILE,
+} from './config';
 import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markBlocker, type NavGrid } from './nav/navGrid';
@@ -44,8 +50,8 @@ export interface World {
   events: SimEvent[];
 }
 
-export function createWorld(seed: number): World {
-  const terrain = createTerrainSpec(seed);
+export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYOUT): World {
+  const terrain = createTerrainSpec(seed, layout);
   return {
     seed,
     tick: 0,

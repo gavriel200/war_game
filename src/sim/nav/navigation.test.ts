@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
 import { NAV } from '../config';
-import { createStartingScenario } from '../scenario';
+import { createFrontierScenario } from '../frontierScenario';
 import { fordFactor, riverCenterZ, riverDistance, WADE_DEPTH, waterDepth } from '../terrain';
 import { createTestWorld, runTicks, runUntil } from '../testUtils';
 import { spawnUnit } from '../world';
 import { cellCost, cellIndex, isWalkable } from './navGrid';
 import { findPath, lineOfSight } from './pathfinding';
 
-const world = createStartingScenario(1);
+const world = createFrontierScenario(1);
 const { nav, terrain } = world;
 const deepX = (() => {
   // A spot on the river between fords, where the water is deep.
@@ -26,7 +26,7 @@ describe('navigation grid', () => {
 
   it('deep water is impassable; fords are wadeable but slow', () => {
     expect(isWalkable(nav, deepX, riverCenterZ(terrain, deepX))).toBe(false);
-    for (const fx of terrain.river.fords) {
+    for (const fx of terrain.river?.fords ?? []) {
       const cost = cellCost(nav, cellIndex(nav, fx, riverCenterZ(terrain, fx)));
       expect(cost, `ford ${fx.toFixed(1)}`).toBeGreaterThanOrEqual(NAV.shallowWaterCost);
     }
@@ -61,7 +61,7 @@ describe('pathfinding', () => {
       for (let t = 0; t <= 1; t += 0.05) {
         const x = prev.x + (p.x - prev.x) * t;
         const z = prev.z + (p.z - prev.z) * t;
-        if (riverDistance(terrain, x, z) < terrain.river.halfWidth * 0.6)
+        if (riverDistance(terrain, x, z) < terrain.river!.halfWidth * 0.6)
           expect(fordFactor(terrain, x)).toBeGreaterThan(0);
       }
       prev = p;
@@ -79,7 +79,7 @@ describe('pathfinding', () => {
 
 describe('units on the move', () => {
   it('walk around the town hall instead of through it', () => {
-    const w = createStartingScenario(1);
+    const w = createFrontierScenario(1);
     const unit = spawnUnit(w, 'worker', 0, { x: -7, z: 0.3 });
     enqueueCommand(w, { type: 'move', playerId: 0, unitIds: [unit.id], target: { x: 7, z: 0.3 } });
     runUntil(
@@ -94,7 +94,7 @@ describe('units on the move', () => {
   });
 
   it('cross the river through a ford and arrive', () => {
-    const w = createTestWorld(1);
+    const w = createTestWorld(1, 'frontier');
     const unit = spawnUnit(w, 'worker', 0, { x: 6, z: 6 });
     const goal = { x: deepX, z: riverCenterZ(w.terrain, deepX) - 18 };
     enqueueCommand(w, { type: 'move', playerId: 0, unitIds: [unit.id], target: goal });
@@ -103,7 +103,7 @@ describe('units on the move', () => {
   });
 
   it('stop at the bank when ordered into deep water', () => {
-    const w = createTestWorld(1);
+    const w = createTestWorld(1, 'frontier');
     const unit = spawnUnit(w, 'worker', 0, { x: deepX, z: riverCenterZ(w.terrain, deepX) + 14 });
     enqueueCommand(w, {
       type: 'move',

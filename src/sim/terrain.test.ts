@@ -8,12 +8,14 @@ import {
   waterDepth,
 } from './terrain';
 
-const spec = createTerrainSpec(1);
+const spec = createTerrainSpec(1, 'frontier');
 
-describe('terrain features', () => {
+describe('frontier terrain', () => {
   it('is deterministic', () => {
-    expect(createTerrainSpec(1)).toEqual(createTerrainSpec(1));
-    expect(terrainHeight(spec, 13.7, -21.2)).toBe(terrainHeight(createTerrainSpec(1), 13.7, -21.2));
+    expect(createTerrainSpec(1, 'frontier')).toEqual(spec);
+    expect(terrainHeight(spec, 13.7, -21.2)).toBe(
+      terrainHeight(createTerrainSpec(1, 'frontier'), 13.7, -21.2),
+    );
   });
 
   it('has three tall mountain massifs well away from the base', () => {
@@ -31,7 +33,7 @@ describe('terrain features', () => {
       if (waterDepth(spec, x, riverCenterZ(spec, x)) > WADE_DEPTH + 0.5) deepFound++;
     }
     expect(deepFound).toBeGreaterThan(30);
-    for (const fx of spec.river.fords) {
+    for (const fx of spec.river!.fords) {
       const depth = waterDepth(spec, fx, riverCenterZ(spec, fx));
       expect(depth, `ford at ${fx.toFixed(1)}`).toBeGreaterThan(0);
       expect(depth, `ford at ${fx.toFixed(1)}`).toBeLessThan(WADE_DEPTH);
@@ -41,5 +43,25 @@ describe('terrain features', () => {
   it('keeps the river and its valley away from the base', () => {
     for (let x = -30; x <= 30; x += 3) expect(Math.abs(riverCenterZ(spec, x))).toBeGreaterThan(30);
     expect(waterDepth(spec, 0, 0)).toBe(0);
+  });
+});
+
+describe('starter terrain', () => {
+  const starter = createTerrainSpec(1, 'starter');
+
+  it('is a tiny map without mountains or a river', () => {
+    expect(starter.playableHalfSize).toBeLessThanOrEqual(30);
+    expect(starter.massifs).toHaveLength(0);
+    expect(starter.river).toBeNull();
+  });
+
+  it('is dry and gentle everywhere inside the playable area', () => {
+    const h = starter.playableHalfSize;
+    for (let x = -h; x <= h; x += 2) {
+      for (let z = -h; z <= h; z += 2) {
+        expect(waterDepth(starter, x, z)).toBe(0);
+        expect(Math.abs(terrainHeight(starter, x, z)), `${x},${z}`).toBeLessThan(4);
+      }
+    }
   });
 });

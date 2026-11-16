@@ -138,7 +138,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const flora = resolveVariant(FLORA_STYLES, variantId);
       const r = 3.4;
       const patch = scatterGroundDetail({
-        spec: createTerrainSpec(1),
+        spec: createTerrainSpec(1, 'frontier'),
         seed: 99,
         area: { minX: -r, maxX: r, minZ: -r, maxZ: r },
         ground: s.design.ground,
@@ -352,7 +352,7 @@ function mapPatch(s: PreviewSettings, o: PatchOptions): PreviewScene {
   scene.background = new Color(PALETTE.skyHorizon);
   const { center, size } = o;
   lights(scene, size / 2);
-  const spec = createTerrainSpec(1);
+  const spec = createTerrainSpec(1, 'frontier');
   const half = size / 2;
 
   const turntable = new Group();
@@ -405,7 +405,7 @@ function groundPatch(style: (typeof GROUND_STYLES)[number], s: PreviewSettings):
 
 /** The nearest mountain massif, whole, in this mountain style. */
 function mountainPatch(style: MountainStyle, s: PreviewSettings): PreviewScene {
-  const spec = createTerrainSpec(1);
+  const spec = createTerrainSpec(1, 'frontier');
   const m = spec.massifs[0] ?? { x: 50, z: 30, radius: 18 };
   return mapPatch(s, {
     design: { ...s.design, mountains: style },
@@ -417,8 +417,8 @@ function mountainPatch(style: MountainStyle, s: PreviewSettings): PreviewScene {
 
 /** A bend of the river including a ford (the light, shallow crossing). */
 function waterPatch(style: WaterStyle, s: PreviewSettings): PreviewScene {
-  const spec = createTerrainSpec(1);
-  const ford = spec.river.fords[1] ?? 0;
+  const spec = createTerrainSpec(1, 'frontier');
+  const ford = spec.river?.fords[1] ?? 0;
   return mapPatch(s, {
     design: { ...s.design, water: style },
     center: { x: ford + 6, z: riverCenterZ(spec, ford + 6) },
