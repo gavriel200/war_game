@@ -150,7 +150,14 @@ function deposit(world: World, unit: Unit, building: Building): void {
 
 /** The target node is gone: switch to the nearest one nearby, or wrap up. */
 function retarget(world: World, unit: Unit, task: GatherTask): void {
-  const next = findNearestNode(world, task.resource, task.anchor, UNIT_DEFS[unit.kind].gatherSearchRadius);
+  // Moving on by themselves, gatherers leave saplings alone so the forest regrows.
+  const next = findNearestNode(
+    world,
+    task.resource,
+    task.anchor,
+    UNIT_DEFS[unit.kind].gatherSearchRadius,
+    true,
+  );
   if (next) {
     task.nodeId = next.id;
     task.anchor = copyVec2(next.pos);

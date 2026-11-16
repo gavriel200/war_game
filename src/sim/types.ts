@@ -146,11 +146,17 @@ export interface Unit {
   path: UnitPath | null;
 }
 
+/** Growth stages of a tree; other resources are always 'mature'. */
+export type TreeStage = 'sapling' | 'young' | 'mature';
+
 export interface ResourceNode {
   readonly id: EntityId;
   readonly kind: ResourceNodeKind;
   readonly pos: Vec2;
   amount: number;
+  stage: TreeStage;
+  /** Ticks spent in the current stage (trees grow up; see systems/forest.ts). */
+  growthTicks: number;
 }
 
 export interface Building {

@@ -93,7 +93,7 @@ Design Lab as options first.
 
 ### P9 · Living forest
 
-- [ ] Mature trees occasionally seed a sapling nearby on free, suitable
+- [x] Mature trees occasionally seed a sapling nearby on free, suitable
       ground (never crowded, never on roads, buildings or paths)
-- [ ] Stages sapling → young → mature, each yielding more wood
-- [ ] Cut-down stumps fade away over time
+- [x] Stages sapling → young → mature, each yielding more wood
+- [x] Cut-down stumps fade away over time

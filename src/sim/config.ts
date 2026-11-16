@@ -188,6 +188,28 @@ export const SURFACE_DEFS: Record<Surface, { name: string; cost: number }> = {
 };
 
 /**
+ * The living forest (see systems/forest.ts): mature trees seed saplings
+ * nearby on free ground; saplings grow into young and then mature trees,
+ * each stage holding more wood.
+ */
+export const FOREST = {
+  /** Wood a tree holds at each stage (mature = RESOURCE_NODE_DEFS.tree.amount). */
+  yield: { sapling: 10, young: 25, mature: 40 },
+  /** Seconds to grow from sapling to young, and from young to mature. */
+  growSeconds: { sapling: 90, young: 150 },
+  /** How often mature trees may drop a seed (s), and the chance each time. */
+  seedPeriodSeconds: 5,
+  seedChance: 0.012,
+  /** Seeds land this far from the parent (m). */
+  seedDistance: [1.5, 4] as const,
+  /** No new tree closer than this to another tree (m). */
+  minSpacing: 1.8,
+  /** No new tree where this many trees already stand within `crowdRadius`. */
+  crowdRadius: 4,
+  maxCrowd: 5,
+} as const;
+
+/**
  * Paths worn by feet and the trodden ground around buildings (see
  * systems/groundWear.ts). Wear is a per-cell counter.
  */

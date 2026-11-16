@@ -1,8 +1,8 @@
 import { type BufferGeometry, Group, Mesh, type Quaternion } from 'three';
-import { RESOURCE_NODE_DEFS } from '../../sim/config';
+import { FOREST } from '../../sim/config';
 import { hash2Unit } from '../../sim/core/noise';
 import { terrainHeight } from '../../sim/terrain';
-import type { ResourceNode } from '../../sim/types';
+import type { ResourceNode, TreeStage } from '../../sim/types';
 import type { World } from '../../sim/world';
 import type { TreeSpecies, TreeStyle } from '../catalog/trees';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../models/geometryKit';
@@ -54,6 +54,9 @@ export function stumpGeometry(style: TreeStyle): BufferGeometry {
  * One tree. Wobbles when chopped, shrinks as its wood runs out, and shows a
  * wood bar when hovered, selected or recently chopped.
  */
+/** How big a tree is drawn at each growth stage. */
+const STAGE_SCALE: Record<TreeStage, number> = { sapling: 0.28, young: 0.6, mature: 1 };
+
 export class TreeView implements NodeView {
   readonly root = new Group();
   readonly pickTarget: Mesh;
@@ -65,6 +68,7 @@ export class TreeView implements NodeView {
   private lastAmount: number;
   private wobble = 0;
   private sinceChop = Infinity;
+  private stage: TreeStage;
 
   constructor(
     node: ResourceNode,
@@ -88,10 +92,17 @@ export class TreeView implements NodeView {
     this.root.add(this.pickTarget, this.ring.root, this.bar.root);
     this.root.position.set(node.pos.x, terrainHeight(world.terrain, node.pos.x, node.pos.z), node.pos.z);
     this.lastAmount = node.amount;
+    this.stage = node.stage;
     this.applyScale(node);
   }
 
   update(node: ResourceNode, dt: number, time: number, ring: RingState, cameraQuat: Quaternion): void {
+    if (node.stage !== this.stage) {
+      // Grew up: ease to the new size (the amount went up too).
+      this.stage = node.stage;
+      this.lastAmount = node.amount;
+      this.applyScale(node);
+    }
     if (node.amount < this.lastAmount) {
       this.wobble = 1;
       this.sinceChop = 0;
@@ -106,7 +117,7 @@ export class TreeView implements NodeView {
     }
     this.ring.update(ring, time);
 
-    const fraction = node.amount / RESOURCE_NODE_DEFS[node.kind].amount;
+    const fraction = node.amount / FOREST.yield[node.stage];
     const linger = Math.max(0, 1 - Math.max(0, this.sinceChop - BAR_LINGER + 0.5) / 0.5);
     const opacity = ring !== 'none' ? 1 : linger;
     this.bar.update(fraction, opacity, cameraQuat);
@@ -122,10 +133,11 @@ export class TreeView implements NodeView {
     return stump;
   }
 
-  /** Trees visibly thin out as they're harvested (down to 65% size). */
+  /** Trees grow by stage, and visibly thin out as they're harvested (down to 65% size). */
   private applyScale(node: ResourceNode): void {
-    const full = RESOURCE_NODE_DEFS[node.kind].amount;
-    const s = this.baseScale * (0.65 + 0.35 * Math.min(1, node.amount / full));
+    const full = FOREST.yield[node.stage];
+    const s = this.baseScale * STAGE_SCALE[node.stage] * (0.65 + 0.35 * Math.min(1, node.amount / full));
     this.pickTarget.scale.setScalar(s);
+    this.bar.root.position.y = this.height * STAGE_SCALE[node.stage] + 0.6;
   }
 }
