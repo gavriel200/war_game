@@ -76,6 +76,8 @@ export class WorldView {
       case 'roadDirt':
       case 'roadWood':
       case 'roadStone':
+      case 'trench':
+      case 'fence':
         return new LineSiteView(building, world, this.design.roads);
       case 'townHall':
         return new TownHallView(building, world, this.design.townHall, team);

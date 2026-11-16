@@ -7,7 +7,15 @@
 import type { TechId, TechState } from '../sim/tech';
 import type { BuildingKind, Cost, ResourceType } from '../sim/types';
 import { costParts } from './describe';
-import { BOOK_ICON, HAMMER_ICON, RESOURCE_ICONS, roadIcon, storehouseIcon, workshopIcon } from './icons';
+import {
+  BOOK_ICON,
+  fenceIcon,
+  HAMMER_ICON,
+  RESOURCE_ICONS,
+  roadIcon,
+  storehouseIcon,
+  workshopIcon,
+} from './icons';
 
 export interface BuildOffer {
   kind: BuildingKind;
@@ -67,6 +75,8 @@ const ICONS: Partial<Record<BuildingKind, (team: string) => string>> = {
   roadDirt: () => roadIcon('#7a5a38'),
   roadWood: () => roadIcon('#b8864e'),
   roadStone: () => roadIcon('#a8a49a'),
+  trench: () => roadIcon('#3e3020'),
+  fence: () => fenceIcon(),
 };
 
 const DEV_GIFTS: readonly { label: string; resources: Cost }[] = [

@@ -15,6 +15,8 @@ const BUILDING_NAMES: Record<BuildingKind, string> = {
   roadDirt: 'Dirt Road',
   roadWood: 'Plank Road',
   roadStone: 'Stone Road',
+  trench: 'Trench',
+  fence: 'Fence',
 };
 
 const RESOURCE_NAMES: Record<ResourceType, string> = { wood: 'Wood', stone: 'Stone', gold: 'Gold' };

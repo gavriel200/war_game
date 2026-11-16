@@ -13,7 +13,9 @@ import { createSceneContext, type SceneContext, updateSun } from '../render/scen
 import { createTerrainMesh } from '../render/terrainView';
 import { Highlighter } from '../render/highlight';
 import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
+import { FencesView } from '../render/fencesView';
 import { GroundOverlay } from '../render/groundOverlay';
+import { applyGroundDip } from '../render/terrainDip';
 import { PlacementGhost } from '../render/placementGhost';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
@@ -73,6 +75,8 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   roadDirt: 'Free. Click a start point, then click along the way.',
   roadWood: 'Wood per meter. Click a start point, then click along the way.',
   roadStone: 'Stone per meter. Click a start point, then click along the way.',
+  trench: 'Free, slow to dig. Slows anyone crossing. Click a start, then along the way.',
+  fence: 'Wood per meter. Blocks movement. Click a start, then along the way.',
 };
 
 /** What the Build tab offers, and whether the player can afford each. */
@@ -164,6 +168,8 @@ export class Game {
   };
   private readonly teamHex: string;
   private readonly groundOverlay: GroundOverlay;
+  private readonly fences: FencesView;
+  private groundVersion = -1;
   /** How move orders choose their way (HUD switch, G). */
   private route: RouteMode = 'fastest';
 
@@ -262,6 +268,7 @@ export class Game {
       routeMode: () => this.route,
     });
     this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads);
+    this.fences = new FencesView(this.ctx.scene, design.fences);
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     this.loop = new GameLoop(
@@ -338,6 +345,11 @@ export class Game {
     });
     this.effects.update(dt);
     this.groundOverlay.update();
+    this.fences.update(this.world);
+    if (this.world.ground.version !== this.groundVersion) {
+      this.groundVersion = this.world.ground.version;
+      applyGroundDip(this.terrainMesh, this.world);
+    }
     this.water?.update(this.time);
     this.handleEvents();
     // Keep the dev walkability map current (buildings, used-up deposits).

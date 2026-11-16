@@ -13,6 +13,7 @@ import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
 import { BUILDING_DEFS } from '../../sim/config';
 import { BUILDER_VARIANTS } from './builders';
+import { FENCE_STYLES } from './fences';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
 import { WORKER_VARIANTS } from './workers';
@@ -85,6 +86,19 @@ describe('catalog', () => {
       expect(low.min.z, v.id).toBeGreaterThan(fp.minZ - slack);
       expect(low.max.z, v.id).toBeLessThan(fp.maxZ + slack);
       expect(new Box3().setFromObject(model).max.y, v.id).toBeGreaterThan(2);
+    }
+  });
+
+  it('builds every fence panel at a sensible height, any length', () => {
+    for (const style of FENCE_STYLES) {
+      for (const len of [0.001, style.panel, 2.5]) {
+        const geo = style.build(len, 5);
+        geo.computeBoundingBox();
+        const box = geo.boundingBox!;
+        expect(box.max.y, style.id).toBeGreaterThan(0.8);
+        expect(box.max.y, style.id).toBeLessThan(1.6);
+        expect(box.max.z, style.id).toBeLessThan(len + 0.2);
+      }
     }
   });
 

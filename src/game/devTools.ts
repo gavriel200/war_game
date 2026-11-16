@@ -10,7 +10,7 @@
  *   ?demo=gather   send all workers to chop the nearest tree
  *   ?demo=mine     build a mining workshop by the gold, train one worker as a
  *                  miner and send them to mine gold (the others chop wood)
- *   ?demo=roads    lay the three road types instantly, plus a road site to build
+ *   ?demo=roads    lay the three road types, a trench and a fence instantly, plus a road site
  *   ?demo=site     the same workshop, stopped about halfway through construction
  *   ?tab=research  open a tab of the command dock (build | research | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
@@ -106,6 +106,11 @@ function roadsDemo(world: World): void {
   ];
   for (const [surface, a, b] of roads)
     for (const idx of lineCells(world.nav, a, b, 1.6)) setSurface(world, idx, surface);
+  for (const idx of lineCells(world.nav, { x: 4, z: 15 }, { x: 18, z: 15 }, 1.2))
+    setSurface(world, idx, 'trench');
+  const fence = { from: { x: 4, z: 18 }, to: { x: 18, z: 18 } };
+  for (const idx of lineCells(world.nav, fence.from, fence.to, 1.0)) world.nav.blockers[idx] = 1;
+  world.structures.push({ kind: 'fence', ...fence });
   world.players[LOCAL_PLAYER]?.techs.push('dirtRoads', 'plankRoads', 'pavedRoads');
   enqueueCommand(world, {
     type: 'placeLine',

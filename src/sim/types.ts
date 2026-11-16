@@ -22,7 +22,14 @@ export type Cost = Partial<Stockpile>;
  */
 export type UnitKind = 'worker' | 'miner' | 'builder';
 export type BuildingKind =
-  'townHall' | 'miningWorkshop' | 'storehouse' | 'roadDirt' | 'roadWood' | 'roadStone';
+  'townHall' | 'miningWorkshop' | 'storehouse' | 'roadDirt' | 'roadWood' | 'roadStone' | 'trench' | 'fence';
+
+/** A finished line structure that needs drawing as its own shape (fences). */
+export interface Structure {
+  kind: 'fence';
+  from: Vec2;
+  to: Vec2;
+}
 
 /** How a unit chooses its way: the quickest (roads, avoiding slow ground) or the shortest. */
 export type RouteMode = 'fastest' | 'direct';

@@ -7,6 +7,7 @@ import { lineCells, setSurface, surfaceAt } from './ground';
 import { cellCost, cellIndex, speedFactor } from './nav/navGrid';
 import { findPath } from './nav/pathfinding';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
+import type { Vec2 } from './core/vec2';
 import { spawnBuilding, spawnResourceNode, spawnUnit, type World } from './world';
 
 function setup() {
@@ -109,5 +110,55 @@ describe('route choice', () => {
       return runUntil(world, () => unit.task.kind === 'idle' && world.tick > 1);
     };
     expect(time('fastest')).toBeLessThan(time('direct'));
+  });
+});
+
+describe('trenches and fences', () => {
+  function build(world: World, building: 'trench' | 'fence', from: Vec2, to: Vec2) {
+    world.players[0]!.techs.push('trenches', 'fences');
+    enqueueCommand(world, { type: 'placeLine', playerId: 0, building, from, to });
+    runTicks(world, 1);
+    const site = [...world.buildings.values()].find((b) => b.line !== null)!;
+    const worker = spawnUnit(world, 'worker', 0, { x: from.x, z: from.z - 2 });
+    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [worker.id], buildingId: site.id });
+    runUntil(world, () => !world.buildings.has(site.id), 20_000);
+    return worker;
+  }
+
+  it('a trench is slow to cross; fastest routes go around when they can, direct ones cut through', () => {
+    const { world } = setup();
+    stockpile(world, 0).wood = 100;
+    build(world, 'trench', { x: -3, z: 10 }, { x: 3, z: 10 });
+    const cell = cellIndex(world.nav, 0, 10);
+    expect(surfaceAt(world, cell)).toBe('trench');
+    expect(speedFactor(world.nav, 0, 10)).toBeCloseTo(1 / SURFACE_DEFS.trench.cost);
+    const fast = findPath(world.nav, { x: 0, z: 6 }, { x: 0, z: 14 }, 'fastest');
+    const direct = findPath(world.nav, { x: 0, z: 6 }, { x: 0, z: 14 }, 'direct');
+    expect(Math.max(...fast.waypoints.map((p) => Math.abs(p.x)))).toBeGreaterThan(3);
+    expect(Math.max(...direct.waypoints.map((p) => Math.abs(p.x)))).toBeLessThan(1);
+  });
+
+  it('a fence blocks: units walk around its end', () => {
+    const { world } = setup();
+    stockpile(world, 0).wood = 100;
+    build(world, 'fence', { x: -6, z: 10 }, { x: 6, z: 10 });
+    expect(world.structures).toHaveLength(1);
+    expect(cellCost(world.nav, cellIndex(world.nav, 0, 10))).toBe(0);
+    const unit = spawnUnit(world, 'worker', 0, { x: 0, z: 7 });
+    enqueueCommand(world, {
+      type: 'move',
+      playerId: 0,
+      unitIds: [unit.id],
+      target: { x: 0, z: 13 },
+      route: 'direct',
+    });
+    runTicks(world, 1);
+    let maxX = 0;
+    runUntil(world, () => {
+      maxX = Math.max(maxX, Math.abs(unit.pos.x));
+      return unit.task.kind === 'idle' && world.tick > 1;
+    });
+    expect(maxX).toBeGreaterThan(6);
+    expect(Math.hypot(unit.pos.x, unit.pos.z - 13)).toBeLessThan(0.2);
   });
 });
