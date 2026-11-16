@@ -4,7 +4,7 @@
  * Convert times to ticks with `secondsToTicks`; never hard-code tick counts.
  */
 import { circleFootprint, type Footprint } from './footprint';
-import type { BuildingKind, Cost, ResourceNodeKind, ResourceType, Stockpile, UnitKind } from './types';
+import type { BuildingKind, Cost, ResourceNodeKind, ResourceType, UnitKind } from './types';
 
 export const TICK_RATE = 20;
 export const TICK_SECONDS = 1 / TICK_RATE;
@@ -160,6 +160,20 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     trains: [],
     retrains: [{ from: 'worker', to: 'miner', cost: {}, seconds: 15 }],
   },
+  /** Extra storage; the player picks which resources it takes. */
+  storehouse: {
+    radius: 2.2,
+    // Every storehouse option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 }],
+    dropOff: ['wood', 'stone', 'gold'],
+    storage: { wood: 300, stone: 300, gold: 300 },
+    population: 0,
+    buildable: true,
+    cost: { wood: 80 },
+    buildSeconds: 25,
+    trains: [],
+    retrains: [],
+  },
 };
 
 export interface ResourceNodeDef {
@@ -252,5 +266,3 @@ export const FORMATION_SPACING = 1.2;
 
 /** Fraction of overlap resolved per tick when units bump into each other. */
 export const SEPARATION_STRENGTH = 0.5;
-
-export const STARTING_STOCKPILE: Readonly<Stockpile> = { wood: 0, stone: 0, gold: 0 };

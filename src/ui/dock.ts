@@ -6,7 +6,7 @@
  */
 import type { BuildingKind, Cost, ResourceType } from '../sim/types';
 import { costParts } from './describe';
-import { HAMMER_ICON, RESOURCE_ICONS, workshopIcon } from './icons';
+import { HAMMER_ICON, RESOURCE_ICONS, storehouseIcon, workshopIcon } from './icons';
 
 export interface BuildOffer {
   kind: BuildingKind;
@@ -31,7 +31,10 @@ export interface DockState {
   teamColor: string;
 }
 
-const ICONS: Partial<Record<BuildingKind, (team: string) => string>> = { miningWorkshop: workshopIcon };
+const ICONS: Partial<Record<BuildingKind, (team: string) => string>> = {
+  miningWorkshop: workshopIcon,
+  storehouse: storehouseIcon,
+};
 
 const DEV_GIFTS: readonly { label: string; resources: Cost }[] = [
   { label: '+100', resources: { wood: 100 } },

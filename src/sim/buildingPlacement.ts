@@ -7,7 +7,8 @@ import { BUILDING_DEFS, NAV, NAV_PLACEMENT } from './config';
 import type { Vec2 } from './core/vec2';
 import { forEachFootprintCell } from './nav/navGrid';
 import type { BuildingKind, PlayerId } from './types';
-import { canAfford, type World } from './world';
+import { canAfford } from './storage';
+import type { World } from './world';
 
 export type PlacementResult = 'ok' | 'unaffordable' | 'blocked' | 'outOfBounds';
 

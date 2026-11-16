@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { enqueueCommand } from './commands';
+import { BUILDING_DEFS } from './config';
+import { buildingCapacity, findDropoff, pay, playerStock, refund, storageCapacity } from './storage';
+import { createTestWorld, runTicks, runUntil } from './testUtils';
+import { spawnBuilding, spawnResourceNode, spawnUnit } from './world';
+
+function setup() {
+  const world = createTestWorld();
+  const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+  const store = spawnBuilding(world, 'storehouse', 0, { x: 14, z: 0 });
+  return { world, hall, store };
+}
+
+describe('resources live in buildings', () => {
+  it('capacity is the sum over finished buildings; a site holds nothing', () => {
+    const { world } = setup();
+    const wood = BUILDING_DEFS.townHall.storage.wood! + BUILDING_DEFS.storehouse.storage.wood!;
+    expect(storageCapacity(world, 0, 'wood')).toBe(wood);
+    const site = spawnBuilding(world, 'storehouse', 0, { x: -14, z: 0 }, false);
+    expect(buildingCapacity(site, 'wood')).toBe(0);
+    expect(storageCapacity(world, 0, 'wood')).toBe(wood);
+  });
+
+  it('gatherers drop off at the nearest building with room, and the wood is kept there', () => {
+    const { world, hall, store } = setup();
+    const worker = spawnUnit(world, 'worker', 0, { x: 12, z: 5 });
+    const tree = spawnResourceNode(world, 'tree', { x: 16, z: 6 });
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: tree.id });
+    runUntil(world, () => store.store.wood > 0);
+    expect(hall.store.wood).toBe(0);
+    // Storehouse full of wood: the next load goes to the town hall.
+    store.store.wood = buildingCapacity(store, 'wood');
+    runUntil(world, () => hall.store.wood > 0);
+  });
+
+  it('a storehouse only takes the resources ticked for it', () => {
+    const { world, store } = setup();
+    enqueueCommand(world, { type: 'setStoreFilter', playerId: 0, buildingId: store.id, accepts: ['stone'] });
+    runTicks(world, 1);
+    expect(store.accepts).toEqual(['stone']);
+    expect(buildingCapacity(store, 'wood')).toBe(0);
+    expect(buildingCapacity(store, 'stone')).toBe(BUILDING_DEFS.storehouse.storage.stone);
+    expect(findDropoff(world, 0, 'wood', store.pos)?.kind).toBe('townHall');
+  });
+
+  it('paying takes from the stores (the given building first), refunds go where there is room', () => {
+    const { world, hall, store } = setup();
+    hall.store.wood = 30;
+    store.store.wood = 50;
+    expect(pay(world, 0, { wood: 60 }, store)).toBe(true);
+    expect(store.store.wood).toBe(0);
+    expect(hall.store.wood).toBe(20);
+    expect(pay(world, 0, { wood: 21 })).toBe(false);
+    expect(hall.store.wood).toBe(20);
+    refund(world, 0, { gold: 40 });
+    // The town hall keeps no gold, the storehouse does.
+    expect(store.store.gold).toBe(40);
+    expect(playerStock(world, 0)).toEqual({ wood: 20, stone: 0, gold: 40 });
+  });
+});

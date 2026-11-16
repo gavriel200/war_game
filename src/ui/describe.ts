@@ -10,6 +10,7 @@ const UNIT_NAMES: Record<UnitKind, [singular: string, plural: string]> = {
 const BUILDING_NAMES: Record<BuildingKind, string> = {
   townHall: 'Town Hall',
   miningWorkshop: 'Mining Workshop',
+  storehouse: 'Storehouse',
 };
 
 const RESOURCE_NAMES: Record<ResourceType, string> = { wood: 'Wood', stone: 'Stone', gold: 'Gold' };

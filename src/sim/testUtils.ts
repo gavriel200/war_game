@@ -1,6 +1,8 @@
 /** Helpers for simulation tests. Not imported by game code. */
 import { stepWorld } from './simulation';
-import type { MapLayoutId } from './config';
+import { type MapLayoutId, RESOURCE_TYPES } from './config';
+import { refund, storedTotal } from './storage';
+import type { PlayerId, Stockpile } from './types';
 import { addPlayer, createWorld, type World } from './world';
 
 export function runTicks(world: World, ticks: number): void {
@@ -21,4 +23,24 @@ export function createTestWorld(seed = 1, layout?: MapLayoutId): World {
   const world = createWorld(seed, layout);
   addPlayer(world, 'Test', 0xffffff);
   return world;
+}
+
+/**
+ * The player's resources as a plain-looking object for tests: reading gives
+ * the total over all their buildings; writing replaces that resource's total
+ * (stored where there's room, the rest in their first building).
+ */
+export function stockpile(world: World, playerId: PlayerId): Stockpile {
+  const view = {} as Stockpile;
+  for (const r of RESOURCE_TYPES) {
+    Object.defineProperty(view, r, {
+      enumerable: true,
+      get: () => storedTotal(world, playerId, r),
+      set: (amount: number) => {
+        for (const b of world.buildings.values()) if (b.owner === playerId) b.store[r] = 0;
+        refund(world, playerId, { [r]: amount });
+      },
+    });
+  }
+  return view;
 }

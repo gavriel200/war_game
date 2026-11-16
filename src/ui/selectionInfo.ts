@@ -14,15 +14,8 @@ import type {
   Unit,
   UnitKind,
 } from '../sim/types';
-import {
-  canAfford,
-  getPlayer,
-  populationCap,
-  populationUsed,
-  storageCapacity,
-  storageFree,
-  type World,
-} from '../sim/world';
+import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
+import { accepts, buildingCapacity, canAfford, storageFree } from '../sim/storage';
 import { buildingName, resourceName, unitKindName } from './describe';
 import { villagerName } from './names';
 
@@ -98,6 +91,8 @@ export interface BuildingDetail {
   trains: TrainOffer[];
   queue: QueueItem[];
   retrains: RetrainOffer[];
+  /** Storehouses: which resources it takes (toggles); null for other buildings. */
+  filter: { resource: ResourceType; on: boolean }[] | null;
 }
 
 export interface NodeDetail {
@@ -240,21 +235,21 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
 
 const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement. Stores resources; buy new workers here with gold.',
-  miningWorkshop: 'Train workers into miners here. Miners can drop off stone and gold here too.',
+  miningWorkshop: 'Train workers into miners here. Stores gold (and some stone).',
+  storehouse: 'Extra storage for the resources you tick.',
 };
 
 function buildingDetail(world: World, building: Building): BuildingDetail {
   const def = BUILDING_DEFS[building.kind];
   const owner = building.owner;
-  const player = getPlayer(world, owner);
   const units = [...world.units.values()].filter((u) => u.owner === owner);
 
   const stats: Stat[] = [];
   for (const r of ['wood', 'stone', 'gold'] as const) {
-    if ((def.storage[r] ?? 0) > 0)
+    if (buildingCapacity(building, r) > 0 || building.store[r] > 0)
       stats.push({
-        label: `${resourceName(r)} stored`,
-        value: `${player.stockpile[r]} / ${storageCapacity(world, owner, r)}`,
+        label: `${resourceName(r)} here`,
+        value: `${building.store[r]} / ${buildingCapacity(building, r)}`,
       });
   }
   if (def.dropOff.length > 0)
@@ -274,6 +269,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       trains: [],
       queue: [],
       retrains: [],
+      filter: null,
     };
   }
 
@@ -332,6 +328,10 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     trains,
     queue,
     retrains,
+    filter:
+      building.kind === 'storehouse'
+        ? (['wood', 'stone', 'gold'] as const).map((r) => ({ resource: r, on: accepts(building, r) }))
+        : null,
   };
 }
 

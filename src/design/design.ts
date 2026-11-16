@@ -7,6 +7,7 @@ import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains
 import { ROCK_STYLES, type RockStyle } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
+import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
 import { TOWN_HALL_VARIANTS, type TownHallVariant } from '../render/catalog/townHalls';
 import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
 import { WORKER_VARIANTS, type WorkerVariant } from '../render/catalog/workers';
@@ -16,6 +17,7 @@ import { type DesignChoices, resolveVariant } from './choices';
 export interface ActiveDesign {
   townHall: TownHallVariant;
   workshop: WorkshopVariant;
+  storehouse: StorehouseVariant;
   worker: WorkerVariant;
   miner: MinerVariant;
   gold: GoldDepositStyle;
@@ -33,6 +35,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
   return {
     townHall: resolveVariant(TOWN_HALL_VARIANTS, pick('townHall')),
     workshop: resolveVariant(WORKSHOP_VARIANTS, pick('workshop')),
+    storehouse: resolveVariant(STOREHOUSE_VARIANTS, pick('storehouse')),
     worker: resolveVariant(WORKER_VARIANTS, pick('worker')),
     miner: resolveVariant(MINER_VARIANTS, pick('miner')),
     gold: resolveVariant(GOLD_DEPOSIT_STYLES, pick('gold')),

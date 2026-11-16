@@ -20,8 +20,9 @@
  *                  (read by main.ts, since the map is chosen before the game exists)
  */
 import { enqueueCommand } from '../sim/commands';
-import { type MapLayoutId, RESOURCE_TYPES, TICK_RATE } from '../sim/config';
-import { findNearestNode, getPlayer, type World } from '../sim/world';
+import { type MapLayoutId, TICK_RATE } from '../sim/config';
+import { refund } from '../sim/storage';
+import { findNearestNode, type World } from '../sim/world';
 import { stepWorld } from '../sim/simulation';
 import { type Game, LOCAL_PLAYER } from './game';
 
@@ -50,8 +51,7 @@ function stepUntil(world: World, done: () => boolean, maxSeconds: number): void 
 
 /** Workshop by the gold, one miner trained and mining, the other workers chopping. */
 function mineDemo(world: World, stopWhileBuilding = false): void {
-  const stock = getPlayer(world, LOCAL_PLAYER).stockpile;
-  stock.wood = Math.max(stock.wood, 100);
+  refund(world, LOCAL_PLAYER, { wood: 100 });
   const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER).map((u) => u.id);
   const [first] = workers;
   if (first === undefined) return;
@@ -97,7 +97,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   const { world } = game;
 
   const give = Number(params.get('give') ?? 0);
-  if (give > 0) for (const r of RESOURCE_TYPES) getPlayer(world, LOCAL_PLAYER).stockpile[r] += give;
+  if (give > 0) refund(world, LOCAL_PLAYER, { wood: give, stone: give, gold: give });
   if (params.get('demo') === 'mine') mineDemo(world);
   if (params.get('demo') === 'site') mineDemo(world, true);
 

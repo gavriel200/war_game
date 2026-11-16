@@ -4,18 +4,17 @@ import { enqueueCommand } from '../commands';
 import { BUILDING_DEFS, MAX_TRAIN_QUEUE, secondsToTicks, TICK_RATE, UNIT_DEFS } from '../config';
 import { footprintDistance } from '../footprint';
 import { createStartingScenario } from '../scenario';
-import { createTestWorld, runTicks, runUntil } from '../testUtils';
+import { createTestWorld, runTicks, runUntil, stockpile } from '../testUtils';
 import {
-  getPlayer,
   isInside,
   populationCap,
   populationUsed,
   spawnBuilding,
   spawnResourceNode,
   spawnUnit,
-  storageCapacity,
   type World,
 } from '../world';
+import { storageCapacity } from '../storage';
 
 const WORKSHOP_COST = BUILDING_DEFS.miningWorkshop.cost.wood ?? 0;
 const WORKER_COST = BUILDING_DEFS.townHall.trains[0]!.cost.gold ?? 0;
@@ -24,7 +23,7 @@ function setup() {
   const world = createTestWorld();
   const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
   const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 6 });
-  return { world, hall, worker, stock: getPlayer(world, 0).stockpile };
+  return { world, hall, worker, stock: stockpile(world, 0) };
 }
 
 function placeWorkshop(world: World, unitIds: number[], pos = { x: 10, z: 6 }) {
@@ -34,7 +33,7 @@ function placeWorkshop(world: World, unitIds: number[], pos = { x: 10, z: 6 }) {
 }
 
 function buildWorkshop(world: World, unitIds: number[]) {
-  getPlayer(world, 0).stockpile.wood += WORKSHOP_COST;
+  stockpile(world, 0).wood += WORKSHOP_COST;
   const site = placeWorkshop(world, unitIds)!;
   runUntil(world, () => site.complete);
   return site;
@@ -217,7 +216,7 @@ describe('the starter map', () => {
 
   it('the whole loop works: wood → workshop → miner → gold → a new worker', () => {
     const world = createStartingScenario(1);
-    const stock = getPlayer(world, 0).stockpile;
+    const stock = stockpile(world, 0);
     const workers = [...world.units.values()];
     const ids = workers.map((u) => u.id);
     const hall = [...world.buildings.values()][0]!;

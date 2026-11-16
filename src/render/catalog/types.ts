@@ -6,6 +6,7 @@
 export type CatalogCategory =
   | 'townHall'
   | 'workshop'
+  | 'storehouse'
   | 'worker'
   | 'miner'
   | 'trees'

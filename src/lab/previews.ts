@@ -25,6 +25,7 @@ import { FLORA_STYLES } from '../render/catalog/flora';
 import { GOLD_DEPOSIT_STYLES, GOLD_MATERIAL, type GoldDepositStyle } from '../render/catalog/goldDeposits';
 import { MINER_VARIANTS } from '../render/catalog/miners';
 import { WORKSHOP_VARIANTS } from '../render/catalog/workshops';
+import { STOREHOUSE_VARIANTS } from '../render/catalog/storehouses';
 import { GROUND_STYLES } from '../render/catalog/grounds';
 import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
 import { ROCK_STYLES } from '../render/catalog/rocks';
@@ -84,6 +85,19 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const scale = s.design.worker.build(s.teamColor);
       animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
       scale.root.position.set(1.0, 0, 2.3);
+      scale.root.rotation.y = -0.4;
+      group.add(scale.root);
+      return showcase(s, group, 4.2);
+    }
+    case 'storehouse': {
+      const model = resolveVariant(STOREHOUSE_VARIANTS, variantId).build(s.teamColor);
+      // Fairly full, so the piles show.
+      model.setStock({ wood: 200, stone: 150, gold: 120 }, { wood: 300, stone: 300, gold: 300 });
+      const group = new Group();
+      group.add(model.root);
+      const scale = s.design.worker.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      scale.root.position.set(1.6, 0, 2.3);
       scale.root.rotation.y = -0.4;
       group.add(scale.root);
       return showcase(s, group, 4.2);

@@ -7,6 +7,7 @@
 import { type Camera, Group, type Object3D, type Scene, type Vector3 } from 'three';
 import type { ActiveDesign } from '../design/design';
 import type { Building, EntityId, ResourceNode } from '../sim/types';
+import { buildingCapacity } from '../sim/storage';
 import { getPlayer, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
 import { GoldView } from './views/goldView';
@@ -74,6 +75,16 @@ export class WorldView {
         return new TownHallView(building, world, this.design.townHall, team);
       case 'miningWorkshop':
         return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
+      case 'storehouse': {
+        const model = this.design.storehouse.build(team);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setStock(b.store, {
+            wood: buildingCapacity(b, 'wood'),
+            stone: buildingCapacity(b, 'stone'),
+            gold: buildingCapacity(b, 'gold'),
+          }),
+        );
+      }
     }
   }
 
