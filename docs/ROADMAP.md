@@ -77,7 +77,7 @@ Built feature by feature. Each milestone should be playable.
 ## ✅ M0.11: Solid obstacles
 
 - Footprints (circles/rectangles) for every building and resource: the town
-  hall's walls, porch, woodpile and bench; tree trunks; stone deposits
+  hall's walls, porch and crate; tree trunks; stone deposits
 - Nav grid at 0.5 m, footprints grown by the unit radius; exact collision
   keeps bodies out; chop / drop off at the nearest edge
 - Camera: wheel up zooms in; middle-drag down tilts toward top-down

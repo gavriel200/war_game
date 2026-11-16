@@ -87,12 +87,13 @@ export interface BuildingDef {
 export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   townHall: {
     radius: 3.2,
-    // Log Longhall · Carved: walls on a stone footing (with the bench along
-    // the -x side), the porch at the front (+z) and the woodpile on +x.
+    // Log Longhall · Carved: walls on a stone footing, the porch at the
+    // front (+z) and the crate by its right corner. The woodpile on +x is
+    // left out: it's low logs that only appear as wood is stored.
     footprint: [
-      { shape: 'rect', minX: -3.3, maxX: 2.65, minZ: -3.45, maxZ: 3.45 },
+      { shape: 'rect', minX: -2.65, maxX: 2.65, minZ: -3.45, maxZ: 3.45 },
       { shape: 'rect', minX: -1.05, maxX: 1.05, minZ: 3.45, maxZ: 4.15 },
-      { shape: 'rect', minX: 2.65, maxX: 4.4, minZ: -2.2, maxZ: -0.4 },
+      { shape: 'rect', minX: 1.75, maxX: 2.7, minZ: 3.45, maxZ: 3.95 },
     ],
     dropOff: ['wood'],
     storage: { wood: 200, stone: 200 },
@@ -112,7 +113,7 @@ export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
   /** Trunk only: units walk between trees, under the branches. */
   tree: { resource: 'wood', amount: 40, radius: 0.5, footprint: circleFootprint(0.25) },
   /** Not gatherable yet: no unit lists 'stone' in `gathers`. */
-  stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1, footprint: circleFootprint(1.25) },
+  stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1, footprint: circleFootprint(1.0) },
 };
 
 /**

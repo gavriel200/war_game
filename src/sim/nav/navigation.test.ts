@@ -87,7 +87,7 @@ describe('units on the move', () => {
     runUntil(
       w,
       () => {
-        // The body never overlaps the hall (walls, porch, woodpile, bench).
+        // The body never overlaps the hall (walls, porch, crate).
         expect(footprintDistance(BUILDING_DEFS.townHall.footprint, hall, unit.pos)).toBeGreaterThan(
           UNIT_DEFS.worker.radius - 1e-6,
         );
