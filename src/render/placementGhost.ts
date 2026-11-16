@@ -7,7 +7,7 @@ import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, type Scen
 import { BUILDING_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { terrainHeight, type TerrainSpec } from '../sim/terrain';
-import type { BuildingKind } from '../sim/types';
+import type { BuildingKind, ResourceType } from '../sim/types';
 
 const OK = 0x7ddc5a;
 const BAD = 0xe8563a;
@@ -25,6 +25,7 @@ export class PlacementGhost {
     depthWrite: false,
   });
   private kind: BuildingKind | null = null;
+  private store: ResourceType | null = null;
   /** A unit-size strip, scaled and turned to preview a line. */
   private readonly line: Mesh;
 
@@ -32,7 +33,7 @@ export class PlacementGhost {
     scene: Scene,
     private readonly terrain: TerrainSpec,
     /** Builds the model for a building kind in the current design. */
-    private readonly buildModel: (kind: BuildingKind) => Object3D,
+    private readonly buildModel: (kind: BuildingKind, store: ResourceType | null) => Object3D,
   ) {
     this.root.name = 'placement-ghost';
     this.root.visible = false;
@@ -45,8 +46,8 @@ export class PlacementGhost {
     scene.add(this.line);
   }
 
-  show(kind: BuildingKind, pos: Vec2, valid: boolean): void {
-    if (kind !== this.kind) this.rebuild(kind);
+  show(kind: BuildingKind, pos: Vec2, valid: boolean, store: ResourceType | null = null): void {
+    if (kind !== this.kind || store !== this.store) this.rebuild(kind, store);
     const color = valid ? OK : BAD;
     this.modelMaterial.color.setHex(color);
     this.groundMaterial.color.setHex(color);
@@ -75,10 +76,11 @@ export class PlacementGhost {
     this.line.visible = true;
   }
 
-  private rebuild(kind: BuildingKind): void {
+  private rebuild(kind: BuildingKind, store: ResourceType | null): void {
     this.root.clear();
     this.kind = kind;
-    const model = this.buildModel(kind);
+    this.store = store;
+    const model = this.buildModel(kind, store);
     model.traverse((o) => {
       if (o instanceof Mesh) {
         o.material = this.modelMaterial;

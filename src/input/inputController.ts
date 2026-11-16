@@ -12,7 +12,7 @@ import type { Command } from '../sim/commands';
 import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { canGather } from '../sim/systems/gathering';
-import type { BuildingKind, EntityId, PlayerId, RouteMode } from '../sim/types';
+import type { BuildingKind, EntityId, PlayerId, ResourceType, RouteMode } from '../sim/types';
 import type { World } from '../sim/world';
 import type { Picker, ScreenRect } from './picking';
 import type { Selection } from './selection';
@@ -57,6 +57,7 @@ export class InputController {
   private readonly abort = new AbortController();
   /** The building being placed, if any. */
   private placingKind: BuildingKind | null = null;
+  private placingStore: ResourceType | null = null;
   private placingSpot: Vec2 | null = null;
   /** Start of the road piece being laid (line placement). */
   private lineStart: Vec2 | null = null;
@@ -79,14 +80,20 @@ export class InputController {
     return this.placingKind;
   }
 
+  /** Storehouse being placed: the resource it will keep. */
+  get placingStoreResource(): ResourceType | null {
+    return this.placingKind ? this.placingStore : null;
+  }
+
   /** What the placement preview shows right now (for the HUD readout). */
   get placementPreview(): PlacementPreview | null {
     return this.placingKind ? this.preview : null;
   }
 
   /** Starts placing a building: a preview follows the cursor until a click places it. */
-  startPlacement(kind: BuildingKind): void {
+  startPlacement(kind: BuildingKind, store: ResourceType | null = null): void {
     this.placingKind = kind;
+    this.placingStore = store;
     this.lineStart = null;
     this.dragStart = null;
     this.boxSelecting = false;
@@ -145,7 +152,7 @@ export class InputController {
     const result = checkPlacement(this.deps.world, this.deps.playerId, kind, spot);
     const ok = result === 'ok';
     this.preview = { result, length: null, started: false };
-    this.deps.ghost.show(kind, spot, ok);
+    this.deps.ghost.show(kind, spot, ok, this.placingStore);
     this.setCursor(ok ? 'copy' : 'not-allowed');
   }
 
@@ -180,7 +187,14 @@ export class InputController {
     const spot = this.placingSpot;
     if (!spot || checkPlacement(world, playerId, kind, spot) !== 'ok') return false;
     // A blueprint: the player sends builders to it (right-click it, or + on its panel).
-    this.deps.issue({ type: 'placeBuilding', playerId, building: kind, pos: spot, unitIds: [] });
+    this.deps.issue({
+      type: 'placeBuilding',
+      playerId,
+      building: kind,
+      pos: spot,
+      unitIds: [],
+      ...(this.placingStore ? { store: this.placingStore } : {}),
+    });
     this.deps.effects.movePing(spot);
     return true;
   }

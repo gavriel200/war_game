@@ -6,7 +6,7 @@
  */
 import { type Camera, Group, type Object3D, type Scene, type Vector3 } from 'three';
 import type { ActiveDesign } from '../design/design';
-import type { Building, EntityId, ResourceNode } from '../sim/types';
+import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
 import { getPlayer, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
@@ -91,13 +91,16 @@ export class WorldView {
         return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
       case 'storehouse': {
         const model = this.design.storehouse.build(team);
-        return new ConstructionView(building, world, model.root, team, (b) =>
+        const focus = (b: Building): readonly ResourceType[] => b.accepts ?? ['wood', 'stone', 'gold'];
+        model.setFocus?.(focus(building));
+        return new ConstructionView(building, world, model.root, team, (b) => {
+          model.setFocus?.(focus(b));
           model.setStock(b.store, {
             wood: buildingCapacity(world, b, 'wood'),
             stone: buildingCapacity(world, b, 'stone'),
             gold: buildingCapacity(world, b, 'gold'),
-          }),
-        );
+          });
+        });
       }
     }
   }

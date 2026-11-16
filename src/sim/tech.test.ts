@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from './commands';
-import { BUILDING_DEFS, secondsToTicks, UNIT_DEFS } from './config';
+import { secondsToTicks, UNIT_DEFS } from './config';
 import { storageCapacity } from './storage';
 import { canBuild, TECH_DEFS, TECH_IDS, type TechId, techState, unitStat } from './tech';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
@@ -77,25 +77,19 @@ describe('tech tree', () => {
     const { world, hall } = setup();
     const wood = storageCapacity(world, 0, 'wood');
     research(world, hall.id, 'biggerStores');
-    expect(storageCapacity(world, 0, 'wood')).toBe(wood + 150);
+    expect(storageCapacity(world, 0, 'wood')).toBe(wood + 100);
 
     const pop = populationCap(world, 0);
     research(world, hall.id, 'longhouse');
     expect(populationCap(world, 0)).toBe(pop + 4);
 
-    expect(canBuild(world, 0, 'storehouse')).toBe(false);
-    enqueueCommand(world, {
-      type: 'placeBuilding',
-      playerId: 0,
-      building: 'storehouse',
-      pos: { x: 10, z: 6 },
-      unitIds: [],
-    });
-    runTicks(world, 1);
-    expect(world.buildings.size).toBe(1);
-    research(world, hall.id, 'storehouses');
     expect(canBuild(world, 0, 'storehouse')).toBe(true);
-    expect(BUILDING_DEFS.storehouse.unlock).toBe('storehouse');
+    expect(canBuild(world, 0, 'roadDirt')).toBe(false);
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 10, z: 8 });
+    const before = storageCapacity(world, 0, 'gold');
+    research(world, hall.id, 'storehouses');
+    expect(storageCapacity(world, 0, 'gold')).toBe(before + 200);
+    expect(store.complete).toBe(true);
   });
 });
 

@@ -37,7 +37,7 @@ import { chooseBuilders, chooseTrainee } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
 import type { BuildOffer, DockTab, ResearchView } from '../ui/dock';
 import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, techState } from '../sim/tech';
-import { buildingName, costParts, resourceName, unitKindName } from '../ui/describe';
+import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { Hud, type ResourceReading } from '../ui/hud';
 import { villagerName } from '../ui/names';
@@ -79,17 +79,17 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   fence: 'Wood per meter. Blocks movement. Click a start, then along the way.',
 };
 
-/** What the Build tab offers, and whether the player can afford each. */
+/** What the Build tab offers, and whether the player can afford each (one card per store kind). */
 function buildOffers(world: World): BuildOffer[] {
   return (Object.keys(BUILDING_DEFS) as BuildingKind[])
     .filter((kind) => BUILDING_DEFS[kind].buildable)
-    .map((kind) => {
+    .flatMap((kind) => {
       const unlock = BUILDING_DEFS[kind].unlock;
       const tech =
         unlock &&
         TECH_IDS.find((t) => TECH_DEFS[t].effects.some((e) => e.kind === 'unlock' && e.what === unlock));
       const line = BUILDING_DEFS[kind].line;
-      return {
+      const offer: BuildOffer = {
         kind,
         name: buildingName(kind),
         description: BUILDING_BLURBS[kind],
@@ -99,6 +99,14 @@ function buildOffers(world: World): BuildOffer[] {
         affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
         lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
       };
+      if (kind !== 'storehouse') return [offer];
+      return RESOURCE_TYPES.map((r) => ({
+        ...offer,
+        name: siteName(kind, [r]),
+        description: `Keeps ${resourceName(r).toLowerCase()}: room for ${BUILDING_DEFS.storehouse.storage[r] ?? 0}. ${r === 'wood' ? 'Build one first: the hall only keeps a little.' : 'Gatherers bring it here.'}`,
+        group: 'Storage' as const,
+        store: r,
+      }));
     });
 }
 
@@ -211,9 +219,10 @@ export class Game {
           else this.selection.selectUnits([id]);
         },
         onAction: (action) => this.onPanelAction(action),
-        onBuildPick: (kind) => {
-          if (this.input.placing === kind) this.input.cancelPlacement();
-          else this.input.startPlacement(kind);
+        onBuildPick: (kind, store) => {
+          if (this.input.placing === kind && this.input.placingStoreResource === (store ?? null))
+            this.input.cancelPlacement();
+          else this.input.startPlacement(kind, store ?? null);
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
         onResearch: (tech) => {
@@ -228,14 +237,17 @@ export class Game {
       },
       import.meta.env.DEV,
     );
-    const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind) => {
+    const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind, store) => {
       switch (kind) {
         case 'townHall':
           return design.townHall.build(team).root;
         case 'miningWorkshop':
           return design.workshop.build(team).root;
-        case 'storehouse':
-          return design.storehouse.build(team).root;
+        case 'storehouse': {
+          const model = design.storehouse.build(team);
+          model.setFocus?.(store ? [store] : [...RESOURCE_TYPES]);
+          return model.root;
+        }
         default:
           return new Group(); // lines preview as a strip instead
       }
@@ -321,7 +333,7 @@ export class Game {
     const p = this.input.placementPreview;
     if (!kind || !p) return null;
     const def = BUILDING_DEFS[kind];
-    const name = `<b>${buildingName(kind)}</b>`;
+    const name = `<b>${siteName(kind, this.input.placingStoreResource ? [this.input.placingStoreResource] : null)}</b>`;
     const why: Record<string, string> = {
       blocked: 'Something is in the way',
       outOfBounds: 'Off the map',
@@ -514,6 +526,7 @@ export class Game {
       selection,
       buildOffers: buildOffers(this.world),
       placing: this.input.placing,
+      placingStore: this.input.placingStoreResource,
       teamColor: this.teamHex,
       population: {
         used: populationUsed(this.world, LOCAL_PLAYER),

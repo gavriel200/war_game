@@ -242,9 +242,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
       { shape: 'rect', minX: -1.05, maxX: 1.05, minZ: 3.45, maxZ: 4.15 },
       { shape: 'rect', minX: 1.75, maxX: 2.7, minZ: 3.45, maxZ: 3.95 },
     ],
-    // Gold is kept at the mining workshop, not here.
-    dropOff: ['wood', 'stone'],
-    storage: { wood: 200, stone: 200 },
+    // Only a small starter stash of wood: real storage is in storehouses.
+    dropOff: ['wood'],
+    storage: { wood: 60 },
     population: 8,
     buildable: false,
     cost: {},
@@ -261,8 +261,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     radius: 2.4,
     // Every workshop option fits inside this (door facing +z).
     footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
-    dropOff: ['stone', 'gold'],
-    storage: { stone: 100, gold: 200 },
+    // Trains miners; their stone and gold go to the stone and gold stores.
+    dropOff: [],
+    storage: {},
     population: 0,
     buildable: true,
     cost: { wood: 100 },
@@ -271,7 +272,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     retrains: [{ from: 'worker', to: 'miner', cost: {}, seconds: 15 }],
     researches: false,
   },
-  /** Extra storage; the player picks which resources it takes. */
+  /**
+   * Storage. Placed as a Wood, Stone or Gold Store (the player's choice sets
+   * `Building.accepts`, and its look); it holds 300 of that resource.
+   */
   storehouse: {
     radius: 2.2,
     // Every storehouse option fits inside this (door facing +z).
@@ -280,11 +284,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     storage: { wood: 300, stone: 300, gold: 300 },
     population: 0,
     buildable: true,
-    cost: { wood: 80 },
+    cost: { wood: 40 },
     buildSeconds: 25,
     trains: [],
     retrains: [],
-    unlock: 'storehouse',
     researches: false,
   },
   roadDirt: lineBuilding(

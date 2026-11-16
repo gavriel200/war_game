@@ -65,6 +65,8 @@ export interface PlaceBuildingCommand {
   building: BuildingKind;
   pos: Vec2;
   unitIds: readonly EntityId[];
+  /** Storehouses: the resource it will keep (Wood / Stone / Gold Store). */
+  store?: ResourceType;
 }
 
 /** Send units to work on an unfinished building. */
@@ -289,6 +291,7 @@ function placeBuilding(world: World, c: PlaceBuildingCommand): void {
   )
     return;
   const building = spawnBuilding(world, c.building, c.playerId, c.pos, false);
+  if (c.store && BUILDING_DEFS[c.building].dropOff.includes(c.store)) building.accepts = [c.store];
   assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);
 }
 

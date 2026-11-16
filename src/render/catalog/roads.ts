@@ -20,6 +20,12 @@ export interface RoadStyle extends VariantMeta {
   speckle: number;
   /** Smooth (linear) or crisp (blocky) cell edges. */
   soft: boolean;
+  /** Outline meander in cells (default 0.6): roads wander instead of running ruler-straight. */
+  wobble?: number;
+  /** Kerb stones / edge boards along stone and plank roads (0–1, default 0). */
+  edging?: number;
+  /** Texture strength (default 1). */
+  contrast?: number;
 }
 
 /** Dug earth at the bottom of a trench. */
@@ -87,6 +93,66 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
       woodRoad: { color: 0xb8864e, alpha: 1 },
       stoneRoad: { color: 0xa8a49a, alpha: 1 },
       trench: { color: TRENCH, alpha: 0.95 },
+      fence: { color: 0x000000, alpha: 0 },
+    },
+  },
+  // ---------------------------------------------------------------- round 2
+  // From your note: more detail, not straight lines, more texture, more visible.
+  {
+    id: 'village-lanes',
+    name: 'Village Lanes',
+    description: 'Wandering edges, kerb stones and edge boards, rich texture. Warm and lively.',
+    round: 2,
+    speckle: 0.1,
+    soft: true,
+    wobble: 1.6,
+    edging: 0.9,
+    contrast: 1.25,
+    surfaces: {
+      worn: { color: 0x8f744c, alpha: 0.7 },
+      dirtRoad: { color: 0x7e5a34, alpha: 1 },
+      woodRoad: { color: 0xc08a4c, alpha: 1 },
+      stoneRoad: { color: 0xb2ada2, alpha: 1 },
+      trench: { color: TRENCH, alpha: 1 },
+      fence: { color: 0x000000, alpha: 0 },
+    },
+  },
+  {
+    id: 'country-tracks',
+    name: 'Country Tracks',
+    description: 'Strongly meandering, rough edges, earthy contrast: roads that grew rather than were laid.',
+    round: 2,
+    speckle: 0.12,
+    soft: true,
+    wobble: 2.4,
+    edging: 0.5,
+    contrast: 1.35,
+    surfaces: {
+      worn: { color: 0x8a6c44, alpha: 0.75 },
+      dirtRoad: { color: 0x6e4c2c, alpha: 1 },
+      woodRoad: { color: 0xa87442, alpha: 1 },
+      stoneRoad: { color: 0x9e998e, alpha: 1 },
+      trench: { color: 0x3e3020, alpha: 1 },
+      fence: { color: 0x000000, alpha: 0 },
+    },
+  },
+  {
+    id: 'bright-paved',
+    name: 'Bright & Paved',
+    description:
+      'High visibility: pale cobbles with dark kerbs, golden planks with dark edges, gentle meander.',
+    round: 2,
+    speckle: 0.08,
+    soft: true,
+    wobble: 1.0,
+    edging: 1,
+    contrast: 1.3,
+    surfaces: {
+      worn: { color: 0xa2814f, alpha: 0.7 },
+      dirtRoad: { color: 0x9a6633, alpha: 1 },
+      woodRoad: { color: 0xd8a458, alpha: 1 },
+      stoneRoad: { color: 0xd6d1c6, alpha: 1 },
+      trench: { color: TRENCH, alpha: 1 },
       fence: { color: 0x000000, alpha: 0 },
     },
   },

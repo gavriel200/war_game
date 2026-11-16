@@ -25,7 +25,7 @@ import { getPlayer, populationCap, populationUsed, type World } from '../sim/wor
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { carryCapacity } from '../sim/systems/gathering';
 import { isUnlocked, type UnitStat, unitStat } from '../sim/tech';
-import { buildingName, resourceName, unitKindName } from './describe';
+import { buildingName, resourceName, siteName, unitKindName } from './describe';
 import { villagerName } from './names';
 
 export type ActivityKind =
@@ -317,7 +317,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       kind: building.kind,
       name: building.line
         ? `${buildingName(building.kind)} · ${building.line.length} m`
-        : buildingName(building.kind),
+        : siteName(building.kind, building.accepts),
       teamColor: teamHex(world, owner),
       description:
         builders === 0
@@ -383,7 +383,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   return {
     id: building.id,
     kind: building.kind,
-    name: buildingName(building.kind),
+    name: siteName(building.kind, building.accepts),
     teamColor: teamHex(world, owner),
     description: BUILDING_DESCRIPTIONS[building.kind],
     stats,

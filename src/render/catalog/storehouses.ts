@@ -16,6 +16,8 @@ export interface StorehouseModel {
   root: Group;
   /** Shows piles for what's stored (per resource, `stock / capacity`). */
   setStock(stock: Stockpile, capacity: Stockpile): void;
+  /** Shows the props for the resources it keeps (a lumber rack, a stone crane…), if the style has them. */
+  setFocus?(resources: readonly ResourceType[]): void;
 }
 
 export interface StorehouseVariant extends VariantMeta {
@@ -181,6 +183,162 @@ function logStore(team: number): StorehouseModel {
   };
 }
 
+// ---------------------------------------------------------------- round 2
+// Your Palisade Yard with more detail, and its contents follow what it
+// keeps (you choose Wood / Stone / Gold Store when you build it).
+
+const IRON = 0x5d6368;
+const GOLD_TRIM = 0xd7b04a;
+
+/** Sharpened log palisade around the back and sides, with uneven heights. */
+function palisadeRing(root: Group, h = 1.25): void {
+  const post = (x: number, z: number, i: number): void => {
+    const ph = h + ((i * 7) % 5) * 0.05;
+    part(new CylinderGeometry(0.08, 0.095, ph, 6), i % 3 ? LOG : 0x5e4028, x, ph / 2, z, root);
+    part(new CylinderGeometry(0.0, 0.085, 0.22, 6), 0xa8763f, x, ph + 0.11, z, root);
+  };
+  let i = 0;
+  for (let x = -1.7; x <= 1.71; x += 0.26) post(x, -1.42, i++);
+  for (const x of [-1.72, 1.72]) for (let z = -1.16; z <= 0.95; z += 0.26) post(x, z, i++);
+  // Binding rails inside.
+  part(new BoxGeometry(3.4, 0.06, 0.06), WOOD_DARK_RAIL, 0, 0.75, -1.32, root);
+  for (const x of [-1.62, 1.62]) part(new BoxGeometry(0.06, 0.06, 2.3), WOOD_DARK_RAIL, x, 0.75, -0.2, root);
+}
+const WOOD_DARK_RAIL = 0x4f3622;
+
+/** Gate posts with a lintel, team banners and a sign showing what's kept. */
+function gate(root: Group, team: number): Group {
+  for (const x of [-0.75, 0.75]) {
+    part(new CylinderGeometry(0.11, 0.12, 1.9, 6), LOG, x, 0.95, 1.3, root);
+    part(new BoxGeometry(0.34, 0.75, 0.03), team, x, 1.3, 1.43, root);
+    part(new BoxGeometry(0.34, 0.06, 0.04), GOLD_TRIM, x, 0.92, 1.44, root);
+  }
+  part(new BoxGeometry(1.8, 0.16, 0.18), WOOD_DARK_RAIL, 0, 1.92, 1.3, root);
+  const sign = pivot(root, 0, 1.62, 1.42);
+  part(new BoxGeometry(0.62, 0.36, 0.05), 0xa8763f, 0, 0, 0, sign);
+  return sign;
+}
+
+/** The resource emblem on the gate sign: a log end, a cut block, or a coin. */
+function signEmblems(sign: Group): Record<ResourceType, Group> {
+  const wood = pivot(sign, 0, 0, 0.04);
+  part(new CylinderGeometry(0.12, 0.12, 0.03, 10), 0xdcbc8a, 0, 0, 0, wood, {
+    rotation: [Math.PI / 2, 0, 0],
+  });
+  part(new CylinderGeometry(0.05, 0.05, 0.035, 8), 0x8a5e36, 0, 0, 0, wood, {
+    rotation: [Math.PI / 2, 0, 0],
+  });
+  const stone = pivot(sign, 0, 0, 0.04);
+  part(new BoxGeometry(0.26, 0.17, 0.03), 0xb4afa5, 0, 0, 0, stone);
+  part(new BoxGeometry(0.26, 0.02, 0.035), 0x7d786f, 0, 0, 0, stone);
+  const gold = pivot(sign, 0, 0, 0.04);
+  part(new CylinderGeometry(0.11, 0.11, 0.03, 12), GOLD, 0, 0, 0, gold, { rotation: [Math.PI / 2, 0, 0] });
+  return { wood, stone, gold };
+}
+
+/** Props for each kept resource, inside the yard. */
+function focusProps(root: Group, team: number): Record<ResourceType, Group> {
+  // Wood: an A-frame log rack and a chopping block with an axe in it.
+  const wood = pivot(root, 0, 0, 0);
+  for (const z of [-0.95, -0.35]) {
+    part(new BoxGeometry(0.08, 1.0, 0.08), WOOD_DARK_RAIL, 1.25, 0.5, z, wood, { rotation: [0, 0, 0.2] });
+    part(new BoxGeometry(0.08, 1.0, 0.08), WOOD_DARK_RAIL, 0.65, 0.5, z, wood, { rotation: [0, 0, -0.2] });
+  }
+  for (let i = 0; i < 7; i++)
+    part(
+      new CylinderGeometry(0.1, 0.1, 0.85, 7),
+      i % 2 ? LOG : 0x4f3622,
+      0.95 + ((i % 3) - 1) * 0.2,
+      0.12 + Math.floor(i / 3) * 0.19,
+      -0.65,
+      wood,
+      { rotation: [Math.PI / 2, 0, 0] },
+    );
+  part(new CylinderGeometry(0.22, 0.25, 0.4, 9), 0x6b4a2f, -0.3, 0.2, 0.55, wood);
+  part(new BoxGeometry(0.03, 0.5, 0.03), WOOD_DARK_RAIL, -0.3, 0.6, 0.55, wood, { rotation: [0, 0, 0.5] });
+  part(new BoxGeometry(0.04, 0.12, 0.14), 0xa3abb2, -0.42, 0.43, 0.55, wood);
+  // Stone: dressed blocks and a small timber crane with a hanging block.
+  const stone = pivot(root, 0, 0, 0);
+  for (let i = 0; i < 8; i++)
+    part(
+      new BoxGeometry(0.36, 0.22, 0.26),
+      i % 2 ? CUT_STONE : STONE,
+      0.75 + (i % 3) * 0.4,
+      0.11 + Math.floor(i / 3) * 0.23,
+      -0.75,
+      stone,
+    );
+  part(new BoxGeometry(0.12, 1.9, 0.12), WOOD_DARK_RAIL, -0.2, 0.95, 0.3, stone);
+  part(new BoxGeometry(1.1, 0.1, 0.1), WOOD_DARK_RAIL, 0.25, 1.85, 0.3, stone);
+  part(new BoxGeometry(0.06, 0.6, 0.06), WOOD_DARK_RAIL, 0.0, 1.6, 0.3, stone, { rotation: [0, 0, 0.8] });
+  part(new CylinderGeometry(0.01, 0.01, 0.8, 4), 0xc9b48a, 0.7, 1.45, 0.3, stone);
+  part(new BoxGeometry(0.3, 0.2, 0.24), CUT_STONE, 0.7, 0.95, 0.3, stone);
+  part(new BoxGeometry(0.6, 0.08, 0.35), WOOD_DARK_RAIL, -0.9, 0.55, 0.6, stone);
+  for (const x of [-1.15, -0.65]) part(new BoxGeometry(0.07, 0.5, 0.07), WOOD_DARK_RAIL, x, 0.27, 0.6, stone);
+  // Gold: iron-bound chests under a team canopy, and a guard booth.
+  const gold = pivot(root, 0, 0, 0);
+  for (const [x, z] of [
+    [0.75, -0.85],
+    [1.25, -0.6],
+    [0.95, -0.25],
+  ] as const) {
+    part(new BoxGeometry(0.42, 0.3, 0.3), 0x6b4a2f, x, 0.15, z, gold);
+    part(new BoxGeometry(0.44, 0.05, 0.32), IRON, x, 0.31, z, gold);
+    part(new BoxGeometry(0.06, 0.32, 0.31), IRON, x, 0.15, z, gold);
+  }
+  for (const x of [0.45, 1.55]) {
+    for (const z of [-1.1, 0.05])
+      part(new CylinderGeometry(0.04, 0.04, 1.4, 5), WOOD_DARK_RAIL, x, 0.7, z, gold);
+  }
+  part(new BoxGeometry(1.25, 0.05, 1.3), team, 1.0, 1.42, -0.52, gold, { rotation: [0.08, 0, 0] });
+  part(new BoxGeometry(1.27, 0.12, 0.04), GOLD_TRIM, 1.0, 1.35, 0.13, gold);
+  part(new BoxGeometry(0.55, 1.3, 0.55), WOOD_DARK_RAIL, -1.2, 0.65, 0.65, gold);
+  part(new BoxGeometry(0.62, 0.08, 0.62), team, -1.2, 1.34, 0.65, gold);
+  part(new BoxGeometry(0.3, 0.25, 0.04), 0x2e231a, -1.2, 0.9, 0.93, gold);
+  return { wood, stone, gold };
+}
+
+function yardModel(root: Group, team: number, spots: PileSpots): StorehouseModel {
+  const emblems = signEmblems(gate(root, team));
+  const props = focusProps(root, team);
+  const setStock = piles(root, spots);
+  const setFocus = (resources: readonly ResourceType[]): void => {
+    for (const r of ['wood', 'stone', 'gold'] as const) {
+      props[r].visible = resources.length === 1 && resources[0] === r;
+      emblems[r].visible = resources.length === 1 ? resources[0] === r : r === 'wood';
+    }
+  };
+  setFocus(['wood', 'stone', 'gold']);
+  return { root, setStock, setFocus };
+}
+
+function palisadeYardDetailed(team: number): StorehouseModel {
+  const root = new Group();
+  part(new BoxGeometry(3.3, 0.04, 2.6), 0x8a7350, 0, 0.02, -0.15, root);
+  palisadeRing(root);
+  const hut = pivot(root, -0.95, 0, -0.8);
+  shed(hut, { w: 1.3, d: 1.0, h: 1.3, wall: TIMBER, roof: THATCH, roofH: 0.75, overhang: 0.15 });
+  part(new BoxGeometry(0.28, 0.24, 0.04), 0x2e231a, 0.35, 0.85, 0.52, hut);
+  pennant(root, team, 1.72, 1.45, 0.95, 0.9);
+  return yardModel(root, team, { wood: [0.9, 0.55, 0], stone: [-0.2, -0.1, 0], gold: [0.2, 0.7, 0] });
+}
+
+function palisadeYardLodge(team: number): StorehouseModel {
+  const root = new Group();
+  part(new BoxGeometry(3.3, 0.04, 2.6), 0x7e6a4c, 0, 0.02, -0.15, root);
+  palisadeRing(root, 1.35);
+  // A bigger log lodge at the back-left and a small lookout on posts at the back-right.
+  const lodge = pivot(root, -0.85, 0, -0.75);
+  shed(lodge, { w: 1.55, d: 1.1, h: 1.45, wall: 0x7a5230, roof: SHINGLE, roofH: 0.8, overhang: 0.18 });
+  part(new BoxGeometry(0.4, 0.1, 0.05), team, 0, 1.25, 0.58, lodge);
+  for (const x of [1.15, 1.55])
+    for (const z of [-1.2, -0.8]) part(new BoxGeometry(0.08, 1.9, 0.08), WOOD_DARK_RAIL, x, 0.95, z, root);
+  part(new BoxGeometry(0.6, 0.08, 0.6), TIMBER, 1.35, 1.92, -1.0, root);
+  part(new BoxGeometry(0.6, 0.25, 0.04), team, 1.35, 2.05, -0.72, root);
+  pennant(root, team, 1.35, 1.95, -1.0, 1.0);
+  return yardModel(root, team, { wood: [0.9, 0.55, 0], stone: [-0.2, 0.2, 0], gold: [0.2, 0.75, 0] });
+}
+
 export const STOREHOUSE_VARIANTS: readonly StorehouseVariant[] = [
   {
     id: 'timber-barn',
@@ -216,5 +374,21 @@ export const STOREHOUSE_VARIANTS: readonly StorehouseVariant[] = [
     description: 'Log-cabin storehouse like your town hall, team sign over the door.',
     round: 1,
     build: logStore,
+  },
+  {
+    id: 'palisade-yard-detailed',
+    name: 'Palisade Yard · Detailed',
+    description:
+      'Your yard with a gate, team banners and a sign; inside a lumber rack, a stone crane or gold chests, by what it keeps.',
+    round: 2,
+    build: palisadeYardDetailed,
+  },
+  {
+    id: 'palisade-yard-lodge',
+    name: 'Palisade Yard · Lodge',
+    description:
+      'Taller palisade, a log lodge and a team lookout; contents and gate sign follow what it keeps.',
+    round: 2,
+    build: palisadeYardLodge,
   },
 ];

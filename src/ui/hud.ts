@@ -28,8 +28,9 @@ export interface HudState {
   paused: boolean;
   selection: SelectionInfo;
   buildOffers: readonly BuildOffer[];
-  /** The building being placed, if any. */
+  /** The building being placed, if any (and the store's resource). */
   placing: BuildingKind | null;
+  placingStore: ResourceType | null;
   /** Live readout while placing (e.g. "Dirt Road · 12 m · free"), HTML. */
   placingInfo: string | null;
   teamColor: string;
@@ -41,7 +42,7 @@ export interface HudState {
 export interface HudEvents {
   onUnitCard: (id: number, shift: boolean) => void;
   onAction: (action: PanelAction) => void;
-  onBuildPick: (kind: BuildingKind) => void;
+  onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
   onDevGive: (resources: Cost) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: () => void;

@@ -22,8 +22,10 @@ const WORKER_COST = BUILDING_DEFS.townHall.trains[0]!.cost.gold ?? 0;
 function setup() {
   const world = createTestWorld();
   const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+  // Storage lives in storehouses (this one takes everything).
+  const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: -10 });
   const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 6 });
-  return { world, hall, worker, stock: stockpile(world, 0) };
+  return { world, hall, store, worker, stock: stockpile(world, 0) };
 }
 
 function placeWorkshop(world: World, unitIds: number[], pos = { x: 10, z: 6 }) {
@@ -52,7 +54,7 @@ describe('building a mining workshop', () => {
   });
 
   it('builders carry the wood from storage to the site, then build', () => {
-    const { world, hall, worker, stock } = setup();
+    const { world, worker, stock } = setup();
     stock.wood = WORKSHOP_COST + 5;
     const site = placeWorkshop(world, [worker.id])!;
     let carried = false;
@@ -68,7 +70,7 @@ describe('building a mining workshop', () => {
     });
     expect(carried).toBe(true);
     expect(site.delivered.wood).toBe(WORKSHOP_COST);
-    expect(hall.store.wood).toBe(5);
+    expect(stock.wood).toBe(5);
     expect(ticks).toBeGreaterThanOrEqual(secondsToTicks(BUILDING_DEFS.miningWorkshop.buildSeconds));
     expect(world.events.some((e) => e.type === 'buildingComplete')).toBe(true);
     runTicks(world, 1); // builders notice the next tick
@@ -134,7 +136,7 @@ describe('building a mining workshop', () => {
     expect(checkPlacement(world, 0, 'miningWorkshop', { x: 23.5, z: 0 })).toBe('outOfBounds');
     // The command checks it too: nothing is placed.
     placeWorkshop(world, [], { x: 3, z: 1 });
-    expect(world.buildings.size).toBe(1);
+    expect(world.buildings.size).toBe(2); // the hall and the test's storehouse
   });
 
   it('is not a drop-off or a training place until it is finished', () => {
@@ -189,17 +191,16 @@ describe('who gathers what', () => {
     expect(UNIT_DEFS.miner.gathers).toEqual(['stone', 'gold']);
   });
 
-  it('miners bring gold and stone home and drop them at the nearest workshop', () => {
-    const { world, worker, stock } = setup();
-    const workshop = buildWorkshop(world, [worker.id]);
-    const miner = spawnUnit(world, 'miner', 0, { x: workshop.pos.x, z: workshop.pos.z + 4 });
-    const gold = spawnResourceNode(world, 'goldDeposit', { x: workshop.pos.x + 6, z: workshop.pos.z + 4 });
-    const stone = spawnResourceNode(world, 'stoneDeposit', { x: workshop.pos.x - 6, z: workshop.pos.z + 5 });
+  it('miners bring gold and stone to the nearest store that takes them', () => {
+    const { world, store, stock } = setup();
+    const miner = spawnUnit(world, 'miner', 0, { x: 8, z: -8 });
+    const gold = spawnResourceNode(world, 'goldDeposit', { x: 12, z: -8 });
+    const stone = spawnResourceNode(world, 'stoneDeposit', { x: 8, z: -14 });
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [miner.id], nodeId: gold.id });
     runUntil(world, () => stock.gold > 0);
     const deposit = world.events.find((e) => e.type === 'resourceDeposited');
-    const footprint = BUILDING_DEFS.miningWorkshop.footprint;
-    expect(deposit && footprintDistance(footprint, workshop.pos, deposit.pos)).toBeLessThan(1);
+    const footprint = BUILDING_DEFS.storehouse.footprint;
+    expect(deposit && footprintDistance(footprint, store.pos, deposit.pos)).toBeLessThan(1);
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [miner.id], nodeId: stone.id });
     runUntil(world, () => stock.stone > 0);
   });
@@ -263,8 +264,40 @@ describe('the starter map', () => {
     const hall = [...world.buildings.values()][0]!;
     const tree = [...world.nodes.values()].find((n) => n.kind === 'tree')!;
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: ids, nodeId: tree.id });
+    // First a wood store (the hall only keeps a small stash), then a gold store.
+    enqueueCommand(world, {
+      type: 'placeBuilding',
+      playerId: 0,
+      building: 'storehouse',
+      pos: { x: 5, z: 7 },
+      unitIds: [],
+      store: 'wood',
+    });
+    enqueueCommand(world, {
+      type: 'placeBuilding',
+      playerId: 0,
+      building: 'storehouse',
+      pos: { x: -7, z: -7 },
+      unitIds: [],
+      store: 'gold',
+    });
+    runTicks(world, 1);
+    const stores = [...world.buildings.values()].filter((b) => b.kind === 'storehouse');
+    expect(stores.map((b) => b.accepts)).toEqual([['wood'], ['gold']]);
+    for (const b of stores) {
+      runUntil(world, () => stock.wood >= 40, 20_000);
+      enqueueCommand(world, { type: 'build', playerId: 0, unitIds: ids, buildingId: b.id });
+      runUntil(world, () => b.complete, 10_000);
+      runTicks(world, 2);
+      enqueueCommand(world, {
+        type: 'gather',
+        playerId: 0,
+        unitIds: ids,
+        nodeId: [...world.nodes.values()].find((n) => n.kind === 'tree')!.id,
+      });
+    }
     runUntil(world, () => stock.wood >= WORKSHOP_COST, 20_000);
-    const site = placeWorkshop(world, ids, { x: -4, z: -9 });
+    const site = placeWorkshop(world, ids, { x: -4, z: -12 });
     expect(site).toBeDefined();
     runUntil(world, () => site!.complete, 10_000);
     enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [ids[0]!], buildingId: site!.id });
@@ -292,12 +325,26 @@ describe('limits', () => {
     expect(stock.gold).toBe(WORKER_COST * 19);
   });
 
-  it('gold is stored at the mining workshop only', () => {
-    const { world } = setup();
-    expect(storageCapacity(world, 0, 'gold')).toBe(0);
-    expect(storageCapacity(world, 0, 'wood')).toBe(BUILDING_DEFS.townHall.storage.wood);
+  it('storage lives in storehouses; the hall only keeps a small wood stash', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
     spawnBuilding(world, 'miningWorkshop', 0, { x: 10, z: 6 });
-    expect(storageCapacity(world, 0, 'gold')).toBe(BUILDING_DEFS.miningWorkshop.storage.gold);
+    expect(storageCapacity(world, 0, 'wood')).toBe(BUILDING_DEFS.townHall.storage.wood);
+    expect(storageCapacity(world, 0, 'gold')).toBe(0);
+    stockpile(world, 0).wood = 40;
+    enqueueCommand(world, {
+      type: 'placeBuilding',
+      playerId: 0,
+      building: 'storehouse',
+      pos: { x: -10, z: 6 },
+      unitIds: [],
+      store: 'gold',
+    });
+    runTicks(world, 1);
+    const store = [...world.buildings.values()].find((b) => b.kind === 'storehouse')!;
+    store.complete = true;
+    expect(storageCapacity(world, 0, 'gold')).toBe(BUILDING_DEFS.storehouse.storage.gold);
+    expect(storageCapacity(world, 0, 'stone')).toBe(0);
   });
 
   it('the dev cheat adds resources', () => {

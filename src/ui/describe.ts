@@ -29,6 +29,13 @@ export function buildingName(kind: BuildingKind): string {
   return BUILDING_NAMES[kind];
 }
 
+/** "Wood Store" for a storehouse keeping one resource; the plain building name otherwise. */
+export function siteName(kind: BuildingKind, accepts: readonly ResourceType[] | null | undefined): string {
+  if (kind === 'storehouse' && accepts?.length === 1 && accepts[0])
+    return `${RESOURCE_NAMES[accepts[0]]} Store`;
+  return BUILDING_NAMES[kind];
+}
+
 export function resourceName(resource: ResourceType): string {
   return RESOURCE_NAMES[resource];
 }

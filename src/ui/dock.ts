@@ -19,6 +19,7 @@ import {
   RESOURCE_ICONS,
   roadIcon,
   storehouseIcon,
+  storeIcon,
   workshopIcon,
 } from './icons';
 import { tipAttr } from './tooltip';
@@ -34,7 +35,9 @@ export interface BuildOffer {
   /** Roads and other lines: `cost` is per meter, and it's placed as a line. */
   perMeter: boolean;
   /** Which group of the Build tab it shows in. */
-  group: 'Buildings' | 'Roads' | 'Defenses';
+  group: 'Buildings' | 'Storage' | 'Roads' | 'Defenses';
+  /** Storehouses: the resource this card's store keeps. */
+  store?: ResourceType;
 }
 
 export interface TechCard {
@@ -63,7 +66,7 @@ export interface ResearchView {
 export type DockTab = 'build' | 'research' | 'dev';
 
 export interface DockEvents {
-  onBuildPick: (kind: BuildingKind) => void;
+  onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: () => void;
   /** Dev tab: add resources to yourself. */
@@ -72,8 +75,9 @@ export interface DockEvents {
 
 export interface DockState {
   buildOffers: readonly BuildOffer[];
-  /** The building being placed, if any. */
+  /** The building being placed, if any (and the store's resource). */
   placing: BuildingKind | null;
+  placingStore: ResourceType | null;
   teamColor: string;
   research: ResearchView;
 }
@@ -234,7 +238,8 @@ export class Dock {
     }
     const card = target.closest<HTMLButtonElement>('[data-kind]');
     if (card && !card.disabled) {
-      this.events.onBuildPick(card.dataset['kind'] as BuildingKind);
+      const store = card.dataset['store'] as ResourceType | undefined;
+      this.events.onBuildPick(card.dataset['kind'] as BuildingKind, store || undefined);
       return;
     }
     const gift = target.closest<HTMLElement>('[data-gift]');
@@ -330,7 +335,7 @@ function techHtml(t: TechCard, r: ResearchView): string {
 }
 
 function buildHtml(state: DockState): string {
-  const groups = ['Buildings', 'Roads', 'Defenses'] as const;
+  const groups = ['Buildings', 'Storage', 'Roads', 'Defenses'] as const;
   return groups
     .map((g) => {
       const offers = state.buildOffers.filter((o) => o.group === g);
@@ -345,7 +350,7 @@ function buildHtml(state: DockState): string {
 }
 
 function cardHtml(o: BuildOffer, state: DockState): string {
-  const icon = ICONS[o.kind](state.teamColor);
+  const icon = o.store ? storeIcon(o.store) : ICONS[o.kind](state.teamColor);
   if (o.lockedBy) {
     return `
       <button class="dock-card locked" disabled ${tipAttr({ title: o.name, body: o.description, warn: `Research ${o.lockedBy} first` })}>
@@ -365,7 +370,7 @@ function cardHtml(o: BuildOffer, state: DockState): string {
     ...(o.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }),
   });
   return `
-    <button class="dock-card ${state.placing === o.kind ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" ${tip}>
+    <button class="dock-card ${state.placing === o.kind && (state.placingStore ?? undefined) === o.store ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" data-store="${o.store ?? ''}" ${tip}>
       <span class="dock-icon">${icon}</span>
       <span class="dock-name">${o.name}</span>
       <span class="dock-costs">${cost}</span>

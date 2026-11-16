@@ -17,6 +17,10 @@ const CODE = (s: (typeof SURFACES)[number]): string => SURFACES.indexOf(s).toFix
 
 const FRAGMENT_HELPERS = /* glsl */ `
   uniform sampler2D uCodes;
+  uniform float uWobble;
+  uniform float uEdging;
+  uniform float uContrast;
+  uniform float uTexel;
   varying vec3 vGroundPos;
   float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float gNoise(vec2 p) {
@@ -46,10 +50,14 @@ const FRAGMENT_HELPERS = /* glsl */ `
 `;
 
 const FRAGMENT_DETAIL = /* glsl */ `
-  #include <map_fragment>
   {
-    float code = floor(texture2D(uCodes, vMapUv).r * 255.0 + 0.5);
     vec2 wp = vGroundPos.xz;
+    // Meander: look the cell up a little off to the side, so outlines wander.
+    vec2 wob = (vec2(gNoise(wp * 0.55), gNoise(wp * 0.55 + 7.3)) - 0.5) * 2.0 * uWobble * uTexel;
+    vec2 uvw = vMapUv + wob;
+    diffuseColor *= texture2D(map, uvw);
+    float code = floor(texture2D(uCodes, uvw).r * 255.0 + 0.5);
+    float rawAlpha = diffuseColor.a;
     float grain = gNoise(wp * 6.0) * 0.6 + gNoise(wp * 23.0) * 0.4;
     float detail = 1.0;
     if (code == ${CODE('woodRoad')}) {
@@ -76,6 +84,11 @@ const FRAGMENT_DETAIL = /* glsl */ `
       vec2 f = fract(wp * 5.0) - vec2(gHash(cell + 1.3), gHash(cell + 7.1)) * 0.6 - 0.2;
       if (gHash(cell) > 0.72) detail *= 1.0 + 0.35 * smoothstep(0.11, 0.05, length(f));
     }
+    // Kerb / edge band just inside the outline (stone and plank roads).
+    float band = smoothstep(0.42, 0.55, rawAlpha) * (1.0 - smoothstep(0.62, 0.8, rawAlpha));
+    if (code == ${CODE('stoneRoad')}) detail = mix(detail, 0.62 + 0.25 * gHash(floor(wp * 4.0)), band * uEdging);
+    if (code == ${CODE('woodRoad')}) detail = mix(detail, 0.55, band * uEdging);
+    detail = mix(1.0, detail, uContrast);
     diffuseColor.rgb *= detail;
     // Organic edges: wear the filtered alpha away with noise.
     float erode = gNoise(wp * 2.6) * 0.65 + gNoise(wp * 9.0) * 0.35;
@@ -84,9 +97,27 @@ const FRAGMENT_DETAIL = /* glsl */ `
 `;
 
 /** Adds the procedural ground detail to the overlay's material. */
-export function applyGroundDetail(material: MeshLambertMaterial, codes: DataTexture): void {
+export interface GroundDetailLook {
+  /** Outline meander, in cells (0 = straight edges). */
+  wobble: number;
+  /** Strength of the kerb / edge-board band (0–1). */
+  edging: number;
+  /** How strongly the texture shows (1 = as designed). */
+  contrast: number;
+}
+
+export function applyGroundDetail(
+  material: MeshLambertMaterial,
+  codes: DataTexture,
+  look: GroundDetailLook,
+  cells: number,
+): void {
   material.onBeforeCompile = (shader) => {
     shader.uniforms['uCodes'] = { value: codes };
+    shader.uniforms['uWobble'] = { value: look.wobble };
+    shader.uniforms['uEdging'] = { value: look.edging };
+    shader.uniforms['uContrast'] = { value: look.contrast };
+    shader.uniforms['uTexel'] = { value: 1 / cells };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGroundPos;')
       .replace(
