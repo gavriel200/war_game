@@ -154,6 +154,23 @@ export function storageCapacity(world: World, playerId: PlayerId, resource: Reso
   return total;
 }
 
+/** How many units the player's finished buildings can house. */
+export function populationCap(world: World, playerId: PlayerId): number {
+  let total = 0;
+  for (const b of world.buildings.values()) {
+    if (b.owner === playerId && b.complete) total += BUILDING_DEFS[b.kind].population;
+  }
+  return total;
+}
+
+/** Units the player has plus the ones already ordered (paid, in a queue). */
+export function populationUsed(world: World, playerId: PlayerId): number {
+  let used = 0;
+  for (const u of world.units.values()) if (u.owner === playerId) used++;
+  for (const b of world.buildings.values()) if (b.owner === playerId) used += b.queue.length;
+  return used;
+}
+
 export function canAfford(world: World, playerId: PlayerId, cost: Cost): boolean {
   const stock = getPlayer(world, playerId).stockpile;
   return RESOURCE_TYPES.every((r) => stock[r] >= (cost[r] ?? 0));

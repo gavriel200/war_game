@@ -8,8 +8,8 @@ import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, UNIT_DEFS } from './
 import type { Vec2 } from './core/vec2';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
-import type { BuildingKind, EntityId, PlayerId, Unit, UnitKind } from './types';
-import { pay, refund, spawnBuilding, type World } from './world';
+import type { BuildingKind, Cost, EntityId, PlayerId, Unit, UnitKind } from './types';
+import { pay, populationCap, populationUsed, refund, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
   type: 'move';
@@ -64,6 +64,13 @@ export interface CancelTrainCommand {
   index: number;
 }
 
+/** Developer cheat (dev builds only): add resources, ignoring storage caps. */
+export interface DevGiveCommand {
+  type: 'devGive';
+  playerId: PlayerId;
+  resources: Cost;
+}
+
 /** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
 export interface RetrainCommand {
   type: 'retrain';
@@ -80,7 +87,8 @@ export type Command =
   | BuildCommand
   | TrainCommand
   | CancelTrainCommand
-  | RetrainCommand;
+  | RetrainCommand
+  | DevGiveCommand;
 
 export function enqueueCommand(world: World, command: Command): void {
   world.commandQueue.push(command);
@@ -97,6 +105,9 @@ export function applyCommand(world: World, command: Command): void {
       return;
     case 'cancelTrain':
       cancelTrain(world, command);
+      return;
+    case 'devGive':
+      refund(world, command.playerId, command.resources);
       return;
   }
 
@@ -180,6 +191,7 @@ function train(world: World, c: TrainCommand): void {
   if (!building || !building.complete || building.owner !== c.playerId) return;
   const option = BUILDING_DEFS[building.kind].trains.find((t) => t.unit === c.unit);
   if (!option || building.queue.length >= MAX_TRAIN_QUEUE) return;
+  if (populationUsed(world, c.playerId) >= populationCap(world, c.playerId)) return;
   if (!pay(world, c.playerId, option.cost)) return;
   building.queue.push(c.unit);
 }

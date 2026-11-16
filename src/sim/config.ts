@@ -114,6 +114,8 @@ export interface BuildingDef {
   dropOff: readonly ResourceType[];
   /** How much of each resource this building adds to the owner's storage cap. */
   storage: Partial<Record<ResourceType, number>>;
+  /** How many units this building houses (the population cap is the sum). */
+  population: number;
   /** Offered in the build menu. */
   buildable: boolean;
   cost: Cost;
@@ -134,8 +136,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
       { shape: 'rect', minX: -1.05, maxX: 1.05, minZ: 3.45, maxZ: 4.15 },
       { shape: 'rect', minX: 1.75, maxX: 2.7, minZ: 3.45, maxZ: 3.95 },
     ],
-    dropOff: ['wood', 'stone', 'gold'],
-    storage: { wood: 200, stone: 200, gold: 200 },
+    // Gold is kept at the mining workshop, not here.
+    dropOff: ['wood', 'stone'],
+    storage: { wood: 200, stone: 200 },
+    population: 8,
     buildable: false,
     cost: {},
     buildSeconds: 0,
@@ -148,7 +152,8 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     // Every workshop option fits inside this (door facing +z).
     footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
     dropOff: ['stone', 'gold'],
-    storage: {},
+    storage: { stone: 100, gold: 200 },
+    population: 0,
     buildable: true,
     cost: { wood: 100 },
     buildSeconds: 30,

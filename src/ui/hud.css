@@ -573,7 +573,7 @@ body {
 
 /* ---------------------------------------------------------------- build tab */
 
-.build {
+.dock {
   position: absolute;
   left: 10px;
   bottom: 10px;
@@ -584,7 +584,7 @@ body {
   pointer-events: auto;
 }
 
-.build-tab {
+.dock-tab {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -599,12 +599,12 @@ body {
   cursor: pointer;
 }
 
-.build-tab svg {
+.dock-tab svg {
   width: 18px;
   height: 18px;
 }
 
-.build-tab kbd {
+.dock-tab kbd {
   padding: 0 4px;
   border: 1px solid rgba(214, 178, 112, 0.4);
   border-radius: 4px;
@@ -613,13 +613,13 @@ body {
   font-size: 10px;
 }
 
-.build-tab:hover,
-.build-tab.on {
+.dock-tab:hover,
+.dock-tab.on {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.build-panel {
+.dock-panel {
   display: flex;
   gap: 6px;
   padding: 6px;
@@ -628,7 +628,7 @@ body {
   background: linear-gradient(180deg, rgba(52, 41, 30, 0.92), rgba(32, 25, 18, 0.92));
 }
 
-.build-card {
+.dock-card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -645,36 +645,36 @@ body {
   cursor: pointer;
 }
 
-.build-card:hover:not(:disabled),
-.build-card.on {
+.dock-card:hover:not(:disabled),
+.dock-card.on {
   border-color: var(--accent);
   background: rgba(255, 211, 107, 0.14);
 }
 
-.build-card:disabled {
+.dock-card:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.build-icon svg {
+.dock-icon svg {
   display: block;
   width: 36px;
   height: 36px;
 }
 
-.build-costs {
+.dock-costs {
   display: flex;
   gap: 6px;
 }
 
-.build-cost {
+.dock-cost {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   color: var(--accent);
 }
 
-.build-cost svg {
+.dock-cost svg {
   width: 14px;
   height: 14px;
 }
@@ -808,4 +808,47 @@ body {
   margin-right: 8px;
   border-radius: 3px;
   vertical-align: -2px;
+}
+
+.hud-cap {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.dock-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.dock-dev-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.dock-dev {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border: 1px solid rgba(214, 178, 112, 0.45);
+  border-radius: 7px;
+  background: rgba(255, 240, 210, 0.06);
+  color: var(--panel-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dock-dev:hover {
+  border-color: var(--accent);
+}
+
+.dock-dev svg {
+  width: 15px;
+  height: 15px;
 }

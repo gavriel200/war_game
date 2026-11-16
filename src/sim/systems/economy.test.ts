@@ -5,7 +5,17 @@ import { BUILDING_DEFS, MAX_TRAIN_QUEUE, secondsToTicks, TICK_RATE, UNIT_DEFS } 
 import { footprintDistance } from '../footprint';
 import { createStartingScenario } from '../scenario';
 import { createTestWorld, runTicks, runUntil } from '../testUtils';
-import { getPlayer, isInside, spawnBuilding, spawnResourceNode, spawnUnit, type World } from '../world';
+import {
+  getPlayer,
+  isInside,
+  populationCap,
+  populationUsed,
+  spawnBuilding,
+  spawnResourceNode,
+  spawnUnit,
+  storageCapacity,
+  type World,
+} from '../world';
 
 const WORKSHOP_COST = BUILDING_DEFS.miningWorkshop.cost.wood ?? 0;
 const WORKER_COST = BUILDING_DEFS.townHall.trains[0]!.cost.gold ?? 0;
@@ -124,6 +134,7 @@ describe('training miners', () => {
 describe('who gathers what', () => {
   it('workers chop wood but cannot mine; miners mine stone and gold but cannot chop', () => {
     const { world, worker } = setup();
+    spawnBuilding(world, 'miningWorkshop', 0, { x: -8, z: -8 }); // somewhere to keep gold
     const miner = spawnUnit(world, 'miner', 0, { x: 2, z: 6 });
     const gold = spawnResourceNode(world, 'goldDeposit', { x: -8, z: 8 });
     const tree = spawnResourceNode(world, 'tree', { x: 8, z: 8 });
@@ -223,5 +234,36 @@ describe('the starter map', () => {
     runUntil(world, () => stock.gold >= WORKER_COST, 20_000);
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     runUntil(world, () => world.units.size === 4, 2_000);
+  });
+});
+
+describe('limits', () => {
+  it('the town hall houses 8: no more workers can be ordered once units + queue reach it', () => {
+    const { world, hall, stock } = setup();
+    stock.gold = WORKER_COST * 20;
+    for (let i = 0; i < 6; i++) spawnUnit(world, 'worker', 0, { x: -6 + i, z: 8 });
+    expect(populationCap(world, 0)).toBe(BUILDING_DEFS.townHall.population);
+    for (let i = 0; i < 5; i++)
+      enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
+    runTicks(world, 1);
+    // 7 units + 1 queued = 8: the other orders were refused (and not paid).
+    expect(hall.queue).toHaveLength(1);
+    expect(populationUsed(world, 0)).toBe(8);
+    expect(stock.gold).toBe(WORKER_COST * 19);
+  });
+
+  it('gold is stored at the mining workshop only', () => {
+    const { world } = setup();
+    expect(storageCapacity(world, 0, 'gold')).toBe(0);
+    expect(storageCapacity(world, 0, 'wood')).toBe(BUILDING_DEFS.townHall.storage.wood);
+    spawnBuilding(world, 'miningWorkshop', 0, { x: 10, z: 6 });
+    expect(storageCapacity(world, 0, 'gold')).toBe(BUILDING_DEFS.miningWorkshop.storage.gold);
+  });
+
+  it('the dev cheat adds resources', () => {
+    const { world, stock } = setup();
+    enqueueCommand(world, { type: 'devGive', playerId: 0, resources: { wood: 100, gold: 30 } });
+    runTicks(world, 1);
+    expect(stock).toEqual({ wood: 100, stone: 0, gold: 30 });
   });
 });

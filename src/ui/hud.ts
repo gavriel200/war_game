@@ -5,10 +5,10 @@
  */
 import type { ScreenRect } from '../input/picking';
 import { RESOURCE_TYPES } from '../sim/config';
-import type { BuildingKind, ResourceType } from '../sim/types';
-import { BuildMenu, type BuildOffer } from './buildMenu';
+import type { BuildingKind, Cost, ResourceType } from '../sim/types';
+import { Dock, type BuildOffer } from './dock';
 import { formatGameTime, resourceName } from './describe';
-import { RESOURCE_ICONS } from './icons';
+import { POP_ICON, RESOURCE_ICONS } from './icons';
 import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
 
@@ -27,12 +27,14 @@ export interface HudState {
   /** The building being placed, if any. */
   placing: BuildingKind | null;
   teamColor: string;
+  population: { used: number; cap: number };
 }
 
 export interface HudEvents {
   onUnitCard: (id: number, shift: boolean) => void;
   onAction: (action: PanelAction) => void;
   onBuildPick: (kind: BuildingKind) => void;
+  onDevGive: (resources: Cost) => void;
 }
 
 const HELP_HTML = `
@@ -53,7 +55,12 @@ const HELP_HTML = `
 
 export class Hud {
   private readonly root: HTMLElement;
-  private readonly resourceEls = new Map<ResourceType, { box: HTMLElement; value: HTMLElement }>();
+  private readonly resourceEls = new Map<
+    ResourceType,
+    { box: HTMLElement; value: HTMLElement; cap: HTMLElement }
+  >();
+  private readonly popBox: HTMLElement;
+  private readonly popValue: HTMLElement;
   private readonly toasts: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly speedLabel: HTMLElement;
@@ -64,16 +71,18 @@ export class Hud {
   private readonly selectBox: HTMLElement;
   private readonly floaters: HTMLElement;
   private readonly selectionPanel: SelectionPanel;
-  readonly buildMenu: BuildMenu;
+  readonly dock: Dock;
 
-  constructor(container: HTMLElement, events: HudEvents) {
+  /** @param devTools show the Dev tab (dev builds only) */
+  constructor(container: HTMLElement, events: HudEvents, devTools = false) {
     this.root = el('div', 'hud');
     this.root.innerHTML = `
       <div class="hud-top">
         ${RESOURCE_TYPES.map(
           (r) =>
-            `<div class="hud-resource" data-ref="${r}Box">${RESOURCE_ICONS[r]}<span class="hud-value" data-ref="${r}">0</span></div>`,
+            `<div class="hud-resource" data-ref="${r}Box">${RESOURCE_ICONS[r]}<span class="hud-value" data-ref="${r}">0</span><span class="hud-cap" data-ref="${r}Cap"></span></div>`,
         ).join('')}
+        <div class="hud-resource" data-ref="popBox">${POP_ICON}<span class="hud-value" data-ref="pop">0</span></div>
         <div class="hud-spacer"></div>
         <div class="hud-speed" data-ref="speed"></div>
         <div class="hud-clock" data-ref="clock">0:00</div>
@@ -89,11 +98,14 @@ export class Hud {
       <div class="hud-toasts" data-ref="toasts"></div>
     `;
     this.selectionPanel = new SelectionPanel({ onUnitCard: events.onUnitCard, onAction: events.onAction });
-    this.buildMenu = new BuildMenu({ onPick: events.onBuildPick });
-    this.root.append(this.selectionPanel.root, this.buildMenu.root);
+    this.dock = new Dock({ onBuildPick: events.onBuildPick, onDevGive: events.onDevGive }, devTools);
+    this.root.append(this.selectionPanel.root, this.dock.root);
     container.appendChild(this.root);
 
-    for (const r of RESOURCE_TYPES) this.resourceEls.set(r, { box: this.ref(`${r}Box`), value: this.ref(r) });
+    for (const r of RESOURCE_TYPES)
+      this.resourceEls.set(r, { box: this.ref(`${r}Box`), value: this.ref(r), cap: this.ref(`${r}Cap`) });
+    this.popBox = this.ref('popBox');
+    this.popValue = this.ref('pop');
     this.toasts = this.ref('toasts');
     this.clock = this.ref('clock');
     this.speedLabel = this.ref('speed');
@@ -110,14 +122,19 @@ export class Hud {
     for (const [r, els] of this.resourceEls) {
       const { amount, capacity } = state.resources[r];
       setText(els.value, String(amount));
-      els.box.title = `${resourceName(r)}: ${amount} stored of ${capacity}`;
-      els.box.classList.toggle('full', amount >= capacity);
+      setText(els.cap, `/${capacity}`);
+      els.box.title = `${resourceName(r)}: ${amount} stored, room for ${capacity}`;
+      els.box.classList.toggle('full', capacity > 0 && amount >= capacity);
     }
+    const { used, cap } = state.population;
+    setText(this.popValue, `${used}/${cap}`);
+    this.popBox.title = `Population: ${used} of ${cap} (units plus those in training queues)`;
+    this.popBox.classList.toggle('full', used >= cap);
     setText(this.clock, formatGameTime(state.gameSeconds));
     setText(this.speedLabel, state.paused ? 'Paused' : state.speed === 1 ? '' : `×${state.speed}`);
     this.speedLabel.classList.toggle('paused', state.paused);
     this.selectionPanel.render(state.selection);
-    this.buildMenu.render(state.buildOffers, state.placing, state.teamColor);
+    this.dock.render(state);
     this.hint.classList.toggle('hidden', state.placing === null);
     setText(
       this.hint,
