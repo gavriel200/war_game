@@ -363,9 +363,66 @@ const MINE_KEYS: readonly Key[] = [
   key(1, MINE_IMPACT, 'linear'),
 ];
 
+// ---------------------------------------------------------------- hammer
+
+/** Square to the wall, feet apart, knees soft. */
+const HAMMER_STANCE: PoseInput = {
+  lHip: [-0.18, 0, -0.1],
+  lKnee: [0.22, 0, 0],
+  lAnkle: [-0.06, 0, 0],
+  rHip: [0.08, 0, 0.1],
+  rKnee: [0.18, 0, 0],
+  rAnkle: [-0.2, 0, 0],
+};
+
+/** The left hand steadies the work (a board, a peg) in front of the chest. */
+const STEADY: PoseInput = { lShoulder: [-0.95, 0, 0.25], lElbow: [-0.9, 0, 0] };
+
+const HAMMER_IMPACT: PoseInput = {
+  ...HAMMER_STANCE,
+  ...STEADY,
+  ...spine(0.22, 0),
+  neck: [-0.15, 0, 0],
+  rShoulder: [arms(1.25, 0.22), 0, -0.15],
+  rElbow: [-0.25, 0, 0],
+  lift: -0.04,
+};
+
+/**
+ * Short, quick hammer blows at chest height: the forearm cocks back from the
+ * elbow and snaps down, the upper arm lifts a little; impact at t = 0/1.
+ */
+const HAMMER_KEYS: readonly Key[] = [
+  key(0, HAMMER_IMPACT),
+  key(0.15, { ...HAMMER_IMPACT, rElbow: [-0.45, 0, 0] }, 'out'),
+  key(0.6, {
+    ...HAMMER_STANCE,
+    ...STEADY,
+    ...spine(0.15, 0),
+    neck: [-0.12, 0, 0],
+    rShoulder: [arms(1.75, 0.15), 0, -0.2],
+    rElbow: [-1.75, 0, 0],
+    lift: -0.03,
+  }),
+  key(
+    0.85,
+    {
+      ...HAMMER_STANCE,
+      ...STEADY,
+      ...spine(0.2, 0),
+      neck: [-0.14, 0, 0],
+      rShoulder: [arms(1.55, 0.2), 0, -0.18],
+      rElbow: [-0.9, 0, 0],
+      lift: -0.04,
+    },
+    'in',
+  ),
+  key(1, HAMMER_IMPACT, 'linear'),
+];
+
 // ---------------------------------------------------------------- public
 
-export type HumanAction = 'idle' | 'walk' | 'carry' | 'chop' | 'mine';
+export type HumanAction = 'idle' | 'walk' | 'carry' | 'chop' | 'mine' | 'hammer';
 
 export interface HumanAnimState {
   action: HumanAction;
@@ -406,6 +463,8 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
     sample(CHOP_KEYS, s.swing, p);
   } else if (s.action === 'mine') {
     sample(MINE_KEYS, s.swing, p);
+  } else if (s.action === 'hammer') {
+    sample(HAMMER_KEYS, s.swing, p);
   } else {
     idlePose(p, s.time);
   }
@@ -425,7 +484,7 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   // the model's left, -x); mining keeps the pick in the swing plane (its
   // points along ±z); walking and idling rest the tool over the shoulder.
   if (s.action === 'chop') m.handTool.rotation.set(0, -Math.PI / 2, 0);
-  else if (s.action === 'mine') m.handTool.rotation.set(0, 0, 0);
+  else if (s.action === 'mine' || s.action === 'hammer') m.handTool.rotation.set(0, 0, 0);
   else m.handTool.rotation.set(-1.35, 0, 0);
 }
 

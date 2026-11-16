@@ -21,7 +21,7 @@ export type UnitStat =
   /** Construction work per tick (base `UnitDef.buildRate`). */
   | 'buildRate';
 
-export type Unlock = 'storehouse';
+export type Unlock = 'storehouse' | 'builder';
 
 export type TechEffect =
   | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
@@ -29,7 +29,7 @@ export type TechEffect =
   | { kind: 'population'; building: BuildingKind; add: number }
   | { kind: 'unlock'; what: Unlock };
 
-export type TechBranch = 'workers' | 'miners' | 'logistics';
+export type TechBranch = 'workers' | 'miners' | 'building' | 'logistics';
 
 export interface TechDef {
   name: string;
@@ -49,6 +49,10 @@ export type TechId =
   | 'ironPicks'
   | 'oreBaskets'
   | 'sureFooting'
+  | 'buildersGuild'
+  | 'scaffolding'
+  | 'handcarts'
+  | 'masterBuilders'
   | 'storehouses'
   | 'biggerStores'
   | 'longhouse'
@@ -57,6 +61,7 @@ export type TechId =
 export const BRANCHES: readonly { id: TechBranch; name: string }[] = [
   { id: 'workers', name: 'Workers' },
   { id: 'miners', name: 'Miners' },
+  { id: 'building', name: 'Builders' },
   { id: 'logistics', name: 'Storage & homes' },
 ];
 
@@ -129,6 +134,45 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 20,
     requires: [],
     effects: [{ kind: 'unitStat', units: ['miner'], stat: 'speed', mul: 1.15 }],
+  },
+  buildersGuild: {
+    name: "Builders' Guild",
+    description: 'Train builders at the town hall: they build twice as fast and haul more.',
+    branch: 'building',
+    cost: { wood: 80, gold: 30 },
+    seconds: 30,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'builder' }],
+  },
+  scaffolding: {
+    name: 'Scaffolding',
+    description: 'Everyone builds 30% faster.',
+    branch: 'building',
+    cost: { wood: 100 },
+    seconds: 30,
+    requires: ['buildersGuild'],
+    effects: [{ kind: 'unitStat', units: ['worker', 'builder'], stat: 'buildRate', mul: 1.3 }],
+  },
+  handcarts: {
+    name: 'Handcarts',
+    description: 'Builders haul half again as much and walk faster under a load.',
+    branch: 'building',
+    cost: { wood: 80, stone: 40 },
+    seconds: 30,
+    requires: ['buildersGuild'],
+    effects: [
+      { kind: 'unitStat', units: ['builder'], stat: 'haulCapacity', mul: 1.5 },
+      { kind: 'unitStat', units: ['builder'], stat: 'carrySpeed', mul: 1.15 },
+    ],
+  },
+  masterBuilders: {
+    name: 'Master Builders',
+    description: 'Builders build another 30% faster.',
+    branch: 'building',
+    cost: { wood: 120, stone: 80, gold: 40 },
+    seconds: 45,
+    requires: ['scaffolding'],
+    effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.3 }],
   },
   storehouses: {
     name: 'Storehouses',

@@ -1,4 +1,5 @@
 /** Resolves design choices into concrete catalog variants. No JSON import here (safe for the lab). */
+import { BUILDER_VARIANTS, type BuilderVariant } from '../render/catalog/builders';
 import { FLORA_STYLES, type FloraStyle } from '../render/catalog/flora';
 import { GOLD_DEPOSIT_STYLES, type GoldDepositStyle } from '../render/catalog/goldDeposits';
 import { MINER_VARIANTS, type MinerVariant } from '../render/catalog/miners';
@@ -20,6 +21,7 @@ export interface ActiveDesign {
   storehouse: StorehouseVariant;
   worker: WorkerVariant;
   miner: MinerVariant;
+  builder: BuilderVariant;
   gold: GoldDepositStyle;
   trees: TreeStyle;
   stone: StoneDepositStyle;
@@ -38,6 +40,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     storehouse: resolveVariant(STOREHOUSE_VARIANTS, pick('storehouse')),
     worker: resolveVariant(WORKER_VARIANTS, pick('worker')),
     miner: resolveVariant(MINER_VARIANTS, pick('miner')),
+    builder: resolveVariant(BUILDER_VARIANTS, pick('builder')),
     gold: resolveVariant(GOLD_DEPOSIT_STYLES, pick('gold')),
     trees: resolveVariant(TREE_STYLES, pick('trees')),
     stone: resolveVariant(STONE_DEPOSIT_STYLES, pick('stone')),

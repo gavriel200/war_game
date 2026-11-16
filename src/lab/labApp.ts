@@ -472,7 +472,7 @@ export class LabApp {
 
   private toolbarHtml(): string {
     const parts: string[] = [];
-    const people = this.category === 'worker' || this.category === 'miner';
+    const people = this.category === 'worker' || this.category === 'miner' || this.category === 'builder';
     const teamColored =
       people ||
       this.category === 'townHall' ||

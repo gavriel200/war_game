@@ -16,6 +16,12 @@ function byIdleThenDistance(units: Unit[], to: Vec2): Unit[] {
   });
 }
 
+/** Specialists first: builders before workers for construction. */
+function buildersFirst(units: Unit[], to: Vec2): Unit[] {
+  const sorted = byIdleThenDistance(units, to);
+  return [...sorted.filter((u) => u.kind === 'builder'), ...sorted.filter((u) => u.kind !== 'builder')];
+}
+
 /**
  * Builders for a new site: the selected units that can build; with none of
  * those selected, the nearest idle builder (else the nearest busy one, but
@@ -42,7 +48,7 @@ export function chooseBuilders(
       u.task.kind !== 'train' &&
       (allowed === null || allowed.has(u.id)),
   );
-  const best = byIdleThenDistance(candidates, site)[0];
+  const best = buildersFirst(candidates, site)[0];
   return best ? [best.id] : [];
 }
 

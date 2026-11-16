@@ -1,4 +1,5 @@
 /** Registry of all catalog categories, in the order the Design Lab shows them. */
+import { BUILDER_VARIANTS } from './builders';
 import { FLORA_STYLES } from './flora';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
@@ -51,6 +52,12 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Miners',
     description: 'Workers trained at the mining workshop. They mine stone and gold with a pickaxe.',
     variants: MINER_VARIANTS,
+  },
+  {
+    id: 'builder',
+    label: 'Builders',
+    description: 'Researched specialists from the town hall. They build with a hammer and haul materials.',
+    variants: BUILDER_VARIANTS,
   },
   {
     id: 'trees',
