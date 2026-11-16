@@ -46,6 +46,7 @@ export interface HudEvents {
   onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
+  onUpgradeHall: () => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: () => void;
   onRouteToggle: () => void;
@@ -68,13 +69,14 @@ const HELP_HTML = `
     <dt>Left click · drag</dt><dd>Select · box-select</dd>
     <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
     <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
-    <dt><kbd>B</kbd> Build</dt><dd>Place a blueprint, then right-click it with workers to build</dd>
-    <dt><kbd>T</kbd> Research</dt><dd>Improve your people and unlock new things</dd>
+    <dt><kbd>B</kbd> Build</dt><dd>Pick something, keep placing it; right-click / <kbd>Esc</kbd> back to the menu</dd>
+    <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line</dd>
+    <dt><kbd>T</kbd> Research</dt><dd>A worker studies it in the town hall · upgrade the hall for more</dd>
     <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
     <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
     <dt><kbd>H</kbd></dt><dd>Back to the town hall</dd>
-    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / cancel placing</dd>
+    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed</dd>
     <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
   </dl>`;
@@ -145,6 +147,7 @@ export class Hud {
         onBuildPick: events.onBuildPick,
         onDevGive: events.onDevGive,
         onDevCheat: events.onDevCheat,
+        onUpgradeHall: events.onUpgradeHall,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,
       },

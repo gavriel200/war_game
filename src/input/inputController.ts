@@ -48,6 +48,8 @@ export interface InputDeps {
   routeMode: () => RouteMode;
   /** The player left placing (to go back to the Build menu). */
   onPlacementExit?: () => void;
+  /** A full-screen menu is open: game keys are the menu's. */
+  menuOpen?: () => boolean;
 }
 
 export class InputController {
@@ -297,6 +299,7 @@ export class InputController {
 
   private onKeyDown(e: KeyboardEvent): void {
     const { selection } = this.deps;
+    if (this.deps.menuOpen?.()) return;
     if (e.code === 'Escape') {
       // A line in progress is dropped first; otherwise Esc leaves placing.
       if (this.placingKind && this.linePoints.length > 0) this.linePoints = [];

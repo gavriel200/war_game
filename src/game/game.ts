@@ -72,11 +72,11 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
   miningWorkshop: 'Train workers into miners, who mine stone and gold. Stores gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
-  roadDirt: 'Free. Click a start point, then click along the way.',
-  roadWood: 'Wood per meter. Click a start point, then click along the way.',
-  roadStone: 'Stone per meter. Click a start point, then click along the way.',
-  trench: 'Free, slow to dig. Slows anyone crossing. Click a start, then along the way.',
-  fence: 'Wood per meter. Blocks movement. Click a start, then along the way.',
+  roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',
+  roadWood: 'Wood per meter. Faster to walk. Click each corner, right-click to lay it.',
+  roadStone: 'Stone per meter. Fastest to walk. Click each corner, right-click to lay it.',
+  trench: 'Free, slow to dig. Slows anyone crossing. Click each corner, right-click to lay it.',
+  fence: 'Wood per meter. Blocks movement. Click each corner, right-click to lay it.',
 };
 
 /** What the Build tab offers, and whether the player can afford each (one card per store kind). */
@@ -118,6 +118,21 @@ function researchHall(world: World): Building | undefined {
 }
 
 /** The Research tab's view of the tech tree. */
+/** The hall's next level for the Research menu. */
+function hallUpgrade(hall: Building | undefined, world: World): ResearchView['upgrade'] {
+  const next = hall && BUILDING_DEFS[hall.kind].levels?.[hall.level - 1];
+  if (!hall || !next) return { next: null, progress: null };
+  return {
+    next: {
+      level: hall.level + 1,
+      cost: next.cost,
+      seconds: next.seconds,
+      affordable: canAfford(world, LOCAL_PLAYER, next.cost),
+    },
+    progress: hall.upgrade ? Math.min(1, hall.upgrade.progress / secondsToTicks(next.seconds)) : null,
+  };
+}
+
 function researchView(world: World): ResearchView {
   const hall = researchHall(world);
   const scholar = hall ? scholarsAt(world, hall)[0] : undefined;
@@ -126,6 +141,7 @@ function researchView(world: World): ResearchView {
     busy: (hall?.research ?? null) !== null,
     scholar: scholar ? { name: villagerName(scholar.id, world.seed), inside: isInside(scholar) } : null,
     hallLevel: hall?.level ?? 0,
+    upgrade: hallUpgrade(hall, world),
     branches: BRANCHES.map((b) => ({
       id: b.id,
       name: b.name,
@@ -227,9 +243,7 @@ export class Game {
         },
         onAction: (action) => this.onPanelAction(action),
         onBuildPick: (kind, store) => {
-          if (this.input.placing === kind && this.input.placingStoreResource === (store ?? null))
-            this.input.cancelPlacement();
-          else this.input.startPlacement(kind, store ?? null);
+          this.input.startPlacement(kind, store ?? null);
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
         onDevCheat: (cheat) =>
@@ -255,6 +269,10 @@ export class Game {
           else this.hud.notify('Research needs a worker to study: train one at the town hall', 'warn');
         },
         onRouteToggle: () => this.toggleRoute(),
+        onUpgradeHall: () => {
+          const hall = researchHall(this.world);
+          if (hall) this.issue({ type: 'upgrade', playerId: LOCAL_PLAYER, buildingId: hall.id });
+        },
         onCancelResearch: () => {
           const hall = researchHall(this.world);
           if (hall) this.issue({ type: 'cancelResearch', playerId: LOCAL_PLAYER, buildingId: hall.id });
@@ -308,6 +326,9 @@ export class Game {
       showSelectBox: (rect) => this.hud.showSelectBox(rect),
       ghost,
       routeMode: () => this.route,
+      // Placing ends (right-click / Esc): back to the Build menu, where Esc returns to the game.
+      onPlacementExit: () => this.hud.dock.show('build'),
+      menuOpen: () => this.hud.dock.open !== null,
     });
     this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads);
     this.fences = new FencesView(this.ctx.scene, design.fences);
@@ -612,6 +633,10 @@ export class Game {
   }
 
   private onKeyDown(e: KeyboardEvent): void {
+    if (e.code === 'Escape' && this.hud.dock.open) {
+      this.hud.dock.close();
+      return;
+    }
     switch (e.code) {
       case 'Space':
         this.loop.paused = !this.loop.paused;
@@ -643,11 +668,12 @@ export class Game {
         this.toggleRoute();
         break;
       case 'KeyT':
+        this.input.cancelPlacement();
         this.hud.dock.toggle('research');
         break;
       case 'KeyB':
+        this.input.cancelPlacement();
         this.hud.dock.toggle('build');
-        if (this.hud.dock.open !== 'build') this.input.cancelPlacement();
         break;
     }
   }
