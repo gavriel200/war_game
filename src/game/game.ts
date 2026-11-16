@@ -430,12 +430,17 @@ export class Game {
   private onPanelAction(action: PanelAction): void {
     switch (action.kind) {
       case 'train':
-        this.issue({
-          type: 'train',
-          playerId: LOCAL_PLAYER,
-          buildingId: action.buildingId,
-          unit: action.unit,
-        });
+        // Each one is paid as it's queued; the sim stops at a full queue or empty purse.
+        for (let i = 0; i < action.count; i++)
+          this.issue({
+            type: 'train',
+            playerId: LOCAL_PLAYER,
+            buildingId: action.buildingId,
+            unit: action.unit,
+          });
+        return;
+      case 'autoBuild':
+        this.issue({ type: 'setAutoBuild', playerId: LOCAL_PLAYER, unitIds: [action.unitId], on: action.on });
         return;
       case 'cancelTrain':
         this.issue({

@@ -57,6 +57,7 @@ function playScript(seed: number): World {
     points: [
       { x: 4, z: 8 },
       { x: 14, z: 8 },
+      { x: 14, z: 12 },
     ],
   });
   runTicks(world, 1);
@@ -71,6 +72,9 @@ function playScript(seed: number): World {
     route: 'direct',
   });
   runTicks(world, 200);
+  // The auto-build switch (a worker turned to auto: it goes to sites when idle).
+  enqueueCommand(world, { type: 'setAutoBuild', playerId: 0, unitIds: [workers[2]!], on: true });
+  runTicks(world, 100);
   return world;
 }
 

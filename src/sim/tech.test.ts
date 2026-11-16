@@ -94,7 +94,7 @@ describe('tech tree', () => {
 });
 
 describe('builders', () => {
-  it("can only be trained after the Builders' Guild, then build twice as fast as a worker", () => {
+  it("can only be trained after the Builders' Guild, then build four times as fast as a worker", () => {
     const { world, hall } = setup();
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'builder' });
     runTicks(world, 1);
@@ -102,7 +102,7 @@ describe('builders', () => {
     research(world, hall.id, 'buildersGuild');
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'builder' });
     runUntil(world, () => [...world.units.values()].some((u) => u.kind === 'builder'), 1000);
-    expect(unitStat(world, 0, 'builder', 'buildRate')).toBe(2 * unitStat(world, 0, 'worker', 'buildRate'));
+    expect(unitStat(world, 0, 'builder', 'buildRate')).toBe(4 * unitStat(world, 0, 'worker', 'buildRate'));
   });
 
   it('gather nothing, and research makes them faster still', () => {
@@ -111,6 +111,6 @@ describe('builders', () => {
     research(world, hall.id, 'buildersGuild');
     research(world, hall.id, 'scaffolding');
     expect(unitStat(world, 0, 'builder', 'buildRate')).toBeCloseTo(2 * 1.3);
-    expect(unitStat(world, 0, 'worker', 'buildRate')).toBeCloseTo(1.3);
+    expect(unitStat(world, 0, 'worker', 'buildRate')).toBeCloseTo(0.5 * 1.3);
   });
 });

@@ -139,6 +139,14 @@ export interface DevCheatCommand {
   on?: boolean;
 }
 
+/** Builders: go build any site by themselves when idle (on), or wait to be sent (off). */
+export interface SetAutoBuildCommand {
+  type: 'setAutoBuild';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  on: boolean;
+}
+
 /** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
 export interface RetrainCommand {
   type: 'retrain';
@@ -158,6 +166,7 @@ export type Command =
   | RetrainCommand
   | DevGiveCommand
   | DevCheatCommand
+  | SetAutoBuildCommand
   | SetStoreFilterCommand
   | CancelBuildingCommand
   | ResearchCommand
@@ -229,6 +238,10 @@ export function applyCommand(world: World, command: Command): void {
 
   const units = ownedUnits(world, command.playerId, command.unitIds);
   if (units.length === 0) return;
+  if (command.type === 'setAutoBuild') {
+    for (const unit of units) if (UNIT_DEFS[unit.kind].builds) unit.autoBuild = command.on;
+    return;
+  }
   // A new direct order replaces any job a builder meant to go back to.
   if (command.type !== 'build') for (const unit of units) unit.resume = null;
 

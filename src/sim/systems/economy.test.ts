@@ -117,6 +117,27 @@ describe('building a mining workshop', () => {
     expect(worker.task.kind === 'gather' && worker.task.nodeId).toBe(tree.id);
   });
 
+  it('workers build slowly: a builder is four times as fast', () => {
+    expect(UNIT_DEFS.builder.buildRate).toBe(4 * UNIT_DEFS.worker.buildRate);
+  });
+
+  it('auto builders go to a new blueprint by themselves; manual ones wait to be sent', () => {
+    const { world, stock } = setup();
+    stock.wood += WORKSHOP_COST;
+    const auto = spawnUnit(world, 'builder', 0, { x: 4, z: 8 });
+    const manual = spawnUnit(world, 'builder', 0, { x: -4, z: 8 });
+    enqueueCommand(world, { type: 'setAutoBuild', playerId: 0, unitIds: [manual.id], on: false });
+    expect(auto.autoBuild).toBe(true);
+    const site = placeWorkshop(world, [])!;
+    runTicks(world, secondsToTicks(2));
+    expect(auto.task.kind === 'build' && auto.task.buildingId === site.id).toBe(true);
+    expect(manual.task.kind).toBe('idle');
+    runUntil(world, () => site.complete);
+    // Done: back to idle, nothing left to build.
+    runTicks(world, 2);
+    expect(auto.task.kind).toBe('idle');
+  });
+
   it('cancelling a site gives back the wood brought so far and frees the ground', () => {
     const { world, worker, stock } = setup();
     stock.wood = WORKSHOP_COST;
@@ -231,8 +252,10 @@ describe('buying workers at the town hall', () => {
     for (let i = 0; i < MAX_TRAIN_QUEUE + 2; i++)
       enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     runTicks(world, 1);
-    expect(hall.queue.length).toBe(MAX_TRAIN_QUEUE);
-    expect(stock.gold).toBe(WORKER_COST * 2);
+    // Capped by the queue size or by room in the town (units + queue), whichever comes first.
+    const queued = Math.min(MAX_TRAIN_QUEUE, populationCap(world, 0) - 1);
+    expect(hall.queue.length).toBe(queued);
+    expect(stock.gold).toBe(WORKER_COST * (MAX_TRAIN_QUEUE + 2 - queued));
   });
 
   it('cancelling an order gives the gold back', () => {

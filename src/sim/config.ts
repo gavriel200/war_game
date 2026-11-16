@@ -58,8 +58,6 @@ export interface UnitDef {
   carryCapacity: number;
   /** Seconds to harvest one resource unit. */
   gatherSeconds: number;
-  /** How far a worker looks for a new node when the current one is gone. */
-  gatherSearchRadius: number;
   gathers: readonly ResourceType[];
   /** Can put up buildings. */
   builds: boolean;
@@ -69,7 +67,15 @@ export interface UnitDef {
   carrySpeed: number;
   /** Construction work done per tick on a site (1 = one tick of `buildSeconds`). */
   buildRate: number;
+  /** New units of this kind start with auto-build on (go to any site that needs building by themselves). */
+  autoBuildDefault: boolean;
 }
+
+/** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
+export const RESOURCE_AREA = { link: 4 } as const;
+
+/** Idle auto-builders look for a site to work on this often (s). */
+export const AUTO_BUILD_SECONDS = 1;
 
 export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
   /** Chops wood and builds. Bought at the town hall for gold. */
@@ -78,12 +84,13 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     radius: 0.35,
     carryCapacity: 10,
     gatherSeconds: 0.6,
-    gatherSearchRadius: 14,
     gathers: ['wood'],
     builds: true,
     haulCapacity: 20,
     carrySpeed: 0.85,
-    buildRate: 1,
+    // Builds, but slowly: a quarter of a builder.
+    buildRate: 0.5,
+    autoBuildDefault: false,
   },
   /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
   miner: {
@@ -91,25 +98,25 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     radius: 0.35,
     carryCapacity: 10,
     gatherSeconds: 0.9,
-    gatherSearchRadius: 14,
     gathers: ['stone', 'gold'],
     builds: false,
     haulCapacity: 0,
     carrySpeed: 0.85,
     buildRate: 0,
+    autoBuildDefault: false,
   },
-  /** Researched specialist: builds twice as fast and hauls more; gathers nothing. */
+  /** Researched specialist: builds four times as fast as a worker and hauls more; gathers nothing. */
   builder: {
     speed: 3.2,
     radius: 0.35,
     carryCapacity: 0,
     gatherSeconds: 1,
-    gatherSearchRadius: 0,
     gathers: [],
     builds: true,
     haulCapacity: 30,
     carrySpeed: 0.9,
     buildRate: 2,
+    autoBuildDefault: true,
   },
 };
 
@@ -131,7 +138,7 @@ export interface RetrainOption {
 }
 
 /** Most units one building can have ordered at once. */
-export const MAX_TRAIN_QUEUE = 5;
+export const MAX_TRAIN_QUEUE = 10;
 
 export interface BuildingDef {
   /** Overall size (m): selection ring, keeping scenery and resources clear. */

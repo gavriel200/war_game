@@ -146,6 +146,8 @@ export interface Unit {
   resume: UnitTask | null;
   cargo: Cargo | null;
   path: UnitPath | null;
+  /** Builders: go to any site that needs building by themselves when idle (else wait to be sent). */
+  autoBuild: boolean;
 }
 
 /** Growth stages of a tree; other resources are always 'mature'. */

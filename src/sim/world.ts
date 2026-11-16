@@ -7,7 +7,7 @@
  * - Iterate entity Maps in insertion order; that order is deterministic.
  */
 import type { Command } from './commands';
-import { BUILDING_DEFS, DEFAULT_MAP_LAYOUT, type MapLayoutId, RESOURCE_NODE_DEFS } from './config';
+import { BUILDING_DEFS, DEFAULT_MAP_LAYOUT, type MapLayoutId, RESOURCE_NODE_DEFS, UNIT_DEFS } from './config';
 import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
@@ -95,6 +95,7 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     resume: null,
     cargo: null,
     path: null,
+    autoBuild: UNIT_DEFS[kind].autoBuildDefault,
   };
   world.units.set(unit.id, unit);
   return unit;

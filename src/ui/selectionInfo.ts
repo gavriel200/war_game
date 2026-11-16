@@ -56,6 +56,8 @@ export interface UnitDetail extends UnitCard {
   workplace: string | null;
   /** A short tip on what this kind of unit can do. */
   hint: string;
+  /** Builders: whether they go to sites by themselves (null for other kinds). */
+  autoBuild: boolean | null;
 }
 
 /** A unit the building can produce, e.g. "Worker for 50 gold". */
@@ -236,9 +238,10 @@ function unitCard(world: World, unit: Unit): UnitCard {
 }
 
 const UNIT_HINTS: Record<UnitKind, string> = {
-  worker: 'Right-click a tree to chop · Build tab (B) to build · Right-click a workshop to become a miner',
-  miner: 'Right-click stone or gold to mine',
-  builder: 'Right-click a construction site to build it · they bring the materials',
+  worker:
+    'Right-click a tree: chops through that forest · Right-click a blueprint: helps build (slowly), then back to work · Right-click a workshop to become a miner',
+  miner: 'Right-click stone or gold: mines that field until it is empty',
+  builder: 'Right-click a blueprint to build it · they bring the materials · Auto: they find work themselves',
 };
 
 function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
@@ -272,6 +275,7 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
     stats,
     workplace,
     hint: UNIT_HINTS[unit.kind],
+    autoBuild: unit.kind === 'builder' ? unit.autoBuild : null,
   };
 }
 

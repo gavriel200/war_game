@@ -1249,6 +1249,15 @@ h3 {
   height: 17px;
 }
 
+.sel-chip.wide {
+  width: auto;
+  padding: 0 9px;
+  color: var(--text);
+  font:
+    600 11.5px 'Segoe UI',
+    sans-serif;
+}
+
 .sel-queue {
   display: flex;
   align-items: center;

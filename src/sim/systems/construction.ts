@@ -10,7 +10,16 @@
  */
 import { buildTicks, footprintOf, siteCost } from '../buildings';
 import { polylineCells, setSurface } from '../ground';
-import { BUILDING_DEFS, INTERACTION_MARGIN, NAV, RESOURCE_TYPES } from '../config';
+import {
+  AUTO_BUILD_SECONDS,
+  BUILDING_DEFS,
+  INTERACTION_MARGIN,
+  NAV,
+  RESOURCE_TYPES,
+  secondsToTicks,
+  UNIT_DEFS,
+} from '../config';
+import { distanceSq } from '../core/vec2';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
@@ -29,8 +38,34 @@ export function constructionSystem(world: World): void {
     site.delivered = { ...site.delivered, ...siteCost(site) };
     finishSite(world, site);
   }
+  autoBuild(world);
   for (const unit of world.units.values()) {
     if (unit.task.kind === 'build') updateBuilder(world, unit, unit.task);
+  }
+}
+
+/**
+ * Idle auto-builders go to the nearest unfinished site of their player by
+ * themselves (checked every AUTO_BUILD_SECONDS, spread over ticks by id).
+ */
+function autoBuild(world: World): void {
+  const period = secondsToTicks(AUTO_BUILD_SECONDS);
+  for (const unit of world.units.values()) {
+    if (!unit.autoBuild || unit.task.kind !== 'idle' || (world.tick + unit.id) % period !== 0) continue;
+    if (!UNIT_DEFS[unit.kind].builds) continue;
+    let best: Building | undefined;
+    let bestSq = Infinity;
+    for (const site of world.buildings.values()) {
+      if (site.complete || site.owner !== unit.owner) continue;
+      const d = distanceSq(site.pos, unit.pos);
+      if (d < bestSq) {
+        best = site;
+        bestSq = d;
+      }
+    }
+    if (!best) continue;
+    unit.resume = null;
+    unit.task = { kind: 'build', buildingId: best.id, phase: 'wait', sourceId: null };
   }
 }
 
