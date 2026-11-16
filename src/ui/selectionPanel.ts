@@ -250,8 +250,9 @@ const NODE_LOOK: Record<ResourceType, { portrait: string; role: string }> = {
 
 function nodeSheet(n: NodeDetail): string {
   const look = NODE_LOOK[n.resource];
-  const who =
-    n.gatherers === 0
+  const who = n.growing
+    ? 'Still growing: it will hold more wood. Gatherers leave saplings alone so the forest can spread.'
+    : n.gatherers === 0
       ? `${n.gatheredBy} gather this.${n.resource === 'wood' ? '' : ' Train miners at a Mining Workshop.'}`
       : `${n.gatherers} gathering here.`;
   return `

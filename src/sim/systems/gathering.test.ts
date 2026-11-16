@@ -66,7 +66,8 @@ describe('gathering', () => {
 
     runUntil(world, () => worker.task.kind === 'idle' && world.tick > 1);
     expect(wood()).toBe(4);
-    expect(world.nodes.size).toBe(0);
+    // Only saplings may be left (the tree may have seeded one; gatherers spare them).
+    expect([...world.nodes.values()].every((n) => n.stage === 'sapling')).toBe(true);
   });
 
   it('several workers can share one tree', () => {

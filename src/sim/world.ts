@@ -18,6 +18,7 @@ import { populationBonus } from './tech';
 import { createTerrainSpec, type TerrainSpec } from './terrain';
 import type {
   Structure,
+  TreeStage,
   Building,
   LineSite,
   ResourceType,
@@ -145,8 +146,16 @@ export function spawnResourceNode(
   kind: ResourceNodeKind,
   pos: Vec2,
   amount: number = RESOURCE_NODE_DEFS[kind].amount,
+  stage: TreeStage = 'mature',
 ): ResourceNode {
-  const node: ResourceNode = { id: world.nextEntityId++, kind, pos: copyVec2(pos), amount };
+  const node: ResourceNode = {
+    id: world.nextEntityId++,
+    kind,
+    pos: copyVec2(pos),
+    amount,
+    stage,
+    growthTicks: 0,
+  };
   world.nodes.set(node.id, node);
   markFootprint(world.nav, RESOURCE_NODE_DEFS[kind].footprint, node.pos, 1);
   return node;
@@ -184,17 +193,19 @@ export function isInside(unit: Unit): boolean {
   return unit.task.kind === 'train' && unit.task.phase === 'training';
 }
 
-/** Nearest node yielding `resource` within `maxDistance` of `from`. */
+/** Nearest node yielding `resource` within `maxDistance` of `from` (optionally not saplings). */
 export function findNearestNode(
   world: World,
   resource: ResourceType,
   from: Vec2,
   maxDistance: number,
+  skipSaplings = false,
 ): ResourceNode | undefined {
   let best: ResourceNode | undefined;
   let bestDistSq = maxDistance * maxDistance;
   for (const node of world.nodes.values()) {
     if (RESOURCE_NODE_DEFS[node.kind].resource !== resource) continue;
+    if (skipSaplings && node.stage === 'sapling') continue;
     const d = distanceSq(from, node.pos);
     if (d < bestDistSq) {
       best = node;

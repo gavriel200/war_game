@@ -21,6 +21,10 @@ import { UnitView } from './views/unitView';
 
 export type PickKind = 'unit' | 'building' | 'node';
 
+/** Seconds a stump stays, then seconds it takes to sink away. */
+const REMAINS_LINGER = 60;
+const REMAINS_FADE = 15;
+
 export interface Hover {
   kind: PickKind;
   id: EntityId;
@@ -48,6 +52,8 @@ export class WorldView {
   private readonly nodes = new Map<EntityId, NodeView>();
   private readonly highlightScratch: Object3D[] = [];
   private readonly buildings = new Map<EntityId, BuildingView>();
+  /** Stumps and the like: they sink away after a while. */
+  private readonly remains: { object: Object3D; age: number }[] = [];
 
   constructor(
     scene: Scene,
@@ -132,10 +138,15 @@ export class WorldView {
       if (!world.nodes.has(id)) {
         this.root.remove(view.root);
         const remains = view.createRemains();
-        if (remains) this.root.add(remains);
+        if (remains) {
+          this.root.add(remains);
+          this.remains.push({ object: remains, age: 0 });
+        }
         this.nodes.delete(id);
       }
     }
+
+    this.ageRemains(f.dt);
 
     // Buildings (new ones appear as construction sites)
     for (const building of world.buildings.values()) {
@@ -152,6 +163,22 @@ export class WorldView {
       if (!world.buildings.has(id)) {
         this.root.remove(view.root);
         this.buildings.delete(id);
+      }
+    }
+  }
+
+  /** Stumps stay a while, then sink into the ground and disappear. */
+  private ageRemains(dt: number): void {
+    for (let i = this.remains.length - 1; i >= 0; i--) {
+      const r = this.remains[i];
+      if (!r) continue;
+      r.age += dt;
+      const fade = (r.age - REMAINS_LINGER) / REMAINS_FADE;
+      if (fade >= 1) {
+        this.root.remove(r.object);
+        this.remains.splice(i, 1);
+      } else if (fade > 0) {
+        r.object.scale.setScalar(1 - fade * 0.9);
       }
     }
   }

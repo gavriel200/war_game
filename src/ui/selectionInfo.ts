@@ -3,7 +3,14 @@
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
 import { buildFraction, siteCost } from '../sim/buildings';
-import { BUILDING_DEFS, MAX_TRAIN_QUEUE, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../sim/config';
+import {
+  BUILDING_DEFS,
+  FOREST,
+  MAX_TRAIN_QUEUE,
+  RESOURCE_NODE_DEFS,
+  secondsToTicks,
+  UNIT_DEFS,
+} from '../sim/config';
 import type {
   Building,
   BuildingKind,
@@ -113,6 +120,8 @@ export interface NodeDetail {
   amount: number;
   max: number;
   gatherers: number;
+  /** A tree that is still growing (holds more wood later). */
+  growing: boolean;
 }
 
 export type SelectionInfo =
@@ -396,13 +405,22 @@ function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDet
   }
   const resource = RESOURCE_NODE_DEFS[node.kind].resource;
   const kinds = (Object.keys(UNIT_DEFS) as UnitKind[]).filter((k) => UNIT_DEFS[k].gathers.includes(resource));
+  const base = ctx.nodeName(node.id) ?? 'Resource';
+  const tree = node.kind === 'tree';
+  const name =
+    tree && node.stage === 'sapling'
+      ? `${base} sapling`
+      : tree && node.stage === 'young'
+        ? `Young ${base.toLowerCase()}`
+        : base;
   return {
     id: node.id,
-    name: ctx.nodeName(node.id) ?? 'Resource',
+    name,
+    growing: tree && node.stage !== 'mature',
     resource,
     gatheredBy: kinds.map((k) => unitKindName(k, 2)).join(' and ') || 'Nobody',
     amount: node.amount,
-    max: RESOURCE_NODE_DEFS[node.kind].amount,
+    max: tree ? FOREST.yield[node.stage] : RESOURCE_NODE_DEFS[node.kind].amount,
     gatherers,
   };
 }

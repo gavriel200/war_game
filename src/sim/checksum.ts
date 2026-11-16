@@ -41,6 +41,7 @@ export function worldChecksum(world: World): number {
   }
   for (const node of world.nodes.values()) {
     mixInt(node.id);
+    mixInt(node.stage === 'mature' ? 2 : node.stage === 'young' ? 1 : 0);
     mixFloat(node.amount);
   }
   // Ground layer: a cheap rolling sum of the surface codes.
