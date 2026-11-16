@@ -3,6 +3,7 @@
  * Units: distances in meters, speeds in meters/second, times in seconds.
  * Convert times to ticks with `secondsToTicks`; never hard-code tick counts.
  */
+import { circleFootprint, type Footprint } from './footprint';
 import type { BuildingKind, ResourceNodeKind, ResourceType, Stockpile, UnitKind } from './types';
 
 export const TICK_RATE = 20;
@@ -73,7 +74,10 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
 };
 
 export interface BuildingDef {
+  /** Overall size (m): selection ring, keeping scenery and resources clear. */
   radius: number;
+  /** Solid ground area units walk around; matches the chosen model's walls and props. */
+  footprint: Footprint;
   /** Resources workers can deposit here. */
   dropOff: readonly ResourceType[];
   /** How much of each resource this building adds to the owner's storage cap. */
@@ -81,21 +85,34 @@ export interface BuildingDef {
 }
 
 export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
-  townHall: { radius: 3.2, dropOff: ['wood'], storage: { wood: 200, stone: 200 } },
+  townHall: {
+    radius: 3.2,
+    // Log Longhall · Carved: walls on a stone footing (with the bench along
+    // the -x side), the porch at the front (+z) and the woodpile on +x.
+    footprint: [
+      { shape: 'rect', minX: -3.3, maxX: 2.65, minZ: -3.45, maxZ: 3.45 },
+      { shape: 'rect', minX: -1.05, maxX: 1.05, minZ: 3.45, maxZ: 4.15 },
+      { shape: 'rect', minX: 2.65, maxX: 4.4, minZ: -2.2, maxZ: -0.4 },
+    ],
+    dropOff: ['wood'],
+    storage: { wood: 200, stone: 200 },
+  },
 };
 
 export interface ResourceNodeDef {
   resource: ResourceType;
   amount: number;
+  /** Overall size (m): spacing when placing, level-ground checks. */
   radius: number;
-  /** Units walk around it (stone) rather than through it (trees). */
-  blocksMovement: boolean;
+  /** Solid part units walk around: a tree's trunk, a deposit's rock. */
+  footprint: Footprint;
 }
 
 export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
-  tree: { resource: 'wood', amount: 40, radius: 0.5, blocksMovement: false },
+  /** Trunk only: units walk between trees, under the branches. */
+  tree: { resource: 'wood', amount: 40, radius: 0.5, footprint: circleFootprint(0.25) },
   /** Not gatherable yet: no unit lists 'stone' in `gathers`. */
-  stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1, blocksMovement: true },
+  stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1, footprint: circleFootprint(1.25) },
 };
 
 /**
@@ -133,10 +150,17 @@ export const STONE_AREAS = {
   footBackRise: 0.6,
 };
 
+/** Body radius of the largest unit: the nav grid keeps unit centers this far from obstacles. */
+const MAX_UNIT_RADIUS = Math.max(...Object.values(UNIT_DEFS).map((u) => u.radius));
+
 /** Walkability rules for the navigation grid. */
 export const NAV = {
-  /** Cell size (m). */
-  cell: 1,
+  /** Cell size (m): fine enough for the gaps between trees. */
+  cell: 0.5,
+  /** Slopes are measured between heights this far either side of a point (m). */
+  slopeStep: 1,
+  /** Cells closer than this to a footprint are blocked, so unit bodies never overlap it. */
+  clearance: MAX_UNIT_RADIUS,
   /** Steeper than this (height gradient; 0.9 ≈ 42°) is impassable: cliffs, mountains. */
   maxSlope: 0.9,
   /** From this slope on, walking is slower (up to `steepCost` at maxSlope). */
@@ -146,7 +170,10 @@ export const NAV = {
   shallowWaterCost: 2,
 } as const;
 
-/** Extra edge-to-edge distance allowed when harvesting or dropping off. */
+/**
+ * Gap (m) between a unit's body and a footprint's edge within which it can
+ * chop, mine or drop off. Units walk up to within this of the nearest edge.
+ */
 export const INTERACTION_MARGIN = 0.3;
 
 /** Distance between units in a group move. */

@@ -62,12 +62,16 @@ export function applyCommand(world: World, command: Command): void {
       for (const unit of units) {
         if (!canGather(unit, node)) continue;
         unit.task = createGatherTask(unit, node);
+        unit.path = null; // a fresh order plans from where the unit is now
       }
       return;
     }
 
     case 'stop': {
-      for (const unit of units) unit.task = { kind: 'idle' };
+      for (const unit of units) {
+        unit.task = { kind: 'idle' };
+        unit.path = null;
+      }
       return;
     }
   }

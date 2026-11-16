@@ -1,13 +1,16 @@
 /**
- * Navigation grid: one cell per meter over the playable area, built once from
- * the terrain. Each cell has a terrain cost (0 = impassable, 1 = normal,
- * >1 = slower) plus a blocker count for buildings and solid resources.
+ * Navigation grid: square cells (NAV.cell) over the playable area, built once
+ * from the terrain. Each cell has a terrain cost (0 = impassable, 1 = normal,
+ * >1 = slower) plus a blocker count for footprints (buildings, trees, stone).
+ * Footprints are grown by NAV.clearance, so a unit's center on an open cell
+ * keeps its whole body clear of them: units can be routed as points.
  *
  * Typed arrays are plain data (structured-cloneable), so the grid lives in the World.
  */
 import { NAV } from '../config';
 import { lerp, smoothstep } from '../core/math';
 import type { Vec2 } from '../core/vec2';
+import { type Footprint, footprintBoundingRadius, footprintDistance } from '../footprint';
 import { terrainHeight, type TerrainSpec, WADE_DEPTH, waterDepthOver } from '../terrain';
 
 export interface NavGrid {
@@ -39,23 +42,30 @@ export function buildNavGrid(spec: TerrainSpec): NavGrid {
 }
 
 function computeTerrainCost(spec: TerrainSpec, size: number, origin: number, cellSize: number): Float32Array {
-  // Heights at cell centers, with a one-cell border for slope differences.
-  const n = size + 2;
+  // Heights at cell centers, with a border wide enough for the slope samples
+  // (NAV.slopeStep either side, independent of the cell size).
+  const k = Math.max(1, Math.round(NAV.slopeStep / cellSize));
+  const n = size + 2 * k;
   const heights = new Float32Array(n * n);
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
-      heights[j * n + i] = terrainHeight(spec, origin + (i - 0.5) * cellSize, origin + (j - 0.5) * cellSize);
+      heights[j * n + i] = terrainHeight(
+        spec,
+        origin + (i - k + 0.5) * cellSize,
+        origin + (j - k + 0.5) * cellSize,
+      );
     }
   }
-  const h = (i: number, j: number): number => heights[(j + 1) * n + (i + 1)] ?? 0;
+  const h = (i: number, j: number): number => heights[(j + k) * n + (i + k)] ?? 0;
+  const span = 2 * k * cellSize;
 
   const terrainCost = new Float32Array(size * size);
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
       const x = origin + (i + 0.5) * cellSize;
       const z = origin + (j + 0.5) * cellSize;
-      const dx = (h(i + 1, j) - h(i - 1, j)) / (2 * cellSize);
-      const dz = (h(i, j + 1) - h(i, j - 1)) / (2 * cellSize);
+      const dx = (h(i + k, j) - h(i - k, j)) / span;
+      const dz = (h(i, j + k) - h(i, j - k)) / span;
       const slope = Math.sqrt(dx * dx + dz * dz);
 
       let cost = 0;
@@ -103,19 +113,26 @@ export function speedFactor(grid: NavGrid, x: number, z: number): number {
   return cost > 0 ? 1 / cost : 0;
 }
 
-/** Adds (+1) or removes (-1) a circular blocker, e.g. a building footprint. */
-export function markBlocker(grid: NavGrid, center: Vec2, radius: number, delta: 1 | -1): void {
-  const r = radius / grid.cellSize;
-  const ci = (center.x - grid.origin) / grid.cellSize;
-  const cj = (center.z - grid.origin) / grid.cellSize;
-  for (let j = Math.floor(cj - r); j <= Math.ceil(cj + r); j++) {
-    for (let i = Math.floor(ci - r); i <= Math.ceil(ci + r); i++) {
-      if (i < 0 || j < 0 || i >= grid.size || j >= grid.size) continue;
-      const dx = i + 0.5 - ci;
-      const dz = j + 0.5 - cj;
-      if (dx * dx + dz * dz > r * r) continue;
-      const k = j * grid.size + i;
-      grid.blockers[k] = Math.max(0, (grid.blockers[k] ?? 0) + delta);
+/**
+ * Adds (+1) or removes (-1) a footprint placed at `at`: blocks every cell whose
+ * center is closer than NAV.clearance to it. Adding then removing the same
+ * footprint restores the grid exactly.
+ */
+export function markFootprint(grid: NavGrid, footprint: Footprint, at: Vec2, delta: 1 | -1): void {
+  const reach = footprintBoundingRadius(footprint) + NAV.clearance;
+  const s = grid.cellSize;
+  const i0 = Math.max(0, Math.floor((at.x - reach - grid.origin) / s));
+  const i1 = Math.min(grid.size - 1, Math.floor((at.x + reach - grid.origin) / s));
+  const j0 = Math.max(0, Math.floor((at.z - reach - grid.origin) / s));
+  const j1 = Math.min(grid.size - 1, Math.floor((at.z + reach - grid.origin) / s));
+  const c = { x: 0, z: 0 };
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      c.x = grid.origin + (i + 0.5) * s;
+      c.z = grid.origin + (j + 0.5) * s;
+      if (footprintDistance(footprint, at, c) >= NAV.clearance) continue;
+      const idx = j * grid.size + i;
+      grid.blockers[idx] = Math.max(0, (grid.blockers[idx] ?? 0) + delta);
     }
   }
 }

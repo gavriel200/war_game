@@ -72,6 +72,14 @@ export interface UnitPath {
   index: number;
   /** False when the goal can't be reached and the path stops short. */
   complete: boolean;
+  /**
+   * Set when walking up to an obstacle (a tree, a building): its position.
+   * The stand point (`goal`) is picked once per obstacle, from where the
+   * unit started, so it doesn't change (and re-plan) at every step.
+   */
+  approaching: Vec2 | null;
+  /** Ticks spent on the final straight approach; gives up when blocked. */
+  finalTicks: number;
 }
 
 export interface Unit {

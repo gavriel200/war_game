@@ -17,7 +17,8 @@ src/
   sim/               pure deterministic simulation (no three, no DOM)
     core/            math, vec2, seeded rng, noise
     nav/             navigation grid (walkability, costs) + A* pathfinding
-    systems/         movement (path following), gathering, separation …
+    systems/         movement (path following, approach), gathering, separation, collision …
+    footprint.ts     solid ground shapes (circles/rects): nav blocking, collision, reach
     config.ts        all balance numbers & entity definitions
     types.ts         entity/task/event data types
     world.ts         World state + spawn/query helpers

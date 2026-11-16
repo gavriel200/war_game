@@ -129,6 +129,26 @@ decision → consequences.
   world's spec. Mountain/river code is untouched and still tested, so
   bringing them back is a layout switch.
 
+## 013: Footprints are the one source of "solid": grid for planning, exact shapes for bodies
+
+- **Context:** Units walked through trees, and around the hall's circle
+  rather than its walls (the hall is a rectangle with a porch and a
+  woodpile). The user asked for a clean rule that works for every element.
+- **Decision:** Every building and resource def has a `footprint` (a few
+  circles and axis-aligned rectangles, matched to the chosen model). Three
+  things read it: the nav grid blocks cells closer than `NAV.clearance` (the
+  largest unit radius) to it, so A* can route unit centers as points;
+  `collisionSystem` pushes bodies out of the exact shapes each tick (the
+  grid is only cell-accurate); and interactions measure reach from its edge
+  (`approach` walks to a stand point on the near side). Cells are 0.5 m so
+  the gaps between trees stay open; slopes are still measured over 1 m
+  (`NAV.slopeStep`), so cliffs didn't move.
+- **Consequences:** A new building or resource only needs a footprint to
+  block, collide and be usable correctly. Changing a model's size means
+  updating its footprint. Rotated buildings will need a rotation on the
+  footprint. A unit can stand in a grid-blocked cell right against a wall;
+  pathing handles a blocked start cell.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

@@ -16,7 +16,7 @@ import {
 } from './config';
 import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
-import { buildNavGrid, markBlocker, type NavGrid } from './nav/navGrid';
+import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
 import { createTerrainSpec, type TerrainSpec } from './terrain';
 import type {
   Building,
@@ -68,10 +68,6 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
   };
 }
 
-/** Blocked radius = footprint minus a margin, so units can still reach the edge. */
-const BUILDING_BLOCK_MARGIN = 0.4;
-const NODE_BLOCK_MARGIN = 0.2;
-
 // ---------------------------------------------------------------- spawning
 
 export function addPlayer(world: World, name: string, color: number): Player {
@@ -98,15 +94,14 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
 export function spawnBuilding(world: World, kind: BuildingKind, owner: PlayerId, pos: Vec2): Building {
   const building: Building = { id: world.nextEntityId++, kind, owner, pos: copyVec2(pos) };
   world.buildings.set(building.id, building);
-  markBlocker(world.nav, building.pos, BUILDING_DEFS[kind].radius - BUILDING_BLOCK_MARGIN, 1);
+  markFootprint(world.nav, BUILDING_DEFS[kind].footprint, building.pos, 1);
   return building;
 }
 
-/** Removes a resource node (e.g. depleted), freeing its cells if it blocked movement. */
+/** Removes a resource node (e.g. depleted), freeing the ground it blocked. */
 export function removeResourceNode(world: World, node: ResourceNode): void {
   world.nodes.delete(node.id);
-  const def = RESOURCE_NODE_DEFS[node.kind];
-  if (def.blocksMovement) markBlocker(world.nav, node.pos, def.radius - NODE_BLOCK_MARGIN, -1);
+  markFootprint(world.nav, RESOURCE_NODE_DEFS[node.kind].footprint, node.pos, -1);
 }
 
 export function spawnResourceNode(
@@ -117,8 +112,7 @@ export function spawnResourceNode(
 ): ResourceNode {
   const node: ResourceNode = { id: world.nextEntityId++, kind, pos: copyVec2(pos), amount };
   world.nodes.set(node.id, node);
-  const def = RESOURCE_NODE_DEFS[kind];
-  if (def.blocksMovement) markBlocker(world.nav, node.pos, def.radius - NODE_BLOCK_MARGIN, 1);
+  markFootprint(world.nav, RESOURCE_NODE_DEFS[kind].footprint, node.pos, 1);
   return node;
 }
 

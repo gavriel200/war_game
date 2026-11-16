@@ -121,10 +121,10 @@ export function createTerrainMesh(
 
 /**
  * 0–1: how far a point's slope is past walkable, measured like the nav grid
- * (heights one nav cell apart), so the drawn border matches where units stop.
+ * (heights NAV.slopeStep either side), so the drawn border matches where units stop.
  */
 function blockedAmount(spec: TerrainSpec, x: number, z: number): number {
-  const d = NAV.cell;
+  const d = NAV.slopeStep;
   const dx = (terrainHeight(spec, x + d, z) - terrainHeight(spec, x - d, z)) / (2 * d);
   const dz = (terrainHeight(spec, x, z + d) - terrainHeight(spec, x, z - d)) / (2 * d);
   const slope = Math.sqrt(dx * dx + dz * dz);

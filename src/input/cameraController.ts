@@ -164,9 +164,9 @@ export class CameraController {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
-    // User preference: wheel down (deltaY > 0) zooms in, wheel up zooms out.
+    // User preference: wheel up (deltaY < 0) zooms in, wheel down zooms out.
     this.targetDistance = clamp(
-      this.targetDistance * Math.exp(-e.deltaY * ZOOM_SENSITIVITY),
+      this.targetDistance * Math.exp(e.deltaY * ZOOM_SENSITIVITY),
       MIN_DISTANCE,
       this.maxDistance,
     );
@@ -183,7 +183,9 @@ export class CameraController {
     this.pointer = { x: e.clientX, y: e.clientY };
     if (this.drag !== null) {
       this.yaw -= (e.clientX - this.drag.x) * ROTATE_DRAG_SPEED;
-      this.addTilt(-(e.clientY - this.drag.y) * TILT_DRAG_SPEED);
+      // User preference: dragging down tilts toward top-down, up toward ground level
+      // (like pulling the view by its top edge).
+      this.addTilt((e.clientY - this.drag.y) * TILT_DRAG_SPEED);
       this.drag = { x: e.clientX, y: e.clientY };
     }
   }
