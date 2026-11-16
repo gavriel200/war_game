@@ -22,9 +22,16 @@ import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type { BuildingKind, PlayerId, ResourceType, SimEvent } from '../sim/types';
-import { canAfford, getPlayer, storageCapacity, type World } from '../sim/world';
+import {
+  canAfford,
+  getPlayer,
+  populationCap,
+  populationUsed,
+  storageCapacity,
+  type World,
+} from '../sim/world';
 import { chooseTrainee } from '../input/orders';
-import type { BuildOffer } from '../ui/buildMenu';
+import type { BuildOffer } from '../ui/dock';
 import { buildingName, resourceName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { Hud, type ResourceReading } from '../ui/hud';
@@ -132,17 +139,22 @@ export class Game {
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
     const team = getPlayer(this.world, LOCAL_PLAYER).color;
     this.teamHex = `#${team.toString(16).padStart(6, '0')}`;
-    this.hud = new Hud(container, {
-      onUnitCard: (id, shift) => {
-        if (shift) this.selection.toggleUnit(id);
-        else this.selection.selectUnits([id]);
+    this.hud = new Hud(
+      container,
+      {
+        onUnitCard: (id, shift) => {
+          if (shift) this.selection.toggleUnit(id);
+          else this.selection.selectUnits([id]);
+        },
+        onAction: (action) => this.onPanelAction(action),
+        onBuildPick: (kind) => {
+          if (this.input.placing === kind) this.input.cancelPlacement();
+          else this.input.startPlacement(kind);
+        },
+        onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
       },
-      onAction: (action) => this.onPanelAction(action),
-      onBuildPick: (kind) => {
-        if (this.input.placing === kind) this.input.cancelPlacement();
-        else this.input.startPlacement(kind);
-      },
-    });
+      import.meta.env.DEV,
+    );
     const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind) =>
       kind === 'townHall' ? design.townHall.build(team).root : design.workshop.build(team).root,
     );
@@ -333,6 +345,10 @@ export class Game {
       buildOffers: buildOffers(this.world),
       placing: this.input.placing,
       teamColor: this.teamHex,
+      population: {
+        used: populationUsed(this.world, LOCAL_PLAYER),
+        cap: populationCap(this.world, LOCAL_PLAYER),
+      },
     });
 
     if (this.hud.debugVisible) {
@@ -386,8 +402,8 @@ export class Game {
         this.toggleNavOverlay();
         break;
       case 'KeyB':
-        this.hud.buildMenu.toggle();
-        if (!this.hud.buildMenu.open) this.input.cancelPlacement();
+        this.hud.dock.toggle('build');
+        if (this.hud.dock.open !== 'build') this.input.cancelPlacement();
         break;
     }
   }

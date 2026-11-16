@@ -14,7 +14,15 @@ import type {
   Unit,
   UnitKind,
 } from '../sim/types';
-import { canAfford, getPlayer, storageCapacity, storageFree, type World } from '../sim/world';
+import {
+  canAfford,
+  getPlayer,
+  populationCap,
+  populationUsed,
+  storageCapacity,
+  storageFree,
+  type World,
+} from '../sim/world';
 import { buildingName, resourceName, unitKindName } from './describe';
 import { villagerName } from './names';
 
@@ -307,7 +315,10 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   });
   if (building.kind === 'townHall') {
     const busy = units.filter((u) => u.task.kind === 'gather').length;
-    stats.push({ label: 'Villagers', value: `${units.length} (${busy} gathering)` });
+    stats.push({
+      label: 'Villagers',
+      value: `${populationUsed(world, owner)} / ${populationCap(world, owner)} (${busy} gathering)`,
+    });
   }
 
   return {

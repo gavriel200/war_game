@@ -132,3 +132,11 @@ export const RESOURCE_ICONS: Record<ResourceType, string> = {
   stone: STONE_ICON,
   gold: GOLD_ICON,
 };
+
+/** Two little people: population. */
+export const POP_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <circle cx="9" cy="7" r="3" fill="#e2c9a0"/>
+  <path d="M3 20c0-4 3-7 6-7s6 3 6 7z" fill="#c9a46a"/>
+  <circle cx="16.5" cy="8.5" r="2.5" fill="#d8bd92"/>
+  <path d="M12 20c.4-3.4 2.4-5.8 4.5-5.8S20.6 16.6 21 20z" fill="#a8844f"/>
+</svg>`;
