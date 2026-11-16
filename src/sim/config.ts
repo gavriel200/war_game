@@ -155,7 +155,34 @@ export interface BuildingDef {
   unlock?: Unlock;
   /** Research happens here (the town hall). */
   researches: boolean;
+  /** Line structures (roads): placed as a line, priced per meter, turn into ground when done. */
+  line?: LineDef;
 }
+
+export interface LineDef {
+  surface: Surface;
+  /** Meters across. */
+  width: number;
+  costPerMeter: Cost;
+  /** One builder's time per meter. */
+  secondsPerMeter: number;
+}
+
+/** What a nav cell can be covered with (index = code stored in the ground layer). */
+export const SURFACES = ['none', 'worn', 'dirtRoad', 'woodRoad', 'stoneRoad'] as const;
+export type Surface = (typeof SURFACES)[number];
+
+/** Movement cost multiplier per surface: below 1 is faster (0.6 = 1.67× speed). */
+export const SURFACE_DEFS: Record<Surface, { name: string; cost: number }> = {
+  none: { name: 'Grass', cost: 1 },
+  worn: { name: 'Worn path', cost: 0.9 },
+  dirtRoad: { name: 'Dirt road', cost: 0.8 },
+  woodRoad: { name: 'Plank road', cost: 0.7 },
+  stoneRoad: { name: 'Stone road', cost: 0.6 },
+};
+
+/** The cheapest a cell can cost (keeps the A* heuristic admissible with roads). */
+export const MIN_SURFACE_COST = Math.min(...Object.values(SURFACE_DEFS).map((s) => s.cost));
 
 export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   townHall: {
@@ -213,7 +240,38 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     unlock: 'storehouse',
     researches: false,
   },
+  roadDirt: lineBuilding(
+    { surface: 'dirtRoad', width: 1.6, costPerMeter: {}, secondsPerMeter: 0.6 },
+    'dirtRoads',
+  ),
+  roadWood: lineBuilding(
+    { surface: 'woodRoad', width: 1.6, costPerMeter: { wood: 2 }, secondsPerMeter: 1.0 },
+    'plankRoads',
+  ),
+  roadStone: lineBuilding(
+    { surface: 'stoneRoad', width: 1.6, costPerMeter: { stone: 3 }, secondsPerMeter: 1.5 },
+    'pavedRoads',
+  ),
 };
+
+/** Def for a line structure: no footprint of its own, never blocks, unlocked by research. */
+function lineBuilding(line: LineDef, unlock: Unlock): BuildingDef {
+  return {
+    radius: 0.5,
+    footprint: [],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: {},
+    buildSeconds: 0,
+    trains: [],
+    retrains: [],
+    researches: false,
+    unlock,
+    line,
+  };
+}
 
 export interface ResourceNodeDef {
   resource: ResourceType;

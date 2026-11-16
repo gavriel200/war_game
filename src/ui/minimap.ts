@@ -114,6 +114,7 @@ export class Minimap {
 
     // Buildings.
     for (const b of f.world.buildings.values()) {
+      if (b.line) continue; // road sites: too thin to matter here
       const p = this.toMap(b.pos);
       // Square scaled to the building; construction sites are see-through.
       const half = Math.max(3, BUILDING_DEFS[b.kind].radius * this.scale * 0.8);

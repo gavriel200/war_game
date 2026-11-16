@@ -175,3 +175,16 @@ export function builderPortrait(teamColor: string): string {
     <path d="M17 15h14" stroke="${teamColor}" stroke-width="1.6"/>
   </svg>`;
 }
+
+/** A road winding into the distance, in the road's color. */
+export function roadIcon(color: string): string {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    <path d="M6 30c8-3 14 2 22-2s10-8 16-8v10c-6 0-9 4-16 7s-14-1-22 2z" fill="#4f7a3a"/>
+    <path d="M10 40c6-6 10-6 14-12s6-10 10-14h4c-3 4-5 9-9 15s-9 7-13 11z" fill="${color}"/>
+  </svg>`;
+}
+
+/** Route switch icons: a winding (fastest, via roads) or a straight arrow (direct). */
+export const ROUTE_FAST_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4-1 4-6 8-7s4-6 8-9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M17 3h4v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+export const ROUTE_DIRECT_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14 4h6v6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;

@@ -14,6 +14,7 @@ import {
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
+  PlaneGeometry,
   type Object3D,
   PerspectiveCamera,
   Scene,
@@ -30,6 +31,7 @@ import { WORKSHOP_VARIANTS } from '../render/catalog/workshops';
 import { STOREHOUSE_VARIANTS } from '../render/catalog/storehouses';
 import { GROUND_STYLES } from '../render/catalog/grounds';
 import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
+import { ROAD_STYLES } from '../render/catalog/roads';
 import { ROCK_STYLES } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { WaterView } from '../render/waterView';
@@ -221,6 +223,31 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'ground':
       return groundPatch(resolveVariant(GROUND_STYLES, variantId), s);
+    case 'roads': {
+      // Four strips side by side: worn path, dirt, plank and stone road.
+      const style = resolveVariant(ROAD_STYLES, variantId);
+      const group = new Group();
+      (['worn', 'dirtRoad', 'woodRoad', 'stoneRoad'] as const).forEach((surface, i) => {
+        const look = style.surfaces[surface];
+        const strip = new Mesh(
+          new PlaneGeometry(1.6, 6).rotateX(-Math.PI / 2),
+          new MeshStandardMaterial({
+            color: look.color,
+            transparent: true,
+            opacity: look.alpha,
+            roughness: 1,
+          }),
+        );
+        strip.position.set(-3 + i * 2, 0.01, 0);
+        strip.receiveShadow = true;
+        group.add(strip);
+      });
+      const scale = s.design.worker.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      scale.root.position.set(1, 0, 1);
+      group.add(scale.root);
+      return showcase(s, group, 4.6, 0.75);
+    }
     case 'mountains':
       return mountainPatch(resolveVariant(MOUNTAIN_STYLES, variantId), s);
     case 'water':

@@ -12,6 +12,9 @@ const BUILDING_NAMES: Record<BuildingKind, string> = {
   townHall: 'Town Hall',
   miningWorkshop: 'Mining Workshop',
   storehouse: 'Storehouse',
+  roadDirt: 'Dirt Road',
+  roadWood: 'Plank Road',
+  roadStone: 'Stone Road',
 };
 
 const RESOURCE_NAMES: Record<ResourceType, string> = { wood: 'Wood', stone: 'Stone', gold: 'Gold' };

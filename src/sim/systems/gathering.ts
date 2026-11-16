@@ -2,7 +2,8 @@
  * Resource gathering: the automated walk → harvest → carry → deposit loop.
  * See GatherTask in types.ts for the state machine.
  */
-import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
+import { footprintOf } from '../buildings';
+import { INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
 import { copyVec2 } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
 import { unitStat } from '../tech';
@@ -96,7 +97,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         unit.task = { kind: 'idle' };
         return;
       }
-      const footprint = BUILDING_DEFS[dropoff.kind].footprint;
+      const footprint = footprintOf(dropoff);
       const result = approach(world, unit, footprint, dropoff.pos, INTERACTION_MARGIN);
       if (result === 'arrived') {
         deposit(world, unit, dropoff);

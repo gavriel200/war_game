@@ -47,6 +47,28 @@ function playScript(seed: number): World {
   const hall = [...world.buildings.values()][0]!;
   enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
   runTicks(world, 300);
+
+  // Ground: a dirt road built by a worker, then a direct (shortest-way) move.
+  world.players[0]!.techs.push('dirtRoads'); // setup: skip the research
+  enqueueCommand(world, {
+    type: 'placeLine',
+    playerId: 0,
+    building: 'roadDirt',
+    from: { x: 4, z: 8 },
+    to: { x: 14, z: 8 },
+  });
+  runTicks(world, 1);
+  const road = [...world.buildings.values()].find((b) => b.line !== null)!;
+  enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [workers[2]!], buildingId: road.id });
+  runTicks(world, 600);
+  enqueueCommand(world, {
+    type: 'move',
+    playerId: 0,
+    unitIds: [workers[0]!],
+    target: { x: 10, z: -6 },
+    route: 'direct',
+  });
+  runTicks(world, 200);
   return world;
 }
 
@@ -65,6 +87,7 @@ describe('determinism', () => {
     expect([...world.buildings.values()].some((b) => b.kind === 'miningWorkshop' && b.complete)).toBe(true);
     expect([...world.units.values()].filter((u) => u.kind === 'miner')).toHaveLength(1);
     expect(world.units.size).toBe(4);
+    expect(world.ground.surface.some((v) => v > 0)).toBe(true);
   });
 });
 

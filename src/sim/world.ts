@@ -11,11 +11,14 @@ import { BUILDING_DEFS, DEFAULT_MAP_LAYOUT, type MapLayoutId, RESOURCE_NODE_DEFS
 import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
+import { blocksMovement, footprintOf } from './buildings';
+import { createGround, type Ground } from './ground';
 import { emptyStockpile } from './storage';
 import { populationBonus } from './tech';
 import { createTerrainSpec, type TerrainSpec } from './terrain';
 import type {
   Building,
+  LineSite,
   ResourceType,
   BuildingKind,
   EntityId,
@@ -38,8 +41,10 @@ export interface World {
   readonly units: Map<EntityId, Unit>;
   readonly nodes: Map<EntityId, ResourceNode>;
   readonly buildings: Map<EntityId, Building>;
-  /** Walkability and movement costs (terrain + blockers). */
+  /** Walkability and movement costs (terrain + blockers + ground). */
   readonly nav: NavGrid;
+  /** Roads, paths and the like, per nav cell. */
+  readonly ground: Ground;
   /** Commands applied at the start of the next tick. */
   commandQueue: Command[];
   /** Events emitted during the most recent tick. */
@@ -48,6 +53,7 @@ export interface World {
 
 export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYOUT): World {
   const terrain = createTerrainSpec(seed, layout);
+  const nav = buildNavGrid(terrain);
   return {
     seed,
     tick: 0,
@@ -58,7 +64,8 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
     units: new Map(),
     nodes: new Map(),
     buildings: new Map(),
-    nav: buildNavGrid(terrain),
+    nav,
+    ground: createGround(nav.size * nav.size),
     commandQueue: [],
     events: [],
   };
@@ -95,6 +102,7 @@ export function spawnBuilding(
   owner: PlayerId,
   pos: Vec2,
   complete = true,
+  line: LineSite | null = null,
 ): Building {
   const building: Building = {
     id: world.nextEntityId++,
@@ -109,16 +117,17 @@ export function spawnBuilding(
     delivered: emptyStockpile(),
     research: null,
     accepts: null,
+    line,
   };
   world.buildings.set(building.id, building);
-  markFootprint(world.nav, BUILDING_DEFS[kind].footprint, building.pos, 1);
+  if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, 1);
   return building;
 }
 
 /** Removes a building (e.g. a cancelled construction site), freeing its ground. */
 export function removeBuilding(world: World, building: Building): void {
   world.buildings.delete(building.id);
-  markFootprint(world.nav, BUILDING_DEFS[building.kind].footprint, building.pos, -1);
+  if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, -1);
 }
 
 /** Removes a resource node (e.g. depleted), freeing the ground it blocked. */

@@ -11,7 +11,7 @@ import { type Footprint, footprintDistance, standPoint } from '../footprint';
 import { speedFactor } from '../nav/navGrid';
 import { unitStat } from '../tech';
 import { findPath } from '../nav/pathfinding';
-import type { Unit, UnitPath } from '../types';
+import type { RouteMode, Unit, UnitPath } from '../types';
 import type { World } from '../world';
 
 /** Distance at which a plain move order counts as arrived. */
@@ -59,7 +59,13 @@ export function stepToward(pos: Vec2, target: Vec2, maxStep: number, stopDistanc
  * from it. 'stuck' means the goal can't be reached from here (the unit has
  * gone as close as possible).
  */
-export function moveAlong(world: World, unit: Unit, goal: Vec2, stopDistance: number): MoveResult {
+export function moveAlong(
+  world: World,
+  unit: Unit,
+  goal: Vec2,
+  stopDistance: number,
+  route: RouteMode = 'fastest',
+): MoveResult {
   if (distanceSq(unit.pos, goal) <= stopDistance * stopDistance) {
     unit.path = null;
     return 'arrived';
@@ -67,7 +73,7 @@ export function moveAlong(world: World, unit: Unit, goal: Vec2, stopDistance: nu
   const path =
     unit.path && !unit.path.approaching && distanceSq(unit.path.goal, goal) <= SAME_GOAL_SQ
       ? unit.path
-      : planPath(world, unit, goal, null);
+      : planPath(world, unit, goal, null, route);
   const step = terrainStep(world, unit);
   const last = path.waypoints.length - 1;
 
@@ -134,8 +140,14 @@ export function approach(
   return 'moving';
 }
 
-function planPath(world: World, unit: Unit, goal: Vec2, approaching: Vec2 | null): UnitPath {
-  const result = findPath(world.nav, unit.pos, goal);
+function planPath(
+  world: World,
+  unit: Unit,
+  goal: Vec2,
+  approaching: Vec2 | null,
+  route: RouteMode = 'fastest',
+): UnitPath {
+  const result = findPath(world.nav, unit.pos, goal, route);
   const path: UnitPath = {
     goal: { x: goal.x, z: goal.z },
     waypoints: result.waypoints,
@@ -158,7 +170,7 @@ function terrainStep(world: World, unit: Unit): number {
 export function movementSystem(world: World): void {
   for (const unit of world.units.values()) {
     if (unit.task.kind !== 'move') continue;
-    const result = moveAlong(world, unit, unit.task.target, ARRIVE_DISTANCE);
+    const result = moveAlong(world, unit, unit.task.target, ARRIVE_DISTANCE, unit.task.route);
     if (result !== 'moving') {
       unit.task = { kind: 'idle' };
       unit.path = null;

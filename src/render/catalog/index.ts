@@ -5,6 +5,7 @@ import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
 import { GROUND_STYLES } from './grounds';
 import { MOUNTAIN_STYLES } from './mountains';
+import { ROAD_STYLES } from './roads';
 import { ROCK_STYLES } from './rocks';
 import { WATER_STYLES } from './water';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
@@ -82,6 +83,12 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Ground',
     description: 'Terrain colors: grass, dirt and rock.',
     variants: GROUND_STYLES,
+  },
+  {
+    id: 'roads',
+    label: 'Roads & Paths',
+    description: 'How worn paths and the dirt, plank and stone roads are painted on the ground.',
+    variants: ROAD_STYLES,
   },
   {
     id: 'mountains',

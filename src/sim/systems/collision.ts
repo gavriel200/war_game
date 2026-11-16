@@ -6,7 +6,8 @@
  * O(units × obstacles) with a cheap bounding-circle reject: fine for the
  * starter map. Move to a spatial hash when obstacle counts grow (ROADMAP).
  */
-import { BUILDING_DEFS, RESOURCE_NODE_DEFS, UNIT_DEFS } from '../config';
+import { blocksMovement, footprintOf } from '../buildings';
+import { RESOURCE_NODE_DEFS, UNIT_DEFS } from '../config';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { type Footprint, footprintBoundingRadius, pushOutOfFootprint } from '../footprint';
 import type { Unit } from '../types';
@@ -33,7 +34,8 @@ export function collisionSystem(world: World): void {
   for (const unit of world.units.values()) {
     if (isInside(unit)) continue;
     const radius = UNIT_DEFS[unit.kind].radius;
-    for (const b of world.buildings.values()) resolve(unit, radius, BUILDING_DEFS[b.kind].footprint, b.pos);
+    for (const b of world.buildings.values())
+      if (blocksMovement(b)) resolve(unit, radius, footprintOf(b), b.pos);
     for (const n of world.nodes.values()) resolve(unit, radius, RESOURCE_NODE_DEFS[n.kind].footprint, n.pos);
   }
 }

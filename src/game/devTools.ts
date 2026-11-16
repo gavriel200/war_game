@@ -10,6 +10,7 @@
  *   ?demo=gather   send all workers to chop the nearest tree
  *   ?demo=mine     build a mining workshop by the gold, train one worker as a
  *                  miner and send them to mine gold (the others chop wood)
+ *   ?demo=roads    lay the three road types instantly, plus a road site to build
  *   ?demo=site     the same workshop, stopped about halfway through construction
  *   ?tab=research  open a tab of the command dock (build | research | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
@@ -21,7 +22,9 @@
  *                  (read by main.ts, since the map is chosen before the game exists)
  */
 import { enqueueCommand } from '../sim/commands';
-import { type MapLayoutId, TICK_RATE } from '../sim/config';
+import { type MapLayoutId, type Surface, TICK_RATE } from '../sim/config';
+import type { Vec2 } from '../sim/core/vec2';
+import { lineCells, setSurface } from '../sim/ground';
 import { refund } from '../sim/storage';
 import { findNearestNode, type World } from '../sim/world';
 import { stepWorld } from '../sim/simulation';
@@ -94,6 +97,25 @@ function mineDemo(world: World, stopWhileBuilding = false): void {
     enqueueCommand(world, { type: 'gather', playerId: LOCAL_PLAYER, unitIds: [first], nodeId: gold.id });
 }
 
+/** Dev: the three road types laid instantly (as ground), and a road site to build. */
+function roadsDemo(world: World): void {
+  const roads: [Surface, Vec2, Vec2][] = [
+    ['dirtRoad', { x: 4, z: 6 }, { x: 18, z: 6 }],
+    ['woodRoad', { x: 4, z: 9 }, { x: 18, z: 9 }],
+    ['stoneRoad', { x: 4, z: 12 }, { x: 18, z: 12 }],
+  ];
+  for (const [surface, a, b] of roads)
+    for (const idx of lineCells(world.nav, a, b, 1.6)) setSurface(world, idx, surface);
+  world.players[LOCAL_PLAYER]?.techs.push('dirtRoads', 'plankRoads', 'pavedRoads');
+  enqueueCommand(world, {
+    type: 'placeLine',
+    playerId: LOCAL_PLAYER,
+    building: 'roadDirt',
+    from: { x: -4, z: 6 },
+    to: { x: -4, z: 18 },
+  });
+}
+
 function applyUrlOptions(game: Game, params: URLSearchParams): void {
   const { world } = game;
 
@@ -101,6 +123,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (give > 0) refund(world, LOCAL_PLAYER, { wood: give, stone: give, gold: give });
   if (params.get('demo') === 'mine') mineDemo(world);
   if (params.get('demo') === 'site') mineDemo(world, true);
+  if (params.get('demo') === 'roads') roadsDemo(world);
 
   if (params.get('demo') === 'gather') {
     const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER);
