@@ -39,6 +39,31 @@ export function setSurface(world: World, index: number, surface: Surface): void 
   world.ground.version++;
 }
 
+/** Total length of a line through `points` (m). */
+export function polylineLength(points: readonly Vec2[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1] as Vec2;
+    const b = points[i] as Vec2;
+    total += Math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2);
+  }
+  return total;
+}
+
+/** Nav cells within `width / 2` of any segment of the line, each once, in order of first touch. */
+export function polylineCells(grid: NavGrid, points: readonly Vec2[], width: number): number[] {
+  const seen = new Set<number>();
+  const cells: number[] = [];
+  for (let i = 1; i < points.length; i++) {
+    for (const k of lineCells(grid, points[i - 1] as Vec2, points[i] as Vec2, width)) {
+      if (seen.has(k)) continue;
+      seen.add(k);
+      cells.push(k);
+    }
+  }
+  return cells;
+}
+
 /** Nav cells whose centers lie within `width / 2` of the segment from `a` to `b`. */
 export function lineCells(grid: NavGrid, a: Vec2, b: Vec2, width: number): number[] {
   const half = width / 2;

@@ -313,6 +313,7 @@ export function isUnlocked(world: World, owner: PlayerId, what: Unlock): boolean
 /** Whether a building may be placed: buildable, and researched if it needs to be. */
 export function canBuild(world: World, owner: PlayerId, kind: BuildingKind): boolean {
   const def = BUILDING_DEFS[kind];
+  if (world.players[owner]?.devInstantBuild) return def.buildable;
   return def.buildable && (def.unlock === undefined || isUnlocked(world, owner, def.unlock));
 }
 

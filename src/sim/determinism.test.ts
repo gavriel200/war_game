@@ -54,8 +54,10 @@ function playScript(seed: number): World {
     type: 'placeLine',
     playerId: 0,
     building: 'roadDirt',
-    from: { x: 4, z: 8 },
-    to: { x: 14, z: 8 },
+    points: [
+      { x: 4, z: 8 },
+      { x: 14, z: 8 },
+    ],
   });
   runTicks(world, 1);
   const road = [...world.buildings.values()].find((b) => b.line !== null)!;

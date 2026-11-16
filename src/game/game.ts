@@ -225,6 +225,17 @@ export class Game {
           else this.input.startPlacement(kind, store ?? null);
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
+        onDevCheat: (cheat) =>
+          this.issue(
+            cheat === 'researchAll'
+              ? { type: 'devCheat', playerId: LOCAL_PLAYER, cheat }
+              : {
+                  type: 'devCheat',
+                  playerId: LOCAL_PLAYER,
+                  cheat,
+                  on: !this.world.players[LOCAL_PLAYER]?.devInstantBuild,
+                },
+          ),
         onResearch: (tech) => {
           const hall = researchHall(this.world);
           if (hall) this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: hall.id, tech });
@@ -338,7 +349,7 @@ export class Game {
       blocked: 'Something is in the way',
       outOfBounds: 'Off the map',
       tooShort: 'Too short',
-      tooLong: 'Too long: lay it in pieces (max 30 m)',
+      tooLong: 'Too long (max 120 m in one go)',
     };
     if (def.line) {
       if (!p.started)
@@ -347,7 +358,7 @@ export class Game {
       const cost = costParts(def.line.costPerMeter)
         .map(([r, n]) => `${RESOURCE_ICONS[r]}${n * length}`)
         .join(' ');
-      return `${name}<span>${length} m · ${cost || 'free'}</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : '<span class="muted">Click again to lay it · keeps going from there</span>'}`;
+      return `${name}<span>${length} m · ${cost || 'free'}</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : '<span class="muted">Click to add a corner · Right-click or Enter lays it</span>'}`;
     }
     return `${name}${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : ''}`;
   }
@@ -535,6 +546,7 @@ export class Game {
       research: researchView(this.world),
       route: this.route,
       placingInfo: this.placingInfo(),
+      devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
     });
 
     if (this.hud.debugVisible) {

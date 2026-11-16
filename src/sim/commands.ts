@@ -4,7 +4,8 @@
  * They are plain data, queued, and applied at the start of the next tick.
  */
 import { checkLinePlacement, checkPlacement } from './buildingPlacement';
-import { lineFootprint } from './buildings';
+import { lineCenter, lineFootprint } from './buildings';
+import { polylineLength } from './ground';
 import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, RESOURCE_TYPES, UNIT_DEFS } from './config';
 import type { Vec2 } from './core/vec2';
 import { canGather, createGatherTask } from './systems/gathering';
@@ -20,7 +21,7 @@ import type {
   UnitKind,
 } from './types';
 import { pay, refund } from './storage';
-import { canBuild, isUnlocked, TECH_DEFS, type TechId, techState } from './tech';
+import { canBuild, isUnlocked, TECH_DEFS, TECH_IDS, type TechId, techState } from './tech';
 import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
@@ -32,13 +33,12 @@ export interface MoveCommand {
   route?: RouteMode;
 }
 
-/** Lay out a line structure (a road) from `from` to `to` as a construction site. */
+/** Lay out a line structure (a road, a fence) through `points` as one construction site. */
 export interface PlaceLineCommand {
   type: 'placeLine';
   playerId: PlayerId;
   building: BuildingKind;
-  from: Vec2;
-  to: Vec2;
+  points: readonly Vec2[];
 }
 
 export interface GatherCommand {
@@ -130,6 +130,15 @@ export interface DevGiveCommand {
   resources: Cost;
 }
 
+/** Developer cheats (dev builds only): research everything, or toggle instant free building. */
+export interface DevCheatCommand {
+  type: 'devCheat';
+  playerId: PlayerId;
+  cheat: 'researchAll' | 'instantBuild';
+  /** For `instantBuild`: on or off. */
+  on?: boolean;
+}
+
 /** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
 export interface RetrainCommand {
   type: 'retrain';
@@ -148,6 +157,7 @@ export type Command =
   | CancelTrainCommand
   | RetrainCommand
   | DevGiveCommand
+  | DevCheatCommand
   | SetStoreFilterCommand
   | CancelBuildingCommand
   | ResearchCommand
@@ -176,6 +186,16 @@ export function applyCommand(world: World, command: Command): void {
     case 'devGive':
       refund(world, command.playerId, command.resources);
       return;
+    case 'devCheat': {
+      const player = world.players[command.playerId];
+      if (!player) return;
+      if (command.cheat === 'researchAll') {
+        for (const tech of TECH_IDS) if (!player.techs.includes(tech)) player.techs.push(tech);
+      } else {
+        player.devInstantBuild = command.on ?? !player.devInstantBuild;
+      }
+      return;
+    }
     case 'research': {
       const b = world.buildings.get(command.buildingId);
       if (!b || b.owner !== command.playerId || !b.complete || !BUILDING_DEFS[b.kind].researches) return;
@@ -272,14 +292,13 @@ export function applyCommand(world: World, command: Command): void {
 function placeLine(world: World, c: PlaceLineCommand): void {
   const def = BUILDING_DEFS[c.building].line;
   if (!def || !canBuild(world, c.playerId, c.building)) return;
-  if (checkLinePlacement(world, c.from, c.to, def.width) !== 'ok') return;
-  const length = Math.ceil(Math.sqrt((c.to.x - c.from.x) ** 2 + (c.to.z - c.from.z) ** 2));
-  const mid = { x: (c.from.x + c.to.x) / 2, z: (c.from.z + c.to.z) / 2 };
-  spawnBuilding(world, c.building, c.playerId, mid, false, {
-    from: { x: c.from.x, z: c.from.z },
-    to: { x: c.to.x, z: c.to.z },
-    length,
-    footprint: lineFootprint(c.from, c.to, def.width),
+  if (checkLinePlacement(world, c.points, def.width) !== 'ok') return;
+  const points = c.points.map((p) => ({ x: p.x, z: p.z }));
+  const center = lineCenter(points);
+  spawnBuilding(world, c.building, c.playerId, center, false, {
+    points,
+    length: Math.ceil(polylineLength(points)),
+    footprint: lineFootprint(points, def.width, center),
   });
 }
 

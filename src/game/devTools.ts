@@ -116,8 +116,11 @@ function roadsDemo(world: World): void {
     type: 'placeLine',
     playerId: LOCAL_PLAYER,
     building: 'roadDirt',
-    from: { x: -4, z: 6 },
-    to: { x: -4, z: 18 },
+    points: [
+      { x: -4, z: 6 },
+      { x: -4, z: 14 },
+      { x: 1, z: 18 },
+    ],
   });
 }
 

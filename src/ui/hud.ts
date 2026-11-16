@@ -10,7 +10,7 @@ import { RESOURCE_TYPES } from '../sim/config';
 import type { TechId } from '../sim/tech';
 import type { BuildingKind, Cost, ResourceType, RouteMode } from '../sim/types';
 import { formatGameTime, resourceName } from './describe';
-import { type BuildOffer, Dock, type ResearchView } from './dock';
+import { type BuildOffer, type DevCheat, Dock, type ResearchView } from './dock';
 import { POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './icons';
 import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
@@ -37,6 +37,7 @@ export interface HudState {
   population: { used: number; cap: number };
   research: ResearchView;
   route: RouteMode;
+  devInstantBuild: boolean;
 }
 
 export interface HudEvents {
@@ -44,6 +45,7 @@ export interface HudEvents {
   onAction: (action: PanelAction) => void;
   onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
   onDevGive: (resources: Cost) => void;
+  onDevCheat: (cheat: DevCheat) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: () => void;
   onRouteToggle: () => void;
@@ -142,6 +144,7 @@ export class Hud {
       {
         onBuildPick: events.onBuildPick,
         onDevGive: events.onDevGive,
+        onDevCheat: events.onDevCheat,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,
       },

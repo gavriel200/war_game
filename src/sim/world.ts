@@ -79,7 +79,7 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
 // ---------------------------------------------------------------- spawning
 
 export function addPlayer(world: World, name: string, color: number): Player {
-  const player: Player = { id: world.players.length, name, color, techs: [] };
+  const player: Player = { id: world.players.length, name, color, techs: [], devInstantBuild: false };
   world.players.push(player);
   return player;
 }

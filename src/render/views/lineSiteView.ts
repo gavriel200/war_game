@@ -5,6 +5,7 @@
  * view goes away (the ground overlay draws the road from then on).
  */
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, type Object3D } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildFraction } from '../../sim/buildings';
 import { BUILDING_DEFS } from '../../sim/config';
 import { terrainHeight, type TerrainSpec } from '../../sim/terrain';
@@ -53,6 +54,33 @@ function ribbon(
   return geo;
 }
 
+/** Ribbons along a line's segments, filled from the start up to `fraction` of its length. */
+function polylineRibbon(
+  terrain: TerrainSpec,
+  points: readonly { x: number; z: number }[],
+  width: number,
+  fraction: number,
+  mid: { x: number; z: number },
+  midY: number,
+): BufferGeometry {
+  const lengths = points.slice(1).map((b, i) => {
+    const a = points[i] ?? b;
+    return Math.hypot(b.x - a.x, b.z - a.z);
+  });
+  const total = lengths.reduce((s, l) => s + l, 0) || 1;
+  let left = total * fraction;
+  const parts: BufferGeometry[] = [];
+  for (let i = 0; i < lengths.length && left > 0; i++) {
+    const len = lengths[i] ?? 0;
+    const a = points[i];
+    const b = points[i + 1];
+    if (!a || !b || len <= 0) continue;
+    parts.push(ribbon(terrain, a, b, width, 0, Math.min(1, left / len), mid, midY));
+    left -= len;
+  }
+  return parts.length > 0 ? (mergeGeometries(parts) ?? new BufferGeometry()) : new BufferGeometry();
+}
+
 export class LineSiteView implements BuildingView {
   readonly root = new Group();
   readonly pickTarget: Object3D;
@@ -75,10 +103,9 @@ export class LineSiteView implements BuildingView {
     const color = def?.surface === 'fence' ? 0x8a5e36 : (look?.color ?? 0x8a7350);
     this.midY = terrainHeight(world.terrain, site.pos.x, site.pos.z);
     this.root.position.set(site.pos.x, this.midY, site.pos.z);
-    const from = line?.from ?? site.pos;
-    const to = line?.to ?? site.pos;
+    const points = line?.points ?? [site.pos, site.pos];
     const ghost = new Mesh(
-      ribbon(world.terrain, from, to, this.width, 0, 1, site.pos, this.midY),
+      polylineRibbon(world.terrain, points, this.width, 1, site.pos, this.midY),
       new MeshBasicMaterial({ color, transparent: true, opacity: 0.3, depthWrite: false }),
     );
     ghost.userData['entityId'] = site.id;
@@ -101,7 +128,7 @@ export class LineSiteView implements BuildingView {
     this.built.geometry.dispose();
     this.built.geometry =
       progress > 0
-        ? ribbon(this.world.terrain, line.from, line.to, this.width, 0, progress, this.site.pos, this.midY)
+        ? polylineRibbon(this.world.terrain, line.points, this.width, progress, this.site.pos, this.midY)
         : new BufferGeometry();
   }
 }

@@ -9,7 +9,7 @@
  * hands for this site counts as on its way, so nobody fetches too much.
  */
 import { buildTicks, footprintOf, siteCost } from '../buildings';
-import { lineCells, setSurface } from '../ground';
+import { polylineCells, setSurface } from '../ground';
 import { BUILDING_DEFS, INTERACTION_MARGIN, NAV, RESOURCE_TYPES } from '../config';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
@@ -23,6 +23,12 @@ const DELIVER_MARGIN = INTERACTION_MARGIN + 0.6;
 const WAIT_MARGIN = 2.2;
 
 export function constructionSystem(world: World): void {
+  // Dev cheat: the player's sites are done the moment they're placed.
+  for (const site of world.buildings.values()) {
+    if (site.complete || !world.players[site.owner]?.devInstantBuild) continue;
+    site.delivered = { ...site.delivered, ...siteCost(site) };
+    finishSite(world, site);
+  }
   for (const unit of world.units.values()) {
     if (unit.task.kind === 'build') updateBuilder(world, unit, unit.task);
   }
@@ -170,14 +176,18 @@ function finishSite(world: World, site: Building): void {
   world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
   const line = BUILDING_DEFS[site.kind].line;
   if (!line || !site.line) return;
-  const { from, to } = site.line;
-  for (const idx of lineCells(world.nav, from, to, line.width)) setSurface(world, idx, line.surface);
+  const { points } = site.line;
+  for (const idx of polylineCells(world.nav, points, line.width)) setSurface(world, idx, line.surface);
   if (line.blocks) {
     // A band wide enough that unit bodies (not just centers) stay clear, with no gaps on diagonals.
-    for (const idx of lineCells(world.nav, from, to, line.width + 2 * NAV.clearance)) {
+    for (const idx of polylineCells(world.nav, points, line.width + 2 * NAV.clearance)) {
       world.nav.blockers[idx] = (world.nav.blockers[idx] ?? 0) + 1;
     }
-    world.structures.push({ kind: 'fence', from: { ...from }, to: { ...to } });
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      if (a && b) world.structures.push({ kind: 'fence', from: { ...a }, to: { ...b } });
+    }
   }
   removeBuilding(world, site);
 }

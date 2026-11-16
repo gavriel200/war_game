@@ -42,6 +42,8 @@ export interface Player {
   color: number;
   /** Researched techs, in the order they were finished. */
   techs: TechId[];
+  /** Developer cheat: anything can be placed, and sites finish at once for free. */
+  devInstantBuild: boolean;
 }
 
 export interface Cargo {
@@ -184,10 +186,10 @@ export interface Building {
   line: LineSite | null;
 }
 
-/** A construction site laid along a line (a road): it becomes ground when finished. */
+/** A construction site laid along a line of points (a road, a fence): it becomes ground when finished. */
 export interface LineSite {
-  from: Vec2;
-  to: Vec2;
+  /** The corners of the line, in order (at least two). */
+  points: Vec2[];
   /** Meters, rounded up (cost and build time scale with it). */
   length: number;
   /** Circles along the line, relative to the site's position (its midpoint). */

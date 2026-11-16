@@ -10,6 +10,7 @@ import { terrainHeight, type TerrainSpec } from '../sim/terrain';
 import type { BuildingKind, ResourceType } from '../sim/types';
 
 const OK = 0x7ddc5a;
+const STRIP = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const BAD = 0xe8563a;
 
 export class PlacementGhost {
@@ -26,8 +27,9 @@ export class PlacementGhost {
   });
   private kind: BuildingKind | null = null;
   private store: ResourceType | null = null;
-  /** A unit-size strip, scaled and turned to preview a line. */
-  private readonly line: Mesh;
+  /** Unit-size strips, scaled and turned to preview each segment of a line. */
+  private readonly lineRoot = new Group();
+  private readonly strips: Mesh[] = [];
 
   constructor(
     scene: Scene,
@@ -39,11 +41,8 @@ export class PlacementGhost {
     this.root.visible = false;
     this.root.renderOrder = 5;
     scene.add(this.root);
-    this.line = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.groundMaterial);
-    this.line.visible = false;
-    this.line.renderOrder = 5;
-    this.line.raycast = () => undefined;
-    scene.add(this.line);
+    this.lineRoot.visible = false;
+    scene.add(this.lineRoot);
   }
 
   show(kind: BuildingKind, pos: Vec2, valid: boolean, store: ResourceType | null = null): void {
@@ -57,23 +56,37 @@ export class PlacementGhost {
 
   hide(): void {
     this.root.visible = false;
-    this.line.visible = false;
+    this.lineRoot.visible = false;
   }
 
-  /** Preview of a line (a road) from `from` to `to`, `width` across. */
-  showLine(from: Vec2, to: Vec2, width: number, valid: boolean): void {
+  /** Preview of a line through `points`, `width` across (one strip per segment). */
+  showPolyline(points: readonly Vec2[], width: number, valid: boolean): void {
     this.root.visible = false;
-    const color = valid ? OK : BAD;
-    this.groundMaterial.color.setHex(color);
-    const dx = to.x - from.x;
-    const dz = to.z - from.z;
-    const len = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
-    const mx = (from.x + to.x) / 2;
-    const mz = (from.z + to.z) / 2;
-    this.line.position.set(mx, terrainHeight(this.terrain, mx, mz) + 0.1, mz);
-    this.line.rotation.set(0, Math.atan2(dx, dz), 0);
-    this.line.scale.set(width, 1, len);
-    this.line.visible = true;
+    this.groundMaterial.color.setHex(valid ? OK : BAD);
+    const segments = Math.max(0, points.length - 1);
+    while (this.strips.length < segments) {
+      const strip = new Mesh(STRIP, this.groundMaterial);
+      strip.renderOrder = 5;
+      strip.raycast = () => undefined;
+      this.lineRoot.add(strip);
+      this.strips.push(strip);
+    }
+    this.strips.forEach((strip, i) => {
+      const a = points[i];
+      const b = points[i + 1];
+      strip.visible = i < segments && a !== undefined && b !== undefined;
+      if (!strip.visible || !a || !b) return;
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+      const mx = (a.x + b.x) / 2;
+      const mz = (a.z + b.z) / 2;
+      strip.position.set(mx, terrainHeight(this.terrain, mx, mz) + 0.1, mz);
+      strip.rotation.set(0, Math.atan2(dx, dz), 0);
+      // A little longer than the segment so corners overlap instead of leaving notches.
+      strip.scale.set(width, 1, len + width * 0.5);
+    });
+    this.lineRoot.visible = true;
   }
 
   private rebuild(kind: BuildingKind, store: ResourceType | null): void {

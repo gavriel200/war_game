@@ -71,7 +71,11 @@ export interface DockEvents {
   onCancelResearch: () => void;
   /** Dev tab: add resources to yourself. */
   onDevGive: (resources: Cost) => void;
+  /** Dev tab: research everything, or toggle instant free building. */
+  onDevCheat: (cheat: DevCheat) => void;
 }
+
+export type DevCheat = 'researchAll' | 'instantBuild';
 
 export interface DockState {
   buildOffers: readonly BuildOffer[];
@@ -80,6 +84,8 @@ export interface DockState {
   placingStore: ResourceType | null;
   teamColor: string;
   research: ResearchView;
+  /** Dev cheat: anything is placeable, and sites finish at once for free. */
+  devInstantBuild: boolean;
 }
 
 const ICONS: Record<BuildingKind, (team: string) => string> = {
@@ -174,7 +180,7 @@ export class Dock {
         : this.openTab === 'research'
           ? researchHtml(state.research)
           : this.openTab === 'dev'
-            ? devHtml()
+            ? devHtml(state)
             : '';
     const researching = state.research.branches
       .flatMap((b) => b.techs)
@@ -240,6 +246,11 @@ export class Dock {
     if (card && !card.disabled) {
       const store = card.dataset['store'] as ResourceType | undefined;
       this.events.onBuildPick(card.dataset['kind'] as BuildingKind, store || undefined);
+      return;
+    }
+    const cheat = target.closest<HTMLElement>('[data-cheat]')?.dataset['cheat'];
+    if (cheat === 'researchAll' || cheat === 'instantBuild') {
+      this.events.onDevCheat(cheat);
       return;
     }
     const gift = target.closest<HTMLElement>('[data-gift]');
@@ -377,11 +388,15 @@ function cardHtml(o: BuildOffer, state: DockState): string {
     </button>`;
 }
 
-function devHtml(): string {
+function devHtml(state: DockState): string {
   const gifts = DEV_GIFTS.map((g, i) => {
     const parts = costParts(g.resources);
     const icon = parts.length === 1 && parts[0] ? RESOURCE_ICONS[parts[0][0]] : '';
     return `<button class="dock-dev" data-gift="${i}">${icon}${g.label}</button>`;
   }).join('');
-  return `<div class="panel-title"><h3>Dev tools</h3><span class="muted">Testing only</span></div><div class="dock-dev-row">${gifts}</div>`;
+  const instant = state.devInstantBuild;
+  const cheats = `
+    <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>📜 Research all</button>
+    <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>⚒ Instant build: ${instant ? 'on' : 'off'}</button>`;
+  return `<div class="panel-title"><h3>Dev tools</h3><span class="muted">Testing only</span></div><div class="dock-dev-row">${gifts}</div><div class="dock-dev-row">${cheats}</div>`;
 }

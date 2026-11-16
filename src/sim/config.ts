@@ -218,8 +218,9 @@ export const GROUND_WEAR = {
   perStep: 2,
   /** How often wear fades and paths form or grow back (s). */
   periodSeconds: 2,
-  /** Each period a cell loses ceil(wear / fade). */
+  /** Every `fadeSeconds` a cell loses ceil(wear / fade): slow, so a path lasts minutes after use stops. */
   fade: 40,
+  fadeSeconds: 12,
   /** Grass turns into a worn path at this much wear… */
   wornAt: 40,
   /** …and grows back below this. */

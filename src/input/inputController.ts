@@ -11,6 +11,7 @@ import { checkLinePlacement, checkPlacement, type PlacementResult } from '../sim
 import type { Command } from '../sim/commands';
 import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
+import { polylineLength } from '../sim/ground';
 import { canGather } from '../sim/systems/gathering';
 import type { BuildingKind, EntityId, PlayerId, ResourceType, RouteMode } from '../sim/types';
 import type { World } from '../sim/world';
@@ -45,6 +46,8 @@ export interface InputDeps {
   ghost: PlacementGhost;
   /** How move orders choose their way (the HUD's route switch). */
   routeMode: () => RouteMode;
+  /** The player left placing (to go back to the Build menu). */
+  onPlacementExit?: () => void;
 }
 
 export class InputController {
@@ -59,8 +62,8 @@ export class InputController {
   private placingKind: BuildingKind | null = null;
   private placingStore: ResourceType | null = null;
   private placingSpot: Vec2 | null = null;
-  /** Start of the road piece being laid (line placement). */
-  private lineStart: Vec2 | null = null;
+  /** Corners of the line being laid (line placement). */
+  private linePoints: Vec2[] = [];
   private preview: PlacementPreview = { result: 'ok', length: null, started: false };
 
   constructor(private readonly deps: InputDeps) {
@@ -94,7 +97,7 @@ export class InputController {
   startPlacement(kind: BuildingKind, store: ResourceType | null = null): void {
     this.placingKind = kind;
     this.placingStore = store;
-    this.lineStart = null;
+    this.linePoints = [];
     this.dragStart = null;
     this.boxSelecting = false;
     this.deps.showSelectBox(null);
@@ -103,8 +106,14 @@ export class InputController {
   cancelPlacement(): void {
     this.placingKind = null;
     this.placingSpot = null;
-    this.lineStart = null;
+    this.linePoints = [];
     this.deps.ghost.hide();
+  }
+
+  /** The player leaves placing (right-click / Esc with nothing pending): tell the game. */
+  private exitPlacement(): void {
+    this.cancelPlacement();
+    this.deps.onPlacementExit?.();
   }
 
   /** Refreshes hover state once per frame (cheaper than on every mousemove). */
@@ -134,18 +143,23 @@ export class InputController {
     this.placingSpot = spot;
     const line = BUILDING_DEFS[kind].line;
     if (line) {
-      // Roads: first click sets the start, the preview runs from there to the cursor.
-      const from = this.lineStart ?? spot;
-      const result = this.lineStart
-        ? checkLinePlacement(this.deps.world, from, spot, line.width)
-        : checkLinePlacement(this.deps.world, spot, { x: spot.x + 1, z: spot.z }, line.width);
-      const ok = this.lineStart ? result === 'ok' : result !== 'blocked' && result !== 'outOfBounds';
+      // Lines: each click adds a corner; the preview runs through them to the cursor.
+      const points = [...this.linePoints, spot];
+      const started = this.linePoints.length > 0;
+      const result = started
+        ? checkLinePlacement(this.deps.world, points, line.width)
+        : checkLinePlacement(this.deps.world, [spot, { x: spot.x + 1, z: spot.z }], line.width);
+      const ok = started ? result === 'ok' : result !== 'blocked' && result !== 'outOfBounds';
       this.preview = {
-        result: this.lineStart || !ok ? result : 'ok',
-        length: this.lineStart ? Math.hypot(spot.x - from.x, spot.z - from.z) : null,
-        started: this.lineStart !== null,
+        result: started || !ok ? result : 'ok',
+        length: started ? polylineLength(points) : null,
+        started,
       };
-      this.deps.ghost.showLine(from, this.lineStart ? spot : { x: spot.x + 0.01, z: spot.z }, line.width, ok);
+      this.deps.ghost.showPolyline(
+        started ? points : [spot, { x: spot.x + 0.01, z: spot.z }],
+        line.width,
+        ok,
+      );
       this.setCursor(ok ? 'crosshair' : 'not-allowed');
       return;
     }
@@ -156,28 +170,28 @@ export class InputController {
     this.setCursor(ok ? 'copy' : 'not-allowed');
   }
 
-  /**
-   * Line placement click: the first click sets the start; each next click lays
-   * a piece from there and continues from its end (chained road). Returns
-   * whether something was placed.
-   */
-  private placeLinePoint(kind: BuildingKind): boolean {
+  /** Line placement click: adds a corner (if the line so far stays valid). */
+  private addLinePoint(kind: BuildingKind): void {
     const spot = this.placingSpot;
     const line = BUILDING_DEFS[kind].line;
-    if (!spot || !line) return false;
-    if (!this.lineStart) {
-      this.lineStart = spot;
-      return false;
-    }
-    if (checkLinePlacement(this.deps.world, this.lineStart, spot, line.width) !== 'ok') return false;
+    if (!spot || !line) return;
+    const points = [...this.linePoints, spot];
+    if (points.length >= 2 && checkLinePlacement(this.deps.world, points, line.width) !== 'ok') return;
+    this.linePoints = points;
+  }
+
+  /** Lays the whole line clicked so far as one site. Returns whether it did. */
+  private finishLine(kind: BuildingKind): boolean {
+    const line = BUILDING_DEFS[kind].line;
+    if (!line || this.linePoints.length < 2) return false;
+    if (checkLinePlacement(this.deps.world, this.linePoints, line.width) !== 'ok') return false;
     this.deps.issue({
       type: 'placeLine',
       playerId: this.deps.playerId,
       building: kind,
-      from: this.lineStart,
-      to: spot,
+      points: this.linePoints,
     });
-    this.lineStart = spot;
+    this.linePoints = [];
     return true;
   }
 
@@ -207,12 +221,14 @@ export class InputController {
 
   private onPointerDown(e: PointerEvent): void {
     if (this.placingKind) {
+      const isLine = BUILDING_DEFS[this.placingKind].line !== undefined;
       if (e.button === 0) {
-        if (BUILDING_DEFS[this.placingKind].line) this.placeLinePoint(this.placingKind);
-        // Shift keeps placing (more of the same).
-        else if (this.place(this.placingKind) && !e.shiftKey) this.cancelPlacement();
+        // Keeps placing the same thing until the player exits.
+        if (isLine) this.addLinePoint(this.placingKind);
+        else this.place(this.placingKind);
       } else if (e.button === 2) {
-        this.cancelPlacement();
+        // Right-click lays a line that has corners; with nothing pending it exits placing.
+        if (!(isLine && this.finishLine(this.placingKind))) this.exitPlacement();
       }
       return;
     }
@@ -282,9 +298,13 @@ export class InputController {
   private onKeyDown(e: KeyboardEvent): void {
     const { selection } = this.deps;
     if (e.code === 'Escape') {
-      if (this.placingKind) this.cancelPlacement();
+      // A line in progress is dropped first; otherwise Esc leaves placing.
+      if (this.placingKind && this.linePoints.length > 0) this.linePoints = [];
+      else if (this.placingKind) this.exitPlacement();
       else selection.clear();
     }
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && this.placingKind)
+      this.finishLine(this.placingKind);
     if (e.code === 'KeyX' && selection.unitCount > 0) {
       this.deps.issue({ type: 'stop', playerId: this.deps.playerId, unitIds: selection.unitIds() });
     }

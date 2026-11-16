@@ -723,6 +723,15 @@ h3 {
   border-color: var(--brass-hi);
 }
 
+.dock-dev.on {
+  border-color: var(--brass-hi);
+  background: rgba(215, 176, 74, 0.25);
+}
+
+.dock-dev-row + .dock-dev-row {
+  margin-top: 6px;
+}
+
 .dock-dev svg {
   width: 15px;
   height: 15px;
