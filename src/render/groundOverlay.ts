@@ -11,6 +11,7 @@ import {
   MeshLambertMaterial,
   NearestFilter,
   PlaneGeometry,
+  RedFormat,
   RGBAFormat,
   type Scene,
 } from 'three';
@@ -19,6 +20,7 @@ import { hash2Unit } from '../sim/core/noise';
 import { terrainHeight } from '../sim/terrain';
 import type { World } from '../sim/world';
 import type { RoadStyle } from './catalog/roads';
+import { applyGroundDetail } from './groundDetail';
 import { applyGroundDip } from './terrainDip';
 
 /** Lift above the terrain so the overlay never flickers into it. */
@@ -28,6 +30,9 @@ export class GroundOverlay {
   readonly mesh: Mesh;
   private readonly texture: DataTexture;
   private readonly data: Uint8Array;
+  /** Surface code per cell, for the shader's pattern choice (see groundDetail.ts). */
+  private readonly codes: DataTexture;
+  private readonly codeData: Uint8Array;
   private version = -1;
   private readonly colors: { r: number; g: number; b: number; a: number }[];
 
@@ -52,6 +57,11 @@ export class GroundOverlay {
     this.texture.magFilter = filter;
     this.texture.minFilter = filter;
     this.texture.flipY = true;
+    this.codeData = new Uint8Array(size * size);
+    this.codes = new DataTexture(this.codeData, size, size, RedFormat);
+    this.codes.magFilter = NearestFilter;
+    this.codes.minFilter = NearestFilter;
+    this.codes.flipY = true;
 
     const color = new Color();
     this.colors = SURFACES.map((s) => {
@@ -68,6 +78,7 @@ export class GroundOverlay {
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
+    applyGroundDetail(material, this.codes);
     this.mesh = new Mesh(geometry, material);
     this.mesh.name = 'ground-overlay';
     this.mesh.renderOrder = 1;
@@ -87,14 +98,16 @@ export class GroundOverlay {
     const speckle = this.style.speckle;
     for (let k = 0; k < n; k++) {
       const c = this.colors[ground.surface[k] ?? 0] ?? { r: 0, g: 0, b: 0, a: 0 };
-      // Fixed per-cell variation, so roads look laid rather than painted.
-      const v = 1 + (hash2Unit(k, 17, 3) - 0.5) * 2 * speckle;
+      // A hint of per-cell variation (the shader adds the real texture).
+      const v = 1 + (hash2Unit(k, 17, 3) - 0.5) * 0.5 * speckle;
       const o = k * 4;
       this.data[o] = Math.min(255, c.r * v);
       this.data[o + 1] = Math.min(255, c.g * v);
       this.data[o + 2] = Math.min(255, c.b * v);
       this.data[o + 3] = c.a;
+      this.codeData[k] = ground.surface[k] ?? 0;
     }
     this.texture.needsUpdate = true;
+    this.codes.needsUpdate = true;
   }
 }

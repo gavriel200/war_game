@@ -169,6 +169,43 @@ decision → consequences.
   construction look is generic (model revealed by a clipping plane, ghost,
   bar) until the user wants options for it. Builders reuse the chop swing.
 
+## 015: Resources live in buildings; costs are hauled to sites
+
+- **Context:** The user wanted materials carried from where they are kept
+  to construction sites, and storehouses for chosen resources.
+- **Decision:** Each building has a `store`; the player's totals, capacity,
+  paying and refunds are computed from stores (`sim/storage.ts`). Sites are
+  blueprints; builders fetch and deliver their cost. Training and research
+  still pay instantly from storage (no hauling) to keep them simple.
+- **Consequences:** No double bookkeeping. Tests read/write resources
+  through a `stockpile` view over stores.
+
+## 016: Research as data-driven modifiers
+
+- **Decision:** Techs (`sim/tech.ts`) are data with effects: unit stat
+  multipliers, storage/population bonuses, unlocks. Systems read stats only
+  through `unitStat()` etc., never raw defs.
+- **Consequences:** New techs are config. Stats are computed on demand
+  (fine at this scale; cache per player if it shows up in profiles).
+
+## 017: Ground as a grid layer; route modes in the pathfinder
+
+- **Decision:** Roads, worn paths and trenches are one byte per nav cell
+  (`world.ground`) multiplying the cell's movement cost; fences add
+  blockers. A* has 'fastest' (real costs, heuristic × cheapest cell so it
+  stays admissible, cost-aware smoothing) and 'direct' (all open cells
+  equal). Line structures reuse the building pipeline and turn into ground
+  when finished. Rendering is one overlay texture with a procedural shader.
+- **Consequences:** Cheap to store and draw; any new surface is a config
+  row. Line sites have per-instance footprint/cost (`footprintOf`/`siteCost`).
+
+## 018: Living world on slow timers
+
+- **Decision:** Wear (paths) and forest seeding run every 2–5 s with integer
+  math and the world RNG; per tick only a counter per moving unit.
+- **Consequences:** Deterministic and cheap; full scans are fine for the
+  starter map and should become region-based for big maps.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

@@ -1,17 +1,20 @@
 /**
- * DOM overlay: compact resource bar, Build tab, selection panel, help (hidden
- * until asked for), debug readout, box-select rectangle and floating
+ * DOM overlay, styled like a strategy game's HUD: a resource ribbon across
+ * the top (amount, capacity bar, population), a cluster of round buttons
+ * (route, speed, clock, lab, help), the command dock and selection panel at
+ * the bottom, framed toasts, hover cards (tooltip.ts) and floating
  * "+10 wood" popups. Reads state, never mutates the World.
  */
 import type { ScreenRect } from '../input/picking';
 import { RESOURCE_TYPES } from '../sim/config';
 import type { TechId } from '../sim/tech';
 import type { BuildingKind, Cost, ResourceType, RouteMode } from '../sim/types';
-import { type BuildOffer, Dock, type ResearchView } from './dock';
 import { formatGameTime, resourceName } from './describe';
+import { type BuildOffer, Dock, type ResearchView } from './dock';
 import { POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './icons';
 import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
+import { installTooltips, setTip, tipAttr } from './tooltip';
 
 export interface ResourceReading {
   amount: number;
@@ -27,6 +30,8 @@ export interface HudState {
   buildOffers: readonly BuildOffer[];
   /** The building being placed, if any. */
   placing: BuildingKind | null;
+  /** Live readout while placing (e.g. "Dirt Road · 12 m · free"), HTML. */
+  placingInfo: string | null;
   teamColor: string;
   population: { used: number; cap: number };
   research: ResearchView;
@@ -43,32 +48,43 @@ export interface HudEvents {
   onRouteToggle: () => void;
 }
 
+/** What a toast is about: sets its icon and accent color. */
+export type NoticeKind = 'info' | 'done' | 'research' | 'unit' | 'warn';
+
+const NOTICE_ICONS: Record<NoticeKind, string> = {
+  info: '✦',
+  done: '⚒',
+  research: '✎',
+  unit: '☺',
+  warn: '!',
+};
+
 const HELP_HTML = `
-  <h3>Controls</h3>
+  <div class="panel-title"><h3>Controls</h3><span class="muted">F1 to close</span></div>
   <dl>
-    <dt>Left click / drag</dt><dd>Select / box-select</dd>
+    <dt>Left click · drag</dt><dd>Select · box-select</dd>
     <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
     <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
-    <dt>G</dt><dd>Route: fastest (roads) or direct (straight line) for move orders</dd>
-    <dt>B</dt><dd>Build tab · click to place a blueprint, right-click it with workers to build</dd>
-    <dt>T</dt><dd>Research tab</dd>
-    <dt>WASD / edges</dt><dd>Pan</dd>
-    <dt>Wheel</dt><dd>Zoom</dd>
-    <dt>Middle drag / Q E R F</dt><dd>Rotate and tilt</dd>
-    <dt>H</dt><dd>Back to the town hall</dd>
-    <dt>X · Esc</dt><dd>Stop · deselect</dd>
-    <dt>Space · + / −</dt><dd>Pause · game speed</dd>
-    <dt>F1 · \` · N</dt><dd>Help · debug · walkability map</dd>
+    <dt><kbd>B</kbd> Build</dt><dd>Place a blueprint, then right-click it with workers to build</dd>
+    <dt><kbd>T</kbd> Research</dt><dd>Improve your people and unlock new things</dd>
+    <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>
+    <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
+    <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
+    <dt><kbd>H</kbd></dt><dd>Back to the town hall</dd>
+    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / cancel placing</dd>
+    <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed</dd>
+    <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
   </dl>`;
 
 export class Hud {
   private readonly root: HTMLElement;
   private readonly resourceEls = new Map<
     ResourceType,
-    { box: HTMLElement; value: HTMLElement; cap: HTMLElement }
+    { box: HTMLElement; value: HTMLElement; cap: HTMLElement; fill: HTMLElement }
   >();
   private readonly popBox: HTMLElement;
   private readonly popValue: HTMLElement;
+  private readonly popFill: HTMLElement;
   private readonly toasts: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly speedLabel: HTMLElement;
@@ -88,22 +104,34 @@ export class Hud {
     this.root = el('div', 'hud');
     this.root.innerHTML = `
       <div class="hud-top">
-        ${RESOURCE_TYPES.map(
-          (r) =>
-            `<div class="hud-resource" data-ref="${r}Box">${RESOURCE_ICONS[r]}<span class="hud-value" data-ref="${r}">0</span><span class="hud-cap" data-ref="${r}Cap"></span></div>`,
-        ).join('')}
-        <div class="hud-resource" data-ref="popBox">${POP_ICON}<span class="hud-value" data-ref="pop">0</span></div>
+        <div class="ribbon">
+          ${RESOURCE_TYPES.map(
+            (r) => `
+            <div class="res" data-ref="${r}Box">
+              <span class="res-icon">${RESOURCE_ICONS[r]}</span>
+              <span class="res-text"><b data-ref="${r}">0</b><small data-ref="${r}Cap"></small></span>
+              <i class="res-bar"><i data-ref="${r}Fill"></i></i>
+            </div>`,
+          ).join('')}
+          <div class="res res-pop" data-ref="popBox">
+            <span class="res-icon">${POP_ICON}</span>
+            <span class="res-text"><b data-ref="pop">0</b></span>
+            <i class="res-bar"><i data-ref="popFill"></i></i>
+          </div>
+        </div>
         <div class="hud-spacer"></div>
-        <button class="hud-btn hud-route" data-ref="route" title="Route (G)"></button>
-        <div class="hud-speed" data-ref="speed"></div>
-        <div class="hud-clock" data-ref="clock">0:00</div>
-        <a class="hud-btn" href="/lab.html" target="_blank" title="Design Lab: pick models and styles">Lab</a>
-        <button class="hud-btn" data-ref="helpBtn" title="Help (F1)">?</button>
+        <div class="hud-cluster">
+          <button class="hud-btn hud-route" data-ref="route"></button>
+          <div class="hud-speed" data-ref="speed"></div>
+          <div class="hud-clock" data-ref="clock">0:00</div>
+          <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>✎</a>
+          <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
+        </div>
       </div>
-      <div class="hud-help hidden" data-ref="help">${HELP_HTML}</div>
+      <div class="hud-help frame hidden" data-ref="help">${HELP_HTML}</div>
       <div class="hud-hint hidden" data-ref="hint"></div>
-      <pre class="hud-debug hidden" data-ref="debug"></pre>
-      <div class="hud-legend hidden" data-ref="legend"></div>
+      <pre class="hud-debug frame hidden" data-ref="debug"></pre>
+      <div class="hud-legend frame hidden" data-ref="legend"></div>
       <div class="hud-select-box hidden" data-ref="box"></div>
       <div class="hud-floaters" data-ref="floaters"></div>
       <div class="hud-toasts" data-ref="toasts"></div>
@@ -120,11 +148,18 @@ export class Hud {
     );
     this.root.append(this.selectionPanel.root, this.dock.root);
     container.appendChild(this.root);
+    installTooltips(container);
 
     for (const r of RESOURCE_TYPES)
-      this.resourceEls.set(r, { box: this.ref(`${r}Box`), value: this.ref(r), cap: this.ref(`${r}Cap`) });
+      this.resourceEls.set(r, {
+        box: this.ref(`${r}Box`),
+        value: this.ref(r),
+        cap: this.ref(`${r}Cap`),
+        fill: this.ref(`${r}Fill`),
+      });
     this.popBox = this.ref('popBox');
     this.popValue = this.ref('pop');
+    this.popFill = this.ref('popFill');
     this.toasts = this.ref('toasts');
     this.clock = this.ref('clock');
     this.speedLabel = this.ref('speed');
@@ -143,14 +178,34 @@ export class Hud {
     for (const [r, els] of this.resourceEls) {
       const { amount, capacity } = state.resources[r];
       setText(els.value, String(amount));
-      setText(els.cap, `/${capacity}`);
-      els.box.title = `${resourceName(r)}: ${amount} stored, room for ${capacity}`;
-      els.box.classList.toggle('full', capacity > 0 && amount >= capacity);
+      setText(els.cap, capacity > 0 ? `/${capacity}` : '');
+      const pct = capacity > 0 ? Math.min(100, (amount / capacity) * 100) : 0;
+      els.fill.style.width = `${pct}%`;
+      const full = capacity > 0 && amount >= capacity;
+      els.box.classList.toggle('full', full);
+      els.box.classList.toggle('none', capacity === 0);
+      setTip(els.box, {
+        title: resourceName(r),
+        body:
+          capacity === 0
+            ? r === 'gold'
+              ? 'Nowhere to keep gold yet: build a Mining Workshop.'
+              : 'No storage for this yet.'
+            : `${amount} stored, room for ${capacity}.`,
+        ...(full
+          ? { warn: 'Storage full: gatherers stop. Research bigger stores or build a storehouse.' }
+          : {}),
+      });
     }
     const { used, cap } = state.population;
     setText(this.popValue, `${used}/${cap}`);
-    this.popBox.title = `Population: ${used} of ${cap} (units plus those in training queues)`;
+    this.popFill.style.width = `${cap > 0 ? Math.min(100, (used / cap) * 100) : 0}%`;
     this.popBox.classList.toggle('full', used >= cap);
+    setTip(this.popBox, {
+      title: 'Population',
+      body: `${used} of ${cap} (units plus those in training queues).`,
+      ...(used >= cap ? { warn: 'Full: research Longhouse for more room.' } : {}),
+    });
     setText(this.clock, formatGameTime(state.gameSeconds));
     setText(this.speedLabel, state.paused ? 'Paused' : state.speed === 1 ? '' : `×${state.speed}`);
     this.speedLabel.classList.toggle('paused', state.paused);
@@ -160,15 +215,19 @@ export class Hud {
       this.routeShown = state.route;
       const fast = state.route === 'fastest';
       this.routeBtn.innerHTML = `${fast ? ROUTE_FAST_ICON : ROUTE_DIRECT_ICON}<span>${fast ? 'Fastest' : 'Direct'}</span>`;
-      this.routeBtn.title = fast
-        ? 'Move orders take the quickest way (roads, around slow ground). Click or G: walk straight instead.'
-        : 'Move orders walk the shortest way, ignoring roads and slow ground. Click or G: take the quickest way.';
+      setTip(this.routeBtn, {
+        title: fast ? 'Route: Fastest' : 'Route: Direct',
+        body: fast
+          ? 'Move orders take the quickest way: along roads, around trenches and slow ground.'
+          : 'Move orders walk the shortest way, straight through trenches and off the roads.',
+        hotkey: 'G',
+      });
     }
     this.hint.classList.toggle('hidden', state.placing === null);
-    setText(
-      this.hint,
-      state.placing ? 'Click to place · Shift-click to place more · Right-click or Esc to cancel' : '',
-    );
+    const hint = state.placing
+      ? `${state.placingInfo ?? ''}<span class="muted">Click to place · Right-click or Esc to cancel</span>`
+      : '';
+    if (this.hint.innerHTML !== hint) this.hint.innerHTML = hint;
   }
 
   /** Shows a color key (e.g. the walkability overlay's), or hides it with null. */
@@ -204,12 +263,14 @@ export class Hud {
     this.floaters.appendChild(node);
   }
 
-  /** A short message at the top of the screen that fades out by itself. */
-  notify(html: string): void {
-    const node = el('div', 'hud-toast');
-    node.innerHTML = html;
+  /** A short framed message at the top of the screen that fades out by itself. */
+  notify(html: string, kind: NoticeKind = 'info'): void {
+    const node = el('div', `hud-toast toast-${kind}`);
+    node.innerHTML = `<span class="toast-icon">${NOTICE_ICONS[kind]}</span><span>${html}</span>`;
     node.addEventListener('animationend', () => node.remove());
     this.toasts.appendChild(node);
+    // Keep the stack short.
+    while (this.toasts.children.length > 4) this.toasts.firstElementChild?.remove();
   }
 
   resourcePopup(x: number, y: number, resource: ResourceType, amount: number): void {

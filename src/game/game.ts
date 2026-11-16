@@ -37,7 +37,7 @@ import { chooseBuilders, chooseTrainee } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
 import type { BuildOffer, DockTab, ResearchView } from '../ui/dock';
 import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, techState } from '../sim/tech';
-import { buildingName, resourceName, unitKindName } from '../ui/describe';
+import { buildingName, costParts, resourceName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { Hud, type ResourceReading } from '../ui/hud';
 import { villagerName } from '../ui/names';
@@ -94,6 +94,7 @@ function buildOffers(world: World): BuildOffer[] {
         name: buildingName(kind),
         description: BUILDING_BLURBS[kind],
         perMeter: line !== undefined,
+        group: !line ? 'Buildings' : kind === 'trench' || kind === 'fence' ? 'Defenses' : 'Roads',
         cost: line ? line.costPerMeter : BUILDING_DEFS[kind].cost,
         affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
         lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
@@ -115,6 +116,7 @@ function researchView(world: World): ResearchView {
     canResearch: hall !== undefined,
     busy: (hall?.research ?? null) !== null,
     branches: BRANCHES.map((b) => ({
+      id: b.id,
       name: b.name,
       techs: TECH_IDS.filter((id) => TECH_DEFS[id].branch === b.id).map((id) => {
         const def = TECH_DEFS[id];
@@ -128,6 +130,7 @@ function researchView(world: World): ResearchView {
           state: techState(world, LOCAL_PLAYER, id),
           affordable: canAfford(world, LOCAL_PLAYER, def.cost),
           requires: def.requires.map((r) => TECH_DEFS[r].name),
+          requireIds: [...def.requires],
           progress: researching ? researching.progress / secondsToTicks(def.seconds) : 0,
         };
       }),
@@ -312,6 +315,31 @@ export class Game {
     this.hud.showLegend('Walkability (N)', on ? NAV_LEGEND : null);
   }
 
+  /** The live line under the placement hint: what, how long, what it costs, or why not. */
+  private placingInfo(): string | null {
+    const kind = this.input.placing;
+    const p = this.input.placementPreview;
+    if (!kind || !p) return null;
+    const def = BUILDING_DEFS[kind];
+    const name = `<b>${buildingName(kind)}</b>`;
+    const why: Record<string, string> = {
+      blocked: 'Something is in the way',
+      outOfBounds: 'Off the map',
+      tooShort: 'Too short',
+      tooLong: 'Too long: lay it in pieces (max 30 m)',
+    };
+    if (def.line) {
+      if (!p.started)
+        return `${name}<span>Click where it starts</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : ''}`;
+      const length = Math.ceil(p.length ?? 0);
+      const cost = costParts(def.line.costPerMeter)
+        .map(([r, n]) => `${RESOURCE_ICONS[r]}${n * length}`)
+        .join(' ');
+      return `${name}<span>${length} m · ${cost || 'free'}</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : '<span class="muted">Click again to lay it · keeps going from there</span>'}`;
+    }
+    return `${name}${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : ''}`;
+  }
+
   private toggleRoute(): void {
     this.route = this.route === 'fastest' ? 'direct' : 'fastest';
   }
@@ -448,20 +476,24 @@ export class Game {
         if (this.time - this.lastStorageNotice[event.resource] > 6) {
           this.lastStorageNotice[event.resource] = this.time;
           const r = event.resource;
-          this.hud.notify(`${RESOURCE_ICONS[r]} ${resourceName(r)} storage full: gathering stopped`);
+          this.hud.notify(`${RESOURCE_ICONS[r]} ${resourceName(r)} storage full: gathering stopped`, 'warn');
         }
       }
       if (event.type === 'researchComplete' && event.playerId === LOCAL_PLAYER) {
-        this.hud.notify(`Research done: ${TECH_DEFS[event.tech].name}`);
+        this.hud.notify(`Research done: <b>${TECH_DEFS[event.tech].name}</b>`, 'research');
       }
       if (event.type === 'buildingComplete' && event.playerId === LOCAL_PLAYER) {
         const building = this.world.buildings.get(event.buildingId);
-        if (building) this.hud.notify(`${buildingName(building.kind)} finished`);
+        if (building && !building.line)
+          this.hud.notify(`<b>${buildingName(building.kind)}</b> finished`, 'done');
       }
       if (event.type === 'unitReady' && event.playerId === LOCAL_PLAYER) {
         const name = villagerName(event.unitId, this.world.seed);
         const kind = unitKindName(event.kind).toLowerCase();
-        this.hud.notify(event.retrained ? `${name} is now a ${kind}` : `New ${kind}: ${name}`);
+        this.hud.notify(
+          event.retrained ? `<b>${name}</b> is now a ${kind}` : `New ${kind}: <b>${name}</b>`,
+          'unit',
+        );
       }
     }
     this.pendingEvents.length = 0;
@@ -489,6 +521,7 @@ export class Game {
       },
       research: researchView(this.world),
       route: this.route,
+      placingInfo: this.placingInfo(),
     });
 
     if (this.hud.debugVisible) {
