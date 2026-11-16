@@ -845,7 +845,8 @@ h3 {
   box-shadow: 0 0 12px rgba(159, 212, 255, 0.3);
 }
 
-.tech-locked {
+.tech-locked,
+.tech-needsHall {
   opacity: 0.5;
 }
 
@@ -1247,6 +1248,15 @@ h3 {
 .sel-chip svg {
   width: 17px;
   height: 17px;
+}
+
+.sel-level {
+  padding: 2px 8px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 6px;
+  background: rgba(215, 176, 74, 0.14);
+  color: var(--accent);
+  font: 700 11.5px var(--serif);
 }
 
 .sel-chip.wide {

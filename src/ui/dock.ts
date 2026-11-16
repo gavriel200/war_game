@@ -53,6 +53,8 @@ export interface TechCard {
   requireIds: TechId[];
   /** 0–1 while researching. */
   progress: number;
+  /** Town hall level it needs. */
+  hallLevel: number;
 }
 
 export interface ResearchView {
@@ -61,6 +63,10 @@ export interface ResearchView {
   canResearch: boolean;
   /** Something is being researched (only one at a time). */
   busy: boolean;
+  /** Who studies in the hall (research only moves while someone is inside). */
+  scholar: { name: string; inside: boolean } | null;
+  /** The town hall's level. */
+  hallLevel: number;
 }
 
 export type DockTab = 'build' | 'research' | 'dev';
@@ -280,9 +286,13 @@ function costTip(cost: Cost, perMeter = false): string {
 function researchHtml(r: ResearchView): string {
   const status = !r.canResearch
     ? 'Build a town hall to research.'
-    : r.busy
-      ? 'Researching at the town hall · click the topic in progress to cancel (refund)'
-      : 'Pick a topic · research happens at the town hall, one at a time';
+    : r.busy && !r.scholar
+      ? '<span class="bad">Paused: no one is studying · select the town hall and send a worker</span>'
+      : r.busy && r.scholar && !r.scholar.inside
+        ? `${r.scholar.name} is on the way to the town hall to study`
+        : r.busy && r.scholar
+          ? `${r.scholar.name} is studying in the town hall · click the topic to cancel (refund)`
+          : 'Pick a topic · a worker goes into the town hall to study it, one at a time';
   const columns = r.branches
     .map((b) => {
       // Rows by depth in the tree: a tech sits one row below what it needs.
@@ -309,6 +319,11 @@ function researchHtml(r: ResearchView): string {
     <div class="tech-tree"><svg class="tech-lines"></svg>${columns}</div>`;
 }
 
+/** Level numbers as on the town hall's sign. */
+export function roman(n: number): string {
+  return ['', 'I', 'II', 'III', 'IV', 'V'][n] ?? String(n);
+}
+
 function techHtml(t: TechCard, r: ResearchView): string {
   const clickable =
     t.state === 'researching' || (t.state === 'available' && t.affordable && !r.busy && r.canResearch);
@@ -319,13 +334,17 @@ function techHtml(t: TechCard, r: ResearchView): string {
         ? `<span>${Math.round(t.progress * 100)}%</span>`
         : t.state === 'locked'
           ? `${LOCK_ICON}<span>${t.requires.join(', ')}</span>`
-          : `${costHtml(t.cost)}<span class="muted">${t.seconds}s</span>`;
+          : t.state === 'needsHall'
+            ? `${LOCK_ICON}<span>Town Hall ${roman(t.hallLevel)}</span>`
+            : `${costHtml(t.cost)}<span class="muted">${t.seconds}s</span>`;
   const warn =
-    t.state === 'available' && !t.affordable
-      ? 'Not enough in storage'
-      : t.state === 'available' && r.busy
-        ? 'Another topic is being researched'
-        : undefined;
+    t.state === 'needsHall'
+      ? `Upgrade the town hall to level ${roman(t.hallLevel)} first`
+      : t.state === 'available' && !t.affordable
+        ? 'Not enough in storage'
+        : t.state === 'available' && r.busy
+          ? 'Another topic is being researched'
+          : undefined;
   const tip = tipAttr({
     title: t.name,
     body: t.description,

@@ -8,7 +8,7 @@
  */
 import { BUILDING_DEFS, UNIT_DEFS } from './config';
 import type { BuildingKind, Cost, PlayerId, ResourceType, UnitKind } from './types';
-import type { World } from './world';
+import { hallLevel, type World } from './world';
 
 /** Unit numbers techs can change. Multipliers: >1 more (speed, capacity), <1 less (seconds). */
 export type UnitStat =
@@ -39,6 +39,8 @@ export interface TechDef {
   cost: Cost;
   seconds: number;
   requires: readonly TechId[];
+  /** Town hall level needed to research it (1 if not set). Higher ones stay hidden until the hall is one level short. */
+  hallLevel?: number;
   effects: readonly TechEffect[];
 }
 
@@ -90,6 +92,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 60 },
     seconds: 25,
     requires: ['swiftFeet'],
+    hallLevel: 2,
     effects: [
       { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carryCapacity', mul: 1.5 },
       { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carrySpeed', mul: 1.12 },
@@ -111,6 +114,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 100, stone: 40 },
     seconds: 40,
     requires: ['sharpAxes'],
+    hallLevel: 2,
     effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.8 }],
   },
   ironPicks: {
@@ -129,6 +133,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 60, gold: 20 },
     seconds: 30,
     requires: ['ironPicks'],
+    hallLevel: 2,
     effects: [
       { kind: 'unitStat', units: ['miner'], stat: 'carryCapacity', mul: 1.5 },
       { kind: 'unitStat', units: ['miner'], stat: 'carrySpeed', mul: 1.12 },
@@ -141,6 +146,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 40, stone: 30 },
     seconds: 20,
     requires: [],
+    hallLevel: 2,
     effects: [{ kind: 'unitStat', units: ['miner'], stat: 'speed', mul: 1.15 }],
   },
   buildersGuild: {
@@ -159,6 +165,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 100 },
     seconds: 30,
     requires: ['buildersGuild'],
+    hallLevel: 2,
     effects: [{ kind: 'unitStat', units: ['worker', 'builder'], stat: 'buildRate', mul: 1.3 }],
   },
   handcarts: {
@@ -168,6 +175,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 80, stone: 40 },
     seconds: 30,
     requires: ['buildersGuild'],
+    hallLevel: 2,
     effects: [
       { kind: 'unitStat', units: ['builder'], stat: 'haulCapacity', mul: 1.5 },
       { kind: 'unitStat', units: ['builder'], stat: 'carrySpeed', mul: 1.15 },
@@ -180,6 +188,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 120, stone: 80, gold: 40 },
     seconds: 45,
     requires: ['scaffolding'],
+    hallLevel: 3,
     effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.3 }],
   },
   dirtRoads: {
@@ -198,6 +207,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 80 },
     seconds: 25,
     requires: ['dirtRoads'],
+    hallLevel: 2,
     effects: [{ kind: 'unlock', what: 'plankRoads' }],
   },
   pavedRoads: {
@@ -207,6 +217,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 80, stone: 80 },
     seconds: 35,
     requires: ['plankRoads'],
+    hallLevel: 3,
     effects: [{ kind: 'unlock', what: 'pavedRoads' }],
   },
   trenches: {
@@ -216,6 +227,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 40 },
     seconds: 20,
     requires: [],
+    hallLevel: 2,
     effects: [{ kind: 'unlock', what: 'trenches' }],
   },
   fences: {
@@ -234,6 +246,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 80, stone: 30 },
     seconds: 30,
     requires: [],
+    hallLevel: 2,
     effects: [{ kind: 'storage', building: 'storehouse', add: { wood: 200, stone: 200, gold: 200 } }],
   },
   biggerStores: {
@@ -243,6 +256,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 50 },
     seconds: 20,
     requires: [],
+    hallLevel: 2,
     effects: [{ kind: 'storage', building: 'townHall', add: { wood: 100 } }],
   },
   longhouse: {
@@ -252,6 +266,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 100 },
     seconds: 30,
     requires: [],
+    hallLevel: 2,
     effects: [{ kind: 'population', building: 'townHall', add: 4 }],
   },
   greatLonghouse: {
@@ -261,6 +276,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     cost: { wood: 150, stone: 80 },
     seconds: 45,
     requires: ['longhouse'],
+    hallLevel: 3,
     effects: [{ kind: 'population', building: 'townHall', add: 6 }],
   },
 };
@@ -317,12 +333,19 @@ export function canBuild(world: World, owner: PlayerId, kind: BuildingKind): boo
   return def.buildable && (def.unlock === undefined || isUnlocked(world, owner, def.unlock));
 }
 
-export type TechState = 'done' | 'researching' | 'available' | 'locked';
+/**
+ * Where a tech stands for the player. `needsHall`: the town hall must be
+ * upgraded first; `hidden`: two or more hall levels away (not shown yet).
+ */
+export type TechState = 'done' | 'researching' | 'available' | 'locked' | 'needsHall' | 'hidden';
 
-/** Where a tech stands for the player. */
 export function techState(world: World, owner: PlayerId, tech: TechId): TechState {
   if (hasTech(world, owner, tech)) return 'done';
   for (const b of world.buildings.values())
     if (b.owner === owner && b.research?.tech === tech) return 'researching';
+  const level = hallLevel(world, owner);
+  const needed = TECH_DEFS[tech].hallLevel ?? 1;
+  if (needed > level + 1) return 'hidden';
+  if (needed > level) return 'needsHall';
   return TECH_DEFS[tech].requires.every((r) => hasTech(world, owner, r)) ? 'available' : 'locked';
 }

@@ -122,6 +122,8 @@ export function spawnBuilding(
     store: emptyStockpile(),
     delivered: emptyStockpile(),
     research: null,
+    level: 1,
+    upgrade: null,
     accepts: null,
     line,
   };
@@ -175,8 +177,9 @@ export function populationCap(world: World, playerId: PlayerId): number {
   let total = 0;
   for (const b of world.buildings.values()) {
     if (b.owner !== playerId || !b.complete) continue;
-    if (BUILDING_DEFS[b.kind].population > 0)
-      total += BUILDING_DEFS[b.kind].population + populationBonus(world, playerId, b.kind);
+    const def = BUILDING_DEFS[b.kind];
+    if (def.population > 0) total += def.population + populationBonus(world, playerId, b.kind);
+    for (const level of def.levels?.slice(0, b.level - 1) ?? []) total += level.population;
   }
   return total;
 }
@@ -191,7 +194,34 @@ export function populationUsed(world: World, playerId: PlayerId): number {
 
 /** True while a unit is inside a building (retraining): hidden, not selectable, not pushed around. */
 export function isInside(unit: Unit): boolean {
-  return unit.task.kind === 'train' && unit.task.phase === 'training';
+  return (
+    (unit.task.kind === 'train' && unit.task.phase === 'training') ||
+    (unit.task.kind === 'study' && unit.task.phase === 'studying')
+  );
+}
+
+/** The player's town level: the highest finished town hall's level (0 without one). */
+export function hallLevel(world: World, playerId: PlayerId): number {
+  let level = 0;
+  for (const b of world.buildings.values())
+    if (b.owner === playerId && b.kind === 'townHall' && b.complete) level = Math.max(level, b.level);
+  return level;
+}
+
+/**
+ * A side job (building, studying) is over: go back to what the unit was doing
+ * before (`Unit.resume`), or idle.
+ */
+export function resumeWork(unit: Unit): void {
+  const resume = unit.resume;
+  unit.resume = null;
+  unit.path = null;
+  if (resume?.kind === 'gather') {
+    // Start the loop over (the node may be gone; gathering retargets then).
+    unit.task = { ...resume, phase: unit.cargo ? 'toDropoff' : 'toNode', progress: 0 };
+  } else {
+    unit.task = resume ?? { kind: 'idle' };
+  }
 }
 
 /** Nearest node yielding `resource` within `maxDistance` of `from` (optionally not saplings). */

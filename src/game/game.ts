@@ -32,10 +32,10 @@ import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type { Building, BuildingKind, PlayerId, ResourceType, RouteMode, SimEvent } from '../sim/types';
-import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
-import { chooseBuilders, chooseTrainee } from '../input/orders';
+import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
+import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
-import type { BuildOffer, DockTab, ResearchView } from '../ui/dock';
+import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/dock';
 import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, techState } from '../sim/tech';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
@@ -120,13 +120,19 @@ function researchHall(world: World): Building | undefined {
 /** The Research tab's view of the tech tree. */
 function researchView(world: World): ResearchView {
   const hall = researchHall(world);
+  const scholar = hall ? scholarsAt(world, hall)[0] : undefined;
   return {
     canResearch: hall !== undefined,
     busy: (hall?.research ?? null) !== null,
+    scholar: scholar ? { name: villagerName(scholar.id, world.seed), inside: isInside(scholar) } : null,
+    hallLevel: hall?.level ?? 0,
     branches: BRANCHES.map((b) => ({
       id: b.id,
       name: b.name,
-      techs: TECH_IDS.filter((id) => TECH_DEFS[id].branch === b.id).map((id) => {
+      // Topics two or more hall levels away stay hidden.
+      techs: TECH_IDS.filter(
+        (id) => TECH_DEFS[id].branch === b.id && techState(world, LOCAL_PLAYER, id) !== 'hidden',
+      ).map((id) => {
         const def = TECH_DEFS[id];
         const researching = hall?.research?.tech === id ? hall.research : null;
         return {
@@ -140,6 +146,7 @@ function researchView(world: World): ResearchView {
           requires: def.requires.map((r) => TECH_DEFS[r].name),
           requireIds: [...def.requires],
           progress: researching ? researching.progress / secondsToTicks(def.seconds) : 0,
+          hallLevel: def.hallLevel ?? 1,
         };
       }),
     })),
@@ -238,7 +245,14 @@ export class Game {
           ),
         onResearch: (tech) => {
           const hall = researchHall(this.world);
-          if (hall) this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: hall.id, tech });
+          if (!hall) return;
+          this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: hall.id, tech });
+          // Research needs a worker inside: send one unless someone's already there or on the way.
+          if (scholarsAt(this.world, hall).length > 0) return;
+          const scholar = chooseScholar(this.world, LOCAL_PLAYER, hall);
+          if (scholar !== null)
+            this.issue({ type: 'study', playerId: LOCAL_PLAYER, unitIds: [scholar], buildingId: hall.id });
+          else this.hud.notify('Research needs a worker to study: train one at the town hall', 'warn');
         },
         onRouteToggle: () => this.toggleRoute(),
         onCancelResearch: () => {
@@ -439,6 +453,19 @@ export class Game {
             unit: action.unit,
           });
         return;
+      case 'upgrade':
+        this.issue({ type: 'upgrade', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
+        return;
+      case 'cancelUpgrade':
+        this.issue({ type: 'cancelUpgrade', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
+        return;
+      case 'sendScholar': {
+        const hall = this.world.buildings.get(action.buildingId);
+        const scholar = hall ? chooseScholar(this.world, LOCAL_PLAYER, hall) : null;
+        if (hall && scholar !== null)
+          this.issue({ type: 'study', playerId: LOCAL_PLAYER, unitIds: [scholar], buildingId: hall.id });
+        return;
+      }
       case 'autoBuild':
         this.issue({ type: 'setAutoBuild', playerId: LOCAL_PLAYER, unitIds: [action.unitId], on: action.on });
         return;
@@ -509,6 +536,14 @@ export class Game {
       }
       if (event.type === 'researchComplete' && event.playerId === LOCAL_PLAYER) {
         this.hud.notify(`Research done: <b>${TECH_DEFS[event.tech].name}</b>`, 'research');
+      }
+      if (event.type === 'upgradeComplete' && event.playerId === LOCAL_PLAYER) {
+        const building = this.world.buildings.get(event.buildingId);
+        if (building)
+          this.hud.notify(
+            `<b>${buildingName(building.kind)}</b> is now level ${roman(event.level)}: new research open`,
+            'done',
+          );
       }
       if (event.type === 'buildingComplete' && event.playerId === LOCAL_PLAYER) {
         const building = this.world.buildings.get(event.buildingId);

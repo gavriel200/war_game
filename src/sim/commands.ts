@@ -101,6 +101,28 @@ export interface ResearchCommand {
   tech: TechId;
 }
 
+/** Send workers into a research building to study (research only moves while one is inside). */
+export interface StudyCommand {
+  type: 'study';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+}
+
+/** Start upgrading a building to its next level (BuildingDef.levels); paid now. */
+export interface UpgradeCommand {
+  type: 'upgrade';
+  playerId: PlayerId;
+  buildingId: EntityId;
+}
+
+/** Stop an upgrade and get its cost back. */
+export interface CancelUpgradeCommand {
+  type: 'cancelUpgrade';
+  playerId: PlayerId;
+  buildingId: EntityId;
+}
+
 /** Stop the research at a building and get its cost back. */
 export interface CancelResearchCommand {
   type: 'cancelResearch';
@@ -171,6 +193,9 @@ export type Command =
   | CancelBuildingCommand
   | ResearchCommand
   | CancelResearchCommand
+  | StudyCommand
+  | UpgradeCommand
+  | CancelUpgradeCommand
   | PlaceLineCommand;
 
 export function enqueueCommand(world: World, command: Command): void {
@@ -200,6 +225,12 @@ export function applyCommand(world: World, command: Command): void {
       if (!player) return;
       if (command.cheat === 'researchAll') {
         for (const tech of TECH_IDS) if (!player.techs.includes(tech)) player.techs.push(tech);
+        // And every building at its top level.
+        for (const b of world.buildings.values()) {
+          if (b.owner !== player.id) continue;
+          b.level = 1 + (BUILDING_DEFS[b.kind].levels?.length ?? 0);
+          b.upgrade = null;
+        }
       } else {
         player.devInstantBuild = command.on ?? !player.devInstantBuild;
       }
@@ -218,6 +249,22 @@ export function applyCommand(world: World, command: Command): void {
       if (!b || b.owner !== command.playerId || !b.research) return;
       refund(world, command.playerId, TECH_DEFS[b.research.tech].cost, b);
       b.research = null;
+      return;
+    }
+    case 'upgrade': {
+      const b = world.buildings.get(command.buildingId);
+      const next = b && BUILDING_DEFS[b.kind].levels?.[b.level - 1];
+      if (!b || !next || b.owner !== command.playerId || !b.complete || b.upgrade) return;
+      if (!pay(world, command.playerId, next.cost, b)) return;
+      b.upgrade = { progress: 0 };
+      return;
+    }
+    case 'cancelUpgrade': {
+      const b = world.buildings.get(command.buildingId);
+      const next = b && BUILDING_DEFS[b.kind].levels?.[b.level - 1];
+      if (!b || !next || b.owner !== command.playerId || !b.upgrade) return;
+      refund(world, command.playerId, next.cost, b);
+      b.upgrade = null;
       return;
     }
     case 'cancelBuilding': {
@@ -243,7 +290,7 @@ export function applyCommand(world: World, command: Command): void {
     return;
   }
   // A new direct order replaces any job a builder meant to go back to.
-  if (command.type !== 'build') for (const unit of units) unit.resume = null;
+  if (command.type !== 'build' && command.type !== 'study') for (const unit of units) unit.resume = null;
 
   switch (command.type) {
     case 'move': {
@@ -285,6 +332,19 @@ export function applyCommand(world: World, command: Command): void {
       const building = world.buildings.get(command.buildingId);
       if (!building || building.complete || building.owner !== command.playerId) return;
       assignBuilders(units, building.id);
+      return;
+    }
+
+    case 'study': {
+      const building = world.buildings.get(command.buildingId);
+      if (!building || !building.complete || building.owner !== command.playerId) return;
+      if (!BUILDING_DEFS[building.kind].researches) return;
+      for (const unit of units) {
+        if (!UNIT_DEFS[unit.kind].studies) continue;
+        if (unit.task.kind === 'gather') unit.resume = unit.task;
+        unit.task = { kind: 'study', buildingId: building.id, phase: 'toBuilding' };
+        unit.path = null;
+      }
       return;
     }
 

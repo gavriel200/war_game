@@ -69,6 +69,8 @@ export interface UnitDef {
   buildRate: number;
   /** New units of this kind start with auto-build on (go to any site that needs building by themselves). */
   autoBuildDefault: boolean;
+  /** Can study in the town hall (research needs someone inside). */
+  studies: boolean;
 }
 
 /** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
@@ -91,6 +93,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     // Builds, but slowly: a quarter of a builder.
     buildRate: 0.5,
     autoBuildDefault: false,
+    studies: true,
   },
   /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
   miner: {
@@ -104,6 +107,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     carrySpeed: 0.85,
     buildRate: 0,
     autoBuildDefault: false,
+    studies: false,
   },
   /** Researched specialist: builds four times as fast as a worker and hauls more; gathers nothing. */
   builder: {
@@ -117,6 +121,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     carrySpeed: 0.9,
     buildRate: 2,
     autoBuildDefault: true,
+    studies: false,
   },
 };
 
@@ -164,6 +169,16 @@ export interface BuildingDef {
   researches: boolean;
   /** Line structures (roads): placed as a line, priced per meter, turn into ground when done. */
   line?: LineDef;
+  /** Upgrades: `levels[0]` takes it from level 1 to 2, and so on. */
+  levels?: readonly LevelDef[];
+}
+
+/** One building upgrade: paid when ordered, done after `seconds`. */
+export interface LevelDef {
+  cost: Cost;
+  seconds: number;
+  /** Extra villagers housed from this level on. */
+  population: number;
 }
 
 export interface LineDef {
@@ -263,6 +278,11 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     ],
     retrains: [],
     researches: true,
+    // Each level opens more research (TechDef.hallLevel) and houses more villagers.
+    levels: [
+      { cost: { wood: 150, stone: 60 }, seconds: 40, population: 4 },
+      { cost: { wood: 300, stone: 200, gold: 100 }, seconds: 70, population: 6 },
+    ],
   },
   /** Built with wood; trains workers into miners and takes their stone and gold. */
   miningWorkshop: {

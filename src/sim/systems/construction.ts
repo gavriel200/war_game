@@ -23,7 +23,7 @@ import { distanceSq } from '../core/vec2';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
-import { removeBuilding, type World } from '../world';
+import { removeBuilding, resumeWork, type World } from '../world';
 import { approach } from './movement';
 
 /** Delivering only needs to get near the site, not touch the wall (others may be working there). */
@@ -97,22 +97,10 @@ function workAllowed(site: Building): number {
   return Math.floor(buildTicks(site) * deliveredFraction(site));
 }
 
-function finishJob(unit: Unit): void {
-  const resume = unit.resume;
-  unit.resume = null;
-  unit.path = null;
-  if (resume?.kind === 'gather') {
-    // Start the loop over (the node may be gone; gathering retargets then).
-    unit.task = { ...resume, phase: unit.cargo ? 'toDropoff' : 'toNode', progress: 0 };
-  } else {
-    unit.task = resume ?? { kind: 'idle' };
-  }
-}
-
 function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
   const site = world.buildings.get(task.buildingId);
   if (!site || site.complete) {
-    finishJob(unit);
+    resumeWork(unit);
     return;
   }
   const footprint = footprintOf(site);
