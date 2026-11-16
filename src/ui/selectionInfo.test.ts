@@ -39,7 +39,7 @@ describe('buildSelectionInfo', () => {
     if (info.kind === 'unit') {
       expect(info.unit.role).toBe('Worker');
       expect(info.unit.workplace).toContain('Pine');
-      expect(info.unit.stats.map((s) => s.label)).toEqual(['Speed', 'Carries', 'Chops']);
+      expect(info.unit.stats.map((s) => s.label)).toEqual(['Speed', 'Carries', 'Chops', 'Builds', 'Hauls']);
     }
   });
 

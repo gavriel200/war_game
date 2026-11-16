@@ -98,6 +98,19 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     carrySpeed: 0.85,
     buildRate: 0,
   },
+  /** Researched specialist: builds twice as fast and hauls more; gathers nothing. */
+  builder: {
+    speed: 3.2,
+    radius: 0.35,
+    carryCapacity: 0,
+    gatherSeconds: 1,
+    gatherSearchRadius: 0,
+    gathers: [],
+    builds: true,
+    haulCapacity: 30,
+    carrySpeed: 0.9,
+    buildRate: 2,
+  },
 };
 
 /** A unit a building produces: paid when ordered, appears at the door after `seconds`. */
@@ -105,6 +118,8 @@ export interface TrainOption {
   unit: UnitKind;
   cost: Cost;
   seconds: number;
+  /** Research needed before it can be ordered. */
+  unlock?: Unlock;
 }
 
 /** A unit a building retrains: it walks in as `from` and comes out as `to` after `seconds`. */
@@ -160,7 +175,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     buildable: false,
     cost: {},
     buildSeconds: 0,
-    trains: [{ unit: 'worker', cost: { gold: 50 }, seconds: 12 }],
+    trains: [
+      { unit: 'worker', cost: { gold: 50 }, seconds: 12 },
+      { unit: 'builder', cost: { wood: 40, gold: 40 }, seconds: 15, unlock: 'builder' },
+    ],
     retrains: [],
     researches: true,
   },

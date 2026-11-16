@@ -65,9 +65,9 @@ Design Lab as options first.
 
 ### P5 · Builders
 
-- [ ] Builder unit, trained at the town hall once researched; builds and
+- [x] Builder unit, trained at the town hall once researched; builds and
       hauls faster; techs to improve them
-- [ ] Hammer tool + hammering animation; lab options for the builder look
+- [x] Hammer tool + hammering animation; lab options for the builder look
 
 ### P6 · Roads and route choice
 

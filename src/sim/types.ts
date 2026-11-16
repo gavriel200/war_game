@@ -15,8 +15,11 @@ export type Stockpile = Record<ResourceType, number>;
 /** An amount of some resources, e.g. a price. */
 export type Cost = Partial<Stockpile>;
 
-/** Workers chop wood and build; miners (trained from workers) mine stone and gold. */
-export type UnitKind = 'worker' | 'miner';
+/**
+ * Workers chop wood and build; miners (retrained workers) mine stone and
+ * gold; builders (researched, trained at the town hall) build and haul fast.
+ */
+export type UnitKind = 'worker' | 'miner' | 'builder';
 export type BuildingKind = 'townHall' | 'miningWorkshop' | 'storehouse';
 export type ResourceNodeKind = 'tree' | 'stoneDeposit' | 'goldDeposit';
 

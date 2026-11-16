@@ -98,3 +98,25 @@ describe('tech tree', () => {
     expect(BUILDING_DEFS.storehouse.unlock).toBe('storehouse');
   });
 });
+
+describe('builders', () => {
+  it("can only be trained after the Builders' Guild, then build twice as fast as a worker", () => {
+    const { world, hall } = setup();
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'builder' });
+    runTicks(world, 1);
+    expect(hall.queue).toEqual([]);
+    research(world, hall.id, 'buildersGuild');
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'builder' });
+    runUntil(world, () => [...world.units.values()].some((u) => u.kind === 'builder'), 1000);
+    expect(unitStat(world, 0, 'builder', 'buildRate')).toBe(2 * unitStat(world, 0, 'worker', 'buildRate'));
+  });
+
+  it('gather nothing, and research makes them faster still', () => {
+    const { world, hall } = setup();
+    expect(UNIT_DEFS.builder.gathers).toEqual([]);
+    research(world, hall.id, 'buildersGuild');
+    research(world, hall.id, 'scaffolding');
+    expect(unitStat(world, 0, 'builder', 'buildRate')).toBeCloseTo(2 * 1.3);
+    expect(unitStat(world, 0, 'worker', 'buildRate')).toBeCloseTo(1.3);
+  });
+});

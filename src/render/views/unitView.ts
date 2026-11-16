@@ -12,6 +12,7 @@ import { footprintSurface, type SurfaceInfo } from '../../sim/footprint';
 import { terrainHeight } from '../../sim/terrain';
 import type { Unit, UnitKind } from '../../sim/types';
 import { isInside, type World } from '../../sim/world';
+import type { BuilderVariant } from '../catalog/builders';
 import type { MinerVariant } from '../catalog/miners';
 import type { WorkerVariant } from '../catalog/workers';
 import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../models/humanAnimation';
@@ -27,6 +28,7 @@ const BUILD_SWING_SECONDS = 0.8;
 export interface UnitLooks {
   worker: WorkerVariant;
   miner: MinerVariant;
+  builder: BuilderVariant;
 }
 
 const surface: SurfaceInfo = { distance: 0, nx: 0, nz: 0 };
@@ -99,9 +101,10 @@ export class UnitView {
       if (site) {
         footprintSurface(BUILDING_DEFS[site.kind].footprint, site.pos, unit.pos, surface);
         if (surface.distance - UNIT_DEFS[unit.kind].radius <= INTERACTION_MARGIN + 0.05) {
-          // Face the wall and swing the tool at it (hammering stand-in).
-          targetYaw = Math.atan2(-surface.nx, -surface.nz) + CHOP_STANCE_YAW;
-          action = 'chop';
+          // Face the wall: builders hammer at it, workers swing their axe (side-on).
+          const hammer = this.model.tool === 'hammer';
+          targetYaw = Math.atan2(-surface.nx, -surface.nz) + (hammer ? 0 : CHOP_STANCE_YAW);
+          action = hammer ? 'hammer' : 'chop';
           const cycle = BUILD_SWING_SECONDS / TICK_SECONDS;
           swing = ((world.tick + alpha + unit.id * 7) % cycle) / cycle;
         }

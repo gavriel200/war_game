@@ -5,6 +5,7 @@ import type { BuildingKind, Cost, ResourceType, UnitKind } from '../sim/types';
 const UNIT_NAMES: Record<UnitKind, [singular: string, plural: string]> = {
   worker: ['Worker', 'Workers'],
   miner: ['Miner', 'Miners'],
+  builder: ['Builder', 'Builders'],
 };
 
 const BUILDING_NAMES: Record<BuildingKind, string> = {

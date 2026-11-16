@@ -92,8 +92,10 @@ const PICK_HANDLE = new CylinderGeometry(0.017, 0.021, 0.76, 6);
 const PICK_HEAD = new ConeGeometry(0.03, 0.26, 5);
 const PICK_COLLAR = new BoxGeometry(0.06, 0.07, 0.07);
 const ORE = new DodecahedronGeometry(0.09, 0);
+const HAMMER_HANDLE = new CylinderGeometry(0.015, 0.018, 0.42, 6);
+const HAMMER_HEAD = new BoxGeometry(0.06, 0.06, 0.16);
 
-export type HumanTool = 'axe' | 'pickaxe';
+export type HumanTool = 'axe' | 'pickaxe' | 'hammer';
 
 function buildAxe(parent: Group): Group {
   // Handle continues along the arm (-y); the blade's edge leads the swing (+z).
@@ -115,6 +117,14 @@ function buildPickaxe(parent: Group): Group {
   part(PICK_HEAD, 0x8e969c, 0, -0.6, 0.14, pick, { rotation: [Math.PI / 2 - 0.25, 0, 0] });
   part(PICK_HEAD, 0x8e969c, 0, -0.6, -0.14, pick, { rotation: [-Math.PI / 2 + 0.25, 0, 0] });
   return pick;
+}
+
+/** Builder's hammer: short handle along the arm (-y), a squat iron head across it (±z). */
+function buildHammer(parent: Group): Group {
+  const hammer = pivot(parent, 0, 0, 0);
+  part(HAMMER_HANDLE, 0x6b4a2f, 0, -0.17, 0, hammer);
+  part(HAMMER_HEAD, 0x6e757a, 0, -0.36, 0, hammer);
+  return hammer;
 }
 
 /** A small heap of ore chunks held in front of the belly. */
@@ -156,7 +166,7 @@ export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS, tool: Human
   const lAnkle = pivot(lKnee, 0, -p.shin, 0);
   const rAnkle = pivot(rKnee, 0, -p.shin, 0);
 
-  const buildTool = tool === 'pickaxe' ? buildPickaxe : buildAxe;
+  const buildTool = tool === 'pickaxe' ? buildPickaxe : tool === 'hammer' ? buildHammer : buildAxe;
   const handTool = buildTool(rHand);
   const beltHolder = pivot(hips, -0.15, 0.0, 0.02);
   beltHolder.rotation.set(0.15, 0, 0.25);

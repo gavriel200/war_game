@@ -12,6 +12,7 @@ import { ROCK_STYLES } from './rocks';
 import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
 import { BUILDING_DEFS } from '../../sim/config';
+import { BUILDER_VARIANTS } from './builders';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
 import { WORKER_VARIANTS } from './workers';
@@ -39,6 +40,7 @@ describe('catalog', () => {
 
   it('gives workers an axe and miners a pickaxe, and a load for every resource', () => {
     for (const v of WORKER_VARIANTS) expect(v.build(0x3a6fd8).tool, v.id).toBe('axe');
+    for (const v of BUILDER_VARIANTS) expect(v.build(0x3a6fd8).tool, v.id).toBe('hammer');
     for (const v of MINER_VARIANTS) {
       const m = v.build(0x3a6fd8);
       expect(m.tool, v.id).toBe('pickaxe');
@@ -101,8 +103,8 @@ describe('catalog', () => {
   });
 
   it('builds every worker and miner on the anatomical rig with every action', () => {
-    const actions = ['idle', 'walk', 'carry', 'chop', 'mine'] as const;
-    for (const v of [...WORKER_VARIANTS, ...MINER_VARIANTS]) {
+    const actions = ['idle', 'walk', 'carry', 'chop', 'mine', 'hammer'] as const;
+    for (const v of [...WORKER_VARIANTS, ...MINER_VARIANTS, ...BUILDER_VARIANTS]) {
       const m = v.build(0x3a6fd8);
       for (const joint of ['lKnee', 'rElbow', 'lAnkle', 'neck'] as const) {
         expect(m.joints[joint].children.length, `${v.id}/${joint}`).toBeGreaterThan(0);

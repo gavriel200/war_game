@@ -4,6 +4,7 @@
  */
 import {
   Box3,
+  BoxGeometry,
   type BufferGeometry,
   CircleGeometry,
   Color,
@@ -23,6 +24,7 @@ import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
 import { FLORA_STYLES } from '../render/catalog/flora';
 import { GOLD_DEPOSIT_STYLES, GOLD_MATERIAL, type GoldDepositStyle } from '../render/catalog/goldDeposits';
+import { BUILDER_VARIANTS } from '../render/catalog/builders';
 import { MINER_VARIANTS } from '../render/catalog/miners';
 import { WORKSHOP_VARIANTS } from '../render/catalog/workshops';
 import { STOREHOUSE_VARIANTS } from '../render/catalog/storehouses';
@@ -103,13 +105,19 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 4.2);
     }
     case 'worker':
-    case 'miner': {
+    case 'miner':
+    case 'builder': {
       const miner = category === 'miner';
+      const builder = category === 'builder';
       const model = (
-        miner ? resolveVariant(MINER_VARIANTS, variantId) : resolveVariant(WORKER_VARIANTS, variantId)
+        miner
+          ? resolveVariant(MINER_VARIANTS, variantId)
+          : builder
+            ? resolveVariant(BUILDER_VARIANTS, variantId)
+            : resolveVariant(WORKER_VARIANTS, variantId)
       ).build(s.teamColor);
       const group = new Group();
-      group.add(model.root, miner ? miningRock(s.design.gold) : choppingTrunk());
+      group.add(model.root, miner ? miningRock(s.design.gold) : builder ? plankWall() : choppingTrunk());
       // Side-on view so the walk and the swing read clearly.
       const preview = showcase(s, group, 1.9, 0.28, 1, 1.35);
       // Orbit and zoom around the person (not the person + target bounds).
@@ -117,7 +125,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       preview.target.set(0, model.hipHeight, 0);
       preview.camera.position.copy(preview.target).add(offset);
       preview.camera.lookAt(preview.target);
-      return withUpdate(preview, (_dt, time) => animateWorker(model, s.pose, time, miner));
+      return withUpdate(preview, (_dt, time) => animateWorker(model, s.pose, time, category));
     }
     case 'gold': {
       // A small gold patch (three deposits) next to a stone deposit and a miner for scale.
@@ -302,21 +310,44 @@ function withUpdate(preview: PreviewScene, extra: (dt: number, time: number) => 
   };
 }
 
-function animateWorker(model: HumanModel, pose: WorkerPoseMode, time: number, miner: boolean): void {
-  const def = UNIT_DEFS[miner ? 'miner' : 'worker'];
-  // The "work" pose is the chop for workers and the pickaxe strike for miners.
-  const work: HumanAction = miner ? 'mine' : 'chop';
+function animateWorker(
+  model: HumanModel,
+  pose: WorkerPoseMode,
+  time: number,
+  category: 'worker' | 'miner' | 'builder',
+): void {
+  const miner = category === 'miner';
+  const def = UNIT_DEFS[category];
+  // The "work" pose: chop (workers), pickaxe strike (miners), hammering (builders).
+  const work: HumanAction = miner ? 'mine' : category === 'builder' ? 'hammer' : 'chop';
   const action: HumanAction =
     pose === 'walk' ? 'walk' : pose === 'carry' ? 'carry' : pose === 'chop' ? work : 'idle';
   animateHuman(model, {
     action,
     walkPhase: (time * def.speed) / 1.15,
-    swing: (time / def.gatherSeconds) % 1,
+    swing: (time / (category === 'builder' ? 0.8 : def.gatherSeconds)) % 1,
     time,
     load: miner ? 'gold' : 'wood',
   });
   // Same side-on stance as in game, so the swing lands on the trunk.
   model.root.rotation.y = action === 'chop' ? CHOP_STANCE_YAW : 0;
+}
+
+/** A plank wall section in front of the builder (what the hammer hits). */
+function plankWall(): Group {
+  const g = new Group();
+  const wall = new Mesh(
+    mergeParts([
+      painted(new BoxGeometry(1.4, 1.5, 0.08), 0xa8763f, { at: [0, 0.75, 0], jitter: 0.08 }),
+      painted(new BoxGeometry(0.1, 1.6, 0.12), 0x5c3b22, { at: [-0.7, 0.8, 0.02], jitter: 0 }),
+      painted(new BoxGeometry(0.1, 1.6, 0.12), 0x5c3b22, { at: [0.7, 0.8, 0.02], jitter: 0 }),
+    ]),
+    PAINTED_FLAT,
+  );
+  wall.castShadow = true;
+  g.add(wall);
+  g.position.set(0, 0, 0.75);
+  return g;
 }
 
 /** A gold deposit's rock and gold meshes as one group. */

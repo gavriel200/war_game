@@ -10,7 +10,7 @@ import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
 import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, Unit, UnitKind } from './types';
 import { pay, refund } from './storage';
-import { canBuild, TECH_DEFS, type TechId, techState } from './tech';
+import { canBuild, isUnlocked, TECH_DEFS, type TechId, techState } from './tech';
 import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
@@ -271,6 +271,7 @@ function train(world: World, c: TrainCommand): void {
   if (!building || !building.complete || building.owner !== c.playerId) return;
   const option = BUILDING_DEFS[building.kind].trains.find((t) => t.unit === c.unit);
   if (!option || building.queue.length >= MAX_TRAIN_QUEUE) return;
+  if (option.unlock && !isUnlocked(world, c.playerId, option.unlock)) return;
   if (populationUsed(world, c.playerId) >= populationCap(world, c.playerId)) return;
   if (!pay(world, c.playerId, option.cost, building)) return;
   building.queue.push(c.unit);

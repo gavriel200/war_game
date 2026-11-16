@@ -7,6 +7,7 @@ import type { Cost, EntityId, ResourceType, UnitKind } from '../sim/types';
 import { costParts, unitKindName } from './describe';
 import {
   activityIcon,
+  builderPortrait,
   GOLD_NODE_ICON,
   minerPortrait,
   RESOURCE_ICONS,
@@ -116,7 +117,11 @@ function renderInfo(info: SelectionInfo): string {
 }
 
 function portrait(kind: UnitKind, teamColor: string): string {
-  return kind === 'miner' ? minerPortrait(teamColor) : workerPortrait(teamColor);
+  return kind === 'miner'
+    ? minerPortrait(teamColor)
+    : kind === 'builder'
+      ? builderPortrait(teamColor)
+      : workerPortrait(teamColor);
 }
 
 function card(u: UnitCard): string {

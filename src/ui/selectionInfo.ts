@@ -17,7 +17,7 @@ import type {
 import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { carryCapacity } from '../sim/systems/gathering';
-import { type UnitStat, unitStat } from '../sim/tech';
+import { isUnlocked, type UnitStat, unitStat } from '../sim/tech';
 import { buildingName, resourceName, unitKindName } from './describe';
 import { villagerName } from './names';
 
@@ -229,6 +229,7 @@ function unitCard(world: World, unit: Unit): UnitCard {
 const UNIT_HINTS: Record<UnitKind, string> = {
   worker: 'Right-click a tree to chop · Build tab (B) to build · Right-click a workshop to become a miner',
   miner: 'Right-click stone or gold to mine',
+  builder: 'Right-click a construction site to build it · they bring the materials',
 };
 
 function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
@@ -243,14 +244,23 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
     }
   }
   const verb = def.gathers.includes('wood') ? 'Chops' : 'Mines';
+  const stats: Stat[] = [{ label: 'Speed', value: `${stat('speed').toFixed(1)} m/s` }];
+  if (def.gathers.length > 0) {
+    stats.push(
+      { label: 'Carries', value: `${carryCapacity(world, unit)}` },
+      { label: verb, value: `${(1 / stat('gatherSeconds')).toFixed(1)}/s` },
+    );
+  }
+  if (def.builds) {
+    stats.push(
+      { label: 'Builds', value: `×${stat('buildRate').toFixed(1)}` },
+      { label: 'Hauls', value: `${Math.floor(stat('haulCapacity'))}` },
+    );
+  }
   return {
     ...unitCard(world, unit),
     role: unitKindName(unit.kind),
-    stats: [
-      { label: 'Speed', value: `${stat('speed').toFixed(1)} m/s` },
-      { label: 'Carries', value: `${carryCapacity(world, unit)}` },
-      { label: verb, value: `${(1 / stat('gatherSeconds')).toFixed(1)}/s` },
-    ],
+    stats,
     workplace,
     hint: UNIT_HINTS[unit.kind],
   };
@@ -309,14 +319,16 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   }
 
   const queueFull = building.queue.length >= MAX_TRAIN_QUEUE;
-  const trains: TrainOffer[] = def.trains.map((t) => ({
-    unit: t.unit,
-    label: unitKindName(t.unit),
-    cost: t.cost,
-    seconds: t.seconds,
-    affordable: canAfford(world, owner, t.cost),
-    queueFull,
-  }));
+  const trains: TrainOffer[] = def.trains
+    .filter((t) => t.unlock === undefined || isUnlocked(world, owner, t.unlock))
+    .map((t) => ({
+      unit: t.unit,
+      label: unitKindName(t.unit),
+      cost: t.cost,
+      seconds: t.seconds,
+      affordable: canAfford(world, owner, t.cost),
+      queueFull,
+    }));
   const queue: QueueItem[] = building.queue.map((unit, i) => {
     const option = def.trains.find((t) => t.unit === unit);
     const total = option ? secondsToTicks(option.seconds) : 1;

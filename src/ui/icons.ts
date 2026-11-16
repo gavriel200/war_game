@@ -160,3 +160,18 @@ export const BOOK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M12 6v14" stroke="#8a6a3e" stroke-width="1.2"/>
   <path d="M5 9h5M5 12h5M14 9h5M14 12h5" stroke="#a88a5a" stroke-width="0.9"/>
 </svg>`;
+
+/** Builder bust with a hammer and a straw hat, in the team color. */
+export function builderPortrait(teamColor: string): string {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    <path d="M37 10l-5 26" stroke="#6b4a2f" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="32" y="6" width="10" height="5" rx="1" fill="#6e757a" transform="rotate(12 37 8)"/>
+    <path d="M10 46c1-9 6-14 14-14s13 5 14 14z" fill="#6a4428"/>
+    <path d="M12 46c1-7 5-11 12-11s11 4 12 11z" fill="${teamColor}"/>
+    <ellipse cx="24" cy="24" rx="7" ry="8" fill="#e2b48c"/>
+    <ellipse cx="24" cy="16.5" rx="12" ry="3" fill="#d9b765"/>
+    <path d="M17 16c0-5 3-8 7-8s7 3 7 8z" fill="#d9b765"/>
+    <path d="M17 15h14" stroke="${teamColor}" stroke-width="1.6"/>
+  </svg>`;
+}
