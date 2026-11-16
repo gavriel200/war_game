@@ -206,6 +206,29 @@ decision → consequences.
 - **Consequences:** Deterministic and cheap; full scans are fine for the
   starter map and should become region-based for big maps.
 
+## 019: Resource areas found on demand
+
+- **Context:** The user wanted workers to keep working "the area" they were
+  sent to (a forest that grows with its trees) until nothing is left.
+- **Decision:** An area is the nodes of one resource linked within
+  `RESOURCE_AREA.link` (4 m), found by a flood fill when a gatherer needs a
+  new node (`sim/areas.ts`). Nothing is stored, so areas never go stale as
+  trees seed, grow or get cut.
+- **Consequences:** O(n²) per lookup; fine at our node counts (lookups are
+  rare). Use a spatial grid when maps get big.
+
+## 020: Research needs a scholar; the town hall has levels
+
+- **Context:** The user wanted research to need a worker and the hall's
+  upgrades to gate (and hide) research.
+- **Decision:** A `study` task takes a worker inside the hall (hidden like
+  a trainee); research only advances while one is inside, then they resume
+  their job (`resumeWork`, shared with builders). Buildings have `level`
+  and data-driven `levels` (cost, time, population); techs have
+  `hallLevel`. One level short shows as locked, further is hidden.
+- **Consequences:** The UI picks the scholar (like builders), the command
+  names it. Level looks for the hall are a later lab round.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.
