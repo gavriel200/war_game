@@ -285,10 +285,13 @@
       "updatedAt": "2026-11-16T21:46:31.793Z"
     },
     "workshop": {
-      "selected": "stone-forge",
-      "status": "review",
+      "selected": "forge-timbered",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "stone-forge": "add more detail should be more made of wood add more mining details like maybe a cart and more rocks and stuff more detailed roof and all that ",
+        "forge-timbered": "add more wood in the structure, make sure there are more mining elements like card more rocks and or stuff abit smaller more deatil adn texture better detail in roof and walls and stuff"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:53.901Z",
@@ -300,14 +303,15 @@
           "resolution": "New round 2 next to your Stone Forge: Mine Works (plank-clad gables, headframe over a shaft, ore cart on rails, pick rack, lantern), Timbered (half-timbered upper floor, team shutters, big pickaxe sign) and Headframe (tall timber headframe with a team-colored winding wheel). All with much more team color and wood."
         }
       ],
-      "changeSummary": "New round 2 next to your Stone Forge: Mine Works (plank-clad gables, headframe over a shaft, ore cart on rails, pick rack, lantern), Timbered (half-timbered upper floor, team shutters, big pickaxe sign) and Headframe (tall timber headframe with a team-colored winding wheel). All with much more team color and wood.",
-      "updatedAt": "2026-11-16T22:09:53.901Z"
+      "updatedAt": "2026-11-16T22:52:59.731Z"
     },
     "storehouse": {
-      "selected": "palisade-yard",
-      "status": "review",
+      "selected": "palisade-yard-detailed",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "palisade-yard-detailed": "love this but improve the rooftop and details of the small house"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -319,8 +323,7 @@
           "resolution": "You now choose Wood / Stone / Gold Store when you build one (storage moved out of the town hall). New round 2 of your Palisade Yard: Detailed and Lodge, with a gate, team banners and a sign, and contents that follow what it keeps: lumber rack, stone crane and blocks, or gold chests under a team canopy. The lab preview cycles wood, stone, gold."
         }
       ],
-      "changeSummary": "You now choose Wood / Stone / Gold Store when you build one (storage moved out of the town hall). New round 2 of your Palisade Yard: Detailed and Lodge, with a gate, team banners and a sign, and contents that follow what it keeps: lumber rack, stone crane and blocks, or gold chests under a team canopy. The lab preview cycles wood, stone, gold.",
-      "updatedAt": "2026-11-16T22:09:55.108Z"
+      "updatedAt": "2026-11-16T22:52:13.142Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -347,10 +350,12 @@
       "updatedAt": "2026-11-16T21:45:58.664Z"
     },
     "roads": {
-      "selected": null,
-      "status": "review",
+      "selected": "bright-paved",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "bright-paved": "the wood one should be woods going diaganaly and abit cleaner but looks ok in general shouldnt bee too messy still road paved but not stright lines perfect"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:56.325Z",
@@ -360,9 +365,8 @@
           "resolution": "Round 2 with the real road shader in the preview: edges meander (no ruler-straight lines), kerb stones and plank edge boards, stronger texture and color. Village Lanes, Country Tracks (most meandering), Bright and Paved (most visible)."
         }
       ],
-      "updatedAt": "2026-11-16T22:09:56.325Z",
-      "changeSummary": "Round 2 with the real road shader in the preview: edges meander (no ruler-straight lines), kerb stones and plank edge boards, stronger texture and color. Village Lanes, Country Tracks (most meandering), Bright and Paved (most visible)."
+      "updatedAt": "2026-11-16T22:53:44.706Z"
     }
   },
-  "updatedAt": "2026-11-16T22:09:56.327Z"
+  "updatedAt": "2026-11-16T22:53:45.214Z"
 }
