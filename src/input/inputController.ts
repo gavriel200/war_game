@@ -14,7 +14,6 @@ import type { Vec2 } from '../sim/core/vec2';
 import { canGather } from '../sim/systems/gathering';
 import type { BuildingKind, EntityId, PlayerId } from '../sim/types';
 import type { World } from '../sim/world';
-import { chooseBuilders } from './orders';
 import type { Picker, ScreenRect } from './picking';
 import type { Selection } from './selection';
 
@@ -112,11 +111,11 @@ export class InputController {
 
   /** Places the building at the previewed spot, if allowed. Returns whether it was placed. */
   private place(kind: BuildingKind): boolean {
-    const { world, playerId, selection } = this.deps;
+    const { world, playerId } = this.deps;
     const spot = this.placingSpot;
     if (!spot || checkPlacement(world, playerId, kind, spot) !== 'ok') return false;
-    const unitIds = chooseBuilders(world, playerId, selection.unitIds(), spot);
-    this.deps.issue({ type: 'placeBuilding', playerId, building: kind, pos: spot, unitIds });
+    // A blueprint: the player sends builders to it (right-click it, or + on its panel).
+    this.deps.issue({ type: 'placeBuilding', playerId, building: kind, pos: spot, unitIds: [] });
     this.deps.effects.movePing(spot);
     return true;
   }

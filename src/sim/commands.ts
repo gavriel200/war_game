@@ -10,7 +10,7 @@ import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
 import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, Unit, UnitKind } from './types';
 import { pay, refund } from './storage';
-import { populationCap, populationUsed, spawnBuilding, type World } from './world';
+import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
   type: 'move';
@@ -32,7 +32,11 @@ export interface StopCommand {
   unitIds: readonly EntityId[];
 }
 
-/** Put down a construction site (paid now) and send `unitIds` (may be empty) to build it. */
+/**
+ * Put down a construction site (a blueprint: nothing is paid until builders
+ * bring the materials). `unitIds` (usually empty: the player assigns
+ * builders later) are sent to build it.
+ */
 export interface PlaceBuildingCommand {
   type: 'placeBuilding';
   playerId: PlayerId;
@@ -63,6 +67,13 @@ export interface CancelTrainCommand {
   playerId: PlayerId;
   buildingId: EntityId;
   index: number;
+}
+
+/** Remove an unfinished construction site; materials delivered so far go back to storage. */
+export interface CancelBuildingCommand {
+  type: 'cancelBuilding';
+  playerId: PlayerId;
+  buildingId: EntityId;
 }
 
 /** Choose which resources a storehouse takes (what's already inside stays). */
@@ -98,7 +109,8 @@ export type Command =
   | CancelTrainCommand
   | RetrainCommand
   | DevGiveCommand
-  | SetStoreFilterCommand;
+  | SetStoreFilterCommand
+  | CancelBuildingCommand;
 
 export function enqueueCommand(world: World, command: Command): void {
   world.commandQueue.push(command);
@@ -119,6 +131,13 @@ export function applyCommand(world: World, command: Command): void {
     case 'devGive':
       refund(world, command.playerId, command.resources);
       return;
+    case 'cancelBuilding': {
+      const b = world.buildings.get(command.buildingId);
+      if (!b || b.owner !== command.playerId || b.complete) return;
+      removeBuilding(world, b);
+      refund(world, command.playerId, b.delivered);
+      return;
+    }
     case 'setStoreFilter': {
       const b = world.buildings.get(command.buildingId);
       if (!b || b.owner !== command.playerId || b.kind !== 'storehouse') return;
@@ -130,6 +149,8 @@ export function applyCommand(world: World, command: Command): void {
 
   const units = ownedUnits(world, command.playerId, command.unitIds);
   if (units.length === 0) return;
+  // A new direct order replaces any job a builder meant to go back to.
+  if (command.type !== 'build') for (const unit of units) unit.resume = null;
 
   switch (command.type) {
     case 'move': {
@@ -190,15 +211,21 @@ export function applyCommand(world: World, command: Command): void {
 function placeBuilding(world: World, c: PlaceBuildingCommand): void {
   const def = BUILDING_DEFS[c.building];
   if (!def.buildable || checkPlacement(world, c.playerId, c.building, c.pos) !== 'ok') return;
-  if (!pay(world, c.playerId, def.cost)) return;
   const building = spawnBuilding(world, c.building, c.playerId, c.pos, false);
   assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);
 }
 
+/**
+ * Puts units on construction duty at a site. Gatherers remember their job
+ * and go back to it when the building is done.
+ */
 function assignBuilders(units: readonly Unit[], buildingId: EntityId): void {
   for (const unit of units) {
     if (!UNIT_DEFS[unit.kind].builds) continue;
-    unit.task = { kind: 'build', buildingId };
+    if (unit.task.kind === 'build' && unit.task.buildingId === buildingId) continue;
+    if (unit.task.kind === 'gather') unit.resume = unit.task;
+    else if (unit.task.kind !== 'build') unit.resume = null;
+    unit.task = { kind: 'build', buildingId, phase: 'wait', sourceId: null };
     unit.path = null;
   }
 }

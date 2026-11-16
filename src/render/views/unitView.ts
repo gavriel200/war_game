@@ -92,7 +92,7 @@ export class UnitView {
       action = mining ? 'mine' : 'chop';
       // Impact at t = 0/1 coincides with the harvest tick.
       swing = Math.min(1, (task.progress + alpha) / secondsToTicks(UNIT_DEFS[unit.kind].gatherSeconds));
-    } else if (task.kind === 'build') {
+    } else if (task.kind === 'build' && task.phase === 'work') {
       const site = world.buildings.get(task.buildingId);
       if (site) {
         footprintSurface(BUILDING_DEFS[site.kind].footprint, site.pos, unit.pos, surface);

@@ -40,15 +40,35 @@ function buildWorkshop(world: World, unitIds: number[]) {
 }
 
 describe('building a mining workshop', () => {
-  it('costs wood and starts as a construction site that builders finish', () => {
+  it('is a blueprint: nothing is paid and nobody is sent until builders are assigned', () => {
     const { world, worker, stock } = setup();
     stock.wood = WORKSHOP_COST + 5;
-    const site = placeWorkshop(world, [worker.id]);
-    expect(site).toBeDefined();
-    expect(site!.complete).toBe(false);
-    expect(stock.wood).toBe(5);
-    const ticks = runUntil(world, () => site!.complete);
-    // One builder: the full build time plus the walk there.
+    const site = placeWorkshop(world, [])!;
+    expect(site.complete).toBe(false);
+    runTicks(world, 40);
+    expect(stock.wood).toBe(WORKSHOP_COST + 5);
+    expect(worker.task.kind).toBe('idle');
+    expect(site.buildProgress).toBe(0);
+  });
+
+  it('builders carry the wood from storage to the site, then build', () => {
+    const { world, hall, worker, stock } = setup();
+    stock.wood = WORKSHOP_COST + 5;
+    const site = placeWorkshop(world, [worker.id])!;
+    let carried = false;
+    const ticks = runUntil(world, () => {
+      if (worker.cargo?.resource === 'wood') carried = true;
+      // Never more work done than the materials brought so far allow.
+      expect(site.buildProgress).toBeLessThanOrEqual(
+        Math.ceil(
+          (secondsToTicks(BUILDING_DEFS.miningWorkshop.buildSeconds) * site.delivered.wood) / WORKSHOP_COST,
+        ),
+      );
+      return site.complete;
+    });
+    expect(carried).toBe(true);
+    expect(site.delivered.wood).toBe(WORKSHOP_COST);
+    expect(hall.store.wood).toBe(5);
     expect(ticks).toBeGreaterThanOrEqual(secondsToTicks(BUILDING_DEFS.miningWorkshop.buildSeconds));
     expect(world.events.some((e) => e.type === 'buildingComplete')).toBe(true);
     runTicks(world, 1); // builders notice the next tick
@@ -72,36 +92,57 @@ describe('building a mining workshop', () => {
     expect(fast).toBeLessThan(slow * 0.6);
   });
 
-  it('refuses sites you cannot afford, that overlap something, or that leave the map', () => {
-    const { world, stock } = setup();
-    expect(checkPlacement(world, 0, 'miningWorkshop', { x: 10, z: 6 })).toBe('unaffordable');
+  it('builders wait when there is no wood, and carry on once there is', () => {
+    const { world, worker, stock } = setup();
+    const site = placeWorkshop(world, [worker.id])!;
+    runTicks(world, 200);
+    expect(worker.task.kind === 'build' && worker.task.phase).toBe('wait');
+    expect(site.buildProgress).toBe(0);
     stock.wood = WORKSHOP_COST;
+    runUntil(world, () => site.complete);
+  });
+
+  it('a gatherer sent to build goes back to gathering when it is done', () => {
+    const { world, worker, stock } = setup();
+    stock.wood = WORKSHOP_COST;
+    const tree = spawnResourceNode(world, 'tree', { x: -8, z: 6 }, 500);
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: tree.id });
+    runTicks(world, 20);
+    const site = placeWorkshop(world, [])!;
+    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [worker.id], buildingId: site.id });
+    runUntil(world, () => site.complete);
+    runTicks(world, 2);
+    expect(worker.task.kind === 'gather' && worker.task.nodeId).toBe(tree.id);
+  });
+
+  it('cancelling a site gives back the wood brought so far and frees the ground', () => {
+    const { world, worker, stock } = setup();
+    stock.wood = WORKSHOP_COST;
+    const site = placeWorkshop(world, [worker.id])!;
+    runUntil(world, () => site.delivered.wood > 0);
+    enqueueCommand(world, { type: 'cancelBuilding', playerId: 0, buildingId: site.id });
+    runTicks(world, 3);
+    expect(world.buildings.has(site.id)).toBe(false);
+    expect(stock.wood + (worker.cargo?.amount ?? 0)).toBe(WORKSHOP_COST);
+    expect(checkPlacement(world, 0, 'miningWorkshop', site.pos)).toBe('ok');
+  });
+
+  it('refuses sites that overlap something or leave the map', () => {
+    const { world } = setup();
     expect(checkPlacement(world, 0, 'miningWorkshop', { x: 10, z: 6 })).toBe('ok');
     expect(checkPlacement(world, 0, 'miningWorkshop', { x: 3, z: 1 })).toBe('blocked');
     expect(checkPlacement(world, 0, 'miningWorkshop', { x: 23.5, z: 0 })).toBe('outOfBounds');
-    // The command checks it too: nothing is placed and nothing is paid.
+    // The command checks it too: nothing is placed.
     placeWorkshop(world, [], { x: 3, z: 1 });
     expect(world.buildings.size).toBe(1);
-    expect(stock.wood).toBe(WORKSHOP_COST);
   });
 
   it('is not a drop-off or a training place until it is finished', () => {
-    const { world, worker, stock } = setup();
-    stock.wood = WORKSHOP_COST;
+    const { world, worker } = setup();
     const site = placeWorkshop(world, [])!;
     enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [worker.id], buildingId: site.id });
     runTicks(world, 2);
     expect(worker.task.kind).toBe('idle');
-  });
-
-  it('can be finished by sending builders later', () => {
-    const { world, worker, stock } = setup();
-    stock.wood = WORKSHOP_COST;
-    const site = placeWorkshop(world, [])!;
-    runTicks(world, 20);
-    expect(site.buildProgress).toBe(0);
-    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [worker.id], buildingId: site.id });
-    runUntil(world, () => site.complete);
   });
 });
 

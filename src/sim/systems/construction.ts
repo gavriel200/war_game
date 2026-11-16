@@ -1,11 +1,17 @@
 /**
- * Construction: builders walk up to a construction site and work on it.
- * Each builder adds one tick of work per tick, so more builders finish
- * sooner. A finished site becomes a working building and its builders idle.
+ * Construction. A placed building is a blueprint: nothing happens until the
+ * player assigns builders. Builders carry the building's cost from storage
+ * to the site, a trip at a time, and build; work can only get as far as the
+ * materials delivered so far allow. When the building is finished, each
+ * builder goes back to what it was doing before (`Unit.resume`).
+ *
+ * Several builders share the hauling: what's already in another builder's
+ * hands for this site counts as on its way, so nobody fetches too much.
  */
 import { buildTicks } from '../buildings';
-import { BUILDING_DEFS, INTERACTION_MARGIN } from '../config';
-import type { BuildTask, Unit } from '../types';
+import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_TYPES, UNIT_DEFS } from '../config';
+import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
+import type { Building, BuildTask, ResourceType, Unit } from '../types';
 import type { World } from '../world';
 import { approach } from './movement';
 
@@ -15,22 +21,179 @@ export function constructionSystem(world: World): void {
   }
 }
 
+/** Total units of material a building costs. */
+function costTotal(site: Building): number {
+  const cost = BUILDING_DEFS[site.kind].cost;
+  return RESOURCE_TYPES.reduce((sum, r) => sum + (cost[r] ?? 0), 0);
+}
+
+/** 0–1: how much of the cost has been delivered (1 for free buildings). */
+export function deliveredFraction(site: Building): number {
+  const total = costTotal(site);
+  if (total === 0) return 1;
+  return RESOURCE_TYPES.reduce((sum, r) => sum + site.delivered[r], 0) / total;
+}
+
+/** How much more of `resource` the site needs, minus what other builders are already carrying to it. */
+export function stillNeeded(world: World, site: Building, resource: ResourceType, except?: Unit): number {
+  let need = (BUILDING_DEFS[site.kind].cost[resource] ?? 0) - site.delivered[resource];
+  for (const u of world.units.values()) {
+    if (u === except || u.task.kind !== 'build' || u.task.buildingId !== site.id) continue;
+    if (u.cargo?.resource === resource) need -= u.cargo.amount;
+  }
+  return Math.max(0, need);
+}
+
+/** Construction work allowed by the materials delivered so far. */
+function workAllowed(site: Building): number {
+  return Math.floor(buildTicks(site) * deliveredFraction(site));
+}
+
+function finishJob(unit: Unit): void {
+  const resume = unit.resume;
+  unit.resume = null;
+  unit.path = null;
+  if (resume?.kind === 'gather') {
+    // Start the loop over (the node may be gone; gathering retargets then).
+    unit.task = { ...resume, phase: unit.cargo ? 'toDropoff' : 'toNode', progress: 0 };
+  } else {
+    unit.task = resume ?? { kind: 'idle' };
+  }
+}
+
 function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
   const site = world.buildings.get(task.buildingId);
   if (!site || site.complete) {
-    unit.task = { kind: 'idle' };
-    unit.path = null;
+    finishJob(unit);
     return;
   }
-  const result = approach(world, unit, BUILDING_DEFS[site.kind].footprint, site.pos, INTERACTION_MARGIN);
-  if (result === 'stuck') {
-    unit.task = { kind: 'idle' };
-    return;
+  const footprint = BUILDING_DEFS[site.kind].footprint;
+  if (task.phase !== 'fetch' && task.phase !== 'unload') task.phase = choosePhase(world, unit, site);
+
+  switch (task.phase) {
+    case 'deliver': {
+      if (approach(world, unit, footprint, site.pos, INTERACTION_MARGIN) !== 'arrived') return;
+      const cargo = unit.cargo;
+      if (cargo) {
+        const need = (BUILDING_DEFS[site.kind].cost[cargo.resource] ?? 0) - site.delivered[cargo.resource];
+        const put = Math.min(cargo.amount, Math.max(0, need));
+        site.delivered[cargo.resource] += put;
+        cargo.amount -= put;
+        if (cargo.amount <= 0) unit.cargo = null;
+      }
+      task.phase = choosePhase(world, unit, site);
+      return;
+    }
+
+    case 'work': {
+      const result = approach(world, unit, footprint, site.pos, INTERACTION_MARGIN);
+      if (result === 'stuck') {
+        finishJob(unit);
+        return;
+      }
+      if (result !== 'arrived') return;
+      site.buildProgress += 1;
+      if (site.buildProgress >= buildTicks(site)) {
+        site.complete = true;
+        world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
+      }
+      return;
+    }
+
+    case 'fetch': {
+      const source = task.sourceId === null ? undefined : world.buildings.get(task.sourceId);
+      const resource = source && neededFrom(world, unit, site, source);
+      if (!source || !resource) {
+        task.sourceId = null;
+        task.phase = choosePhase(world, unit, site);
+        return;
+      }
+      const result = approach(
+        world,
+        unit,
+        BUILDING_DEFS[source.kind].footprint,
+        source.pos,
+        INTERACTION_MARGIN,
+      );
+      if (result === 'stuck') {
+        task.sourceId = null;
+        task.phase = 'wait';
+        return;
+      }
+      if (result !== 'arrived') return;
+      const want = Math.min(UNIT_DEFS[unit.kind].haulCapacity, stillNeeded(world, site, resource, unit));
+      const got = takeFrom(source, resource, want);
+      if (got > 0) unit.cargo = { resource, amount: got };
+      task.sourceId = null;
+      task.phase = got > 0 ? 'deliver' : choosePhase(world, unit, site);
+      return;
+    }
+
+    case 'unload': {
+      const cargo = unit.cargo;
+      if (!cargo) {
+        task.phase = choosePhase(world, unit, site);
+        return;
+      }
+      const store = findDropoff(world, unit.owner, cargo.resource, unit.pos);
+      if (!store) {
+        // Nowhere to put it: carry on with it in hand.
+        task.phase = 'wait';
+        return;
+      }
+      const result = approach(
+        world,
+        unit,
+        BUILDING_DEFS[store.kind].footprint,
+        store.pos,
+        INTERACTION_MARGIN,
+      );
+      if (result === 'stuck') {
+        task.phase = 'wait';
+        return;
+      }
+      if (result !== 'arrived') return;
+      cargo.amount -= storeInto(store, cargo.resource, cargo.amount);
+      if (cargo.amount <= 0) unit.cargo = null;
+      task.phase = unit.cargo ? 'wait' : choosePhase(world, unit, site);
+      return;
+    }
+
+    case 'wait':
+      // Stand by at the site until materials turn up.
+      approach(world, unit, footprint, site.pos, INTERACTION_MARGIN + 1.5);
+      return;
   }
-  if (result !== 'arrived') return;
-  site.buildProgress += 1;
-  if (site.buildProgress >= buildTicks(site)) {
-    site.complete = true;
-    world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
+}
+
+/** The resource this builder should fetch from `source` for `site`, if any. */
+function neededFrom(world: World, unit: Unit, site: Building, source: Building): ResourceType | undefined {
+  return RESOURCE_TYPES.find((r) => source.store[r] > 0 && stillNeeded(world, site, r, unit) > 0);
+}
+
+/**
+ * What to do next: deliver what's in hand if the site needs it, else put it
+ * away; then fetch missing materials (nearest store that has them); else
+ * build as far as the materials allow; else wait.
+ */
+function choosePhase(world: World, unit: Unit, site: Building): BuildTask['phase'] {
+  const task = unit.task;
+  if (task.kind !== 'build') return 'wait';
+  if (unit.cargo) {
+    const need =
+      (BUILDING_DEFS[site.kind].cost[unit.cargo.resource] ?? 0) - site.delivered[unit.cargo.resource];
+    if (need > 0) return 'deliver';
+    // A full-hands builder who can't put it away still builds.
+    if (findDropoff(world, unit.owner, unit.cargo.resource, unit.pos)) return 'unload';
+  } else if (UNIT_DEFS[unit.kind].haulCapacity > 0) {
+    for (const r of RESOURCE_TYPES) {
+      if (stillNeeded(world, site, r, unit) <= 0) continue;
+      const source = findSource(world, unit.owner, r, unit.pos, site);
+      if (source) {
+        task.sourceId = source.id;
+        return 'fetch';
+      }
+    }
   }
+  return site.buildProgress < workAllowed(site) ? 'work' : 'wait';
 }
