@@ -17,10 +17,14 @@ src/
   sim/               pure deterministic simulation (no three, no DOM)
     core/            math, vec2, seeded rng, noise
     nav/             navigation grid (walkability, costs) + A* pathfinding
-    systems/         movement (path following, approach), gathering, separation, collision …
+    systems/         movement, gathering, construction (hauling), production, retraining,
+                     research, separation, collision, groundWear, forest
     footprint.ts     solid ground shapes (circles/rects): nav blocking, collision, reach
     buildingPlacement.ts  where a building may go (command + UI preview share it)
-    buildings.ts     construction progress, door spot
+    buildings.ts     per-site footprint/cost/build time, door spot
+    storage.ts       resources kept in buildings: totals, capacity, paying, drop-offs
+    tech.ts          tech tree data + modifiers (unitStat, storageBonus, unlocks)
+    ground.ts        ground layer (surface per nav cell: roads, paths, trenches)
     config.ts        all balance numbers & entity definitions
     types.ts         entity/task/event data types
     world.ts         World state + spawn/query helpers

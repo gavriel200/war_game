@@ -93,14 +93,26 @@ Built feature by feature. Each milestone should be playable.
 - Compact HUD: smaller resource bar and panels, help hidden until asked
 - Lab: Mining Workshop, Miners (pickaxe strike) and Gold Deposits, 5 options each
 
-## ⏭ M1: Economy basics (next candidates)
+## ✅ M1: Economy, tech, ground (plan: docs/plans/M1-economy-tech-ground.md)
 
-- Houses and a population cap (workers are only limited by gold now)
-- Lumber camp (closer wood drop-off); more stone uses (buildings cost stone)
-- Food (berries/farms)
-- Construction look options (now: the model rises with a ghost + bar) and
-  a hammering animation (builders swing their axe at the wall for now)
-- ~~Train workers from the town hall~~ (done) · ~~Obstacle-aware pathfinding~~ (done)
+- Population cap, capacities in the HUD, gold kept at the workshop, Dev tab
+- Resources live in buildings; storehouse with a resource filter
+- Blueprints, manual builders, hauling materials, resume previous job
+- Tech tree (20 techs, 6 branches) with stat modifiers and unlocks
+- Builders (researched) with hammer animation
+- Roads (dirt, plank, stone), ground layer, fastest/direct routes
+- Trenches (slow, climbed) and fences (block)
+- Living ground (worn paths, town earth) and living forest (growth, seeding)
+- Game-style HUD; textured roads/trenches; site material piles
+- New looks await picks in the lab: storehouse, builders, roads & paths, fences
+
+## ⏭ M1.5: Next candidates
+
+- Houses for population (instead of research only); demolish buildings
+- Hauling for purchases too (training and research pay instantly from storage now)
+- Orient plank boards along the road; road junction blending
+- Construction look options; sapling look options
+- Food (berries, farms)
 
 ## M2: Research & progression
 
@@ -134,7 +146,12 @@ Built feature by feature. Each milestone should be playable.
   around the trunk if it looks off.
 - Buildings can't be rotated (doors face +z); footprints are axis-aligned.
 - Retraining has no capacity limit: any number of workers train at once.
-- No way yet to cancel a construction site (refund) or demolish a building.
+- No demolishing finished buildings yet (sites can be cancelled).
+- Ground wear and forest seeding scan every cell / tree on a slow timer
+  (fine for the starter map; move to dirty-region updates on big maps).
+- Nav terrain heights are cached per layout + seed; the ground layer is not
+  persisted separately (it's in the World).
+- Terrain mesh resolution (1.7 vertices/m) is coarse for 1.2 m trenches.
 - Trees are one merged mesh each (one draw call per tree); move to `InstancedMesh`
   per species/shape when forests get big.
 - Unchosen catalog variants stay in the bundle; prune once categories are final.
