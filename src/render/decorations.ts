@@ -3,10 +3,11 @@
  * catalog styles. Seeded with its own RNG, so it never affects the simulation.
  * Everything is instanced: one draw call per geometry.
  */
-import { type BufferGeometry, Color, Group, InstancedMesh, type Material, Object3D } from 'three';
+import { type BufferGeometry, Color, Group, InstancedMesh, type Material, Matrix4, Object3D } from 'three';
 import { BUILDING_DEFS, MAP_LAYOUTS } from '../sim/config';
 import { createRng, rngFloat, rngInt, rngRange, type Rng } from '../sim/core/rng';
 import { distanceSq } from '../sim/core/vec2';
+import { cellIndex } from '../sim/nav/navGrid';
 import { terrainHeight, type TerrainSpec } from '../sim/terrain';
 import type { World } from '../sim/world';
 import type { FloraStyle } from './catalog/flora';
@@ -220,4 +221,37 @@ function scatterRocks(
   }
   mesh.count = placed;
   return mesh;
+}
+
+const originalMatrices = new WeakMap<InstancedMesh, Float32Array>();
+const HIDDEN = new Matrix4().makeScale(0, 0, 0);
+const scratchMatrix = new Matrix4();
+
+/**
+ * Hides grass, flowers and rocks standing on covered ground (roads, worn
+ * paths, trenches, fences) and shows them again when the ground goes back
+ * to grass. Call when `world.ground.version` changes.
+ */
+export function hideOnSurfaces(group: Group, world: World): void {
+  group.traverse((o) => {
+    if (!(o instanceof InstancedMesh)) return;
+    let original = originalMatrices.get(o);
+    if (!original) {
+      original = new Float32Array(o.instanceMatrix.array);
+      originalMatrices.set(o, original);
+    }
+    let changed = false;
+    for (let i = 0; i < o.count; i++) {
+      const x = original[i * 16 + 12] ?? 0;
+      const z = original[i * 16 + 14] ?? 0;
+      const k = cellIndex(world.nav, x, z);
+      const covered = k >= 0 && (world.ground.surface[k] ?? 0) !== 0;
+      o.getMatrixAt(i, scratchMatrix);
+      const hidden = scratchMatrix.elements[0] === 0 && scratchMatrix.elements[5] === 0;
+      if (covered === hidden) continue;
+      o.setMatrixAt(i, covered ? HIDDEN : scratchMatrix.fromArray(original, i * 16));
+      changed = true;
+    }
+    if (changed) o.instanceMatrix.needsUpdate = true;
+  });
 }

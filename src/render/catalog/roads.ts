@@ -34,7 +34,7 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
     speckle: 0.12,
     soft: true,
     surfaces: {
-      worn: { color: 0x8a7350, alpha: 0.45 },
+      worn: { color: 0x8a7350, alpha: 0.6 },
       dirtRoad: { color: 0x7a5a38, alpha: 0.9 },
       woodRoad: { color: 0xb8864e, alpha: 1 },
       stoneRoad: { color: 0xa8a49a, alpha: 1 },
@@ -50,7 +50,7 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
     speckle: 0.08,
     soft: true,
     surfaces: {
-      worn: { color: 0x6e6450, alpha: 0.4 },
+      worn: { color: 0x6e6450, alpha: 0.55 },
       dirtRoad: { color: 0x5e4c36, alpha: 0.85 },
       woodRoad: { color: 0x8a6a46, alpha: 1 },
       stoneRoad: { color: 0x8c8a84, alpha: 1 },
@@ -66,7 +66,7 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
     speckle: 0.15,
     soft: true,
     surfaces: {
-      worn: { color: 0xa07a48, alpha: 0.5 },
+      worn: { color: 0xa07a48, alpha: 0.65 },
       dirtRoad: { color: 0x9a6232, alpha: 0.95 },
       woodRoad: { color: 0xd4a050, alpha: 1 },
       stoneRoad: { color: 0xd2cfc6, alpha: 1 },
@@ -82,7 +82,7 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
     speckle: 0.18,
     soft: false,
     surfaces: {
-      worn: { color: 0x8a7350, alpha: 0.4 },
+      worn: { color: 0x8a7350, alpha: 0.55 },
       dirtRoad: { color: 0x7a5a38, alpha: 0.9 },
       woodRoad: { color: 0xb8864e, alpha: 1 },
       stoneRoad: { color: 0xa8a49a, alpha: 1 },

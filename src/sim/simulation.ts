@@ -6,6 +6,7 @@ import { applyCommand } from './commands';
 import { collisionSystem } from './systems/collision';
 import { constructionSystem } from './systems/construction';
 import { gatheringSystem } from './systems/gathering';
+import { groundWearSystem } from './systems/groundWear';
 import { movementSystem } from './systems/movement';
 import { productionSystem } from './systems/production';
 import { researchSystem } from './systems/research';
@@ -34,6 +35,7 @@ export function stepWorld(world: World): void {
   separationSystem(world);
   // Last: whatever moved a unit this tick, its body ends up outside every obstacle.
   collisionSystem(world);
+  groundWearSystem(world);
 
   world.tick += 1;
 }
