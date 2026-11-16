@@ -87,9 +87,9 @@ Design Lab as options first.
 
 ### P8 · Living ground
 
-- [ ] Foot traffic wears grass into faint paths (weaker than a dirt road),
+- [x] Foot traffic wears grass into faint paths (weaker than a dirt road),
       which fade back when unused
-- [ ] Around buildings the ground slowly turns to trodden earth (town look)
+- [x] Around buildings the ground slowly turns to trodden earth (town look)
 
 ### P9 · Living forest
 

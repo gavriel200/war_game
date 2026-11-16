@@ -7,7 +7,7 @@ import { CameraController } from '../input/cameraController';
 import { InputController } from '../input/inputController';
 import { Picker } from '../input/picking';
 import { Selection } from '../input/selection';
-import { createDecorations } from '../render/decorations';
+import { createDecorations, hideOnSurfaces } from '../render/decorations';
 import { Effects } from '../render/effects';
 import { createSceneContext, type SceneContext, updateSun } from '../render/sceneSetup';
 import { createTerrainMesh } from '../render/terrainView';
@@ -169,6 +169,7 @@ export class Game {
   private readonly teamHex: string;
   private readonly groundOverlay: GroundOverlay;
   private readonly fences: FencesView;
+  private readonly decorations: Group;
   private groundVersion = -1;
   /** How move orders choose their way (HUD switch, G). */
   private route: RouteMode = 'fastest';
@@ -192,7 +193,8 @@ export class Game {
     const terrainMesh = createTerrainMesh(this.world.terrain, design);
     this.terrainMesh = terrainMesh;
     this.water = this.world.terrain.river ? new WaterView(this.world.terrain, design.water) : null;
-    this.ctx.scene.add(terrainMesh, createDecorations(this.world, design));
+    this.decorations = createDecorations(this.world, design);
+    this.ctx.scene.add(terrainMesh, this.decorations);
     if (this.water) this.ctx.scene.add(this.water.mesh);
     this.view = new WorldView(this.ctx.scene, this.world, design);
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
@@ -349,6 +351,7 @@ export class Game {
     if (this.world.ground.version !== this.groundVersion) {
       this.groundVersion = this.world.ground.version;
       applyGroundDip(this.terrainMesh, this.world);
+      hideOnSurfaces(this.decorations, this.world);
     }
     this.water?.update(this.time);
     this.handleEvents();

@@ -187,6 +187,25 @@ export const SURFACE_DEFS: Record<Surface, { name: string; cost: number }> = {
   fence: { name: 'Fence', cost: 1 },
 };
 
+/**
+ * Paths worn by feet and the trodden ground around buildings (see
+ * systems/groundWear.ts). Wear is a per-cell counter.
+ */
+export const GROUND_WEAR = {
+  /** Added to a cell each tick a unit walks on it. */
+  perStep: 2,
+  /** How often wear fades and paths form or grow back (s). */
+  periodSeconds: 2,
+  /** Each period a cell loses ceil(wear / fade). */
+  fade: 40,
+  /** Grass turns into a worn path at this much wear… */
+  wornAt: 40,
+  /** …and grows back below this. */
+  grassAt: 15,
+  /** Around finished buildings: added per period within `near` / `far` meters of the walls. */
+  town: { near: 1.5, far: 3, nearAdd: 3, farAdd: 2 },
+} as const;
+
 /** The cheapest a cell can cost (keeps the A* heuristic admissible with roads). */
 export const MIN_SURFACE_COST = Math.min(...Object.values(SURFACE_DEFS).map((s) => s.cost));
 
