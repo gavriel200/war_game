@@ -275,7 +275,67 @@
         }
       ],
       "updatedAt": "2026-11-15T17:03:03.830Z"
+    },
+    "fences": {
+      "selected": "stake-palisade",
+      "status": "closed",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-16T21:46:31.793Z"
+    },
+    "workshop": {
+      "selected": "stone-forge",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "stone-forge": "it needs to be more destingwishable then the base more elements of mining and such more wooden and more wood textures more details and missing more color of the player"
+      },
+      "history": [],
+      "updatedAt": "2026-11-16T21:44:59.497Z"
+    },
+    "storehouse": {
+      "selected": "palisade-yard",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "palisade-yard": "but need more detail and note that when you create a store house you choose which element it will store so it should efect it"
+      },
+      "history": [],
+      "updatedAt": "2026-11-16T21:45:36.019Z"
+    },
+    "miner": {
+      "selected": "leather-cap-miner",
+      "status": "closed",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-16T21:44:04.233Z"
+    },
+    "builder": {
+      "selected": "site-foreman",
+      "status": "closed",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-16T21:45:51.904Z"
+    },
+    "gold": {
+      "selected": "gold-veined-boulders",
+      "status": "closed",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-16T21:45:58.664Z"
+    },
+    "roads": {
+      "selected": null,
+      "status": "open",
+      "notes": "need more detail some changes not stright lines more texture and visable",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-16T21:46:20.683Z"
     }
   },
-  "updatedAt": "2026-11-15T23:06:01.498Z"
+  "updatedAt": "2026-11-16T21:46:32.299Z"
 }
