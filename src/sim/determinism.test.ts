@@ -5,7 +5,7 @@ import { RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
 import { createFrontierScenario } from './frontierScenario';
 import { createStartingScenario } from './scenario';
 import { terrainHeight } from './terrain';
-import { runTicks } from './testUtils';
+import { runTicks, stockpile } from './testUtils';
 import type { World } from './world';
 
 /** A scripted playthrough: same seed + same commands at the same ticks. */
@@ -27,7 +27,7 @@ function playScript(seed: number): World {
   runTicks(world, 1500);
 
   // Economy: build a workshop, retrain a miner, mine gold, buy a worker.
-  const stock = world.players[0]!.stockpile;
+  const stock = stockpile(world, 0);
   stock.wood += 100; // setup, so the script doesn't depend on how much was chopped
   enqueueCommand(world, {
     type: 'placeBuilding',
@@ -61,7 +61,7 @@ describe('determinism', () => {
 
   it('the scripted playthrough gathers, builds, retrains and buys', () => {
     const world = playScript(123);
-    expect(world.players[0]!.stockpile.wood).toBeGreaterThan(0);
+    expect(stockpile(world, 0).wood).toBeGreaterThan(0);
     expect([...world.buildings.values()].some((b) => b.kind === 'miningWorkshop' && b.complete)).toBe(true);
     expect([...world.units.values()].filter((u) => u.kind === 'miner')).toHaveLength(1);
     expect(world.units.size).toBe(4);

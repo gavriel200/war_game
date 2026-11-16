@@ -15,6 +15,7 @@ import { BUILDING_DEFS } from '../../sim/config';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
 import { WORKER_VARIANTS } from './workers';
+import { STOREHOUSE_VARIANTS } from './storehouses';
 import { WORKSHOP_VARIANTS } from './workshops';
 
 describe('catalog', () => {
@@ -46,11 +47,23 @@ describe('catalog', () => {
     }
   });
 
-  it('builds every mining workshop inside its sim footprint, door side +z', () => {
-    const fp = BUILDING_DEFS.miningWorkshop.footprint[0]!;
-    if (fp.shape !== 'rect') throw new Error('expected a rectangular workshop footprint');
-    for (const v of WORKSHOP_VARIANTS) {
-      const model = v.build(0x3a6fd8).root;
+  it('builds every workshop and storehouse inside its sim footprint, door side +z', () => {
+    const models = [
+      ...WORKSHOP_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'miningWorkshop' as const,
+        root: v.build(0x3a6fd8).root,
+      })),
+      ...STOREHOUSE_VARIANTS.map((v) => {
+        const m = v.build(0x3a6fd8);
+        m.setStock({ wood: 300, stone: 300, gold: 300 }, { wood: 300, stone: 300, gold: 300 });
+        return { id: v.id, kind: 'storehouse' as const, root: m.root };
+      }),
+    ];
+    for (const v of models) {
+      const fp = BUILDING_DEFS[v.kind].footprint[0]!;
+      if (fp.shape !== 'rect') throw new Error('expected a rectangular footprint');
+      const model = v.root;
       model.updateMatrixWorld(true);
       // Everything at body height must stand inside the footprint (roofs may overhang above).
       const low = new Box3();

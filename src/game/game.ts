@@ -17,20 +17,20 @@ import { PlacementGhost } from '../render/placementGhost';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
 import { type Command, enqueueCommand } from '../sim/commands';
-import { BUILDING_DEFS, DEFAULT_MAP_LAYOUT, type MapLayoutId, TICK_SECONDS } from '../sim/config';
+import {
+  BUILDING_DEFS,
+  DEFAULT_MAP_LAYOUT,
+  type MapLayoutId,
+  RESOURCE_TYPES,
+  TICK_SECONDS,
+} from '../sim/config';
 import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type { BuildingKind, PlayerId, ResourceType, SimEvent } from '../sim/types';
-import {
-  canAfford,
-  getPlayer,
-  populationCap,
-  populationUsed,
-  storageCapacity,
-  type World,
-} from '../sim/world';
+import { getPlayer, populationCap, populationUsed, type World } from '../sim/world';
 import { chooseTrainee } from '../input/orders';
+import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
 import type { BuildOffer } from '../ui/dock';
 import { buildingName, resourceName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
@@ -55,7 +55,7 @@ const FOOTPRINT_CORNERS: readonly (readonly [number, number])[] = [
 ];
 
 function resourceReadings(world: World): Record<ResourceType, ResourceReading> {
-  const stockpile = getPlayer(world, LOCAL_PLAYER).stockpile;
+  const stockpile = playerStock(world, LOCAL_PLAYER);
   const read = (r: ResourceType): ResourceReading => ({
     amount: stockpile[r],
     capacity: storageCapacity(world, LOCAL_PLAYER, r),
@@ -65,7 +65,8 @@ function resourceReadings(world: World): Record<ResourceType, ResourceReading> {
 
 const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
-  miningWorkshop: 'Train workers into miners, who mine stone and gold.',
+  miningWorkshop: 'Train workers into miners, who mine stone and gold. Stores gold.',
+  storehouse: 'Extra storage. Choose which resources it takes.',
 };
 
 /** What the Build tab offers, and whether the player can afford each. */
@@ -155,9 +156,16 @@ export class Game {
       },
       import.meta.env.DEV,
     );
-    const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind) =>
-      kind === 'townHall' ? design.townHall.build(team).root : design.workshop.build(team).root,
-    );
+    const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind) => {
+      switch (kind) {
+        case 'townHall':
+          return design.townHall.build(team).root;
+        case 'miningWorkshop':
+          return design.workshop.build(team).root;
+        case 'storehouse':
+          return design.storehouse.build(team).root;
+      }
+    });
 
     this.camera = new CameraController(this.ctx.camera, canvas, this.world.terrain);
     this.camera.jumpTo(this.homePosition());
@@ -290,6 +298,16 @@ export class Game {
           index: action.index,
         });
         return;
+      case 'toggleStore': {
+        const b = this.world.buildings.get(action.buildingId);
+        if (!b) return;
+        const now = RESOURCE_TYPES.filter((r) => accepts(b, r));
+        const next = now.includes(action.resource)
+          ? now.filter((r) => r !== action.resource)
+          : [...now, action.resource];
+        this.issue({ type: 'setStoreFilter', playerId: LOCAL_PLAYER, buildingId: b.id, accepts: next });
+        return;
+      }
       case 'retrain': {
         const building = this.world.buildings.get(action.buildingId);
         const unitId = building ? chooseTrainee(this.world, LOCAL_PLAYER, building) : null;

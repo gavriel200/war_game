@@ -4,15 +4,9 @@
  */
 import { BUILDING_DEFS, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
 import { copyVec2 } from '../core/vec2';
-import type { GatherTask, ResourceNode, Unit } from '../types';
-import {
-  findNearestDropoff,
-  findNearestNode,
-  getPlayer,
-  removeResourceNode,
-  storageFree,
-  type World,
-} from '../world';
+import { findDropoff, storageFree, storeInto } from '../storage';
+import type { Building, GatherTask, ResourceNode, Unit } from '../types';
+import { findNearestNode, removeResourceNode, type World } from '../world';
 import { approach, withinReach } from './movement';
 
 /**
@@ -91,7 +85,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
     }
 
     case 'toDropoff': {
-      const dropoff = findNearestDropoff(world, unit.owner, task.resource, unit.pos);
+      const dropoff = findDropoff(world, unit.owner, task.resource, unit.pos);
       if (!dropoff) {
         unit.task = { kind: 'idle' };
         return;
@@ -99,7 +93,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
       const footprint = BUILDING_DEFS[dropoff.kind].footprint;
       const result = approach(world, unit, footprint, dropoff.pos, INTERACTION_MARGIN);
       if (result === 'arrived') {
-        deposit(world, unit);
+        deposit(world, unit, dropoff);
         if (storageFree(world, unit.owner, task.resource) <= 0) stopForFullStorage(world, unit, task);
         else task.phase = 'toNode';
       } else if (result === 'stuck') {
@@ -129,13 +123,12 @@ function harvestOne(world: World, unit: Unit, node: ResourceNode, task: GatherTa
   }
 }
 
-/** Deposits as much cargo as storage allows; any excess stays in the worker's hands. */
-function deposit(world: World, unit: Unit): void {
+/** Stores as much cargo in `building` as it has room for; any excess stays in the worker's hands. */
+function deposit(world: World, unit: Unit, building: Building): void {
   const cargo = unit.cargo;
   if (!cargo || cargo.amount <= 0) return;
-  const amount = Math.min(cargo.amount, storageFree(world, unit.owner, cargo.resource));
+  const amount = storeInto(building, cargo.resource, cargo.amount);
   if (amount <= 0) return;
-  getPlayer(world, unit.owner).stockpile[cargo.resource] += amount;
   world.events.push({
     type: 'resourceDeposited',
     playerId: unit.owner,

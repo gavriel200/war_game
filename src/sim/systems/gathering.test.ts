@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
 import { UNIT_DEFS } from '../config';
-import { createTestWorld, runTicks, runUntil } from '../testUtils';
-import { getPlayer, spawnBuilding, spawnResourceNode, spawnUnit, storageCapacity } from '../world';
+import { createTestWorld, runTicks, runUntil, stockpile } from '../testUtils';
+import { spawnBuilding, spawnResourceNode, spawnUnit } from '../world';
+import { storageCapacity } from '../storage';
 
 const CAPACITY = UNIT_DEFS.worker.carryCapacity;
 
@@ -13,7 +14,7 @@ function setup() {
   const tree = spawnResourceNode(world, 'tree', { x: 12, z: 0 }, 100);
   const gather = () =>
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: tree.id });
-  return { world, worker, tree, gather, wood: () => getPlayer(world, 0).stockpile.wood };
+  return { world, worker, tree, gather, wood: () => stockpile(world, 0).wood };
 }
 
 describe('gathering', () => {
@@ -89,7 +90,7 @@ describe('gathering', () => {
   it('deposits only what fits in storage, then stops and keeps the rest', () => {
     const { world, worker, gather, wood } = setup();
     const cap = storageCapacity(world, 0, 'wood');
-    getPlayer(world, 0).stockpile.wood = cap - 4;
+    stockpile(world, 0).wood = cap - 4;
     gather();
     runUntil(world, () => wood() === cap);
     runTicks(world, 2);
@@ -99,7 +100,7 @@ describe('gathering', () => {
 
   it('does not start gathering while storage is full', () => {
     const { world, worker, tree, gather } = setup();
-    getPlayer(world, 0).stockpile.wood = storageCapacity(world, 0, 'wood');
+    stockpile(world, 0).wood = storageCapacity(world, 0, 'wood');
     gather();
     runTicks(world, 3);
     expect(worker.task.kind).toBe('idle');
@@ -109,10 +110,10 @@ describe('gathering', () => {
 
   it('resumes when ordered again after storage frees up', () => {
     const { world, worker, gather, wood } = setup();
-    getPlayer(world, 0).stockpile.wood = storageCapacity(world, 0, 'wood');
+    stockpile(world, 0).wood = storageCapacity(world, 0, 'wood');
     gather();
     runTicks(world, 3);
-    getPlayer(world, 0).stockpile.wood = 0;
+    stockpile(world, 0).wood = 0;
     gather();
     runUntil(world, () => wood() > 0);
     expect(worker.task.kind).toBe('gather');

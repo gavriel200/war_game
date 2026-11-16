@@ -140,3 +140,15 @@ export const POP_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <circle cx="16.5" cy="8.5" r="2.5" fill="#d8bd92"/>
   <path d="M12 20c.4-3.4 2.4-5.8 4.5-5.8S20.6 16.6 21 20z" fill="#a8844f"/>
 </svg>`;
+
+export function storehouseIcon(teamColor: string): string {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    <path d="M8 24L24 12l16 12z" fill="#6e4a2e"/>
+    <rect x="11" y="24" width="26" height="14" fill="#a8763f"/>
+    <rect x="18" y="27" width="12" height="11" fill="#5c3b22"/>
+    <path d="M18 27l12 11M30 27L18 38" stroke="${teamColor}" stroke-width="2"/>
+    <rect x="7" y="33" width="6" height="5" fill="#b4afa5"/>
+    <circle cx="40" cy="35" r="3" fill="#c9b48a"/>
+  </svg>`;
+}

@@ -12,6 +12,7 @@ import {
   RESOURCE_ICONS,
   STONE_NODE_ICON,
   TREE_ICON,
+  storehouseIcon,
   townHallIcon,
   workerPortrait,
   workshopIcon,
@@ -31,7 +32,9 @@ export type PanelAction =
   | { kind: 'train'; buildingId: EntityId; unit: UnitKind }
   | { kind: 'cancelTrain'; buildingId: EntityId; index: number }
   /** Send the best available unit (idle first, nearest) to retrain here. */
-  | { kind: 'retrain'; buildingId: EntityId };
+  | { kind: 'retrain'; buildingId: EntityId }
+  /** Storehouse: take / stop taking a resource. */
+  | { kind: 'toggleStore'; buildingId: EntityId; resource: ResourceType };
 
 export interface SelectionPanelEvents {
   /** A unit card was clicked. Shift = remove from selection. */
@@ -65,6 +68,13 @@ export class SelectionPanel {
           break;
         case 'retrain':
           events.onAction({ kind: 'retrain', buildingId });
+          break;
+        case 'store':
+          events.onAction({
+            kind: 'toggleStore',
+            buildingId,
+            resource: button.dataset['resource'] as ResourceType,
+          });
           break;
       }
     });
@@ -127,11 +137,16 @@ function unitSheet(u: UnitDetail): string {
 }
 
 function buildingSheet(b: BuildingDetail): string {
-  const icon = b.kind === 'townHall' ? townHallIcon(b.teamColor) : workshopIcon(b.teamColor);
+  const icon =
+    b.kind === 'townHall'
+      ? townHallIcon(b.teamColor)
+      : b.kind === 'storehouse'
+        ? storehouseIcon(b.teamColor)
+        : workshopIcon(b.teamColor);
   const body = b.construction
     ? `${bar('Built', Math.round(b.construction.progress * 100), 100, '')}
        <div class="sel-line muted">${b.construction.builders} builder${b.construction.builders === 1 ? '' : 's'} at work</div>`
-    : `${stats(b.stats)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}`;
+    : `${stats(b.stats)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}`;
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${icon}</div>
@@ -141,6 +156,17 @@ function buildingSheet(b: BuildingDetail): string {
         ${body}
       </div>
     </div>`;
+}
+
+function filterRow(b: BuildingDetail): string {
+  if (!b.filter) return '';
+  const chips = b.filter
+    .map(
+      (f) =>
+        `<button class="sel-chip ${f.on ? 'on' : ''}" data-action="store" data-building="${b.id}" data-resource="${f.resource}" title="${f.on ? 'Stop storing' : 'Store'} ${f.resource} here">${RESOURCE_ICONS[f.resource]}</button>`,
+    )
+    .join('');
+  return `<div class="sel-actions"><span class="sel-bar-label">Takes</span>${chips}</div>`;
 }
 
 function trainRow(buildingId: EntityId, t: TrainOffer): string {

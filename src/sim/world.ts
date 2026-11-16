@@ -7,28 +7,21 @@
  * - Iterate entity Maps in insertion order; that order is deterministic.
  */
 import type { Command } from './commands';
-import {
-  BUILDING_DEFS,
-  DEFAULT_MAP_LAYOUT,
-  type MapLayoutId,
-  RESOURCE_NODE_DEFS,
-  RESOURCE_TYPES,
-  STARTING_STOCKPILE,
-} from './config';
+import { BUILDING_DEFS, DEFAULT_MAP_LAYOUT, type MapLayoutId, RESOURCE_NODE_DEFS } from './config';
 import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
+import { emptyStockpile } from './storage';
 import { createTerrainSpec, type TerrainSpec } from './terrain';
 import type {
   Building,
+  ResourceType,
   BuildingKind,
-  Cost,
   EntityId,
   Player,
   PlayerId,
   ResourceNode,
   ResourceNodeKind,
-  ResourceType,
   SimEvent,
   Unit,
   UnitKind,
@@ -73,7 +66,7 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
 // ---------------------------------------------------------------- spawning
 
 export function addPlayer(world: World, name: string, color: number): Player {
-  const player: Player = { id: world.players.length, name, color, stockpile: { ...STARTING_STOCKPILE } };
+  const player: Player = { id: world.players.length, name, color };
   world.players.push(player);
   return player;
 }
@@ -110,6 +103,8 @@ export function spawnBuilding(
     complete,
     queue: [],
     queueProgress: 0,
+    store: emptyStockpile(),
+    accepts: null,
   };
   world.buildings.set(building.id, building);
   markFootprint(world.nav, BUILDING_DEFS[kind].footprint, building.pos, 1);
@@ -142,18 +137,6 @@ export function getPlayer(world: World, id: PlayerId): Player {
   return player;
 }
 
-/**
- * Total storage for `resource`: the sum of what the player's finished
- * buildings hold. Storage buildings and upgrades will raise it later.
- */
-export function storageCapacity(world: World, playerId: PlayerId, resource: ResourceType): number {
-  let total = 0;
-  for (const b of world.buildings.values()) {
-    if (b.owner === playerId && b.complete) total += BUILDING_DEFS[b.kind].storage[resource] ?? 0;
-  }
-  return total;
-}
-
 /** How many units the player's finished buildings can house. */
 export function populationCap(world: World, playerId: PlayerId): number {
   let total = 0;
@@ -171,36 +154,9 @@ export function populationUsed(world: World, playerId: PlayerId): number {
   return used;
 }
 
-export function canAfford(world: World, playerId: PlayerId, cost: Cost): boolean {
-  const stock = getPlayer(world, playerId).stockpile;
-  return RESOURCE_TYPES.every((r) => stock[r] >= (cost[r] ?? 0));
-}
-
-/** Takes `cost` from the player's stockpile. Returns false (and takes nothing) if they can't afford it. */
-export function pay(world: World, playerId: PlayerId, cost: Cost): boolean {
-  if (!canAfford(world, playerId, cost)) return false;
-  const stock = getPlayer(world, playerId).stockpile;
-  for (const r of RESOURCE_TYPES) stock[r] -= cost[r] ?? 0;
-  return true;
-}
-
-/** Gives `cost` back (a cancelled order). May go over the storage cap, like a refund should. */
-export function refund(world: World, playerId: PlayerId, cost: Cost): void {
-  const stock = getPlayer(world, playerId).stockpile;
-  for (const r of RESOURCE_TYPES) stock[r] += cost[r] ?? 0;
-}
-
 /** True while a unit is inside a building (retraining): hidden, not selectable, not pushed around. */
 export function isInside(unit: Unit): boolean {
   return unit.task.kind === 'train' && unit.task.phase === 'training';
-}
-
-/** Room left in the player's storage for `resource` (never negative). */
-export function storageFree(world: World, playerId: PlayerId, resource: ResourceType): number {
-  return Math.max(
-    0,
-    storageCapacity(world, playerId, resource) - getPlayer(world, playerId).stockpile[resource],
-  );
 }
 
 /** Nearest node yielding `resource` within `maxDistance` of `from`. */
@@ -217,27 +173,6 @@ export function findNearestNode(
     const d = distanceSq(from, node.pos);
     if (d < bestDistSq) {
       best = node;
-      bestDistSq = d;
-    }
-  }
-  return best;
-}
-
-/** Nearest finished building owned by `owner` that accepts `resource`. */
-export function findNearestDropoff(
-  world: World,
-  owner: PlayerId,
-  resource: ResourceType,
-  from: Vec2,
-): Building | undefined {
-  let best: Building | undefined;
-  let bestDistSq = Infinity;
-  for (const building of world.buildings.values()) {
-    if (building.owner !== owner || !building.complete) continue;
-    if (!BUILDING_DEFS[building.kind].dropOff.includes(resource)) continue;
-    const d = distanceSq(from, building.pos);
-    if (d < bestDistSq) {
-      best = building;
       bestDistSq = d;
     }
   }

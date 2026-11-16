@@ -37,12 +37,12 @@ Design Lab as options first.
 
 ### P2 · Resources live in buildings
 
-- [ ] `Building.store`; deposits go into that building; capacity per
+- [x] `Building.store`; deposits go into that building; capacity per
       building and resource (def + tech bonuses)
-- [ ] Player totals computed from stores; spending takes from stores
+- [x] Player totals computed from stores; spending takes from stores
       (deterministic order), refunds go back where there's room
-- [ ] Storehouse building (unlocked by research): big capacity for the
-      resources the player ticks (filter command)
+- [x] Storehouse building: big capacity for the resources the player
+      ticks (filter command); buildable now, research unlock comes in P4
 - [ ] Town hall storage upgrades (tech)
 
 ### P3 · Construction rework

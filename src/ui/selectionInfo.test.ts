@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../sim/commands';
 import { createStartingScenario } from '../sim/scenario';
-import { runTicks, runUntil } from '../sim/testUtils';
-import { getPlayer } from '../sim/world';
+import { runTicks, runUntil, stockpile } from '../sim/testUtils';
 import { buildSelectionInfo, type SelectionInput } from './selectionInfo';
 
 const ctx = { nodeName: () => 'Pine' };
@@ -74,7 +73,7 @@ describe('buildSelectionInfo', () => {
       unit: 'worker',
       affordable: false,
     });
-    getPlayer(w, 0).stockpile.gold = 50;
+    stockpile(w, 0).gold = 50;
     const rich = buildSelectionInfo(w, { ...none, building: id }, ctx);
     expect(rich.kind === 'building' && rich.building.trains[0]?.affordable).toBe(true);
   });
@@ -82,7 +81,7 @@ describe('buildSelectionInfo', () => {
   it('shows construction progress, then the miner training offer once built', () => {
     const w = createStartingScenario(1);
     const ids = [...w.units.keys()];
-    getPlayer(w, 0).stockpile.wood = 100;
+    stockpile(w, 0).wood = 100;
     enqueueCommand(w, {
       type: 'placeBuilding',
       playerId: 0,

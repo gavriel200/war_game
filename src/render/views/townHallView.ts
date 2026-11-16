@@ -2,7 +2,7 @@ import { Group } from 'three';
 import { BUILDING_DEFS } from '../../sim/config';
 import { terrainHeight } from '../../sim/terrain';
 import type { Building } from '../../sim/types';
-import { getPlayer, type World } from '../../sim/world';
+import type { World } from '../../sim/world';
 import type { TownHallModel, TownHallVariant } from '../catalog/townHalls';
 import type { BuildingFrame, BuildingView } from './constructionView';
 import { SelectionRing } from './selectionRing';
@@ -25,8 +25,8 @@ export class TownHallView implements BuildingView {
     this.root.position.set(x, terrainHeight(world.terrain, x, z), z);
   }
 
-  update(building: Building, world: World, f: BuildingFrame): void {
-    this.model.setWoodStock(getPlayer(world, building.owner).stockpile.wood);
+  update(building: Building, _world: World, f: BuildingFrame): void {
+    this.model.setWoodStock(building.store.wood);
     this.ring.update(f.ring, f.time);
   }
 }

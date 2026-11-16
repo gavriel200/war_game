@@ -57,7 +57,17 @@ export class ConstructionView implements BuildingView {
   /** Original materials while the model is shown clipped; null once built. */
   private originals: Map<Mesh, Material | Material[]> | null = new Map();
 
-  constructor(building: Building, world: World, model: Object3D, teamColor: number) {
+  /**
+   * @param refresh called every frame once the building is finished (e.g. to
+   *   show stored goods)
+   */
+  constructor(
+    building: Building,
+    world: World,
+    model: Object3D,
+    teamColor: number,
+    private readonly refresh?: (building: Building) => void,
+  ) {
     this.pickTarget = model;
     model.userData['entityId'] = building.id;
     model.userData['pickKind'] = 'building';
@@ -96,6 +106,7 @@ export class ConstructionView implements BuildingView {
     this.ring.update(f.ring, f.time);
     if (building.complete) {
       if (this.originals) this.finish();
+      this.refresh?.(building);
       return;
     }
     const progress = buildFraction(building);

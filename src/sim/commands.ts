@@ -4,12 +4,13 @@
  * They are plain data, queued, and applied at the start of the next tick.
  */
 import { checkPlacement } from './buildingPlacement';
-import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, UNIT_DEFS } from './config';
+import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, RESOURCE_TYPES, UNIT_DEFS } from './config';
 import type { Vec2 } from './core/vec2';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
-import type { BuildingKind, Cost, EntityId, PlayerId, Unit, UnitKind } from './types';
-import { pay, populationCap, populationUsed, refund, spawnBuilding, type World } from './world';
+import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, Unit, UnitKind } from './types';
+import { pay, refund } from './storage';
+import { populationCap, populationUsed, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
   type: 'move';
@@ -64,6 +65,14 @@ export interface CancelTrainCommand {
   index: number;
 }
 
+/** Choose which resources a storehouse takes (what's already inside stays). */
+export interface SetStoreFilterCommand {
+  type: 'setStoreFilter';
+  playerId: PlayerId;
+  buildingId: EntityId;
+  accepts: readonly ResourceType[];
+}
+
 /** Developer cheat (dev builds only): add resources, ignoring storage caps. */
 export interface DevGiveCommand {
   type: 'devGive';
@@ -88,7 +97,8 @@ export type Command =
   | TrainCommand
   | CancelTrainCommand
   | RetrainCommand
-  | DevGiveCommand;
+  | DevGiveCommand
+  | SetStoreFilterCommand;
 
 export function enqueueCommand(world: World, command: Command): void {
   world.commandQueue.push(command);
@@ -109,6 +119,13 @@ export function applyCommand(world: World, command: Command): void {
     case 'devGive':
       refund(world, command.playerId, command.resources);
       return;
+    case 'setStoreFilter': {
+      const b = world.buildings.get(command.buildingId);
+      if (!b || b.owner !== command.playerId || b.kind !== 'storehouse') return;
+      // Kept in the canonical resource order, so equal choices are equal data.
+      b.accepts = RESOURCE_TYPES.filter((r) => command.accepts.includes(r));
+      return;
+    }
   }
 
   const units = ownedUnits(world, command.playerId, command.unitIds);
@@ -161,7 +178,7 @@ export function applyCommand(world: World, command: Command): void {
       if (!building || !building.complete || building.owner !== command.playerId) return;
       for (const unit of units) {
         const option = BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
-        if (!option || !pay(world, command.playerId, option.cost)) continue;
+        if (!option || !pay(world, command.playerId, option.cost, building)) continue;
         unit.task = { kind: 'train', buildingId: building.id, phase: 'toBuilding', progress: 0 };
         unit.path = null;
       }
@@ -192,7 +209,7 @@ function train(world: World, c: TrainCommand): void {
   const option = BUILDING_DEFS[building.kind].trains.find((t) => t.unit === c.unit);
   if (!option || building.queue.length >= MAX_TRAIN_QUEUE) return;
   if (populationUsed(world, c.playerId) >= populationCap(world, c.playerId)) return;
-  if (!pay(world, c.playerId, option.cost)) return;
+  if (!pay(world, c.playerId, option.cost, building)) return;
   building.queue.push(c.unit);
 }
 
@@ -202,7 +219,7 @@ function cancelTrain(world: World, c: CancelTrainCommand): void {
   const unit = building.queue[c.index];
   if (unit === undefined) return;
   const option = BUILDING_DEFS[building.kind].trains.find((t) => t.unit === unit);
-  if (option) refund(world, c.playerId, option.cost);
+  if (option) refund(world, c.playerId, option.cost, building);
   building.queue.splice(c.index, 1);
   if (c.index === 0) building.queueProgress = 0;
 }

@@ -55,7 +55,7 @@ function crossedPicks(parent: Group, team: number, y: number, z: number): void {
 }
 
 /** A small open crate full of ore (gray rocks and a few gold bits). */
-function oreCrate(parent: Group, x: number, z: number, rotY = 0): void {
+export function oreCrate(parent: Group, x: number, z: number, rotY = 0): void {
   const g = pivot(parent, x, 0, z);
   g.rotation.y = rotY;
   part(new BoxGeometry(0.6, 0.38, 0.45), PLANK, 0, 0.19, 0, g);
@@ -71,14 +71,14 @@ function oreCrate(parent: Group, x: number, z: number, rotY = 0): void {
   );
 }
 
-function barrel(parent: Group, x: number, z: number): void {
+export function barrel(parent: Group, x: number, z: number): void {
   part(new CylinderGeometry(0.2, 0.2, 0.55, 9), PLANK, x, 0.275, z, parent);
   part(new TorusGeometry(0.205, 0.018, 4, 10), IRON, x, 0.12, z, parent, { rotation: [Math.PI / 2, 0, 0] });
   part(new TorusGeometry(0.205, 0.018, 4, 10), IRON, x, 0.43, z, parent, { rotation: [Math.PI / 2, 0, 0] });
 }
 
 /** Box walls with a door on +z, under a gable roof (ridge along z). */
-function shed(
+export function shed(
   g: Group,
   o: { w: number; d: number; h: number; wall: number; roof: number; roofH: number; overhang?: number },
 ): void {

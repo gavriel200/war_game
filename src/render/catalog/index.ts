@@ -7,6 +7,7 @@ import { MOUNTAIN_STYLES } from './mountains';
 import { ROCK_STYLES } from './rocks';
 import { WATER_STYLES } from './water';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
+import { STOREHOUSE_VARIANTS } from './storehouses';
 import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
 import type { CatalogCategory, VariantMeta } from './types';
@@ -32,6 +33,12 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Mining Workshop',
     description: 'Built with wood. Workers train here to become miners; miners drop off stone and gold.',
     variants: WORKSHOP_VARIANTS,
+  },
+  {
+    id: 'storehouse',
+    label: 'Storehouse',
+    description: 'Extra storage for chosen resources. Stored goods show as piles that grow.',
+    variants: STOREHOUSE_VARIANTS,
   },
   {
     id: 'worker',

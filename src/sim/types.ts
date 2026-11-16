@@ -16,7 +16,7 @@ export type Cost = Partial<Stockpile>;
 
 /** Workers chop wood and build; miners (trained from workers) mine stone and gold. */
 export type UnitKind = 'worker' | 'miner';
-export type BuildingKind = 'townHall' | 'miningWorkshop';
+export type BuildingKind = 'townHall' | 'miningWorkshop' | 'storehouse';
 export type ResourceNodeKind = 'tree' | 'stoneDeposit' | 'goldDeposit';
 
 export interface Player {
@@ -24,7 +24,6 @@ export interface Player {
   name: string;
   /** Team color as 0xRRGGBB. */
   color: number;
-  stockpile: Stockpile;
 }
 
 export interface Cargo {
@@ -136,6 +135,10 @@ export interface Building {
   queue: UnitKind[];
   /** Ticks of training done on the first unit in `queue`. */
   queueProgress: number;
+  /** Resources kept here (see sim/storage.ts). The only record of the player's resources. */
+  store: Stockpile;
+  /** Which resources a storehouse takes (player's choice); null = whatever its kind takes. */
+  accepts: ResourceType[] | null;
 }
 
 // ---------------------------------------------------------------- events
