@@ -25,6 +25,8 @@ import type { ActiveDesign } from '../design/design';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
+import { FOUNDATION_STYLES } from '../render/catalog/foundations';
+import { footprintBox } from '../render/views/foundation';
 import { TreeView } from '../render/views/treeView';
 import { TrenchesView } from '../render/trenchesView';
 import { spawnResourceNode } from '../sim/world';
@@ -106,6 +108,19 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       scale.root.rotation.y = -0.4;
       group.add(scale.root);
       return showcase(s, group, 4.2);
+    }
+    case 'foundations': {
+      // Your storehouse and workshop picks standing on this yard.
+      const style = resolveVariant(FOUNDATION_STYLES, variantId);
+      const group = new Group();
+      const store = s.design.storehouse.build(s.teamColor);
+      store.root.add(style.build(footprintBox('storehouse'), 7));
+      store.root.position.x = -2.6;
+      const shop = s.design.workshop.build(s.teamColor);
+      shop.root.add(style.build(footprintBox('miningWorkshop'), 11));
+      shop.root.position.x = 2.6;
+      group.add(store.root, shop.root);
+      return showcase(s, group, 6);
     }
     case 'forester': {
       const model = resolveVariant(FORESTER_VARIANTS, variantId).build(s.teamColor);
