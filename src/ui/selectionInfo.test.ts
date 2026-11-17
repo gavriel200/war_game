@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../sim/commands';
 import { createStartingScenario } from '../sim/scenario';
-import { runTicks, runUntil, stockpile } from '../sim/testUtils';
+import { BUILDING_DEFS } from '../sim/config';
+import { give, runTicks, runUntil, stockpile } from '../sim/testUtils';
 import { spawnBuilding } from '../sim/world';
 import { buildSelectionInfo, type SelectionInput } from './selectionInfo';
 
@@ -74,7 +75,7 @@ describe('buildSelectionInfo', () => {
       unit: 'worker',
       affordable: false,
     });
-    stockpile(w, 0).gold = 50;
+    give(w, 0, BUILDING_DEFS.townHall.trains[0]!.cost);
     const rich = buildSelectionInfo(w, { ...none, building: id }, ctx);
     expect(rich.kind === 'building' && rich.building.trains[0]?.affordable).toBe(true);
   });

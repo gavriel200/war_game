@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from './commands';
 import { BUILDING_DEFS } from './config';
-import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
+import { createTestWorld, give, runTicks, runUntil, stockpile } from './testUtils';
 import { isInside, spawnBuilding, spawnUnit } from './world';
 
 function setup() {
@@ -59,6 +59,7 @@ describe('demolishing', () => {
     const { world, demolish } = setup();
     const workshop = spawnBuilding(world, 'miningWorkshop', 0, { x: 0, z: 10 });
     const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 14 });
+    give(world, 0, BUILDING_DEFS.miningWorkshop.retrains[0]!.cost);
     enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [worker.id], buildingId: workshop.id });
     runUntil(world, () => isInside(worker));
     demolish(workshop.id);

@@ -2,7 +2,8 @@
 import { stepWorld } from './simulation';
 import { type MapLayoutId, RESOURCE_TYPES } from './config';
 import { refund, storedTotal } from './storage';
-import type { PlayerId, Stockpile } from './types';
+import { scaleCost } from './cost';
+import type { Cost, PlayerId, Stockpile } from './types';
 import { addPlayer, createWorld, type World } from './world';
 
 export function runTicks(world: World, ticks: number): void {
@@ -16,6 +17,11 @@ export function runUntil(world: World, predicate: (w: World) => boolean, maxTick
     stepWorld(world);
   }
   throw new Error(`Condition not met within ${maxTicks} ticks`);
+}
+
+/** Adds `cost` × `times` to the player's storage (setup for tests that buy things). */
+export function give(world: World, playerId: PlayerId, cost: Cost, times = 1): void {
+  refund(world, playerId, scaleCost(cost, times));
 }
 
 /** An empty world with one player (id 0). */
