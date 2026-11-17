@@ -6,7 +6,15 @@
 import { checkLinePlacement, checkPlacement } from './buildingPlacement';
 import { lineCenter, lineFootprint, roadUpgradeShare } from './buildings';
 import { polylineLength } from './ground';
-import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, RESOURCE_TYPES, UNIT_DEFS } from './config';
+import {
+  BUILDING_DEFS,
+  FORMATION_SPACING,
+  MAX_TRAIN_QUEUE,
+  RESOURCE_NODE_DEFS,
+  RESOURCE_TYPES,
+  UNIT_DEFS,
+} from './config';
+import { dropGoods } from './systems/looseGoods';
 import type { Vec2 } from './core/vec2';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
@@ -183,6 +191,14 @@ export interface SetAutoBuildCommand {
   on: boolean;
 }
 
+/** Units carrying something take it to storage (`buildingId`: that store if it takes it, else the nearest). */
+export interface PutAwayCommand {
+  type: 'putAway';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId | null;
+}
+
 /** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
 export interface RetrainCommand {
   type: 'retrain';
@@ -206,6 +222,7 @@ export type Command =
   | SetStoreFilterCommand
   | CancelBuildingCommand
   | DemolishCommand
+  | PutAwayCommand
   | ResearchCommand
   | CancelResearchCommand
   | StudyCommand
@@ -320,6 +337,8 @@ export function applyCommand(world: World, command: Command): void {
   }
   // A new direct order replaces any job a builder meant to go back to.
   if (command.type !== 'build' && command.type !== 'study') for (const unit of units) unit.resume = null;
+  // Something in hand that the new job doesn't use is put down where they stand.
+  for (const unit of units) if (!keepsCargo(world, unit, command)) dropCargo(world, unit);
 
   switch (command.type) {
     case 'move': {
@@ -345,6 +364,15 @@ export function applyCommand(world: World, command: Command): void {
         if (!canGather(unit, node)) continue;
         unit.task = createGatherTask(world, unit, node);
         unit.path = null; // a fresh order plans from where the unit is now
+      }
+      return;
+    }
+
+    case 'putAway': {
+      for (const unit of units) {
+        if (!unit.cargo) continue;
+        unit.task = { kind: 'putAway', buildingId: command.buildingId };
+        unit.path = null;
       }
       return;
     }
@@ -452,6 +480,29 @@ function cancelTrain(world: World, c: CancelTrainCommand): void {
   if (option) refund(world, c.playerId, option.cost, building);
   building.queue.splice(c.index, 1);
   if (c.index === 0) building.queueProgress = 0;
+}
+
+/**
+ * Whether a unit keeps what it carries under a new order: putting it away,
+ * gathering more of the same, or (gathering units) carrying on as they were.
+ * Anything else (a move, a building job, study, training, stop) means
+ * putting the load down first.
+ */
+function keepsCargo(world: World, unit: Unit, command: Command): boolean {
+  const cargo = unit.cargo;
+  if (!cargo) return true;
+  if (command.type === 'putAway') return true;
+  if (command.type === 'gather') {
+    const node = world.nodes.get(command.nodeId);
+    return node !== undefined && RESOURCE_NODE_DEFS[node.kind].resource === cargo.resource;
+  }
+  return false;
+}
+
+/** Puts a unit's load on the ground where it stands (a pile, merged with one close by). */
+function dropCargo(world: World, unit: Unit): void {
+  if (unit.cargo && unit.cargo.amount > 0) dropGoods(world, unit.cargo.resource, unit.cargo.amount, unit.pos);
+  unit.cargo = null;
 }
 
 /** Units in `ids` that exist and belong to `playerId`, de-duplicated, in id order given. */
