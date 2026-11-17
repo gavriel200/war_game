@@ -4,12 +4,12 @@
  * at level II and a tower at level III, both on the yard east of the hall
  * (+x, the side the camera starts on), which the hall's footprint keeps
  * free from the start (`BUILDING_DEFS.townHall`, the "growing room" rect).
- * The styles are drawn on the -x side below and mirrored onto the east
- * side as a whole (`eastSide`), so the numbers read as "outward = more
- * negative". At level I that yard
- * is a staked-out plot with materials; while an upgrade runs, scaffolding
- * stands where the next part goes up. A team board with gold bars under
- * the porch roof shows the level (I, II, III).
+ * The styles are drawn on the -x side below and the whole dressing is
+ * mirrored onto the east side (`scale.x = -1`), so the numbers read as
+ * "outward = more negative". At level I that yard is a staked-out plot;
+ * while an upgrade runs, scaffolding stands where the next part goes up.
+ * A team board with gold bars under the porch roof shows the level.
+ * Round 2 ("Stone Rising") turns hall, wing and lookout to stone as it grows.
  */
 import { CylinderGeometry, TorusGeometry } from 'three';
 import {
@@ -28,6 +28,7 @@ import {
   scaffold,
   SHINGLE,
   SHINGLE_DARK,
+  stonePlot,
   SLATE,
   STONE,
   STONE_DARK,
@@ -385,6 +386,198 @@ function roundTowerHall(team: number): LevelDressing {
   return d.done();
 }
 
+// ---------------------------------------------------------------- round 2: stone rising
+
+/**
+ * The hall and its wing turn to stone as they grow (user: "more stone
+ * built over time"): a fieldstone skirt round the hall and a wing on a
+ * stone ground floor at II; a stone wing, a taller skirt and a stone
+ * chimney at III. A timber lookout stands from II and is rebuilt in stone
+ * at III (the `tower` each style brings). No timber lies about: the plot
+ * holds stone.
+ */
+function stoneRising(team: number, tower: (k: Kit) => void, towerH: number): LevelDressing {
+  const d = new Dressing();
+  d.root.scale.x = -1; // drawn on -x, shown east (see the file header)
+  const t = TOWER;
+  d.only(1, stonePlot(new Kit(), -4.25, -2.95, -2.2, 1.0));
+  d.building(2, scaffold(new Kit(), -4.6, -2.55, WING.back - 0.15, WING.front + 0.15, 2.4));
+  d.building(
+    3,
+    scaffold(
+      new Kit(),
+      t.x - t.half - 0.1,
+      t.x + t.half + 0.05,
+      t.z - t.half - 0.05,
+      t.z + t.half + 0.1,
+      towerH,
+    ),
+  );
+  badges(d, team, 0, 1.78, 4.3);
+
+  d.only(2, hallSkirt(new Kit(), 0.8));
+  d.from(3, hallSkirt(new Kit(), 1.0));
+
+  // II: a stone ground floor with log walls above.
+  const wing2 = new Kit();
+  wing2.box(2.12, 0.95, WING_D, STONE, WING_X, 0.47, WING_Z);
+  for (let y = 0.32; y < 0.95; y += 0.32) wing2.box(2.14, 0.03, WING_D + 0.02, STONE_DARK, WING_X, y, WING_Z);
+  for (let row = 0; row < 3; row++) {
+    const y = 1.06 + row * 0.2;
+    const c = LOGS[row % 3] ?? TIMBER;
+    wing2.log('z', WING.back - 0.18, WING.front + 0.16, y, WING.outer + 0.02, 0.1, c);
+    for (const z of [WING.back, WING.front])
+      wing2.log('x', WING.outer - 0.12, WING.inner, y + 0.1, z, 0.1, c);
+  }
+  wing2.gable(2.5, WING_D + 0.6, 1.62, 0.8, SHINGLE, WING_X - 0.05, WING_Z, 'z');
+  wing2.window(WING.outer - 0.03, 0.62, -1.4, 'x-', 0.42, STONE_DARK);
+  westShield(wing2, team, WING.outer - 0.06, 1.3, 0.35);
+  door(wing2, team, -3.37, WING.front + 0.03, 0.85);
+  d.only(2, wing2);
+
+  // II: the first lookout, in timber on stone pads.
+  const look = new Kit();
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      look.box(0.32, 0.3, 0.32, STONE, t.x + sx * 0.62, 0.15, t.z + sz * 0.62);
+      look.cyl(0.1, 3.5, LOGS[1], t.x + sx * 0.62, 2.0, t.z + sz * 0.62);
+    }
+  for (const s of [-1, 1]) {
+    look.box(0.06, 1.7, 0.06, TIMBER_DARK, t.x - 0.62, 1.55, t.z, [s * 0.62, 0, 0]);
+    look.box(0.06, 1.7, 0.06, TIMBER_DARK, t.x, 1.55, t.z - 0.62, [0, 0, s * 0.62]);
+  }
+  look.box(1.6, 0.1, 1.6, TIMBER, t.x, 2.75, t.z);
+  for (const s of [-1, 1]) {
+    look.box(1.6, 0.55, 0.06, TIMBER, t.x, 3.05, t.z + s * 0.78);
+    look.box(0.06, 0.55, 1.6, TIMBER, t.x + s * 0.78, 3.05, t.z);
+  }
+  look.box(1.66, 0.1, 0.08, team, t.x, 3.25, t.z + 0.8);
+  look.cone(1.3, 1.1, SHINGLE, t.x, 4.25, t.z);
+  look.box(0.14, 0.14, 0.14, GLOW, t.x, 3.0, t.z);
+  for (let y = 0.4; y < 2.7; y += 0.3) look.box(0.3, 0.03, 0.03, TIMBER, t.x + 0.3, y, t.z + 0.72);
+  for (const dx of [0.15, 0.45]) look.box(0.04, 2.6, 0.04, TIMBER, t.x + dx, 1.35, t.z + 0.72);
+  banner(look, team, t.x - 0.82, 3.2, t.z, 0.4, 1.0, -Math.PI / 2);
+  d.only(2, look);
+
+  // III: the wing all in stone, a slate roof, a stone chimney through the hall.
+  const wing3 = new Kit();
+  wing3.box(2.12, 1.62, WING_D, STONE, WING_X, 0.81, WING_Z);
+  for (let y = 0.32; y < 1.62; y += 0.32) wing3.box(2.14, 0.03, WING_D + 0.02, STONE_DARK, WING_X, y, WING_Z);
+  for (const z of [WING.back, WING.front])
+    for (let y = 0.16; y < 1.6; y += 0.4) wing3.box(0.3, 0.2, 0.3, STONE_LIGHT, WING.outer + 0.12, y, z);
+  wing3.gable(2.5, WING_D + 0.5, 1.6, 0.8, SLATE, WING_X - 0.05, WING_Z, 'z');
+  wing3.window(WING.outer - 0.03, 0.9, -1.5, 'x-', 0.62, STONE_DARK);
+  wing3.window(WING.outer - 0.03, 0.9, 0.3, 'x-', 0.62, STONE_DARK);
+  banner(wing3, team, WING.outer - 0.06, 1.5, -0.6, 0.4, 0.9, -Math.PI / 2);
+  door(wing3, team, -3.37, WING.front + 0.03);
+  wing3.box(0.45, 2.3, 0.45, STONE, -1.1, 3.75, -1.6);
+  wing3.box(0.55, 0.12, 0.55, STONE_DARK, -1.1, 4.95, -1.6);
+  d.from(3, wing3);
+
+  const towerKit = new Kit();
+  tower(towerKit);
+  banner(towerKit, team, t.x - 0.88, 3.3, t.z, 0.45, 1.2, -Math.PI / 2);
+  d.from(3, towerKit);
+  return d.done();
+}
+
+/** A fieldstone skirt round the hall's log walls, `h` m high, open at the door. */
+function hallSkirt(k: Kit, h: number): Kit {
+  const sx = 2.4;
+  const sz = 3.2;
+  const side = sx - 0.62;
+  for (const s of [-1, 1]) k.box(0.16, h, 2 * sz + 0.16, STONE, s * sx, h / 2, 0);
+  k.box(2 * sx, h, 0.16, STONE, 0, h / 2, -sz);
+  for (const s of [-1, 1]) k.box(side, h, 0.16, STONE, s * (0.62 + side / 2), h / 2, sz);
+  // A dressed coping and darker courses.
+  for (const s of [-1, 1]) k.box(0.22, 0.06, 2 * sz + 0.22, STONE_LIGHT, s * sx, h + 0.03, 0);
+  k.box(2 * sx + 0.22, 0.06, 0.22, STONE_LIGHT, 0, h + 0.03, -sz);
+  for (const s of [-1, 1]) k.box(side, 0.06, 0.22, STONE_LIGHT, s * (0.62 + side / 2), h + 0.03, sz);
+  for (let y = 0.3; y < h; y += 0.3) {
+    for (const s of [-1, 1]) k.box(0.17, 0.025, 2 * sz + 0.17, STONE_DARK, s * sx, y, 0);
+    k.box(2 * sx + 0.17, 0.025, 0.17, STONE_DARK, 0, y, -sz);
+  }
+  return k;
+}
+
+/** III: a stone tower with a timber lookout room on top, jutting out on beams. */
+function stoneWatchtower(k: Kit): void {
+  const t = TOWER;
+  k.box(1.6, 3.4, 1.6, STONE, t.x, 1.7, t.z);
+  for (let y = 0.45; y < 3.4; y += 0.45) k.box(1.63, 0.03, 1.63, STONE_DARK, t.x, y, t.z);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      for (let y = 0.2; y < 3.4; y += 0.5)
+        k.box(0.3, 0.22, 0.3, STONE_LIGHT, t.x + sx * 0.7, y, t.z + sz * 0.7);
+  k.box(0.08, 0.45, 0.04, WINDOW, t.x, 1.8, t.z + 0.81);
+  k.box(0.04, 0.45, 0.08, WINDOW, t.x - 0.81, 1.8, t.z);
+  // Beams out, then the lookout room overhanging all round.
+  for (const s of [-1, 1]) {
+    k.box(2.1, 0.12, 0.12, TIMBER_DARK, t.x, 3.45, t.z + s * 0.5);
+    k.box(0.12, 0.12, 2.1, TIMBER_DARK, t.x + s * 0.5, 3.45, t.z);
+  }
+  k.box(2.05, 0.1, 2.05, TIMBER, t.x, 3.55, t.z);
+  for (const s of [-1, 1]) {
+    k.box(2.0, 0.9, 0.07, TIMBER, t.x, 4.05, t.z + s * 0.98);
+    k.box(0.07, 0.9, 2.0, TIMBER, t.x + s * 0.98, 4.05, t.z);
+    for (let a = -0.75; a <= 0.76; a += 0.5) {
+      k.box(0.06, 0.9, 0.03, TIMBER_DARK, t.x + a, 4.05, t.z + s * 1.02);
+      k.box(0.03, 0.9, 0.06, TIMBER_DARK, t.x + s * 1.02, 4.05, t.z + a);
+    }
+  }
+  k.box(0.6, 0.25, 0.05, GLOW, t.x, 4.25, t.z + 1.03);
+  k.box(0.05, 0.25, 0.6, GLOW, t.x - 1.03, 4.25, t.z);
+  k.cone(1.65, 1.4, SHINGLE, t.x, 5.2, t.z);
+  k.cone(0.1, 0.35, GOLD, t.x, 6.05, t.z);
+}
+
+/** III: a stone keep, crenellated, with a little roofed timber lookout standing on top. */
+function stoneKeepLookout(k: Kit): void {
+  const t = TOWER;
+  const h = 4.3;
+  k.box(1.72, h, 1.72, STONE, t.x, h / 2, t.z);
+  for (let y = 0.5; y < h; y += 0.5) k.box(1.75, 0.03, 1.75, STONE_DARK, t.x, y, t.z);
+  k.box(1.86, 0.14, 1.86, STONE_LIGHT, t.x, h, t.z);
+  for (let i = 0; i < 4; i++)
+    for (const s of [-1, 1]) {
+      const a = -0.65 + i * 0.43;
+      k.box(0.26, 0.38, 0.2, STONE, t.x + a, h + 0.26, t.z + s * 0.83);
+      k.box(0.2, 0.38, 0.26, STONE, t.x + s * 0.83, h + 0.26, t.z + a);
+    }
+  for (const y of [1.5, 2.8]) {
+    k.box(0.08, 0.5, 0.04, WINDOW, t.x, y, t.z + 0.87);
+    k.box(0.04, 0.5, 0.08, WINDOW, t.x - 0.87, y, t.z);
+  }
+  // The timber lookout on the roof.
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) k.box(0.1, 1.0, 0.1, TIMBER_DARK, t.x + sx * 0.4, h + 0.6, t.z + sz * 0.4);
+  k.box(0.85, 0.35, 0.85, TIMBER, t.x, h + 0.3, t.z);
+  k.box(0.5, 0.2, 0.05, GLOW, t.x, h + 0.8, t.z + 0.42);
+  k.cone(0.85, 0.9, SHINGLE, t.x, h + 1.55, t.z);
+  k.cone(0.08, 0.3, GOLD, t.x, h + 2.1, t.z);
+}
+
+/** III: a round stone tower with a timber gallery round its top and a tall cone roof. */
+function roundStoneLookout(k: Kit): void {
+  const t = TOWER;
+  const h = 3.9;
+  k.add(new CylinderGeometry(0.8, 0.9, h, 14), STONE, [t.x, h / 2, t.z]);
+  for (const y of [1.3, 2.6]) k.add(new CylinderGeometry(0.87, 0.87, 0.07, 14), STONE_DARK, [t.x, y, t.z]);
+  k.window(t.x, 2.0, t.z + 0.82, 'z+', 0.5, STONE_DARK);
+  k.window(t.x - 0.82, 2.0, t.z, 'x-', 0.5, STONE_DARK);
+  // The gallery: a deck, posts and a rail round a small stone room.
+  k.add(new CylinderGeometry(1.15, 1.15, 0.1, 14), TIMBER, [t.x, h + 0.05, t.z]);
+  for (let a = 0; a < 10; a++) {
+    const ang = (a / 10) * Math.PI * 2;
+    k.box(0.07, 0.95, 0.07, TIMBER_DARK, t.x + Math.cos(ang) * 1.08, h + 0.55, t.z + Math.sin(ang) * 1.08);
+  }
+  k.add(new TorusGeometry(1.08, 0.035, 4, 20), TIMBER_DARK, [t.x, h + 0.55, t.z], [Math.PI / 2, 0, 0]);
+  k.add(new CylinderGeometry(0.6, 0.6, 0.9, 12), STONE_LIGHT, [t.x, h + 0.5, t.z]);
+  k.box(0.14, 0.14, 0.14, GLOW, t.x + 0.55, h + 0.6, t.z + 0.3);
+  k.add(new CylinderGeometry(0, 1.3, 1.9, 14), SHINGLE, [t.x, h + 1.95, t.z]);
+  k.cone(0.08, 0.35, GOLD, t.x, h + 3.05, t.z);
+}
+
 export const TOWN_HALL_LEVEL_STYLES: readonly LevelStyle[] = [
   {
     id: 'hall-log-watchtower',
@@ -425,5 +618,29 @@ export const TOWN_HALL_LEVEL_STYLES: readonly LevelStyle[] = [
       'II: a wing with a stone ground floor and a timber-framed upper floor. III: a round stone tower with a team band and a tall cone roof.',
     round: 1,
     build: roundTowerHall,
+  },
+  {
+    id: 'hall-stone-watchtower',
+    name: 'Stone Rising · Watchtower',
+    description:
+      'Turns to stone as it grows. II: a stone skirt round the hall, a wing on a stone ground floor, a timber lookout. III: a stone wing and chimney; the lookout rebuilt as a stone tower with an overhanging timber lookout room.',
+    round: 2,
+    build: (team) => stoneRising(team, stoneWatchtower, 5.6),
+  },
+  {
+    id: 'hall-stone-keep',
+    name: 'Stone Rising · Keep',
+    description:
+      'Turns to stone as it grows. II: a stone skirt, a half-stone wing, a timber lookout. III: a stone wing and chimney, and a crenellated keep with a little roofed lookout on top.',
+    round: 2,
+    build: (team) => stoneRising(team, stoneKeepLookout, 5.8),
+  },
+  {
+    id: 'hall-stone-round',
+    name: 'Stone Rising · Round Lookout',
+    description:
+      'Turns to stone as it grows. II: a stone skirt, a half-stone wing, a timber lookout. III: a stone wing and chimney, and a round stone tower with a timber gallery and a tall cone roof.',
+    round: 2,
+    build: (team) => stoneRising(team, roundStoneLookout, 5.6),
   },
 ];

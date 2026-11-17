@@ -152,17 +152,25 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 4.5);
     }
     case 'foundations': {
-      // Your storehouse and workshop picks standing on this yard.
+      // Your storehouse (with its growth pick) on this yard at levels I, II, III:
+      // yards that improve with the building show it.
       const style = resolveVariant(FOUNDATION_STYLES, variantId);
-      const group = new Group();
-      const store = s.design.storehouse.build(s.teamColor);
-      store.root.add(style.build(footprintBox('storehouse'), 7));
-      store.root.position.x = -2.6;
-      const shop = s.design.workshop.build(s.teamColor);
-      shop.root.add(style.build(footprintBox('miningWorkshop'), 11));
-      shop.root.position.x = 2.6;
-      group.add(store.root, shop.root);
-      return showcase(s, group, 6);
+      return levelRow(s, 5.2, () => {
+        const store = s.design.storehouse.build(s.teamColor);
+        store.setFocus?.(['wood']);
+        store.setStock({ wood: 200, stone: 0, gold: 0 }, { wood: 300, stone: 0, gold: 0 });
+        const levels = s.design.storehouseLevels.build(s.teamColor);
+        store.root.add(levels.root);
+        const yards = [1, 2, 3].map((level) => style.build(footprintBox('storehouse'), 7, level));
+        store.root.add(...yards);
+        return {
+          root: store.root,
+          setLevel: (level, up) => {
+            levels.setLevel(level, up);
+            yards.forEach((y, i) => (y.visible = i === level - 1));
+          },
+        };
+      });
     }
     case 'forester': {
       const model = resolveVariant(FORESTER_VARIANTS, variantId).build(s.teamColor);

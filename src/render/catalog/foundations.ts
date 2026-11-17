@@ -4,9 +4,18 @@
  * option builds a flat piece for a footprint's bounding box, grown by a
  * margin; drawn just above the terrain (sites are placed on level ground).
  */
-import { BoxGeometry, CylinderGeometry, DodecahedronGeometry, Group, Shape, ShapeGeometry } from 'three';
+import {
+  BoxGeometry,
+  CylinderGeometry,
+  DodecahedronGeometry,
+  Group,
+  type Object3D,
+  Shape,
+  ShapeGeometry,
+} from 'three';
 import { hash2Unit } from '../../sim/core/noise';
 import { part, shade } from '../models/modelKit';
+import { Kit } from './levelKit';
 import type { VariantMeta } from './types';
 
 /** The area to cover (m, relative to the building's position). */
@@ -20,7 +29,8 @@ export interface FoundationBox {
 export interface FoundationStyle extends VariantMeta {
   /** How far past the footprint the yard reaches (m). */
   readonly margin: number;
-  build(box: FoundationBox, seed: number): Group;
+  /** The yard for a building at `level` (styles without levels look the same at every level). */
+  build(box: FoundationBox, seed: number, level?: number): Group;
 }
 
 const LIFT = 0.015;
@@ -85,13 +95,99 @@ function scatter(
 const PEBBLE = new DodecahedronGeometry(0.05, 0);
 const STONE = 0x9d978c;
 
-function packedEarth(box: FoundationBox, seed: number): Group {
+/**
+ * Packed earth that improves with the building: earth as built, a plank
+ * walkway round the walls at level II, flagstones with a stone kerb at III.
+ */
+function packedEarth(box: FoundationBox, seed: number, level = 1): Group {
   const g = patch(box, 0.7, 0x7a6244, seed, LIFT, 0.18);
   g.add(patch(box, 0.35, 0x6c5639, seed + 1, LIFT + 0.004, 0.1));
-  scatter(box, 0.6, 26, seed, (x, z, i) =>
+  scatter(box, 0.6, level === 1 ? 26 : 12, seed, (x, z, i) =>
     part(PEBBLE, i % 3 ? 0x8a7a64 : 0x6a5a44, x, 0.02, z, g, { scale: [1, 0.5, 1], castShadow: false }),
   );
+  if (level === 2) g.add(flat(plankWalk(box, seed)));
+  if (level >= 3) g.add(flat(flagWalk(box, seed)));
   return g;
+}
+
+/** Ground pieces never cast shadows (they'd only darken the yard). */
+function flat(o: Object3D): Object3D {
+  o.castShadow = false;
+  return o;
+}
+
+/** A band (inner..outer m out from the box) cut into pieces along its four sides. */
+function band(
+  box: FoundationBox,
+  inner: number,
+  outer: number,
+  step: number,
+  fn: (x: number, z: number, along: 'x' | 'z', len: number, i: number) => void,
+): void {
+  const mid = (inner + outer) / 2;
+  const minX = box.minX - mid;
+  const maxX = box.maxX + mid;
+  const minZ = box.minZ - mid;
+  const maxZ = box.maxZ + mid;
+  let i = 0;
+  for (let x = minX - (outer - inner) / 2; x < maxX + (outer - inner) / 2 - 0.01; x += step) {
+    fn(x + step / 2, minZ, 'x', step, i++);
+    fn(x + step / 2, maxZ, 'x', step, i++);
+  }
+  for (let z = minZ + (outer - inner) / 2; z < maxZ - (outer - inner) / 2 - 0.01; z += step) {
+    fn(minX, z + step / 2, 'z', step, i++);
+    fn(maxX, z + step / 2, 'z', step, i++);
+  }
+}
+
+/** Level II: boards laid round the walls with an edge beam, and a short boardwalk out of the door. */
+function plankWalk(box: FoundationBox, seed: number): Object3D {
+  const k = new Kit();
+  const width = 0.55;
+  band(box, 0.05, 0.05 + width, 0.24, (x, z, along, len, i) => {
+    const c = shade(0xa8763f, 0.78 + hash2Unit(seed, i, 91) * 0.3);
+    if (along === 'x') k.box(len - 0.03, 0.05, width, c, x, 0.04, z);
+    else k.box(width, 0.05, len - 0.03, c, x, 0.04, z);
+  });
+  const o = 0.05 + width + 0.04;
+  const w = box.maxX - box.minX + 2 * o;
+  const d = box.maxZ - box.minZ + 2 * o;
+  const cx = (box.minX + box.maxX) / 2;
+  const cz = (box.minZ + box.maxZ) / 2;
+  for (const z of [box.minZ - o, box.maxZ + o]) k.box(w, 0.08, 0.08, 0x5c3b22, cx, 0.05, z);
+  for (const x of [box.minX - o, box.maxX + o]) k.box(0.08, 0.08, d, 0x5c3b22, x, 0.05, cz);
+  for (let j = 0; j < 4; j++)
+    k.box(1.1, 0.05, 0.26, shade(0xa8763f, 0.9 + j * 0.04), 0, 0.04, box.maxZ + o + 0.15 + j * 0.28);
+  return k.mesh();
+}
+
+/** Level III: a band of irregular flagstones, a kerb of stones, a flagged path out of the door. */
+function flagWalk(box: FoundationBox, seed: number): Object3D {
+  const k = new Kit();
+  const width = 0.7;
+  band(box, 0.05, 0.05 + width, 0.42, (x, z, along, len, i) => {
+    const c = shade(0xb3ab9d, 0.8 + hash2Unit(seed, i, 93) * 0.3);
+    const a = 0.86 + hash2Unit(seed, i, 95) * 0.1;
+    if (along === 'x') k.box(len * a, 0.06, width * 0.92, c, x, 0.04, z);
+    else k.box(width * 0.92, 0.06, len * a, c, x, 0.04, z);
+  });
+  const o = 0.05 + width + 0.08;
+  band(box, o - 0.06, o + 0.06, 0.3, (x, z, _along, _len, i) =>
+    k.stone(0.1, x, 0.04, z, shade(STONE, 0.75 + hash2Unit(seed, i, 97) * 0.35)),
+  );
+  for (let j = 0; j < 3; j++) {
+    for (const s of [-1, 1])
+      k.box(
+        0.55,
+        0.06,
+        0.38,
+        shade(0xb3ab9d, 0.85 + j * 0.05),
+        s * 0.3,
+        0.04,
+        box.maxZ + o + 0.25 + j * 0.44,
+      );
+  }
+  return k.mesh();
 }
 
 function gravelApron(box: FoundationBox, seed: number): Group {
@@ -224,7 +320,7 @@ export const FOUNDATION_STYLES: readonly FoundationStyle[] = [
     id: 'packed-earth',
     name: 'Packed Earth',
     description:
-      'A yard of trodden, packed earth with a darker core and scattered pebbles. Simple and natural.',
+      'A yard of trodden, packed earth with a darker core and scattered pebbles. It improves with the building: a plank walkway round the walls at level II, flagstones and a stone kerb at III.',
     round: 1,
     margin: 0.7,
     build: packedEarth,

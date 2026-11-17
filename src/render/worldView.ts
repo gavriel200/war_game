@@ -4,7 +4,7 @@
  * Each frame it reconciles: creates views for new entities, updates existing
  * ones, removes views whose entity is gone. Views never mutate the World.
  */
-import { type Camera, Group, type Object3D, type Scene, type Vector3 } from 'three';
+import { type Camera, Group, Mesh, type Object3D, type Scene, type Vector3 } from 'three';
 import type { ActiveDesign } from '../design/design';
 import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
@@ -60,6 +60,8 @@ export class WorldView {
   private readonly nodes = new Map<EntityId, NodeView>();
   private readonly highlightScratch: Object3D[] = [];
   private readonly buildings = new Map<EntityId, BuildingView>();
+  /** Each building's yard and the level it was built for. */
+  private readonly foundations = new Map<EntityId, { level: number; root: Object3D }>();
   /** Working ranges (Forester's Lodge), shown when selected or hovered. */
   private readonly rangeRings = new Map<EntityId, RangeRing>();
   /** Stumps and the like: they sink away after a while. */
@@ -131,6 +133,22 @@ export class WorldView {
     }
   }
 
+  /** The yard under a building, rebuilt when its level changes (yards improve with the building). */
+  private syncFoundation(building: Building, view: BuildingView): void {
+    if (building.line) return;
+    const current = this.foundations.get(building.id);
+    if (current && current.level === building.level) return;
+    if (current) {
+      view.root.remove(current.root);
+      current.root.traverse((o) => {
+        if (o instanceof Mesh) o.geometry.dispose();
+      });
+    }
+    const root = buildFoundation(this.design.foundations, building);
+    view.root.add(root);
+    this.foundations.set(building.id, { level: building.level, root });
+  }
+
   sync(world: World, f: FrameInfo): void {
     const isHovered = (kind: PickKind, id: EntityId): boolean => f.hover?.kind === kind && f.hover.id === id;
 
@@ -182,10 +200,10 @@ export class WorldView {
       let view = this.buildings.get(building.id);
       if (!view) {
         view = this.createBuildingView(building, world);
-        if (!building.line) view.root.add(buildFoundation(this.design.foundations, building));
         this.buildings.set(building.id, view);
         this.root.add(view.root);
       }
+      this.syncFoundation(building, view);
       const ring = ringState(f.selection.building === building.id, isHovered('building', building.id));
       view.update(building, world, { time: f.time, ring, cameraQuat: f.camera.quaternion });
       const forestry = BUILDING_DEFS[building.kind].forestry;
@@ -215,6 +233,7 @@ export class WorldView {
       if (!world.buildings.has(id)) {
         this.root.remove(view.root);
         this.buildings.delete(id);
+        this.foundations.delete(id);
       }
     }
   }

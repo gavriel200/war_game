@@ -20,7 +20,7 @@ export function footprintBox(kind: Building['kind']): FoundationBox {
 }
 
 export function buildFoundation(style: FoundationStyle, building: Building): Group {
-  const group = style.build(footprintBox(building.kind), building.id * 13 + 7);
+  const group = style.build(footprintBox(building.kind), building.id * 13 + 7, building.level);
   group.name = 'foundation';
   // Drawn under the building, never picked or outlined as part of it.
   group.traverse((o) => {
