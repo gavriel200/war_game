@@ -71,6 +71,8 @@ export interface UnitDef {
   autoBuildDefault: boolean;
   /** Can study in the town hall (research needs someone inside). */
   studies: boolean;
+  /** Can work as a forester at a Forester's Lodge. */
+  tends: boolean;
 }
 
 /**
@@ -101,6 +103,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     buildRate: 0.5,
     autoBuildDefault: false,
     studies: true,
+    tends: true,
   },
   /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
   miner: {
@@ -115,6 +118,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     buildRate: 0,
     autoBuildDefault: false,
     studies: false,
+    tends: false,
   },
   /** Researched specialist: builds four times as fast as a worker and hauls more; gathers nothing. */
   builder: {
@@ -129,6 +133,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     buildRate: 2,
     autoBuildDefault: true,
     studies: false,
+    tends: false,
   },
 };
 
@@ -182,15 +187,19 @@ export interface BuildingDef {
   forestry?: ForestryDef;
 }
 
+/** A Forester's Lodge: what its forester does (see systems/forestry.ts). */
 export interface ForestryDef {
   /** Works within this distance of the building (m). */
   radius: number;
-  /** Plants a sapling this often (s) on a free spot in range… */
-  plantSeconds: number;
-  /** …while fewer than this many trees stand in range. */
+  /** Plants saplings while fewer than this many trees stand in range. */
   maxTrees: number;
-  /** Trees in range grow this many times faster. */
-  growthMul: number;
+  /** Seconds to plant one sapling, and to water one young tree. */
+  plantSeconds: number;
+  waterSeconds: number;
+  /** A watered tree grows FOREST.wateredGrowth times faster for this long (s). */
+  boostSeconds: number;
+  /** With nothing to do, the forester rests by the lodge this long (s) before looking again. */
+  restSeconds: number;
 }
 
 /** One building upgrade: paid when ordered, done after `seconds`. */
@@ -276,6 +285,8 @@ export const FOREST = {
   /** No new tree where this many trees already stand within `crowdRadius`. */
   crowdRadius: 4,
   maxCrowd: 5,
+  /** A watered tree (a forester's work) grows this many times faster. */
+  wateredGrowth: 2,
 } as const;
 
 /**
@@ -426,7 +437,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     retrains: [],
     researches: false,
     unlock: 'forester',
-    forestry: { radius: 9, plantSeconds: 20, maxTrees: 16, growthMul: 1.8 },
+    forestry: { radius: 9, maxTrees: 16, plantSeconds: 4, waterSeconds: 3, boostSeconds: 90, restSeconds: 6 },
   },
   roadDirt: lineBuilding(
     { surface: 'dirtRoad', width: 1.6, costPerMeter: {}, secondsPerMeter: 0.6 },

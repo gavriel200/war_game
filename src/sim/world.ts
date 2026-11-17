@@ -182,6 +182,7 @@ export function spawnResourceNode(
     work: 0,
     idleTicks: 0,
     resting: false,
+    watered: 0,
   };
   world.nodes.set(node.id, node);
   if (nodeBlocks(node)) markFootprint(world.nav, RESOURCE_NODE_DEFS[kind].footprint, node.pos, 1);

@@ -422,7 +422,20 @@ const HAMMER_KEYS: readonly Key[] = [
 
 // ---------------------------------------------------------------- public
 
-export type HumanAction = 'idle' | 'walk' | 'carry' | 'chop' | 'mine' | 'hammer' | 'climb';
+export type HumanAction =
+  | 'idle'
+  | 'walk'
+  | 'carry'
+  | 'chop'
+  | 'mine'
+  | 'hammer'
+  | 'climb'
+  /** Cutting up a felled tree: an overhead swing down at the log on the ground. */
+  | 'chopLow'
+  /** Picking goods up off a pile: bend down, lift. */
+  | 'pickup'
+  /** A forester kneeling to plant or water. */
+  | 'tend';
 
 export interface HumanAnimState {
   action: HumanAction;
@@ -465,6 +478,12 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
     sample(MINE_KEYS, s.swing, p);
   } else if (s.action === 'hammer') {
     sample(HAMMER_KEYS, s.swing, p);
+  } else if (s.action === 'chopLow') {
+    chopLowPose(p, s.swing);
+  } else if (s.action === 'pickup') {
+    pickupPose(p, s.swing);
+  } else if (s.action === 'tend') {
+    tendPose(p, s.time);
   } else {
     if (s.action === 'climb') climbPose(p, s.walkPhase);
     else idlePose(p, s.time);
@@ -479,13 +498,16 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   const carrying = s.action === 'carry';
   const load = s.load ?? 'wood';
   for (const r of LOAD_TYPES) m.loads[r].visible = carrying && r === load;
-  m.handTool.visible = !carrying;
-  m.beltTool.visible = carrying;
+  // Hands busy with something else: the tool goes on the belt.
+  const handsFree = carrying || s.action === 'pickup' || s.action === 'tend';
+  m.handTool.visible = !handsFree;
+  m.beltTool.visible = handsFree;
   // Wrist: chopping turns the axe so its edge leads the level swing (toward
   // the model's left, -x); mining keeps the pick in the swing plane (its
   // points along ±z); walking and idling rest the tool over the shoulder.
   if (s.action === 'chop') m.handTool.rotation.set(0, -Math.PI / 2, 0);
-  else if (s.action === 'mine' || s.action === 'hammer') m.handTool.rotation.set(0, 0, 0);
+  else if (s.action === 'mine' || s.action === 'hammer' || s.action === 'chopLow')
+    m.handTool.rotation.set(0, 0, 0);
   else m.handTool.rotation.set(-1.35, 0, 0);
 }
 
@@ -546,6 +568,77 @@ function climbPose(p: Pose, walkPhase: number): void {
   set(p, 'lAnkle', -0.3, 0, 0);
   set(p, 'rAnkle', -0.3, 0, 0);
   p.lift = -0.28;
+}
+
+const smooth = (a: number, b: number, t: number): number => {
+  const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+};
+
+/**
+ * Chopping a felled tree into pieces: the axe comes up over the head and
+ * down at the log at the feet (impact at swing 0/1, like the other swings).
+ */
+function chopLowPose(p: Pose, swing: number): void {
+  // 0 = struck low, 1 = raised overhead; quick down-stroke at the end.
+  const up = swing < 0.82 ? smooth(0.08, 0.7, swing) : 1 - smooth(0.82, 1, swing);
+  const bend = 1 - up;
+  set(p, 'hips', 0.12 + 0.25 * bend, 0, 0);
+  set(p, 'torso', 0.4 * bend - 0.08 * up, 0, 0);
+  set(p, 'chest', 0.2 * bend - 0.05 * up, 0, 0);
+  set(p, 'neck', -0.15 - 0.2 * bend, 0, 0);
+  const shoulder = -0.75 - 2.15 * up;
+  set(p, 'lShoulder', shoulder, 0, 0.12);
+  set(p, 'rShoulder', shoulder, 0, -0.12);
+  set(p, 'lElbow', -0.15 - 0.7 * up, 0, 0);
+  set(p, 'rElbow', -0.15 - 0.7 * up, 0, 0);
+  set(p, 'lHip', -0.35 - 0.2 * bend, 0, 0.08);
+  set(p, 'rHip', 0.1 - 0.2 * bend, 0, -0.08);
+  set(p, 'lKnee', 0.35 + 0.25 * bend, 0, 0);
+  set(p, 'rKnee', 0.2 + 0.2 * bend, 0, 0);
+  set(p, 'lAnkle', 0, 0, 0);
+  set(p, 'rAnkle', 0, 0, 0);
+  p.lift = -0.04 - 0.08 * bend;
+}
+
+/** Bending down to a pile and straightening up with an armful (one cycle per swing). */
+function pickupPose(p: Pose, swing: number): void {
+  const b = Math.sin(swing * Math.PI);
+  set(p, 'hips', 0.3 * b, 0, 0);
+  set(p, 'torso', 0.75 * b, 0, 0);
+  set(p, 'chest', 0.3 * b, 0, 0);
+  set(p, 'neck', -0.5 * b, 0, 0);
+  set(p, 'lShoulder', -0.3 - 0.9 * b, 0, 0.18);
+  set(p, 'rShoulder', -0.3 - 0.9 * b, 0, -0.18);
+  set(p, 'lElbow', -0.9 + 0.6 * b, 0, 0);
+  set(p, 'rElbow', -0.9 + 0.6 * b, 0, 0);
+  set(p, 'lHip', -0.9 * b, 0, 0.05);
+  set(p, 'rHip', -0.9 * b, 0, -0.05);
+  set(p, 'lKnee', 1.3 * b, 0, 0);
+  set(p, 'rKnee', 1.3 * b, 0, 0);
+  set(p, 'lAnkle', -0.4 * b, 0, 0);
+  set(p, 'rAnkle', -0.4 * b, 0, 0);
+  p.lift = -0.3 * b;
+}
+
+/** Kneeling on one knee, hands low and forward, pouring or pressing soil, swaying gently. */
+function tendPose(p: Pose, time: number): void {
+  const s = Math.sin(time * 2.2);
+  set(p, 'hips', 0.25, 0, 0);
+  set(p, 'torso', 0.45, s * 0.05, 0);
+  set(p, 'chest', 0.2, 0, 0);
+  set(p, 'neck', -0.45, 0, 0);
+  set(p, 'rShoulder', -1.05 + s * 0.12, 0, -0.15);
+  set(p, 'rElbow', -0.45, 0, 0);
+  set(p, 'lShoulder', -0.95 - s * 0.1, 0, 0.2);
+  set(p, 'lElbow', -0.6, 0, 0);
+  set(p, 'lHip', -1.35, 0, 0.1);
+  set(p, 'lKnee', 1.45, 0, 0);
+  set(p, 'lAnkle', -0.1, 0, 0);
+  set(p, 'rHip', -0.25, 0, -0.1);
+  set(p, 'rKnee', 1.95, 0, 0);
+  set(p, 'rAnkle', 0.45, 0, 0);
+  p.lift = -0.42;
 }
 
 /** 0 most of the time, rising smoothly to 1 for `width` of every `period` seconds. */

@@ -30,6 +30,7 @@ import type {
 import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { carryCapacity, forestRest, isSeedTree } from '../sim/systems/gathering';
+import { treesInRange } from '../sim/systems/forestry';
 import { canDemolish } from '../sim/buildings';
 import { investedCost } from '../sim/dismantle';
 import { scaleCost } from '../sim/cost';
@@ -145,6 +146,15 @@ export interface BuildingDetail {
     /** 0–1 while upgrading, else null. */
     progress: number | null;
   } | null;
+  /** Forester's Lodges: who works there, and the woods in range. */
+  forestry: {
+    foresters: { id: EntityId; name: string; doing: string }[];
+    trees: number;
+    maxTrees: number;
+    growing: number;
+    watered: number;
+    canSend: boolean;
+  } | null;
   /** Finished buildings that can be torn down: what comes back (null: can't be demolished). */
   demolish: { salvage: Cost; share: number } | null;
   /** Research buildings: the topic under way and who studies it. */
@@ -233,6 +243,21 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
       return { activity: 'idle', label: 'Idle' };
     case 'move':
       return { activity: 'moving', label: 'Moving' };
+    case 'tend': {
+      const label =
+        task.phase === 'toLodge'
+          ? "Going to the Forester's Lodge"
+          : task.job === 'plant'
+            ? task.phase === 'working'
+              ? 'Planting a sapling'
+              : 'Going to plant a sapling'
+            : task.job === 'water'
+              ? task.phase === 'working'
+                ? 'Watering a young tree'
+                : 'Going to water a young tree'
+              : 'Resting by the lodge';
+      return { activity: task.phase === 'working' ? 'building' : 'toWork', label };
+    }
     case 'putAway':
       return { activity: 'carrying', label: `Putting ${unit.cargo?.resource ?? 'it'} away` };
     case 'gather': {
@@ -347,7 +372,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement. Stores resources; train new workers here (gold, wood and stone).',
   miningWorkshop: 'Train workers into miners here (they mine stone and gold).',
   storehouse: 'Extra storage for the resources you tick.',
-  forester: 'The forester plants saplings around the lodge, and trees nearby grow faster.',
+  forester:
+    'Send a worker to work here: they plant saplings around the lodge and water young trees, which then grow twice as fast.',
   roadDirt: 'A dirt road: walking on it is faster.',
   roadWood: 'A plank road: walking on it is much faster.',
   roadStone: 'A stone road: the fastest ground to walk on.',
@@ -400,6 +426,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       filter: null,
       upgrade: null,
       study: null,
+      forestry: null,
       demolish: null,
     };
   }
@@ -500,6 +527,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     construction: null,
     upgrade,
     study,
+    forestry: forestryDetail(world, building, units),
     demolish: canDemolish(building)
       ? {
           share: playerStat(world, owner, 'salvageShare'),
@@ -513,6 +541,22 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       building.kind === 'storehouse'
         ? (['wood', 'stone', 'gold'] as const).map((r) => ({ resource: r, on: accepts(building, r) }))
         : null,
+  };
+}
+
+function forestryDetail(world: World, lodge: Building, units: readonly Unit[]): BuildingDetail['forestry'] {
+  const def = BUILDING_DEFS[lodge.kind].forestry;
+  if (!def) return null;
+  const trees = treesInRange(world, lodge, def);
+  return {
+    foresters: units
+      .filter((u) => u.task.kind === 'tend' && u.task.buildingId === lodge.id)
+      .map((u) => ({ id: u.id, name: villagerName(u.id, world.seed), doing: activityOf(world, u).label })),
+    trees: trees.length,
+    maxTrees: def.maxTrees,
+    growing: trees.filter((t) => t.stage !== 'mature').length,
+    watered: trees.filter((t) => t.watered > 0).length,
+    canSend: units.some((u) => UNIT_DEFS[u.kind].tends && u.task.kind !== 'tend'),
   };
 }
 

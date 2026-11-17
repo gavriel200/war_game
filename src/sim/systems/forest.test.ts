@@ -1,3 +1,4 @@
+import type { ResourceNode } from '../types';
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
 import { BUILDING_DEFS, FOREST, FOREST_RULES, secondsToTicks } from '../config';
@@ -111,41 +112,53 @@ describe('living forest', () => {
 
 describe("forester's lodge", () => {
   const forester = BUILDING_DEFS.forester.forestry!;
-
-  it('plants saplings around it on free ground', () => {
+  const setup = () => {
     const world = createTestWorld();
     const lodge = spawnBuilding(world, 'forester', 0, { x: 0, z: 0 });
-    runTicks(world, secondsToTicks(forester.plantSeconds * 8));
+    const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 4 });
+    const tend = () =>
+      enqueueCommand(world, { type: 'tend', playerId: 0, unitIds: [worker.id], buildingId: lodge.id });
+    return { world, lodge, worker, tend };
+  };
+
+  it('does nothing without a forester', () => {
+    const { world } = setup();
+    runTicks(world, secondsToTicks(120));
+    expect(trees(world)).toHaveLength(0);
+  });
+
+  it('a forester plants saplings on free ground in range', () => {
+    const { world, lodge, worker, tend } = setup();
+    tend();
+    runTicks(world, secondsToTicks(90));
     const near = trees(world).filter((t) => distance(t.pos, lodge.pos) <= forester.radius);
-    expect(near.length).toBeGreaterThanOrEqual(5);
-    // Out in the open, not in the lodge.
+    expect(near.length).toBeGreaterThanOrEqual(4);
     expect(near.every((t) => distance(t.pos, lodge.pos) > 2)).toBe(true);
+    expect(worker.task.kind).toBe('tend');
   });
 
-  it('stops planting while the woods around it are full', () => {
-    const world = createTestWorld();
-    spawnBuilding(world, 'forester', 0, { x: 0, z: 0 });
+  it('with the woods full, the forester waters young trees, which grow faster', () => {
+    const { world, worker, tend } = setup();
     // Young trees (they don't seed) filling the range.
+    const young: ResourceNode[] = [];
     for (let i = 0; i < forester.maxTrees; i++)
-      spawnResourceNode(
-        world,
-        'tree',
-        { x: -4.5 + (i % 4) * 3, z: -4.5 + Math.floor(i / 4) * 3 },
-        25,
-        'young',
+      young.push(
+        spawnResourceNode(
+          world,
+          'tree',
+          { x: -4.5 + (i % 4) * 3, z: -4.5 + Math.floor(i / 4) * 3 },
+          25,
+          'young',
+        ),
       );
-    const before = trees(world).length;
-    runTicks(world, secondsToTicks(forester.plantSeconds * 3));
-    expect(trees(world).length).toBe(before);
-  });
-
-  it('makes trees in range grow faster', () => {
-    const world = createTestWorld();
-    spawnBuilding(world, 'forester', 0, { x: 0, z: 0 });
-    const near = spawnResourceNode(world, 'tree', { x: 4, z: 0 }, FOREST.yield.sapling, 'sapling');
-    const far = spawnResourceNode(world, 'tree', { x: 20, z: 0 }, FOREST.yield.sapling, 'sapling');
-    runUntil(world, () => near.stage === 'young');
-    expect(far.stage).toBe('sapling');
+    const far = spawnResourceNode(world, 'tree', { x: 20, z: 0 }, 25, 'young');
+    tend();
+    runUntil(world, () => young.some((t) => t.watered > 0), 20 * 60);
+    expect(trees(world)).toHaveLength(forester.maxTrees + 1);
+    const watered = young.find((t) => t.watered > 0)!;
+    runUntil(world, () => watered.stage === 'mature', secondsToTicks(FOREST.growSeconds.young));
+    expect(far.stage).toBe('young');
+    expect(worker.task.kind).toBe('tend');
   });
 
   it('is unlocked by Forestry', () => {

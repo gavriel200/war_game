@@ -5,8 +5,15 @@
  * (retraining) are hidden.
  */
 import { footprintOf } from '../../sim/buildings';
-import { Group } from 'three';
-import { INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
+import { Group, Mesh, MeshBasicMaterial, TetrahedronGeometry } from 'three';
+import {
+  INTERACTION_MARGIN,
+  secondsToTicks,
+  TICK_SECONDS,
+  UNIT_DEFS,
+  LOOSE_GOODS,
+  RESOURCE_NODE_DEFS,
+} from '../../sim/config';
 import { lerp } from '../../sim/core/math';
 import { unitStat } from '../../sim/tech';
 import { footprintSurface, type SurfaceInfo } from '../../sim/footprint';
@@ -37,6 +44,9 @@ export interface UnitLooks {
 
 const surface: SurfaceInfo = { distance: 0, nx: 0, nz: 0 };
 
+const DROP = new TetrahedronGeometry(0.035, 0);
+const DROP_MATERIAL = new MeshBasicMaterial({ color: 0x8cc8ff, transparent: true, opacity: 0.85 });
+
 export class UnitView {
   readonly root = new Group();
   model: HumanModel;
@@ -45,6 +55,8 @@ export class UnitView {
   private yaw = 0;
   private walkPhase = 0;
   private lastDip = 0;
+  /** Water drops falling from a forester's hands (shown only while watering). */
+  private readonly drops = new Group();
 
   constructor(
     unit: Unit,
@@ -55,6 +67,14 @@ export class UnitView {
     this.model = looks[unit.kind].build(teamColor);
     this.ring = new SelectionRing(0.55, teamColor);
     this.root.add(this.model.root, this.ring.root);
+    for (let i = 0; i < 7; i++) {
+      const drop = new Mesh(DROP, DROP_MATERIAL);
+      drop.position.set((i % 3) * 0.05 - 0.05, 0, 0);
+      this.drops.add(drop);
+    }
+    this.drops.position.set(0, 0, 0.55);
+    this.drops.visible = false;
+    this.root.add(this.drops);
   }
 
   /** False while the unit is inside a building. */
@@ -96,15 +116,30 @@ export class UnitView {
     } else if (harvesting && task.nodeId !== null) {
       const node = world.nodes.get(task.nodeId);
       const mining = this.model.tool === 'pickaxe';
+      const pile = node !== undefined && RESOURCE_NODE_DEFS[node.kind].loose === true;
+      const log = node !== undefined && node.felled;
       if (node) {
         targetYaw = Math.atan2(node.pos.x - x, node.pos.z - z);
-        // Woodcutters stand side-on so the twisted swing lands on the trunk.
-        if (!mining) targetYaw += CHOP_STANCE_YAW;
+        // Woodcutters stand side-on so the twisted swing lands on a standing trunk.
+        if (!mining && !pile && !log) targetYaw += CHOP_STANCE_YAW;
       }
-      action = mining ? 'mine' : 'chop';
+      // Standing tree: side swing; felled tree: chop down at the log; a pile: pick up.
+      action = pile ? 'pickup' : mining ? 'mine' : log ? 'chopLow' : 'chop';
       // Impact at t = 0/1 coincides with the harvest tick.
-      const seconds = unitStat(world, unit.owner, unit.kind, 'gatherSeconds');
+      const seconds =
+        unitStat(world, unit.owner, unit.kind, 'gatherSeconds') * (pile ? LOOSE_GOODS.pickupShare : 1);
       swing = Math.min(1, (task.progress + alpha) / secondsToTicks(seconds));
+    } else if (task.kind === 'tend' && task.phase === 'working') {
+      const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
+      const at = node?.pos ?? task.spot;
+      if (at) targetYaw = Math.atan2(at.x - x, at.z - z);
+      action = 'tend';
+      if (task.job === 'water') {
+        // A thin stream of drops from the hands to the roots.
+        this.drops.children.forEach((d, i) => {
+          d.position.y = 0.55 - ((time * 1.6 + i / 7) % 1) * 0.55;
+        });
+      }
     } else if (task.kind === 'build' && task.phase === 'work') {
       const site = world.buildings.get(task.buildingId);
       if (site) {
@@ -123,6 +158,8 @@ export class UnitView {
     this.model.root.rotation.y = this.yaw;
     if (moving) this.walkPhase += ((stepLength / TICK_SECONDS) * dt) / STRIDE;
 
+    this.drops.visible = action === 'tend' && task.kind === 'tend' && task.job === 'water';
+    this.drops.rotation.y = this.yaw;
     animateHuman(this.model, {
       action,
       walkPhase: this.walkPhase,

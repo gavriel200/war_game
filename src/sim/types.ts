@@ -151,7 +151,25 @@ export interface PutAwayTask {
   buildingId: EntityId | null;
 }
 
-export type UnitTask = IdleTask | MoveTask | GatherTask | BuildTask | TrainTask | StudyTask | PutAwayTask;
+/**
+ * Forester's work at a lodge (systems/forestry.ts): walk there, then plant
+ * saplings or water young trees in range, or rest by the lodge.
+ */
+export interface TendTask {
+  kind: 'tend';
+  buildingId: EntityId;
+  phase: 'toLodge' | 'toSpot' | 'working' | 'resting';
+  job: 'plant' | 'water' | null;
+  /** Where to plant (job 'plant'). */
+  spot: Vec2 | null;
+  /** The tree to water (job 'water'). */
+  nodeId: EntityId | null;
+  /** Ticks of work (or rest) done. */
+  progress: number;
+}
+
+export type UnitTask =
+  IdleTask | MoveTask | GatherTask | BuildTask | TrainTask | StudyTask | PutAwayTask | TendTask;
 
 // ---------------------------------------------------------------- entities
 
@@ -210,6 +228,8 @@ export interface ResourceNode {
   idleTicks: number;
   /** In a resting forest: woodcutters leave it until the forest has regrown (ForestRules). */
   resting: boolean;
+  /** Ticks left of a forester's watering: it grows faster meanwhile (FOREST.wateredGrowth). */
+  watered: number;
 }
 
 export interface Building {

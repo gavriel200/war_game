@@ -12,11 +12,12 @@
  *                  miner and send them to mine gold (the others chop wood)
  *   ?demo=roads    lay the three road types, a trench and a fence instantly, plus a road site
  *   ?demo=site     the same workshop, stopped about halfway through construction
+ *   ?demo=forest   a Forester's Lodge by the forest with a forester at work
  *   ?tab=research  open a tab of the command dock (build | research | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
  *   ?cam=-20,12,14 point the camera at x=-20, z=12 from 14 m away
- *   ?select=hall | workshop | tree | worker   select something (tree = the one being gathered)
+ *   ?select=hall | workshop | forester | tree | worker   select something (tree = the one being gathered)
  *   ?nav=1         show the walkability overlay (same as N)
  *   ?map=frontier  play the big map (mountains, river) instead of the starter map
  *                  (read by main.ts, since the map is chosen before the game exists)
@@ -27,7 +28,7 @@ import type { Vec2 } from '../sim/core/vec2';
 import { lineCells, setSurface } from '../sim/ground';
 import { refund } from '../sim/storage';
 import { applyTrenchCosts } from '../sim/trenches';
-import { findNearestNode, type World } from '../sim/world';
+import { findNearestNode, type World, spawnBuilding } from '../sim/world';
 import { stepWorld } from '../sim/simulation';
 import { type Game, LOCAL_PLAYER } from './game';
 
@@ -98,6 +99,20 @@ function mineDemo(world: World, stopWhileBuilding = false): void {
     enqueueCommand(world, { type: 'gather', playerId: LOCAL_PLAYER, unitIds: [first], nodeId: gold.id });
 }
 
+/** Dev: a Forester's Lodge on open ground in front of the hall, with a forester at work. */
+function forestDemo(world: World): void {
+  const lodge = spawnBuilding(world, 'forester', LOCAL_PLAYER, { x: 2, z: 11 });
+  const worker = [...world.units.values()].find((u) => u.owner === LOCAL_PLAYER);
+  if (worker)
+    enqueueCommand(world, {
+      type: 'tend',
+      playerId: LOCAL_PLAYER,
+      unitIds: [worker.id],
+      buildingId: lodge.id,
+    });
+  stepUntil(world, () => false, 40);
+}
+
 /** Dev: the three road types laid instantly (as ground), and a road site to build. */
 function roadsDemo(world: World): void {
   const roads: [Surface, Vec2, Vec2][] = [
@@ -135,6 +150,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('demo') === 'mine') mineDemo(world);
   if (params.get('demo') === 'site') mineDemo(world, true);
   if (params.get('demo') === 'roads') roadsDemo(world);
+  if (params.get('demo') === 'forest') forestDemo(world);
   if (params.get('highlight') === '1') game.showHighlights(true);
 
   if (params.get('demo') === 'gather') {
@@ -164,6 +180,9 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
     const target = unit?.task.kind === 'gather' ? unit.task.nodeId : null;
     const tree = target ?? [...world.nodes.keys()][0];
     if (tree !== undefined) game.selection.selectNode(tree);
+  } else if (select === 'forester') {
+    const lodge = [...world.buildings.values()].find((b) => b.kind === 'forester');
+    if (lodge) game.selection.selectBuilding(lodge.id);
   } else if (select === 'workshop') {
     const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop');
     if (workshop) game.selection.selectBuilding(workshop.id);
