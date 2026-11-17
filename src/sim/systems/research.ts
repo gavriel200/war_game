@@ -10,6 +10,7 @@
 import { doorSpot, footprintOf } from '../buildings';
 import { BUILDING_DEFS, INTERACTION_MARGIN, secondsToTicks } from '../config';
 import { TECH_DEFS } from '../tech';
+import { refreshTrenchCosts } from '../trenches';
 import type { Building, StudyTask, Unit } from '../types';
 import { getPlayer, resumeWork, type World } from '../world';
 import { approach } from './movement';
@@ -34,6 +35,7 @@ function advanceResearch(world: World, b: Building): void {
   if (b.research.progress < secondsToTicks(TECH_DEFS[tech].seconds)) return;
   b.research = null;
   getPlayer(world, b.owner).techs.push(tech);
+  refreshTrenchCosts(world, b.owner);
   world.events.push({ type: 'researchComplete', playerId: b.owner, tech });
 }
 

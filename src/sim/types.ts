@@ -36,6 +36,8 @@ export type BuildingKind =
 /** A finished line structure's segment: fences (drawn as panels) and trenches (their dug shape). */
 export interface Structure {
   kind: 'fence' | 'trench';
+  /** Who built it (their research can change it: Staked Trenches). */
+  owner: PlayerId;
   from: Vec2;
   to: Vec2;
 }

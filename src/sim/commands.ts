@@ -23,6 +23,7 @@ import type {
 import { pay, refund } from './storage';
 import { canDemolish } from './buildings';
 import { dismantleBuilding } from './dismantle';
+import { refreshTrenchCosts } from './trenches';
 import { canBuild, isUnlocked, playerStat, TECH_DEFS, TECH_IDS, type TechId, techState } from './tech';
 import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
 
@@ -239,6 +240,7 @@ export function applyCommand(world: World, command: Command): void {
       if (!player) return;
       if (command.cheat === 'researchAll') {
         for (const tech of TECH_IDS) if (!player.techs.includes(tech)) player.techs.push(tech);
+        refreshTrenchCosts(world, player.id);
         // And every building at its top level.
         for (const b of world.buildings.values()) {
           if (b.owner !== player.id) continue;

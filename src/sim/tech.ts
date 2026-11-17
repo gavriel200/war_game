@@ -28,7 +28,7 @@ export type Unlock =
  * Per-player numbers techs can raise (base values in PLAYER_STATS). New
  * kinds of bonus are a new name here plus config, no new code paths.
  */
-export type PlayerStat = 'salvageShare';
+export type PlayerStat = 'salvageShare' | 'trenchClimb';
 
 export type TechEffect =
   | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
@@ -69,6 +69,7 @@ export type TechId =
   | 'plankRoads'
   | 'pavedRoads'
   | 'trenches'
+  | 'stakedTrenches'
   | 'fences'
   | 'storehouses'
   | 'biggerStores'
@@ -257,6 +258,16 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: [],
     hallLevel: 2,
     effects: [{ kind: 'unlock', what: 'trenches' }],
+  },
+  stakedTrenches: {
+    name: 'Staked Trenches',
+    description: 'Sharpened stakes along the banks of your trenches: climbing out takes half again as long.',
+    branch: 'defense',
+    cost: { wood: 120, stone: 20 },
+    seconds: 75,
+    requires: ['trenches'],
+    hallLevel: 2,
+    effects: [{ kind: 'playerStat', stat: 'trenchClimb', add: 0.5 }],
   },
   fences: {
     name: 'Fences',

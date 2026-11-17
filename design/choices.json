@@ -314,11 +314,9 @@
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "palisade-yard-detailed": "amazing just remove the flag and the chimney"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -337,9 +335,19 @@
             "palisade-yard-detailed": "love this but improve the rooftop and details of the small house"
           },
           "resolution": "The yard keeper's cottage is rebuilt: stone footing, log courses and corner posts, a layered thatch roof with ridge cap and crossed gable horns, framed plank door with iron straps, shuttered team window, chimney, lantern and barrel"
+        },
+        {
+          "at": "2026-11-17T17:36:36.246Z",
+          "selected": "palisade-yard-detailed",
+          "notes": "",
+          "variantNotes": {
+            "palisade-yard-detailed": "amazing just remove the flag and the chimney"
+          },
+          "resolution": "Palisade Yard Detailed: no flag, no chimney (team shows on the shutters and gate)"
         }
       ],
-      "updatedAt": "2026-11-17T17:25:45.688Z"
+      "changeSummary": "Palisade Yard Detailed: no flag, no chimney (team shows on the shutters and gate)",
+      "updatedAt": "2026-11-17T17:36:36.246Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -367,8 +375,8 @@
     },
     "roads": {
       "selected": "bright-paved",
-      "status": "open",
-      "notes": "i dont like how it changes when we rotate its texture should be set by default and its outerline should be more defined and visable",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -386,40 +394,82 @@
             "bright-paved": "the wood one should be woods going diaganaly and abit cleaner but looks ok in general shouldnt bee too messy still road paved but not stright lines perfect"
           },
           "resolution": "Bright & Paved: plank roads now run on the diagonal with tidier, evenly toned boards and seams that wander slightly (hand-laid, not ruler-straight)"
+        },
+        {
+          "at": "2026-11-17T17:36:36.867Z",
+          "selected": "bright-paved",
+          "notes": "i dont like how it changes when we rotate its texture should be set by default and its outerline should be more defined and visable",
+          "variantNotes": {},
+          "resolution": "Bright & Paved: fine patterns are filtered by screen size so they no longer shimmer or change as the camera turns; roads get a dark, crisper outline"
         }
       ],
-      "updatedAt": "2026-11-17T17:24:19.097Z"
+      "changeSummary": "Bright & Paved: fine patterns are filtered by screen size so they no longer shimmer or change as the camera turns; roads get a dark, crisper outline",
+      "updatedAt": "2026-11-17T17:36:36.867Z"
     },
     "fallenTrees": {
       "selected": "stacked-logs",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "stacked-logs": "this one just make a small animation of the greenery particales breaking"
-      },
-      "history": [],
-      "updatedAt": "2026-11-17T17:24:54.054Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-17T17:36:37.501Z",
+          "selected": "stacked-logs",
+          "notes": "",
+          "variantNotes": {
+            "stacked-logs": "this one just make a small animation of the greenery particales breaking"
+          },
+          "resolution": "Stacked Logs: leaves and twigs burst off the crown when the tree hits the ground"
+        }
+      ],
+      "changeSummary": "Stacked Logs: leaves and twigs burst off the crown when the tree hits the ground",
+      "updatedAt": "2026-11-17T17:36:37.501Z"
     },
     "forester": {
       "selected": "woodland-shelter",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "woodland-shelter": "missing abit more color in general dont like the flag to show the player color think of better ways"
-      },
-      "history": [],
-      "updatedAt": "2026-11-17T17:25:21.381Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-17T17:36:38.122Z",
+          "selected": "woodland-shelter",
+          "notes": "",
+          "variantNotes": {
+            "woodland-shelter": "missing abit more color in general dont like the flag to show the player color think of better ways"
+          },
+          "resolution": "Woodland Shelter: no flag; more color (moss, clay pots, wildflowers, stepping stones, watering can) and a team-dyed cloth along the eave. Two round-2 alternatives mark the team with ribbons and a painted cart, or a carved board"
+        }
+      ],
+      "changeSummary": "Woodland Shelter: no flag; more color (moss, clay pots, wildflowers, stepping stones, watering can) and a team-dyed cloth along the eave. Two round-2 alternatives mark the team with ribbons and a painted cart, or a carved board",
+      "updatedAt": "2026-11-17T17:36:38.122Z"
     },
     "trenches": {
       "selected": "staked-earthwork",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "staked-earthwork": "remove the spikes add the spikes as an upgrade to the trenches and should also work on the movement between inside and up and down trenches the logic of choosing the route and such"
-      },
-      "history": [],
-      "updatedAt": "2026-11-17T17:26:57.365Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-17T17:36:38.754Z",
+          "selected": "staked-earthwork",
+          "notes": "",
+          "variantNotes": {
+            "staked-earthwork": "remove the spikes add the spikes as an upgrade to the trenches and should also work on the movement between inside and up and down trenches the logic of choosing the route and such"
+          },
+          "resolution": "Staked Earthwork without stakes; stakes are now the Staked Trenches research (all your trenches, walls slower to climb). Trenches: walk along the floor, climb the walls; routes go around short trenches"
+        },
+        {
+          "at": "2026-11-17T17:36:43.689Z",
+          "selected": "staked-earthwork",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Staked Earthwork without stakes; stakes are now the Staked Trenches research (walls slower to climb). Trenches: walk along the floor, climb the walls; routes go around short trenches"
+        }
+      ],
+      "changeSummary": "Staked Earthwork without stakes; stakes are now the Staked Trenches research (walls slower to climb). Trenches: walk along the floor, climb the walls; routes go around short trenches",
+      "updatedAt": "2026-11-17T17:36:43.689Z"
     }
   },
-  "updatedAt": "2026-11-17T17:26:57.871Z"
+  "updatedAt": "2026-11-17T17:36:43.689Z"
 }

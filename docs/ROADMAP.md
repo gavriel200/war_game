@@ -135,6 +135,7 @@ Built feature by feature. Each milestone should be playable.
   second forest on the starter map
 - Living ground: graded wear, town ground spreads with age, lanes
 - Trenches as earthworks: bank and dressing; 2 more looks
+- Trench movement: walk along the floor, climb the walls; Staked Trenches research
 
 ## ⏭ M1.5: Next candidates
 

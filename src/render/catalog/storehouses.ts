@@ -317,7 +317,7 @@ function yardModel(root: Group, team: number, spots: PileSpots): StorehouseModel
  * a layered thatch roof with a ridge cap and crossed gable horns, a framed
  * plank door with iron straps, a shuttered window, chimney and lantern.
  */
-export function cottage(hut: Group, team: number): void {
+export function cottage(hut: Group, team: number, chimney = true): void {
   const w = 1.3;
   const d = 1.0;
   const base = 0.16;
@@ -417,8 +417,10 @@ export function cottage(hut: Group, team: number): void {
       rotation: [0, side * 0.6, 0],
     });
   // Chimney through the back of the roof, and a lantern by the door.
-  part(new BoxGeometry(0.24, 1.0, 0.24), STONE, -0.32, top + 0.25, -0.22, hut);
-  part(new BoxGeometry(0.3, 0.06, 0.3), STONE_DARK, -0.32, top + 0.78, -0.22, hut);
+  if (chimney) {
+    part(new BoxGeometry(0.24, 1.0, 0.24), STONE, -0.32, top + 0.25, -0.22, hut);
+    part(new BoxGeometry(0.3, 0.06, 0.3), STONE_DARK, -0.32, top + 0.78, -0.22, hut);
+  }
   part(new BoxGeometry(0.03, 0.03, 0.16), IRON, 0.33, base + 0.9, fz + 0.06, hut);
   part(new BoxGeometry(0.07, 0.1, 0.07), 0xffcf6a, 0.33, base + 0.82, fz + 0.13, hut, { glow: true });
   part(new BoxGeometry(0.09, 0.02, 0.09), IRON, 0.33, base + 0.88, fz + 0.13, hut);
@@ -429,8 +431,8 @@ function palisadeYardDetailed(team: number): StorehouseModel {
   const root = new Group();
   part(new BoxGeometry(3.3, 0.04, 2.6), 0x8a7350, 0, 0.02, -0.15, root);
   palisadeRing(root);
-  cottage(pivot(root, -0.95, 0, -0.8), team);
-  pennant(root, team, 1.72, 1.45, 0.95, 0.9);
+  // No chimney and no flag (user's call): the team shows on the shutters and the gate.
+  cottage(pivot(root, -0.95, 0, -0.8), team, false);
   return yardModel(root, team, { wood: [0.9, 0.55, 0], stone: [-0.2, -0.1, 0], gold: [0.2, 0.7, 0] });
 }
 

@@ -20,6 +20,7 @@ import {
   UNIT_DEFS,
 } from '../config';
 import { costTotal } from '../cost';
+import { applyTrenchCosts } from '../trenches';
 import { distanceSq } from '../core/vec2';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
@@ -206,11 +207,13 @@ function finishSite(world: World, site: Building): void {
   // Fences and trenches keep their segments (drawn as panels / the dug shape).
   const kind = line.blocks ? 'fence' : line.surface === 'trench' ? 'trench' : null;
   if (kind) {
+    const first = world.structures.length;
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1];
       const b = points[i];
-      if (a && b) world.structures.push({ kind, from: { ...a }, to: { ...b } });
+      if (a && b) world.structures.push({ kind, owner: site.owner, from: { ...a }, to: { ...b } });
     }
+    if (kind === 'trench') applyTrenchCosts(world, first);
   }
   removeBuilding(world, site);
 }

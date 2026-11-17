@@ -26,6 +26,8 @@ export interface NavGrid {
   readonly blockers: Uint8Array;
   /** Ground surface cost multiplier per cell (roads < 1); see sim/ground.ts. */
   readonly surfaceFactor: Float32Array;
+  /** Extra cost for climbing per cell (a trench's walls; see sim/trenches.ts), on top of the surface. */
+  readonly climbFactor: Float32Array;
 }
 
 /** Terrain costs depend only on seed + layout: compute once, copy per world. */
@@ -48,6 +50,7 @@ export function buildNavGrid(spec: TerrainSpec): NavGrid {
     terrainCost: cached.slice(),
     blockers: new Uint8Array(size * size),
     surfaceFactor: new Float32Array(size * size).fill(1),
+    climbFactor: new Float32Array(size * size).fill(1),
   };
 }
 
@@ -110,7 +113,7 @@ export function cellCenter(grid: NavGrid, index: number): Vec2 {
 export function cellCost(grid: NavGrid, index: number): number {
   if (index < 0) return 0;
   if ((grid.blockers[index] ?? 0) > 0) return 0;
-  return (grid.terrainCost[index] ?? 0) * (grid.surfaceFactor[index] ?? 1);
+  return (grid.terrainCost[index] ?? 0) * (grid.surfaceFactor[index] ?? 1) * (grid.climbFactor[index] ?? 1);
 }
 
 /** Cost for planning in a route mode: 'direct' sees every open cell as the same (shortest way). */

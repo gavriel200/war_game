@@ -277,6 +277,18 @@ decision → consequences.
 - **Consequences:** One repaint of the overlay texture every 2 s (cheap at
   our map sizes); lanes are O(buildings²) per period.
 
+## 025: Trench walls are their own nav layer
+
+- **Context:** The user wanted movement in, along and out of trenches to
+  make sense, and stakes to be an upgrade.
+- **Decision:** A trench's cells are its floor (cost ×1.3); a band just
+  outside them is its wall, written into `NavGrid.climbFactor` (×7, ×1.5
+  with Staked Trenches via `playerStat` trenchClimb). A separate layer, so
+  worn paths and roads there don't erase it. Costs are written when a
+  trench is finished and after research (`sim/trenches.ts`).
+- **Consequences:** A* weighs climbing against walking around or along the
+  floor. Structures now carry an `owner` (whose research applies).
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

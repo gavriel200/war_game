@@ -23,6 +23,7 @@ import {
 import { hash2Unit } from '../sim/core/noise';
 import { terrainHeight } from '../sim/terrain';
 import type { Structure } from '../sim/types';
+import { hasTech } from '../sim/tech';
 import type { World } from '../sim/world';
 import type { TrenchStyle } from './catalog/trenches';
 import { groundDip, TRENCH_HALF_WIDTH, TRENCH_RIM, trenchDistance } from './groundDip';
@@ -66,27 +67,43 @@ interface Frame {
   yaw: number;
 }
 
+/** Whether a trench segment carries sharpened stakes (by default: its owner researched Staked Trenches). */
+export type StakesRule = (world: World, s: Structure, index: number) => boolean;
+
+const byResearch: StakesRule = (world, s) => hasTech(world, s.owner, 'stakedTrenches');
+
 export class TrenchesView {
   readonly root = new Group();
-  private built = 0;
+  /** Per structure index: the built mesh and whether it has stakes. */
+  private readonly built = new Map<number, { mesh: Mesh; stakes: boolean }>();
 
   constructor(
     scene: Scene,
     private readonly style: TrenchStyle,
+    private readonly stakesRule: StakesRule = byResearch,
   ) {
     this.root.name = 'trenches';
     scene.add(this.root);
   }
 
-  /** Builds the earthwork for trenches finished since the last call. */
+  /** Builds the earthwork for new trenches, and rebuilds any whose stakes changed (research). */
   update(world: World): void {
-    for (; this.built < world.structures.length; this.built++) {
-      const s = world.structures[this.built];
-      if (s?.kind === 'trench') this.root.add(this.buildSegment(world, s, this.built));
-    }
+    world.structures.forEach((s, i) => {
+      if (s.kind !== 'trench') return;
+      const stakes = this.stakesRule(world, s, i);
+      const have = this.built.get(i);
+      if (have?.stakes === stakes) return;
+      if (have) {
+        this.root.remove(have.mesh);
+        have.mesh.geometry.dispose();
+      }
+      const mesh = this.buildSegment(world, s, i, stakes);
+      this.root.add(mesh);
+      this.built.set(i, { mesh, stakes });
+    });
   }
 
-  private buildSegment(world: World, s: Structure, seed: number): Mesh {
+  private buildSegment(world: World, s: Structure, seed: number, stakes: boolean): Mesh {
     const dx = s.to.x - s.from.x;
     const dz = s.to.z - s.from.z;
     const length = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
@@ -105,6 +122,7 @@ export class TrenchesView {
     const earth = new Color(EARTH).lerp(new Color(this.style.wall), 0.25).getHex();
     for (const side of [-1, 1]) parts.push(this.bank(world, f, side, earth, seed));
     this.dress(world, f, seed, parts);
+    if (stakes) this.stakes(world, f, seed, parts);
     const mesh = new Mesh(mergeParts(parts), PAINTED_FLAT);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -181,6 +199,32 @@ export class TrenchesView {
     g.rotateY(f.yaw);
     g.translate(x, terrainHeight(world.terrain, x, z) - groundDip(world, x, z) + o.up, z);
     return painted(g, color, { jitter: 0.08 });
+  }
+
+  /** Sharpened stakes on the outer (right) bank, leaning out toward an attacker. */
+  private stakes(world: World, f: Frame, seed: number, parts: BufferGeometry[]): void {
+    const n = Math.max(1, Math.floor(f.length / 0.55));
+    const across = TRENCH_RIM + 0.52;
+    for (let i = 0; i <= n; i++) {
+      const along = (i / n) * f.length;
+      const lean = 0.65 + hash2Unit(seed * 13 + i, 14, 77) * 0.15;
+      parts.push(
+        this.part(world, f, POST, TIMBER, {
+          across,
+          along,
+          up: 0.25,
+          size: [0.07, 0.8, 0.07],
+          tiltAcross: lean,
+        }),
+        this.part(world, f, TIP, 0xc9a874, {
+          across: across + Math.sin(lean) * 0.47,
+          along,
+          up: 0.25 + Math.cos(lean) * 0.47,
+          size: [0.07, 0.14, 0.07],
+          tiltAcross: lean,
+        }),
+      );
+    }
   }
 
   /** The style's props along the segment. */
@@ -293,27 +337,7 @@ export class TrenchesView {
         });
         break;
       case 'stakes':
-        // Sharpened stakes on the outer (right) bank, leaning out toward an attacker.
-        each(0.55, (along, i) => {
-          const lean = 0.65 + rnd(i, 14) * 0.15;
-          const across = bankTop + 0.1;
-          parts.push(
-            this.part(world, f, POST, TIMBER, {
-              across,
-              along,
-              up: 0.25,
-              size: [0.07, 0.8, 0.07],
-              tiltAcross: lean,
-            }),
-            this.part(world, f, TIP, 0xc9a874, {
-              across: across + Math.sin(lean) * 0.47,
-              along,
-              up: 0.25 + Math.cos(lean) * 0.47,
-              size: [0.07, 0.14, 0.07],
-              tiltAcross: lean,
-            }),
-          );
-        });
+        this.stakes(world, f, seed, parts);
         break;
       case 'palisade':
         // A short palisade of pointed logs on the right bank.
