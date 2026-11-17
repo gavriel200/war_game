@@ -411,6 +411,11 @@ h3 {
   pointer-events: none;
 }
 
+.hud-marker[data-kind='building'] {
+  border-color: #c9a85a;
+  color: #f1e3bd;
+}
+
 .hud-marker[data-kind='blueprint'] {
   border-color: #7fc3ff;
   color: #bfe0ff;
