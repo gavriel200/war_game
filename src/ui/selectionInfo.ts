@@ -31,7 +31,7 @@ import { getPlayer, isInside, populationCap, populationUsed, type World } from '
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { carryCapacity, forestRest, isSeedTree } from '../sim/systems/gathering';
 import { treesInRange } from '../sim/systems/forestry';
-import { canDemolish } from '../sim/buildings';
+import { canDemolish, researchSlots } from '../sim/buildings';
 import { investedCost } from '../sim/dismantle';
 import { scaleCost } from '../sim/cost';
 import {
@@ -159,8 +159,10 @@ export interface BuildingDetail {
   demolish: { salvage: Cost; share: number } | null;
   /** Research buildings: the topic under way and who studies it. */
   study: {
-    topic: string | null;
-    progress: number;
+    /** Topics under way here (each needs its own scholar inside). */
+    topics: { name: string; progress: number }[];
+    /** How many topics can be studied here at once. */
+    slots: number;
     scholars: { id: EntityId; name: string; inside: boolean }[];
     /** Someone could be sent to study. */
     canSend: boolean;
@@ -372,6 +374,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement. Stores resources; train new workers here (gold, wood and stone).',
   miningWorkshop: 'Train workers into miners here (they mine stone and gold).',
   storehouse: 'Extra storage for the resources you tick.',
+  scriptorium:
+    'A house of learning: scholars here study topics alongside the town hall, one each. Upgrade it to study more at once.',
   forester:
     'Send a worker to work here: they plant saplings around the lodge and water young trees, which then grow twice as fast.',
   roadDirt: 'A dirt road: walking on it is faster.',
@@ -494,13 +498,13 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
             : null,
       }
     : null;
-  const research = building.research;
   const study = def.researches
     ? {
-        topic: research ? TECH_DEFS[research.tech].name : null,
-        progress: research
-          ? Math.min(1, research.progress / secondsToTicks(TECH_DEFS[research.tech].seconds))
-          : 0,
+        topics: building.research.map((r) => ({
+          name: TECH_DEFS[r.tech].name,
+          progress: Math.min(1, r.progress / secondsToTicks(TECH_DEFS[r.tech].seconds)),
+        })),
+        slots: researchSlots(building),
         scholars: units
           .filter((u) => u.task.kind === 'study' && u.task.buildingId === building.id)
           .map((u) => ({ id: u.id, name: villagerName(u.id, world.seed), inside: isInside(u) })),

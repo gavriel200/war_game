@@ -30,7 +30,7 @@ describe('Ctrl highlights', () => {
     const store = spawnBuilding(world, 'storehouse', 0, { x: 12, z: 0 });
     store.accepts = ['wood'];
     store.store.wood = 300;
-    hall.research = { tech: 'swiftFeet', progress: 0 };
+    hall.research = [{ tech: 'swiftFeet', progress: 0 }];
     const marks = computeHighlights(world, 0);
     expect(marks.find((m) => m.kind === 'full')?.label).toBe('Wood Store · wood full');
     expect(marks.find((m) => m.kind === 'paused')?.label).toBe('Town Hall · research paused: send a worker');

@@ -134,6 +134,18 @@ export function foresterIcon(teamColor: string): string {
   </svg>`;
 }
 
+/** A house of learning: arched window, open book. */
+export function scriptoriumIcon(teamColor: string): string {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    <path d="M8 24L24 12l16 12z" fill="#56606a"/>
+    <rect x="11" y="24" width="26" height="14" fill="#a39d92"/>
+    <path d="M17 38v-8a3 3 0 0 1 6 0v8z" fill="#2c3a4a"/>
+    <rect x="26" y="29" width="8" height="9" fill="${teamColor}"/>
+    <path d="M14 18h8l2 2 2-2h8" stroke="#e8d9b0" stroke-width="1.6" fill="none"/>
+  </svg>`;
+}
+
 /** A scroll with a quill: the Rules tab. */
 export const RULES_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <rect x="5" y="4" width="13" height="16" rx="2" fill="#e8d9b0"/>

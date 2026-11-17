@@ -26,6 +26,7 @@ export type BuildingKind =
   | 'miningWorkshop'
   | 'storehouse'
   | 'forester'
+  | 'scriptorium'
   | 'roadDirt'
   | 'roadWood'
   | 'roadStone'
@@ -251,8 +252,12 @@ export interface Building {
   store: Stockpile;
   /** Building materials brought to this construction site so far (part of its cost). */
   delivered: Stockpile;
-  /** The tech being researched here (paid), and ticks done (only while a worker studies inside). */
-  research: { tech: TechId; progress: number } | null;
+  /**
+   * Topics being researched here (paid), each with its ticks done. Up to
+   * `researchSlots(building)` at once; each moves only while a scholar of its
+   * own studies inside.
+   */
+  research: ResearchSlot[];
   /** 1 when built; upgrades raise it (BuildingDef.levels). */
   level: number;
   /** An upgrade under way (paid), and ticks done. */
@@ -261,6 +266,12 @@ export interface Building {
   accepts: ResourceType[] | null;
   /** Set for line sites (roads…): the line and its shape; null for ordinary buildings. */
   line: LineSite | null;
+}
+
+/** One topic under research at a building. */
+export interface ResearchSlot {
+  tech: TechId;
+  progress: number;
 }
 
 /** A construction site laid along a line of points (a road, a fence): it becomes ground when finished. */

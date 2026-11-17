@@ -26,6 +26,7 @@ import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fall
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { FOUNDATION_STYLES } from '../render/catalog/foundations';
+import { SCRIPTORIUM_VARIANTS } from '../render/catalog/scriptoria';
 import { footprintBox } from '../render/views/foundation';
 import { TreeView } from '../render/views/treeView';
 import { TrenchesView } from '../render/trenchesView';
@@ -108,6 +109,17 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       scale.root.rotation.y = -0.4;
       group.add(scale.root);
       return showcase(s, group, 4.2);
+    }
+    case 'scriptorium': {
+      const model = resolveVariant(SCRIPTORIUM_VARIANTS, variantId).build(s.teamColor);
+      const group = new Group();
+      group.add(model.root);
+      const scale = s.design.worker.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      scale.root.position.set(2.6, 0, 1.6);
+      scale.root.rotation.y = -0.9;
+      group.add(scale.root);
+      return showcase(s, group, 4.5);
     }
     case 'foundations': {
       // Your storehouse and workshop picks standing on this yard.

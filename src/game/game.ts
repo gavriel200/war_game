@@ -41,7 +41,8 @@ import { getPlayer, isInside, populationCap, populationUsed, type World } from '
 import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
 import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/dock';
-import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, techState } from '../sim/tech';
+import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, type TechId, techState } from '../sim/tech';
+import { researchSlots } from '../sim/buildings';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
@@ -81,6 +82,7 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   miningWorkshop: 'Train workers into miners, who mine stone and gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
   forester: 'A worker sent here plants saplings and waters young trees nearby.',
+  scriptorium: 'Scholars here study more topics at once. Upgrade it for more.',
   roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',
   roadWood: 'Wood per meter. Faster to walk. Click each corner, right-click to lay it.',
   roadStone: 'Stone per meter. Fastest to walk. Click each corner, right-click to lay it.',
@@ -142,13 +144,34 @@ function hallUpgrade(hall: Building | undefined, world: World): ResearchView['up
   };
 }
 
+/** The player's finished research buildings, the town hall first. */
+function researchBuildings(world: World): Building[] {
+  return [...world.buildings.values()]
+    .filter((b) => b.owner === LOCAL_PLAYER && b.complete && BUILDING_DEFS[b.kind].researches)
+    .sort((a, b) => Number(b.kind === 'townHall') - Number(a.kind === 'townHall'));
+}
+
 function researchView(world: World): ResearchView {
   const hall = researchHall(world);
-  const scholar = hall ? scholarsAt(world, hall)[0] : undefined;
+  const places = researchBuildings(world);
+  const used = places.reduce((n, b) => n + b.research.length, 0);
+  const total = places.reduce((n, b) => n + researchSlots(b), 0);
+  const waiting = places.reduce(
+    (n, b) => n + Math.max(0, b.research.length - scholarsAt(world, b).filter((u) => isInside(u)).length),
+    0,
+  );
+  const slotOf = (id: TechId) => {
+    for (const b of places) {
+      const slot = b.research.find((r) => r.tech === id);
+      if (slot) return slot;
+    }
+    return null;
+  };
   return {
     canResearch: hall !== undefined,
-    busy: (hall?.research ?? null) !== null,
-    scholar: scholar ? { name: villagerName(scholar.id, world.seed), inside: isInside(scholar) } : null,
+    busy: used >= total,
+    slots: { used, total },
+    waiting,
     hallLevel: hall?.level ?? 0,
     upgrade: hallUpgrade(hall, world),
     branches: BRANCHES.map((b) => ({
@@ -159,7 +182,7 @@ function researchView(world: World): ResearchView {
         (id) => TECH_DEFS[id].branch === b.id && techState(world, LOCAL_PLAYER, id) !== 'hidden',
       ).map((id) => {
         const def = TECH_DEFS[id];
-        const researching = hall?.research?.tech === id ? hall.research : null;
+        const researching = slotOf(id);
         return {
           id,
           name: def.name,
@@ -275,14 +298,15 @@ export class Game {
                 },
           ),
         onResearch: (tech) => {
-          const hall = researchHall(this.world);
-          if (!hall) return;
-          this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: hall.id, tech });
-          // Research needs a worker inside: send one unless someone's already there or on the way.
-          if (scholarsAt(this.world, hall).length > 0) return;
-          const scholar = chooseScholar(this.world, LOCAL_PLAYER, hall);
+          // The first research building with a free slot (the town hall first).
+          const place = researchBuildings(this.world).find((b) => b.research.length < researchSlots(b));
+          if (!place) return;
+          this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: place.id, tech });
+          // Each topic needs its own scholar inside: send one unless there are enough already.
+          if (scholarsAt(this.world, place).length > place.research.length) return;
+          const scholar = chooseScholar(this.world, LOCAL_PLAYER, place);
           if (scholar !== null)
-            this.issue({ type: 'study', playerId: LOCAL_PLAYER, unitIds: [scholar], buildingId: hall.id });
+            this.issue({ type: 'study', playerId: LOCAL_PLAYER, unitIds: [scholar], buildingId: place.id });
           else this.hud.notify('Research needs a worker to study: train one at the town hall', 'warn');
         },
         onRouteToggle: () => this.toggleRoute(),
@@ -291,9 +315,10 @@ export class Game {
           const hall = researchHall(this.world);
           if (hall) this.issue({ type: 'upgrade', playerId: LOCAL_PLAYER, buildingId: hall.id });
         },
-        onCancelResearch: () => {
-          const hall = researchHall(this.world);
-          if (hall) this.issue({ type: 'cancelResearch', playerId: LOCAL_PLAYER, buildingId: hall.id });
+        onCancelResearch: (tech) => {
+          const place = researchBuildings(this.world).find((b) => b.research.some((r) => r.tech === tech));
+          if (place)
+            this.issue({ type: 'cancelResearch', playerId: LOCAL_PLAYER, buildingId: place.id, tech });
         },
       },
       import.meta.env.DEV,
@@ -304,6 +329,8 @@ export class Game {
           return design.townHall.build(team).root;
         case 'miningWorkshop':
           return design.workshop.build(team).root;
+        case 'scriptorium':
+          return design.scriptorium.build(team).root;
         case 'forester': {
           // While placing, show how far the forester will work.
           const group = new Group();

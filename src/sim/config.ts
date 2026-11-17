@@ -177,8 +177,10 @@ export interface BuildingDef {
   retrains: readonly RetrainOption[];
   /** Research topic that must be done before it can be built (see sim/tech.ts). */
   unlock?: Unlock;
-  /** Research happens here (the town hall). */
+  /** Research happens here (the town hall, the scriptorium). */
   researches: boolean;
+  /** Topics it can research at once (each needs its own scholar); levels can add more. */
+  researchSlots?: number;
   /** Line structures (roads): placed as a line, priced per meter, turn into ground when done. */
   line?: LineDef;
   /** Upgrades: `levels[0]` takes it from level 1 to 2, and so on. */
@@ -212,6 +214,8 @@ export interface LevelDef {
   storage?: Partial<Record<ResourceType, number>>;
   /** Research needed before this upgrade can be ordered. */
   unlock?: Unlock;
+  /** More topics researched at once from this level on. */
+  researchSlots?: number;
 }
 
 export interface LineDef {
@@ -366,6 +370,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     ],
     retrains: [],
     researches: true,
+    researchSlots: 1,
     // Each level opens more research (TechDef.hallLevel) and houses more villagers.
     levels: [
       { cost: { wood: 200, stone: 100, gold: 50 }, seconds: 90, population: 4 },
@@ -439,6 +444,36 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: false,
     unlock: 'forester',
     forestry: { radius: 9, maxTrees: 16, plantSeconds: 4, waterSeconds: 3, boostSeconds: 90, restSeconds: 6 },
+  },
+  /**
+   * A second place of learning: scholars here study topics alongside the
+   * town hall's. One topic at a time at first; each upgrade adds one.
+   */
+  scriptorium: {
+    radius: 2.5,
+    // Every scriptorium option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -2.0, maxX: 2.0, minZ: -1.7, maxZ: 1.7 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: { wood: 150, stone: 120, gold: 40 },
+    buildSeconds: 60,
+    trains: [],
+    retrains: [],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'scriptorium',
+    levels: [
+      { cost: { wood: 200, stone: 150, gold: 80 }, seconds: 90, population: 0, researchSlots: 1 },
+      {
+        cost: { wood: 300, stone: 250, gold: 150 },
+        seconds: 150,
+        population: 0,
+        researchSlots: 1,
+        unlock: 'greatLibrary',
+      },
+    ],
   },
   roadDirt: lineBuilding(
     { surface: 'dirtRoad', width: 1.6, costPerMeter: {}, secondsPerMeter: 0.6 },

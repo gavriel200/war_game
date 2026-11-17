@@ -21,6 +21,7 @@ import { FENCE_STYLES } from './fences';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FORESTER_VARIANTS } from './foresters';
 import { FOUNDATION_STYLES } from './foundations';
+import { SCRIPTORIUM_VARIANTS } from './scriptoria';
 import { buildFallen } from '../views/fallenTree';
 import { TRENCH_DRESSINGS, TRENCH_PATTERNS, TRENCH_STYLES } from './trenches';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
@@ -76,7 +77,7 @@ describe('catalog', () => {
     }
   });
 
-  it('builds every workshop, storehouse and forester inside its sim footprint, door side +z', () => {
+  it('builds every workshop, storehouse, forester and scriptorium inside its sim footprint, door side +z', () => {
     const models = [
       ...WORKSHOP_VARIANTS.map((v) => ({
         id: v.id,
@@ -91,6 +92,11 @@ describe('catalog', () => {
       ...FORESTER_VARIANTS.map((v) => ({
         id: v.id,
         kind: 'forester' as const,
+        root: v.build(0x3a6fd8).root,
+      })),
+      ...SCRIPTORIUM_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'scriptorium' as const,
         root: v.build(0x3a6fd8).root,
       })),
     ];

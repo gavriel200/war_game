@@ -298,16 +298,25 @@ function upgradeRow(b: BuildingDetail): string {
 function studyRow(b: BuildingDetail): string {
   const s = b.study;
   if (!s) return '';
+  const inside = s.scholars.filter((x) => x.inside).length;
   const who = s.scholars.map((x) => `<b>${x.name}</b>${x.inside ? '' : ' (on the way)'}`).join(', ');
   const send =
-    s.scholars.length === 0
-      ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a worker to study', body: 'Research only moves while a worker studies inside. They go back to their work when it is done.' })}>📜 Send a worker</button>`
+    s.scholars.length < s.topics.length
+      ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a worker to study', body: 'Each topic moves only while a scholar of its own studies inside. They go back to their work when it is done.' })}>📜 Send a worker</button>`
       : '';
-  if (!s.topic)
-    return `<div class="sel-line muted small">Research (T): a worker goes in to study the topic you pick.</div>`;
+  if (s.topics.length === 0)
+    return `<div class="sel-line muted small">Research (T): ${s.slots} topic${s.slots === 1 ? '' : 's'} at a time here, a worker studying each.</div>`;
+  const bars = s.topics.map((t) => bar(t.name, Math.round(t.progress * 100), 100, '')).join('');
+  const note = who
+    ? `<span class="sel-action-note">Studying: ${who}</span>`
+    : '<span class="sel-action-note bad">Paused: no one studying</span>';
+  const waiting =
+    inside < s.topics.length && who
+      ? `<span class="sel-action-note bad">${s.topics.length - inside} waiting</span>`
+      : '';
   return `
-    ${bar(`Researching ${s.topic}`, Math.round(s.progress * 100), 100, '')}
-    <div class="sel-actions">${who ? `<span class="sel-action-note">Studying: ${who}</span>` : '<span class="sel-action-note bad">Paused: no one studying</span>'}${send}</div>`;
+    ${bars}
+    <div class="sel-actions">${note}${waiting}${send}</div>`;
 }
 
 function filterRow(b: BuildingDetail): string {

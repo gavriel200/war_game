@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from './commands';
 import { BUILDING_DEFS, secondsToTicks, UNIT_DEFS } from './config';
 import { storageCapacity } from './storage';
+import { researchSlots } from './buildings';
 import { canBuild, isUnlocked, TECH_DEFS, TECH_IDS, type TechId, techState, unitStat } from './tech';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
 import { isInside, populationCap, spawnBuilding, spawnResourceNode, spawnUnit, type World } from './world';
@@ -60,7 +61,7 @@ describe('tech tree', () => {
     enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hall.id, tech: 'sharpAxes' });
     enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hall.id, tech: 'swiftFeet' });
     runTicks(world, 1);
-    expect(hall.research?.tech).toBe('sharpAxes');
+    expect(hall.research.map((r) => r.tech)).toEqual(['sharpAxes']);
     expect(techState(world, 0, 'swiftFeet')).toBe('available');
   });
 
@@ -68,9 +69,9 @@ describe('tech tree', () => {
     const { world, hall } = setup();
     enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hall.id, tech: 'ironPicks' });
     runTicks(world, 10);
-    enqueueCommand(world, { type: 'cancelResearch', playerId: 0, buildingId: hall.id });
+    enqueueCommand(world, { type: 'cancelResearch', playerId: 0, buildingId: hall.id, tech: 'ironPicks' });
     runTicks(world, 1);
-    expect(hall.research).toBeNull();
+    expect(hall.research).toEqual([]);
     expect(stockpile(world, 0).stone).toBe(200);
   });
 
@@ -131,11 +132,11 @@ describe('research needs a worker', () => {
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [scholar.id], nodeId: tree.id });
     enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hall.id, tech: 'swiftFeet' });
     runTicks(world, secondsToTicks(5));
-    expect(hall.research?.progress).toBe(0);
+    expect(hall.research[0]?.progress).toBe(0);
 
     enqueueCommand(world, { type: 'study', playerId: 0, unitIds: [scholar.id], buildingId: hall.id });
     runUntil(world, () => isInside(scholar));
-    expect(hall.research?.progress).toBeGreaterThanOrEqual(0);
+    expect(hall.research[0]?.progress).toBeGreaterThanOrEqual(0);
     runUntil(world, () => techState(world, 0, 'swiftFeet') === 'done');
     runTicks(world, 2);
     // Out at the door, back to chopping.
@@ -160,7 +161,7 @@ describe('town hall levels', () => {
     expect(techState(world, 0, 'longhouse')).toBe('needsHall');
     expect(techState(world, 0, 'pavedRoads')).toBe('hidden');
     startResearch(world, hall.id, 'longhouse');
-    expect(hall.research).toBeNull();
+    expect(hall.research).toEqual([]);
   });
 
   it('upgrading is paid, takes time, opens research and houses more villagers', () => {
@@ -188,5 +189,36 @@ describe('town hall levels', () => {
     expect(hall.upgrade).toBeNull();
     expect(hall.level).toBe(1);
     expect(stockpile(world, 0).wood).toBe(500);
+  });
+});
+
+describe('scriptorium', () => {
+  it('studies another topic alongside the hall; each topic needs its own scholar; levels add slots', () => {
+    const world = createTestWorld();
+    const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    const shop = spawnBuilding(world, 'scriptorium', 0, { x: 12, z: 0 });
+    stockpile(world, 0).wood = 600;
+    stockpile(world, 0).stone = 600;
+    const research = (buildingId: number, tech: TechId) =>
+      enqueueCommand(world, { type: 'research', playerId: 0, buildingId, tech });
+    research(hall.id, 'swiftFeet');
+    research(shop.id, 'sharpAxes');
+    research(shop.id, 'dirtRoads'); // a second topic: no free slot yet
+    runTicks(world, 1);
+    expect(hall.research.map((r) => r.tech)).toEqual(['swiftFeet']);
+    expect(shop.research.map((r) => r.tech)).toEqual(['sharpAxes']);
+    expect(researchSlots(shop)).toBe(1);
+    shop.level = 2;
+    expect(researchSlots(shop)).toBe(2);
+    research(shop.id, 'dirtRoads');
+    runTicks(world, 1);
+    expect(shop.research).toHaveLength(2);
+    // One scholar inside: only the first topic moves.
+    const scholar = spawnUnit(world, 'worker', 0, { x: 12, z: 5 });
+    enqueueCommand(world, { type: 'study', playerId: 0, unitIds: [scholar.id], buildingId: shop.id });
+    runUntil(world, () => isInside(scholar));
+    runTicks(world, 20);
+    expect(shop.research[0]!.progress).toBeGreaterThan(0);
+    expect(shop.research[1]!.progress).toBe(0);
   });
 });

@@ -30,7 +30,7 @@ import type {
   UnitKind,
 } from './types';
 import { pay, refund } from './storage';
-import { canDemolish } from './buildings';
+import { canDemolish, researchSlots } from './buildings';
 import { dismantleBuilding } from './dismantle';
 import { refreshTrenchCosts } from './trenches';
 import { canBuild, isUnlocked, playerStat, TECH_DEFS, TECH_IDS, type TechId, techState } from './tech';
@@ -135,11 +135,12 @@ export interface CancelUpgradeCommand {
   buildingId: EntityId;
 }
 
-/** Stop the research at a building and get its cost back. */
+/** Stop researching `tech` at a building and get its cost back. */
 export interface CancelResearchCommand {
   type: 'cancelResearch';
   playerId: PlayerId;
   buildingId: EntityId;
+  tech: TechId;
 }
 
 /** Remove an unfinished construction site; materials delivered so far go back to storage. */
@@ -299,16 +300,18 @@ export function applyCommand(world: World, command: Command): void {
     case 'research': {
       const b = world.buildings.get(command.buildingId);
       if (!b || b.owner !== command.playerId || !b.complete || !BUILDING_DEFS[b.kind].researches) return;
-      if (b.research || techState(world, command.playerId, command.tech) !== 'available') return;
+      if (b.research.length >= researchSlots(b)) return;
+      if (techState(world, command.playerId, command.tech) !== 'available') return;
       if (!pay(world, command.playerId, TECH_DEFS[command.tech].cost, b)) return;
-      b.research = { tech: command.tech, progress: 0 };
+      b.research.push({ tech: command.tech, progress: 0 });
       return;
     }
     case 'cancelResearch': {
       const b = world.buildings.get(command.buildingId);
-      if (!b || b.owner !== command.playerId || !b.research) return;
-      refund(world, command.playerId, TECH_DEFS[b.research.tech].cost, b);
-      b.research = null;
+      const i = b ? b.research.findIndex((r) => r.tech === command.tech) : -1;
+      if (!b || b.owner !== command.playerId || i < 0) return;
+      refund(world, command.playerId, TECH_DEFS[command.tech].cost, b);
+      b.research.splice(i, 1);
       return;
     }
     case 'upgrade': {
