@@ -14,12 +14,31 @@ import { TREE_STYLES } from './trees';
 import { BUILDING_DEFS } from '../../sim/config';
 import { BUILDER_VARIANTS } from './builders';
 import { FENCE_STYLES } from './fences';
+import { FALLEN_TREE_STYLES } from './fallenTrees';
+import { buildFallen } from '../views/fallenTree';
 import { TRENCH_PATTERNS, TRENCH_STYLES } from './trenches';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
 import { WORKER_VARIANTS } from './workers';
 import { STOREHOUSE_VARIANTS } from './storehouses';
 import { WORKSHOP_VARIANTS } from './workshops';
+
+describe('fallen trees', () => {
+  it('builds every fallen look and shows less wood as it is taken', () => {
+    for (const style of FALLEN_TREE_STYLES) {
+      if (style.mode === 'whole') continue;
+      const fallen = buildFallen(style.mode, 4, 0.2);
+      fallen.update(1);
+      const full = new Box3().setFromObject(fallen.root);
+      fallen.update(0.2);
+      const less = new Box3().setFromObject(fallen.root);
+      expect(full.isEmpty(), style.id).toBe(false);
+      expect(less.getSize(new Vector3()).length(), style.id).toBeLessThanOrEqual(
+        full.getSize(new Vector3()).length(),
+      );
+    }
+  });
+});
 
 describe('catalog', () => {
   it('has unique variant ids per category and at least 3 options each', () => {

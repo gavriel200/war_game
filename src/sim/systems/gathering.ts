@@ -1,15 +1,23 @@
 /**
  * Resource gathering: the automated walk → harvest → carry → deposit loop.
  * See GatherTask in types.ts for the state machine.
+ *
+ * A standing tree gives nothing until it's felled: "harvesting" it is
+ * chopping, shared by everyone at it. Once down it lies holding its wood,
+ * taken a load at a time. Goods on the ground (felled trees, piles) come
+ * first: gatherers clear them before cutting or mining more. When storage is
+ * full, a gatherer who can't put its load away leaves it in a pile by the
+ * store.
  */
 import { footprintOf } from '../buildings';
-import { INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
+import { INTERACTION_MARGIN, LOOSE_GOODS, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
 import { resourceArea } from '../areas';
-import { copyVec2, distanceSq } from '../core/vec2';
+import { copyVec2, distanceSq, type Vec2 } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
 import { unitStat } from '../tech';
-import type { Building, GatherTask, ResourceNode, Unit } from '../types';
+import type { Building, GatherTask, ResourceNode, ResourceType, Unit } from '../types';
 import { removeResourceNode, type World } from '../world';
+import { dropGoods, fellSeconds, fellTree, isLoose, isStandingTree } from './looseGoods';
 import { approach, withinReach } from './movement';
 
 /**
@@ -83,8 +91,12 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         return;
       }
       task.progress += 1;
-      if (task.progress < secondsToTicks(unitStat(world, unit.owner, unit.kind, 'gatherSeconds'))) return;
+      if (task.progress < harvestTicks(world, unit, node)) return;
       task.progress = 0;
+      if (isStandingTree(node)) {
+        chop(world, unit, node);
+        return;
+      }
       harvestOne(world, unit, node, task);
       if (unit.cargo && unit.cargo.amount >= carryCapacity(world, unit)) {
         task.phase = 'toDropoff';
@@ -102,8 +114,16 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
       const result = approach(world, unit, footprint, dropoff.pos, INTERACTION_MARGIN);
       if (result === 'arrived') {
         deposit(world, unit, dropoff);
+        if (unit.cargo) {
+          // No room left: leave the rest on the ground by the store.
+          dropGoods(world, unit.cargo.resource, unit.cargo.amount, unit.pos);
+          unit.cargo = null;
+        }
         if (storageFree(world, unit.owner, task.resource) <= 0) stopForFullStorage(world, unit, task);
-        else task.phase = 'toNode';
+        else {
+          task.phase = 'toNode';
+          preferLoose(world, unit, task);
+        }
       } else if (result === 'stuck') {
         unit.task = { kind: 'idle' }; // can't reach a drop-off
       }
@@ -117,10 +137,27 @@ function stopForFullStorage(world: World, unit: Unit, task: GatherTask): void {
   world.events.push({ type: 'storageFull', playerId: unit.owner, resource: task.resource, unitId: unit.id });
 }
 
+/** Ticks for one harvest step at `node`: a chop, a unit taken, or (piles) a quick pick-up. */
+function harvestTicks(world: World, unit: Unit, node: ResourceNode): number {
+  const seconds = unitStat(world, unit.owner, unit.kind, 'gatherSeconds');
+  return secondsToTicks(RESOURCE_NODE_DEFS[node.kind].loose ? seconds * LOOSE_GOODS.pickupShare : seconds);
+}
+
+/**
+ * One chop at a standing tree. Each chop counts as the unit's base chop time
+ * of felling work, so sharper axes (quicker chops) fell trees sooner.
+ */
+function chop(world: World, unit: Unit, node: ResourceNode): void {
+  node.work += UNIT_DEFS[unit.kind].gatherSeconds;
+  node.idleTicks = 0;
+  if (node.work >= fellSeconds(node)) fellTree(world, node);
+}
+
 function harvestOne(world: World, unit: Unit, node: ResourceNode, task: GatherTask): void {
   if (!unit.cargo || unit.cargo.resource !== task.resource) {
     unit.cargo = { resource: task.resource, amount: 0 };
   }
+  node.idleTicks = 0;
   node.amount -= 1;
   unit.cargo.amount += 1;
   world.events.push({ type: 'resourceHarvested', unitId: unit.id, nodeId: node.id, resource: task.resource });
@@ -150,22 +187,54 @@ function deposit(world: World, unit: Unit, building: Building): void {
 }
 
 /**
- * The target node is gone: switch to the nearest one left in the same area
- * (the forest or field it was sent to, see sim/areas.ts), or wrap up when
- * the area is empty.
+ * What a gatherer picks by itself in the area around `anchor` (the forest
+ * or field it was sent to, see sim/areas.ts): goods lying on the ground
+ * first (felled trees, piles), nearest first; then the nearest standing
+ * node. Saplings are left alone so the forest regrows.
  */
-function retarget(world: World, unit: Unit, task: GatherTask): void {
-  // Moving on by themselves, gatherers leave saplings alone so the forest regrows.
-  let next: ResourceNode | undefined;
+export function pickGatherTarget(
+  world: World,
+  resource: ResourceType,
+  anchor: Vec2,
+  from: Vec2,
+): ResourceNode | undefined {
+  let best: ResourceNode | undefined;
+  let bestLoose = false;
   let bestSq = Infinity;
-  for (const node of resourceArea(world, task.resource, task.anchor)) {
-    if (node.stage === 'sapling') continue;
-    const d = distanceSq(node.pos, unit.pos);
-    if (d < bestSq) {
-      next = node;
+  for (const node of resourceArea(world, resource, anchor)) {
+    const loose = isLoose(node);
+    if (!loose && node.stage === 'sapling') continue;
+    if (bestLoose && !loose) continue;
+    const d = distanceSq(node.pos, from);
+    if ((loose && !bestLoose) || d < bestSq) {
+      best = node;
+      bestLoose = loose;
       bestSq = d;
     }
   }
+  return best;
+}
+
+/**
+ * Back from a drop-off: if goods lie on the ground in the area and the
+ * target is a fresh standing node (nobody has started on it), clear those first.
+ */
+function preferLoose(world: World, unit: Unit, task: GatherTask): void {
+  const current = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
+  if (!current || isLoose(current) || current.work > 0) return;
+  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos);
+  if (!next || !isLoose(next)) return;
+  task.nodeId = next.id;
+  task.anchor = copyVec2(next.pos);
+  task.progress = 0;
+}
+
+/**
+ * The target node is gone: switch to the best one left in the same area
+ * (`pickGatherTarget`), or wrap up when the area is empty.
+ */
+function retarget(world: World, unit: Unit, task: GatherTask): void {
+  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos);
   if (next) {
     task.nodeId = next.id;
     task.anchor = copyVec2(next.pos);

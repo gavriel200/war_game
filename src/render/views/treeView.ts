@@ -4,9 +4,11 @@ import { hash2Unit } from '../../sim/core/noise';
 import { terrainHeight } from '../../sim/terrain';
 import type { ResourceNode, TreeStage } from '../../sim/types';
 import type { World } from '../../sim/world';
+import type { FallenTreeStyle } from '../catalog/fallenTrees';
 import type { TreeSpecies, TreeStyle } from '../catalog/trees';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../models/geometryKit';
 import { AmountBar } from './amountBar';
+import { buildFallen, type Fallen } from './fallenTree';
 import type { NodeView } from './nodeView';
 import { RESOURCE_RING_COLOR, type RingState, SelectionRing } from './selectionRing';
 
@@ -50,94 +52,166 @@ export function stumpGeometry(style: TreeStyle): BufferGeometry {
   return geo;
 }
 
-/**
- * One tree. Wobbles when chopped, shrinks as its wood runs out, and shows a
- * wood bar when hovered, selected or recently chopped.
- */
 /** How big a tree is drawn at each growth stage. */
 const STAGE_SCALE: Record<TreeStage, number> = { sapling: 0.28, young: 0.6, mature: 1 };
+/** The lying angle (a little short of flat: the crown props it up). */
+const LIE_ANGLE = Math.PI / 2 - 0.07;
 
+type FallState = 'standing' | 'falling' | 'down';
+
+/**
+ * One tree. Wobbles with every chop; once felled it tips over (a stump
+ * stays), lands, and then shows the wood left as the chosen FallenTreeStyle
+ * (the whole tree, a trimmed log, sawn rounds or a stack). A wood bar shows
+ * when hovered, selected or recently worked on.
+ */
 export class TreeView implements NodeView {
   readonly root = new Group();
-  readonly pickTarget: Mesh;
+  /** Raycast/outline target: whatever represents the tree right now. */
+  readonly pickTarget = new Group();
   readonly displayName: string;
+  private readonly tree: Mesh;
+  /** Turned toward the fall direction; `lean` tips over inside it. */
+  private readonly fallFrame = new Group();
+  private readonly lean = new Group();
   private readonly ring = new SelectionRing(0.85, RESOURCE_RING_COLOR);
   private readonly bar = new AmountBar(1.0, 0.13);
   private readonly baseScale: number;
   private readonly height: number;
   private lastAmount: number;
+  private lastWork: number;
   private wobble = 0;
   private sinceChop = Infinity;
   private stage: TreeStage;
+  private fall: FallState = 'standing';
+  private fallTime = 0;
+  /** Wood when it fell (the fallen look's full mark). */
+  private felledAmount = 1;
+  private fallen: Fallen | null = null;
 
   constructor(
     node: ResourceNode,
     world: World,
     private readonly style: TreeStyle,
+    private readonly fallenStyle: FallenTreeStyle,
   ) {
     const { species, index } = pickSpecies(style, hash2Unit(node.id, 7, world.seed));
     const shape = Math.floor(hash2Unit(node.id, 9, world.seed) * SHAPES_PER_SPECIES);
     const geometry = treeGeometry(style, index, shape);
     this.displayName = species.name;
-    this.pickTarget = new Mesh(geometry, species.smooth ? PAINTED_SMOOTH : PAINTED_FLAT);
-    this.pickTarget.castShadow = true;
-    this.pickTarget.receiveShadow = true;
-    this.pickTarget.rotation.y = hash2Unit(node.id, 11, world.seed) * Math.PI * 2;
+    this.tree = new Mesh(geometry, species.smooth ? PAINTED_SMOOTH : PAINTED_FLAT);
+    this.tree.castShadow = true;
+    this.tree.receiveShadow = true;
+    this.tree.rotation.y = hash2Unit(node.id, 11, world.seed) * Math.PI * 2;
     this.pickTarget.userData['entityId'] = node.id;
     this.pickTarget.userData['pickKind'] = 'node';
     this.baseScale = 0.85 + hash2Unit(node.id, 13, world.seed) * 0.4;
     this.height = (geometry.boundingBox?.max.y ?? 4) * this.baseScale;
+    this.fallFrame.rotation.y = hash2Unit(node.id, 17, world.seed) * Math.PI * 2;
 
+    this.lean.add(this.tree);
+    this.fallFrame.add(this.lean);
+    this.pickTarget.add(this.fallFrame);
     this.bar.root.position.y = this.height + 0.6;
     this.root.add(this.pickTarget, this.ring.root, this.bar.root);
     this.root.position.set(node.pos.x, terrainHeight(world.terrain, node.pos.x, node.pos.z), node.pos.z);
     this.lastAmount = node.amount;
+    this.lastWork = node.work;
     this.stage = node.stage;
     this.applyScale(node);
+    if (node.felled) this.startFall(node, true);
   }
 
   update(node: ResourceNode, dt: number, time: number, ring: RingState, cameraQuat: Quaternion): void {
-    if (node.stage !== this.stage) {
+    if (node.stage !== this.stage && !node.felled) {
       // Grew up: ease to the new size (the amount went up too).
       this.stage = node.stage;
       this.lastAmount = node.amount;
       this.applyScale(node);
     }
-    if (node.amount < this.lastAmount) {
+    if (node.work > this.lastWork || node.amount < this.lastAmount) {
       this.wobble = 1;
       this.sinceChop = 0;
-      this.applyScale(node);
     }
+    this.lastWork = node.work;
+    const taken = node.amount < this.lastAmount;
     this.lastAmount = node.amount;
+    if (taken) this.applyScale(node);
     this.sinceChop += dt;
+    if (node.felled && this.fall === 'standing') this.startFall(node, false);
+    if (this.fall === 'falling') this.advanceFall(dt);
 
     if (this.wobble > 0) {
       this.wobble = Math.max(0, this.wobble - dt * 4);
-      this.pickTarget.rotation.z = Math.sin(time * 45) * 0.035 * this.wobble;
+      this.tree.rotation.z = this.fall === 'standing' ? Math.sin(time * 45) * 0.035 * this.wobble : 0;
     }
     this.ring.update(ring, time);
 
-    const fraction = node.amount / FOREST.yield[node.stage];
+    const full = node.felled ? this.felledAmount : FOREST.yield[node.stage];
     const linger = Math.max(0, 1 - Math.max(0, this.sinceChop - BAR_LINGER + 0.5) / 0.5);
     const opacity = ring !== 'none' ? 1 : linger;
-    this.bar.update(fraction, opacity, cameraQuat);
+    this.bar.update(node.amount / full, opacity, cameraQuat);
   }
 
-  /** Static stump left behind once the tree is cut down. */
+  /** Static stump left behind once the tree is gone. */
   createRemains(): Mesh {
-    const stump = new Mesh(stumpGeometry(this.style), PAINTED_FLAT);
+    const stump = this.makeStump();
     stump.position.copy(this.root.position);
-    stump.rotation.y = this.pickTarget.rotation.y;
+    return stump;
+  }
+
+  private makeStump(): Mesh {
+    const stump = new Mesh(stumpGeometry(this.style), PAINTED_FLAT);
+    stump.rotation.y = this.tree.rotation.y;
+    stump.scale.setScalar(Math.max(0.5, STAGE_SCALE[this.stage]) * this.baseScale);
     stump.castShadow = true;
     stump.receiveShadow = true;
     return stump;
   }
 
-  /** Trees grow by stage, and visibly thin out as they're harvested (down to 65% size). */
+  /** It's been felled: a stump appears and the tree starts tipping (or lies already, when loaded felled). */
+  private startFall(node: ResourceNode, instant: boolean): void {
+    this.fall = 'falling';
+    this.fallTime = instant ? 1e6 : 0;
+    this.felledAmount = Math.max(1, node.amount);
+    this.root.add(this.makeStump());
+    this.advanceFall(0);
+  }
+
+  /** Tips over faster and faster (like a falling tree), then lands with a small bounce. */
+  private advanceFall(dt: number): void {
+    this.fallTime += dt;
+    const fallSeconds = this.fallenStyle.fallSeconds;
+    const t = Math.min(1, this.fallTime / fallSeconds);
+    const bounce = Math.max(0, this.fallTime - fallSeconds);
+    const settle = bounce > 0 && bounce < 0.35 ? Math.sin((bounce / 0.35) * Math.PI) * 0.06 : 0;
+    this.lean.rotation.x = LIE_ANGLE * t * t * t - settle;
+    // Lifted by the trunk's thickness as it comes down, so it lies on the ground, not in it.
+    this.lean.position.y = 0.15 * t;
+    if (t < 1 || bounce < 0.35) return;
+    this.fall = 'down';
+    this.lean.rotation.x = LIE_ANGLE;
+    this.bar.root.position.y = 1.2;
+    if (this.fallenStyle.mode === 'whole') return;
+    const s = STAGE_SCALE[this.stage] * this.baseScale;
+    this.fallen = buildFallen(this.fallenStyle.mode, this.height * STAGE_SCALE[this.stage] * 0.6, 0.17 * s);
+    this.fallFrame.add(this.fallen.root);
+    this.tree.visible = false;
+    this.fallen.update(this.lastAmount / this.felledAmount);
+  }
+
+  /**
+   * Standing trees are drawn by growth stage; fallen ones shrink (or lose
+   * logs) as their wood is carried off.
+   */
   private applyScale(node: ResourceNode): void {
-    const full = FOREST.yield[node.stage];
-    const s = this.baseScale * STAGE_SCALE[node.stage] * (0.65 + 0.35 * Math.min(1, node.amount / full));
-    this.pickTarget.scale.setScalar(s);
+    if (node.felled) {
+      const f = Math.min(1, node.amount / this.felledAmount);
+      if (this.fallen) this.fallen.update(f);
+      else this.tree.scale.setScalar(this.baseScale * STAGE_SCALE[node.stage] * (0.55 + 0.45 * f));
+      return;
+    }
+    this.tree.scale.setScalar(this.baseScale * STAGE_SCALE[node.stage]);
     this.bar.root.position.y = this.height * STAGE_SCALE[node.stage] + 0.6;
   }
 }

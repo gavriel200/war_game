@@ -2,13 +2,16 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
+import { fellSeconds, isLoose, isStandingTree } from '../sim/systems/looseGoods';
 import { buildFraction, siteCost } from '../sim/buildings';
 import {
   BUILDING_DEFS,
   FOREST,
+  LOOSE_GOODS,
   MAX_TRAIN_QUEUE,
   RESOURCE_NODE_DEFS,
   secondsToTicks,
+  TICK_RATE,
   UNIT_DEFS,
 } from '../sim/config';
 import type {
@@ -139,6 +142,12 @@ export interface NodeDetail {
   gatherers: number;
   /** A tree that is still growing (holds more wood later). */
   growing: boolean;
+  /** Goods on the ground (a felled tree, a pile): taken first, rot if left. */
+  loose: boolean;
+  /** Seconds until loose goods start to rot (0 = rotting now); null if not loose. */
+  rotsIn: number | null;
+  /** A standing tree's felling progress (0–1); null otherwise. */
+  felling: number | null;
 }
 
 export type SelectionInfo =
@@ -469,20 +478,26 @@ function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDet
   const kinds = (Object.keys(UNIT_DEFS) as UnitKind[]).filter((k) => UNIT_DEFS[k].gathers.includes(resource));
   const base = ctx.nodeName(node.id) ?? 'Resource';
   const tree = node.kind === 'tree';
-  const name =
-    tree && node.stage === 'sapling'
+  const name = node.felled
+    ? `Felled ${base.toLowerCase()}`
+    : tree && node.stage === 'sapling'
       ? `${base} sapling`
       : tree && node.stage === 'young'
         ? `Young ${base.toLowerCase()}`
         : base;
+  const loose = isLoose(node);
+  const linger = node.felled ? LOOSE_GOODS.lingerSeconds.felled : LOOSE_GOODS.lingerSeconds.pile;
   return {
     id: node.id,
     name,
-    growing: tree && node.stage !== 'mature',
+    growing: tree && !node.felled && node.stage !== 'mature',
+    loose,
+    rotsIn: loose ? Math.max(0, linger - node.idleTicks / TICK_RATE) : null,
+    felling: isStandingTree(node) ? Math.min(1, node.work / fellSeconds(node)) : null,
     resource,
     gatheredBy: kinds.map((k) => unitKindName(k, 2)).join(' and ') || 'Nobody',
     amount: node.amount,
-    max: tree ? FOREST.yield[node.stage] : RESOURCE_NODE_DEFS[node.kind].amount,
+    max: tree ? FOREST.yield[node.stage] : loose ? node.amount : RESOURCE_NODE_DEFS[node.kind].amount,
     gatherers,
   };
 }

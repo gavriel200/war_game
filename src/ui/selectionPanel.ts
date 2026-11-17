@@ -4,7 +4,7 @@
  * the building's actions (train a worker, send a worker to become a miner).
  */
 import type { Cost, EntityId, ResourceType, UnitKind } from '../sim/types';
-import { costParts, unitKindName } from './describe';
+import { costParts, formatGameTime, unitKindName } from './describe';
 import { tipAttr } from './tooltip';
 import { roman } from './dock';
 import {
@@ -332,6 +332,16 @@ function nodeSheet(n: NodeDetail): string {
     : n.gatherers === 0
       ? `${n.gatheredBy} gather this.${n.resource === 'wood' ? '' : ' Train miners at a Mining Workshop.'}`
       : `${n.gatherers} gathering here.`;
+  const state =
+    n.rotsIn !== null
+      ? n.rotsIn > 0
+        ? `Lying on the ground: taken before anything new is cut. Starts to rot in ${formatGameTime(n.rotsIn)}.`
+        : 'Rotting away: carry it off soon.'
+      : n.felling !== null && n.felling > 0
+        ? `Being felled (${Math.round(n.felling * 100)}%): its wood can be carried once it's down.`
+        : n.felling !== null
+          ? 'Fell it first: the wood is carried off once it lies on the ground.'
+          : '';
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${look.portrait}</div>
@@ -339,6 +349,7 @@ function nodeSheet(n: NodeDetail): string {
         <div class="sel-title"><h3>${n.name}</h3><span class="sel-role">${look.role}</span></div>
         ${bar('Left', n.amount, n.max, RESOURCE_ICONS[n.resource])}
         <div class="sel-line muted">${who}</div>
+        ${state ? `<div class="sel-line muted">${state}</div>` : ''}
       </div>
     </div>`;
 }

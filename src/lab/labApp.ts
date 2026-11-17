@@ -197,7 +197,7 @@ export class LabApp {
       turntable: params.get('spin') !== '0',
       design: designFromChoices(this.choices),
     };
-    this.renderer = new MultiViewRenderer(this.content);
+    this.renderer = new MultiViewRenderer(this.content, Number(params.get('time') ?? 0) || 0);
 
     this.nav.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-cat]');

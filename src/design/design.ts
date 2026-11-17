@@ -1,5 +1,6 @@
 /** Resolves design choices into concrete catalog variants. No JSON import here (safe for the lab). */
 import { BUILDER_VARIANTS, type BuilderVariant } from '../render/catalog/builders';
+import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { FENCE_STYLES, type FenceStyle } from '../render/catalog/fences';
 import { TRENCH_STYLES, type TrenchStyle } from '../render/catalog/trenches';
 import { FLORA_STYLES, type FloraStyle } from '../render/catalog/flora';
@@ -27,6 +28,7 @@ export interface ActiveDesign {
   builder: BuilderVariant;
   gold: GoldDepositStyle;
   trees: TreeStyle;
+  fallenTrees: FallenTreeStyle;
   stone: StoneDepositStyle;
   ground: GroundStyle;
   roads: RoadStyle;
@@ -49,6 +51,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     builder: resolveVariant(BUILDER_VARIANTS, pick('builder')),
     gold: resolveVariant(GOLD_DEPOSIT_STYLES, pick('gold')),
     trees: resolveVariant(TREE_STYLES, pick('trees')),
+    fallenTrees: resolveVariant(FALLEN_TREE_STYLES, pick('fallenTrees')),
     stone: resolveVariant(STONE_DEPOSIT_STYLES, pick('stone')),
     ground: resolveVariant(GROUND_STYLES, pick('ground')),
     roads: resolveVariant(ROAD_STYLES, pick('roads')),

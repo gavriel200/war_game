@@ -22,7 +22,11 @@ import {
 } from 'three';
 import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
+import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { FENCE_STYLES } from '../render/catalog/fences';
+import { TreeView } from '../render/views/treeView';
+import { spawnResourceNode } from '../sim/world';
+import { FOREST } from '../sim/config';
 import { TRENCH_STYLES, type TrenchStyle } from '../render/catalog/trenches';
 import { applyGroundDip } from '../render/terrainDip';
 import { terrainDipAt, TRENCH_DEPTH } from '../render/groundDip';
@@ -176,6 +180,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'trees':
       return showcase(s, treeGrove(resolveVariant(TREE_STYLES, variantId)), 5.5);
+    case 'fallenTrees':
+      return fallingTrees(resolveVariant(FALLEN_TREE_STYLES, variantId), s);
     case 'rocks': {
       const style = resolveVariant(ROCK_STYLES, variantId);
       const group = new Group();
@@ -502,6 +508,54 @@ function choppingTrunk(): Group {
   g.add(trunk);
   g.position.set(0, 0, 1.15);
   return g;
+}
+
+/**
+ * Two trees on a loop: chopped, felled (tipping over onto the ground), then
+ * their wood carried off load by load, and back up again.
+ */
+function fallingTrees(style: FallenTreeStyle, s: PreviewSettings): PreviewScene {
+  const CYCLE = 10;
+  const world = createWorld(1, 'starter');
+  const group = new Group();
+  const spots = [
+    { x: -0.5, z: -2.5, at: 0.8 },
+    { x: 2.2, z: -4.2, at: 2.2 },
+  ];
+  let views: { view: TreeView; node: ReturnType<typeof spawnResourceNode>; at: number }[] = [];
+  const reset = (): void => {
+    for (const v of views) group.remove(v.view.root);
+    world.nodes.clear();
+    views = spots.map((p) => {
+      const node = spawnResourceNode(world, 'tree', { x: p.x, z: p.z });
+      const view = new TreeView(node, world, s.design.trees, style);
+      view.root.position.y = 0;
+      group.add(view.root);
+      return { view, node, at: p.at };
+    });
+  };
+  reset();
+  const worker = s.design.worker.build(s.teamColor);
+  animateHuman(worker, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+  worker.root.position.set(-1.6, 0, -1);
+  worker.root.rotation.y = 0.6;
+  group.add(worker.root);
+  let last = 0;
+  const preview = showcase(s, group, 6.5, 0.5, 0.95);
+  return withUpdate(preview, (dt, time) => {
+    const t = time % CYCLE;
+    if (t < last) reset();
+    last = t;
+    for (const v of views) {
+      const { node } = v;
+      if (!node.felled && t > v.at - 0.6) node.work = Math.floor((t - v.at + 0.6) * 5);
+      if (!node.felled && t > v.at) node.felled = true;
+      // Wood carried off from 2.5 s after the fall, gone by the end of the loop.
+      const share = Math.min(1, Math.max(0, (t - v.at - 2.5) / (CYCLE - v.at - 3.5)));
+      if (node.felled) node.amount = Math.max(1, Math.round(FOREST.yield.mature * (1 - share)));
+      v.view.update(node, dt, time, 'none', preview.camera.quaternion);
+    }
+  });
 }
 
 function treeGrove(style: TreeStyle): Group {

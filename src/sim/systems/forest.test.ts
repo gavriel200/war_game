@@ -61,7 +61,8 @@ describe('living forest', () => {
 
   it('cut down every tree and nothing comes back', () => {
     const world = createTestWorld();
-    const tree = spawnResourceNode(world, 'tree', { x: 0, z: 0 }, 2);
+    // Young: it can't seed while it's being felled.
+    const tree = spawnResourceNode(world, 'tree', { x: 0, z: 0 }, 2, 'young');
     spawnBuilding(world, 'townHall', 0, { x: 0, z: 10 });
     const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 4 });
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: tree.id });

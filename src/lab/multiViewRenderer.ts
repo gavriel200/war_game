@@ -19,9 +19,19 @@ export class MultiViewRenderer {
   private exclusive: View | null = null;
   private last = performance.now();
   private time = 0;
+  /** Views already caught up to `time` (see `startTime`). */
+  private readonly started = new WeakSet<View>();
 
-  /** @param clipElement views are only drawn inside this element's box (the scroll area) */
-  constructor(private readonly clipElement: HTMLElement) {
+  /**
+   * @param clipElement views are only drawn inside this element's box (the scroll area)
+   * @param startTime seconds every preview is played forward on its first frame
+   *   (`?time=` in the lab URL: screenshots of an animation at a given moment)
+   */
+  constructor(
+    private readonly clipElement: HTMLElement,
+    startTime = 0,
+  ) {
+    this.time = startTime;
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0x000000, 0);
@@ -85,6 +95,10 @@ export class MultiViewRenderer {
       if (right <= left || bottom <= top) continue;
 
       const { preview } = view;
+      if (!this.started.has(view)) {
+        this.started.add(view);
+        for (let t = 0.1; t < this.time; t += 0.1) preview.update(0.1, t);
+      }
       preview.update(dt, this.time);
       view.beforeRender?.();
       preview.camera.aspect = rect.width / rect.height;

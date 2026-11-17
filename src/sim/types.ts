@@ -34,7 +34,12 @@ export interface Structure {
 
 /** How a unit chooses its way: the quickest (roads, avoiding slow ground) or the shortest. */
 export type RouteMode = 'fastest' | 'direct';
-export type ResourceNodeKind = 'tree' | 'stoneDeposit' | 'goldDeposit';
+/**
+ * Trees and deposits stand where they are; piles are loose goods on the
+ * ground (a dropped load, a demolished building's materials).
+ */
+export type ResourceNodeKind =
+  'tree' | 'stoneDeposit' | 'goldDeposit' | 'woodPile' | 'stonePile' | 'goldPile';
 
 export interface Player {
   readonly id: PlayerId;
@@ -169,6 +174,12 @@ export interface ResourceNode {
   stage: TreeStage;
   /** Ticks spent in the current stage (trees grow up; see systems/forest.ts). */
   growthTicks: number;
+  /** A tree that was chopped down: it lies on the ground with its wood (walkable, no longer grows). */
+  felled: boolean;
+  /** Felling work done on a standing tree (s of chopping, summed over choppers). */
+  work: number;
+  /** Ticks since anyone took from it: loose goods (felled trees, piles) rot after a while. */
+  idleTicks: number;
 }
 
 export interface Building {
@@ -219,6 +230,7 @@ export interface LineSite {
 export type SimEvent =
   | { type: 'resourceHarvested'; unitId: EntityId; nodeId: EntityId; resource: ResourceType }
   | { type: 'nodeDepleted'; nodeId: EntityId; pos: Vec2 }
+  | { type: 'treeFelled'; nodeId: EntityId; pos: Vec2 }
   /** A worker stopped gathering because the player's storage is full. */
   | { type: 'storageFull'; playerId: PlayerId; resource: ResourceType; unitId: EntityId }
   | { type: 'buildingComplete'; playerId: PlayerId; buildingId: EntityId }

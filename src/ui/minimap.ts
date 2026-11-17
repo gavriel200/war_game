@@ -9,7 +9,7 @@ import type { ActiveDesign } from '../design/design';
 import { groundColor, type Relief } from '../render/terrainStyle';
 import { smoothstep } from '../sim/core/math';
 import type { Vec2 } from '../sim/core/vec2';
-import { BUILDING_DEFS } from '../sim/config';
+import { BUILDING_DEFS, RESOURCE_NODE_DEFS } from '../sim/config';
 import { terrainHeight, waterDepthOver } from '../sim/terrain';
 import type { EntityId } from '../sim/types';
 import { getPlayer, type World } from '../sim/world';
@@ -101,7 +101,11 @@ export class Minimap {
     for (const node of f.world.nodes.values()) {
       const p = this.toMap(node.pos);
       if (node.kind === 'tree') {
-        ctx.fillStyle = '#1d4a2a';
+        ctx.fillStyle = node.felled ? '#6b4a2f' : '#1d4a2a';
+        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      } else if (RESOURCE_NODE_DEFS[node.kind].loose) {
+        ctx.fillStyle =
+          node.kind === 'goldPile' ? '#f2c23a' : node.kind === 'woodPile' ? '#8a6038' : '#bdb8ae';
         ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
       } else {
         ctx.fillStyle = node.kind === 'goldDeposit' ? '#f2c23a' : '#d8d4cc';

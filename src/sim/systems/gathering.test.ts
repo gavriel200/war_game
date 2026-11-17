@@ -112,7 +112,7 @@ describe('gathering', () => {
     );
   });
 
-  it('deposits only what fits in storage, then stops and keeps the rest', () => {
+  it('deposits only what fits in storage, then stops and leaves the rest in a pile by the store', () => {
     const { world, worker, gather, wood } = setup();
     const cap = storageCapacity(world, 0, 'wood');
     stockpile(world, 0).wood = cap - 4;
@@ -120,7 +120,9 @@ describe('gathering', () => {
     runUntil(world, () => wood() === cap);
     runTicks(world, 2);
     expect(worker.task.kind).toBe('idle');
-    expect(worker.cargo?.amount).toBe(CAPACITY - 4);
+    expect(worker.cargo).toBeNull();
+    const pile = [...world.nodes.values()].find((n) => n.kind === 'woodPile');
+    expect(pile?.amount).toBe(CAPACITY - 4);
   });
 
   it('does not start gathering while storage is full', () => {
