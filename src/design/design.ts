@@ -1,6 +1,7 @@
 /** Resolves design choices into concrete catalog variants. No JSON import here (safe for the lab). */
 import { BUILDER_VARIANTS, type BuilderVariant } from '../render/catalog/builders';
 import { FENCE_STYLES, type FenceStyle } from '../render/catalog/fences';
+import { TRENCH_STYLES, type TrenchStyle } from '../render/catalog/trenches';
 import { FLORA_STYLES, type FloraStyle } from '../render/catalog/flora';
 import { GOLD_DEPOSIT_STYLES, type GoldDepositStyle } from '../render/catalog/goldDeposits';
 import { MINER_VARIANTS, type MinerVariant } from '../render/catalog/miners';
@@ -30,6 +31,7 @@ export interface ActiveDesign {
   ground: GroundStyle;
   roads: RoadStyle;
   fences: FenceStyle;
+  trenches: TrenchStyle;
   mountains: MountainStyle;
   water: WaterStyle;
   rocks: RockStyle;
@@ -51,6 +53,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     ground: resolveVariant(GROUND_STYLES, pick('ground')),
     roads: resolveVariant(ROAD_STYLES, pick('roads')),
     fences: resolveVariant(FENCE_STYLES, pick('fences')),
+    trenches: resolveVariant(TRENCH_STYLES, pick('trenches')),
     mountains: resolveVariant(MOUNTAIN_STYLES, pick('mountains')),
     water: resolveVariant(WATER_STYLES, pick('water')),
     rocks: resolveVariant(ROCK_STYLES, pick('rocks')),

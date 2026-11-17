@@ -14,6 +14,7 @@ import { TREE_STYLES } from './trees';
 import { BUILDING_DEFS } from '../../sim/config';
 import { BUILDER_VARIANTS } from './builders';
 import { FENCE_STYLES } from './fences';
+import { TRENCH_PATTERNS, TRENCH_STYLES } from './trenches';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
 import { WORKER_VARIANTS } from './workers';
@@ -87,6 +88,11 @@ describe('catalog', () => {
       expect(low.max.z, v.id).toBeLessThan(fp.maxZ + slack);
       expect(new Box3().setFromObject(model).max.y, v.id).toBeGreaterThan(2);
     }
+  });
+
+  it('every trench style uses a pattern the shader knows', () => {
+    for (const style of TRENCH_STYLES) expect(TRENCH_PATTERNS, style.id).toContain(style.pattern);
+    expect(new Set(TRENCH_STYLES.map((t) => t.pattern)).size).toBe(TRENCH_PATTERNS.length);
   });
 
   it('builds every fence panel at a sensible height, any length', () => {

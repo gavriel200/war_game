@@ -286,12 +286,9 @@
     },
     "workshop": {
       "selected": "forge-timbered",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "stone-forge": "add more detail should be more made of wood add more mining details like maybe a cart and more rocks and stuff more detailed roof and all that ",
-        "forge-timbered": "add more wood in the structure, make sure there are more mining elements like card more rocks and or stuff abit smaller more deatil adn texture better detail in roof and walls and stuff"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:53.901Z",
@@ -301,17 +298,26 @@
             "stone-forge": "it needs to be more destingwishable then the base more elements of mining and such more wooden and more wood textures more details and missing more color of the player"
           },
           "resolution": "New round 2 next to your Stone Forge: Mine Works (plank-clad gables, headframe over a shaft, ore cart on rails, pick rack, lantern), Timbered (half-timbered upper floor, team shutters, big pickaxe sign) and Headframe (tall timber headframe with a team-colored winding wheel). All with much more team color and wood."
+        },
+        {
+          "at": "2026-11-17T07:30:06.674Z",
+          "selected": "forge-timbered",
+          "notes": "",
+          "variantNotes": {
+            "stone-forge": "add more detail should be more made of wood add more mining details like maybe a cart and more rocks and stuff more detailed roof and all that ",
+            "forge-timbered": "add more wood in the structure, make sure there are more mining elements like card more rocks and or stuff abit smaller more deatil adn texture better detail in roof and walls and stuff"
+          },
+          "resolution": "Two new round-3 options built on Timbered: smaller and woodier (plank-clad ground floor, crossed timbers), a shingle roof with courses, bargeboards and ridge beam, ore cart on rails, rock heaps with gold, pick rack, lantern; one adds a plank lean-to over an ore sorting table"
         }
       ],
-      "updatedAt": "2026-11-16T22:52:59.731Z"
+      "changeSummary": "Two new round-3 options built on Timbered: smaller and woodier (plank-clad ground floor, crossed timbers), a shingle roof with courses, bargeboards and ridge beam, ore cart on rails, rock heaps with gold, pick rack, lantern; one adds a plank lean-to over an ore sorting table",
+      "updatedAt": "2026-11-17T07:30:06.674Z"
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "palisade-yard-detailed": "love this but improve the rooftop and details of the small house"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -321,9 +327,19 @@
             "palisade-yard": "but need more detail and note that when you create a store house you choose which element it will store so it should efect it"
           },
           "resolution": "You now choose Wood / Stone / Gold Store when you build one (storage moved out of the town hall). New round 2 of your Palisade Yard: Detailed and Lodge, with a gate, team banners and a sign, and contents that follow what it keeps: lumber rack, stone crane and blocks, or gold chests under a team canopy. The lab preview cycles wood, stone, gold."
+        },
+        {
+          "at": "2026-11-17T07:30:07.335Z",
+          "selected": "palisade-yard-detailed",
+          "notes": "",
+          "variantNotes": {
+            "palisade-yard-detailed": "love this but improve the rooftop and details of the small house"
+          },
+          "resolution": "The yard keeper's cottage is rebuilt: stone footing, log courses and corner posts, a layered thatch roof with ridge cap and crossed gable horns, framed plank door with iron straps, shuttered team window, chimney, lantern and barrel"
         }
       ],
-      "updatedAt": "2026-11-16T22:52:13.142Z"
+      "changeSummary": "The yard keeper's cottage is rebuilt: stone footing, log courses and corner posts, a layered thatch roof with ridge cap and crossed gable horns, framed plank door with iron straps, shuttered team window, chimney, lantern and barrel",
+      "updatedAt": "2026-11-17T07:30:07.335Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -351,11 +367,9 @@
     },
     "roads": {
       "selected": "bright-paved",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "bright-paved": "the wood one should be woods going diaganaly and abit cleaner but looks ok in general shouldnt bee too messy still road paved but not stright lines perfect"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:56.325Z",
@@ -363,10 +377,20 @@
           "notes": "need more detail some changes not stright lines more texture and visable",
           "variantNotes": {},
           "resolution": "Round 2 with the real road shader in the preview: edges meander (no ruler-straight lines), kerb stones and plank edge boards, stronger texture and color. Village Lanes, Country Tracks (most meandering), Bright and Paved (most visible)."
+        },
+        {
+          "at": "2026-11-17T07:30:08.012Z",
+          "selected": "bright-paved",
+          "notes": "",
+          "variantNotes": {
+            "bright-paved": "the wood one should be woods going diaganaly and abit cleaner but looks ok in general shouldnt bee too messy still road paved but not stright lines perfect"
+          },
+          "resolution": "Bright & Paved: plank roads now run on the diagonal with tidier, evenly toned boards and seams that wander slightly (hand-laid, not ruler-straight)"
         }
       ],
-      "updatedAt": "2026-11-16T22:53:44.706Z"
+      "updatedAt": "2026-11-17T07:30:08.012Z",
+      "changeSummary": "Bright & Paved: plank roads now run on the diagonal with tidier, evenly toned boards and seams that wander slightly (hand-laid, not ruler-straight)"
     }
   },
-  "updatedAt": "2026-11-16T22:53:45.214Z"
+  "updatedAt": "2026-11-17T07:30:08.013Z"
 }

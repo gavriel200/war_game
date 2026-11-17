@@ -116,6 +116,7 @@ Built feature by feature. Each milestone should be playable.
 - Full-screen Build / Research menus; keep placing until exit
 - Hold Ctrl to highlight; control groups 1–9
 - Dev: research all (and top hall level), instant build
+- Trenches redone: shaped from their line (smooth walls, flat floor, earth bank); 5 looks in the lab
 
 ## ⏭ M1.5: Next candidates
 
