@@ -6,6 +6,8 @@
  * spire) instead of the roof. Scaffolding wraps the tower while it is
  * being raised; a team board with gold bars over the door shows the level.
  * Walls stay inside the sim footprint (4.0 x 3.4 m); only the height grows.
+ *
+ * Round 3 (below): the same towers turn from timber to stone as they grow.
  */
 import { CylinderGeometry, type Group, TorusGeometry } from 'three';
 import {
@@ -394,6 +396,263 @@ function octagonTower(team: number): ScriptoriumModel {
   });
 }
 
+// ---------------------------------------------------------------- round 3: timber to stone
+
+/** What a storey is built of: timber as built, stone as the tower prospers. */
+type Material = 'timber' | 'stone';
+
+interface MaterialPlan {
+  h: number;
+  box: { minX: number; maxX: number; minZ: number; maxZ: number };
+  badge: { x: number; y: number; z: number };
+  /** One storey (0 = ground, with the door) at y, of `mat`. */
+  storey(k: Kit, i: number, y: number, mat: Material): void;
+  /** The timber-era roof (levels I and II), sitting on y. */
+  roof(k: Kit, y: number): void;
+  /** Level III's crown, sitting on y. */
+  crown(k: Kit, y: number): void;
+}
+
+/**
+ * Round 3 (user: "start more wooden, then wood with some stone, then
+ * stone"): each level is the whole tower rebuilt. I: two timber storeys
+ * and a shingle roof. II: a stone ground floor under two timber storeys.
+ * III: three stone storeys and a crown.
+ */
+function materialTower(team: number, plan: MaterialPlan): ScriptoriumModel {
+  const d = new Dressing();
+  const { h, box: b } = plan;
+  for (const level of [1, 2, 3]) {
+    const k = new Kit();
+    const storeys = level === 1 ? 2 : 3;
+    for (let i = 0; i < storeys; i++) {
+      const mat: Material = level === 3 || (level === 2 && i === 0) ? 'stone' : 'timber';
+      plan.storey(k, i, i * h, mat);
+    }
+    if (level < 3) plan.roof(k, storeys * h);
+    else plan.crown(k, 3 * h);
+    d.only(level, k);
+  }
+  d.building(2, scaffold(new Kit(), b.minX - 0.1, b.maxX + 0.1, b.minZ - 0.1, b.maxZ + 0.1, 3 * h + 0.4));
+  d.building(3, scaffold(new Kit(), b.minX - 0.1, b.maxX + 0.1, b.minZ - 0.1, b.maxZ + 0.1, 3 * h + 1.6));
+  badges(d, team, plan.badge.x, plan.badge.y, plan.badge.z, 0.75);
+  const dressing = d.done();
+  return { root: dressing.root, setLevel: dressing.setLevel };
+}
+
+const LOG_TONES = [0x7a5232, 0x6b4a2f, 0x86593a] as const;
+const PLANKS = 0x9a6a3c;
+
+/** Square: log courses with crossed corners, or stone with dressed quoins. */
+function timberToStoneKeep(team: number): ScriptoriumModel {
+  const cx = -0.4;
+  const cz = -0.25;
+  const w = 2.3;
+  const half = w / 2;
+  return materialTower(team, {
+    h: 1.8,
+    box: { minX: cx - half - 0.15, maxX: cx + half + 0.15, minZ: cz - half - 0.15, maxZ: cz + half + 0.15 },
+    badge: { x: cx, y: 1.55, z: cz + half + 0.16 },
+    storey(k, i, y, mat) {
+      if (mat === 'timber') {
+        k.box(w - 0.1, 1.8, w - 0.1, 0x5a3b26, cx, y + 0.9, cz);
+        for (let row = 0; row < 8; row++) {
+          const ly = y + 0.12 + row * 0.22;
+          const c = LOG_TONES[row % 3] ?? PLANKS;
+          for (const s of [-1, 1]) {
+            k.log('x', cx - half - 0.15, cx + half + 0.15, ly, cz + s * half, 0.11, c);
+            k.log('z', cz - half - 0.15, cz + half + 0.15, ly + 0.11, cx + s * half, 0.11, c);
+          }
+        }
+      } else {
+        k.box(w, 1.8, w, STONE, cx, y + 0.9, cz);
+        for (let q = 0.4; q < 1.8; q += 0.4) k.box(w + 0.02, 0.03, w + 0.02, STONE_DARK, cx, y + q, cz);
+        for (const sx of [-1, 1])
+          for (const sz of [-1, 1])
+            for (let q = 0.2; q < 1.8; q += 0.45)
+              k.box(0.28, 0.2, 0.28, STONE_LIGHT, cx + sx * (half - 0.1), y + q, cz + sz * (half - 0.1));
+      }
+      k.box(
+        w + 0.12,
+        0.1,
+        w + 0.12,
+        i === 2 ? team : mat === 'stone' ? STONE_DARK : 0x3e2817,
+        cx,
+        y + 1.8,
+        cz,
+      );
+      const frame = mat === 'stone' ? STONE_DARK : TIMBER_DARK;
+      if (i === 0) door(k, team, cx, cz + half + 0.13, 1.2);
+      else {
+        k.window(cx, y + 0.95, cz + half + 0.12, 'z+', 0.7, frame);
+        k.window(cx + half + 0.12, y + 0.95, cz, 'x+', 0.7, frame);
+        k.window(cx - half - 0.12, y + 0.95, cz, 'x-', 0.7, frame);
+      }
+      if (i === 1) banner(k, team, cx + 0.65, y + 1.55, cz + half + 0.13, 0.3, 0.9);
+    },
+    roof(k, y) {
+      k.cone(1.85, 1.6, SHINGLE, cx, y + 0.8, cz);
+      k.cone(0.08, 0.3, GOLD, cx, y + 1.75, cz);
+    },
+    crown(k, y) {
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) k.box(0.42, 1.5, 0.42, STONE, cx + sx * 0.94, y + 0.75, cz + sz * 0.94);
+      for (const s of [-1, 1]) {
+        k.box(w, 0.3, 0.4, STONE_LIGHT, cx, y + 1.45, cz + s * 0.94);
+        k.box(0.4, 0.3, w, STONE_LIGHT, cx + s * 0.94, y + 1.45, cz);
+      }
+      k.box(w + 0.1, 0.1, w + 0.1, STONE_DARK, cx, y + 1.65, cz);
+      bell(k, cx, y + 1.0, cz);
+      k.cone(1.65, 2.8, SLATE, cx, y + 3.1, cz);
+      k.add(new CylinderGeometry(0.02, 0.02, 0.6, 4), IRON, [cx, y + 4.75, cz]);
+      k.cone(0.09, 0.3, GOLD, cx, y + 5.0, cz);
+    },
+  });
+}
+
+/** Round: upright planks with iron bands, or coursed stone. */
+function timberToStoneRound(team: number): ScriptoriumModel {
+  const cx = -0.4;
+  const cz = -0.3;
+  const r = 1.2;
+  return materialTower(team, {
+    h: 1.75,
+    box: { minX: cx - r, maxX: cx + r, minZ: cz - r, maxZ: cz + r },
+    badge: { x: cx, y: 1.6, z: cz + r + 0.08 },
+    storey(k, i, y, mat) {
+      if (mat === 'timber') {
+        k.add(new CylinderGeometry(r - 0.02, r, 1.75, 16), PLANKS, [cx, y + 0.875, cz]);
+        for (let a = 0; a < 16; a++) {
+          const t = (a / 16) * Math.PI * 2 + Math.PI / 16;
+          k.box(0.03, 1.75, 0.05, 0x5a3b26, cx + Math.cos(t) * r, y + 0.875, cz + Math.sin(t) * r, [
+            0,
+            -t,
+            0,
+          ]);
+        }
+        for (const q of [0.3, 1.45])
+          k.add(new CylinderGeometry(r + 0.03, r + 0.03, 0.06, 16), IRON, [cx, y + q, cz]);
+      } else {
+        k.add(new CylinderGeometry(r, r + 0.03, 1.75, 16), STONE, [cx, y + 0.875, cz]);
+        for (const q of [0.6, 1.2])
+          k.add(new CylinderGeometry(r + 0.02, r + 0.02, 0.03, 16), STONE_DARK, [cx, y + q, cz]);
+      }
+      k.add(
+        new CylinderGeometry(r + 0.06, r + 0.06, 0.09, 16),
+        i === 2 ? team : mat === 'stone' ? STONE_LIGHT : 0x3e2817,
+        [cx, y + 1.75, cz],
+      );
+      const frame = mat === 'stone' ? STONE_DARK : TIMBER_DARK;
+      if (i === 0) door(k, team, cx, cz + r + 0.02, 1.2);
+      else {
+        k.window(cx, y + 0.95, cz + r + 0.02, 'z+', 0.6, frame);
+        k.window(cx - r - 0.02, y + 0.95, cz, 'x-', 0.6, frame);
+        k.window(cx + r + 0.02, y + 0.95, cz, 'x+', 0.6, frame);
+      }
+    },
+    roof(k, y) {
+      k.add(new CylinderGeometry(0, r + 0.3, 2.0, 16), SHINGLE, [cx, y + 1.0, cz]);
+      k.cone(0.07, 0.3, GOLD, cx, y + 2.1, cz);
+    },
+    crown(k, y) {
+      k.add(new CylinderGeometry(r + 0.1, r + 0.1, 0.12, 16), STONE_LIGHT, [cx, y + 0.06, cz]);
+      for (let a = 0; a < 16; a++) {
+        const t = (a / 16) * Math.PI * 2;
+        k.box(
+          0.26,
+          a % 2 ? 0.45 : 0.3,
+          0.18,
+          STONE,
+          cx + Math.cos(t) * (r - 0.02),
+          y + 0.25,
+          cz + Math.sin(t) * (r - 0.02),
+          [0, -t, 0],
+        );
+      }
+      // A stair hut with a little cone roof, and the armillary sphere on its stand.
+      k.add(new CylinderGeometry(0.4, 0.42, 2.1, 10), STONE_LIGHT, [cx + 0.6, y + 1.05, cz - 0.55]);
+      k.add(new CylinderGeometry(0, 0.52, 0.9, 10), SLATE, [cx + 0.6, y + 2.55, cz - 0.55]);
+      k.cone(0.05, 0.2, GOLD, cx + 0.6, y + 3.1, cz - 0.55);
+      k.add(new CylinderGeometry(0.06, 0.1, 0.9, 6), BRASS, [cx - 0.25, y + 0.55, cz + 0.2]);
+      for (const rot of [
+        [0, 0, 0],
+        [Math.PI / 2, 0, 0],
+        [0, Math.PI / 2, 0.4],
+      ] as [number, number, number][])
+        k.add(new TorusGeometry(0.42, 0.025, 5, 24), BRASS, [cx - 0.25, y + 1.4, cz + 0.2], rot);
+      k.cone(0.07, 0.14, GOLD, cx - 0.25, y + 1.4, cz + 0.2, 8);
+      banner(k, team, cx, y - 0.05, cz + r + 0.05, 0.4, 1.1);
+    },
+  });
+}
+
+/** Octagon: timber framing with corner posts, or stone with stepped buttresses. */
+function timberToStoneOctagon(team: number): ScriptoriumModel {
+  const cx = -0.4;
+  const cz = -0.3;
+  const r = 1.2;
+  const oct = (k: Kit, rr: number, hh: number, color: number, y: number): void => {
+    k.add(new CylinderGeometry(rr, rr, hh, 8).rotateY(Math.PI / 8), color, [cx, y, cz]);
+  };
+  const face = r * Math.cos(Math.PI / 8);
+  return materialTower(team, {
+    h: 1.8,
+    box: { minX: cx - r - 0.2, maxX: cx + r + 0.2, minZ: cz - r - 0.02, maxZ: cz + r + 0.15 },
+    badge: { x: cx, y: 1.6, z: cz + face + 0.08 },
+    storey(k, i, y, mat) {
+      if (mat === 'timber') {
+        oct(k, r, 1.8, PLASTER, y + 0.9);
+        for (let a = 0; a < 8; a++) {
+          const t = (a * Math.PI) / 4;
+          k.box(0.1, 1.8, 0.1, TIMBER_DARK, cx + Math.cos(t) * r, y + 0.9, cz + Math.sin(t) * r);
+        }
+        oct(k, r + 0.03, 0.1, TIMBER_DARK, y + 0.05);
+        oct(k, r + 0.03, 0.08, TIMBER_DARK, y + 0.95);
+      } else {
+        oct(k, r, 1.8, STONE, y + 0.9);
+        for (let a = 0; a < 4; a++) {
+          const t = Math.PI / 4 + (a * Math.PI) / 2;
+          const out = r + 0.1 - i * 0.05;
+          k.box(
+            0.26,
+            1.8,
+            0.3 - i * 0.05,
+            STONE_LIGHT,
+            cx + Math.cos(t) * out,
+            y + 0.9,
+            cz + Math.sin(t) * out,
+            [0, -t, 0],
+          );
+        }
+      }
+      oct(k, r + 0.04, 0.08, i === 2 ? team : mat === 'stone' ? STONE_DARK : TIMBER_DARK, y + 1.8);
+      const frame = mat === 'stone' ? STONE_DARK : TIMBER_DARK;
+      if (i === 0) door(k, team, cx, cz + face + 0.02, 1.2);
+      else {
+        k.window(cx, y + 1.25, cz + face + 0.02, 'z+', 0.6, frame);
+        k.window(cx - face - 0.02, y + 1.25, cz, 'x-', 0.6, frame);
+        k.window(cx + face + 0.02, y + 1.25, cz, 'x+', 0.6, frame);
+      }
+    },
+    roof(k, y) {
+      k.add(new CylinderGeometry(0, r + 0.25, 1.9, 8).rotateY(Math.PI / 8), SHINGLE, [cx, y + 0.95, cz]);
+      k.cone(0.07, 0.3, GOLD, cx, y + 2.0, cz);
+    },
+    crown(k, y) {
+      oct(k, r + 0.08, 0.14, STONE_LIGHT, y + 0.07);
+      k.add(new CylinderGeometry(0, r + 0.15, 0.6, 8).rotateY(Math.PI / 8), SLATE, [cx, y + 0.45, cz]);
+      oct(k, 0.68, 1.3, GLOW, y + 1.35);
+      for (let a = 0; a < 8; a++) {
+        const t = (a * Math.PI) / 4;
+        k.box(0.1, 1.35, 0.1, STONE_LIGHT, cx + Math.cos(t) * 0.7, y + 1.35, cz + Math.sin(t) * 0.7);
+      }
+      oct(k, 0.82, 0.12, team, y + 2.05);
+      k.add(new CylinderGeometry(0, 0.8, 2.8, 8).rotateY(Math.PI / 8), SLATE, [cx, y + 3.5, cz]);
+      k.cone(0.07, 0.3, GOLD, cx, y + 5.0, cz, 8);
+    },
+  });
+}
+
 export const SCRIPTORIUM_TOWERS: readonly ScriptoriumVariant[] = [
   {
     id: 'tower-scholars-keep',
@@ -434,5 +693,29 @@ export const SCRIPTORIUM_TOWERS: readonly ScriptoriumVariant[] = [
       'An eight-sided stone tower with buttresses and a gabled porch. Grows a storey at II; at III a lantern of lit windows and a needle spire.',
     round: 2,
     build: octagonTower,
+  },
+  {
+    id: 'tower-timber-to-stone-keep',
+    name: 'Timber to Stone · Keep',
+    description:
+      'I: a square log tower with a shingle roof. II: rebuilt on a stone ground floor, a log storey added. III: all stone, with an open belfry, a bell and a tall slate spire.',
+    round: 3,
+    build: timberToStoneKeep,
+  },
+  {
+    id: 'tower-timber-to-stone-round',
+    name: 'Timber to Stone · Round',
+    description:
+      'I: a round tower of upright planks with a shingle cone. II: a stone ground floor under two plank storeys. III: all stone, with a walled terrace and a brass armillary sphere.',
+    round: 3,
+    build: timberToStoneRound,
+  },
+  {
+    id: 'tower-timber-to-stone-octagon',
+    name: 'Timber to Stone · Octagon',
+    description:
+      'I: an eight-sided timber-framed tower. II: a stone ground floor with buttresses, timber above. III: all stone with buttresses, a lantern of lit windows and a needle spire.',
+    round: 3,
+    build: timberToStoneOctagon,
   },
 ];

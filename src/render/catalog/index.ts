@@ -75,7 +75,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     id: 'scriptorium',
     label: 'Scriptorium',
     description:
-      'A house of learning where scholars study more topics alongside the town hall. Round 2 towers grow a storey with each level: left to right I, II, III.',
+      'A house of learning where scholars study more topics alongside the town hall. Towers (rounds 2 and 3) grow a storey with each level, left to right I, II, III; round 3 also turns from timber to stone.',
     variants: SCRIPTORIUM_VARIANTS,
   },
   {

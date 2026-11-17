@@ -420,9 +420,26 @@ describe('building grounds', () => {
   it('builds every foundation look, reaching past the footprint and staying flat', () => {
     const box = { minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 };
     for (const style of FOUNDATION_STYLES) {
-      const b = new Box3().setFromObject(style.build(box, 3));
-      expect(b.max.x, style.id).toBeGreaterThan(box.maxX + 0.3);
-      expect(b.max.y, style.id).toBeLessThan(0.3);
+      for (const level of [1, 2, 3]) {
+        const b = new Box3().setFromObject(style.build(box, 3, level));
+        expect(b.max.x, `${style.id} ${level}`).toBeGreaterThan(box.maxX + 0.3);
+        expect(b.max.y, `${style.id} ${level}`).toBeLessThan(0.3);
+      }
     }
+  });
+
+  it('improves the packed earth yard with the building: more to it at each level', () => {
+    const style = FOUNDATION_STYLES.find((f) => f.id === 'packed-earth')!;
+    const box = { minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 };
+    const count = (level: number): number => {
+      let n = 0;
+      style.build(box, 3, level).traverse((o) => {
+        const mesh = o as Mesh;
+        if (mesh.isMesh) n += mesh.geometry.getAttribute('position').count;
+      });
+      return n;
+    };
+    expect(count(2)).toBeGreaterThan(count(1));
+    expect(count(3)).toBeGreaterThan(count(1));
   });
 });

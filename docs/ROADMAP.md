@@ -159,6 +159,9 @@ Built feature by feature. Each milestone should be playable.
   growing room east of the hall), Storehouse Growth (4 styles), Scriptorium
   round 2 (5 towers that grow a storey per level); scaffolding while an
   upgrade runs; a level board (gold bars) on every building
+- Stone progression (lab feedback): Stone Rising hall styles, Watch Corners ·
+  Stone with an improving keeper's cottage, Timber to Stone towers; the
+  Packed Earth yard improves with the building level; no woodpile by the hall
 
 ## ⏭ M1.5: Next candidates
 

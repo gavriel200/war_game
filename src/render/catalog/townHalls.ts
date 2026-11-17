@@ -721,8 +721,8 @@ function logLonghall(team: number, carved: boolean): TownHallModel {
     hangingBanner(root, team, 0, wallTop + 1.0, D / 2 + 0.12, 0.7, 0.95);
   }
 
-  // The woodpile stands on the west side: the east side is the hall's growing room.
-  return { root, setWoodStock: woodPile(root, -W / 2 - 1.2, -1.3) };
+  // No woodpile by the hall (user's call): gathered goods show at the storehouses only.
+  return { root, setWoodStock: () => undefined };
 }
 
 export const TOWN_HALL_VARIANTS: readonly TownHallVariant[] = [

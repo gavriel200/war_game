@@ -254,6 +254,38 @@ export function plot(k: Kit, minX: number, maxX: number, minZ: number, maxZ: num
   return k;
 }
 
+/** A staked-out plot with dressed stone blocks and rubble, no timber: room to grow, in stone. */
+export function stonePlot(k: Kit, minX: number, maxX: number, minZ: number, maxZ: number): Kit {
+  for (const x of [minX, maxX])
+    for (const z of [minZ, maxZ]) k.box(0.06, 0.45, 0.06, TIMBER_FRESH, x, 0.22, z);
+  for (const z of [minZ, maxZ]) k.box(maxX - minX, 0.012, 0.012, 0xe8dcc0, (minX + maxX) / 2, 0.38, z);
+  for (const x of [minX, maxX]) k.box(0.012, 0.012, maxZ - minZ, 0xe8dcc0, x, 0.38, (minZ + maxZ) / 2);
+  const cx = (minX + maxX) / 2;
+  const cz = (minZ + maxZ) / 2;
+  // A neat stack of dressed blocks and a heap of rubble.
+  for (let layer = 0; layer < 3; layer++)
+    for (let i = 0; i < 3 - layer; i++)
+      for (let j = 0; j < 2; j++)
+        k.box(
+          0.42,
+          0.24,
+          0.3,
+          (i + j + layer) % 2 ? STONE_LIGHT : STONE,
+          cx + (i - (2 - layer) / 2) * 0.44,
+          0.12 + layer * 0.25,
+          cz - 0.9 + j * 0.32,
+        );
+  for (let i = 0; i < 9; i++)
+    k.stone(
+      0.12 + (i % 3) * 0.04,
+      cx - 0.25 + (i % 3) * 0.25,
+      0.1 + Math.floor(i / 3) * 0.1,
+      cz + 0.55 + (i % 2) * 0.2,
+      i % 2 ? STONE : STONE_DARK,
+    );
+  return k;
+}
+
 /**
  * The level badge: a team board with `level` upright gold bars (I, II,
  * III), facing +z. Every style shows it, so the level reads at a glance.
