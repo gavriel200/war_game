@@ -4,7 +4,7 @@ import { enqueueCommand } from '../commands';
 import { BUILDING_DEFS, MAX_TRAIN_QUEUE, secondsToTicks, TICK_RATE, UNIT_DEFS } from '../config';
 import { footprintDistance } from '../footprint';
 import { createStartingScenario } from '../scenario';
-import { createTestWorld, runTicks, runUntil, stockpile } from '../testUtils';
+import { createTestWorld, give, runTicks, runUntil, stockpile } from '../testUtils';
 import {
   isInside,
   populationCap,
@@ -17,7 +17,10 @@ import {
 import { storageCapacity } from '../storage';
 
 const WORKSHOP_COST = BUILDING_DEFS.miningWorkshop.cost.wood ?? 0;
-const WORKER_COST = BUILDING_DEFS.townHall.trains[0]!.cost.gold ?? 0;
+/** A worker's price, and the gold part of it (tests count the gold). */
+const WORKER = BUILDING_DEFS.townHall.trains[0]!.cost;
+const WORKER_COST = WORKER.gold ?? 0;
+const RETRAIN = BUILDING_DEFS.miningWorkshop.retrains[0]!.cost;
 
 function setup() {
   const world = createTestWorld();
@@ -36,6 +39,7 @@ function placeWorkshop(world: World, unitIds: number[], pos = { x: 10, z: 6 }) {
 
 function buildWorkshop(world: World, unitIds: number[]) {
   stockpile(world, 0).wood += WORKSHOP_COST;
+  give(world, 0, RETRAIN, 2); // what training miners there costs
   const site = placeWorkshop(world, unitIds)!;
   runUntil(world, () => site.complete);
   return site;
@@ -230,7 +234,7 @@ describe('who gathers what', () => {
 describe('buying workers at the town hall', () => {
   it('costs gold and brings a new worker out of the door after the training time', () => {
     const { world, hall, stock } = setup();
-    stock.gold = WORKER_COST;
+    give(world, 0, WORKER);
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     runTicks(world, 1);
     expect(stock.gold).toBe(0);
@@ -248,7 +252,7 @@ describe('buying workers at the town hall', () => {
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     runTicks(world, 1);
     expect(hall.queue).toEqual([]);
-    stock.gold = WORKER_COST * (MAX_TRAIN_QUEUE + 2);
+    give(world, 0, WORKER, MAX_TRAIN_QUEUE + 2);
     for (let i = 0; i < MAX_TRAIN_QUEUE + 2; i++)
       enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     runTicks(world, 1);
@@ -260,7 +264,7 @@ describe('buying workers at the town hall', () => {
 
   it('cancelling an order gives the gold back', () => {
     const { world, hall, stock } = setup();
-    stock.gold = WORKER_COST * 2;
+    give(world, 0, WORKER, 2);
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     runTicks(world, 40);
@@ -323,11 +327,13 @@ describe('the starter map', () => {
     const site = placeWorkshop(world, ids, { x: -4, z: -12 });
     expect(site).toBeDefined();
     runUntil(world, () => site!.complete, 10_000);
+    runUntil(world, () => stock.wood >= (RETRAIN.wood ?? 0) + (WORKER.wood ?? 0), 20_000);
     enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [ids[0]!], buildingId: site!.id });
     runUntil(world, () => workers[0]!.kind === 'miner', 5_000);
     const gold = [...world.nodes.values()].find((n) => n.kind === 'goldDeposit')!;
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [ids[0]!], nodeId: gold.id });
     runUntil(world, () => stock.gold >= WORKER_COST, 20_000);
+    give(world, 0, { stone: WORKER.stone ?? 0 }); // no stone store in this short loop
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     runUntil(world, () => world.units.size === 4, 2_000);
   });
@@ -336,7 +342,7 @@ describe('the starter map', () => {
 describe('limits', () => {
   it('the town hall houses 8: no more workers can be ordered once units + queue reach it', () => {
     const { world, hall, stock } = setup();
-    stock.gold = WORKER_COST * 20;
+    give(world, 0, WORKER, 20);
     for (let i = 0; i < 6; i++) spawnUnit(world, 'worker', 0, { x: -6 + i, z: 8 });
     expect(populationCap(world, 0)).toBe(BUILDING_DEFS.townHall.population);
     for (let i = 0; i < 5; i++)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../sim/commands';
-import { createTestWorld, runTicks } from '../sim/testUtils';
+import { BUILDING_DEFS } from '../sim/config';
+import { createTestWorld, give, runTicks } from '../sim/testUtils';
 import { spawnBuilding, spawnUnit } from '../sim/world';
 import { chooseBuilders, chooseTrainee } from './orders';
 
@@ -10,6 +11,7 @@ function setup() {
   const far = spawnUnit(world, 'worker', 0, { x: -10, z: 8 });
   const near = spawnUnit(world, 'worker', 0, { x: 8, z: 5 });
   const miner = spawnUnit(world, 'miner', 0, { x: 9, z: 4 });
+  give(world, 0, BUILDING_DEFS.miningWorkshop.retrains[0]!.cost, 2);
   return { world, workshop, far, near, miner };
 }
 

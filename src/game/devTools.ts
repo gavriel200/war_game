@@ -55,7 +55,7 @@ function stepUntil(world: World, done: () => boolean, maxSeconds: number): void 
 
 /** Workshop by the gold, one miner trained and mining, the other workers chopping. */
 function mineDemo(world: World, stopWhileBuilding = false): void {
-  refund(world, LOCAL_PLAYER, { wood: 100 });
+  refund(world, LOCAL_PLAYER, { wood: 125 }); // the workshop and a miner's training
   const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER).map((u) => u.id);
   const [first] = workers;
   if (first === undefined) return;

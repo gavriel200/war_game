@@ -86,7 +86,7 @@ export const RESOURCE_AREA = { link: 4 } as const;
 export const AUTO_BUILD_SECONDS = 1;
 
 export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
-  /** Chops wood and builds. Bought at the town hall for gold. */
+  /** Chops wood and builds. Bought at the town hall for gold, wood and stone. */
   worker: {
     speed: 3.2,
     radius: 0.35,
@@ -312,16 +312,17 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     buildable: false,
     cost: {},
     buildSeconds: 0,
+    // Workers cost gold, wood and stone: the whole economy has to run to grow.
     trains: [
-      { unit: 'worker', cost: { gold: 50 }, seconds: 12 },
-      { unit: 'builder', cost: { wood: 40, gold: 40 }, seconds: 15, unlock: 'builder' },
+      { unit: 'worker', cost: { gold: 35, wood: 20, stone: 10 }, seconds: 20 },
+      { unit: 'builder', cost: { gold: 50, wood: 50, stone: 20 }, seconds: 30, unlock: 'builder' },
     ],
     retrains: [],
     researches: true,
     // Each level opens more research (TechDef.hallLevel) and houses more villagers.
     levels: [
-      { cost: { wood: 150, stone: 60 }, seconds: 40, population: 4 },
-      { cost: { wood: 300, stone: 200, gold: 100 }, seconds: 70, population: 6 },
+      { cost: { wood: 200, stone: 100, gold: 50 }, seconds: 90, population: 4 },
+      { cost: { wood: 400, stone: 300, gold: 200 }, seconds: 180, population: 6 },
     ],
   },
   /** Built with wood; trains workers into miners and takes their stone and gold. */
@@ -337,7 +338,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     cost: { wood: 100 },
     buildSeconds: 30,
     trains: [],
-    retrains: [{ from: 'worker', to: 'miner', cost: {}, seconds: 15 }],
+    retrains: [{ from: 'worker', to: 'miner', cost: { wood: 25 }, seconds: 20 }],
     researches: false,
   },
   /**
@@ -436,7 +437,7 @@ export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
     footprint: circleFootprint(1.0),
     blocks: true,
   },
-  goldDeposit: { resource: 'gold', amount: 150, radius: 1.0, footprint: circleFootprint(0.85), blocks: true },
+  goldDeposit: { resource: 'gold', amount: 250, radius: 1.0, footprint: circleFootprint(0.85), blocks: true },
   woodPile: pileDef('wood'),
   stonePile: pileDef('stone'),
   goldPile: pileDef('gold'),
@@ -475,7 +476,10 @@ export const LOOSE_GOODS = {
  * are seeded (same seed = same map).
  */
 export const STARTER_MAP = {
-  forests: [{ center: { x: 12, z: -8 }, radius: 5.5, count: 22 }],
+  forests: [
+    { center: { x: 12, z: -8 }, radius: 5.5, count: 22 },
+    { center: { x: 11, z: 12 }, radius: 4.5, count: 15 },
+  ],
   depositPatches: [
     { kind: 'stoneDeposit', center: { x: -11, z: 9 }, spread: 3.5, deposits: [4, 5] },
     { kind: 'goldDeposit', center: { x: -10, z: -11 }, spread: 2.6, deposits: [2, 3] },

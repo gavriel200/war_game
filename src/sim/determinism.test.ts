@@ -37,6 +37,7 @@ function playScript(seed: number): World {
     unitIds: [workers[1]!, workers[2]!],
   });
   runTicks(world, 1600);
+  stock.wood += 25; // the miner's training
   const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop')!;
   enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [workers[1]!], buildingId: workshop.id });
   runTicks(world, 500);
@@ -44,6 +45,8 @@ function playScript(seed: number): World {
   enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [workers[1]!], nodeId: gold.id });
   runTicks(world, 600);
   stock.gold += 50;
+  stock.wood += 20;
+  stock.stone += 10;
   const hall = [...world.buildings.values()][0]!;
   enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
   runTicks(world, 300);
@@ -55,9 +58,9 @@ function playScript(seed: number): World {
     playerId: 0,
     building: 'roadDirt',
     points: [
-      { x: 4, z: 8 },
-      { x: 14, z: 8 },
-      { x: 14, z: 12 },
+      { x: 3, z: 7 },
+      { x: 7, z: 7 },
+      { x: 7, z: 2 },
     ],
   });
   runTicks(world, 1);
