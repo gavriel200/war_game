@@ -7,6 +7,8 @@ import { buildFraction, siteCost } from '../sim/buildings';
 import {
   BUILDING_DEFS,
   FOREST,
+  type LevelDef,
+  RESOURCE_TYPES,
   LOOSE_GOODS,
   MAX_TRAIN_QUEUE,
   RESOURCE_NODE_DEFS,
@@ -30,7 +32,15 @@ import { carryCapacity, isSeedTree } from '../sim/systems/gathering';
 import { canDemolish } from '../sim/buildings';
 import { investedCost } from '../sim/dismantle';
 import { scaleCost } from '../sim/cost';
-import { isUnlocked, playerStat, TECH_DEFS, type UnitStat, unitStat } from '../sim/tech';
+import {
+  isUnlocked,
+  playerStat,
+  TECH_DEFS,
+  TECH_IDS,
+  type Unlock,
+  type UnitStat,
+  unitStat,
+} from '../sim/tech';
 import { buildingName, resourceName, siteName, unitKindName } from './describe';
 import { villagerName } from './names';
 
@@ -120,7 +130,17 @@ export interface BuildingDetail {
   /** Upgradable buildings: the level now and the next one (null at the top). */
   upgrade: {
     level: number;
-    next: { level: number; cost: Cost; seconds: number; affordable: boolean; population: number } | null;
+    next: {
+      level: number;
+      cost: Cost;
+      seconds: number;
+      affordable: boolean;
+      population: number;
+      /** What the level brings, in words ("200 more room", "4 more villagers, new research"). */
+      gives: string;
+      /** The research it still needs (its name), or null if it can be ordered. */
+      locked: string | null;
+    } | null;
     /** 0–1 while upgrading, else null. */
     progress: number | null;
   } | null;
@@ -427,6 +447,11 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
               seconds: nextLevel.seconds,
               affordable: canAfford(world, owner, nextLevel.cost),
               population: nextLevel.population,
+              gives: levelGives(building, nextLevel),
+              locked:
+                nextLevel.unlock && !isUnlocked(world, owner, nextLevel.unlock)
+                  ? unlockName(nextLevel.unlock)
+                  : null,
             }
           : null,
         progress:
@@ -482,6 +507,22 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
         ? (['wood', 'stone', 'gold'] as const).map((r) => ({ resource: r, on: accepts(building, r) }))
         : null,
   };
+}
+
+/** What an upgrade brings, in words. */
+function levelGives(building: Building, level: LevelDef): string {
+  const parts: string[] = [];
+  const room = RESOURCE_TYPES.map((r) => level.storage?.[r] ?? 0).find((n) => n > 0);
+  if (room) parts.push(`${room} more room for each thing it keeps`);
+  if (level.population > 0) parts.push(`room for ${level.population} more villagers`);
+  if (building.kind === 'townHall') parts.push('new research');
+  return parts.join(', ') || 'a bigger building';
+}
+
+/** The name of the research that unlocks `what`. */
+function unlockName(what: Unlock): string {
+  const id = TECH_IDS.find((t) => TECH_DEFS[t].effects.some((e) => e.kind === 'unlock' && e.what === what));
+  return id ? TECH_DEFS[id].name : 'research';
 }
 
 function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDetail {

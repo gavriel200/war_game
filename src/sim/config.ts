@@ -199,6 +199,10 @@ export interface LevelDef {
   seconds: number;
   /** Extra villagers housed from this level on. */
   population: number;
+  /** Extra storage from this level on (for the resources the building takes). */
+  storage?: Partial<Record<ResourceType, number>>;
+  /** Research needed before this upgrade can be ordered. */
+  unlock?: Unlock;
 }
 
 export interface LineDef {
@@ -383,6 +387,23 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     trains: [],
     retrains: [],
     researches: false,
+    // Upgrades once researched: more room for what it keeps.
+    levels: [
+      {
+        cost: { wood: 120, stone: 40 },
+        seconds: 45,
+        population: 0,
+        storage: { wood: 200, stone: 200, gold: 200 },
+        unlock: 'storeUpgrades',
+      },
+      {
+        cost: { wood: 220, stone: 140, gold: 40 },
+        seconds: 75,
+        population: 0,
+        storage: { wood: 300, stone: 300, gold: 300 },
+        unlock: 'greatStores',
+      },
+    ],
   },
   /** Plants saplings around it and makes trees nearby grow faster. */
   forester: {

@@ -96,7 +96,9 @@ export function think(bot: OpeningBot, world: World): Command[] {
   const training = units.some((u) => u.task.kind === 'train');
   const retrain = workshop && BUILDING_DEFS.miningWorkshop.retrains[0];
   if (workshop?.complete && mineStore?.complete && retrain && miners < TARGET_MINERS && !training) {
-    const workers = units.filter((u) => u.kind === 'worker' && u.task.kind !== 'build');
+    const workers = units.filter(
+      (u) => u.kind === 'worker' && (u.task.kind === 'gather' || u.task.kind === 'idle'),
+    );
     const pick = nearest(workers, workshop.pos, 1)[0];
     if (pick && workers.length > 2 && canAfford(world, me, retrain.cost)) {
       out.push({ type: 'retrain', playerId: me, unitIds: [pick.id], buildingId: workshop.id });
@@ -126,6 +128,19 @@ export function think(bot: OpeningBot, world: World): Command[] {
     out.push({ type: 'research', playerId: me, buildingId: hall.id, tech: FIRST_TECH });
     const scholar = nearest(
       units.filter((u) => UNIT_DEFS[u.kind].studies),
+      hall.pos,
+      1,
+    )[0];
+    if (scholar) {
+      out.push({ type: 'study', playerId: me, unitIds: [scholar.id], buildingId: hall.id });
+      busy.add(scholar.id);
+    }
+  }
+
+  // Research paused with nobody studying: send someone back in.
+  if (hall.research && !units.some((u) => u.task.kind === 'study')) {
+    const scholar = nearest(
+      units.filter((u) => UNIT_DEFS[u.kind].studies && !busy.has(u.id) && u.task.kind !== 'train'),
       hall.pos,
       1,
     )[0];

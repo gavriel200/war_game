@@ -22,7 +22,16 @@ export type UnitStat =
   | 'buildRate';
 
 export type Unlock =
-  'storehouse' | 'builder' | 'forester' | 'dirtRoads' | 'plankRoads' | 'pavedRoads' | 'trenches' | 'fences';
+  | 'storehouse'
+  | 'storeUpgrades'
+  | 'greatStores'
+  | 'builder'
+  | 'forester'
+  | 'dirtRoads'
+  | 'plankRoads'
+  | 'pavedRoads'
+  | 'trenches'
+  | 'fences';
 
 /**
  * Per-player numbers techs can raise (base values in PLAYER_STATS). New
@@ -72,6 +81,7 @@ export type TechId =
   | 'stakedTrenches'
   | 'fences'
   | 'storehouses'
+  | 'greatStorehouses'
   | 'biggerStores'
   | 'longhouse'
   | 'greatLonghouse';
@@ -279,14 +289,24 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     effects: [{ kind: 'unlock', what: 'fences' }],
   },
   storehouses: {
-    name: 'Bigger Storehouses',
-    description: 'Every storehouse holds 200 more.',
+    name: 'Storehouse Upgrades',
+    description: 'Storehouses can be upgraded to level II: 200 more room each.',
     branch: 'logistics',
     cost: { wood: 120, stone: 60 },
     seconds: 90,
     requires: [],
     hallLevel: 2,
-    effects: [{ kind: 'storage', building: 'storehouse', add: { wood: 200, stone: 200, gold: 200 } }],
+    effects: [{ kind: 'unlock', what: 'storeUpgrades' }],
+  },
+  greatStorehouses: {
+    name: 'Great Storehouses',
+    description: 'Storehouses can be upgraded to level III: another 300 room each.',
+    branch: 'logistics',
+    cost: { wood: 200, stone: 150, gold: 50 },
+    seconds: 150,
+    requires: ['storehouses'],
+    hallLevel: 3,
+    effects: [{ kind: 'unlock', what: 'greatStores' }],
   },
   biggerStores: {
     name: 'Hall Cellar',

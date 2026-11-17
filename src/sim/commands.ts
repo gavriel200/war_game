@@ -271,6 +271,7 @@ export function applyCommand(world: World, command: Command): void {
       const b = world.buildings.get(command.buildingId);
       const next = b && BUILDING_DEFS[b.kind].levels?.[b.level - 1];
       if (!b || !next || b.owner !== command.playerId || !b.complete || b.upgrade) return;
+      if (next.unlock && !isUnlocked(world, command.playerId, next.unlock)) return;
       if (!pay(world, command.playerId, next.cost, b)) return;
       b.upgrade = { progress: 0 };
       return;

@@ -82,8 +82,13 @@ describe('units on the move', () => {
   it('walk around the town hall instead of through it', () => {
     const w = createFrontierScenario(1);
     const hall = [...w.buildings.values()][0]!.pos;
-    const unit = spawnUnit(w, 'worker', 0, { x: -7, z: 0.3 });
-    enqueueCommand(w, { type: 'move', playerId: 0, unitIds: [unit.id], target: { x: 7, z: 0.3 } });
+    const unit = spawnUnit(w, 'worker', 0, { x: hall.x + 0.3, z: hall.z - 7 });
+    enqueueCommand(w, {
+      type: 'move',
+      playerId: 0,
+      unitIds: [unit.id],
+      target: { x: hall.x + 0.3, z: hall.z + 7 },
+    });
     runUntil(
       w,
       () => {
@@ -95,7 +100,7 @@ describe('units on the move', () => {
       },
       2000,
     );
-    expect(Math.hypot(unit.pos.x - 7, unit.pos.z - 0.3)).toBeLessThan(0.2);
+    expect(Math.hypot(unit.pos.x - hall.x - 0.3, unit.pos.z - hall.z - 7)).toBeLessThan(0.2);
   });
 
   it('cross the river through a ford and arrive', () => {

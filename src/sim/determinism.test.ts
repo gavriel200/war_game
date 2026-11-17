@@ -123,7 +123,7 @@ describe('starting scenario (starter map)', () => {
 
   it('is the tiny map: a town hall, three workers, trees, stone and gold', () => {
     expect(world.terrain.layout).toBe('starter');
-    expect([...world.buildings.values()].map((b) => b.kind)).toEqual(['townHall']);
+    expect([...world.buildings.values()].map((b) => b.kind)).toEqual(['townHall', 'storehouse']);
     expect(world.units.size).toBe(3);
     expect(trees.length).toBeGreaterThanOrEqual(15);
     expect(stones.length).toBeGreaterThanOrEqual(4);
@@ -180,7 +180,7 @@ describe('frontier scenario (big map, kept for later)', () => {
 
   it('has a town hall, three workers, and a forest', () => {
     const world = createFrontierScenario(1);
-    expect([...world.buildings.values()].map((b) => b.kind)).toEqual(['townHall']);
+    expect([...world.buildings.values()].map((b) => b.kind)).toEqual(['townHall', 'storehouse']);
     expect(world.units.size).toBe(3);
     expect(world.nodes.size).toBeGreaterThan(30);
   });
