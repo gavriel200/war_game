@@ -16,6 +16,7 @@ import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
 import { FencesView } from '../render/fencesView';
 import { GroundOverlay } from '../render/groundOverlay';
 import { applyGroundDip } from '../render/terrainDip';
+import { terrainDipAt } from '../render/groundDip';
 import { PlacementGhost } from '../render/placementGhost';
 import { WaterView } from '../render/waterView';
 import { WorldView } from '../render/worldView';
@@ -340,7 +341,7 @@ export class Game {
       onPlacementExit: () => this.hud.dock.show('build'),
       menuOpen: () => this.hud.dock.open !== null,
     });
-    this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads);
+    this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads, design.trenches);
     this.fences = new FencesView(this.ctx.scene, design.fences);
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
@@ -453,7 +454,7 @@ export class Game {
     this.fences.update(this.world);
     if (this.world.ground.version !== this.groundVersion) {
       this.groundVersion = this.world.ground.version;
-      applyGroundDip(this.terrainMesh, this.world);
+      applyGroundDip(this.terrainMesh, this.world, terrainDipAt);
       hideOnSurfaces(this.decorations, this.world);
     }
     this.water?.update(this.time);

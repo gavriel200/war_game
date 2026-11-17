@@ -12,6 +12,7 @@ import {
   DodecahedronGeometry,
   Group,
   IcosahedronGeometry,
+  SphereGeometry,
   TorusGeometry,
 } from 'three';
 import { part, pivot, shade } from '../models/modelKit';
@@ -422,6 +423,192 @@ function forgeHeadframe(team: number): WorkshopModel {
   return { root };
 }
 
+// ---------------------------------------------------------------- round 3
+// Your Timbered forge with more wood, a little smaller, a detailed shingle
+// roof, and a busier mining yard (cart, rock heaps, picks, lantern).
+
+const PLASTER = 0xe8dcc0;
+const ROOF_RED = 0x7a3e2a;
+
+/** A gable roof (ridge along z) with shingle courses, a ridge beam and bargeboards. */
+function shingleRoof(
+  parent: Group,
+  team: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  d: number,
+): void {
+  part(gableRoof(w, h, d), ROOF_RED, x, y, 0, parent);
+  const rw = w / 2;
+  const slope = Math.atan2(h, rw);
+  for (const side of [-1, 1]) {
+    for (let i = 1; i <= 7; i++) {
+      const t = i / 8;
+      // Course lines only: no shadows of their own (they'd read as black stripes).
+      part(
+        new BoxGeometry(0.05, 0.018, d + 0.02),
+        shade(ROOF_RED, i % 2 ? 0.86 : 0.93),
+        x + side * rw * (1 - t),
+        y + h * t + 0.015,
+        0,
+        parent,
+        {
+          rotation: [0, 0, -side * slope],
+        },
+      ).castShadow = false;
+    }
+    // Bargeboards along both gable edges.
+    const len = Math.hypot(rw, h);
+    for (const z of [d / 2 + 0.03, -d / 2 - 0.03])
+      part(new BoxGeometry(len, 0.1, 0.05), TIMBER_DARK, x + side * rw * 0.5, y + h * 0.5 + 0.04, z, parent, {
+        rotation: [0, 0, -side * slope],
+      });
+  }
+  part(new BoxGeometry(0.12, 0.12, d + 0.1), TIMBER_DARK, x, y + h, 0, parent);
+  for (const z of [d / 2 + 0.06, -d / 2 - 0.06])
+    part(new ConeGeometry(0.07, 0.22, 5), team, x, y + h + 0.14, z, parent);
+}
+
+/**
+ * The timbered mine house, `w` wide (x) and `d` deep, door at +z: stone
+ * plinth, plank-clad ground floor, jettied half-timbered upper floor with
+ * team shutters, shingle roof and a chimney.
+ */
+function timberedHouse(parent: Group, team: number, x: number, w: number, d: number): void {
+  const plinth = 0.4;
+  part(new BoxGeometry(w + 0.1, plinth, d + 0.1), STONE, x, plinth / 2, 0, parent);
+  for (let i = 0; i < 8; i++)
+    part(
+      new BoxGeometry(0.26, 0.12, 0.03),
+      STONE_DARK,
+      x - w / 2 + 0.25 + ((i * 0.37) % (w - 0.4)),
+      0.1 + (i % 3) * 0.11,
+      d / 2 + 0.06,
+      parent,
+    );
+  // Ground floor: a core clad in planks on all four sides.
+  const g0 = plinth;
+  const g1 = 1.15;
+  part(new BoxGeometry(w, g1 - g0, d), TIMBER, x, (g0 + g1) / 2, 0, parent);
+  for (const z of [d / 2 + 0.02, -d / 2 - 0.02]) planks(parent, w, g1 - g0, x, (g0 + g1) / 2, z);
+  for (const sx of [w / 2 + 0.02, -w / 2 - 0.02]) planks(parent, d, g1 - g0, x + sx, (g0 + g1) / 2, 0, false);
+  for (const sx of [-w / 2, w / 2])
+    for (const z of [-d / 2, d / 2])
+      part(new BoxGeometry(0.13, g1 - g0 + 0.05, 0.13), TIMBER_DARK, x + sx, (g0 + g1) / 2, z, parent);
+  // Jettied upper floor: plaster between dark timbers, crosses in the end panels.
+  const uw = w + 0.16;
+  const ud = d + 0.2;
+  const u0 = g1;
+  const u1 = 1.95;
+  const um = (u0 + u1) / 2;
+  part(new BoxGeometry(uw + 0.06, 0.1, ud + 0.06), TIMBER_DARK, x, u0, 0, parent);
+  part(new BoxGeometry(uw, u1 - u0, ud), PLASTER, x, um, 0, parent);
+  const n = 4;
+  for (const z of [ud / 2 + 0.01, -ud / 2 - 0.01]) {
+    for (let i = 0; i <= n; i++)
+      part(new BoxGeometry(0.09, u1 - u0, 0.04), TIMBER_DARK, x - uw / 2 + (i * uw) / n, um, z, parent);
+    part(new BoxGeometry(uw, 0.08, 0.05), TIMBER_DARK, x, u1 - 0.04, z, parent);
+    for (const i of [0, 3]) {
+      const cx = x - uw / 2 + ((i + 0.5) * uw) / n;
+      for (const r of [0.7, -0.7])
+        part(new BoxGeometry(0.06, 0.95, 0.04), TIMBER_DARK, cx, um, z, parent, { rotation: [0, 0, r] });
+    }
+  }
+  for (const sx of [uw / 2 + 0.01, -uw / 2 - 0.01]) {
+    for (const z of [-ud / 4, ud / 4])
+      part(new BoxGeometry(0.04, u1 - u0, 0.09), TIMBER_DARK, x + sx, um, z, parent);
+    part(new BoxGeometry(0.04, 0.07, ud * 0.9), TIMBER_DARK, x + sx, um, 0, parent, {
+      rotation: [0.6, 0, 0],
+    });
+  }
+  // Upper windows with team shutters (front).
+  for (const wx of [-uw / 2 + (1.5 * uw) / n, -uw / 2 + (2.5 * uw) / n]) {
+    part(new BoxGeometry(0.3, 0.32, 0.03), 0x2e231a, x + wx, um, ud / 2 + 0.03, parent);
+    part(new BoxGeometry(0.36, 0.04, 0.08), TIMBER_DARK, x + wx, um - 0.18, ud / 2 + 0.04, parent);
+    for (const side of [-1, 1])
+      part(new BoxGeometry(0.14, 0.34, 0.03), team, x + wx + side * 0.23, um, ud / 2 + 0.04, parent);
+  }
+  // Gable fill (planks) and the roof.
+  part(gableRoof(uw, 0.85, ud), PLANK, x, u1, 0, parent);
+  shingleRoof(parent, team, x, u1 - 0.12, uw + 0.42, 1.0, ud + 0.38);
+  // Door with frame and straps, a step, the picks sign on the gable.
+  const fz = d / 2 + 0.05;
+  for (const sx of [-0.33, 0.33])
+    part(new BoxGeometry(0.09, 0.78, 0.06), TIMBER_DARK, x + sx, g0 + 0.39, fz, parent);
+  part(new BoxGeometry(0.76, 0.09, 0.07), TIMBER_DARK, x, g0 + 0.8, fz, parent);
+  part(new BoxGeometry(0.58, 0.74, 0.03), DOOR, x, g0 + 0.37, fz, parent);
+  for (const y of [0.18, 0.56]) part(new BoxGeometry(0.5, 0.04, 0.04), IRON, x, g0 + y, fz + 0.01, parent);
+  part(new BoxGeometry(0.8, 0.12, 0.3), STONE_DARK, x, 0.06, d / 2 + 0.25, parent);
+  const sign = pivot(parent, x, 0, 0);
+  crossedPicks(sign, team, 2.35, ud / 2 + 0.06);
+  // Chimney at the back.
+  part(new BoxGeometry(0.36, 2.6, 0.36), STONE_DARK, x + w / 2 - 0.35, 1.3, -d / 2 + 0.1, parent);
+  part(new BoxGeometry(0.44, 0.08, 0.44), STONE, x + w / 2 - 0.35, 2.62, -d / 2 + 0.1, parent);
+}
+
+/** A heap of ore with a few gold glints. */
+function oreHeap(parent: Group, x: number, z: number, count: number, size = 0.13): void {
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.4;
+    const ring = i < 6 ? 0.18 : 0.08;
+    part(
+      new DodecahedronGeometry(size - (i % 3) * 0.02, 0),
+      i % 5 === 2 ? GOLD : i % 2 ? ORE_GRAY : STONE_DARK,
+      x + Math.cos(a) * ring,
+      size * 0.7 + (i < 6 ? 0 : 0.12),
+      z + Math.sin(a) * ring,
+      parent,
+      { rotation: [a, a * 0.7, 0] },
+    );
+  }
+}
+
+function timberedMineworks(team: number): WorkshopModel {
+  const root = new Group();
+  timberedHouse(root, team, -0.2, 2.3, 1.7);
+  cartOnRails(root, 1.35, 0.6, 0);
+  oreHeap(root, -1.45, 1.25, 9);
+  oreHeap(root, 0.75, 1.3, 7, 0.1);
+  pickRack(root, -1.42, -0.2, Math.PI / 2);
+  lantern(root, 0.95, 1.45);
+  barrel(root, 1.55, -0.9);
+  oreCrate(root, 1.5, -0.35, 0.3);
+  return { root };
+}
+
+function timberedLeanTo(team: number): WorkshopModel {
+  const root = new Group();
+  timberedHouse(root, team, -0.55, 2.0, 1.6);
+  // A timber lean-to on the right: posts, a sloped plank roof, an ore sorting table, sacks.
+  const lx = 1.15;
+  for (const z of [-0.75, 0.75]) part(new BoxGeometry(0.1, 1.4, 0.1), TIMBER_DARK, lx + 0.55, 0.7, z, root);
+  part(new BoxGeometry(0.1, 0.1, 1.7), TIMBER_DARK, lx + 0.55, 1.4, 0, root);
+  const roof = pivot(root, lx, 1.55, 0);
+  roof.rotation.z = -0.32;
+  // Boards running down the slope, with dark seams between them.
+  part(new BoxGeometry(1.25, 0.04, 1.75), PLANK, 0, 0, 0, roof);
+  for (let z = -0.75; z <= 0.76; z += 0.25)
+    part(new BoxGeometry(1.26, 0.045, 0.02), TIMBER_DARK, 0, 0.002, z, roof);
+  part(new BoxGeometry(0.06, 0.07, 1.8), TIMBER_DARK, -0.6, 0.03, 0, roof);
+  part(new BoxGeometry(0.9, 0.06, 0.5), PLANK, lx, 0.65, -0.35, root);
+  for (const tx of [-0.38, 0.38])
+    for (const tz of [-0.55, -0.15])
+      part(new BoxGeometry(0.06, 0.62, 0.06), TIMBER_DARK, lx + tx, 0.31, tz, root);
+  oreHeap(root, lx - 0.1, -0.35, 5, 0.07);
+  for (let i = 0; i < 3; i++)
+    part(new SphereGeometry(0.15, 7, 5), 0xc9b48a, lx - 0.25 + i * 0.25, 0.14, 0.45, root, {
+      scale: [1, 0.85, 1],
+    });
+  cartOnRails(root, 0.25, 1.25, Math.PI / 2);
+  oreHeap(root, -1.5, 1.25, 9);
+  oreHeap(root, 1.55, 1.3, 6, 0.1);
+  pickRack(root, -1.62, -0.2, Math.PI / 2);
+  lantern(root, -0.95, 1.3);
+  return { root };
+}
+
 export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
   {
     id: 'timber-workshop',
@@ -483,5 +670,21 @@ export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
       'A compact forge beside a tall timber mine headframe with a team-colored winding wheel, cart and ore at the shaft.',
     round: 2,
     build: forgeHeadframe,
+  },
+  {
+    id: 'timbered-mineworks',
+    name: 'Timbered · Mine Works',
+    description:
+      'Your Timbered forge, smaller and woodier: plank-clad ground floor, crossed timbers, shingle roof with bargeboards, ore cart, rock heaps, pick rack, lantern.',
+    round: 3,
+    build: timberedMineworks,
+  },
+  {
+    id: 'timbered-lean-to',
+    name: 'Timbered · Lean-to',
+    description:
+      'The timbered mine house with a plank lean-to over an ore sorting table and sacks, a cart on rails across the yard and heaps of rock.',
+    round: 3,
+    build: timberedLeanTo,
   },
 ];

@@ -4,6 +4,7 @@
  * whole map. It redraws only when the sim's `ground.version` changes.
  */
 import {
+  BufferAttribute,
   Color,
   DataTexture,
   LinearFilter,
@@ -20,11 +21,33 @@ import { hash2Unit } from '../sim/core/noise';
 import { terrainHeight } from '../sim/terrain';
 import type { World } from '../sim/world';
 import type { RoadStyle } from './catalog/roads';
+import { TRENCH_PATTERNS, type TrenchStyle } from './catalog/trenches';
 import { applyGroundDetail } from './groundDetail';
 import { applyGroundDip } from './terrainDip';
+import { groundDip, TRENCH_DEPTH, trenchBank } from './groundDip';
 
 /** Lift above the terrain so the overlay never flickers into it. */
 const LIFT = 0.05;
+
+/** Up to this many cells across, the overlay mesh is subdivided twice per cell. */
+const MAX_FINE_CELLS = 200;
+
+const NONE = SURFACES.indexOf('none');
+const TRENCH = SURFACES.indexOf('trench');
+
+/** Whether a trench is within two cells of `k` (its walls and the earth bank lie there). */
+function besideTrench(surface: Uint8Array, k: number, size: number): boolean {
+  const i = k % size;
+  const j = (k - i) / size;
+  for (let dj = -2; dj <= 2; dj++) {
+    for (let di = -2; di <= 2; di++) {
+      const x = i + di;
+      const y = j + dj;
+      if (x >= 0 && y >= 0 && x < size && y < size && surface[y * size + x] === TRENCH) return true;
+    }
+  }
+  return false;
+}
 
 export class GroundOverlay {
   readonly mesh: Mesh;
@@ -40,10 +63,13 @@ export class GroundOverlay {
     scene: Scene,
     private readonly world: World,
     private readonly style: RoadStyle,
+    trench: TrenchStyle,
   ) {
     const { size, origin, cellSize } = world.nav;
     const extent = size * cellSize;
-    const geometry = new PlaneGeometry(extent, extent, size, size);
+    // Two vertices per cell on small maps, so trench walls and floors have real shape.
+    const segments = size <= MAX_FINE_CELLS ? size * 2 : size;
+    const geometry = new PlaneGeometry(extent, extent, segments, segments);
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(origin + extent / 2, 0, origin + extent / 2);
     const pos = geometry.getAttribute('position');
@@ -81,9 +107,25 @@ export class GroundOverlay {
     applyGroundDetail(
       material,
       this.codes,
-      { wobble: style.wobble ?? 0.6, edging: style.edging ?? 0, contrast: style.contrast ?? 1 },
+      {
+        wobble: style.wobble ?? 0.6,
+        edging: style.edging ?? 0,
+        contrast: style.contrast ?? 1,
+        plankAngle: style.plankAngle ?? 0,
+        tidy: style.tidy ?? 0,
+        trench: {
+          floor: new Color(trench.floor),
+          wall: new Color(trench.wall),
+          pattern: TRENCH_PATTERNS.indexOf(trench.pattern),
+        },
+      },
       size,
     );
+    // Per-vertex dig depth (0–1) and its downhill direction: smooth across
+    // triangles, so trench walls, board rows and the rim follow the trench.
+    geometry.setAttribute('aDip', new BufferAttribute(new Float32Array(pos.count), 1));
+    geometry.setAttribute('aDipDir', new BufferAttribute(new Float32Array(pos.count * 2), 2));
+    geometry.setAttribute('aBank', new BufferAttribute(new Float32Array(pos.count), 1));
     this.mesh = new Mesh(geometry, material);
     this.mesh.name = 'ground-overlay';
     this.mesh.renderOrder = 1;
@@ -93,24 +135,63 @@ export class GroundOverlay {
     this.update();
   }
 
+  /** Fills aDip / aDipDir from the current trenches (only near them; zero elsewhere). */
+  private updateDipAttributes(): void {
+    const geo = this.mesh.geometry;
+    const pos = geo.getAttribute('position');
+    const dip = geo.getAttribute('aDip') as BufferAttribute;
+    const dir = geo.getAttribute('aDipDir') as BufferAttribute;
+    const bank = geo.getAttribute('aBank') as BufferAttribute;
+    const e = 0.2;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const d = groundDip(this.world, x, z);
+      const near = d > 0 || groundDip(this.world, x + 0.5, z) > 0 || groundDip(this.world, x - 0.5, z) > 0;
+      dip.setX(i, d / TRENCH_DEPTH);
+      bank.setX(i, trenchBank(this.world, x, z));
+      if (!near) {
+        dir.setXY(i, 0, 0);
+        continue;
+      }
+      dir.setXY(
+        i,
+        groundDip(this.world, x + e, z) - groundDip(this.world, x - e, z),
+        groundDip(this.world, x, z + e) - groundDip(this.world, x, z - e),
+      );
+    }
+    dip.needsUpdate = true;
+    dir.needsUpdate = true;
+    bank.needsUpdate = true;
+  }
+
   /** Redraws the texture if the ground changed since last time. */
   update(): void {
     const ground = this.world.ground;
     if (ground.version === this.version) return;
     this.version = ground.version;
     applyGroundDip(this.mesh, this.world);
+    this.updateDipAttributes();
     const n = ground.surface.length;
     const speckle = this.style.speckle;
+    const size = this.world.nav.size;
     for (let k = 0; k < n; k++) {
-      const c = this.colors[ground.surface[k] ?? 0] ?? { r: 0, g: 0, b: 0, a: 0 };
+      // Bare cells beside a trench hold its sloping walls: paint them as trench too.
+      const surface =
+        ground.surface[k] === NONE && besideTrench(ground.surface, k, size)
+          ? TRENCH
+          : (ground.surface[k] ?? 0);
+      const c = this.colors[surface] ?? { r: 0, g: 0, b: 0, a: 0 };
       // A hint of per-cell variation (the shader adds the real texture).
       const v = 1 + (hash2Unit(k, 17, 3) - 0.5) * 0.5 * speckle;
       const o = k * 4;
       this.data[o] = Math.min(255, c.r * v);
       this.data[o + 1] = Math.min(255, c.g * v);
       this.data[o + 2] = Math.min(255, c.b * v);
-      this.data[o + 3] = c.a;
-      this.codeData[k] = ground.surface[k] ?? 0;
+      // Trench pixels get their alpha from the dig (shader), so trench cells add none here:
+      // filtered into the grass next to them it would draw a ragged fringe.
+      this.data[o + 3] = surface === TRENCH ? 0 : c.a;
+      this.codeData[k] = surface;
     }
     this.texture.needsUpdate = true;
     this.codes.needsUpdate = true;

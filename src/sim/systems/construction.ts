@@ -206,10 +206,14 @@ function finishSite(world: World, site: Building): void {
     for (const idx of polylineCells(world.nav, points, line.width + 2 * NAV.clearance)) {
       world.nav.blockers[idx] = (world.nav.blockers[idx] ?? 0) + 1;
     }
+  }
+  // Fences and trenches keep their segments (drawn as panels / the dug shape).
+  const kind = line.blocks ? 'fence' : line.surface === 'trench' ? 'trench' : null;
+  if (kind) {
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1];
       const b = points[i];
-      if (a && b) world.structures.push({ kind: 'fence', from: { ...a }, to: { ...b } });
+      if (a && b) world.structures.push({ kind, from: { ...a }, to: { ...b } });
     }
   }
   removeBuilding(world, site);

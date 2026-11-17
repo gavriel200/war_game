@@ -8,6 +8,8 @@ import type { BufferAttribute, Mesh } from 'three';
 import type { World } from '../sim/world';
 import { groundDip } from './groundDip';
 
+type DipFn = (world: World, x: number, z: number) => number;
+
 interface DipState {
   base: Float32Array;
   dip: Float32Array;
@@ -15,8 +17,12 @@ interface DipState {
 
 const states = new WeakMap<Mesh, DipState>();
 
-/** Applies the current trench dips to `mesh` (positions in world x/z, y up, no transform). */
-export function applyGroundDip(mesh: Mesh, world: World): void {
+/**
+ * Applies the current trench dips to `mesh` (positions in world x/z, y up, no
+ * transform). `dipAt` gives the depth: the trench's shape by default; the
+ * terrain mesh passes `terrainDipAt` (a wider hole under the overlay).
+ */
+export function applyGroundDip(mesh: Mesh, world: World, dipAt: DipFn = groundDip): void {
   const pos = mesh.geometry.getAttribute('position') as BufferAttribute;
   let state = states.get(mesh);
   if (!state) {
@@ -27,7 +33,7 @@ export function applyGroundDip(mesh: Mesh, world: World): void {
   }
   let changed = false;
   for (let i = 0; i < pos.count; i++) {
-    const d = groundDip(world, pos.getX(i), pos.getZ(i));
+    const d = dipAt(world, pos.getX(i), pos.getZ(i));
     if (d === state.dip[i]) continue;
     state.dip[i] = d;
     pos.setY(i, (state.base[i] ?? 0) - d);

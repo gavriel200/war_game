@@ -23,6 +23,9 @@ import {
 import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
 import { FENCE_STYLES } from '../render/catalog/fences';
+import { TRENCH_STYLES, type TrenchStyle } from '../render/catalog/trenches';
+import { applyGroundDip } from '../render/terrainDip';
+import { terrainDipAt, TRENCH_DEPTH } from '../render/groundDip';
 import { FLORA_STYLES } from '../render/catalog/flora';
 import { GOLD_DEPOSIT_STYLES, GOLD_MATERIAL, type GoldDepositStyle } from '../render/catalog/goldDeposits';
 import { BUILDER_VARIANTS } from '../render/catalog/builders';
@@ -279,7 +282,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       lay('woodRoad', { x: 0, z: -4 }, { x: 2.5, z: 4 });
       lay('stoneRoad', { x: 2.6, z: -4 }, { x: 3.6, z: 0 });
       lay('stoneRoad', { x: 3.6, z: 0 }, { x: 5.4, z: 4 });
-      const overlay = new GroundOverlay(new Scene(), world, style);
+      const overlay = new GroundOverlay(new Scene(), world, style, s.design.trenches);
       overlay.mesh.position.y = -terrainHeight(world.terrain, 0, 0);
       const scale = s.design.worker.build(s.teamColor);
       animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
@@ -294,6 +297,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       group.add(overlay.mesh);
       return preview;
     }
+    case 'trenches':
+      return trenchPatch(resolveVariant(TRENCH_STYLES, variantId), s);
     case 'mountains':
       return mountainPatch(resolveVariant(MOUNTAIN_STYLES, variantId), s);
     case 'water':
@@ -603,6 +608,55 @@ function mountainPatch(style: MountainStyle, s: PreviewSettings): PreviewScene {
     size: m.radius * 3,
     camera: [m.radius * 2.4, m.radius * 1.9, m.radius * 2.4],
   });
+}
+
+/**
+ * A bent trench dug into a patch of real terrain (ground and overlay both
+ * dipped, as in the game), a dirt road crossing to the side, and a worker
+ * standing down in it for scale.
+ */
+function trenchPatch(style: TrenchStyle, s: PreviewSettings): PreviewScene {
+  const world = createWorld(1, 'starter');
+  // Out on the grass, away from the town hall's trodden ground.
+  const oz = 15;
+  const lay = (surface: Surface, a: Vec2, b: Vec2, width: number): void => {
+    for (const k of lineCells(world.nav, { x: a.x, z: a.z + oz }, { x: b.x, z: b.z + oz }, width))
+      setSurface(world, k, surface);
+  };
+  lay('dirtRoad', { x: -5, z: 3.2 }, { x: 5, z: 3.2 }, 1.6);
+  const corners = [
+    { x: -4.5, z: -3 + oz },
+    { x: 0.5, z: 0.5 + oz },
+    { x: 4.5, z: -2.5 + oz },
+  ];
+  for (let i = 1; i < corners.length; i++) {
+    const a = corners[i - 1] as Vec2;
+    const b = corners[i] as Vec2;
+    for (const k of lineCells(world.nav, a, b, 1.2)) setSurface(world, k, 'trench');
+    world.structures.push({ kind: 'trench', from: a, to: b });
+  }
+  const y0 = terrainHeight(world.terrain, 0, oz);
+  const group = new Group();
+  const ground = createTerrainMesh(world.terrain, s.design, { centerX: 0, centerZ: oz, size: 14 });
+  applyGroundDip(ground, world, terrainDipAt);
+  ground.position.set(0, -y0, -oz);
+  ground.receiveShadow = true;
+  group.add(ground);
+  const overlay = new GroundOverlay(new Scene(), world, s.design.roads, style);
+  overlay.mesh.position.set(0, -y0, -oz);
+  const man = s.design.worker.build(s.teamColor);
+  animateHuman(man, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+  man.root.position.set(0.5, -TRENCH_DEPTH, 0.5);
+  man.root.rotation.y = 0.6;
+  group.add(man.root);
+  const patch = new Mesh(new BoxGeometry(11, 0.1, 9));
+  patch.visible = false;
+  group.add(patch);
+  const preview = showcase(s, group, 6.5, 0.75, 0.55);
+  // The flat stand would cover the dug hole: the terrain patch is the ground here.
+  for (const child of group.parent?.children ?? []) if (child !== group) child.visible = false;
+  group.add(overlay.mesh);
+  return preview;
 }
 
 /** A bend of the river including a ford (the light, shallow crossing). */

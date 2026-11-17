@@ -312,13 +312,124 @@ function yardModel(root: Group, team: number, spots: PileSpots): StorehouseModel
   return { root, setStock, setFocus };
 }
 
+/**
+ * The yard keeper's cottage (door at +z): stone footing, framed log walls,
+ * a layered thatch roof with a ridge cap and crossed gable horns, a framed
+ * plank door with iron straps, a shuttered window, chimney and lantern.
+ */
+function cottage(hut: Group, team: number): void {
+  const w = 1.3;
+  const d = 1.0;
+  const base = 0.16;
+  const wallH = 1.05;
+  const top = base + wallH;
+  part(new BoxGeometry(w + 0.12, base, d + 0.12), STONE, 0, base / 2, 0, hut);
+  for (const [x, z] of [
+    [-0.5, 0.56],
+    [0.15, 0.56],
+    [0.71, 0.1],
+    [-0.71, -0.3],
+  ] as const)
+    part(new BoxGeometry(0.2, base * 0.7, 0.04), STONE_DARK, x, base * 0.5, z, hut, {
+      rotation: [0, Math.abs(x) > 0.7 ? Math.PI / 2 : 0, 0],
+    });
+  part(new BoxGeometry(w, wallH, d), TIMBER, 0, base + wallH / 2, 0, hut);
+  // Log courses on the long walls, corner posts and a sill beam.
+  for (let y = base + 0.18; y < top - 0.05; y += 0.19)
+    for (const x of [-w / 2 - 0.01, w / 2 + 0.01])
+      part(new BoxGeometry(0.025, 0.03, d), TIMBER_DARK, x, y, 0, hut);
+  for (const x of [-w / 2, w / 2])
+    for (const z of [-d / 2, d / 2])
+      part(new BoxGeometry(0.11, wallH + 0.04, 0.11), TIMBER_DARK, x, base + wallH / 2, z, hut);
+  part(new BoxGeometry(w + 0.06, 0.08, d + 0.06), TIMBER_DARK, 0, top, 0, hut);
+  // Gable ends: boards with seams.
+  const gableH = 0.62;
+  part(gableRoof(w, gableH, d), PLANK, 0, top, 0, hut);
+  for (const x of [-0.3, 0, 0.3])
+    for (const z of [d / 2 + 0.005, -d / 2 - 0.005])
+      part(
+        new BoxGeometry(0.02, gableH * (1 - Math.abs(x) / (w / 2)) * 0.9, 0.01),
+        TIMBER_DARK,
+        x,
+        top + 0.2,
+        z,
+        hut,
+      );
+
+  // Thatch roof: a deep eave, course lines down each slope, a ridge cap.
+  const over = 0.16;
+  const rw = w / 2 + over;
+  const rh = gableH + over * 0.75;
+  const ry = top - over * 0.6;
+  part(gableRoof(rw * 2, rh, d + over * 2.2), THATCH, 0, ry, 0, hut);
+  const slope = Math.atan2(rh, rw);
+  const slopeLen = Math.hypot(rw, rh);
+  for (const side of [-1, 1]) {
+    for (const t of [0.12, 0.38, 0.62, 0.84]) {
+      part(
+        new BoxGeometry(0.035, slopeLen * 0.03 + 0.03, d + over * 2.24),
+        shade(THATCH, 0.78),
+        side * rw * (1 - t),
+        ry + rh * t + 0.02,
+        0,
+        hut,
+        {
+          rotation: [0, 0, -side * (Math.PI / 2 - slope)],
+        },
+      );
+    }
+    // Frayed eave edge.
+    part(
+      new BoxGeometry(0.06, 0.05, d + over * 2.3),
+      shade(THATCH, 0.7),
+      side * (rw - 0.02),
+      ry + 0.02,
+      0,
+      hut,
+    );
+  }
+  part(new BoxGeometry(0.16, 0.16, d + over * 2.4), shade(THATCH, 0.65), 0, ry + rh - 0.02, 0, hut, {
+    rotation: [0, 0, Math.PI / 4],
+  });
+  // Crossed gable horns at both ends.
+  for (const z of [d / 2 + over * 1.15, -d / 2 - over * 1.15])
+    for (const side of [-1, 1])
+      part(new BoxGeometry(0.05, 0.42, 0.05), TIMBER_DARK, side * 0.07, ry + rh + 0.08, z, hut, {
+        rotation: [0, 0, side * 0.55],
+      });
+
+  // Door: frame, planks, iron straps, a step stone.
+  const fz = d / 2 + 0.03;
+  for (const x of [-0.24, 0.24])
+    part(new BoxGeometry(0.07, 0.82, 0.05), TIMBER_DARK, x, base + 0.41, fz, hut);
+  part(new BoxGeometry(0.55, 0.07, 0.05), TIMBER_DARK, 0, base + 0.84, fz, hut);
+  part(new BoxGeometry(0.41, 0.78, 0.03), 0x5a3a22, 0, base + 0.39, fz, hut);
+  for (const x of [-0.1, 0.1]) part(new BoxGeometry(0.008, 0.76, 0.035), 0x3e2716, x, base + 0.39, fz, hut);
+  for (const y of [0.2, 0.6]) part(new BoxGeometry(0.36, 0.035, 0.04), IRON, 0.02, base + y, fz + 0.005, hut);
+  part(new SphereGeometry(0.025, 6, 4), IRON, 0.15, base + 0.42, fz + 0.03, hut);
+  part(new BoxGeometry(0.5, 0.06, 0.24), STONE_DARK, 0, 0.03, d / 2 + 0.2, hut);
+  // Window with open shutters on the yard side (+x).
+  const wx = w / 2 + 0.02;
+  part(new BoxGeometry(0.03, 0.26, 0.3), 0x2e231a, wx, base + 0.62, 0.05, hut);
+  part(new BoxGeometry(0.06, 0.04, 0.38), TIMBER_DARK, wx + 0.02, base + 0.47, 0.05, hut);
+  for (const side of [-1, 1])
+    part(new BoxGeometry(0.02, 0.28, 0.15), team, wx + 0.06, base + 0.62, 0.05 + side * 0.24, hut, {
+      rotation: [0, side * 0.6, 0],
+    });
+  // Chimney through the back of the roof, and a lantern by the door.
+  part(new BoxGeometry(0.24, 1.0, 0.24), STONE, -0.32, top + 0.25, -0.22, hut);
+  part(new BoxGeometry(0.3, 0.06, 0.3), STONE_DARK, -0.32, top + 0.78, -0.22, hut);
+  part(new BoxGeometry(0.03, 0.03, 0.16), IRON, 0.33, base + 0.9, fz + 0.06, hut);
+  part(new BoxGeometry(0.07, 0.1, 0.07), 0xffcf6a, 0.33, base + 0.82, fz + 0.13, hut, { glow: true });
+  part(new BoxGeometry(0.09, 0.02, 0.09), IRON, 0.33, base + 0.88, fz + 0.13, hut);
+  barrel(hut, 0.85, 0.32);
+}
+
 function palisadeYardDetailed(team: number): StorehouseModel {
   const root = new Group();
   part(new BoxGeometry(3.3, 0.04, 2.6), 0x8a7350, 0, 0.02, -0.15, root);
   palisadeRing(root);
-  const hut = pivot(root, -0.95, 0, -0.8);
-  shed(hut, { w: 1.3, d: 1.0, h: 1.3, wall: TIMBER, roof: THATCH, roofH: 0.75, overhang: 0.15 });
-  part(new BoxGeometry(0.28, 0.24, 0.04), 0x2e231a, 0.35, 0.85, 0.52, hut);
+  cottage(pivot(root, -0.95, 0, -0.8), team);
   pennant(root, team, 1.72, 1.45, 0.95, 0.9);
   return yardModel(root, team, { wood: [0.9, 0.55, 0], stone: [-0.2, -0.1, 0], gold: [0.2, 0.7, 0] });
 }

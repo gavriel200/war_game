@@ -27,7 +27,7 @@ export class FencesView {
   update(world: World): void {
     for (; this.built < world.structures.length; this.built++) {
       const s = world.structures[this.built];
-      if (s) this.root.add(this.buildFence(world, s, this.built));
+      if (s?.kind === 'fence') this.root.add(this.buildFence(world, s, this.built));
     }
   }
 

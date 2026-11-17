@@ -26,6 +26,10 @@ export interface RoadStyle extends VariantMeta {
   edging?: number;
   /** Texture strength (default 1). */
   contrast?: number;
+  /** Plank road boards' direction in radians (default 0: across x). */
+  plankAngle?: number;
+  /** 0–1: rough boards → tidy, evenly toned, hand-laid ones (default 0). */
+  tidy?: number;
 }
 
 /** Dug earth at the bottom of a trench. */
@@ -140,13 +144,15 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
     id: 'bright-paved',
     name: 'Bright & Paved',
     description:
-      'High visibility: pale cobbles with dark kerbs, golden planks with dark edges, gentle meander.',
+      'High visibility: pale cobbles with dark kerbs, tidy golden planks laid on the diagonal, gentle meander.',
     round: 2,
     speckle: 0.08,
     soft: true,
     wobble: 1.0,
     edging: 1,
     contrast: 1.3,
+    plankAngle: Math.PI / 4,
+    tidy: 1,
     surfaces: {
       worn: { color: 0xa2814f, alpha: 0.7 },
       dirtRoad: { color: 0x9a6633, alpha: 1 },

@@ -5,12 +5,13 @@
  * - worn path / dirt road: grain at two scales plus scattered pebbles;
  * - plank road: boards with dark seams, a tone per board, wood grain;
  * - stone road: cobbles (jittered cells) with dark grout and a tone each;
- * - trench: churned dark earth.
+ * - trench: walls (told from the floor by their slope) and floor each get a
+ *   color and a pattern from the chosen TrenchStyle.
  * Edges are eroded with noise so roads end organically, not in cell steps.
  * Which pattern a pixel gets comes from a per-cell code texture (the
  * SURFACES index), sampled without filtering.
  */
-import type { DataTexture, MeshLambertMaterial } from 'three';
+import type { Color, DataTexture, MeshLambertMaterial } from 'three';
 import { SURFACES } from '../sim/config';
 
 const CODE = (s: (typeof SURFACES)[number]): string => SURFACES.indexOf(s).toFixed(1);
@@ -21,7 +22,15 @@ const FRAGMENT_HELPERS = /* glsl */ `
   uniform float uEdging;
   uniform float uContrast;
   uniform float uTexel;
+  uniform float uPlankAngle;
+  uniform float uTidy;
+  uniform vec3 uTrenchFloor;
+  uniform vec3 uTrenchWall;
+  uniform float uTrenchPattern;
   varying vec3 vGroundPos;
+  varying float vDip;
+  varying vec2 vDipDir;
+  varying float vBank;
   float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float gNoise(vec2 p) {
     vec2 i = floor(p);
@@ -60,23 +69,80 @@ const FRAGMENT_DETAIL = /* glsl */ `
     float rawAlpha = diffuseColor.a;
     float grain = gNoise(wp * 6.0) * 0.6 + gNoise(wp * 23.0) * 0.4;
     float detail = 1.0;
+    float trenchAlpha = -1.0;
     if (code == ${CODE('woodRoad')}) {
-      // Boards across x, 0.33 m wide, of uneven lengths.
-      float board = floor(wp.x * 3.0);
-      float fx = fract(wp.x * 3.0);
-      float run = wp.y * 0.7 + gHash(vec2(board, 1.0)) * 4.0;
+      // Boards 0.33 m wide, of uneven lengths, turned by uPlankAngle (0 = across x).
+      // Tidy boards: hand-laid seams (a slight wander, never ruler-straight), even tones, fine grain.
+      float ca = cos(uPlankAngle);
+      float sa = sin(uPlankAngle);
+      vec2 pp = vec2(ca * wp.x - sa * wp.y, sa * wp.x + ca * wp.y);
+      pp.x += (gNoise(pp * vec2(0.6, 0.9)) - 0.5) * 0.12 * uTidy;
+      float board = floor(pp.x * 3.0);
+      float fx = fract(pp.x * 3.0);
+      float run = pp.y * 0.7 + gHash(vec2(board, 1.0)) * 4.0;
       float fz = fract(run);
       float seam = smoothstep(0.0, 0.07, fx) * smoothstep(1.0, 0.93, fx) * smoothstep(0.0, 0.02, fz);
-      float tone = 0.82 + 0.3 * gHash(vec2(board, floor(run)));
-      float woodGrain = 0.9 + 0.1 * gNoise(vec2(wp.x * 60.0, wp.y * 2.5));
-      detail = mix(0.42, 1.0, seam) * tone * woodGrain;
+      float tone = mix(0.82 + 0.3 * gHash(vec2(board, floor(run))), 0.93 + 0.12 * gHash(vec2(board, floor(run))), uTidy);
+      float woodGrain = 1.0 - mix(0.1, 0.06, uTidy) * gNoise(vec2(pp.x * 60.0, pp.y * 2.5));
+      detail = mix(mix(0.42, 0.6, uTidy), 1.0, seam) * tone * woodGrain;
     } else if (code == ${CODE('stoneRoad')}) {
       vec3 c = gCobble(wp * 3.2);
       float edge = smoothstep(0.02, 0.12, c.y - c.x);
       float dome = 1.0 - 0.25 * c.x;
       detail = mix(0.45, (0.85 + 0.3 * c.z) * dome, edge) * (0.94 + 0.1 * grain);
     } else if (code == ${CODE('trench')}) {
-      detail = 0.65 + 0.45 * grain;
+      // Walls vs floor from the dig depth (0 at the rim, 1 on the floor); patterns
+      // run along the wall (across the dig direction) and in courses by depth.
+      float wall = 1.0 - smoothstep(0.8, 0.95, vDip);
+      vec2 dd = length(vDipDir) > 1e-5 ? normalize(vDipDir) : vec2(1.0, 0.0);
+      float along = dot(wp, vec2(-dd.y, dd.x));
+      float hy = vDip * 0.75;
+      // Inside: solid. Outside the rim: a bank of turned earth fading into the grass.
+      float bankEdge = smoothstep(0.08, 0.32, vBank + (gNoise(wp * 3.0) - 0.5) * 0.3);
+      trenchAlpha = max(smoothstep(0.0, 0.04, vDip), bankEdge * step(0.001, vBank));
+      float floorD = 0.75 + 0.35 * grain;
+      float wallD = 0.8 + 0.3 * grain;
+      if (uTrenchPattern < 0.5) {
+        // Earth: soil layers in the walls, clods on the floor.
+        wallD = (0.82 + 0.16 * sin(hy * 38.0 + gNoise(wp * 2.0) * 4.0)) * (0.85 + 0.3 * gNoise(vec2(along * 9.0, hy * 20.0)));
+        vec2 cell = floor(wp * 6.0);
+        floorD *= 1.0 - 0.25 * step(0.78, gHash(cell)) * smoothstep(0.35, 0.1, length(fract(wp * 6.0) - 0.5));
+      } else if (uTrenchPattern < 1.5) {
+        // Planks: stacked boards with seams, a post every 1.2 m; duckboard slats on the floor.
+        float row = fract(hy * 7.0);
+        float post = smoothstep(0.06, 0.0, abs(fract(along / 1.2) - 0.5) - 0.44);
+        wallD = mix(0.5, 0.88 + 0.22 * gHash(vec2(floor(hy * 7.0), floor(along * 0.8))), smoothstep(0.0, 0.08, row) * smoothstep(1.0, 0.92, row));
+        wallD = mix(wallD, 0.55, post) * (0.92 + 0.08 * gNoise(vec2(along * 40.0, hy * 3.0)));
+        float slat = fract((wp.x + wp.y) * 3.2);
+        floorD = mix(0.35, 0.95 + 0.1 * gHash(vec2(floor((wp.x + wp.y) * 3.2), 2.0)), smoothstep(0.0, 0.12, slat) * smoothstep(1.0, 0.82, slat));
+      } else if (uTrenchPattern < 2.5) {
+        // Wattle: rods woven over and under upright stakes.
+        float rowI = floor(hy * 14.0);
+        float rod = fract(hy * 14.0);
+        float weave = 0.5 + 0.5 * sin(along * 9.0 + mod(rowI, 2.0) * 3.14159);
+        float stake = smoothstep(0.08, 0.0, abs(fract(along * 9.0 / 6.28318) - 0.5) - 0.42);
+        wallD = (0.55 + 0.45 * sin(rod * 3.14159)) * (0.75 + 0.3 * weave);
+        wallD = mix(wallD, 0.5, stake * 0.6);
+        floorD = 0.7 + 0.4 * grain;
+      } else if (uTrenchPattern < 3.5) {
+        // Stone: flat stones in courses, gravel on the floor.
+        vec3 c = gCobble(vec2(along * 2.6, hy * 6.0));
+        wallD = mix(0.45, (0.82 + 0.3 * c.z) * (1.0 - 0.2 * c.x), smoothstep(0.03, 0.12, c.y - c.x));
+        floorD = 0.78 + 0.32 * gHash(floor(wp * 16.0)) * (0.7 + 0.3 * grain);
+      } else {
+        // Mud: wet dark floor with shining puddles; walls with root streaks.
+        float puddle = smoothstep(0.58, 0.66, gNoise(wp * 1.4 + 3.0));
+        floorD = mix(0.7 + 0.25 * grain, 1.55 + 0.25 * gNoise(wp * 12.0), puddle);
+        float roots = smoothstep(0.93, 1.0, gNoise(vec2(along * 3.0, hy * 1.5)) + 0.25 * gNoise(vec2(along * 25.0, hy * 25.0)));
+        wallD = (0.8 + 0.3 * gNoise(vec2(along * 7.0, hy * 16.0))) * (1.0 - 0.35 * roots);
+      }
+      diffuseColor.rgb = mix(uTrenchFloor, uTrenchWall, wall);
+      detail = mix(floorD, wallD, wall);
+      // The bank (rim and just outside): loose dug earth with clods.
+      float onBank = 1.0 - smoothstep(0.0, 0.08, vDip);
+      vec3 spoil = mix(uTrenchWall, vec3(0.32, 0.22, 0.13), 0.55);
+      diffuseColor.rgb = mix(diffuseColor.rgb, spoil, onBank);
+      detail = mix(detail, (0.78 + 0.4 * grain) * (1.0 - 0.2 * step(0.8, gHash(floor(wp * 9.0)))), onBank);
     } else {
       // Dirt and worn paths (also the soft fringe around any surface).
       detail = 0.8 + 0.35 * grain;
@@ -93,6 +159,8 @@ const FRAGMENT_DETAIL = /* glsl */ `
     // Organic edges: wear the filtered alpha away with noise.
     float erode = gNoise(wp * 2.6) * 0.65 + gNoise(wp * 9.0) * 0.35;
     diffuseColor.a = smoothstep(0.28, 0.72, diffuseColor.a + (erode - 0.5) * 0.55) * step(0.01, diffuseColor.a);
+    // Trenches end where the digging does: a clean rim along the dug contour.
+    if (trenchAlpha >= 0.0) diffuseColor.a = trenchAlpha;
   }
 `;
 
@@ -104,6 +172,12 @@ export interface GroundDetailLook {
   edging: number;
   /** How strongly the texture shows (1 = as designed). */
   contrast: number;
+  /** Plank direction (radians; 0 = boards across x). */
+  plankAngle: number;
+  /** 0–1: rough boards → tidy hand-laid ones. */
+  tidy: number;
+  /** Trench floor and wall colors and pattern (TRENCH_PATTERNS index). */
+  trench: { floor: Color; wall: Color; pattern: number };
 }
 
 export function applyGroundDetail(
@@ -118,11 +192,19 @@ export function applyGroundDetail(
     shader.uniforms['uEdging'] = { value: look.edging };
     shader.uniforms['uContrast'] = { value: look.contrast };
     shader.uniforms['uTexel'] = { value: 1 / cells };
+    shader.uniforms['uPlankAngle'] = { value: look.plankAngle };
+    shader.uniforms['uTidy'] = { value: look.tidy };
+    shader.uniforms['uTrenchFloor'] = { value: look.trench.floor };
+    shader.uniforms['uTrenchWall'] = { value: look.trench.wall };
+    shader.uniforms['uTrenchPattern'] = { value: look.trench.pattern };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGroundPos;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vGroundPos;\nattribute float aDip;\nattribute vec2 aDipDir;\nattribute float aBank;\nvarying float vDip;\nvarying vec2 vDipDir;\nvarying float vBank;',
+      )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvGroundPos = (modelMatrix * vec4(position, 1.0)).xyz;',
+        '#include <begin_vertex>\nvGroundPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvDip = aDip;\nvDipDir = aDipDir;\nvBank = aBank;',
       );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAGMENT_HELPERS}`)
