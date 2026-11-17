@@ -19,13 +19,14 @@ import {
 } from 'three';
 import { SURFACES } from '../sim/config';
 import { hash2Unit } from '../sim/core/noise';
+import { cellCenter } from '../sim/nav/navGrid';
 import { terrainHeight } from '../sim/terrain';
 import type { World } from '../sim/world';
 import type { RoadStyle } from './catalog/roads';
 import { TRENCH_PATTERNS, type TrenchStyle } from './catalog/trenches';
 import { applyGroundDetail } from './groundDetail';
 import { applyGroundDip } from './terrainDip';
-import { groundDip, TRENCH_DEPTH, trenchBank } from './groundDip';
+import { groundDip, terrainDipAt, TRENCH_DEPTH, trenchBank } from './groundDip';
 
 /** Lift above the terrain so the overlay never flickers into it. */
 const LIFT = 0.05;
@@ -66,6 +67,8 @@ export class GroundOverlay {
   private readonly codeData: Uint8Array;
   private version = -1;
   private wearVersion = -1;
+  /** Bare cells drawn as part of a trench (see updateTrenchMask). */
+  private readonly trenchMask: Uint8Array;
   private readonly colors: { r: number; g: number; b: number; a: number }[];
   private readonly trodden: { r: number; g: number; b: number };
 
@@ -88,6 +91,7 @@ export class GroundOverlay {
     geometry.computeVertexNormals();
 
     this.data = new Uint8Array(size * size * 4);
+    this.trenchMask = new Uint8Array(size * size);
     this.texture = new DataTexture(this.data, size, size, RGBAFormat);
     const filter = style.soft ? LinearFilter : NearestFilter;
     this.texture.magFilter = filter;
@@ -177,6 +181,29 @@ export class GroundOverlay {
     bank.needsUpdate = true;
   }
 
+  /**
+   * Bare cells that belong to a trench's earthwork (its sloping walls, the
+   * bank, the ramps at its ends): painted as trench. Only recomputed when
+   * the ground changes.
+   */
+  private updateTrenchMask(): void {
+    const { surface } = this.world.ground;
+    const { size } = this.world.nav;
+    this.trenchMask.fill(0);
+    for (let k = 0; k < surface.length; k++) {
+      if (surface[k] !== NONE) continue;
+      if (besideTrench(surface, k, size)) {
+        this.trenchMask[k] = 1;
+        continue;
+      }
+      // Further out only where trench segments reach (ramps): skip the far-away common case cheaply.
+      if (this.world.structures.length === 0) continue;
+      const c = cellCenter(this.world.nav, k);
+      // Wherever the terrain below is sunk at all: the overlay must cover it.
+      if (terrainDipAt(this.world, c.x, c.z) > 0.005) this.trenchMask[k] = 1;
+    }
+  }
+
   /** Redraws the texture if the ground (or its wear) changed since last time. */
   update(): void {
     const ground = this.world.ground;
@@ -187,17 +214,14 @@ export class GroundOverlay {
     if (reshaped) {
       applyGroundDip(this.mesh, this.world);
       this.updateDipAttributes();
+      this.updateTrenchMask();
     }
     const n = ground.surface.length;
     const worn = this.colors[WORN] ?? { r: 0, g: 0, b: 0, a: 0 };
     const speckle = this.style.speckle;
-    const size = this.world.nav.size;
     for (let k = 0; k < n; k++) {
       // Bare cells beside a trench hold its sloping walls: paint them as trench too.
-      const surface =
-        ground.surface[k] === NONE && besideTrench(ground.surface, k, size)
-          ? TRENCH
-          : (ground.surface[k] ?? 0);
+      const surface = ground.surface[k] === NONE && this.trenchMask[k] ? TRENCH : (ground.surface[k] ?? 0);
       // A hint of per-cell variation (the shader adds the real texture).
       const v = 1 + (hash2Unit(k, 17, 3) - 0.5) * 0.5 * speckle;
       const o = k * 4;

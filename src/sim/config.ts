@@ -225,9 +225,10 @@ export interface LineDef {
   blocks?: boolean;
   /**
    * Trenches: a band this wide (m) either side of the dug width is its wall,
-   * climbed at `cost` (× research). See sim/trenches.ts.
+   * climbed at `cost` (× research); open ends slope up over `ramp` m, so
+   * units walk in and out there. See sim/trenches.ts.
    */
-  wall?: { band: number; cost: number };
+  wall?: { band: number; cost: number; ramp: number };
 }
 
 /** What a nav cell can be covered with (index = code stored in the ground layer). */
@@ -452,7 +453,13 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     'pavedRoads',
   ),
   trench: lineBuilding(
-    { surface: 'trench', width: 1.2, costPerMeter: {}, secondsPerMeter: 2, wall: { band: 0.75, cost: 7 } },
+    {
+      surface: 'trench',
+      width: 1.2,
+      costPerMeter: {},
+      secondsPerMeter: 2,
+      wall: { band: 0.75, cost: 7, ramp: 1.6 },
+    },
     'trenches',
   ),
   fence: lineBuilding(
