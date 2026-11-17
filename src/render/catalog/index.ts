@@ -16,6 +16,8 @@ import { ROCK_STYLES } from './rocks';
 import { WATER_STYLES } from './water';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
+import { STOREHOUSE_LEVEL_STYLES } from './storehouseLevels';
+import { TOWN_HALL_LEVEL_STYLES } from './townHallLevels';
 import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
 import type { CatalogCategory, VariantMeta } from './types';
@@ -37,6 +39,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     variants: TOWN_HALL_VARIANTS,
   },
   {
+    id: 'townHallLevels',
+    label: 'Town Hall Growth',
+    description:
+      'How your hall grows with its upgrades. Left to right: level I, II, III. Level I keeps a staked plot to grow into; every few seconds the level I hall shows its upgrade under way (scaffolding). The team board under the porch has one gold bar per level.',
+    variants: TOWN_HALL_LEVEL_STYLES,
+  },
+  {
     id: 'workshop',
     label: 'Mining Workshop',
     description: 'Built with wood. Workers train here to become miners; miners drop off stone and gold.',
@@ -49,6 +58,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     variants: STOREHOUSE_VARIANTS,
   },
   {
+    id: 'storehouseLevels',
+    label: 'Storehouse Growth',
+    description:
+      'How a store looks after Storehouse Upgrades (II) and Great Storehouses (III). Left to right: level I, II, III; the level I store shows an upgrade under way every few seconds. The board over the gate has one gold bar per level.',
+    variants: STOREHOUSE_LEVEL_STYLES,
+  },
+  {
     id: 'forester',
     label: "Forester's Lodge",
     description:
@@ -58,7 +74,8 @@ export const CATALOG: readonly CategoryInfo[] = [
   {
     id: 'scriptorium',
     label: 'Scriptorium',
-    description: 'A house of learning where scholars study more topics alongside the town hall.',
+    description:
+      'A house of learning where scholars study more topics alongside the town hall. Round 2 towers grow a storey with each level: left to right I, II, III.',
     variants: SCRIPTORIUM_VARIANTS,
   },
   {

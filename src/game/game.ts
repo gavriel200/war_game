@@ -325,8 +325,11 @@ export class Game {
     );
     const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind, store) => {
       switch (kind) {
-        case 'townHall':
-          return design.townHall.build(team).root;
+        case 'townHall': {
+          const hall = design.townHall.build(team).root;
+          hall.add(design.townHallLevels.build(team).root);
+          return hall;
+        }
         case 'miningWorkshop':
           return design.workshop.build(team).root;
         case 'scriptorium':
@@ -343,6 +346,7 @@ export class Game {
         case 'storehouse': {
           const model = design.storehouse.build(team);
           model.setFocus?.(store ? [store] : [...RESOURCE_TYPES]);
+          model.root.add(design.storehouseLevels.build(team).root);
           return model.root;
         }
         default:

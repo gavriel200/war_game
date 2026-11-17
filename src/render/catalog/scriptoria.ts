@@ -8,10 +8,16 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry } from 'three';
 import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof } from './townHalls';
+import { SCRIPTORIUM_TOWERS } from './scriptoriumTowers';
 import type { VariantMeta } from './types';
 
 export interface ScriptoriumModel {
   root: Group;
+  /**
+   * Shows the building at `level` (towers grow a storey per level);
+   * `upgrading` shows the work on the next one. Round 1 looks have no levels.
+   */
+  setLevel?(level: number, upgrading: boolean): void;
 }
 
 export interface ScriptoriumVariant extends VariantMeta {
@@ -279,4 +285,5 @@ export const SCRIPTORIUM_VARIANTS: readonly ScriptoriumVariant[] = [
     round: 1,
     build: logLibrary,
   },
+  ...SCRIPTORIUM_TOWERS,
 ];

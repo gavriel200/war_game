@@ -150,9 +150,17 @@ Built feature by feature. Each milestone should be playable.
 - Research slots and the Scriptorium; pacing re-tuned (dearer workshop,
   storehouse and hall II to make up for the free Wood Store)
 
-## ⏭ M1.5: Next candidates
+## ✅ M1.4: Pacing and building levels (new looks await picks in the lab)
 
-- Town hall level looks (options in the lab: the hall changes as it grows)
+- Felling takes longer; a felled tree is picked up like a pile (no cutting
+  up); nobody fells with wood in hand; "Put down" / "To storage" buttons
+- Research twice as long; buildings and upgrades ~70–80% longer
+- Level looks: Town Hall Growth (5 styles: wing at II, tower at III, on a
+  growing room east of the hall), Storehouse Growth (4 styles), Scriptorium
+  round 2 (5 towers that grow a storey per level); scaffolding while an
+  upgrade runs; a level board (gold bars) on every building
+
+## ⏭ M1.5: Next candidates
 
 - Houses for population (instead of research only)
 - Builders fetch from piles on the ground; an order to clear a pile area
@@ -164,7 +172,6 @@ Built feature by feature. Each milestone should be playable.
 ## M2: Research & progression
 
 - Research tree (data-driven), upgrades as modifiers over unit/building defs
-- Town hall level visuals (levels and their unlocks are in, see M1.1)
 
 ## M3: First AI player
 

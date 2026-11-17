@@ -75,7 +75,7 @@ export class ConstructionView implements BuildingView {
     model.userData['entityId'] = building.id;
     model.userData['pickKind'] = 'building';
     this.ring = new SelectionRing(BUILDING_DEFS[building.kind].radius + 0.9, teamColor);
-    this.height = new Box3().setFromObject(model).max.y;
+    this.height = visibleHeight(model);
     this.bar.root.position.y = this.height + 0.8;
 
     this.ghost = model.clone();
@@ -168,4 +168,18 @@ export class ConstructionView implements BuildingView {
     for (const p of this.piles) p.pile.root.removeFromParent();
     this.bar.root.removeFromParent();
   }
+}
+
+/** Top of what is shown (level pieces still to come are hidden and don't count). */
+function visibleHeight(model: Object3D): number {
+  model.updateMatrixWorld(true);
+  const box = new Box3();
+  const part = new Box3();
+  model.traverseVisible((o) => {
+    if (!(o instanceof Mesh)) return;
+    o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox;
+    if (b) box.union(part.copy(b).applyMatrix4(o.matrixWorld));
+  });
+  return box.isEmpty() ? 1 : box.max.y;
 }

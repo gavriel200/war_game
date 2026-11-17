@@ -477,12 +477,21 @@
     },
     "scriptorium": {
       "selected": null,
-      "status": "open",
-      "notes": "more towery going up thinking more wizard tower but realistic smart not like to fantasy\n",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-11-17T22:18:59.884Z"
+      "history": [
+        {
+          "at": "2026-11-17T22:45:25.811Z",
+          "selected": null,
+          "notes": "more towery going up thinking more wizard tower but realistic smart not like to fantasy\n",
+          "variantNotes": {},
+          "resolution": "Round 2: five towers (Scholar's Keep, Astronomer's Tower, Jettied Timber Tower, Reading Hall & Tower, Octagon Tower), realistic not fantasy; each grows a storey per level, with a crown at III"
+        }
+      ],
+      "updatedAt": "2026-11-17T22:45:25.811Z",
+      "changeSummary": "Round 2: five towers (Scholar's Keep, Astronomer's Tower, Jettied Timber Tower, Reading Hall & Tower, Octagon Tower), realistic not fantasy; each grows a storey per level, with a crown at III"
     }
   },
-  "updatedAt": "2026-11-17T22:19:00.389Z"
+  "updatedAt": "2026-11-17T22:45:25.812Z"
 }

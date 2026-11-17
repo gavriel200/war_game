@@ -100,19 +100,27 @@ export class WorldView {
       case 'fence':
         return new LineSiteView(building, world, this.design.roads);
       case 'townHall':
-        return new TownHallView(building, world, this.design.townHall, team);
+        return new TownHallView(building, world, this.design.townHall, this.design.townHallLevels, team);
       case 'miningWorkshop':
         return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
       case 'forester':
         return new ConstructionView(building, world, this.design.forester.build(team).root, team);
-      case 'scriptorium':
-        return new ConstructionView(building, world, this.design.scriptorium.build(team).root, team);
+      case 'scriptorium': {
+        const model = this.design.scriptorium.build(team);
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel?.(b.level, b.upgrade !== null),
+        );
+      }
       case 'storehouse': {
         const model = this.design.storehouse.build(team);
+        const levels = this.design.storehouseLevels.build(team);
+        model.root.add(levels.root);
         const focus = (b: Building): readonly ResourceType[] => b.accepts ?? ['wood', 'stone', 'gold'];
         model.setFocus?.(focus(building));
         return new ConstructionView(building, world, model.root, team, (b) => {
           model.setFocus?.(focus(b));
+          levels.setLevel(b.level, b.upgrade !== null);
           model.setStock(b.store, {
             wood: buildingCapacity(world, b, 'wood'),
             stone: buildingCapacity(world, b, 'stone'),

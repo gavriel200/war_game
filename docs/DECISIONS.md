@@ -324,6 +324,24 @@ decision → consequences.
 - **Consequences:** The opening is about a minute slower but inside its
   pacing windows. `chopLow` stays in the animation set, unused for now.
 
+## 029: Level looks are dressings on the chosen model; the hall reserves its growing room
+
+- **Context:** Upgraded buildings should look upgraded, with options to
+  pick from, without redoing the approved base models. The hall fills its
+  footprint, and a footprint that grows on upgrade could overlap whatever
+  was built next to it meanwhile.
+- **Decision:** A level look (`LevelStyle`, `render/catalog/levelKit.ts`)
+  is a group of pieces added to the chosen model and switched by
+  `setLevel(level, upgrading)`; categories Town Hall Growth and Storehouse
+  Growth hold them. Scriptorium round 2 towers carry their levels in the
+  model (`ScriptoriumModel.setLevel`). The hall's footprint includes a
+  growing room east of it from the start (shown as a staked plot at level
+  I); stores and towers grow up, never out.
+- **Consequences:** No sim change on upgrade. Level looks are fitted to one
+  base model each (Log Longhall · Carved, Palisade Yard · Detailed): picking
+  another base later means new level options. The starting Wood Store moved
+  to +7.4 m and the hall's woodpile to its west side.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

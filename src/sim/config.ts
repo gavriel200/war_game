@@ -350,12 +350,16 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   townHall: {
     radius: 3.2,
     // Log Longhall · Carved: walls on a stone footing, the porch at the
-    // front (+z) and the crate by its right corner. The woodpile on +x is
+    // front (+z) and the crate by its right corner. The woodpile on -x is
     // left out: it's low logs that only appear as wood is stored.
     footprint: [
       { shape: 'rect', minX: -2.65, maxX: 2.65, minZ: -3.45, maxZ: 3.45 },
       { shape: 'rect', minX: -1.05, maxX: 1.05, minZ: 3.45, maxZ: 4.15 },
       { shape: 'rect', minX: 1.75, maxX: 2.7, minZ: 3.45, maxZ: 3.95 },
+      // Growing room on the east side (where the camera starts): a plot at
+      // level I, a wing at II and a tower behind it at III
+      // (render/catalog/townHallLevels.ts).
+      { shape: 'rect', minX: 2.65, maxX: 4.6, minZ: -4.4, maxZ: 1.5 },
     ],
     // Only a small starter stash of wood: real storage is in storehouses.
     dropOff: ['wood'],

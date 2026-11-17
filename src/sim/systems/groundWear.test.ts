@@ -41,8 +41,8 @@ describe('living ground', () => {
   it('the ground around buildings slowly turns to trodden earth', () => {
     const world = createTestWorld();
     spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
-    const beside = cellIndex(world.nav, 3.3, 0); // just outside the wall (x 2.65)
-    const away = cellIndex(world.nav, 8, 0);
+    const beside = cellIndex(world.nav, -3.3, 0); // just outside the west wall (x -2.65)
+    const away = cellIndex(world.nav, -8, 0);
     runTicks(world, secondsToTicks(20));
     expect(surfaceAt(world, beside)).toBe('none');
     runTicks(world, secondsToTicks(100));
