@@ -121,7 +121,7 @@ export function think(bot: OpeningBot, world: World): Command[] {
   // A first research, with a worker studying it.
   if (
     units.length >= 5 &&
-    !hall.research &&
+    hall.research.length === 0 &&
     techState(world, me, FIRST_TECH) === 'available' &&
     canAfford(world, me, TECH_DEFS[FIRST_TECH].cost)
   ) {
@@ -138,7 +138,7 @@ export function think(bot: OpeningBot, world: World): Command[] {
   }
 
   // Research paused with nobody studying: send someone back in.
-  if (hall.research && !units.some((u) => u.task.kind === 'study')) {
+  if (hall.research.length > 0 && !units.some((u) => u.task.kind === 'study')) {
     const scholar = nearest(
       units.filter((u) => UNIT_DEFS[u.kind].studies && !busy.has(u.id) && u.task.kind !== 'train'),
       hall.pos,

@@ -62,7 +62,7 @@ export interface HudEvents {
   /** A control group chip was clicked. */
   onGroupPick: (n: number) => void;
   onResearch: (tech: TechId) => void;
-  onCancelResearch: () => void;
+  onCancelResearch: (tech: TechId) => void;
   onRouteToggle: () => void;
 }
 

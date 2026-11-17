@@ -33,7 +33,7 @@ function pendingOrders(building: Building): Cost {
     const option = def.trains.find((t) => t.unit === kind);
     if (option) costs.push(option.cost);
   }
-  if (building.research) costs.push(TECH_DEFS[building.research.tech].cost);
+  for (const slot of building.research) costs.push(TECH_DEFS[slot.tech].cost);
   const next = def.levels?.[building.level - 1];
   if (building.upgrade && next) costs.push(next.cost);
   return addCosts(...costs);

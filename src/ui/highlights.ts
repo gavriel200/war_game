@@ -51,7 +51,7 @@ export function computeHighlights(world: World, playerId: PlayerId): Highlight[]
       const cap = buildingCapacity(world, b, r);
       return cap > 0 && b.store[r] >= cap;
     });
-    const paused = b.research !== null && !scholarInside(world, b.id);
+    const paused = b.research.length > scholarsInside(world, b.id);
     const status = paused
       ? 'research paused: send a worker'
       : full.length > 0
@@ -84,8 +84,13 @@ export function buildingStatus(world: World, b: Building): string {
   const next = def.levels?.[b.level - 1];
   if (b.upgrade && next)
     return `upgrading ${Math.round((b.upgrade.progress / secondsToTicks(next.seconds)) * 100)}%`;
-  if (b.research)
-    return `${TECH_DEFS[b.research.tech].name} ${Math.round((b.research.progress / secondsToTicks(TECH_DEFS[b.research.tech].seconds)) * 100)}%`;
+  if (b.research.length > 0)
+    return b.research
+      .map(
+        (r) =>
+          `${TECH_DEFS[r.tech].name} ${Math.round((r.progress / secondsToTicks(TECH_DEFS[r.tech].seconds)) * 100)}%`,
+      )
+      .join(', ');
   if (b.queue.length > 0) return `training ${b.queue.length}`;
   let trainees = 0;
   let foresters = 0;
@@ -104,10 +109,11 @@ export function buildingStatus(world: World, b: Building): string {
   return '';
 }
 
-function scholarInside(world: World, buildingId: EntityId): boolean {
+function scholarsInside(world: World, buildingId: EntityId): number {
+  let n = 0;
   for (const u of world.units.values())
-    if (u.task.kind === 'study' && u.task.buildingId === buildingId && isInside(u)) return true;
-  return false;
+    if (u.task.kind === 'study' && u.task.buildingId === buildingId && isInside(u)) n++;
+  return n;
 }
 
 /** How far a site's footprint reaches from its position (a line site's whole length). */

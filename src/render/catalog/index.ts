@@ -4,6 +4,7 @@ import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
 import { FOUNDATION_STYLES } from './foundations';
+import { SCRIPTORIUM_VARIANTS } from './scriptoria';
 import { TRENCH_STYLES } from './trenches';
 import { FLORA_STYLES } from './flora';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
@@ -53,6 +54,12 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'The forester plants saplings around the lodge and tends the trees nearby so they grow faster.',
     variants: FORESTER_VARIANTS,
+  },
+  {
+    id: 'scriptorium',
+    label: 'Scriptorium',
+    description: 'A house of learning where scholars study more topics alongside the town hall.',
+    variants: SCRIPTORIUM_VARIANTS,
   },
   {
     id: 'foundations',

@@ -22,6 +22,16 @@ export function footprintOf(building: Building): Footprint {
   return building.line ? building.line.footprint : BUILDING_DEFS[building.kind].footprint;
 }
 
+/** How many topics a research building can study at once (its def, plus what its levels add). */
+export function researchSlots(building: Building): number {
+  const def = BUILDING_DEFS[building.kind];
+  if (!def.researches) return 0;
+  let slots = def.researchSlots ?? 1;
+  const levels = def.levels;
+  if (levels) for (let i = 0; i < building.level - 1; i++) slots += levels[i]?.researchSlots ?? 0;
+  return slots;
+}
+
 /** Finished buildings the player put up can be demolished (not the town hall, not sites). */
 export function canDemolish(building: Building): boolean {
   return building.complete && building.line === null && BUILDING_DEFS[building.kind].buildable;

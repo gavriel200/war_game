@@ -24,6 +24,7 @@ import {
   foresterIcon,
   storeIcon,
   workshopIcon,
+  scriptoriumIcon,
 } from './icons';
 import { tipAttr } from './tooltip';
 
@@ -64,10 +65,12 @@ export interface ResearchView {
   branches: { id: TechBranch; name: string; techs: TechCard[] }[];
   /** False when there's no finished town hall to research at. */
   canResearch: boolean;
-  /** Something is being researched (only one at a time). */
+  /** Every research slot is taken (the hall's and any scriptorium's). */
   busy: boolean;
-  /** Who studies in the hall (research only moves while someone is inside). */
-  scholar: { name: string; inside: boolean } | null;
+  /** Topics under way, and how many can be at once over all research buildings. */
+  slots: { used: number; total: number };
+  /** Topics under way with no scholar inside (paused). */
+  waiting: number;
   /** The town hall's level. */
   hallLevel: number;
   /** The hall's next upgrade (null at the top level), and its progress while under way. */
@@ -82,7 +85,7 @@ export type DockTab = 'build' | 'research' | 'rules' | 'dev';
 export interface DockEvents {
   onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
   onResearch: (tech: TechId) => void;
-  onCancelResearch: () => void;
+  onCancelResearch: (tech: TechId) => void;
   /** Research menu: upgrade the town hall to its next level. */
   onUpgradeHall: () => void;
   /** Dev tab: add resources to yourself. */
@@ -113,6 +116,7 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   miningWorkshop: workshopIcon,
   storehouse: storehouseIcon,
   forester: foresterIcon,
+  scriptorium: scriptoriumIcon,
   roadDirt: () => roadIcon('#7a5a38'),
   roadWood: () => roadIcon('#b8864e'),
   roadStone: () => roadIcon('#a8a49a'),
@@ -328,7 +332,8 @@ export class Dock {
     }
     const tech = target.closest<HTMLButtonElement>('[data-tech]');
     if (tech && !tech.disabled) {
-      if (tech.dataset['state'] === 'researching') this.events.onCancelResearch();
+      if (tech.dataset['state'] === 'researching')
+        this.events.onCancelResearch(tech.dataset['tech'] as TechId);
       else this.events.onResearch(tech.dataset['tech'] as TechId);
       return;
     }
@@ -446,13 +451,11 @@ function hallStrip(r: ResearchView): string {
 function researchHtml(r: ResearchView, branch: string): string {
   const status = !r.canResearch
     ? 'Build a town hall to research.'
-    : r.busy && !r.scholar
-      ? '<span class="bad">Paused: no one is studying · select the town hall and send a worker</span>'
-      : r.busy && r.scholar && !r.scholar.inside
-        ? `${r.scholar.name} is on the way to the town hall to study`
-        : r.busy && r.scholar
-          ? `${r.scholar.name} is studying in the town hall · click the topic to cancel (refund)`
-          : 'Pick a topic · a worker goes into the town hall to study it, one at a time';
+    : r.waiting > 0
+      ? `<span class="bad">${r.waiting} topic${r.waiting === 1 ? '' : 's'} waiting for a scholar · select the building and send a worker</span>`
+      : r.slots.used > 0
+        ? `Studying ${r.slots.used} of ${r.slots.total} topic${r.slots.total === 1 ? '' : 's'} at once · click a topic to cancel (refund)`
+        : `Pick a topic · a worker goes in to study it · ${r.slots.total} at a time${r.slots.total === 1 ? ' (a Scriptorium adds more)' : ''}`;
   const columns = r.branches
     .filter((b) => b.techs.length > 0 && (branch === 'all' || b.id === branch))
     .map((b) => {

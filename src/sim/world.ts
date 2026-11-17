@@ -136,7 +136,7 @@ export function spawnBuilding(
     queueProgress: 0,
     store: emptyStockpile(),
     delivered: emptyStockpile(),
-    research: null,
+    research: [],
     level: 1,
     upgrade: null,
     accepts: null,

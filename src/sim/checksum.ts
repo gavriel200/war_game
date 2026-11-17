@@ -37,7 +37,7 @@ export function worldChecksum(world: World): number {
     mixFloat(b.store.stone);
     mixFloat(b.store.gold);
     mixFloat(b.buildProgress);
-    mixInt(b.research ? b.research.progress + 1 : 0);
+    for (const slot of b.research) mixInt(slot.progress + 1);
   }
   for (const node of world.nodes.values()) {
     mixInt(node.id);

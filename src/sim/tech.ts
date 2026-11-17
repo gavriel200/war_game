@@ -23,6 +23,8 @@ export type UnitStat =
 
 export type Unlock =
   | 'storehouse'
+  | 'scriptorium'
+  | 'greatLibrary'
   | 'storeUpgrades'
   | 'greatStores'
   | 'builder'
@@ -46,7 +48,7 @@ export type TechEffect =
   | { kind: 'population'; building: BuildingKind; add: number }
   | { kind: 'unlock'; what: Unlock };
 
-export type TechBranch = 'workers' | 'miners' | 'building' | 'logistics' | 'roads' | 'defense';
+export type TechBranch = 'workers' | 'miners' | 'building' | 'logistics' | 'roads' | 'defense' | 'learning';
 
 export interface TechDef {
   name: string;
@@ -82,6 +84,8 @@ export type TechId =
   | 'fences'
   | 'storehouses'
   | 'greatStorehouses'
+  | 'scriptorium'
+  | 'greatLibrary'
   | 'biggerStores'
   | 'longhouse'
   | 'greatLonghouse';
@@ -93,6 +97,7 @@ export const BRANCHES: readonly { id: TechBranch; name: string }[] = [
   { id: 'logistics', name: 'Storage & homes' },
   { id: 'roads', name: 'Roads' },
   { id: 'defense', name: 'Defenses' },
+  { id: 'learning', name: 'Learning' },
 ];
 
 export const TECH_DEFS: Record<TechId, TechDef> = {
@@ -289,6 +294,27 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: [],
     effects: [{ kind: 'unlock', what: 'fences' }],
   },
+  scriptorium: {
+    name: 'Scriptorium',
+    description:
+      'Build a Scriptorium: a scholar there studies another topic alongside the town hall. Upgrade it for more.',
+    branch: 'learning',
+    cost: { wood: 150, stone: 80, gold: 40 },
+    seconds: 90,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'scriptorium' }],
+  },
+  greatLibrary: {
+    name: 'Great Library',
+    description: 'The Scriptorium can be upgraded to level III: three topics at once.',
+    branch: 'learning',
+    cost: { wood: 250, stone: 200, gold: 100 },
+    seconds: 150,
+    requires: ['scriptorium'],
+    hallLevel: 3,
+    effects: [{ kind: 'unlock', what: 'greatLibrary' }],
+  },
   storehouses: {
     name: 'Storehouse Upgrades',
     description: 'Storehouses can be upgraded to level II: 200 more room each.',
@@ -409,7 +435,7 @@ export type TechState = 'done' | 'researching' | 'available' | 'locked' | 'needs
 export function techState(world: World, owner: PlayerId, tech: TechId): TechState {
   if (hasTech(world, owner, tech)) return 'done';
   for (const b of world.buildings.values())
-    if (b.owner === owner && b.research?.tech === tech) return 'researching';
+    if (b.owner === owner && b.research.some((r) => r.tech === tech)) return 'researching';
   const level = hallLevel(world, owner);
   const needed = TECH_DEFS[tech].hallLevel ?? 1;
   if (needed > level + 1) return 'hidden';
