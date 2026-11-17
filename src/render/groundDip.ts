@@ -5,20 +5,27 @@
  * units by this amount so they all agree.
  *
  * The shape comes from the trench's own line (its segments in
- * `world.structures`): a flat floor near the line, walls sloping up to the
- * rim, so it's smooth however the trench runs across the cell grid.
+ * `world.structures`): a flat floor near the line as wide as the cells
+ * units walk on, walls sloping up to the rim, so it's smooth however the
+ * trench runs across the cell grid. Open ends slope up as ramps (as in the
+ * sim, see sim/trenches.ts).
  * Trench cells without segments (dev demos) fall back to the cells,
  * blurred and eased.
  */
 import { BUILDING_DEFS, SURFACES } from '../sim/config';
+import { isOpenEnd } from '../sim/trenches';
 import type { World } from '../sim/world';
 
 export const TRENCH_DEPTH = 0.75;
 const TRENCH_CODE = SURFACES.indexOf('trench');
 /** The trench's half width (m) as dug, and how far the walls slope out from the floor's edge. */
 export const TRENCH_HALF_WIDTH = (BUILDING_DEFS.trench.line?.width ?? 1.2) / 2;
-const FLOOR_HALF = TRENCH_HALF_WIDTH * 0.55;
-export const TRENCH_RIM = TRENCH_HALF_WIDTH + 0.2;
+// The floor reaches as far out as the floor cells units walk on (0.5 m cells: up to 0.5 m from the line).
+const FLOOR_HALF = TRENCH_HALF_WIDTH * 0.8;
+export const TRENCH_RIM = TRENCH_HALF_WIDTH + 0.25;
+const RAMP = BUILDING_DEFS.trench.line?.wall?.ramp ?? 1.6;
+/** Past a ramp's top the terrain's extra hole fades out over this far (m). */
+const RAMP_FADE = 0.9;
 const RIM = TRENCH_RIM;
 /** Width (m) of the bank of dug-out earth along the rim (covers the coarser terrain's slope). */
 const BANK = 1.0;
@@ -74,15 +81,58 @@ function nearTrench(world: World, x: number, z: number): number {
 }
 
 /**
+ * The dig at (x, z) from the trench segments: the deepest of them, as
+ * `dip` (0–1 of the full depth) and the distance `d` from the line that
+ * gives it (across the line on a ramp). Null when there are no segments.
+ */
+function trenchShape(world: World, x: number, z: number): { dip: number; d: number; ramp: number } | null {
+  let found = false;
+  let bestDip = 0;
+  let bestD = Infinity;
+  /** 1 along the trench, fading to 0 up a ramp (how much of the side hole to keep). */
+  let ramp = 1;
+  for (const s of world.structures) {
+    if (s.kind !== 'trench') continue;
+    found = true;
+    const dx = s.to.x - s.from.x;
+    const dz = s.to.z - s.from.z;
+    const len = Math.sqrt(dx * dx + dz * dz);
+    if (len <= 0) continue;
+    const t = ((x - s.from.x) * dx + (z - s.from.z) * dz) / (len * len);
+    const lateral = Math.abs((x - s.from.x) * dz - (z - s.from.z) * dx) / len;
+    let d = lateral;
+    let factor = 1;
+    // How much of the terrain's extra hole to keep: all along the trench and its
+    // ramps, fading out over RAMP_FADE m past a ramp's top (the bank paint covers it).
+    let hole = 1;
+    if (t < 0 || t > 1) {
+      const end = t < 0 ? s.from : s.to;
+      const beyond = (t < 0 ? -t : t - 1) * len;
+      if (isOpenEnd(world, s, end)) {
+        hole = Math.min(1, Math.max(0, (RAMP + RAMP_FADE - beyond) / RAMP_FADE));
+        factor = 1 - beyond / RAMP; // a ramp up out of the trench
+        if (factor <= 0) d = Math.hypot(lateral, beyond - RAMP) + RIM;
+      } else d = Math.hypot(lateral, beyond);
+    }
+    const dip = ease((RIM - d) / (RIM - FLOOR_HALF)) * Math.max(0, factor);
+    if (dip > bestDip) bestDip = dip;
+    if (d < bestD) {
+      bestD = d;
+      ramp = hole;
+    }
+  }
+  return found ? { dip: bestDip, d: bestD, ramp } : null;
+}
+
+/**
  * The bank of dug-out earth along a trench: 1 in the trench and up to its
  * rim, fading to 0 over BANK meters outside it (0 far away or without
  * trench segments).
  */
 export function trenchBank(world: World, x: number, z: number): number {
-  if (nearTrench(world, x, z) <= 0) return 0;
-  const d = trenchDistance(world, x, z);
-  if (d === Infinity) return 0;
-  return d <= RIM ? 1 : ease((RIM + BANK - d) / BANK);
+  const shape = trenchShape(world, x, z);
+  if (!shape) return 0;
+  return shape.d <= RIM ? 1 : ease((RIM + BANK - shape.d) / BANK);
 }
 
 /**
@@ -91,20 +141,20 @@ export function trenchBank(world: World, x: number, z: number): number {
  * walls and floor (and under the earth bank, which hides where it slopes).
  */
 export function terrainDipAt(world: World, x: number, z: number): number {
-  const v = nearTrench(world, x, z);
-  if (v <= 0) return 0;
-  const d = trenchDistance(world, x, z);
-  if (d === Infinity) return groundDip(world, x, z) * 1.3;
-  return ease((RIM + TERRAIN_SLOPE - d) / TERRAIN_SLOPE) * TRENCH_DEPTH * 1.3;
+  const shape = trenchShape(world, x, z);
+  if (!shape) return groundDip(world, x, z) * 1.3;
+  // Along the sides the hole is wider and deeper; up a ramp that extra fades out with it.
+  const sides = ease((RIM + TERRAIN_SLOPE - shape.d) / TERRAIN_SLOPE);
+  return Math.max(shape.dip, Math.min(sides, shape.dip + 0.35 * shape.ramp)) * TRENCH_DEPTH * 1.3;
 }
 /** Beyond the rim, the terrain hole slopes back up over this far (m); the bank covers it. */
 const TERRAIN_SLOPE = 0.6;
 
 /** Depth (m, ≥ 0) the ground is lowered at (x, z). */
 export function groundDip(world: World, x: number, z: number): number {
+  const shape = trenchShape(world, x, z);
+  if (shape) return shape.dip * TRENCH_DEPTH;
+  // Trench cells without segments (dev demos): the cells, blurred and eased.
   const v = nearTrench(world, x, z);
-  if (v <= 0) return 0; // no trench cell nearby: the cheap common case
-  const d = trenchDistance(world, x, z);
-  if (d !== Infinity) return ease((RIM - d) / (RIM - FLOOR_HALF)) * TRENCH_DEPTH;
-  return ease((v - 0.12) / 0.5) * TRENCH_DEPTH;
+  return v <= 0 ? 0 : ease((v - 0.12) / 0.5) * TRENCH_DEPTH;
 }

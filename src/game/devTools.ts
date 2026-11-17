@@ -13,6 +13,7 @@
  *   ?demo=roads    lay the three road types, a trench and a fence instantly, plus a road site
  *   ?demo=site     the same workshop, stopped about halfway through construction
  *   ?demo=forest   a Forester's Lodge by the forest with a forester at work
+ *   ?demo=trench   a dug trench: one worker walks along inside it, one crosses it
  *   ?tab=research  open a tab of the command dock (build | research | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
@@ -113,6 +114,36 @@ function forestDemo(world: World): void {
   stepUntil(world, () => false, 40);
 }
 
+/** Dev: a bent trench in front of the hall; one worker walks along inside it, one crosses it. */
+function trenchDemo(world: World): void {
+  const points = [
+    { x: -4, z: 9 },
+    { x: 2, z: 11 },
+    { x: 9, z: 8 },
+  ];
+  world.players[LOCAL_PLAYER]?.techs.push('trenches');
+  const player = world.players[LOCAL_PLAYER];
+  if (!player) return;
+  player.devInstantBuild = true;
+  enqueueCommand(world, { type: 'placeLine', playerId: LOCAL_PLAYER, building: 'trench', points });
+  stepWorld(world);
+  stepWorld(world);
+  player.devInstantBuild = false;
+  const [a, b] = [...world.units.values()];
+  if (a) {
+    a.pos = { x: -3.3, z: 9.3 };
+    a.prevPos = { ...a.pos };
+    enqueueCommand(world, {
+      type: 'move',
+      playerId: LOCAL_PLAYER,
+      unitIds: [a.id],
+      target: { x: 8.2, z: 8.4 },
+    });
+  }
+  if (b)
+    enqueueCommand(world, { type: 'move', playerId: LOCAL_PLAYER, unitIds: [b.id], target: { x: 0, z: 15 } });
+}
+
 /** Dev: the three road types laid instantly (as ground), and a road site to build. */
 function roadsDemo(world: World): void {
   const roads: [Surface, Vec2, Vec2][] = [
@@ -151,6 +182,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('demo') === 'site') mineDemo(world, true);
   if (params.get('demo') === 'roads') roadsDemo(world);
   if (params.get('demo') === 'forest') forestDemo(world);
+  if (params.get('demo') === 'trench') trenchDemo(world);
   if (params.get('highlight') === '1') game.showHighlights(true);
 
   if (params.get('demo') === 'gather') {

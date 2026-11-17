@@ -79,4 +79,19 @@ describe('trench movement', () => {
     expect(factor(world, 0, 0.6)).toBe(f32(wall.cost * 1.5));
     expect(factor(world, 0, 0.1)).toBe(f32(SURFACE_DEFS.trench.cost));
   });
+
+  it('open ends are ramps: no climbing there; a joined corner has none', () => {
+    const world = createTestWorld();
+    dig(world, [
+      { x: -10, z: 0 },
+      { x: 0, z: 0 },
+      { x: 0, z: 10 },
+    ]);
+    // Just past the open end at (-10, 0): walkable without climbing.
+    expect(factor(world, -10.75, 0.1)).toBe(1);
+    // Beside the trench, a little in from the end: wall.
+    expect(factor(world, -8, 0.75)).toBe(f32(wall.cost));
+    // The corner at (0, 0) is joined: walls around it, no ramp out of it.
+    expect(factor(world, 0.75, -0.75)).toBe(f32(wall.cost));
+  });
 });
