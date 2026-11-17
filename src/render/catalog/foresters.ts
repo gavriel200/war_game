@@ -39,6 +39,11 @@ const LEAF = [0x3f6e32, 0x4f8238, 0x5c8f3e] as const;
 const IRON = 0x5d6368;
 const DOOR = 0x3e2a1a;
 const PLASTER = 0xe8dcc0;
+const BARK_ROOF = 0x7a5c44;
+const MOSS = 0x6f9a3e;
+const CLAY = 0xb5643c;
+const CAN = 0x7d8f96;
+const FLOWERS = [0xe8c442, 0xb36ad0, 0xf0f0e6] as const;
 
 /** A seedling: a thin stem and a little cone of leaves. */
 function seedling(parent: Group, x: number, z: number, h: number, i: number): void {
@@ -295,35 +300,66 @@ function timberFrame(team: number): ForesterModel {
   return { root };
 }
 
+/** How a Woodland Shelter shows whose it is (no flags: the user prefers it built in). */
+type TeamMark = 'awning' | 'ribbons' | 'board';
+
 function woodlandShelter(team: number): ForesterModel {
+  return woodlandShelterMarked(team, 'awning');
+}
+
+function woodlandShelterMarked(team: number, mark: TeamMark): ForesterModel {
   const root = new Group();
   // Open shelter: four log posts and a bark-covered lean roof over a potting bench.
   const shelter = pivot(root, -0.35, 0, -0.35);
   for (const [x, z, h] of [
-    [-1.05, -0.75, 1.75],
-    [1.05, -0.75, 1.75],
-    [-1.05, 0.75, 1.35],
-    [1.05, 0.75, 1.35],
+    [-1.05, -0.75, 1.98],
+    [1.05, -0.75, 1.98],
+    [-1.05, 0.75, 1.55],
+    [1.05, 0.75, 1.55],
   ] as const)
     part(new CylinderGeometry(0.07, 0.08, h, 6), LOG_DARK, x, h / 2, z, shelter);
-  const roof = pivot(shelter, 0, 1.55, 0);
+  const roof = pivot(shelter, 0, 1.76, 0);
   roof.rotation.x = 0.27;
-  part(new BoxGeometry(2.4, 0.07, 1.9), 0x6e5440, 0, 0, 0, roof);
+  part(new BoxGeometry(2.4, 0.07, 1.9), BARK_ROOF, 0, 0, 0, roof);
   for (let x = -1.1; x <= 1.11; x += 0.22)
-    part(new BoxGeometry(0.1, 0.03, 1.92), shade(0x6e5440, x % 0.44 < 0.2 ? 0.8 : 1.1), x, 0.05, 0, roof, {
+    part(new BoxGeometry(0.1, 0.03, 1.92), shade(BARK_ROOF, x % 0.44 < 0.2 ? 0.8 : 1.1), x, 0.05, 0, roof, {
       castShadow: false,
     });
+  // Moss and fern growing on the old bark.
+  for (const [x, z, s] of [
+    [-0.7, -0.5, 1],
+    [0.4, 0.3, 0.8],
+    [0.85, -0.6, 0.7],
+    [-0.2, 0.7, 0.9],
+  ] as const)
+    part(new DodecahedronGeometry(0.16 * s, 0), MOSS, x, 0.07, z, roof, { scale: [1.3, 0.35, 1] });
   // Potting bench with trays of seedlings.
   part(new BoxGeometry(1.6, 0.06, 0.5), PLANK, 0, 0.75, -0.45, shelter);
   for (const x of [-0.72, 0.72])
     part(new BoxGeometry(0.06, 0.75, 0.45), TIMBER_DARK, x, 0.375, -0.45, shelter);
-  for (let i = 0; i < 6; i++) seedling(pivot(shelter, -0.6 + i * 0.24, 0.78, -0.45), 0, 0, 0.26, i);
+  // Red clay pots of seedlings on the bench, and a blue-grey watering can.
+  for (let i = 0; i < 6; i++) {
+    part(new CylinderGeometry(0.07, 0.055, 0.1, 7), CLAY, -0.6 + i * 0.24, 0.83, -0.45, shelter);
+    seedling(pivot(shelter, -0.6 + i * 0.24, 0.86, -0.45), 0, 0, 0.26, i);
+  }
+  part(new CylinderGeometry(0.08, 0.09, 0.16, 8), CAN, 0.62, 0.86, -0.3, shelter);
+  part(new CylinderGeometry(0.012, 0.016, 0.2, 5), CAN, 0.74, 0.9, -0.3, shelter, { rotation: [0, 0, -0.9] });
   // A small bark-roofed store at the back and a sapling cart.
   part(new BoxGeometry(0.8, 0.8, 0.6), LOG, 1.25, 0.4, -1.1, root);
   part(new BoxGeometry(0.95, 0.06, 0.75), 0x6e5440, 1.25, 0.84, -1.1, root, { rotation: [0.2, 0, 0] });
   const cart = pivot(root, 0.95, 0, 0.95);
   cart.rotation.y = -0.35;
   part(new BoxGeometry(0.75, 0.25, 0.5), PLANK, 0, 0.4, 0, cart);
+  // Side boards: team-painted for the 'ribbons' look, plain wood otherwise.
+  for (const s of [-1, 1])
+    part(
+      new BoxGeometry(0.77, 0.12, 0.02),
+      mark === 'ribbons' ? team : shade(PLANK, 0.8),
+      0,
+      0.42,
+      s * 0.26,
+      cart,
+    );
   for (const s of [-1, 1])
     part(new CylinderGeometry(0.2, 0.2, 0.05, 10), TIMBER_DARK, s * 0.3, 0.2, 0.28, cart, {
       rotation: [Math.PI / 2, 0, 0],
@@ -333,8 +369,60 @@ function woodlandShelter(team: number): ForesterModel {
   choppingBlock(root, -1.45, 0.95);
   tools(root, 0.9, -0.55);
   nursery(root, -0.55, 1.05, 1.0, 0.55, 2, false);
-  pennant(root, team, -1.55, 0, -1.2, 2.1);
+  // Wildflowers along the nursery and a few stepping stones to the bench.
+  for (let i = 0; i < 8; i++)
+    part(
+      new SphereGeometry(0.045, 5, 4),
+      FLOWERS[i % 3] ?? FLOWERS[0],
+      -1.1 + i * 0.16,
+      0.12,
+      1.42 + (i % 2) * 0.06,
+      root,
+    );
+  for (const [x, z] of [
+    [0.1, 0.55],
+    [-0.15, 0.95],
+    [0.05, 1.35],
+  ] as const)
+    part(new CylinderGeometry(0.16, 0.18, 0.04, 7), STONE, x, 0.02, z, root);
+  teamMark(root, shelter, team, mark);
   return { root };
+}
+
+/** The team's color, built into the shelter instead of on a flag. */
+function teamMark(root: Group, shelter: Group, team: number, mark: TeamMark): void {
+  switch (mark) {
+    case 'awning': {
+      // A dyed cloth valance along the low front eave, scalloped at the bottom.
+      const eave = pivot(shelter, 0, 1.53, 0.86);
+      part(new BoxGeometry(2.3, 0.2, 0.03), team, 0, 0, 0, eave);
+      for (let i = 0; i < 9; i++)
+        part(new ConeGeometry(0.08, 0.1, 4), team, -1.04 + i * 0.26, -0.14, 0, eave, {
+          rotation: [Math.PI, 0, 0],
+        });
+      part(new BoxGeometry(2.32, 0.03, 0.04), shade(team, 0.6), 0, 0.1, 0.005, eave);
+      break;
+    }
+    case 'ribbons':
+      // Dyed ribbons tied round the front posts, tails fluttering.
+      for (const x of [-1.05, 1.05]) {
+        part(new CylinderGeometry(0.085, 0.085, 0.12, 8), team, x, 1.05, 0.75, shelter);
+        part(new BoxGeometry(0.05, 0.35, 0.015), team, x + 0.06, 0.85, 0.83, shelter, {
+          rotation: [0.25, 0, 0.2],
+        });
+      }
+      break;
+    case 'board': {
+      // A carved board on the store's front, a green tree on the team color.
+      const sign = pivot(root, 1.25, 0.45, -0.79);
+      part(new BoxGeometry(0.5, 0.42, 0.04), team, 0, 0, 0, sign);
+      part(new BoxGeometry(0.56, 0.05, 0.05), TIMBER_DARK, 0, 0.23, 0, sign);
+      part(new BoxGeometry(0.56, 0.05, 0.05), TIMBER_DARK, 0, -0.23, 0, sign);
+      part(new ConeGeometry(0.13, 0.26, 6), LEAF[1], 0, 0.03, 0.04, sign);
+      part(new BoxGeometry(0.035, 0.07, 0.02), LOG_DARK, 0, -0.13, 0.04, sign);
+      break;
+    }
+  }
 }
 
 export const FORESTER_VARIANTS: readonly ForesterVariant[] = [
@@ -372,8 +460,23 @@ export const FORESTER_VARIANTS: readonly ForesterVariant[] = [
   {
     id: 'woodland-shelter',
     name: 'Woodland Shelter',
-    description: 'Open bark-roofed shelter over a potting bench, a sapling cart and a small store behind.',
+    description:
+      'Open bark-roofed shelter with moss, clay pots on the potting bench, a team-dyed cloth along the eave, a sapling cart, wildflowers.',
     round: 1,
     build: woodlandShelter,
+  },
+  {
+    id: 'woodland-shelter-ribbons',
+    name: 'Woodland Shelter · Ribbons',
+    description: 'The same shelter; team ribbons tied round the front posts and a team-painted sapling cart.',
+    round: 2,
+    build: (team) => woodlandShelterMarked(team, 'ribbons'),
+  },
+  {
+    id: 'woodland-shelter-board',
+    name: 'Woodland Shelter · Carved Board',
+    description: "The same shelter; a carved team board with the forester's tree on the store.",
+    round: 2,
+    build: (team) => woodlandShelterMarked(team, 'board'),
   },
 ];

@@ -700,7 +700,7 @@ function trenchPatch(style: TrenchStyle, s: PreviewSettings): PreviewScene {
     const a = corners[i - 1] as Vec2;
     const b = corners[i] as Vec2;
     for (const k of lineCells(world.nav, a, b, 1.2)) setSurface(world, k, 'trench');
-    world.structures.push({ kind: 'trench', from: a, to: b });
+    world.structures.push({ kind: 'trench', owner: 0, from: a, to: b });
   }
   const y0 = terrainHeight(world.terrain, 0, oz);
   const group = new Group();
@@ -724,7 +724,8 @@ function trenchPatch(style: TrenchStyle, s: PreviewSettings): PreviewScene {
   for (const child of group.parent?.children ?? []) if (child !== group) child.visible = false;
   group.add(overlay.mesh);
   // The earthwork: bank and dressing along the trench.
-  const works = new TrenchesView(new Scene(), style);
+  // The second stretch shows the Staked Trenches upgrade.
+  const works = new TrenchesView(new Scene(), style, (_w, _s, i) => i === 1);
   works.update(world);
   works.root.position.set(0, -y0, -oz);
   group.add(works.root);

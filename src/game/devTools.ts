@@ -26,6 +26,7 @@ import { type MapLayoutId, type Surface, TICK_RATE } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { lineCells, setSurface } from '../sim/ground';
 import { refund } from '../sim/storage';
+import { applyTrenchCosts } from '../sim/trenches';
 import { findNearestNode, type World } from '../sim/world';
 import { stepWorld } from '../sim/simulation';
 import { type Game, LOCAL_PLAYER } from './game';
@@ -108,10 +109,11 @@ function roadsDemo(world: World): void {
     for (const idx of lineCells(world.nav, a, b, 1.6)) setSurface(world, idx, surface);
   for (const idx of lineCells(world.nav, { x: 4, z: 15 }, { x: 18, z: 15 }, 1.2))
     setSurface(world, idx, 'trench');
-  world.structures.push({ kind: 'trench', from: { x: 4, z: 15 }, to: { x: 18, z: 15 } });
+  world.structures.push({ kind: 'trench', owner: LOCAL_PLAYER, from: { x: 4, z: 15 }, to: { x: 18, z: 15 } });
+  applyTrenchCosts(world);
   const fence = { from: { x: 4, z: 18 }, to: { x: 18, z: 18 } };
   for (const idx of lineCells(world.nav, fence.from, fence.to, 1.0)) world.nav.blockers[idx] = 1;
-  world.structures.push({ kind: 'fence', ...fence });
+  world.structures.push({ kind: 'fence', owner: LOCAL_PLAYER, ...fence });
   world.players[LOCAL_PLAYER]?.techs.push('dirtRoads', 'plankRoads', 'pavedRoads');
   enqueueCommand(world, {
     type: 'placeLine',

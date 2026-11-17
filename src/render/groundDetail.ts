@@ -67,7 +67,11 @@ const FRAGMENT_DETAIL = /* glsl */ `
     diffuseColor *= texture2D(map, uvw);
     float code = floor(texture2D(uCodes, uvw).r * 255.0 + 0.5);
     float rawAlpha = diffuseColor.a;
-    float grain = gNoise(wp * 6.0) * 0.6 + gNoise(wp * 23.0) * 0.4;
+    // Meters per screen pixel here: patterns finer than a few pixels fade out
+    // and lines widen, so nothing shimmers or shifts as the camera turns.
+    float px = length(fwidth(wp));
+    float fine = 1.0 - smoothstep(0.012, 0.045, px);
+    float grain = gNoise(wp * 6.0) * 0.6 + mix(0.5, gNoise(wp * 23.0), fine) * 0.4;
     float detail = 1.0;
     float trenchAlpha = -1.0;
     if (code == ${CODE('woodRoad')}) {
@@ -81,13 +85,17 @@ const FRAGMENT_DETAIL = /* glsl */ `
       float fx = fract(pp.x * 3.0);
       float run = pp.y * 0.7 + gHash(vec2(board, 1.0)) * 4.0;
       float fz = fract(run);
-      float seam = smoothstep(0.0, 0.07, fx) * smoothstep(1.0, 0.93, fx) * smoothstep(0.0, 0.02, fz);
+      float sw = max(0.07, px * 4.5);
+      float rw = max(0.02, px * 1.1);
+      float seam = smoothstep(0.0, sw, fx) * smoothstep(1.0, 1.0 - sw, fx) * smoothstep(0.0, rw, fz);
+      seam = mix(1.0, seam, 1.0 - smoothstep(0.03, 0.09, px));
       float tone = mix(0.82 + 0.3 * gHash(vec2(board, floor(run))), 0.93 + 0.12 * gHash(vec2(board, floor(run))), uTidy);
-      float woodGrain = 1.0 - mix(0.1, 0.06, uTidy) * gNoise(vec2(pp.x * 60.0, pp.y * 2.5));
+      float woodGrain = 1.0 - mix(0.1, 0.06, uTidy) * mix(0.5, gNoise(vec2(pp.x * 60.0, pp.y * 2.5)), 1.0 - smoothstep(0.004, 0.015, px));
       detail = mix(mix(0.42, 0.6, uTidy), 1.0, seam) * tone * woodGrain;
     } else if (code == ${CODE('stoneRoad')}) {
       vec3 c = gCobble(wp * 3.2);
-      float edge = smoothstep(0.02, 0.12, c.y - c.x);
+      float ew = max(0.1, px * 3.2 * 1.6);
+      float edge = mix(1.0, smoothstep(0.02, 0.02 + ew, c.y - c.x), 1.0 - smoothstep(0.04, 0.12, px) * 0.7);
       float dome = 1.0 - 0.25 * c.x;
       detail = mix(0.45, (0.85 + 0.3 * c.z) * dome, edge) * (0.94 + 0.1 * grain);
     } else if (code == ${CODE('trench')}) {
@@ -155,10 +163,17 @@ const FRAGMENT_DETAIL = /* glsl */ `
     if (code == ${CODE('stoneRoad')}) detail = mix(detail, 0.62 + 0.25 * gHash(floor(wp * 4.0)), band * uEdging);
     if (code == ${CODE('woodRoad')}) detail = mix(detail, 0.55, band * uEdging);
     detail = mix(1.0, detail, uContrast);
+    // Roads get a defined outline: a dark line right at the edge (with edging).
+    bool road = code == ${CODE('dirtRoad')} || code == ${CODE('woodRoad')} || code == ${CODE('stoneRoad')};
+    float outline = smoothstep(0.3, 0.42, rawAlpha) * (1.0 - smoothstep(0.48, 0.62, rawAlpha));
+    if (road) detail *= 1.0 - 0.5 * outline * uEdging;
     diffuseColor.rgb *= detail;
-    // Organic edges: wear the filtered alpha away with noise.
-    float erode = gNoise(wp * 2.6) * 0.65 + gNoise(wp * 9.0) * 0.35;
-    diffuseColor.a = smoothstep(0.28, 0.72, diffuseColor.a + (erode - 0.5) * 0.55) * step(0.01, diffuseColor.a);
+    // Organic edges: wear the filtered alpha away with noise (less on roads with edging: crisper).
+    float erode = gNoise(wp * 2.6) * 0.65 + mix(0.5, gNoise(wp * 9.0), 1.0 - smoothstep(0.03, 0.1, px)) * 0.35;
+    float ragged = road ? mix(0.55, 0.22, uEdging) : 0.55;
+    float lo = road ? mix(0.28, 0.34, uEdging) : 0.28;
+    float hi = road ? mix(0.72, 0.46, uEdging) : 0.72;
+    diffuseColor.a = smoothstep(lo, hi, diffuseColor.a + (erode - 0.5) * ragged) * step(0.01, diffuseColor.a);
     // Trenches end where the digging does: a clean rim along the dug contour.
     if (trenchAlpha >= 0.0) diffuseColor.a = trenchAlpha;
   }

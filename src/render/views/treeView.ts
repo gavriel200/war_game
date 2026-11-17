@@ -9,6 +9,7 @@ import type { TreeSpecies, TreeStyle } from '../catalog/trees';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../models/geometryKit';
 import { AmountBar } from './amountBar';
 import { buildFallen, type Fallen } from './fallenTree';
+import { LeafBurst } from './leafBurst';
 import type { NodeView } from './nodeView';
 import { RESOURCE_RING_COLOR, type RingState, SelectionRing } from './selectionRing';
 
@@ -88,6 +89,9 @@ export class TreeView implements NodeView {
   /** Wood when it fell (the fallen look's full mark). */
   private felledAmount = 1;
   private fallen: Fallen | null = null;
+  /** Leaves breaking off as the tree lands (null when not playing). */
+  private burst: LeafBurst | null = null;
+  private readonly seed: number;
 
   constructor(
     node: ResourceNode,
@@ -108,6 +112,7 @@ export class TreeView implements NodeView {
     this.baseScale = 0.85 + hash2Unit(node.id, 13, world.seed) * 0.4;
     this.height = (geometry.boundingBox?.max.y ?? 4) * this.baseScale;
     this.fallFrame.rotation.y = hash2Unit(node.id, 17, world.seed) * Math.PI * 2;
+    this.seed = node.id * 31 + world.seed;
 
     this.lean.add(this.tree);
     this.fallFrame.add(this.lean);
@@ -140,6 +145,10 @@ export class TreeView implements NodeView {
     this.sinceChop += dt;
     if (node.felled && this.fall === 'standing') this.startFall(node, false);
     if (this.fall === 'falling') this.advanceFall(dt);
+    if (this.burst && !this.burst.update(dt)) {
+      this.burst.root.removeFromParent();
+      this.burst = null;
+    }
 
     if (this.wobble > 0) {
       this.wobble = Math.max(0, this.wobble - dt * 4);
@@ -188,6 +197,11 @@ export class TreeView implements NodeView {
     this.lean.rotation.x = LIE_ANGLE * t * t * t - settle;
     // Lifted by the trunk's thickness as it comes down, so it lies on the ground, not in it.
     this.lean.position.y = 0.15 * t;
+    if (t >= 1 && !this.burst && this.fallTime < 1e5 && this.fall === 'falling' && bounce < dt + 1e-6) {
+      // It just hit the ground: greenery breaks off the crown.
+      this.burst = new LeafBurst(this.height * STAGE_SCALE[this.stage], this.seed);
+      this.fallFrame.add(this.burst.root);
+    }
     if (t < 1 || bounce < 0.35) return;
     this.fall = 'down';
     this.lean.rotation.x = LIE_ANGLE;

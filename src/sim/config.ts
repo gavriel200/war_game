@@ -76,8 +76,9 @@ export interface UnitDef {
 /**
  * Per-player numbers research can raise (see `playerStat` in sim/tech.ts).
  * `salvageShare`: the part of a building's cost a demolition gives back.
+ * `trenchClimb`: multiplies how slow a trench's walls are to climb.
  */
-export const PLAYER_STATS = { salvageShare: 0.5 } as const;
+export const PLAYER_STATS = { salvageShare: 0.5, trenchClimb: 1 } as const;
 
 /** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
 export const RESOURCE_AREA = { link: 4 } as const;
@@ -209,6 +210,11 @@ export interface LineDef {
   secondsPerMeter: number;
   /** A wall-like line (fence): blocks movement once finished. */
   blocks?: boolean;
+  /**
+   * Trenches: a band this wide (m) either side of the dug width is its wall,
+   * climbed at `cost` (× research). See sim/trenches.ts.
+   */
+  wall?: { band: number; cost: number };
 }
 
 /** What a nav cell can be covered with (index = code stored in the ground layer). */
@@ -231,8 +237,11 @@ export const SURFACE_DEFS: Record<Surface, { name: string; cost: number }> = {
   dirtRoad: { name: 'Dirt road', cost: 0.8 },
   woodRoad: { name: 'Plank road', cost: 0.7 },
   stoneRoad: { name: 'Stone road', cost: 0.6 },
-  /** Climbing down and up again: a 1.2 m trench takes ~2 s to cross instead of ~0.4 s. */
-  trench: { name: 'Trench', cost: 6 },
+  /**
+   * A trench's floor: walked nearly normally (a sunken corridor). Its walls,
+   * just outside, are slow to climb (LineDef.wall): crossing takes ~2 s.
+   */
+  trench: { name: 'Trench', cost: 1.3 },
   /** Fence cells are blocked (see LineDef.blocks); the cost never applies. */
   fence: { name: 'Fence', cost: 1 },
 };
@@ -404,7 +413,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     { surface: 'stoneRoad', width: 1.6, costPerMeter: { stone: 3 }, secondsPerMeter: 1.5 },
     'pavedRoads',
   ),
-  trench: lineBuilding({ surface: 'trench', width: 1.2, costPerMeter: {}, secondsPerMeter: 2 }, 'trenches'),
+  trench: lineBuilding(
+    { surface: 'trench', width: 1.2, costPerMeter: {}, secondsPerMeter: 2, wall: { band: 0.75, cost: 7 } },
+    'trenches',
+  ),
   fence: lineBuilding(
     { surface: 'fence', width: 0.3, costPerMeter: { wood: 1 }, secondsPerMeter: 0.8, blocks: true },
     'fences',

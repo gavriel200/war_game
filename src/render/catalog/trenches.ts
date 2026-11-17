@@ -88,12 +88,13 @@ export const TRENCH_STYLES: readonly TrenchStyle[] = [
   {
     id: 'staked-earthwork',
     name: 'Staked Earthwork',
-    description: 'A deep earth ditch with a high bank, sharpened stakes leaning out toward the enemy.',
+    description:
+      'A deep earth ditch with a high, lumpy bank. Sharpened stakes come with the Staked Trenches research.',
     round: 2,
     floor: 0x46331f,
     wall: 0x7a5a3a,
     pattern: 'earth',
-    dressing: 'stakes',
+    dressing: 'earth',
     bank: 1.5,
   },
   {

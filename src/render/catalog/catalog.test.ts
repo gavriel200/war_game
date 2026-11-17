@@ -300,7 +300,7 @@ describe('trench earthworks', () => {
       const a = { x: -4, z: 12 };
       const b = { x: 4, z: 14 };
       for (const k of lineCells(world.nav, a, b, 1.2)) setSurface(world, k, 'trench');
-      world.structures.push({ kind: 'trench', from: a, to: b });
+      world.structures.push({ kind: 'trench', owner: 0, from: a, to: b });
       const view = new TrenchesView(new Scene(), style);
       view.update(world);
       const box = new Box3().setFromObject(view.root);
