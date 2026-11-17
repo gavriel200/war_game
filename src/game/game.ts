@@ -75,7 +75,7 @@ function resourceReadings(world: World): Record<ResourceType, ResourceReading> {
 
 const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
-  miningWorkshop: 'Train workers into miners, who mine stone and gold. Stores gold.',
+  miningWorkshop: 'Train workers into miners, who mine stone and gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
   forester: 'Plants saplings around it; trees nearby grow faster.',
   roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',

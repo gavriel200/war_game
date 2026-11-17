@@ -118,11 +118,30 @@ Built feature by feature. Each milestone should be playable.
 - Dev: research all (and top hall level), instant build
 - Trenches redone: shaped from their line (smooth walls, flat floor, earth bank); 5 looks in the lab
 
+## ✅ M1.2: Forestry, salvage, pacing (plan: docs/plans/M1.2-forestry-salvage-pacing.md)
+
+- Trees are felled first (shared chopping), then lie holding their wood;
+  gatherers clear fallen trees and piles before cutting more; 4 fallen-tree
+  looks in the lab
+- Loose goods: full storage leaves loads in piles; felled trees and piles
+  rot if left
+- Seed trees: woodcutters leave the last 3 mature trees of a forest and
+  young trees; Forester's Lodge (Forestry) plants and speeds growth; 5
+  looks in the lab
+- Demolish buildings for half their cost (Careful Dismantling: 75%)
+- Road upgrades at half price over an existing road
+- Pacing: workers cost gold + wood + stone, miners wood; research and hall
+  levels take minutes; scripted-opening pacing test; more gold and a
+  second forest on the starter map
+- Living ground: graded wear, town ground spreads with age, lanes
+- Trenches as earthworks: bank and dressing; 2 more looks
+
 ## ⏭ M1.5: Next candidates
 
 - Town hall level looks (options in the lab: the hall changes as it grows)
 
-- Houses for population (instead of research only); demolish buildings
+- Houses for population (instead of research only)
+- Builders fetch from piles on the ground; an order to clear a pile area
 - Hauling for purchases too (training and research pay instantly from storage now)
 - Orient plank boards along the road; road junction blending
 - Construction look options; sapling look options
@@ -160,7 +179,11 @@ Built feature by feature. Each milestone should be playable.
   around the trunk if it looks off.
 - Buildings can't be rotated (doors face +z); footprints are axis-aligned.
 - Retraining has no capacity limit: any number of workers train at once.
-- No demolishing finished buildings yet (sites can be cancelled).
+- Demolishing is instant (no teardown time or workers).
+- `pickGatherTarget` / `isSeedTree` flood-fill the area on every call
+  (O(n²)); cache per tick or use a spatial grid when forests get big.
+- Trench banks are built per segment: outer corners of a bent trench show
+  a small notch between the two banks.
 - Ground wear and forest seeding scan every cell / tree on a slow timer
   (fine for the starter map; move to dirty-region updates on big maps).
 - Nav terrain heights are cached per layout + seed; the ground layer is not

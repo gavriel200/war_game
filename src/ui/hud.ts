@@ -82,7 +82,9 @@ const HELP_HTML = `
     <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
     <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
     <dt><kbd>B</kbd> Build</dt><dd>Pick something, keep placing it; right-click / <kbd>Esc</kbd> back to the menu</dd>
-    <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line</dd>
+    <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line · a better road over an old one costs half</dd>
+    <dt>Trees</dt><dd>Felled first, then carried off · woodcutters leave seed trees and young trees standing</dd>
+    <dt>Demolish</dt><dd>In a building's panel: half its cost comes back</dd>
     <dt><kbd>T</kbd> Research</dt><dd>A worker studies it in the town hall · upgrade the hall for more</dd>
     <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
@@ -221,12 +223,12 @@ export class Hud {
         title: resourceName(r),
         body:
           capacity === 0
-            ? r === 'gold'
-              ? 'Nowhere to keep gold yet: build a Mining Workshop.'
-              : 'No storage for this yet.'
+            ? `Nowhere to keep ${r} yet: build a Storehouse for it.`
             : `${amount} stored, room for ${capacity}.`,
         ...(full
-          ? { warn: 'Storage full: gatherers stop. Research bigger stores or build a storehouse.' }
+          ? {
+              warn: 'Storage full: gatherers leave their loads by the store and stop. Build a storehouse or research bigger stores.',
+            }
           : {}),
       });
     }

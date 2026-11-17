@@ -18,12 +18,17 @@ src/
     core/            math, vec2, seeded rng, noise
     nav/             navigation grid (walkability, costs) + A* pathfinding
     systems/         movement, gathering, construction (hauling), production, retraining,
-                     research, separation, collision, groundWear, forest
+                     research, separation, collision, groundWear, forest (+ foresters),
+                     looseGoods (felled trees and piles rot away)
+    ai/              scripted players that only read the World and issue Commands
+                     (openingBot: plays the opening; used by the pacing test)
     footprint.ts     solid ground shapes (circles/rects): nav blocking, collision, reach
     buildingPlacement.ts  where a building may go (command + UI preview share it)
     buildings.ts     per-site footprint/cost/build time, door spot
     storage.ts       resources kept in buildings: totals, capacity, paying, drop-offs
-    tech.ts          tech tree data + modifiers (unitStat, storageBonus, unlocks)
+    cost.ts          cost arithmetic (scale, add, total)
+    dismantle.ts     the one way a building leaves with its contents (demolish now, combat later)
+    tech.ts          tech tree data + modifiers (unitStat, playerStat, storageBonus, unlocks)
     ground.ts        ground layer (surface per nav cell: roads, paths, trenches)
     config.ts        all balance numbers & entity definitions
     types.ts         entity/task/event data types

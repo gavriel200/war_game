@@ -229,6 +229,54 @@ decision → consequences.
 - **Consequences:** The UI picks the scholar (like builders), the command
   names it. Level looks for the hall are a later lab round.
 
+## 021: Loose goods are resource nodes
+
+- **Context:** The user wanted trees to give nothing until felled, then
+  lie on the ground to be carried off (and cleared before more is cut), and
+  goods to stay on the ground for a while when storage is full.
+- **Decision:** A felled tree is the same node with `felled: true` (stops
+  blocking and growing); dropped loads and demolition leftovers are pile
+  nodes (`woodPile`/`stonePile`/`goldPile`, def `loose`). Both rot after
+  lying untouched (`idleTicks`, `LOOSE_GOODS`). `pickGatherTarget` is the
+  one place that decides what a gatherer takes next: loose goods first,
+  then standing nodes, sparing young trees and seed trees.
+- **Consequences:** Gathering, selection, areas, the minimap and views all
+  work with loose goods without new code paths. Builders don't fetch from
+  piles yet.
+
+## 022: Generic player stats; one dismantle path
+
+- **Context:** Demolishing should give back half the cost, and research
+  should raise that. More such per-player bonuses will come.
+- **Decision:** `TechEffect` gained `playerStat` (base values in
+  `PLAYER_STATS`, read with `playerStat()`). `sim/dismantle.ts` removes a
+  building with its contents: a share of the invested cost, its store and
+  paid orders go to storage with room, the rest lies as piles; units
+  inside come out.
+- **Consequences:** New per-player bonuses are config only. Combat can
+  destroy buildings through the same path with share 0.
+
+## 023: Pacing is tested with a scripted opening
+
+- **Context:** The user wanted progression that's neither too fast nor
+  too slow, at the base-game stage before armies.
+- **Decision:** `sim/ai/openingBot.ts` plays the starter map with Commands
+  only (a fixed build order); `sim/pacing.test.ts` runs it on two seeds and
+  checks the key moments land in target windows (GAME_DESIGN "Pacing").
+- **Consequences:** Balance changes that shift the opening fail a test
+  instead of going unnoticed. The bot is the seed of the M3 AI players.
+
+## 024: Ground wear is drawn graded; towns grow into their ground
+
+- **Context:** The user wanted more natural ground around buildings and
+  along walked routes, spreading up to a limit and improving over time.
+- **Decision:** The wear counter itself is drawn (trampled grass → path →
+  packed earth) and repainted on `ground.wearVersion`. Town wear around a
+  building reaches further as it ages (`completedTick`), neighbouring
+  buildings wear light lanes, busy paths widen a little; wear is capped.
+- **Consequences:** One repaint of the overlay texture every 2 s (cheap at
+  our map sizes); lanes are O(buildings²) per period.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.
