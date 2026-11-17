@@ -19,6 +19,7 @@ import {
   secondsToTicks,
   UNIT_DEFS,
 } from '../config';
+import { costTotal } from '../cost';
 import { distanceSq } from '../core/vec2';
 import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
@@ -69,17 +70,11 @@ function autoBuild(world: World): void {
   }
 }
 
-/** Total units of material a building costs. */
-function costTotal(site: Building): number {
-  const cost = siteCost(site);
-  return RESOURCE_TYPES.reduce((sum, r) => sum + (cost[r] ?? 0), 0);
-}
-
 /** 0–1: how much of the cost has been delivered (1 for free buildings). */
 export function deliveredFraction(site: Building): number {
-  const total = costTotal(site);
+  const total = costTotal(siteCost(site));
   if (total === 0) return 1;
-  return RESOURCE_TYPES.reduce((sum, r) => sum + site.delivered[r], 0) / total;
+  return costTotal(site.delivered) / total;
 }
 
 /** How much more of `resource` the site needs, minus what other builders are already carrying to it. */

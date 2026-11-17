@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../sim/commands';
 import { createStartingScenario } from '../sim/scenario';
 import { runTicks, runUntil, stockpile } from '../sim/testUtils';
+import { spawnBuilding } from '../sim/world';
 import { buildSelectionInfo, type SelectionInput } from './selectionInfo';
 
 const ctx = { nodeName: () => 'Pine' };
@@ -106,5 +107,23 @@ describe('buildSelectionInfo', () => {
 
   it('ignores ids that no longer exist', () => {
     expect(buildSelectionInfo(world, { units: [9999], building: 9998, node: 9997 }, ctx).kind).toBe('none');
+  });
+
+  it('offers demolishing finished buildings with the salvage, not the town hall', () => {
+    const w = createStartingScenario(1);
+    const store = spawnBuilding(w, 'storehouse', 0, { x: 6, z: 12 });
+    const hallInfo = buildSelectionInfo(w, { ...none, building: [...w.buildings.keys()][0]! }, ctx);
+    const storeInfo = buildSelectionInfo(w, { ...none, building: store.id }, ctx);
+    expect(hallInfo.kind === 'building' && hallInfo.building.demolish).toBeNull();
+    expect(storeInfo.kind === 'building' && storeInfo.building.demolish?.salvage).toEqual({ wood: 20 });
+  });
+
+  it('shows a felled tree as lying on the ground', () => {
+    const w = createStartingScenario(1);
+    const node = [...w.nodes.values()].find((n) => n.kind === 'tree')!;
+    node.felled = true;
+    const info = buildSelectionInfo(w, { ...none, node: node.id }, ctx);
+    expect(info.kind === 'node' && info.node.name).toBe('Felled pine');
+    expect(info.kind === 'node' && info.node.loose).toBe(true);
   });
 });

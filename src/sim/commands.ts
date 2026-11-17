@@ -21,7 +21,9 @@ import type {
   UnitKind,
 } from './types';
 import { pay, refund } from './storage';
-import { canBuild, isUnlocked, TECH_DEFS, TECH_IDS, type TechId, techState } from './tech';
+import { canDemolish } from './buildings';
+import { dismantleBuilding } from './dismantle';
+import { canBuild, isUnlocked, playerStat, TECH_DEFS, TECH_IDS, type TechId, techState } from './tech';
 import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
@@ -137,6 +139,17 @@ export interface CancelBuildingCommand {
   buildingId: EntityId;
 }
 
+/**
+ * Tear down a finished building (not the town hall): part of its cost comes
+ * back (`playerStat` salvageShare), its store is moved out, units inside
+ * come out (see sim/dismantle.ts).
+ */
+export interface DemolishCommand {
+  type: 'demolish';
+  playerId: PlayerId;
+  buildingId: EntityId;
+}
+
 /** Choose which resources a storehouse takes (what's already inside stays). */
 export interface SetStoreFilterCommand {
   type: 'setStoreFilter';
@@ -191,6 +204,7 @@ export type Command =
   | SetAutoBuildCommand
   | SetStoreFilterCommand
   | CancelBuildingCommand
+  | DemolishCommand
   | ResearchCommand
   | CancelResearchCommand
   | StudyCommand
@@ -272,6 +286,18 @@ export function applyCommand(world: World, command: Command): void {
       if (!b || b.owner !== command.playerId || b.complete) return;
       removeBuilding(world, b);
       refund(world, command.playerId, b.delivered);
+      return;
+    }
+    case 'demolish': {
+      const b = world.buildings.get(command.buildingId);
+      if (!b || !canDemolish(b) || b.owner !== command.playerId) return;
+      dismantleBuilding(world, b, playerStat(world, b.owner, 'salvageShare'));
+      world.events.push({
+        type: 'buildingDemolished',
+        playerId: b.owner,
+        buildingId: b.id,
+        pos: { ...b.pos },
+      });
       return;
     }
     case 'setStoreFilter': {

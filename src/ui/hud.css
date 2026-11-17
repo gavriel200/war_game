@@ -1524,6 +1524,13 @@ h3 {
   background: linear-gradient(180deg, #5a2e22, #2e1711);
 }
 
+/* Demolish asks twice: armed after the first click. */
+.sel-action.danger.armed {
+  border-color: #ff9a6e;
+  background: linear-gradient(180deg, #8a3a26, #4a1d12);
+  box-shadow: 0 0 10px rgba(255, 120, 80, 0.45);
+}
+
 .sel-action svg {
   width: 22px;
   height: 22px;

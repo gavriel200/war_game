@@ -6,7 +6,7 @@
  * `isUnlocked`. Systems never read a researched number any other way, so a
  * new tech is config only.
  */
-import { BUILDING_DEFS, UNIT_DEFS } from './config';
+import { BUILDING_DEFS, PLAYER_STATS, UNIT_DEFS } from './config';
 import type { BuildingKind, Cost, PlayerId, ResourceType, UnitKind } from './types';
 import { hallLevel, type World } from './world';
 
@@ -24,8 +24,15 @@ export type UnitStat =
 export type Unlock =
   'storehouse' | 'builder' | 'forester' | 'dirtRoads' | 'plankRoads' | 'pavedRoads' | 'trenches' | 'fences';
 
+/**
+ * Per-player numbers techs can raise (base values in PLAYER_STATS). New
+ * kinds of bonus are a new name here plus config, no new code paths.
+ */
+export type PlayerStat = 'salvageShare';
+
 export type TechEffect =
   | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
+  | { kind: 'playerStat'; stat: PlayerStat; add: number }
   | { kind: 'storage'; building: BuildingKind; add: Partial<Record<ResourceType, number>> }
   | { kind: 'population'; building: BuildingKind; add: number }
   | { kind: 'unlock'; what: Unlock };
@@ -57,6 +64,7 @@ export type TechId =
   | 'scaffolding'
   | 'handcarts'
   | 'masterBuilders'
+  | 'carefulDismantling'
   | 'dirtRoads'
   | 'plankRoads'
   | 'pavedRoads'
@@ -201,6 +209,16 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     hallLevel: 3,
     effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.3 }],
   },
+  carefulDismantling: {
+    name: 'Careful Dismantling',
+    description: 'Demolished buildings give back 75% of what they cost instead of half.',
+    branch: 'building',
+    cost: { wood: 60, stone: 20 },
+    seconds: 30,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'playerStat', stat: 'salvageShare', add: 0.25 }],
+  },
   dirtRoads: {
     name: 'Dirt Roads',
     description: 'Lay dirt roads (free): walking on them is 25% faster.',
@@ -308,6 +326,13 @@ export function unitStat(world: World, owner: PlayerId, kind: UnitKind, stat: Un
   for (const e of effects(world, owner)) {
     if (e.kind === 'unitStat' && e.stat === stat && e.units.includes(kind)) value *= e.mul;
   }
+  return value;
+}
+
+/** A per-player number: its base (PLAYER_STATS) plus what research added. */
+export function playerStat(world: World, owner: PlayerId, stat: PlayerStat): number {
+  let value = PLAYER_STATS[stat];
+  for (const e of effects(world, owner)) if (e.kind === 'playerStat' && e.stat === stat) value += e.add;
   return value;
 }
 
