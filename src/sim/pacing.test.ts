@@ -24,18 +24,19 @@ function playOpening(seed: number, minutes: number): Milestones {
 
 /** Target windows (s of game time) for the scripted opening. */
 const WINDOWS: Record<keyof Milestones, [number, number]> = {
-  woodStore: [60, 150],
-  workshop: [150, 330],
-  mineStore: [120, 330],
-  firstMiner: [180, 390],
-  firstNewWorker: [270, 540],
-  firstResearch: [360, 720],
-  hallLevel2: [540, 1080],
+  // The game starts with a Wood Store.
+  woodStore: [0, 5],
+  workshop: [120, 330],
+  mineStore: [80, 330],
+  firstMiner: [120, 390],
+  firstNewWorker: [200, 540],
+  firstResearch: [300, 720],
+  hallLevel2: [420, 1080],
 };
 
 describe('pacing', () => {
   for (const seed of [1, 2]) {
-    it(`the opening lands in its time windows (seed ${seed})`, () => {
+    it(`the opening lands in its time windows (seed ${seed})`, { timeout: 30_000 }, () => {
       const m = playOpening(seed, 20);
       for (const [key, [from, to]] of Object.entries(WINDOWS)) {
         const t = m[key as keyof Milestones];

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from './commands';
 import { BUILDING_DEFS, secondsToTicks, UNIT_DEFS } from './config';
 import { storageCapacity } from './storage';
-import { canBuild, TECH_DEFS, TECH_IDS, type TechId, techState, unitStat } from './tech';
+import { canBuild, isUnlocked, TECH_DEFS, TECH_IDS, type TechId, techState, unitStat } from './tech';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
 import { isInside, populationCap, spawnBuilding, spawnResourceNode, spawnUnit, type World } from './world';
 
@@ -95,9 +95,8 @@ describe('tech tree', () => {
     expect(canBuild(world, 0, 'storehouse')).toBe(true);
     expect(canBuild(world, 0, 'roadDirt')).toBe(false);
     const store = spawnBuilding(world, 'storehouse', 0, { x: 10, z: 8 });
-    const before = storageCapacity(world, 0, 'gold');
     research(world, hall.id, 'storehouses');
-    expect(storageCapacity(world, 0, 'gold')).toBe(before + 200);
+    expect(isUnlocked(world, 0, 'storeUpgrades')).toBe(true);
     expect(store.complete).toBe(true);
   });
 });

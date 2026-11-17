@@ -83,7 +83,6 @@ describe('on the starter map', () => {
     const world = createStartingScenario(1);
     const workers = [...world.units.values()];
     const tree = [...world.nodes.values()].find((n) => n.kind === 'tree')!;
-    const hall = [...world.buildings.values()][0]!;
     enqueueCommand(world, {
       type: 'gather',
       playerId: 0,
@@ -106,7 +105,13 @@ describe('on the starter map', () => {
       for (const e of world.events) {
         if (e.type !== 'resourceDeposited') continue;
         deposits++;
-        const gap = footprintDistance(BUILDING_DEFS.townHall.footprint, hall.pos, e.pos) - RADIUS;
+        // At the hall or the Wood Store, whichever it used.
+        const gap =
+          Math.min(
+            ...[...world.buildings.values()].map((b) =>
+              footprintDistance(BUILDING_DEFS[b.kind].footprint, b.pos, e.pos),
+            ),
+          ) - RADIUS;
         expect(gap).toBeLessThanOrEqual(INTERACTION_MARGIN + EPS);
       }
     }

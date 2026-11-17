@@ -29,8 +29,14 @@ export function accepts(building: Building, resource: ResourceType): boolean {
  */
 export function buildingCapacity(world: World, building: Building, resource: ResourceType): number {
   if (!building.complete || !accepts(building, resource)) return 0;
-  const base = BUILDING_DEFS[building.kind].storage[resource] ?? 0;
-  return base > 0 ? base + storageBonus(world, building.owner, building.kind, resource) : 0;
+  const def = BUILDING_DEFS[building.kind];
+  const base = def.storage[resource] ?? 0;
+  if (base <= 0) return 0;
+  // Hot path (every gatherer, every tick): plain loop, no allocation.
+  let levels = 0;
+  const defs = def.levels;
+  if (defs) for (let i = 0; i < building.level - 1; i++) levels += defs[i]?.storage?.[resource] ?? 0;
+  return base + levels + storageBonus(world, building.owner, building.kind, resource);
 }
 
 /** Room left for `resource` in this building (never negative). */

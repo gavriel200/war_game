@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from './commands';
 import { BUILDING_DEFS } from './config';
 import { buildingCapacity, findDropoff, pay, playerStock, refund, storageCapacity } from './storage';
-import { createTestWorld, runTicks, runUntil } from './testUtils';
+import { createTestWorld, give, runTicks, runUntil } from './testUtils';
 import { spawnBuilding, spawnResourceNode, spawnUnit } from './world';
 
 function setup() {
@@ -57,5 +57,26 @@ describe('resources live in buildings', () => {
     // The town hall keeps no gold, the storehouse does.
     expect(store.store.gold).toBe(40);
     expect(playerStock(world, 0)).toEqual({ wood: 20, stone: 0, gold: 40 });
+  });
+
+  it('storehouses upgrade once researched, each level adding room', () => {
+    const world = createTestWorld();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    store.accepts = ['wood'];
+    const levels = BUILDING_DEFS.storehouse.levels!;
+    give(world, 0, levels[0]!.cost, 2);
+    const upgrade = () => {
+      enqueueCommand(world, { type: 'upgrade', playerId: 0, buildingId: store.id });
+      runTicks(world, 1);
+    };
+    upgrade();
+    expect(store.upgrade).toBeNull(); // needs Storehouse Upgrades
+    world.players[0]!.techs.push('storehouses');
+    upgrade();
+    expect(store.upgrade).not.toBeNull();
+    runUntil(world, () => store.level === 2);
+    expect(buildingCapacity(world, store, 'wood')).toBe(
+      (BUILDING_DEFS.storehouse.storage.wood ?? 0) + (levels[0]!.storage?.wood ?? 0),
+    );
   });
 });

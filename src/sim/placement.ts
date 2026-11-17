@@ -17,11 +17,14 @@ export const PLAYER_COLOR = 0x3a6fd8;
 
 export type DepositKind = Extract<ResourceNodeKind, 'stoneDeposit' | 'goldDeposit'>;
 
-/** The player, their town hall at the base center, and three workers in front of it. */
+/** The player, their town hall at the base center with a Wood Store beside it, and three workers in front. */
 export function spawnBase(world: World): void {
   const player = addPlayer(world, 'Player', PLAYER_COLOR);
   const hallPos = world.terrain.baseCenter;
   spawnBuilding(world, 'townHall', player.id, hallPos);
+  // A finished Wood Store beside the hall: the hall itself keeps only a small stash.
+  const store = spawnBuilding(world, 'storehouse', player.id, { x: hallPos.x + 6.5, z: hallPos.z - 1 });
+  store.accepts = ['wood'];
   const front = hallPos.z + BUILDING_DEFS.townHall.radius + 2.5;
   for (const x of [-1.4, 0, 1.4]) {
     spawnUnit(world, 'worker', player.id, { x: hallPos.x + x, z: front });

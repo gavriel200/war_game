@@ -314,7 +314,7 @@
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -346,8 +346,7 @@
           "resolution": "Palisade Yard Detailed: no flag, no chimney (team shows on the shutters and gate)"
         }
       ],
-      "changeSummary": "Palisade Yard Detailed: no flag, no chimney (team shows on the shutters and gate)",
-      "updatedAt": "2026-11-17T17:36:36.246Z"
+      "updatedAt": "2026-11-17T17:51:16.613Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -374,8 +373,8 @@
       "updatedAt": "2026-11-16T21:45:58.664Z"
     },
     "roads": {
-      "selected": "bright-paved",
-      "status": "review",
+      "selected": "country-tracks",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -403,12 +402,11 @@
           "resolution": "Bright & Paved: fine patterns are filtered by screen size so they no longer shimmer or change as the camera turns; roads get a dark, crisper outline"
         }
       ],
-      "changeSummary": "Bright & Paved: fine patterns are filtered by screen size so they no longer shimmer or change as the camera turns; roads get a dark, crisper outline",
-      "updatedAt": "2026-11-17T17:36:36.867Z"
+      "updatedAt": "2026-11-17T17:52:24.663Z"
     },
     "fallenTrees": {
       "selected": "stacked-logs",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -422,12 +420,11 @@
           "resolution": "Stacked Logs: leaves and twigs burst off the crown when the tree hits the ground"
         }
       ],
-      "changeSummary": "Stacked Logs: leaves and twigs burst off the crown when the tree hits the ground",
-      "updatedAt": "2026-11-17T17:36:37.501Z"
+      "updatedAt": "2026-11-17T17:51:56.770Z"
     },
     "forester": {
       "selected": "woodland-shelter",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -441,12 +438,11 @@
           "resolution": "Woodland Shelter: no flag; more color (moss, clay pots, wildflowers, stepping stones, watering can) and a team-dyed cloth along the eave. Two round-2 alternatives mark the team with ribbons and a painted cart, or a carved board"
         }
       ],
-      "changeSummary": "Woodland Shelter: no flag; more color (moss, clay pots, wildflowers, stepping stones, watering can) and a team-dyed cloth along the eave. Two round-2 alternatives mark the team with ribbons and a painted cart, or a carved board",
-      "updatedAt": "2026-11-17T17:36:38.122Z"
+      "updatedAt": "2026-11-17T17:51:37.671Z"
     },
     "trenches": {
       "selected": "staked-earthwork",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -467,9 +463,8 @@
           "resolution": "Staked Earthwork without stakes; stakes are now the Staked Trenches research (walls slower to climb). Trenches: walk along the floor, climb the walls; routes go around short trenches"
         }
       ],
-      "changeSummary": "Staked Earthwork without stakes; stakes are now the Staked Trenches research (walls slower to climb). Trenches: walk along the floor, climb the walls; routes go around short trenches",
-      "updatedAt": "2026-11-17T17:36:43.689Z"
+      "updatedAt": "2026-11-17T17:52:41.639Z"
     }
   },
-  "updatedAt": "2026-11-17T17:36:43.689Z"
+  "updatedAt": "2026-11-17T17:52:42.153Z"
 }

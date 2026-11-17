@@ -309,7 +309,8 @@ describe('the starter map', () => {
       store: 'gold',
     });
     runTicks(world, 1);
-    const stores = [...world.buildings.values()].filter((b) => b.kind === 'storehouse');
+    // The starting Wood Store is already built; these two are new.
+    const stores = [...world.buildings.values()].filter((b) => b.kind === 'storehouse' && !b.complete);
     expect(stores.map((b) => b.accepts)).toEqual([['wood'], ['gold']]);
     for (const b of stores) {
       runUntil(world, () => stock.wood >= 40, 20_000);
