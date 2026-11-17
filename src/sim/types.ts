@@ -22,7 +22,15 @@ export type Cost = Partial<Stockpile>;
  */
 export type UnitKind = 'worker' | 'miner' | 'builder';
 export type BuildingKind =
-  'townHall' | 'miningWorkshop' | 'storehouse' | 'roadDirt' | 'roadWood' | 'roadStone' | 'trench' | 'fence';
+  | 'townHall'
+  | 'miningWorkshop'
+  | 'storehouse'
+  | 'forester'
+  | 'roadDirt'
+  | 'roadWood'
+  | 'roadStone'
+  | 'trench'
+  | 'fence';
 
 /** A finished line structure that needs drawing as its own shape (fences). */
 /** A finished line structure's segment: fences (drawn as panels) and trenches (their dug shape). */

@@ -12,6 +12,7 @@ const BUILDING_NAMES: Record<BuildingKind, string> = {
   townHall: 'Town Hall',
   miningWorkshop: 'Mining Workshop',
   storehouse: 'Storehouse',
+  forester: "Forester's Lodge",
   roadDirt: 'Dirt Road',
   roadWood: 'Plank Road',
   roadStone: 'Stone Road',

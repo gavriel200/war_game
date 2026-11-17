@@ -26,7 +26,7 @@ import type {
 } from '../sim/types';
 import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
-import { carryCapacity } from '../sim/systems/gathering';
+import { carryCapacity, isSeedTree } from '../sim/systems/gathering';
 import { isUnlocked, TECH_DEFS, type UnitStat, unitStat } from '../sim/tech';
 import { buildingName, resourceName, siteName, unitKindName } from './describe';
 import { villagerName } from './names';
@@ -148,6 +148,8 @@ export interface NodeDetail {
   rotsIn: number | null;
   /** A standing tree's felling progress (0–1); null otherwise. */
   felling: number | null;
+  /** One of the last mature trees of its forest: woodcutters leave it standing so the forest regrows. */
+  seedTree: boolean;
 }
 
 export type SelectionInfo =
@@ -313,6 +315,7 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement. Stores resources; buy new workers here with gold.',
   miningWorkshop: 'Train workers into miners here. Stores gold (and some stone).',
   storehouse: 'Extra storage for the resources you tick.',
+  forester: 'The forester plants saplings around the lodge, and trees nearby grow faster.',
   roadDirt: 'A dirt road: walking on it is faster.',
   roadWood: 'A plank road: walking on it is much faster.',
   roadStone: 'A stone road: the fastest ground to walk on.',
@@ -494,6 +497,7 @@ function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDet
     loose,
     rotsIn: loose ? Math.max(0, linger - node.idleTicks / TICK_RATE) : null,
     felling: isStandingTree(node) ? Math.min(1, node.work / fellSeconds(node)) : null,
+    seedTree: isSeedTree(world, node),
     resource,
     gatheredBy: kinds.map((k) => unitKindName(k, 2)).join(' and ') || 'Nobody',
     amount: node.amount,

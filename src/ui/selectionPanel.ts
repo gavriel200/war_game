@@ -337,11 +337,13 @@ function nodeSheet(n: NodeDetail): string {
       ? n.rotsIn > 0
         ? `Lying on the ground: taken before anything new is cut. Starts to rot in ${formatGameTime(n.rotsIn)}.`
         : 'Rotting away: carry it off soon.'
-      : n.felling !== null && n.felling > 0
-        ? `Being felled (${Math.round(n.felling * 100)}%): its wood can be carried once it's down.`
-        : n.felling !== null
-          ? 'Fell it first: the wood is carried off once it lies on the ground.'
-          : '';
+      : n.seedTree
+        ? 'Seed tree: woodcutters leave it standing so the forest grows back. Order them to fell it if you must.'
+        : n.felling !== null && n.felling > 0
+          ? `Being felled (${Math.round(n.felling * 100)}%): its wood can be carried once it's down.`
+          : n.felling !== null
+            ? 'Fell it first: the wood is carried off once it lies on the ground.'
+            : '';
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${look.portrait}</div>

@@ -94,6 +94,8 @@ export class WorldView {
         return new TownHallView(building, world, this.design.townHall, team);
       case 'miningWorkshop':
         return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
+      case 'forester':
+        return new ConstructionView(building, world, this.design.forester.build(team).root, team);
       case 'storehouse': {
         const model = this.design.storehouse.build(team);
         const focus = (b: Building): readonly ResourceType[] => b.accepts ?? ['wood', 'stone', 'gold'];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
-import { UNIT_DEFS } from '../config';
+import { FOREST, UNIT_DEFS } from '../config';
 import { createTestWorld, runTicks, runUntil, stockpile } from '../testUtils';
 import { spawnBuilding, spawnResourceNode, spawnUnit } from '../world';
 import { storageCapacity } from '../storage';
@@ -44,6 +44,13 @@ describe('gathering', () => {
   it('moves on to the nearest tree when one is depleted', () => {
     const { world, worker, wood } = setup();
     const small = spawnResourceNode(world, 'tree', { x: 12, z: 4 }, 3);
+    // More forest behind, so moving on doesn't touch the last seed trees.
+    for (const [x, z] of [
+      [15, 0],
+      [15, 4],
+      [17, 2],
+    ] as const)
+      spawnResourceNode(world, 'tree', { x, z });
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: small.id });
 
     runUntil(world, () => !world.nodes.has(small.id));
@@ -59,15 +66,15 @@ describe('gathering', () => {
     expect(wood()).toBe(CAPACITY);
   });
 
-  it('stays in its area: works through the linked forest, never jumps to another one', () => {
+  it('stays in its area: works through the linked forest down to its seed trees, never jumps to another one', () => {
     const { world, worker, tree } = setup();
     world.nodes.delete(tree.id);
     // A chain of small trees 3 m apart (one area), and a separate grove 8 m past its end.
-    const chain = [0, 3, 6, 9].map((z) => spawnResourceNode(world, 'tree', { x: 10, z }, 2));
-    const other = spawnResourceNode(world, 'tree', { x: 10, z: 17 }, 50);
+    const chain = [0, 3, 6, 9, 12, 15, 18].map((z) => spawnResourceNode(world, 'tree', { x: 10, z }, 2));
+    const other = spawnResourceNode(world, 'tree', { x: 10, z: 26 }, 50);
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: chain[0]!.id });
-    runUntil(world, () => worker.task.kind === 'idle' && world.tick > 1, 20 * 300);
-    expect(chain.every((t) => !world.nodes.has(t.id))).toBe(true);
+    runUntil(world, () => worker.task.kind === 'idle' && world.tick > 1, 20 * 600);
+    expect(chain.filter((t) => world.nodes.has(t.id))).toHaveLength(FOREST.seedTrees);
     expect(other.amount).toBe(50);
   });
 

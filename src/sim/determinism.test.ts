@@ -75,6 +75,18 @@ function playScript(seed: number): World {
   // The auto-build switch (a worker turned to auto: it goes to sites when idle).
   enqueueCommand(world, { type: 'setAutoBuild', playerId: 0, unitIds: [workers[2]!], on: true });
   runTicks(world, 100);
+  // Forestry: a forester's lodge (built by the auto-builder) plants and speeds up growth.
+  world.players[0]!.techs.push('forestry'); // setup: skip the research
+  stock.wood += 80;
+  stock.stone += 20;
+  enqueueCommand(world, {
+    type: 'placeBuilding',
+    playerId: 0,
+    building: 'forester',
+    pos: { x: 8, z: -2 },
+    unitIds: [],
+  });
+  runTicks(world, 2500);
   return world;
 }
 

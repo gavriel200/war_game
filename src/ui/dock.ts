@@ -19,6 +19,7 @@ import {
   RESOURCE_ICONS,
   roadIcon,
   storehouseIcon,
+  foresterIcon,
   storeIcon,
   workshopIcon,
 } from './icons';
@@ -105,6 +106,7 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   townHall: workshopIcon,
   miningWorkshop: workshopIcon,
   storehouse: storehouseIcon,
+  forester: foresterIcon,
   roadDirt: () => roadIcon('#7a5a38'),
   roadWood: () => roadIcon('#b8864e'),
   roadStone: () => roadIcon('#a8a49a'),

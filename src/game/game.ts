@@ -76,6 +76,7 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
   miningWorkshop: 'Train workers into miners, who mine stone and gold. Stores gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
+  forester: 'Plants saplings around it; trees nearby grow faster.',
   roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',
   roadWood: 'Wood per meter. Faster to walk. Click each corner, right-click to lay it.',
   roadStone: 'Stone per meter. Fastest to walk. Click each corner, right-click to lay it.',
@@ -297,6 +298,8 @@ export class Game {
           return design.townHall.build(team).root;
         case 'miningWorkshop':
           return design.workshop.build(team).root;
+        case 'forester':
+          return design.forester.build(team).root;
         case 'storehouse': {
           const model = design.storehouse.build(team);
           model.setFocus?.(store ? [store] : [...RESOURCE_TYPES]);
