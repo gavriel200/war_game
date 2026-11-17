@@ -54,6 +54,8 @@ import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { WaterView } from '../render/waterView';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { TOWN_HALL_VARIANTS } from '../render/catalog/townHalls';
+import { TOWN_HALL_LEVEL_STYLES } from '../render/catalog/townHallLevels';
+import { STOREHOUSE_LEVEL_STYLES } from '../render/catalog/storehouseLevels';
 import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
 import type { CatalogCategory } from '../render/catalog/types';
 import { WORKER_VARIANTS } from '../render/catalog/workers';
@@ -110,8 +112,36 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       group.add(scale.root);
       return showcase(s, group, 4.2);
     }
+    case 'townHallLevels': {
+      const style = resolveVariant(TOWN_HALL_LEVEL_STYLES, variantId);
+      return levelRow(s, 9.6, () => {
+        const hall = s.design.townHall.build(s.teamColor);
+        hall.setWoodStock(120);
+        const levels = style.build(s.teamColor);
+        hall.root.add(levels.root);
+        return { root: hall.root, setLevel: levels.setLevel };
+      });
+    }
+    case 'storehouseLevels': {
+      const style = resolveVariant(STOREHOUSE_LEVEL_STYLES, variantId);
+      return levelRow(s, 4.8, () => {
+        const store = s.design.storehouse.build(s.teamColor);
+        store.setFocus?.(['wood']);
+        store.setStock({ wood: 220, stone: 0, gold: 0 }, { wood: 300, stone: 0, gold: 0 });
+        const levels = style.build(s.teamColor);
+        store.root.add(levels.root);
+        return { root: store.root, setLevel: levels.setLevel };
+      });
+    }
     case 'scriptorium': {
-      const model = resolveVariant(SCRIPTORIUM_VARIANTS, variantId).build(s.teamColor);
+      const variant = resolveVariant(SCRIPTORIUM_VARIANTS, variantId);
+      if (variant.build(s.teamColor).setLevel) {
+        return levelRow(s, 5.2, () => {
+          const m = variant.build(s.teamColor);
+          return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
+        });
+      }
+      const model = variant.build(s.teamColor);
       const group = new Group();
       group.add(model.root);
       const scale = s.design.worker.build(s.teamColor);
@@ -353,6 +383,57 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
 }
 
 // ---------------------------------------------------------------- scene helpers
+
+/** A building that can show its levels. */
+interface Leveled {
+  root: Object3D;
+  setLevel(level: number, upgrading: boolean): void;
+}
+
+/**
+ * Levels I, II and III side by side (`spacing` m apart along x), each with
+ * its numeral in stones in front. Every few seconds the level I copy shows
+ * its upgrade under way, so the scaffolding can be judged too.
+ */
+function levelRow(s: PreviewSettings, spacing: number, make: () => Leveled): PreviewScene {
+  // Seen from where the game's camera starts (+x/+z), the row runs across the view.
+  const azimuth = Math.PI / 4;
+  const across = { x: Math.cos(azimuth), z: -Math.sin(azimuth) };
+  const group = new Group();
+  const copies: Leveled[] = [];
+  for (const level of [1, 2, 3]) {
+    const copy = make();
+    copy.setLevel(level, false);
+    const t = (level - 2) * spacing;
+    copy.root.position.set(across.x * t, 0, across.z * t);
+    group.add(copy.root);
+    copies.push(copy);
+    const mark = numeral(level);
+    mark.rotation.y = azimuth;
+    const ahead = spacing * 0.6;
+    mark.position.set(across.x * t + Math.sin(azimuth) * ahead, 0, across.z * t + Math.cos(azimuth) * ahead);
+    group.add(mark);
+  }
+  const preview = showcase(s, group, spacing * 1.75, 0.42, 0.72, azimuth);
+  return withUpdate(preview, (_dt, time) => copies[0]?.setLevel(1, time % 8 > 4));
+}
+
+/** Roman numeral I, II or III laid in pale stones on the ground, reading along x. */
+function numeral(level: number): Object3D {
+  const x = 0;
+  const z = 0;
+  const parts: BufferGeometry[] = [];
+  const bar = new BoxGeometry(0.16, 0.06, 0.8);
+  const cap = new BoxGeometry(0.38, 0.06, 0.12);
+  for (let i = 0; i < level; i++) {
+    const bx = x + (i - (level - 1) / 2) * 0.36;
+    parts.push(painted(bar, 0xe8e2d4, { at: [bx, 0.03, z] }));
+    for (const dz of [-0.4, 0.4]) parts.push(painted(cap, 0xe8e2d4, { at: [bx, 0.03, z + dz] }));
+  }
+  const mesh = new Mesh(mergeParts(parts), PAINTED_FLAT);
+  mesh.receiveShadow = true;
+  return mesh;
+}
 
 function lights(scene: Scene, radius: number): void {
   scene.add(new HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.5));

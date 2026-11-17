@@ -5,8 +5,10 @@
  */
 export type CatalogCategory =
   | 'townHall'
+  | 'townHallLevels'
   | 'workshop'
   | 'storehouse'
+  | 'storehouseLevels'
   | 'forester'
   | 'foundations'
   | 'scriptorium'

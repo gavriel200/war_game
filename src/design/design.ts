@@ -17,6 +17,9 @@ import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
 import { TOWN_HALL_VARIANTS, type TownHallVariant } from '../render/catalog/townHalls';
+import { TOWN_HALL_LEVEL_STYLES } from '../render/catalog/townHallLevels';
+import { STOREHOUSE_LEVEL_STYLES } from '../render/catalog/storehouseLevels';
+import type { LevelStyle } from '../render/catalog/levelKit';
 import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
 import { WORKER_VARIANTS, type WorkerVariant } from '../render/catalog/workers';
 import { WORKSHOP_VARIANTS, type WorkshopVariant } from '../render/catalog/workshops';
@@ -24,6 +27,8 @@ import { type DesignChoices, resolveVariant } from './choices';
 
 export interface ActiveDesign {
   townHall: TownHallVariant;
+  townHallLevels: LevelStyle;
+  storehouseLevels: LevelStyle;
   workshop: WorkshopVariant;
   storehouse: StorehouseVariant;
   forester: ForesterVariant;
@@ -50,6 +55,8 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
   const pick = (c: keyof DesignChoices['categories']) => choices.categories[c]?.selected;
   return {
     townHall: resolveVariant(TOWN_HALL_VARIANTS, pick('townHall')),
+    townHallLevels: resolveVariant(TOWN_HALL_LEVEL_STYLES, pick('townHallLevels')),
+    storehouseLevels: resolveVariant(STOREHOUSE_LEVEL_STYLES, pick('storehouseLevels')),
     workshop: resolveVariant(WORKSHOP_VARIANTS, pick('workshop')),
     storehouse: resolveVariant(STOREHOUSE_VARIANTS, pick('storehouse')),
     forester: resolveVariant(FORESTER_VARIANTS, pick('forester')),

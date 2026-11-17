@@ -29,6 +29,104 @@ import { MINER_VARIANTS } from './miners';
 import { WORKER_VARIANTS } from './workers';
 import { STOREHOUSE_VARIANTS } from './storehouses';
 import { WORKSHOP_VARIANTS } from './workshops';
+import { TOWN_HALL_LEVEL_STYLES } from './townHallLevels';
+import { STOREHOUSE_LEVEL_STYLES } from './storehouseLevels';
+import { SCRIPTORIUM_TOWERS } from './scriptoriumTowers';
+import type { Object3D } from 'three';
+import type { BuildingKind } from '../../sim/types';
+
+/** Shown vertices of `root` below `below` m that fall outside every rect of `kind`'s footprint. */
+function outsideFootprint(root: Object3D, kind: BuildingKind, below = 1.5, slack = 0.12): string[] {
+  root.updateMatrixWorld(true);
+  const rects = BUILDING_DEFS[kind].footprint.filter((f) => f.shape === 'rect');
+  const out: string[] = [];
+  const p = new Vector3();
+  root.traverseVisible((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const pos = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      if (p.y >= below) continue;
+      const inside = rects.some(
+        (r) => p.x > r.minX - slack && p.x < r.maxX + slack && p.z > r.minZ - slack && p.z < r.maxZ + slack,
+      );
+      if (!inside && out.length < 3) out.push(`(${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})`);
+    }
+  });
+  return out;
+}
+
+/** Top of what's shown. */
+function shownTop(root: Object3D): number {
+  root.updateMatrixWorld(true);
+  let top = 0;
+  const p = new Vector3();
+  root.traverseVisible((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const pos = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++)
+      top = Math.max(top, p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).y);
+  });
+  return top;
+}
+
+describe('building levels', () => {
+  const states: [number, boolean][] = [
+    [1, false],
+    [1, true],
+    [2, false],
+    [2, true],
+    [3, false],
+  ];
+
+  it('keeps every town hall level look on the hall footprint (its growing room included)', () => {
+    for (const style of TOWN_HALL_LEVEL_STYLES) {
+      const levels = style.build(0x3a6fd8);
+      for (const [level, up] of states) {
+        levels.setLevel(level, up);
+        expect(
+          outsideFootprint(levels.root, 'townHall'),
+          `${style.id} level ${level}${up ? '+' : ''}`,
+        ).toEqual([]);
+      }
+      levels.setLevel(1, false);
+      const one = shownTop(levels.root);
+      levels.setLevel(3, false);
+      expect(shownTop(levels.root), style.id).toBeGreaterThan(Math.max(one, 5));
+    }
+  });
+
+  it('keeps every storehouse level look inside the storehouse footprint', () => {
+    for (const style of STOREHOUSE_LEVEL_STYLES) {
+      const levels = style.build(0x3a6fd8);
+      for (const [level, up] of states) {
+        levels.setLevel(level, up);
+        expect(
+          outsideFootprint(levels.root, 'storehouse'),
+          `${style.id} level ${level}${up ? '+' : ''}`,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it('grows every scriptorium tower a storey per level, inside its footprint', () => {
+    for (const v of SCRIPTORIUM_TOWERS) {
+      const m = v.build(0x3a6fd8);
+      expect(m.setLevel, v.id).toBeDefined();
+      const tops: number[] = [];
+      for (const [level, up] of states) {
+        m.setLevel?.(level, up);
+        expect(outsideFootprint(m.root, 'scriptorium'), `${v.id} level ${level}${up ? '+' : ''}`).toEqual([]);
+        if (!up) tops.push(shownTop(m.root));
+      }
+      const [one = 0, two = 0, three = 0] = tops;
+      expect(two, v.id).toBeGreaterThan(one + 1);
+      expect(three, v.id).toBeGreaterThan(two + 0.5);
+    }
+  });
+});
 
 describe('fallen trees', () => {
   it('builds every fallen look and shows less wood as it is taken', () => {

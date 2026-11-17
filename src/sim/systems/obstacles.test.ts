@@ -39,8 +39,9 @@ describe('solid obstacles', () => {
     expect(isWalkable(world.nav, 0, 0)).toBe(false);
     // The porch counts too, not just the walls; the empty sides don't.
     expect(isWalkable(world.nav, 0, 3.9)).toBe(false);
+    // East of the hall is its growing room (a plot, later a wing): blocked too; the west side is open.
     expect(isWalkable(world.nav, -3.4, 0)).toBe(true);
-    expect(isWalkable(world.nav, 3.6, -1.3)).toBe(true);
+    expect(isWalkable(world.nav, 3.6, -1.3)).toBe(false);
     // Open ground next to a trunk stays walkable.
     expect(isWalkable(world.nav, tree.pos.x + 1.2, tree.pos.z)).toBe(true);
   });
