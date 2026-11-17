@@ -318,7 +318,7 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
 
 const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement. Stores resources; train new workers here (gold, wood and stone).',
-  miningWorkshop: 'Train workers into miners here. Stores gold (and some stone).',
+  miningWorkshop: 'Train workers into miners here (they mine stone and gold).',
   storehouse: 'Extra storage for the resources you tick.',
   forester: 'The forester plants saplings around the lodge, and trees nearby grow faster.',
   roadDirt: 'A dirt road: walking on it is faster.',
