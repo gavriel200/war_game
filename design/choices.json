@@ -477,8 +477,8 @@
     },
     "scriptorium": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "should start more wooden then wood with some stone then stone\nalso love the building upgrade thing that you added with wood around it looks amazing",
       "variantNotes": {},
       "history": [
         {
@@ -489,9 +489,26 @@
           "resolution": "Round 2: five towers (Scholar's Keep, Astronomer's Tower, Jettied Timber Tower, Reading Hall & Tower, Octagon Tower), realistic not fantasy; each grows a storey per level, with a crown at III"
         }
       ],
-      "updatedAt": "2026-11-17T22:45:25.811Z",
-      "changeSummary": "Round 2: five towers (Scholar's Keep, Astronomer's Tower, Jettied Timber Tower, Reading Hall & Tower, Octagon Tower), realistic not fantasy; each grows a storey per level, with a crown at III"
+      "updatedAt": "2026-11-17T22:52:34.846Z"
+    },
+    "storehouseLevels": {
+      "selected": "store-watch-corners",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "store-watch-corners": "love this style but also should like #2 upgrade and become more stone made with effect also make sure we update the small house inside too should look better each itteration"
+      },
+      "history": [],
+      "updatedAt": "2026-11-17T22:53:37.700Z"
+    },
+    "townHallLevels": {
+      "selected": null,
+      "status": "open",
+      "notes": "should be becoming more stone build over time, i do like the adddition of the lookout post there but make sure its better and no need for the wood gathered on the side we said gathered will only be in storehouses\n",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-17T22:55:00.718Z"
     }
   },
-  "updatedAt": "2026-11-17T22:45:25.812Z"
+  "updatedAt": "2026-11-17T22:55:01.226Z"
 }
