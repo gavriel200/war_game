@@ -217,6 +217,12 @@ export const SURFACE_DEFS: Record<Surface, { name: string; cost: number }> = {
 export const FOREST = {
   /** Wood a tree holds at each stage (mature = RESOURCE_NODE_DEFS.tree.amount). */
   yield: { sapling: 10, young: 25, mature: 40 },
+  /**
+   * Chopping (s, by one worker at base speed; faster axes cut it) before a
+   * tree falls. A standing tree gives no wood: it's felled first, then its
+   * wood is taken from where it lies.
+   */
+  fellSeconds: { sapling: 2, young: 5, mature: 9 },
   /** Seconds to grow from sapling to young, and from young to mature. */
   growSeconds: { sapling: 90, young: 150 },
   /** How often mature trees may drop a seed (s), and the chance each time. */
@@ -361,16 +367,56 @@ export interface ResourceNodeDef {
   amount: number;
   /** Overall size (m): spacing when placing, level-ground checks. */
   radius: number;
-  /** Solid part units walk around: a tree's trunk, a deposit's rock. */
+  /** The part units reach for: a tree's trunk, a deposit's rock, a pile. */
   footprint: Footprint;
+  /** Solid: units walk around it (piles and felled trees are walked over). */
+  blocks: boolean;
+  /** Loose goods (piles): quick to pick up, and they rot if left lying (LOOSE_GOODS). */
+  loose?: boolean;
 }
 
 export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
   /** Trunk only: units walk between trees, under the branches. */
-  tree: { resource: 'wood', amount: 40, radius: 0.5, footprint: circleFootprint(0.25) },
-  stoneDeposit: { resource: 'stone', amount: 250, radius: 1.1, footprint: circleFootprint(1.0) },
-  goldDeposit: { resource: 'gold', amount: 150, radius: 1.0, footprint: circleFootprint(0.85) },
+  tree: { resource: 'wood', amount: 40, radius: 0.5, footprint: circleFootprint(0.25), blocks: true },
+  stoneDeposit: {
+    resource: 'stone',
+    amount: 250,
+    radius: 1.1,
+    footprint: circleFootprint(1.0),
+    blocks: true,
+  },
+  goldDeposit: { resource: 'gold', amount: 150, radius: 1.0, footprint: circleFootprint(0.85), blocks: true },
+  woodPile: pileDef('wood'),
+  stonePile: pileDef('stone'),
+  goldPile: pileDef('gold'),
 };
+
+function pileDef(resource: ResourceType): ResourceNodeDef {
+  return { resource, amount: 0, radius: 0.6, footprint: circleFootprint(0.4), blocks: false, loose: true };
+}
+
+/** The pile kind that holds loose `resource`. */
+export const PILE_KIND: Record<ResourceType, ResourceNodeKind> = {
+  wood: 'woodPile',
+  stone: 'stonePile',
+  gold: 'goldPile',
+};
+
+/**
+ * Goods lying on the ground: felled trees and piles (see
+ * systems/looseGoods.ts). Gatherers clear them before cutting or mining
+ * more; left alone, they rot away.
+ */
+export const LOOSE_GOODS = {
+  /** Untouched this long (s), they start to rot… */
+  lingerSeconds: { felled: 240, pile: 180 },
+  /** …and lose one unit this often (s). */
+  rotSeconds: 4,
+  /** Picking goods up off a pile takes this share of the usual gathering time. */
+  pickupShare: 0.4,
+  /** A dropped load joins a pile of the same resource this close (m). */
+  mergeDistance: 1.6,
+} as const;
 
 /**
  * What the starter map holds besides the base: a forest, a stone patch and

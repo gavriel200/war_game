@@ -8,6 +8,7 @@ import { constructionSystem } from './systems/construction';
 import { forestSystem } from './systems/forest';
 import { gatheringSystem } from './systems/gathering';
 import { groundWearSystem } from './systems/groundWear';
+import { looseGoodsSystem } from './systems/looseGoods';
 import { movementSystem } from './systems/movement';
 import { productionSystem } from './systems/production';
 import { researchSystem } from './systems/research';
@@ -38,6 +39,7 @@ export function stepWorld(world: World): void {
   collisionSystem(world);
   groundWearSystem(world);
   forestSystem(world);
+  looseGoodsSystem(world);
 
   world.tick += 1;
 }

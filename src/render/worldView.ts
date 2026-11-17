@@ -13,6 +13,7 @@ import { type BuildingView, ConstructionView } from './views/constructionView';
 import { GoldView } from './views/goldView';
 import { LineSiteView } from './views/lineSiteView';
 import type { NodeView } from './views/nodeView';
+import { PileView } from './views/pileView';
 import { ringState } from './views/selectionRing';
 import { StoneView } from './views/stoneView';
 import { TownHallView } from './views/townHallView';
@@ -67,11 +68,15 @@ export class WorldView {
   private createNodeView(node: ResourceNode, world: World): NodeView {
     switch (node.kind) {
       case 'tree':
-        return new TreeView(node, world, this.design.trees);
+        return new TreeView(node, world, this.design.trees, this.design.fallenTrees);
       case 'stoneDeposit':
         return new StoneView(node, world, this.design.stone);
       case 'goldDeposit':
         return new GoldView(node, world, this.design.gold);
+      case 'woodPile':
+      case 'stonePile':
+      case 'goldPile':
+        return new PileView(node, world);
     }
   }
 

@@ -1,5 +1,6 @@
 /** Registry of all catalog categories, in the order the Design Lab shows them. */
 import { BUILDER_VARIANTS } from './builders';
+import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FENCE_STYLES } from './fences';
 import { TRENCH_STYLES } from './trenches';
 import { FLORA_STYLES } from './flora';
@@ -67,6 +68,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Trees',
     description: 'Forest style. Each style mixes a few species.',
     variants: TREE_STYLES,
+  },
+  {
+    id: 'fallenTrees',
+    label: 'Fallen Trees',
+    description:
+      'A felled tree lies on the ground until its wood is carried off. Woodcutters clear fallen trees before cutting more.',
+    variants: FALLEN_TREE_STYLES,
   },
   {
     id: 'stone',

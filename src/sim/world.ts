@@ -138,10 +138,15 @@ export function removeBuilding(world: World, building: Building): void {
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, -1);
 }
 
+/** Whether units walk around this node (standing trees, deposits) or over it (felled trees, piles). */
+export function nodeBlocks(node: ResourceNode): boolean {
+  return RESOURCE_NODE_DEFS[node.kind].blocks && !node.felled;
+}
+
 /** Removes a resource node (e.g. depleted), freeing the ground it blocked. */
 export function removeResourceNode(world: World, node: ResourceNode): void {
   world.nodes.delete(node.id);
-  markFootprint(world.nav, RESOURCE_NODE_DEFS[node.kind].footprint, node.pos, -1);
+  if (nodeBlocks(node)) markFootprint(world.nav, RESOURCE_NODE_DEFS[node.kind].footprint, node.pos, -1);
 }
 
 export function spawnResourceNode(
@@ -158,9 +163,12 @@ export function spawnResourceNode(
     amount,
     stage,
     growthTicks: 0,
+    felled: false,
+    work: 0,
+    idleTicks: 0,
   };
   world.nodes.set(node.id, node);
-  markFootprint(world.nav, RESOURCE_NODE_DEFS[kind].footprint, node.pos, 1);
+  if (nodeBlocks(node)) markFootprint(world.nav, RESOURCE_NODE_DEFS[kind].footprint, node.pos, 1);
   return node;
 }
 

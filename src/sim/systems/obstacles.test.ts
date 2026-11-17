@@ -6,7 +6,7 @@ import { isWalkable } from '../nav/navGrid';
 import { createStartingScenario } from '../scenario';
 import { createTestWorld, runTicks, runUntil } from '../testUtils';
 import type { Unit } from '../types';
-import { spawnBuilding, spawnResourceNode, spawnUnit, type World } from '../world';
+import { nodeBlocks, spawnBuilding, spawnResourceNode, spawnUnit, type World } from '../world';
 
 const RADIUS = UNIT_DEFS.worker.radius;
 const EPS = 1e-6;
@@ -21,8 +21,10 @@ function clearance(world: World, unit: Unit): number {
   let gap = Infinity;
   for (const b of world.buildings.values())
     gap = Math.min(gap, footprintDistance(BUILDING_DEFS[b.kind].footprint, b.pos, unit.pos) - RADIUS);
-  for (const n of world.nodes.values())
+  for (const n of world.nodes.values()) {
+    if (!nodeBlocks(n)) continue; // felled trees and piles are walked over
     gap = Math.min(gap, footprintDistance(RESOURCE_NODE_DEFS[n.kind].footprint, n.pos, unit.pos) - RADIUS);
+  }
   return gap;
 }
 

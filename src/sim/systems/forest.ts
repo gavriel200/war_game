@@ -19,11 +19,13 @@ import { spawnResourceNode, type World } from '../world';
 
 export function forestSystem(world: World): void {
   for (const node of world.nodes.values()) {
-    if (node.kind === 'tree' && node.stage !== 'mature') grow(node);
+    if (node.kind === 'tree' && node.stage !== 'mature' && !node.felled) grow(node);
   }
   if (world.tick % secondsToTicks(FOREST.seedPeriodSeconds) !== 0) return;
   // Collect first: new saplings must not seed in the same pass.
-  const parents = [...world.nodes.values()].filter((n) => n.kind === 'tree' && n.stage === 'mature');
+  const parents = [...world.nodes.values()].filter(
+    (n) => n.kind === 'tree' && n.stage === 'mature' && !n.felled,
+  );
   for (const parent of parents) {
     if (rngFloat(world.rng) >= FOREST.seedChance) continue;
     const spot = seedSpot(world, parent.pos);
@@ -68,7 +70,7 @@ function suitable(world: World, p: Vec2): boolean {
   if (!open) return false;
   let crowd = 0;
   for (const n of world.nodes.values()) {
-    if (n.kind !== 'tree') continue;
+    if (n.kind !== 'tree' || n.felled) continue;
     const d = distanceSq(n.pos, p);
     if (d < FOREST.minSpacing * FOREST.minSpacing) return false;
     if (d < FOREST.crowdRadius * FOREST.crowdRadius && ++crowd >= FOREST.maxCrowd) return false;

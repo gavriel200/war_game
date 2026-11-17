@@ -6,8 +6,6 @@
  */
 import {
   Box3,
-  BoxGeometry,
-  CylinderGeometry,
   Group,
   type Material,
   Mesh,
@@ -21,13 +19,10 @@ import { buildFraction, siteCost } from '../../sim/buildings';
 import { BUILDING_DEFS, RESOURCE_TYPES } from '../../sim/config';
 import { terrainHeight } from '../../sim/terrain';
 import type { Building, ResourceType } from '../../sim/types';
-import { part } from '../models/modelKit';
 import type { World } from '../../sim/world';
 import { AmountBar } from './amountBar';
+import { buildGoodsPile, type GoodsPile, showItems } from './goodsPile';
 import { type RingState, SelectionRing } from './selectionRing';
-
-const PILE_LOG = new CylinderGeometry(0.1, 0.1, 0.9, 7);
-const PILE_BLOCK = new BoxGeometry(0.2, 0.18, 0.34);
 
 export interface BuildingFrame {
   time: number;
@@ -61,7 +56,7 @@ export class ConstructionView implements BuildingView {
   });
   private readonly height: number;
   /** Delivered materials stacked beside the site, used up as it's built. */
-  private readonly piles: { resource: ResourceType; items: Mesh[] }[] = [];
+  private readonly piles: { resource: ResourceType; pile: GoodsPile }[] = [];
   /** Original materials while the model is shown clipped; null once built. */
   private originals: Map<Mesh, Material | Material[]> | null = new Map();
 
@@ -140,31 +135,12 @@ export class ConstructionView implements BuildingView {
     let slot = 0;
     for (const r of RESOURCE_TYPES) {
       if ((cost[r] ?? 0) <= 0) continue;
-      const pile = new Group();
-      pile.position.set(side + 0.7, 0, front - 0.6 - slot * 1.1);
+      const pile = buildGoodsPile(r, 6);
+      pile.root.position.set(side + 0.7, 0, front - 0.6 - slot * 1.1);
       slot++;
-      const items: Mesh[] = [];
-      for (let i = 0; i < 6; i++) {
-        const layer = i < 3 ? 0 : i < 5 ? 1 : 2;
-        const along = (i < 3 ? i - 1 : i < 5 ? i - 3.5 : 0) * 0.22;
-        const mesh =
-          r === 'wood'
-            ? part(PILE_LOG, i % 2 ? 0x6b4a2f : 0x4f3622, along, 0.11 + layer * 0.19, 0, pile, {
-                rotation: [Math.PI / 2, 0, 0],
-              })
-            : part(
-                PILE_BLOCK,
-                r === 'gold' ? 0xe8b02a : i % 2 ? 0xb4afa5 : 0x9d978c,
-                along,
-                0.1 + layer * 0.19,
-                0,
-                pile,
-              );
-        mesh.visible = false;
-        items.push(mesh);
-      }
-      this.root.add(pile);
-      this.piles.push({ resource: r, items });
+      showItems(pile, 0);
+      this.root.add(pile.root);
+      this.piles.push({ resource: r, pile });
     }
   }
 
@@ -174,8 +150,7 @@ export class ConstructionView implements BuildingView {
     for (const p of this.piles) {
       const total = cost[p.resource] ?? 0;
       const left = total > 0 ? Math.max(0, building.delivered[p.resource] - total * progress) / total : 0;
-      const shown = Math.ceil(left * p.items.length);
-      p.items.forEach((m, i) => (m.visible = i < shown));
+      showItems(p.pile, Math.ceil(left * p.pile.items.length));
     }
   }
 
@@ -190,7 +165,7 @@ export class ConstructionView implements BuildingView {
     this.originals = null;
     this.ghost.removeFromParent();
     this.ghostMaterial.dispose();
-    for (const p of this.piles) for (const m of p.items) m.removeFromParent();
+    for (const p of this.piles) p.pile.root.removeFromParent();
     this.bar.root.removeFromParent();
   }
 }
