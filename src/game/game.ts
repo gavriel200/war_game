@@ -585,6 +585,9 @@ export class Game {
           this.issue({ type: 'build', playerId: LOCAL_PLAYER, unitIds: ids, buildingId: site.id });
         return;
       }
+      case 'demolish':
+        this.issue({ type: 'demolish', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
+        return;
       case 'cancelBuilding':
         this.issue({ type: 'cancelBuilding', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
         return;

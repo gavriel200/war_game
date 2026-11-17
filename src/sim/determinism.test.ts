@@ -87,6 +87,9 @@ function playScript(seed: number): World {
     unitIds: [],
   });
   runTicks(world, 2500);
+  // Demolishing: the workshop comes down; what it held goes to storage or the ground.
+  enqueueCommand(world, { type: 'demolish', playerId: 0, buildingId: workshop.id });
+  runTicks(world, 200);
   return world;
 }
 
@@ -102,7 +105,8 @@ describe('determinism', () => {
   it('the scripted playthrough gathers, builds, retrains and buys', () => {
     const world = playScript(123);
     expect(stockpile(world, 0).wood).toBeGreaterThan(0);
-    expect([...world.buildings.values()].some((b) => b.kind === 'miningWorkshop' && b.complete)).toBe(true);
+    // The workshop was built, used (one miner) and then demolished.
+    expect([...world.buildings.values()].some((b) => b.kind === 'miningWorkshop')).toBe(false);
     expect([...world.units.values()].filter((u) => u.kind === 'miner')).toHaveLength(1);
     expect(world.units.size).toBe(4);
     expect(world.ground.surface.some((v) => v > 0)).toBe(true);

@@ -242,6 +242,7 @@ export type SimEvent =
   /** A worker stopped gathering because the player's storage is full. */
   | { type: 'storageFull'; playerId: PlayerId; resource: ResourceType; unitId: EntityId }
   | { type: 'buildingComplete'; playerId: PlayerId; buildingId: EntityId }
+  | { type: 'buildingDemolished'; playerId: PlayerId; buildingId: EntityId; pos: Vec2 }
   | { type: 'researchComplete'; playerId: PlayerId; tech: TechId }
   | { type: 'upgradeComplete'; playerId: PlayerId; buildingId: EntityId; level: number }
   /** A new unit came out of a building (bought), or an existing one finished retraining. */

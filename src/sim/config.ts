@@ -73,6 +73,12 @@ export interface UnitDef {
   studies: boolean;
 }
 
+/**
+ * Per-player numbers research can raise (see `playerStat` in sim/tech.ts).
+ * `salvageShare`: the part of a building's cost a demolition gives back.
+ */
+export const PLAYER_STATS = { salvageShare: 0.5 } as const;
+
 /** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
 export const RESOURCE_AREA = { link: 4 } as const;
 

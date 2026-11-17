@@ -27,7 +27,10 @@ import type {
 import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { carryCapacity, isSeedTree } from '../sim/systems/gathering';
-import { isUnlocked, TECH_DEFS, type UnitStat, unitStat } from '../sim/tech';
+import { canDemolish } from '../sim/buildings';
+import { investedCost } from '../sim/dismantle';
+import { scaleCost } from '../sim/cost';
+import { isUnlocked, playerStat, TECH_DEFS, type UnitStat, unitStat } from '../sim/tech';
 import { buildingName, resourceName, siteName, unitKindName } from './describe';
 import { villagerName } from './names';
 
@@ -121,6 +124,8 @@ export interface BuildingDetail {
     /** 0–1 while upgrading, else null. */
     progress: number | null;
   } | null;
+  /** Finished buildings that can be torn down: what comes back (null: can't be demolished). */
+  demolish: { salvage: Cost; share: number } | null;
   /** Research buildings: the topic under way and who studies it. */
   study: {
     topic: string | null;
@@ -368,6 +373,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       filter: null,
       upgrade: null,
       study: null,
+      demolish: null,
     };
   }
 
@@ -462,6 +468,12 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     construction: null,
     upgrade,
     study,
+    demolish: canDemolish(building)
+      ? {
+          share: playerStat(world, owner, 'salvageShare'),
+          salvage: scaleCost(investedCost(building), playerStat(world, owner, 'salvageShare')),
+        }
+      : null,
     trains,
     queue,
     retrains,

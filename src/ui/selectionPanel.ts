@@ -50,6 +50,8 @@ export type PanelAction =
   /** Construction site: send the nearest free worker to help. */
   | { kind: 'addBuilder'; buildingId: EntityId }
   | { kind: 'cancelBuilding'; buildingId: EntityId }
+  /** Tear down a finished building (the panel asks for a second click first). */
+  | { kind: 'demolish'; buildingId: EntityId }
   /** Storehouse: take / stop taking a resource. */
   | { kind: 'toggleStore'; buildingId: EntityId; resource: ResourceType };
 
@@ -62,6 +64,9 @@ export interface SelectionPanelEvents {
 export class SelectionPanel {
   readonly root: HTMLElement;
   private lastHtml = '';
+  private lastInfo: SelectionInfo = { kind: 'none' };
+  /** The building whose Demolish button was clicked once (the next click confirms). */
+  private armed: EntityId | null = null;
 
   constructor(events: SelectionPanelEvents) {
     this.root = document.createElement('div');
@@ -113,6 +118,15 @@ export class SelectionPanel {
         case 'cancelBuilding':
           events.onAction({ kind: 'cancelBuilding', buildingId });
           break;
+        case 'demolish':
+          if (this.armed === buildingId) {
+            this.armed = null;
+            events.onAction({ kind: 'demolish', buildingId });
+          } else {
+            this.armed = buildingId;
+            this.render(this.lastInfo);
+          }
+          break;
         case 'store':
           events.onAction({
             kind: 'toggleStore',
@@ -125,7 +139,9 @@ export class SelectionPanel {
   }
 
   render(info: SelectionInfo): void {
-    const html = renderInfo(info);
+    this.lastInfo = info;
+    if (info.kind !== 'building' || info.building.id !== this.armed) this.armed = null;
+    const html = renderInfo(info, this.armed);
     if (html === this.lastHtml) return;
     this.lastHtml = html;
     this.root.innerHTML = html;
@@ -133,7 +149,7 @@ export class SelectionPanel {
   }
 }
 
-function renderInfo(info: SelectionInfo): string {
+function renderInfo(info: SelectionInfo, armed: EntityId | null): string {
   switch (info.kind) {
     case 'none':
       return '';
@@ -144,7 +160,7 @@ function renderInfo(info: SelectionInfo): string {
     case 'unit':
       return unitSheet(info.unit);
     case 'building':
-      return buildingSheet(info.building);
+      return buildingSheet(info.building, armed === info.building.id);
     case 'node':
       return nodeSheet(info.node);
   }
@@ -192,7 +208,7 @@ function autoBuildRow(u: UnitDetail): string {
   return `<div class="sel-actions"><span class="sel-bar-label">Builds</span>${chip(true, 'Auto', 'Goes to any blueprint that needs building, by itself.')}${chip(false, 'When sent', 'Waits until you send it to a blueprint.')}</div>`;
 }
 
-function buildingSheet(b: BuildingDetail): string {
+function buildingSheet(b: BuildingDetail, armed: boolean): string {
   const icon =
     b.kind === 'townHall'
       ? townHallIcon(b.teamColor)
@@ -208,7 +224,7 @@ function buildingSheet(b: BuildingDetail): string {
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
          <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
-    : `${stats(b.stats)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}`;
+    : `${stats(b.stats)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${demolishRow(b, armed)}`;
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${icon}</div>
@@ -217,6 +233,23 @@ function buildingSheet(b: BuildingDetail): string {
         <div class="sel-line muted">${b.description}</div>
         ${body}
       </div>
+    </div>`;
+}
+
+function demolishRow(b: BuildingDetail, armed: boolean): string {
+  const d = b.demolish;
+  if (!d) return '';
+  const pct = Math.round(d.share * 100);
+  const tip = tipAttr({
+    title: 'Demolish',
+    body: `Tears it down: ${pct}% of what it cost comes back, and everything stored inside is moved out. What doesn't fit in storage is left on the ground.`,
+    extra: costHtml(d.salvage),
+  });
+  return `
+    <div class="sel-actions">
+      <button class="sel-action danger ${armed ? 'armed' : ''}" data-action="demolish" data-building="${b.id}" ${tip}>
+        <span>${armed ? 'Click again to demolish' : '⚒ Demolish'}</span>${costHtml(d.salvage)}
+      </button>
     </div>`;
 }
 

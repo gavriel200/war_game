@@ -12,6 +12,11 @@ export function footprintOf(building: Building): Footprint {
   return building.line ? building.line.footprint : BUILDING_DEFS[building.kind].footprint;
 }
 
+/** Finished buildings the player put up can be demolished (not the town hall, not sites). */
+export function canDemolish(building: Building): boolean {
+  return building.complete && building.line === null && BUILDING_DEFS[building.kind].buildable;
+}
+
 /** Whether units walk around it (buildings) or over it (road sites). */
 export function blocksMovement(building: Building): boolean {
   return building.line === null;
