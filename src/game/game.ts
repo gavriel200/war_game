@@ -14,6 +14,7 @@ import { createTerrainMesh } from '../render/terrainView';
 import { Highlighter } from '../render/highlight';
 import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
 import { FencesView } from '../render/fencesView';
+import { TrenchesView } from '../render/trenchesView';
 import { GroundOverlay } from '../render/groundOverlay';
 import { applyGroundDip } from '../render/terrainDip';
 import { terrainDipAt } from '../render/groundDip';
@@ -214,6 +215,7 @@ export class Game {
   private readonly teamHex: string;
   private readonly groundOverlay: GroundOverlay;
   private readonly fences: FencesView;
+  private readonly trenches: TrenchesView;
   private readonly decorations: Group;
   private groundVersion = -1;
   /** How move orders choose their way (HUD switch, G). */
@@ -346,6 +348,7 @@ export class Game {
     });
     this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads, design.trenches);
     this.fences = new FencesView(this.ctx.scene, design.fences);
+    this.trenches = new TrenchesView(this.ctx.scene, design.trenches);
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     window.addEventListener('keyup', (e) => {
@@ -459,6 +462,7 @@ export class Game {
     this.effects.update(dt);
     this.groundOverlay.update();
     this.fences.update(this.world);
+    this.trenches.update(this.world);
     if (this.world.ground.version !== this.groundVersion) {
       this.groundVersion = this.world.ground.version;
       applyGroundDip(this.terrainMesh, this.world, terrainDipAt);

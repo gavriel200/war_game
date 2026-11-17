@@ -15,6 +15,7 @@ import type { GroundStyle } from './catalog/grounds';
 import type { RockStyle } from './catalog/rocks';
 import { PAINTED_FLAT, PAINTED_GRASS } from './models/geometryKit';
 import { groundBareness } from './terrainStyle';
+import { TRENCH_RIM, trenchDistance } from './groundDip';
 
 /** Geometry variants generated per rock style (instanced separately). */
 const ROCK_SHAPES = 8;
@@ -225,11 +226,13 @@ function scatterRocks(
 
 const originalMatrices = new WeakMap<InstancedMesh, Float32Array>();
 
-/** True if the cell at (x, z) or one next to it is covered: tufts there would poke onto the road. */
+/** True if the cell at (x, z) or one next to it is covered (tufts there would poke onto the road), or a trench bank is. */
 function nearCovered(world: World, x: number, z: number): boolean {
   const { nav, ground } = world;
   const k = cellIndex(nav, x, z);
   if (k < 0) return false;
+  // The earth bank beside a trench (render/trenchesView.ts) covers the grass too.
+  if (world.structures.length > 0 && trenchDistance(world, x, z) < TRENCH_RIM + 1.6) return true;
   const i = k % nav.size;
   const j = (k - i) / nav.size;
   for (let dj = -1; dj <= 1; dj++) {

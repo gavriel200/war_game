@@ -494,7 +494,7 @@ export const LOOSE_GOODS = {
 export const STARTER_MAP = {
   forests: [
     { center: { x: 12, z: -8 }, radius: 5.5, count: 22 },
-    { center: { x: 11, z: 12 }, radius: 4.5, count: 15 },
+    { center: { x: -16, z: -1 }, radius: 4.5, count: 15 },
   ],
   depositPatches: [
     { kind: 'stoneDeposit', center: { x: -11, z: 9 }, spread: 3.5, deposits: [4, 5] },

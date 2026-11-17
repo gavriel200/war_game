@@ -26,6 +26,7 @@ import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fall
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { TreeView } from '../render/views/treeView';
+import { TrenchesView } from '../render/trenchesView';
 import { spawnResourceNode } from '../sim/world';
 import { FOREST } from '../sim/config';
 import { TRENCH_STYLES, type TrenchStyle } from '../render/catalog/trenches';
@@ -718,10 +719,15 @@ function trenchPatch(style: TrenchStyle, s: PreviewSettings): PreviewScene {
   const patch = new Mesh(new BoxGeometry(11, 0.1, 9));
   patch.visible = false;
   group.add(patch);
-  const preview = showcase(s, group, 6.5, 0.75, 0.55);
+  const preview = showcase(s, group, 6.5, 0.5, 0.55);
   // The flat stand would cover the dug hole: the terrain patch is the ground here.
   for (const child of group.parent?.children ?? []) if (child !== group) child.visible = false;
   group.add(overlay.mesh);
+  // The earthwork: bank and dressing along the trench.
+  const works = new TrenchesView(new Scene(), style);
+  works.update(world);
+  works.root.position.set(0, -y0, -oz);
+  group.add(works.root);
   return preview;
 }
 
