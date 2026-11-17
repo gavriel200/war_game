@@ -133,7 +133,13 @@ export interface StudyTask {
   phase: 'toBuilding' | 'studying';
 }
 
-export type UnitTask = IdleTask | MoveTask | GatherTask | BuildTask | TrainTask | StudyTask;
+/** Carry what's in hand to a store (`buildingId`, or the nearest with room once that's null or full). */
+export interface PutAwayTask {
+  kind: 'putAway';
+  buildingId: EntityId | null;
+}
+
+export type UnitTask = IdleTask | MoveTask | GatherTask | BuildTask | TrainTask | StudyTask | PutAwayTask;
 
 // ---------------------------------------------------------------- entities
 

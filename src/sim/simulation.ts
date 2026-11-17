@@ -11,6 +11,7 @@ import { groundWearSystem } from './systems/groundWear';
 import { looseGoodsSystem } from './systems/looseGoods';
 import { movementSystem } from './systems/movement';
 import { productionSystem } from './systems/production';
+import { putAwaySystem } from './systems/putAway';
 import { researchSystem } from './systems/research';
 import { retrainingSystem } from './systems/retraining';
 import { separationSystem } from './systems/separation';
@@ -31,6 +32,7 @@ export function stepWorld(world: World): void {
   movementSystem(world);
   gatheringSystem(world);
   constructionSystem(world);
+  putAwaySystem(world);
   retrainingSystem(world);
   productionSystem(world);
   researchSystem(world);

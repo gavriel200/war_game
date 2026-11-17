@@ -228,6 +228,8 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
       return { activity: 'idle', label: 'Idle' };
     case 'move':
       return { activity: 'moving', label: 'Moving' };
+    case 'putAway':
+      return { activity: 'carrying', label: `Putting ${unit.cargo?.resource ?? 'it'} away` };
     case 'gather': {
       const r = task.resource;
       const verb = r === 'wood' ? 'chop' : 'mine';

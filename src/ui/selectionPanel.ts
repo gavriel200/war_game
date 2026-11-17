@@ -50,6 +50,8 @@ export type PanelAction =
   /** Construction site: send the nearest free worker to help. */
   | { kind: 'addBuilder'; buildingId: EntityId }
   | { kind: 'cancelBuilding'; buildingId: EntityId }
+  /** A carrying unit takes its load to storage. */
+  | { kind: 'putAway'; unitId: EntityId }
   /** Tear down a finished building (the panel asks for a second click first). */
   | { kind: 'demolish'; buildingId: EntityId }
   /** Storehouse: take / stop taking a resource. */
@@ -117,6 +119,9 @@ export class SelectionPanel {
           break;
         case 'cancelBuilding':
           events.onAction({ kind: 'cancelBuilding', buildingId });
+          break;
+        case 'putAway':
+          events.onAction({ kind: 'putAway', unitId: Number(button.dataset['unit']) });
           break;
         case 'demolish':
           if (this.armed === buildingId) {
@@ -193,6 +198,7 @@ function unitSheet(u: UnitDetail): string {
         <div class="sel-title"><h3>${u.name}</h3><span class="sel-role">${u.role}</span></div>
         <div class="sel-activity act-${u.activity}">${activityIcon(u.activity)}<span>${u.activityLabel}</span></div>
         ${bar('Carrying', u.cargo, u.capacity, icon)}
+        ${u.cargo > 0 && u.activity !== 'carrying' ? `<div class="sel-actions"><button class="sel-action" data-action="putAway" data-unit="${u.id}" ${tipAttr({ title: 'Put it away', body: 'Carries the load to the nearest store with room (or right-click a store). New orders otherwise put the load down on the ground.' })}>📦 Put it away</button></div>` : ''}
         ${u.workplace ? `<div class="sel-line">At <b>${u.workplace}</b></div>` : ''}
         ${stats(u.stats)}
         ${autoBuildRow(u)}

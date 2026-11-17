@@ -14,6 +14,7 @@ import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { polylineLength } from '../sim/ground';
 import { canGather } from '../sim/systems/gathering';
+import { accepts } from '../sim/storage';
 import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, RouteMode } from '../sim/types';
 import type { World } from '../sim/world';
 import type { Picker, ScreenRect } from './picking';
@@ -334,6 +335,7 @@ export class InputController {
    * Right-click with units selected, by what is under the cursor:
    * - a resource some of them can gather → gather (workers wood, miners stone and gold);
    * - your construction site → build it;
+   * - your store that takes what some of them carry → put it away there;
    * - your building that retrains some of them → go train there (workers at a workshop);
    * - anything else → move there.
    */
@@ -348,6 +350,19 @@ export class InputController {
       const units = unitIds.map((id) => world.units.get(id));
       if (!building.complete && units.some((u) => u !== undefined && UNIT_DEFS[u.kind].builds)) {
         this.deps.issue({ type: 'build', playerId, unitIds, buildingId: building.id });
+        effects.gatherPing(building.pos);
+        return;
+      }
+      // Carrying units sent to a store put their loads away there.
+      const carrying = unitIds.filter((id) => world.units.get(id)?.cargo);
+      const takes = (r: ResourceType) => building.complete && accepts(building, r);
+      if (
+        carrying.some((id) => {
+          const c = world.units.get(id)?.cargo;
+          return c !== null && c !== undefined && takes(c.resource);
+        })
+      ) {
+        this.deps.issue({ type: 'putAway', playerId, unitIds: carrying, buildingId: building.id });
         effects.gatherPing(building.pos);
         return;
       }
