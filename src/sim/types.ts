@@ -227,6 +227,8 @@ export interface LineSite {
   length: number;
   /** Circles along the line, relative to the site's position (its midpoint). */
   footprint: Footprint;
+  /** Share (0–1) of the line over a lesser road: an upgrade, cheaper and quicker there. */
+  upgradeShare: number;
 }
 
 // ---------------------------------------------------------------- events

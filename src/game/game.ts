@@ -411,10 +411,14 @@ export class Game {
       if (!p.started)
         return `${name}<span>Click where it starts</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : ''}`;
       const length = Math.ceil(p.length ?? 0);
-      const cost = costParts(def.line.costPerMeter)
-        .map(([r, n]) => `${RESOURCE_ICONS[r]}${n * length}`)
+      const cost = costParts(p.cost ?? {})
+        .map(([r, n]) => `${RESOURCE_ICONS[r]}${n}`)
         .join(' ');
-      return `${name}<span>${length} m · ${cost || 'free'}</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : '<span class="muted">Click to add a corner · Right-click or Enter lays it</span>'}`;
+      const upgrade =
+        p.upgradeShare > 0
+          ? ` · <span class="good">upgrade: ${Math.round(p.upgradeShare * 100)}% half price</span>`
+          : '';
+      return `${name}<span>${length} m · ${cost || 'free'}${upgrade}</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : '<span class="muted">Click to add a corner · Right-click or Enter lays it</span>'}`;
     }
     return `${name}${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : ''}`;
   }

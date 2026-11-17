@@ -8,12 +8,13 @@ import type { Effects } from '../render/effects';
 import type { PlacementGhost } from '../render/placementGhost';
 import type { Hover } from '../render/worldView';
 import { checkLinePlacement, checkPlacement, type PlacementResult } from '../sim/buildingPlacement';
+import { lineCost, roadUpgradeShare } from '../sim/buildings';
 import type { Command } from '../sim/commands';
 import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { polylineLength } from '../sim/ground';
 import { canGather } from '../sim/systems/gathering';
-import type { BuildingKind, EntityId, PlayerId, ResourceType, RouteMode } from '../sim/types';
+import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, RouteMode } from '../sim/types';
 import type { World } from '../sim/world';
 import type { Picker, ScreenRect } from './picking';
 import type { Selection } from './selection';
@@ -25,6 +26,10 @@ export interface PlacementPreview {
   length: number | null;
   /** Line placement: the start point has been clicked. */
   started: boolean;
+  /** Line placement: the price of the piece being laid (road upgrades cost less), once started. */
+  cost: Cost | null;
+  /** Line placement: share (0–1) of it that upgrades an existing road. */
+  upgradeShare: number;
 }
 
 /** Building sites snap to this grid (m), so rows of buildings line up. */
@@ -66,7 +71,13 @@ export class InputController {
   private placingSpot: Vec2 | null = null;
   /** Corners of the line being laid (line placement). */
   private linePoints: Vec2[] = [];
-  private preview: PlacementPreview = { result: 'ok', length: null, started: false };
+  private preview: PlacementPreview = {
+    result: 'ok',
+    length: null,
+    started: false,
+    cost: null,
+    upgradeShare: 0,
+  };
 
   constructor(private readonly deps: InputDeps) {
     const { canvas } = deps;
@@ -152,10 +163,14 @@ export class InputController {
         ? checkLinePlacement(this.deps.world, points, line.width)
         : checkLinePlacement(this.deps.world, [spot, { x: spot.x + 1, z: spot.z }], line.width);
       const ok = started ? result === 'ok' : result !== 'blocked' && result !== 'outOfBounds';
+      const length = polylineLength(points);
+      const upgradeShare = started ? roadUpgradeShare(this.deps.world, line, points) : 0;
       this.preview = {
         result: started || !ok ? result : 'ok',
-        length: started ? polylineLength(points) : null,
+        length: started ? length : null,
         started,
+        cost: started ? lineCost(line, Math.ceil(length), upgradeShare) : null,
+        upgradeShare,
       };
       this.deps.ghost.showPolyline(
         started ? points : [spot, { x: spot.x + 0.01, z: spot.z }],
@@ -167,7 +182,7 @@ export class InputController {
     }
     const result = checkPlacement(this.deps.world, this.deps.playerId, kind, spot);
     const ok = result === 'ok';
-    this.preview = { result, length: null, started: false };
+    this.preview = { result, length: null, started: false, cost: null, upgradeShare: 0 };
     this.deps.ghost.show(kind, spot, ok, this.placingStore);
     this.setCursor(ok ? 'copy' : 'not-allowed');
   }

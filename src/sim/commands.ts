@@ -4,7 +4,7 @@
  * They are plain data, queued, and applied at the start of the next tick.
  */
 import { checkLinePlacement, checkPlacement } from './buildingPlacement';
-import { lineCenter, lineFootprint } from './buildings';
+import { lineCenter, lineFootprint, roadUpgradeShare } from './buildings';
 import { polylineLength } from './ground';
 import { BUILDING_DEFS, FORMATION_SPACING, MAX_TRAIN_QUEUE, RESOURCE_TYPES, UNIT_DEFS } from './config';
 import type { Vec2 } from './core/vec2';
@@ -398,6 +398,7 @@ function placeLine(world: World, c: PlaceLineCommand): void {
     points,
     length: Math.ceil(polylineLength(points)),
     footprint: lineFootprint(points, def.width, center),
+    upgradeShare: roadUpgradeShare(world, def, points),
   });
 }
 
