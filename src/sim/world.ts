@@ -7,7 +7,14 @@
  * - Iterate entity Maps in insertion order; that order is deterministic.
  */
 import type { Command } from './commands';
-import { BUILDING_DEFS, DEFAULT_MAP_LAYOUT, type MapLayoutId, RESOURCE_NODE_DEFS, UNIT_DEFS } from './config';
+import {
+  BUILDING_DEFS,
+  DEFAULT_MAP_LAYOUT,
+  FOREST_RULES,
+  type MapLayoutId,
+  RESOURCE_NODE_DEFS,
+  UNIT_DEFS,
+} from './config';
 import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
@@ -79,7 +86,14 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
 // ---------------------------------------------------------------- spawning
 
 export function addPlayer(world: World, name: string, color: number): Player {
-  const player: Player = { id: world.players.length, name, color, techs: [], devInstantBuild: false };
+  const player: Player = {
+    id: world.players.length,
+    name,
+    color,
+    techs: [],
+    devInstantBuild: false,
+    forestRules: { ...FOREST_RULES.default },
+  };
   world.players.push(player);
   return player;
 }
@@ -167,6 +181,7 @@ export function spawnResourceNode(
     felled: false,
     work: 0,
     idleTicks: 0,
+    resting: false,
   };
   world.nodes.set(node.id, node);
   if (nodeBlocks(node)) markFootprint(world.nav, RESOURCE_NODE_DEFS[kind].footprint, node.pos, 1);

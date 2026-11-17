@@ -174,7 +174,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
 
   if (params.get('nav') === '1') game.toggleNavOverlay();
   const tab = params.get('tab');
-  if (tab === 'build' || tab === 'research' || tab === 'dev') game.openDockTab(tab);
+  if (tab === 'build' || tab === 'research' || tab === 'rules' || tab === 'dev') game.openDockTab(tab);
 
   const cam = params.get('cam')?.split(',').map(Number);
   if (cam && cam.length >= 2 && cam.every(Number.isFinite)) {
