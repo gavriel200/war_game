@@ -274,10 +274,11 @@ export const FOREST = {
   yield: { sapling: 10, young: 25, mature: 40 },
   /**
    * Chopping (s, by one worker at base speed; faster axes cut it) before a
-   * tree falls. A standing tree gives no wood: it's felled first, then its
-   * wood is taken from where it lies.
+   * tree falls. A standing tree gives no wood: felling is the hard work,
+   * and once down its wood is picked up from where it lies, as quickly as
+   * from a pile (LOOSE_GOODS.pickupShare).
    */
-  fellSeconds: { sapling: 2, young: 5, mature: 9 },
+  fellSeconds: { sapling: 4, young: 10, mature: 20 },
   /** Seconds to grow from sapling to young, and from young to mature. */
   growSeconds: { sapling: 90, young: 150 },
   /** How often mature trees may drop a seed (s), and the chance each time. */
@@ -373,8 +374,8 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researchSlots: 1,
     // Each level opens more research (TechDef.hallLevel) and houses more villagers.
     levels: [
-      { cost: { wood: 250, stone: 120, gold: 60 }, seconds: 90, population: 4 },
-      { cost: { wood: 400, stone: 300, gold: 200 }, seconds: 180, population: 6 },
+      { cost: { wood: 250, stone: 120, gold: 60 }, seconds: 150, population: 4 },
+      { cost: { wood: 400, stone: 300, gold: 200 }, seconds: 300, population: 6 },
     ],
   },
   /** Built with wood; trains workers into miners and takes their stone and gold. */
@@ -388,7 +389,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     population: 0,
     buildable: true,
     cost: { wood: 140 },
-    buildSeconds: 45,
+    buildSeconds: 80,
     trains: [],
     retrains: [{ from: 'worker', to: 'miner', cost: { wood: 25 }, seconds: 20 }],
     researches: false,
@@ -406,7 +407,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     population: 0,
     buildable: true,
     cost: { wood: 60 },
-    buildSeconds: 25,
+    buildSeconds: 45,
     trains: [],
     retrains: [],
     researches: false,
@@ -414,14 +415,14 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     levels: [
       {
         cost: { wood: 120, stone: 40 },
-        seconds: 45,
+        seconds: 75,
         population: 0,
         storage: { wood: 200, stone: 200, gold: 200 },
         unlock: 'storeUpgrades',
       },
       {
         cost: { wood: 220, stone: 140, gold: 40 },
-        seconds: 75,
+        seconds: 120,
         population: 0,
         storage: { wood: 300, stone: 300, gold: 300 },
         unlock: 'greatStores',
@@ -438,7 +439,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     population: 0,
     buildable: true,
     cost: { wood: 80, stone: 20 },
-    buildSeconds: 30,
+    buildSeconds: 55,
     trains: [],
     retrains: [],
     researches: false,
@@ -458,17 +459,17 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     population: 0,
     buildable: true,
     cost: { wood: 150, stone: 120, gold: 40 },
-    buildSeconds: 60,
+    buildSeconds: 110,
     trains: [],
     retrains: [],
     researches: true,
     researchSlots: 1,
     unlock: 'scriptorium',
     levels: [
-      { cost: { wood: 200, stone: 150, gold: 80 }, seconds: 90, population: 0, researchSlots: 1 },
+      { cost: { wood: 200, stone: 150, gold: 80 }, seconds: 150, population: 0, researchSlots: 1 },
       {
         cost: { wood: 300, stone: 250, gold: 150 },
-        seconds: 150,
+        seconds: 240,
         population: 0,
         researchSlots: 1,
         unlock: 'greatLibrary',

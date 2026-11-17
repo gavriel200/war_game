@@ -36,7 +36,7 @@ function playScript(seed: number): World {
     pos: { x: -4, z: -9 },
     unitIds: [workers[1]!, workers[2]!],
   });
-  runTicks(world, 1600);
+  runTicks(world, 2600);
   stock.wood += 25; // the miner's training
   const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop')!;
   enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [workers[1]!], buildingId: workshop.id });
@@ -89,11 +89,14 @@ function playScript(seed: number): World {
     pos: { x: 8, z: -2 },
     unitIds: [],
   });
-  runTicks(world, 2500);
+  runTicks(world, 3500);
   const lodge = [...world.buildings.values()].find((b) => b.kind === 'forester');
   if (lodge)
     enqueueCommand(world, { type: 'tend', playerId: 0, unitIds: [workers[0]!], buildingId: lodge.id });
   runTicks(world, 1200);
+  // Putting a load down by hand: the woodcutter (carrying by now, or not) drops it where it stands.
+  enqueueCommand(world, { type: 'putDown', playerId: 0, unitIds: [workers[0]!, workers[2]!] });
+  runTicks(world, 20);
   // Demolishing: the workshop comes down; what it held goes to storage or the ground.
   enqueueCommand(world, { type: 'demolish', playerId: 0, buildingId: workshop.id });
   runTicks(world, 200);

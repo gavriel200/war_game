@@ -4,7 +4,8 @@
  *
  * A standing tree gives nothing until it's felled: "harvesting" it is
  * chopping, shared by everyone at it. Once down it lies holding its wood,
- * taken a load at a time. Goods on the ground (felled trees, piles) come
+ * picked up as quickly as from a pile. Nobody starts felling with wood in
+ * their hands: they take it to a store first. Goods on the ground (felled trees, piles) come
  * first: gatherers clear them before cutting or mining more. When storage is
  * full, a gatherer who can't put its load away leaves it in a pile by the
  * store.
@@ -76,6 +77,11 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         retarget(world, unit, task);
         return;
       }
+      // Felling takes both hands: bring home what's carried first, then come back.
+      if (isStandingTree(node) && unit.cargo && unit.cargo.amount > 0) {
+        task.phase = 'toDropoff';
+        return;
+      }
       const footprint = RESOURCE_NODE_DEFS[node.kind].footprint;
       const result = approach(world, unit, footprint, node.pos, INTERACTION_MARGIN);
       if (result === 'arrived') {
@@ -144,10 +150,10 @@ function stopForFullStorage(world: World, unit: Unit, task: GatherTask): void {
   world.events.push({ type: 'storageFull', playerId: unit.owner, resource: task.resource, unitId: unit.id });
 }
 
-/** Ticks for one harvest step at `node`: a chop, a unit taken, or (piles) a quick pick-up. */
+/** Ticks for one harvest step at `node`: a chop, a unit mined, or (goods on the ground) a quick pick-up. */
 function harvestTicks(world: World, unit: Unit, node: ResourceNode): number {
   const seconds = unitStat(world, unit.owner, unit.kind, 'gatherSeconds');
-  return secondsToTicks(RESOURCE_NODE_DEFS[node.kind].loose ? seconds * LOOSE_GOODS.pickupShare : seconds);
+  return secondsToTicks(isLoose(node) ? seconds * LOOSE_GOODS.pickupShare : seconds);
 }
 
 /**

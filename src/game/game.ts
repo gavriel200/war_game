@@ -652,7 +652,10 @@ export class Game {
         return;
       }
       case 'putAway':
-        this.issue({ type: 'putAway', playerId: LOCAL_PLAYER, unitIds: [action.unitId], buildingId: null });
+        this.issue({ type: 'putAway', playerId: LOCAL_PLAYER, unitIds: action.unitIds, buildingId: null });
+        return;
+      case 'putDown':
+        this.issue({ type: 'putDown', playerId: LOCAL_PLAYER, unitIds: action.unitIds });
         return;
       case 'demolish':
         this.issue({ type: 'demolish', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
