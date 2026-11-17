@@ -92,7 +92,7 @@ const HELP_HTML = `
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
     <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
     <dt><kbd>H</kbd></dt><dd>Back to the town hall</dd>
-    <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show idle units, blueprints without builders, full stores, resource areas</dd>
+    <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show your buildings and what each is doing, idle units, blueprints without builders, resource areas</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed</dd>

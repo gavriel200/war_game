@@ -6,14 +6,15 @@
  */
 import { areaOf } from '../sim/areas';
 import { footprintOf } from '../sim/buildings';
-import { BUILDING_DEFS, RESOURCE_NODE_DEFS, RESOURCE_TYPES } from '../sim/config';
+import { BUILDING_DEFS, RESOURCE_NODE_DEFS, RESOURCE_TYPES, secondsToTicks } from '../sim/config';
+import { TECH_DEFS } from '../sim/tech';
 import { distance, type Vec2 } from '../sim/core/vec2';
 import { buildingCapacity } from '../sim/storage';
 import type { Building, EntityId, PlayerId, ResourceNode, ResourceType } from '../sim/types';
 import { isInside, type World } from '../sim/world';
-import { resourceName } from './describe';
+import { resourceName, siteName } from './describe';
 
-export type HighlightKind = 'idle' | 'blueprint' | 'full' | 'paused' | 'wood' | 'stone' | 'gold';
+export type HighlightKind = 'idle' | 'blueprint' | 'building' | 'full' | 'paused' | 'wood' | 'stone' | 'gold';
 
 export interface Highlight {
   kind: HighlightKind;
@@ -44,14 +45,24 @@ export function computeHighlights(world: World, playerId: PlayerId): Highlight[]
         out.push({ kind: 'blueprint', pos: b.pos, radius: siteRadius(b), label: 'Needs builders' });
       continue;
     }
+    if (b.line) continue;
+    // Every building: its name and what it's doing; a problem (full, paused) takes the color.
     const full = RESOURCE_TYPES.filter((r) => {
       const cap = buildingCapacity(world, b, r);
       return cap > 0 && b.store[r] >= cap;
     });
-    if (full.length > 0)
-      out.push({ kind: 'full', pos: b.pos, radius, label: `${full.map(resourceName).join(', ')} full` });
-    if (b.research && !scholarInside(world, b.id))
-      out.push({ kind: 'paused', pos: b.pos, radius: radius + 0.4, label: 'Research paused: send a worker' });
+    const paused = b.research !== null && !scholarInside(world, b.id);
+    const status = paused
+      ? 'research paused: send a worker'
+      : full.length > 0
+        ? `${full.map(resourceName).join(', ').toLowerCase()} full`
+        : buildingStatus(world, b);
+    out.push({
+      kind: paused ? 'paused' : full.length > 0 ? 'full' : 'building',
+      pos: b.pos,
+      radius: radius + 0.2,
+      label: status ? `${siteName(b.kind, b.accepts)} · ${status}` : siteName(b.kind, b.accepts),
+    });
   }
 
   // Each resource area once: a ring around it and what's left.
@@ -60,9 +71,37 @@ export function computeHighlights(world: World, playerId: PlayerId): Highlight[]
     if (seen.has(node.id)) continue;
     const area = areaOf(world, node);
     for (const n of area) seen.add(n.id);
+    // Lone saplings (a forester's fresh planting) aren't a forest yet.
+    if (area.every((n) => n.kind === 'tree' && n.stage === 'sapling')) continue;
     out.push(areaHighlight(world, area));
   }
   return out;
+}
+
+/** What a finished building is doing, in a few words (empty when nothing worth saying). */
+export function buildingStatus(world: World, b: Building): string {
+  const def = BUILDING_DEFS[b.kind];
+  const next = def.levels?.[b.level - 1];
+  if (b.upgrade && next)
+    return `upgrading ${Math.round((b.upgrade.progress / secondsToTicks(next.seconds)) * 100)}%`;
+  if (b.research)
+    return `${TECH_DEFS[b.research.tech].name} ${Math.round((b.research.progress / secondsToTicks(TECH_DEFS[b.research.tech].seconds)) * 100)}%`;
+  if (b.queue.length > 0) return `training ${b.queue.length}`;
+  let trainees = 0;
+  let foresters = 0;
+  for (const u of world.units.values()) {
+    if (u.task.kind === 'train' && u.task.buildingId === b.id) trainees++;
+    if (u.task.kind === 'tend' && u.task.buildingId === b.id) foresters++;
+  }
+  if (trainees > 0) return `training ${trainees}`;
+  if (def.forestry)
+    return foresters > 0 ? `${foresters} forester${foresters === 1 ? '' : 's'}` : 'no forester';
+  const stored = RESOURCE_TYPES.filter((r) => buildingCapacity(world, b, r) > 0)
+    .map((r) => `${b.store[r]}/${buildingCapacity(world, b, r)}`)
+    .join(' ');
+  if (b.kind === 'storehouse') return stored;
+  if (def.levels) return `level ${b.level}`;
+  return '';
 }
 
 function scholarInside(world: World, buildingId: EntityId): boolean {

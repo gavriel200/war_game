@@ -27,10 +27,24 @@ describe('Ctrl highlights', () => {
   it('flags full stores and research with nobody studying', () => {
     const world = createTestWorld();
     const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
-    hall.store.wood = 60;
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 12, z: 0 });
+    store.accepts = ['wood'];
+    store.store.wood = 300;
     hall.research = { tech: 'swiftFeet', progress: 0 };
     const marks = computeHighlights(world, 0);
-    expect(marks.find((m) => m.kind === 'full')?.label).toBe('Wood full');
-    expect(marks.some((m) => m.kind === 'paused')).toBe(true);
+    expect(marks.find((m) => m.kind === 'full')?.label).toBe('Wood Store · wood full');
+    expect(marks.find((m) => m.kind === 'paused')?.label).toBe('Town Hall · research paused: send a worker');
+  });
+
+  it('labels every building with what it is doing', () => {
+    const world = createTestWorld();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    store.accepts = ['stone'];
+    store.store.stone = 40;
+    spawnBuilding(world, 'forester', 0, { x: 12, z: 0 });
+    const labels = computeHighlights(world, 0)
+      .filter((m) => m.kind === 'building')
+      .map((m) => m.label);
+    expect(labels).toEqual(['Stone Store · 40/300', "Forester's Lodge · no forester"]);
   });
 });

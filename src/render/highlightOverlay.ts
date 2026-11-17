@@ -20,6 +20,7 @@ const RING = new RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2);
 const COLORS: Record<string, number> = {
   idle: 0xffc94a,
   blueprint: 0x7fc3ff,
+  building: 0xe8d29a,
   full: 0xff6b5a,
   paused: 0xff9d4a,
   wood: 0x7ddc5a,
