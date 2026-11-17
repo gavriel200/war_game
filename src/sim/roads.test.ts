@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { checkLinePlacement } from './buildingPlacement';
-import { siteCost } from './buildings';
+import { buildTicks, siteCost } from './buildings';
 import { enqueueCommand } from './commands';
-import { SURFACE_DEFS } from './config';
+import { BUILDING_DEFS, secondsToTicks, SURFACE_DEFS } from './config';
 import { lineCells, setSurface, surfaceAt } from './ground';
 import { cellCost, cellIndex, speedFactor } from './nav/navGrid';
 import { findPath } from './nav/pathfinding';
@@ -27,6 +27,39 @@ function placeRoad(
   runTicks(world, 1);
   return [...world.buildings.values()].find((b) => b.line !== null);
 }
+
+describe('road upgrades', () => {
+  const pave = (world: World, surface: 'dirtRoad' | 'woodRoad', from: Vec2, to: Vec2) => {
+    for (const k of lineCells(world.nav, from, to, 1.6)) setSurface(world, k, surface);
+  };
+
+  it('laying a better road over an existing one costs half there, and takes half the work', () => {
+    const { world } = setup();
+    pave(world, 'dirtRoad', { x: -10, z: 8 }, { x: 10, z: 8 });
+    const upgrade = placeRoad(world, 'roadWood')!;
+    expect(upgrade.line?.upgradeShare).toBe(1);
+    expect(siteCost(upgrade)).toEqual({ wood: 20 }); // 20 m × 2 wood × ½
+    expect(buildTicks(upgrade)).toBe(secondsToTicks(BUILDING_DEFS.roadWood.line!.secondsPerMeter * 20 * 0.5));
+  });
+
+  it('only the part over the old road is cheaper', () => {
+    const { world } = setup();
+    pave(world, 'dirtRoad', { x: -10, z: 8 }, { x: 0, z: 8 });
+    const site = placeRoad(world, 'roadStone')!;
+    const share = site.line?.upgradeShare ?? 0;
+    expect(share).toBeGreaterThan(0.4);
+    expect(share).toBeLessThan(0.6);
+    expect(siteCost(site).stone).toBe(Math.ceil(3 * 20 * (1 - 0.5 * share)));
+  });
+
+  it('a worse or equal road over a better one is no upgrade', () => {
+    const { world } = setup();
+    pave(world, 'woodRoad', { x: -10, z: 8 }, { x: 10, z: 8 });
+    expect(placeRoad(world, 'roadDirt')?.line?.upgradeShare).toBe(0);
+    world.buildings.clear();
+    expect(placeRoad(world, 'roadWood')?.line?.upgradeShare).toBe(0);
+  });
+});
 
 describe('roads', () => {
   it('need research, and are laid as a blueprint along the line', () => {

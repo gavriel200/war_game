@@ -64,6 +64,11 @@ body {
   font-weight: 600;
 }
 
+.good {
+  color: var(--good);
+  font-weight: 600;
+}
+
 kbd {
   display: inline-block;
   min-width: 13px;

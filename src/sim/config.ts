@@ -215,6 +215,15 @@ export interface LineDef {
 export const SURFACES = ['none', 'worn', 'dirtRoad', 'woodRoad', 'stoneRoad', 'trench', 'fence'] as const;
 export type Surface = (typeof SURFACES)[number];
 
+/** Roads from plain to best: laying a better one over a worse one is an upgrade. */
+export const ROAD_TIERS: readonly Surface[] = ['dirtRoad', 'woodRoad', 'stoneRoad'];
+
+/**
+ * Upgrading a road (laying a better one over it): the stretch that is
+ * already road costs and takes this share less.
+ */
+export const ROAD_UPGRADE_DISCOUNT = 0.5;
+
 /** Movement cost multiplier per surface: below 1 is faster (0.6 = 1.67× speed). */
 export const SURFACE_DEFS: Record<Surface, { name: string; cost: number }> = {
   none: { name: 'Grass', cost: 1 },

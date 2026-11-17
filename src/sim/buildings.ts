@@ -1,5 +1,15 @@
 /** Building helpers shared by the construction, production and retraining systems. */
-import { BUILDING_DEFS, NAV, RESOURCE_TYPES, secondsToTicks } from './config';
+import {
+  BUILDING_DEFS,
+  type LineDef,
+  NAV,
+  RESOURCE_TYPES,
+  ROAD_TIERS,
+  ROAD_UPGRADE_DISCOUNT,
+  secondsToTicks,
+  SURFACES,
+} from './config';
+import { polylineCells } from './ground';
 import type { Vec2 } from './core/vec2';
 import { type Footprint, footprintBoundingRadius, type FootprintPart } from './footprint';
 import { cellCenter, isWalkable } from './nav/navGrid';
@@ -26,18 +36,44 @@ export function blocksMovement(building: Building): boolean {
 export function siteCost(building: Building): Cost {
   const line = BUILDING_DEFS[building.kind].line;
   if (!line || !building.line) return BUILDING_DEFS[building.kind].cost;
+  return lineCost(line, building.line.length, building.line.upgradeShare);
+}
+
+/** Price of a line `length` m long, `upgradeShare` of it over a lesser road (rounded up). */
+export function lineCost(line: LineDef, length: number, upgradeShare: number): Cost {
+  const factor = 1 - ROAD_UPGRADE_DISCOUNT * upgradeShare;
   const cost: Cost = {};
   for (const r of RESOURCE_TYPES) {
     const perMeter = line.costPerMeter[r] ?? 0;
-    if (perMeter > 0) cost[r] = perMeter * building.line.length;
+    if (perMeter > 0) cost[r] = Math.ceil(perMeter * length * factor);
   }
   return cost;
+}
+
+/**
+ * Share (0–1) of a new line's cells that already hold a lesser road: laying
+ * a plank road over a dirt one is an upgrade (ROAD_UPGRADE_DISCOUNT there).
+ */
+export function roadUpgradeShare(world: World, line: LineDef, points: readonly Vec2[]): number {
+  const tier = ROAD_TIERS.indexOf(line.surface);
+  if (tier <= 0) return 0;
+  const cells = polylineCells(world.nav, points, line.width);
+  if (cells.length === 0) return 0;
+  let over = 0;
+  for (const k of cells) {
+    const below = ROAD_TIERS.indexOf(SURFACES[world.ground.surface[k] ?? 0] ?? 'none');
+    if (below >= 0 && below < tier) over++;
+  }
+  return over / cells.length;
 }
 
 /** Construction work (builder-ticks) a building needs. */
 export function buildTicks(building: Building): number {
   const line = BUILDING_DEFS[building.kind].line;
-  if (line && building.line) return secondsToTicks(line.secondsPerMeter * building.line.length);
+  if (line && building.line) {
+    const factor = 1 - ROAD_UPGRADE_DISCOUNT * building.line.upgradeShare;
+    return secondsToTicks(line.secondsPerMeter * building.line.length * factor);
+  }
   return secondsToTicks(BUILDING_DEFS[building.kind].buildSeconds);
 }
 
