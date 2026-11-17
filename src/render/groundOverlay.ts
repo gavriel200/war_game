@@ -1,7 +1,8 @@
 /**
  * Draws the ground layer (worn paths, roads) as one see-through texture on a
  * mesh that hugs the terrain: one texel per nav cell, one draw call for the
- * whole map. It redraws only when the sim's `ground.version` changes.
+ * whole map. It repaints when the sim's `ground.version` (surfaces) or
+ * `ground.wearVersion` (graded foot wear) changes.
  */
 import {
   BufferAttribute,
@@ -32,7 +33,14 @@ const LIFT = 0.05;
 /** Up to this many cells across, the overlay mesh is subdivided twice per cell. */
 const MAX_FINE_CELLS = 200;
 
+/**
+ * Graded wear: it starts showing at `from` (trampled, dried grass) and is
+ * bare packed earth at `packed`; `trodden` is the light end's tint.
+ */
+const WEAR_LOOK = { from: 6, packed: 420, trodden: 0x9a9150 } as const;
+
 const NONE = SURFACES.indexOf('none');
+const WORN = SURFACES.indexOf('worn');
 const TRENCH = SURFACES.indexOf('trench');
 
 /** Whether a trench is within two cells of `k` (its walls and the earth bank lie there). */
@@ -57,7 +65,9 @@ export class GroundOverlay {
   private readonly codes: DataTexture;
   private readonly codeData: Uint8Array;
   private version = -1;
+  private wearVersion = -1;
   private readonly colors: { r: number; g: number; b: number; a: number }[];
+  private readonly trodden: { r: number; g: number; b: number };
 
   constructor(
     scene: Scene,
@@ -90,6 +100,8 @@ export class GroundOverlay {
     this.codes.flipY = true;
 
     const color = new Color();
+    color.setHex(WEAR_LOOK.trodden);
+    this.trodden = { r: color.r * 255, g: color.g * 255, b: color.b * 255 };
     this.colors = SURFACES.map((s) => {
       if (s === 'none') return { r: 0, g: 0, b: 0, a: 0 };
       const look = style.surfaces[s];
@@ -165,14 +177,19 @@ export class GroundOverlay {
     bank.needsUpdate = true;
   }
 
-  /** Redraws the texture if the ground changed since last time. */
+  /** Redraws the texture if the ground (or its wear) changed since last time. */
   update(): void {
     const ground = this.world.ground;
-    if (ground.version === this.version) return;
+    const reshaped = ground.version !== this.version;
+    if (!reshaped && ground.wearVersion === this.wearVersion) return;
     this.version = ground.version;
-    applyGroundDip(this.mesh, this.world);
-    this.updateDipAttributes();
+    this.wearVersion = ground.wearVersion;
+    if (reshaped) {
+      applyGroundDip(this.mesh, this.world);
+      this.updateDipAttributes();
+    }
     const n = ground.surface.length;
+    const worn = this.colors[WORN] ?? { r: 0, g: 0, b: 0, a: 0 };
     const speckle = this.style.speckle;
     const size = this.world.nav.size;
     for (let k = 0; k < n; k++) {
@@ -181,10 +198,14 @@ export class GroundOverlay {
         ground.surface[k] === NONE && besideTrench(ground.surface, k, size)
           ? TRENCH
           : (ground.surface[k] ?? 0);
-      const c = this.colors[surface] ?? { r: 0, g: 0, b: 0, a: 0 };
       // A hint of per-cell variation (the shader adds the real texture).
       const v = 1 + (hash2Unit(k, 17, 3) - 0.5) * 0.5 * speckle;
       const o = k * 4;
+      if (surface === NONE || surface === WORN) {
+        this.paintWear(o, k, ground.wear[k] ?? 0, worn, v);
+        continue;
+      }
+      const c = this.colors[surface] ?? { r: 0, g: 0, b: 0, a: 0 };
       this.data[o] = Math.min(255, c.r * v);
       this.data[o + 1] = Math.min(255, c.g * v);
       this.data[o + 2] = Math.min(255, c.b * v);
@@ -195,5 +216,33 @@ export class GroundOverlay {
     }
     this.texture.needsUpdate = true;
     this.codes.needsUpdate = true;
+  }
+
+  /**
+   * Bare ground by how much it's walked: nothing, then trampled dry grass
+   * (faint, yellowish), then a path, then packed earth (the style's worn
+   * color, solid and a touch darker). The shader's noisy edge erosion keeps
+   * the borders natural.
+   */
+  private paintWear(
+    o: number,
+    k: number,
+    wear: number,
+    worn: { r: number; g: number; b: number; a: number },
+    v: number,
+  ): void {
+    if (wear < WEAR_LOOK.from) {
+      this.data[o + 3] = 0;
+      this.codeData[k] = NONE;
+      return;
+    }
+    const t = Math.sqrt(Math.min(1, (wear - WEAR_LOOK.from) / (WEAR_LOOK.packed - WEAR_LOOK.from)));
+    const tint = Math.min(1, t * 1.4);
+    const dark = 1 - 0.12 * t;
+    this.data[o] = Math.min(255, (this.trodden.r + (worn.r - this.trodden.r) * tint) * dark * v);
+    this.data[o + 1] = Math.min(255, (this.trodden.g + (worn.g - this.trodden.g) * tint) * dark * v);
+    this.data[o + 2] = Math.min(255, (this.trodden.b + (worn.b - this.trodden.b) * tint) * dark * v);
+    this.data[o + 3] = worn.a * (0.22 + 0.78 * t);
+    this.codeData[k] = WORN;
   }
 }

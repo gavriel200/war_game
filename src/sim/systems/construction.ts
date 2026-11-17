@@ -191,6 +191,7 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
  */
 function finishSite(world: World, site: Building): void {
   site.complete = true;
+  site.completedTick = world.tick;
   world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
   const line = BUILDING_DEFS[site.kind].line;
   if (!line || !site.line) return;

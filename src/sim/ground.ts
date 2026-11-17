@@ -20,10 +20,12 @@ export interface Ground {
   readonly wear: Uint16Array;
   /** Bumped whenever a surface changes (the renderer redraws then). */
   version: number;
+  /** Bumped whenever wear was updated (the renderer repaints the graded wear). */
+  wearVersion: number;
 }
 
 export function createGround(cells: number): Ground {
-  return { surface: new Uint8Array(cells), wear: new Uint16Array(cells), version: 0 };
+  return { surface: new Uint8Array(cells), wear: new Uint16Array(cells), version: 0, wearVersion: 0 };
 }
 
 export function surfaceAt(world: World, index: number): Surface {

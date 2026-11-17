@@ -199,6 +199,8 @@ export interface Building {
   buildProgress: number;
   /** False while under construction: no drop-off, storage or training yet. */
   complete: boolean;
+  /** Tick it was finished (the town around it grows with its age). */
+  completedTick: number;
   /** Units ordered here, in order; the first one is being trained. Already paid for. */
   queue: UnitKind[];
   /** Ticks of training done on the first unit in `queue`. */

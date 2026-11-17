@@ -117,6 +117,7 @@ export function spawnBuilding(
     pos: copyVec2(pos),
     buildProgress: 0,
     complete,
+    completedTick: world.tick,
     queue: [],
     queueProgress: 0,
     store: emptyStockpile(),
