@@ -366,6 +366,18 @@ export class InputController {
         effects.gatherPing(building.pos);
         return;
       }
+      // Workers sent to a Forester's Lodge work there as foresters.
+      if (building.complete && BUILDING_DEFS[building.kind].forestry) {
+        const tenders = unitIds.filter((id) => {
+          const u = world.units.get(id);
+          return u !== undefined && UNIT_DEFS[u.kind].tends;
+        });
+        if (tenders.length > 0) {
+          this.deps.issue({ type: 'tend', playerId, unitIds: tenders, buildingId: building.id });
+          effects.gatherPing(building.pos);
+          return;
+        }
+      }
       const retrains = BUILDING_DEFS[building.kind].retrains;
       if (
         building.complete &&

@@ -139,7 +139,8 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   },
   forestry: {
     name: 'Forestry',
-    description: "Build a Forester's Lodge: it plants saplings around it and trees nearby grow faster.",
+    description:
+      "Build a Forester's Lodge: a worker there plants saplings and waters young trees so they grow faster.",
     branch: 'workers',
     cost: { wood: 80, stone: 20 },
     seconds: 60,

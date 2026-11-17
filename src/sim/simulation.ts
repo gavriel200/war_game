@@ -6,6 +6,7 @@ import { applyCommand } from './commands';
 import { collisionSystem } from './systems/collision';
 import { constructionSystem } from './systems/construction';
 import { forestSystem } from './systems/forest';
+import { forestrySystem } from './systems/forestry';
 import { gatheringSystem } from './systems/gathering';
 import { groundWearSystem } from './systems/groundWear';
 import { looseGoodsSystem } from './systems/looseGoods';
@@ -33,6 +34,7 @@ export function stepWorld(world: World): void {
   gatheringSystem(world);
   constructionSystem(world);
   putAwaySystem(world);
+  forestrySystem(world);
   retrainingSystem(world);
   productionSystem(world);
   researchSystem(world);

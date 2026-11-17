@@ -90,6 +90,10 @@ function playScript(seed: number): World {
     unitIds: [],
   });
   runTicks(world, 2500);
+  const lodge = [...world.buildings.values()].find((b) => b.kind === 'forester');
+  if (lodge)
+    enqueueCommand(world, { type: 'tend', playerId: 0, unitIds: [workers[0]!], buildingId: lodge.id });
+  runTicks(world, 1200);
   // Demolishing: the workshop comes down; what it held goes to storage or the ground.
   enqueueCommand(world, { type: 'demolish', playerId: 0, buildingId: workshop.id });
   runTicks(world, 200);

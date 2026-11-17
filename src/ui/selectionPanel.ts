@@ -50,6 +50,8 @@ export type PanelAction =
   /** Construction site: send the nearest free worker to help. */
   | { kind: 'addBuilder'; buildingId: EntityId }
   | { kind: 'cancelBuilding'; buildingId: EntityId }
+  /** Forester's Lodge: send a worker to work there. */
+  | { kind: 'sendForester'; buildingId: EntityId }
   /** A carrying unit takes its load to storage. */
   | { kind: 'putAway'; unitId: EntityId }
   /** Tear down a finished building (the panel asks for a second click first). */
@@ -119,6 +121,9 @@ export class SelectionPanel {
           break;
         case 'cancelBuilding':
           events.onAction({ kind: 'cancelBuilding', buildingId });
+          break;
+        case 'sendForester':
+          events.onAction({ kind: 'sendForester', buildingId });
           break;
         case 'putAway':
           events.onAction({ kind: 'putAway', unitId: Number(button.dataset['unit']) });
@@ -230,7 +235,7 @@ function buildingSheet(b: BuildingDetail, armed: boolean): string {
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
          <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
-    : `${stats(b.stats)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${demolishRow(b, armed)}`;
+    : `${stats(b.stats)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${icon}</div>
@@ -240,6 +245,17 @@ function buildingSheet(b: BuildingDetail, armed: boolean): string {
         ${body}
       </div>
     </div>`;
+}
+
+function forestryRow(b: BuildingDetail): string {
+  const f = b.forestry;
+  if (!f) return '';
+  const who = f.foresters.map((x) => `<b>${x.name}</b>: ${x.doing.toLowerCase()}`).join('<br>');
+  const send = `<button class="sel-action" data-action="sendForester" data-building="${b.id}" ${f.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a forester', body: 'The nearest free worker goes to work here: planting saplings while the woods are thin, watering young trees so they grow twice as fast. Their old job waits for them.' })}>🌱 ${f.foresters.length ? 'Another forester' : 'Send a forester'}</button>`;
+  return `
+    ${bar('Trees in range', f.trees, f.maxTrees, '')}
+    <div class="sel-line muted small">${f.growing} growing · ${f.watered} watered</div>
+    <div class="sel-actions">${who ? `<span class="sel-action-note">${who}</span>` : '<span class="sel-action-note bad">Idle: no forester working here</span>'}${send}</div>`;
 }
 
 function demolishRow(b: BuildingDetail, armed: boolean): string {

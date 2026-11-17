@@ -200,6 +200,14 @@ export interface SetAutoBuildCommand {
   on: boolean;
 }
 
+/** Send workers to a Forester's Lodge to work there as foresters (they leave their job; it resumes after). */
+export interface TendCommand {
+  type: 'tend';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+}
+
 /** Units carrying something take it to storage (`buildingId`: that store if it takes it, else the nearest). */
 export interface PutAwayCommand {
   type: 'putAway';
@@ -233,6 +241,7 @@ export type Command =
   | DemolishCommand
   | PutAwayCommand
   | SetForestRulesCommand
+  | TendCommand
   | ResearchCommand
   | CancelResearchCommand
   | StudyCommand
@@ -354,7 +363,8 @@ export function applyCommand(world: World, command: Command): void {
     return;
   }
   // A new direct order replaces any job a builder meant to go back to.
-  if (command.type !== 'build' && command.type !== 'study') for (const unit of units) unit.resume = null;
+  if (command.type !== 'build' && command.type !== 'study' && command.type !== 'tend')
+    for (const unit of units) unit.resume = null;
   // Something in hand that the new job doesn't use is put down where they stand.
   for (const unit of units) if (!keepsCargo(world, unit, command)) dropCargo(world, unit);
 
@@ -382,6 +392,32 @@ export function applyCommand(world: World, command: Command): void {
         if (!canGather(unit, node)) continue;
         unit.task = createGatherTask(world, unit, node);
         unit.path = null; // a fresh order plans from where the unit is now
+      }
+      return;
+    }
+
+    case 'tend': {
+      const lodge = world.buildings.get(command.buildingId);
+      if (
+        !lodge ||
+        !lodge.complete ||
+        lodge.owner !== command.playerId ||
+        !BUILDING_DEFS[lodge.kind].forestry
+      )
+        return;
+      for (const unit of units) {
+        if (!UNIT_DEFS[unit.kind].tends) continue;
+        if (unit.task.kind === 'gather') unit.resume = unit.task;
+        unit.task = {
+          kind: 'tend',
+          buildingId: lodge.id,
+          phase: 'toLodge',
+          job: null,
+          spot: null,
+          nodeId: null,
+          progress: 0,
+        };
+        unit.path = null;
       }
       return;
     }

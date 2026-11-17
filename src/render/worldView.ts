@@ -14,6 +14,12 @@ import { GoldView } from './views/goldView';
 import { LineSiteView } from './views/lineSiteView';
 import type { NodeView } from './views/nodeView';
 import { PileView } from './views/pileView';
+import { RangeRing } from './views/rangeRing';
+import { BUILDING_DEFS } from '../sim/config';
+import { terrainHeight } from '../sim/terrain';
+
+/** The Forester's Lodge's range on the ground: a leafy green. */
+export const RANGE_COLOR = 0x8fd65a;
 import { ringState } from './views/selectionRing';
 import { StoneView } from './views/stoneView';
 import { TownHallView } from './views/townHallView';
@@ -53,6 +59,8 @@ export class WorldView {
   private readonly nodes = new Map<EntityId, NodeView>();
   private readonly highlightScratch: Object3D[] = [];
   private readonly buildings = new Map<EntityId, BuildingView>();
+  /** Working ranges (Forester's Lodge), shown when selected or hovered. */
+  private readonly rangeRings = new Map<EntityId, RangeRing>();
   /** Stumps and the like: they sink away after a while. */
   private readonly remains: { object: Object3D; age: number }[] = [];
 
@@ -168,6 +176,28 @@ export class WorldView {
       }
       const ring = ringState(f.selection.building === building.id, isHovered('building', building.id));
       view.update(building, world, { time: f.time, ring, cameraQuat: f.camera.quaternion });
+      const forestry = BUILDING_DEFS[building.kind].forestry;
+      if (forestry) {
+        let range = this.rangeRings.get(building.id);
+        if (!range) {
+          const base = terrainHeight(world.terrain, building.pos.x, building.pos.z);
+          range = new RangeRing(
+            forestry.radius,
+            RANGE_COLOR,
+            (x, z) => terrainHeight(world.terrain, building.pos.x + x, building.pos.z + z) - base,
+          );
+          range.root.position.set(building.pos.x, base, building.pos.z);
+          this.rangeRings.set(building.id, range);
+          this.root.add(range.root);
+        }
+        range.visible = ring !== 'none';
+      }
+    }
+    for (const [id, range] of this.rangeRings) {
+      if (!world.buildings.has(id)) {
+        this.root.remove(range.root);
+        this.rangeRings.delete(id);
+      }
     }
     for (const [id, view] of this.buildings) {
       if (!world.buildings.has(id)) {

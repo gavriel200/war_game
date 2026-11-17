@@ -15,12 +15,13 @@ import { Highlighter } from '../render/highlight';
 import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
 import { FencesView } from '../render/fencesView';
 import { TrenchesView } from '../render/trenchesView';
+import { RangeRing } from '../render/views/rangeRing';
 import { GroundOverlay } from '../render/groundOverlay';
 import { applyGroundDip } from '../render/terrainDip';
 import { terrainDipAt } from '../render/groundDip';
 import { PlacementGhost } from '../render/placementGhost';
 import { WaterView } from '../render/waterView';
-import { WorldView } from '../render/worldView';
+import { WorldView, RANGE_COLOR } from '../render/worldView';
 import { type Command, enqueueCommand } from '../sim/commands';
 import {
   BUILDING_DEFS,
@@ -30,6 +31,7 @@ import {
   secondsToTicks,
   TICK_SECONDS,
   FOREST_RULES,
+  UNIT_DEFS,
 } from '../sim/config';
 import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
@@ -78,7 +80,7 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
   miningWorkshop: 'Train workers into miners, who mine stone and gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
-  forester: 'Plants saplings around it; trees nearby grow faster.',
+  forester: 'A worker sent here plants saplings and waters young trees nearby.',
   roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',
   roadWood: 'Wood per meter. Faster to walk. Click each corner, right-click to lay it.',
   roadStone: 'Stone per meter. Fastest to walk. Click each corner, right-click to lay it.',
@@ -302,8 +304,15 @@ export class Game {
           return design.townHall.build(team).root;
         case 'miningWorkshop':
           return design.workshop.build(team).root;
-        case 'forester':
-          return design.forester.build(team).root;
+        case 'forester': {
+          // While placing, show how far the forester will work.
+          const group = new Group();
+          group.add(design.forester.build(team).root);
+          const range = new RangeRing(BUILDING_DEFS.forester.forestry?.radius ?? 9, RANGE_COLOR);
+          range.visible = true;
+          group.add(range.root);
+          return group;
+        }
         case 'storehouse': {
           const model = design.storehouse.build(team);
           model.setFocus?.(store ? [store] : [...RESOURCE_TYPES]);
@@ -593,6 +602,26 @@ export class Game {
         );
         if (ids.length > 0)
           this.issue({ type: 'build', playerId: LOCAL_PLAYER, unitIds: ids, buildingId: site.id });
+        return;
+      }
+      case 'sendForester': {
+        const lodge = this.world.buildings.get(action.buildingId);
+        if (!lodge) return;
+        // The nearest worker that isn't already a forester, idle ones first.
+        const candidates = [...this.world.units.values()].filter(
+          (u) =>
+            u.owner === LOCAL_PLAYER && UNIT_DEFS[u.kind].tends && u.task.kind !== 'tend' && !isInside(u),
+        );
+        candidates.sort(
+          (a, b) =>
+            Number(b.task.kind === 'idle') - Number(a.task.kind === 'idle') ||
+            (a.pos.x - lodge.pos.x) ** 2 +
+              (a.pos.z - lodge.pos.z) ** 2 -
+              ((b.pos.x - lodge.pos.x) ** 2 + (b.pos.z - lodge.pos.z) ** 2),
+        );
+        const pick = candidates[0];
+        if (pick)
+          this.issue({ type: 'tend', playerId: LOCAL_PLAYER, unitIds: [pick.id], buildingId: lodge.id });
         return;
       }
       case 'putAway':
