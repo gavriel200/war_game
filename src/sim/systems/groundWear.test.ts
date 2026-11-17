@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
-import { secondsToTicks, SURFACE_DEFS } from '../config';
+import { GROUND_WEAR, secondsToTicks, SURFACE_DEFS } from '../config';
 import { setSurface, surfaceAt } from '../ground';
 import { cellIndex } from '../nav/navGrid';
 import { createTestWorld, runTicks } from '../testUtils';
@@ -56,5 +56,38 @@ describe('living ground', () => {
     setSurface(world, k, 'stoneRoad');
     shuttle(world, 30);
     expect(surfaceAt(world, k)).toBe('stoneRoad');
+  });
+
+  it('the trodden ground around a building spreads as it ages, up to a limit', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    // 5 m out from the wall (x 2.65): past the first ring, inside the grown one.
+    const out = cellIndex(world.nav, 7.6, 0);
+    const beyond = cellIndex(world.nav, 12, 0);
+    runTicks(world, secondsToTicks(60));
+    expect(world.ground.wear[out]).toBe(0);
+    runTicks(world, secondsToTicks(GROUND_WEAR.town.growSeconds + 300));
+    expect(world.ground.wear[out]).toBeGreaterThan(0);
+    expect(world.ground.wear[beyond]).toBe(0);
+  });
+
+  it('neighbouring buildings wear a light lane between them', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    spawnBuilding(world, 'storehouse', 0, { x: 19.5, z: 0 });
+    runTicks(world, secondsToTicks(400));
+    const mid = world.ground.wear[cellIndex(world.nav, 10.5, 0)] ?? 0; // beyond both town rings
+    expect(mid).toBeGreaterThan(GROUND_WEAR.wornAt);
+    expect(mid).toBeLessThanOrEqual(GROUND_WEAR.lanes.cap);
+    expect(world.ground.wear[cellIndex(world.nav, 10.5, 6)]).toBe(0);
+  });
+
+  it('wear is capped, and busy paths widen a little', () => {
+    const world = createTestWorld();
+    shuttle(world, 60);
+    const path = world.ground.wear[cellIndex(world.nav, 0, 5)] ?? 0;
+    expect(path).toBeLessThanOrEqual(GROUND_WEAR.max);
+    expect(path).toBeGreaterThan(GROUND_WEAR.spreadAt);
+    expect(world.ground.wear[cellIndex(world.nav, 0, 5.5)]).toBeGreaterThan(0);
   });
 });

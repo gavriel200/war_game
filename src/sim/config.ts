@@ -287,8 +287,24 @@ export const GROUND_WEAR = {
   wornAt: 40,
   /** …and grows back below this. */
   grassAt: 15,
-  /** Around finished buildings: added per period within `near` / `far` meters of the walls. */
-  town: { near: 1.5, far: 3, nearAdd: 3, farAdd: 2 },
+  /** Wear stops growing here: a busy path is packed earth, and takes a while to grow back. */
+  max: 900,
+  /** Busy paths widen: cells past this much wear pass `spreadAdd` to their neighbors each period. */
+  spreadAt: 160,
+  spreadAdd: 1,
+  /**
+   * Around finished buildings, added per period within `near` / `far` meters
+   * of the walls. The far edge creeps out from `far` to `maxFar` over
+   * `growSeconds` after the building is finished: the town looks lived-in
+   * more and more.
+   */
+  town: { near: 1.5, far: 2.5, maxFar: 6, growSeconds: 600, nearAdd: 3, farAdd: 2 },
+  /**
+   * Lanes: every finished building wears a light lane toward its nearest
+   * `neighbors` buildings within `reach` m, up to `cap` wear (feet make it
+   * a real path).
+   */
+  lanes: { reach: 20, neighbors: 2, add: 1, cap: 70, width: 1.2 },
 } as const;
 
 /** The cheapest a cell can cost (keeps the A* heuristic admissible with roads). */
