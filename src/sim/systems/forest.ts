@@ -8,18 +8,28 @@
  *
  * Seeding runs every FOREST.seedPeriodSeconds with the world's seeded RNG
  * (deterministic). Growth is a tick counter per tree.
+ *
+ * Foresters (buildings with `BuildingDef.forestry`) help: trees in range
+ * grow faster, and every so often one plants a sapling on a free spot near
+ * it while the woods around it are thin. Woodcutters leave seed trees and
+ * young trees standing (see `choppableByChoice`).
  */
-import { FOREST, NAV, RESOURCE_NODE_DEFS, secondsToTicks } from '../config';
+import { BUILDING_DEFS, FOREST, type ForestryDef, NAV, RESOURCE_NODE_DEFS, secondsToTicks } from '../config';
 import { rngFloat, rngRange } from '../core/rng';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { forEachFootprintCell } from '../nav/navGrid';
 import { terrainSlope, waterDepth } from '../terrain';
-import type { ResourceNode } from '../types';
+import type { Building, ResourceNode } from '../types';
 import { spawnResourceNode, type World } from '../world';
 
 export function forestSystem(world: World): void {
+  const foresters = activeForesters(world);
   for (const node of world.nodes.values()) {
-    if (node.kind === 'tree' && node.stage !== 'mature' && !node.felled) grow(node);
+    if (node.kind === 'tree' && node.stage !== 'mature' && !node.felled)
+      grow(node, growthMul(foresters, node));
+  }
+  for (const { building, def } of foresters) {
+    if ((world.tick + building.id) % secondsToTicks(def.plantSeconds) === 0) plant(world, building, def);
   }
   if (world.tick % secondsToTicks(FOREST.seedPeriodSeconds) !== 0) return;
   // Collect first: new saplings must not seed in the same pass.
@@ -33,10 +43,52 @@ export function forestSystem(world: World): void {
   }
 }
 
+interface Forester {
+  building: Building;
+  def: ForestryDef;
+}
+
+/** Finished buildings that tend the forest. */
+function activeForesters(world: World): Forester[] {
+  const list: Forester[] = [];
+  for (const building of world.buildings.values()) {
+    const def = BUILDING_DEFS[building.kind].forestry;
+    if (def && building.complete) list.push({ building, def });
+  }
+  return list;
+}
+
+/** How fast a tree grows: the best forester in range speeds it up. */
+function growthMul(foresters: readonly Forester[], node: ResourceNode): number {
+  let mul = 1;
+  for (const { building, def } of foresters)
+    if (distanceSq(building.pos, node.pos) <= def.radius * def.radius) mul = Math.max(mul, def.growthMul);
+  return mul;
+}
+
+/** Plants a sapling on a free spot in range, while fewer than `maxTrees` stand there. */
+function plant(world: World, building: Building, def: ForestryDef): void {
+  const r2 = def.radius * def.radius;
+  let trees = 0;
+  for (const n of world.nodes.values())
+    if (n.kind === 'tree' && !n.felled && distanceSq(n.pos, building.pos) <= r2) trees++;
+  if (trees >= def.maxTrees) return;
+  // A few tries at random spots in range (rejection sampling: no trig in the sim).
+  for (let i = 0; i < 6; i++) {
+    const p = {
+      x: building.pos.x + rngRange(world.rng, -def.radius, def.radius),
+      z: building.pos.z + rngRange(world.rng, -def.radius, def.radius),
+    };
+    if (distanceSq(p, building.pos) > r2 || !suitable(world, p)) continue;
+    spawnResourceNode(world, 'tree', p, FOREST.yield.sapling, 'sapling');
+    return;
+  }
+}
+
 /** Advances a growing tree; at each new stage it holds more wood (keeping what was cut). */
-function grow(node: ResourceNode): void {
+function grow(node: ResourceNode, mul: number): void {
   if (node.stage === 'mature') return;
-  node.growthTicks += 1;
+  node.growthTicks += mul;
   if (node.growthTicks < secondsToTicks(FOREST.growSeconds[node.stage])) return;
   const next = node.stage === 'sapling' ? 'young' : 'mature';
   node.amount += FOREST.yield[next] - FOREST.yield[node.stage];

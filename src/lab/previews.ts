@@ -24,6 +24,7 @@ import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { FENCE_STYLES } from '../render/catalog/fences';
+import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { TreeView } from '../render/views/treeView';
 import { spawnResourceNode } from '../sim/world';
 import { FOREST } from '../sim/config';
@@ -102,6 +103,17 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
       scale.root.position.set(1.0, 0, 2.3);
       scale.root.rotation.y = -0.4;
+      group.add(scale.root);
+      return showcase(s, group, 4.2);
+    }
+    case 'forester': {
+      const model = resolveVariant(FORESTER_VARIANTS, variantId).build(s.teamColor);
+      const group = new Group();
+      group.add(model.root);
+      const scale = s.design.worker.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      scale.root.position.set(2.4, 0, 1.6);
+      scale.root.rotation.y = -0.9;
       group.add(scale.root);
       return showcase(s, group, 4.2);
     }

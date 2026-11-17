@@ -121,6 +121,19 @@ export function workshopIcon(teamColor: string): string {
   </svg>`;
 }
 
+/** A lodge with a young tree beside it. */
+export function foresterIcon(teamColor: string): string {
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    <path d="M6 27L19 16l13 11z" fill="#6a4a30"/>
+    <rect x="9" y="27" width="20" height="11" fill="#7a5232"/>
+    <rect x="16" y="30" width="5" height="8" fill="#3e2a1a"/>
+    <rect x="23" y="29" width="4" height="4" fill="${teamColor}"/>
+    <path d="M37 10l-7 12h4l-5 8h16l-5-8h4z" fill="#4f8238"/>
+    <rect x="36" y="30" width="2" height="8" fill="#5a3b24"/>
+  </svg>`;
+}
+
 /** Hammer, for the Build tab. */
 export const HAMMER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M5 20l9-9" stroke="#c98d4a" stroke-width="2.6" stroke-linecap="round"/>

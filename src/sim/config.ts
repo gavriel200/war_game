@@ -171,6 +171,19 @@ export interface BuildingDef {
   line?: LineDef;
   /** Upgrades: `levels[0]` takes it from level 1 to 2, and so on. */
   levels?: readonly LevelDef[];
+  /** Tends the forest around it (the Forester's Lodge; see systems/forest.ts). */
+  forestry?: ForestryDef;
+}
+
+export interface ForestryDef {
+  /** Works within this distance of the building (m). */
+  radius: number;
+  /** Plants a sapling this often (s) on a free spot in range… */
+  plantSeconds: number;
+  /** …while fewer than this many trees stand in range. */
+  maxTrees: number;
+  /** Trees in range grow this many times faster. */
+  growthMul: number;
 }
 
 /** One building upgrade: paid when ordered, done after `seconds`. */
@@ -235,6 +248,12 @@ export const FOREST = {
   /** No new tree where this many trees already stand within `crowdRadius`. */
   crowdRadius: 4,
   maxCrowd: 5,
+  /**
+   * Seed trees: woodcutters moving on by themselves leave the last this-many
+   * mature trees of a forest standing (and young trees too), so it regrows.
+   * A direct order still fells any tree.
+   */
+  seedTrees: 3,
 } as const;
 
 /**
@@ -323,6 +342,23 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     trains: [],
     retrains: [],
     researches: false,
+  },
+  /** Plants saplings around it and makes trees nearby grow faster. */
+  forester: {
+    radius: 2.2,
+    // Every forester option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: { wood: 80, stone: 20 },
+    buildSeconds: 30,
+    trains: [],
+    retrains: [],
+    researches: false,
+    unlock: 'forester',
+    forestry: { radius: 9, plantSeconds: 20, maxTrees: 16, growthMul: 1.8 },
   },
   roadDirt: lineBuilding(
     { surface: 'dirtRoad', width: 1.6, costPerMeter: {}, secondsPerMeter: 0.6 },

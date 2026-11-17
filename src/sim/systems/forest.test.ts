@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
-import { FOREST, secondsToTicks } from '../config';
+import { BUILDING_DEFS, FOREST, secondsToTicks } from '../config';
+import { isSeedTree } from './gathering';
 import { distance } from '../core/vec2';
 import { lineCells, setSurface } from '../ground';
 import { createStartingScenario } from '../scenario';
@@ -89,5 +90,81 @@ describe('living forest', () => {
     const before = trees(world).length;
     runTicks(world, secondsToTicks(300));
     expect(trees(world).length).toBeGreaterThan(before);
+  });
+
+  it('woodcutters on their own leave young trees and the last seed trees standing', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 12 });
+    const mature = [0, 2.5, 5, 7.5, 10].map((x) => spawnResourceNode(world, 'tree', { x, z: 0 }, 3));
+    const young = spawnResourceNode(world, 'tree', { x: 5, z: 2.5 }, FOREST.yield.young, 'young');
+    const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 4 });
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: mature[0]!.id });
+    runUntil(world, () => worker.task.kind === 'idle' && world.tick > 1, 20 * 600);
+    expect(mature.filter((t) => world.nodes.has(t.id))).toHaveLength(FOREST.seedTrees);
+    expect(young.felled).toBe(false);
+    expect(isSeedTree(world, mature[4]!)).toBe(true);
+    // A direct order still fells a seed tree.
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: mature[4]!.id });
+    runUntil(world, () => mature[4]!.felled);
+  });
+});
+
+describe("forester's lodge", () => {
+  const forester = BUILDING_DEFS.forester.forestry!;
+
+  it('plants saplings around it on free ground', () => {
+    const world = createTestWorld();
+    const lodge = spawnBuilding(world, 'forester', 0, { x: 0, z: 0 });
+    runTicks(world, secondsToTicks(forester.plantSeconds * 8));
+    const near = trees(world).filter((t) => distance(t.pos, lodge.pos) <= forester.radius);
+    expect(near.length).toBeGreaterThanOrEqual(5);
+    // Out in the open, not in the lodge.
+    expect(near.every((t) => distance(t.pos, lodge.pos) > 2)).toBe(true);
+  });
+
+  it('stops planting while the woods around it are full', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'forester', 0, { x: 0, z: 0 });
+    // Young trees (they don't seed) filling the range.
+    for (let i = 0; i < forester.maxTrees; i++)
+      spawnResourceNode(
+        world,
+        'tree',
+        { x: -4.5 + (i % 4) * 3, z: -4.5 + Math.floor(i / 4) * 3 },
+        25,
+        'young',
+      );
+    const before = trees(world).length;
+    runTicks(world, secondsToTicks(forester.plantSeconds * 3));
+    expect(trees(world).length).toBe(before);
+  });
+
+  it('makes trees in range grow faster', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'forester', 0, { x: 0, z: 0 });
+    const near = spawnResourceNode(world, 'tree', { x: 4, z: 0 }, FOREST.yield.sapling, 'sapling');
+    const far = spawnResourceNode(world, 'tree', { x: 20, z: 0 }, FOREST.yield.sapling, 'sapling');
+    runUntil(world, () => near.stage === 'young');
+    expect(far.stage).toBe('sapling');
+  });
+
+  it('is unlocked by Forestry', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    const place = () =>
+      enqueueCommand(world, {
+        type: 'placeBuilding',
+        playerId: 0,
+        building: 'forester',
+        pos: { x: 10, z: 0 },
+        unitIds: [],
+      });
+    place();
+    runTicks(world, 1);
+    expect([...world.buildings.values()].some((b) => b.kind === 'forester')).toBe(false);
+    world.players[0]!.techs.push('forestry');
+    place();
+    runTicks(world, 1);
+    expect([...world.buildings.values()].some((b) => b.kind === 'forester')).toBe(true);
   });
 });

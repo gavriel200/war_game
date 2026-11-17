@@ -10,8 +10,15 @@
  * store.
  */
 import { footprintOf } from '../buildings';
-import { INTERACTION_MARGIN, LOOSE_GOODS, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
-import { resourceArea } from '../areas';
+import {
+  FOREST,
+  INTERACTION_MARGIN,
+  LOOSE_GOODS,
+  RESOURCE_NODE_DEFS,
+  secondsToTicks,
+  UNIT_DEFS,
+} from '../config';
+import { areaOf, resourceArea } from '../areas';
 import { copyVec2, distanceSq, type Vec2 } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
 import { unitStat } from '../tech';
@@ -186,11 +193,34 @@ function deposit(world: World, unit: Unit, building: Building): void {
   if (cargo.amount <= 0) unit.cargo = null;
 }
 
+/** Whether some gatherer is already working on (or heading for) this node. */
+function targeted(world: World, node: ResourceNode): boolean {
+  for (const u of world.units.values())
+    if (u.task.kind === 'gather' && u.task.nodeId === node.id) return true;
+  return false;
+}
+
+/** Mature standing trees in `area` nobody has started on: the ones that could still be spared. */
+function untouchedMature(world: World, area: readonly ResourceNode[]): ResourceNode[] {
+  return area.filter((n) => isStandingTree(n) && n.stage === 'mature' && n.work === 0 && !targeted(world, n));
+}
+
+/**
+ * A seed tree: one of the last FOREST.seedTrees mature trees of its forest
+ * that nobody has started on. Woodcutters leave these standing by themselves.
+ */
+export function isSeedTree(world: World, node: ResourceNode): boolean {
+  if (!isStandingTree(node) || node.stage !== 'mature' || node.work > 0 || targeted(world, node))
+    return false;
+  return untouchedMature(world, areaOf(world, node)).length <= FOREST.seedTrees;
+}
+
 /**
  * What a gatherer picks by itself in the area around `anchor` (the forest
  * or field it was sent to, see sim/areas.ts): goods lying on the ground
  * first (felled trees, piles), nearest first; then the nearest standing
- * node. Saplings are left alone so the forest regrows.
+ * node. Saplings and young trees are left to grow, and the last few mature
+ * trees stay as seed trees (FOREST.seedTrees), so the forest comes back.
  */
 export function pickGatherTarget(
   world: World,
@@ -198,12 +228,14 @@ export function pickGatherTarget(
   anchor: Vec2,
   from: Vec2,
 ): ResourceNode | undefined {
+  const area = resourceArea(world, resource, anchor);
+  const spareTrees = untouchedMature(world, area).length <= FOREST.seedTrees;
   let best: ResourceNode | undefined;
   let bestLoose = false;
   let bestSq = Infinity;
-  for (const node of resourceArea(world, resource, anchor)) {
+  for (const node of area) {
     const loose = isLoose(node);
-    if (!loose && node.stage === 'sapling') continue;
+    if (!loose && !choppableByChoice(node, spareTrees)) continue;
     if (bestLoose && !loose) continue;
     const d = distanceSq(node.pos, from);
     if ((loose && !bestLoose) || d < bestSq) {
@@ -213,6 +245,17 @@ export function pickGatherTarget(
     }
   }
   return best;
+}
+
+/**
+ * Standing nodes a gatherer may start on by itself: not saplings or young
+ * trees, and no untouched mature tree once only seed trees are left (trees
+ * already being felled are finished).
+ */
+function choppableByChoice(node: ResourceNode, spareTrees: boolean): boolean {
+  if (!isStandingTree(node)) return true;
+  if (node.stage !== 'mature') return false;
+  return node.work > 0 || !spareTrees;
 }
 
 /**

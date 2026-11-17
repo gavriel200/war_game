@@ -22,7 +22,7 @@ export type UnitStat =
   | 'buildRate';
 
 export type Unlock =
-  'storehouse' | 'builder' | 'dirtRoads' | 'plankRoads' | 'pavedRoads' | 'trenches' | 'fences';
+  'storehouse' | 'builder' | 'forester' | 'dirtRoads' | 'plankRoads' | 'pavedRoads' | 'trenches' | 'fences';
 
 export type TechEffect =
   | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
@@ -49,6 +49,7 @@ export type TechId =
   | 'carryingFrames'
   | 'sharpAxes'
   | 'fellingSaws'
+  | 'forestry'
   | 'ironPicks'
   | 'oreBaskets'
   | 'sureFooting'
@@ -116,6 +117,15 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: ['sharpAxes'],
     hallLevel: 2,
     effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.8 }],
+  },
+  forestry: {
+    name: 'Forestry',
+    description: "Build a Forester's Lodge: it plants saplings around it and trees nearby grow faster.",
+    branch: 'workers',
+    cost: { wood: 60 },
+    seconds: 30,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'forester' }],
   },
   ironPicks: {
     name: 'Iron Picks',

@@ -2,6 +2,7 @@
 import { BUILDER_VARIANTS, type BuilderVariant } from '../render/catalog/builders';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { FENCE_STYLES, type FenceStyle } from '../render/catalog/fences';
+import { FORESTER_VARIANTS, type ForesterVariant } from '../render/catalog/foresters';
 import { TRENCH_STYLES, type TrenchStyle } from '../render/catalog/trenches';
 import { FLORA_STYLES, type FloraStyle } from '../render/catalog/flora';
 import { GOLD_DEPOSIT_STYLES, type GoldDepositStyle } from '../render/catalog/goldDeposits';
@@ -23,6 +24,7 @@ export interface ActiveDesign {
   townHall: TownHallVariant;
   workshop: WorkshopVariant;
   storehouse: StorehouseVariant;
+  forester: ForesterVariant;
   worker: WorkerVariant;
   miner: MinerVariant;
   builder: BuilderVariant;
@@ -46,6 +48,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     townHall: resolveVariant(TOWN_HALL_VARIANTS, pick('townHall')),
     workshop: resolveVariant(WORKSHOP_VARIANTS, pick('workshop')),
     storehouse: resolveVariant(STOREHOUSE_VARIANTS, pick('storehouse')),
+    forester: resolveVariant(FORESTER_VARIANTS, pick('forester')),
     worker: resolveVariant(WORKER_VARIANTS, pick('worker')),
     miner: resolveVariant(MINER_VARIANTS, pick('miner')),
     builder: resolveVariant(BUILDER_VARIANTS, pick('builder')),

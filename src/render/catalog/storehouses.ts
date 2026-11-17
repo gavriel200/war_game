@@ -317,7 +317,7 @@ function yardModel(root: Group, team: number, spots: PileSpots): StorehouseModel
  * a layered thatch roof with a ridge cap and crossed gable horns, a framed
  * plank door with iron straps, a shuttered window, chimney and lantern.
  */
-function cottage(hut: Group, team: number): void {
+export function cottage(hut: Group, team: number): void {
   const w = 1.3;
   const d = 1.0;
   const base = 0.16;
