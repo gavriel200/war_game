@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
-import { FOREST, UNIT_DEFS } from '../config';
+import { FOREST_RULES, UNIT_DEFS } from '../config';
 import { createTestWorld, runTicks, runUntil, stockpile } from '../testUtils';
 import { spawnBuilding, spawnResourceNode, spawnUnit } from '../world';
 import { storageCapacity } from '../storage';
@@ -74,7 +74,7 @@ describe('gathering', () => {
     const other = spawnResourceNode(world, 'tree', { x: 10, z: 26 }, 50);
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: chain[0]!.id });
     runUntil(world, () => worker.task.kind === 'idle' && world.tick > 1, 20 * 600);
-    expect(chain.filter((t) => world.nodes.has(t.id))).toHaveLength(FOREST.seedTrees);
+    expect(chain.filter((t) => world.nodes.has(t.id))).toHaveLength(FOREST_RULES.default.keep);
     expect(other.amount).toBe(50);
   });
 

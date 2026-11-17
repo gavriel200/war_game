@@ -60,6 +60,18 @@ export interface Player {
   techs: TechId[];
   /** Developer cheat: anything can be placed, and sites finish at once for free. */
   devInstantBuild: boolean;
+  /** How woodcutters treat forests (the Rules tab). */
+  forestRules: ForestRules;
+}
+
+/**
+ * Woodcutters choosing by themselves leave `keep` mature trees standing in
+ * every forest; a forest cut down to them rests until `resumeAt` mature
+ * trees stand there again.
+ */
+export interface ForestRules {
+  keep: number;
+  resumeAt: number;
 }
 
 export interface Cargo {
@@ -196,6 +208,8 @@ export interface ResourceNode {
   work: number;
   /** Ticks since anyone took from it: loose goods (felled trees, piles) rot after a while. */
   idleTicks: number;
+  /** In a resting forest: woodcutters leave it until the forest has regrown (ForestRules). */
+  resting: boolean;
 }
 
 export interface Building {

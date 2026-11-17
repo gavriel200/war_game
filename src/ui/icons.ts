@@ -134,6 +134,13 @@ export function foresterIcon(teamColor: string): string {
   </svg>`;
 }
 
+/** A scroll with a quill: the Rules tab. */
+export const RULES_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <rect x="5" y="4" width="13" height="16" rx="2" fill="#e8d9b0"/>
+  <path d="M8 8h7M8 11h7M8 14h5" stroke="#7a5a38" stroke-width="1.4"/>
+  <path d="M15 19l5-9" stroke="#c98d4a" stroke-width="1.6" stroke-linecap="round"/>
+</svg>`;
+
 /** Hammer, for the Build tab. */
 export const HAMMER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M5 20l9-9" stroke="#c98d4a" stroke-width="2.6" stroke-linecap="round"/>

@@ -29,6 +29,7 @@ import {
   RESOURCE_TYPES,
   secondsToTicks,
   TICK_SECONDS,
+  FOREST_RULES,
 } from '../sim/config';
 import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
@@ -259,6 +260,7 @@ export class Game {
           this.input.startPlacement(kind, store ?? null);
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
+        onForestRules: (rules) => this.issue({ type: 'setForestRules', playerId: LOCAL_PLAYER, ...rules }),
         onDevCheat: (cheat) =>
           this.issue(
             cheat === 'researchAll'
@@ -691,6 +693,7 @@ export class Game {
       route: this.route,
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
+      forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
       groups: this.groups.summary(this.world),
     });
 
@@ -773,6 +776,10 @@ export class Game {
       case 'KeyB':
         this.input.cancelPlacement();
         this.hud.dock.toggle('build');
+        break;
+      case 'KeyU':
+        this.input.cancelPlacement();
+        this.hud.dock.toggle('rules');
         break;
     }
   }

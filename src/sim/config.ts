@@ -276,12 +276,18 @@ export const FOREST = {
   /** No new tree where this many trees already stand within `crowdRadius`. */
   crowdRadius: 4,
   maxCrowd: 5,
-  /**
-   * Seed trees: woodcutters moving on by themselves leave the last this-many
-   * mature trees of a forest standing (and young trees too), so it regrows.
-   * A direct order still fells any tree.
-   */
-  seedTrees: 3,
+} as const;
+
+/**
+ * Forest rules (per player, set in the Rules tab): woodcutters moving on by
+ * themselves leave the last `keep` mature trees of a forest standing (and
+ * young trees too); a forest cut down to them rests until `resumeAt` mature
+ * trees stand again. A direct order still fells any tree.
+ */
+export const FOREST_RULES = {
+  default: { keep: 3, resumeAt: 8 },
+  keep: { min: 0, max: 15 },
+  resumeAt: { max: 40 },
 } as const;
 
 /**

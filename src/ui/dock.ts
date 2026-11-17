@@ -8,13 +8,15 @@
  * hover cards come from `data-tip` (see tooltip.ts).
  */
 import type { TechBranch, TechId, TechState } from '../sim/tech';
-import type { BuildingKind, Cost, ResourceType } from '../sim/types';
+import { FOREST_RULES } from '../sim/config';
+import type { BuildingKind, Cost, ForestRules, ResourceType } from '../sim/types';
 import { costParts, resourceName } from './describe';
 import {
   BOOK_ICON,
   BRANCH_ICONS,
   fenceIcon,
   HAMMER_ICON,
+  RULES_ICON,
   LOCK_ICON,
   RESOURCE_ICONS,
   roadIcon,
@@ -75,7 +77,7 @@ export interface ResearchView {
   };
 }
 
-export type DockTab = 'build' | 'research' | 'dev';
+export type DockTab = 'build' | 'research' | 'rules' | 'dev';
 
 export interface DockEvents {
   onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
@@ -87,6 +89,8 @@ export interface DockEvents {
   onDevGive: (resources: Cost) => void;
   /** Dev tab: research everything, or toggle instant free building. */
   onDevCheat: (cheat: DevCheat) => void;
+  /** Rules tab: how woodcutters treat forests. */
+  onForestRules: (rules: ForestRules) => void;
 }
 
 export type DevCheat = 'researchAll' | 'instantBuild';
@@ -100,6 +104,8 @@ export interface DockState {
   research: ResearchView;
   /** Dev cheat: anything is placeable, and sites finish at once for free. */
   devInstantBuild: boolean;
+  /** The player's forest rules (Rules tab). */
+  forestRules: ForestRules;
 }
 
 const ICONS: Record<BuildingKind, (team: string) => string> = {
@@ -130,6 +136,7 @@ const TABS: { id: DockTab; icon: string; label: string; key: string; tip: string
     key: 'T',
     tip: 'Improve your people and unlock new things',
   },
+  { id: 'rules', icon: RULES_ICON, label: 'Rules', key: 'U', tip: 'How your people work: forests and more' },
 ];
 
 const BUILD_GROUPS = ['Buildings', 'Storage', 'Roads', 'Defenses'] as const;
@@ -142,8 +149,14 @@ export class Dock {
   private readonly body: HTMLElement;
   private readonly foot: HTMLElement;
   private openTab: DockTab | null = null;
+  private lastState: DockState | null = null;
   /** The chosen sub-tab of each menu ('all' or a group / branch id). */
-  private readonly subTab: Record<DockTab, string> = { build: 'all', research: 'all', dev: 'all' };
+  private readonly subTab: Record<DockTab, string> = {
+    build: 'all',
+    research: 'all',
+    rules: 'all',
+    dev: 'all',
+  };
   private last = { sub: '', body: '', foot: '' };
 
   constructor(
@@ -222,6 +235,7 @@ export class Dock {
   }
 
   render(state: DockState): void {
+    this.lastState = state;
     const researching = state.research.branches
       .flatMap((b) => b.techs)
       .find((t) => t.state === 'researching');
@@ -234,7 +248,9 @@ export class Dock {
         ? buildHtml(state, this.subTab.build)
         : tab === 'research'
           ? researchHtml(state.research, this.subTab.research)
-          : devHtml(state);
+          : tab === 'rules'
+            ? rulesHtml(state)
+            : devHtml(state);
     const foot = FOOTS[tab];
     if (sub !== this.last.sub) this.sub.innerHTML = sub;
     if (foot !== this.last.foot) this.foot.innerHTML = foot;
@@ -324,6 +340,15 @@ export class Dock {
       this.events.onBuildPick(card.dataset['kind'] as BuildingKind, store || undefined);
       return;
     }
+    const rule = target.closest<HTMLElement>('[data-rule]');
+    if (rule && this.lastState) {
+      const r = { ...this.lastState.forestRules };
+      const step = Number(rule.dataset['step']);
+      if (rule.dataset['rule'] === 'keep') r.keep += step;
+      else r.resumeAt += step;
+      this.events.onForestRules(r);
+      return;
+    }
     const cheat = target.closest<HTMLElement>('[data-cheat]')?.dataset['cheat'];
     if (cheat === 'researchAll' || cheat === 'instantBuild') {
       this.events.onDevCheat(cheat);
@@ -340,8 +365,26 @@ const FOOTS: Record<DockTab, string> = {
     'Pick something to place it · you keep placing the same thing until you right-click or press <kbd>Esc</kbd>, which brings you back here · <kbd>Esc</kbd> again returns to the game',
   research:
     'A worker goes into the town hall to study the topic you pick, one at a time · upgrade the hall to open more',
+  rules: 'Rules apply to everyone from now on · a direct order always does what you say',
   dev: 'Testing only',
 };
+
+/** A number with − and + buttons. */
+function stepper(rule: 'keep' | 'resumeAt', value: number, min: number, max: number): string {
+  return `<span class="rule-stepper">
+    <button class="dock-dev" data-rule="${rule}" data-step="-1" ${value <= min ? 'disabled' : ''}>−</button>
+    <b class="rule-value">${value}</b>
+    <button class="dock-dev" data-rule="${rule}" data-step="1" ${value >= max ? 'disabled' : ''}>+</button>
+  </span>`;
+}
+
+function rulesHtml(state: DockState): string {
+  const r = state.forestRules;
+  return `<div class="menu-group"><div class="menu-group-title">Forests</div>
+    <div class="rule-row"><span class="rule-label">Trees to leave standing in every forest<small>Woodcutters going on by themselves stop when only this many mature trees are left, so the forest seeds itself again. Young trees are always spared.</small></span>${stepper('keep', r.keep, FOREST_RULES.keep.min, FOREST_RULES.keep.max)}</div>
+    <div class="rule-row"><span class="rule-label">Come back to a forest at<small>A forest cut down to its seed trees rests until this many mature trees stand there again.</small></span>${stepper('resumeAt', r.resumeAt, r.keep + 1, FOREST_RULES.resumeAt.max)}</div>
+  </div>`;
+}
 
 function subTabsHtml(tab: DockTab, current: string, state: DockState): string {
   const tabs: { id: string; label: string; icon?: string }[] =

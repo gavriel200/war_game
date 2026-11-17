@@ -14,7 +14,16 @@
  * it while the woods around it are thin. Woodcutters leave seed trees and
  * young trees standing (see `choppableByChoice`).
  */
-import { BUILDING_DEFS, FOREST, type ForestryDef, NAV, RESOURCE_NODE_DEFS, secondsToTicks } from '../config';
+import { areaOf } from '../areas';
+import {
+  BUILDING_DEFS,
+  FOREST,
+  FOREST_RULES,
+  type ForestryDef,
+  NAV,
+  RESOURCE_NODE_DEFS,
+  secondsToTicks,
+} from '../config';
 import { rngFloat, rngRange } from '../core/rng';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { forEachFootprintCell } from '../nav/navGrid';
@@ -32,6 +41,7 @@ export function forestSystem(world: World): void {
     if ((world.tick + building.id) % secondsToTicks(def.plantSeconds) === 0) plant(world, building, def);
   }
   if (world.tick % secondsToTicks(FOREST.seedPeriodSeconds) !== 0) return;
+  wakeRegrownForests(world);
   // Collect first: new saplings must not seed in the same pass.
   const parents = [...world.nodes.values()].filter(
     (n) => n.kind === 'tree' && n.stage === 'mature' && !n.felled,
@@ -40,6 +50,22 @@ export function forestSystem(world: World): void {
     if (rngFloat(world.rng) >= FOREST.seedChance) continue;
     const spot = seedSpot(world, parent.pos);
     if (spot) spawnResourceNode(world, 'tree', spot, FOREST.yield.sapling, 'sapling');
+  }
+}
+
+/**
+ * A resting forest wakes up once it has regrown: `resumeAt` mature trees
+ * (the rules of whoever owns the most buildings… for now, player 0's).
+ */
+function wakeRegrownForests(world: World): void {
+  const resumeAt = world.players[0]?.forestRules.resumeAt ?? FOREST_RULES.default.resumeAt;
+  const checked = new Set<ResourceNode>();
+  for (const node of world.nodes.values()) {
+    if (!node.resting || checked.has(node)) continue;
+    const area = areaOf(world, node);
+    for (const n of area) checked.add(n);
+    const mature = area.filter((n) => n.kind === 'tree' && !n.felled && n.stage === 'mature').length;
+    if (mature >= resumeAt) for (const n of area) n.resting = false;
   }
 }
 

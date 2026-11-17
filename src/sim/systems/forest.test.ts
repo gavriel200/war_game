@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
-import { BUILDING_DEFS, FOREST, secondsToTicks } from '../config';
+import { BUILDING_DEFS, FOREST, FOREST_RULES, secondsToTicks } from '../config';
 import { isSeedTree } from './gathering';
 import { distance } from '../core/vec2';
 import { lineCells, setSurface } from '../ground';
@@ -100,7 +100,7 @@ describe('living forest', () => {
     const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 4 });
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: mature[0]!.id });
     runUntil(world, () => worker.task.kind === 'idle' && world.tick > 1, 20 * 600);
-    expect(mature.filter((t) => world.nodes.has(t.id))).toHaveLength(FOREST.seedTrees);
+    expect(mature.filter((t) => world.nodes.has(t.id))).toHaveLength(FOREST_RULES.default.keep);
     expect(young.felled).toBe(false);
     expect(isSeedTree(world, mature[4]!)).toBe(true);
     // A direct order still fells a seed tree.
@@ -166,5 +166,36 @@ describe("forester's lodge", () => {
     place();
     runTicks(world, 1);
     expect([...world.buildings.values()].some((b) => b.kind === 'forester')).toBe(true);
+  });
+});
+
+describe('forest rules', () => {
+  it('a forest cut down to its seed trees rests until it has regrown, by the player rules', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 12 });
+    enqueueCommand(world, { type: 'setForestRules', playerId: 0, keep: 2, resumeAt: 4 });
+    runTicks(world, 1);
+    expect(world.players[0]!.forestRules).toEqual({ keep: 2, resumeAt: 4 });
+    const trees = [0, 2.5, 5, 7.5].map((x) => spawnResourceNode(world, 'tree', { x, z: 0 }, 3));
+    const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 4 });
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: trees[0]!.id });
+    runUntil(world, () => worker.task.kind === 'idle' && world.tick > 2, 20 * 600);
+    const left = trees.filter((t) => world.nodes.has(t.id));
+    expect(left).toHaveLength(2);
+    expect(left.every((t) => t.resting)).toBe(true);
+    // Two more mature trees in the forest: it wakes up.
+    spawnResourceNode(world, 'tree', { x: 10, z: 0 });
+    spawnResourceNode(world, 'tree', { x: 12.5, z: 0 });
+    runTicks(world, secondsToTicks(FOREST.seedPeriodSeconds) + 1);
+    expect(left.every((t) => !t.resting)).toBe(true);
+  });
+
+  it('rules are kept in sensible ranges', () => {
+    const world = createTestWorld();
+    enqueueCommand(world, { type: 'setForestRules', playerId: 0, keep: 99, resumeAt: 1 });
+    runTicks(world, 1);
+    const r = world.players[0]!.forestRules;
+    expect(r.keep).toBe(FOREST_RULES.keep.max);
+    expect(r.resumeAt).toBe(r.keep + 1);
   });
 });

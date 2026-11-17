@@ -21,6 +21,7 @@ import type {
   BuildingKind,
   Cost,
   EntityId,
+  PlayerId,
   ResourceNode,
   ResourceType,
   Unit,
@@ -28,7 +29,7 @@ import type {
 } from '../sim/types';
 import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
-import { carryCapacity, isSeedTree } from '../sim/systems/gathering';
+import { carryCapacity, forestRest, isSeedTree } from '../sim/systems/gathering';
 import { canDemolish } from '../sim/buildings';
 import { investedCost } from '../sim/dismantle';
 import { scaleCost } from '../sim/cost';
@@ -175,6 +176,8 @@ export interface NodeDetail {
   felling: number | null;
   /** One of the last mature trees of its forest: woodcutters leave it standing so the forest regrows. */
   seedTree: boolean;
+  /** The forest is resting: woodcutters come back once `of` mature trees stand (now `mature`). */
+  resting: { mature: number; of: number } | null;
 }
 
 export type SelectionInfo =
@@ -193,6 +196,8 @@ export interface SelectionInput {
 export interface InfoContext {
   /** Display name for a resource node ("Pine", "Stone deposit"), from the renderer. */
   nodeName: (id: EntityId) => string | undefined;
+  /** Whose rules apply (the local player; 0 if not given). */
+  player?: PlayerId;
 }
 
 export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoContext): SelectionInfo {
@@ -552,7 +557,13 @@ function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDet
     loose,
     rotsIn: loose ? Math.max(0, linger - node.idleTicks / TICK_RATE) : null,
     felling: isStandingTree(node) ? Math.min(1, node.work / fellSeconds(node)) : null,
-    seedTree: isSeedTree(world, node),
+    seedTree: isSeedTree(world, node, ctx.player ?? 0),
+    resting: (() => {
+      if (node.kind !== 'tree') return null;
+      const rest = forestRest(world, node);
+      const rules = world.players[ctx.player ?? 0]?.forestRules;
+      return rest.resting && rules ? { mature: rest.mature, of: rules.resumeAt } : null;
+    })(),
     resource,
     gatheredBy: kinds.map((k) => unitKindName(k, 2)).join(' and ') || 'Nobody',
     amount: node.amount,

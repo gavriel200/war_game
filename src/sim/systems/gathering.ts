@@ -11,7 +11,7 @@
  */
 import { footprintOf } from '../buildings';
 import {
-  FOREST,
+  FOREST_RULES,
   INTERACTION_MARGIN,
   LOOSE_GOODS,
   RESOURCE_NODE_DEFS,
@@ -22,7 +22,7 @@ import { areaOf, resourceArea } from '../areas';
 import { copyVec2, distanceSq, type Vec2 } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
 import { unitStat } from '../tech';
-import type { Building, GatherTask, ResourceNode, ResourceType, Unit } from '../types';
+import type { Building, ForestRules, GatherTask, PlayerId, ResourceNode, ResourceType, Unit } from '../types';
 import { removeResourceNode, type World } from '../world';
 import { dropGoods, fellSeconds, fellTree, isLoose, isStandingTree } from './looseGoods';
 import { approach, withinReach } from './movement';
@@ -205,14 +205,30 @@ function untouchedMature(world: World, area: readonly ResourceNode[]): ResourceN
   return area.filter((n) => isStandingTree(n) && n.stage === 'mature' && n.work === 0 && !targeted(world, n));
 }
 
+/** The forest rules of `owner` (defaults if unknown). */
+function rulesOf(world: World, owner: PlayerId): ForestRules {
+  return world.players[owner]?.forestRules ?? FOREST_RULES.default;
+}
+
 /**
- * A seed tree: one of the last FOREST.seedTrees mature trees of its forest
- * that nobody has started on. Woodcutters leave these standing by themselves.
+ * A seed tree: one of the last `keep` mature trees of its forest that nobody
+ * has started on, or any tree of a resting forest. Woodcutters leave these
+ * standing by themselves.
  */
-export function isSeedTree(world: World, node: ResourceNode): boolean {
-  if (!isStandingTree(node) || node.stage !== 'mature' || node.work > 0 || targeted(world, node))
-    return false;
-  return untouchedMature(world, areaOf(world, node)).length <= FOREST.seedTrees;
+export function isSeedTree(world: World, node: ResourceNode, owner: PlayerId = 0): boolean {
+  if (!isStandingTree(node) || node.work > 0 || targeted(world, node)) return false;
+  const area = areaOf(world, node);
+  if (area.some((n) => n.resting)) return true;
+  return node.stage === 'mature' && untouchedMature(world, area).length <= rulesOf(world, owner).keep;
+}
+
+/** Whether `node`'s forest is resting, and how many mature trees stand there now. */
+export function forestRest(world: World, node: ResourceNode): { resting: boolean; mature: number } {
+  const area = areaOf(world, node);
+  return {
+    resting: area.some((n) => n.resting),
+    mature: area.filter((n) => isStandingTree(n) && n.stage === 'mature').length,
+  };
 }
 
 /**
@@ -220,16 +236,21 @@ export function isSeedTree(world: World, node: ResourceNode): boolean {
  * or field it was sent to, see sim/areas.ts): goods lying on the ground
  * first (felled trees, piles), nearest first; then the nearest standing
  * node. Saplings and young trees are left to grow, and the last few mature
- * trees stay as seed trees (FOREST.seedTrees), so the forest comes back.
+ * trees stay as seed trees (ForestRules.keep), so the forest comes back.
  */
 export function pickGatherTarget(
   world: World,
   resource: ResourceType,
   anchor: Vec2,
   from: Vec2,
+  owner: PlayerId = 0,
 ): ResourceNode | undefined {
   const area = resourceArea(world, resource, anchor);
-  const spareTrees = untouchedMature(world, area).length <= FOREST.seedTrees;
+  const resting = area.some((n) => n.resting);
+  const spareTrees = resting || untouchedMature(world, area).length <= rulesOf(world, owner).keep;
+  // Down to its seed trees: the forest rests until it has regrown (ForestRules.resumeAt).
+  if (spareTrees && !resting && resource === 'wood')
+    for (const n of area) if (isStandingTree(n)) n.resting = true;
   let best: ResourceNode | undefined;
   let bestLoose = false;
   let bestSq = Infinity;
@@ -265,7 +286,7 @@ function choppableByChoice(node: ResourceNode, spareTrees: boolean): boolean {
 function preferLoose(world: World, unit: Unit, task: GatherTask): void {
   const current = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
   if (!current || isLoose(current) || current.work > 0) return;
-  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos);
+  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner);
   if (!next || !isLoose(next)) return;
   task.nodeId = next.id;
   task.anchor = copyVec2(next.pos);
@@ -277,7 +298,7 @@ function preferLoose(world: World, unit: Unit, task: GatherTask): void {
  * (`pickGatherTarget`), or wrap up when the area is empty.
  */
 function retarget(world: World, unit: Unit, task: GatherTask): void {
-  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos);
+  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner);
   if (next) {
     task.nodeId = next.id;
     task.anchor = copyVec2(next.pos);

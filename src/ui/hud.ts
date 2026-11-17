@@ -8,7 +8,7 @@
 import type { ScreenRect } from '../input/picking';
 import { RESOURCE_TYPES } from '../sim/config';
 import type { TechId } from '../sim/tech';
-import type { BuildingKind, Cost, ResourceType, RouteMode } from '../sim/types';
+import type { BuildingKind, Cost, ResourceType, RouteMode, ForestRules } from '../sim/types';
 import { formatGameTime, resourceName } from './describe';
 import { type BuildOffer, type DevCheat, Dock, type ResearchView } from './dock';
 import { POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './icons';
@@ -38,6 +38,7 @@ export interface HudState {
   research: ResearchView;
   route: RouteMode;
   devInstantBuild: boolean;
+  forestRules: ForestRules;
   /** Control groups that have units (number and size). */
   groups: readonly { n: number; count: number }[];
 }
@@ -56,6 +57,7 @@ export interface HudEvents {
   onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
+  onForestRules: (rules: ForestRules) => void;
   onUpgradeHall: () => void;
   /** A control group chip was clicked. */
   onGroupPick: (n: number) => void;
@@ -169,6 +171,7 @@ export class Hud {
         onBuildPick: events.onBuildPick,
         onDevGive: events.onDevGive,
         onDevCheat: events.onDevCheat,
+        onForestRules: events.onForestRules,
         onUpgradeHall: events.onUpgradeHall,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,

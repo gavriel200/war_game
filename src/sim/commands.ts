@@ -8,6 +8,7 @@ import { lineCenter, lineFootprint, roadUpgradeShare } from './buildings';
 import { polylineLength } from './ground';
 import {
   BUILDING_DEFS,
+  FOREST_RULES,
   FORMATION_SPACING,
   MAX_TRAIN_QUEUE,
   RESOURCE_NODE_DEFS,
@@ -167,6 +168,14 @@ export interface SetStoreFilterCommand {
   accepts: readonly ResourceType[];
 }
 
+/** Set how woodcutters treat forests (see ForestRules); values are clamped to sensible ranges. */
+export interface SetForestRulesCommand {
+  type: 'setForestRules';
+  playerId: PlayerId;
+  keep: number;
+  resumeAt: number;
+}
+
 /** Developer cheat (dev builds only): add resources, ignoring storage caps. */
 export interface DevGiveCommand {
   type: 'devGive';
@@ -223,6 +232,7 @@ export type Command =
   | CancelBuildingCommand
   | DemolishCommand
   | PutAwayCommand
+  | SetForestRulesCommand
   | ResearchCommand
   | CancelResearchCommand
   | StudyCommand
@@ -249,6 +259,14 @@ export function applyCommand(world: World, command: Command): void {
     case 'cancelTrain':
       cancelTrain(world, command);
       return;
+    case 'setForestRules': {
+      const player = world.players[command.playerId];
+      if (!player) return;
+      const keep = Math.round(Math.min(FOREST_RULES.keep.max, Math.max(FOREST_RULES.keep.min, command.keep)));
+      const resumeAt = Math.round(Math.min(FOREST_RULES.resumeAt.max, Math.max(keep + 1, command.resumeAt)));
+      player.forestRules = { keep, resumeAt };
+      return;
+    }
     case 'devGive':
       refund(world, command.playerId, command.resources);
       return;
