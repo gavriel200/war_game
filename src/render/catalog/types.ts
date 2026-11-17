@@ -8,6 +8,7 @@ export type CatalogCategory =
   | 'workshop'
   | 'storehouse'
   | 'forester'
+  | 'foundations'
   | 'worker'
   | 'miner'
   | 'builder'

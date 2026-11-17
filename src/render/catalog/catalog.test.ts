@@ -20,6 +20,7 @@ import { BUILDER_VARIANTS } from './builders';
 import { FENCE_STYLES } from './fences';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FORESTER_VARIANTS } from './foresters';
+import { FOUNDATION_STYLES } from './foundations';
 import { buildFallen } from '../views/fallenTree';
 import { TRENCH_DRESSINGS, TRENCH_PATTERNS, TRENCH_STYLES } from './trenches';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
@@ -307,6 +308,17 @@ describe('trench earthworks', () => {
       expect(box.isEmpty(), style.id).toBe(false);
       // The bank rises above the ground beside the trench.
       expect(box.max.y, style.id).toBeGreaterThan(terrainHeight(world.terrain, 0, 13) + 0.15);
+    }
+  });
+});
+
+describe('building grounds', () => {
+  it('builds every foundation look, reaching past the footprint and staying flat', () => {
+    const box = { minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 };
+    for (const style of FOUNDATION_STYLES) {
+      const b = new Box3().setFromObject(style.build(box, 3));
+      expect(b.max.x, style.id).toBeGreaterThan(box.maxX + 0.3);
+      expect(b.max.y, style.id).toBeLessThan(0.3);
     }
   });
 });

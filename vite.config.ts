@@ -25,5 +25,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // Scripted sim runs (determinism, pacing) take seconds and slow down when files run in parallel.
+    testTimeout: 20_000,
   },
 });

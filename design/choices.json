@@ -464,7 +464,17 @@
         }
       ],
       "updatedAt": "2026-11-17T17:52:41.639Z"
+    },
+    "foundations": {
+      "selected": "packed-earth",
+      "status": "closed",
+      "notes": "",
+      "variantNotes": {
+        "packed-earth": "i love this one lets add note and logic for later where when we start improving the buildings level and building better it will also upgrade to better floor woodt then stone etc"
+      },
+      "history": [],
+      "updatedAt": "2026-11-17T21:46:23.354Z"
     }
   },
-  "updatedAt": "2026-11-17T17:52:42.153Z"
+  "updatedAt": "2026-11-17T21:46:23.905Z"
 }

@@ -15,6 +15,7 @@ import { LineSiteView } from './views/lineSiteView';
 import type { NodeView } from './views/nodeView';
 import { PileView } from './views/pileView';
 import { RangeRing } from './views/rangeRing';
+import { buildFoundation } from './views/foundation';
 import { BUILDING_DEFS } from '../sim/config';
 import { terrainHeight } from '../sim/terrain';
 
@@ -171,6 +172,7 @@ export class WorldView {
       let view = this.buildings.get(building.id);
       if (!view) {
         view = this.createBuildingView(building, world);
+        if (!building.line) view.root.add(buildFoundation(this.design.foundations, building));
         this.buildings.set(building.id, view);
         this.root.add(view.root);
       }
