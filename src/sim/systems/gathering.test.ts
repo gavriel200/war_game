@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
-import { FOREST_RULES, UNIT_DEFS } from '../config';
+import { FOREST_RULES, LOOSE_GOODS, TICK_RATE, UNIT_DEFS } from '../config';
 import { createTestWorld, runTicks, runUntil, stockpile } from '../testUtils';
 import { spawnBuilding, spawnResourceNode, spawnUnit } from '../world';
 import { storageCapacity } from '../storage';
@@ -41,7 +41,7 @@ describe('gathering', () => {
     runUntil(world, () => wood() >= CAPACITY * 3);
   });
 
-  it('moves on to the nearest tree when one is depleted', () => {
+  it('moves on to the nearest tree when one is depleted, taking a part load home before felling', () => {
     const { world, worker, wood } = setup();
     const small = spawnResourceNode(world, 'tree', { x: 12, z: 4 }, 3);
     // More forest behind, so moving on doesn't touch the last seed trees.
@@ -54,6 +54,10 @@ describe('gathering', () => {
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: small.id });
 
     runUntil(world, () => !world.nodes.has(small.id));
+    // Felling takes both hands: the 3 wood in hand go to the store first.
+    runUntil(world, () => wood() > 0);
+    expect(wood()).toBe(3);
+    expect(worker.cargo).toBeNull();
     runUntil(
       world,
       () =>
@@ -62,8 +66,42 @@ describe('gathering', () => {
         worker.task.nodeId !== small.id &&
         worker.task.nodeId !== null,
     );
+    runUntil(world, () => wood() > 3);
+    expect(wood()).toBe(3 + CAPACITY);
+  });
+
+  it('picks a felled tree up as quickly as a pile: no cutting up', () => {
+    const { world, worker, tree, gather } = setup();
+    tree.felled = true;
+    gather();
+    runUntil(world, () => worker.task.kind === 'gather' && worker.task.phase === 'harvesting');
+    const start = world.tick;
+    runUntil(world, () => worker.task.kind === 'gather' && worker.task.phase === 'toDropoff');
+    const seconds = (world.tick - start) / TICK_RATE;
+    expect(seconds).toBeLessThan(CAPACITY * UNIT_DEFS.worker.gatherSeconds * LOOSE_GOODS.pickupShare + 0.5);
+  });
+
+  it('never starts felling a standing tree with something in hand', () => {
+    const { world, worker, tree, gather, wood } = setup();
+    worker.cargo = { resource: 'wood', amount: 4 };
+    gather();
     runUntil(world, () => wood() > 0);
-    expect(wood()).toBe(CAPACITY);
+    expect(wood()).toBe(4);
+    expect(tree.work).toBe(0);
+    runUntil(world, () => tree.work > 0);
+    expect(worker.cargo).toBeNull();
+  });
+
+  it('a put-down order leaves the load in a pile and stops', () => {
+    const { world, worker } = setup();
+    worker.cargo = { resource: 'wood', amount: 6 };
+    worker.task = { kind: 'putAway', buildingId: null };
+    enqueueCommand(world, { type: 'putDown', playerId: 0, unitIds: [worker.id] });
+    runTicks(world, 1);
+    expect(worker.cargo).toBeNull();
+    expect(worker.task.kind).toBe('idle');
+    const pile = [...world.nodes.values()].find((n) => n.kind === 'woodPile');
+    expect(pile?.amount).toBe(6);
   });
 
   it('stays in its area: works through the linked forest down to its seed trees, never jumps to another one', () => {

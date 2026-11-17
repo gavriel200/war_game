@@ -217,6 +217,13 @@ export interface PutAwayCommand {
   buildingId: EntityId | null;
 }
 
+/** Units carrying something put it down where they stand (a pile) and stop. */
+export interface PutDownCommand {
+  type: 'putDown';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+}
+
 /** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
 export interface RetrainCommand {
   type: 'retrain';
@@ -241,6 +248,7 @@ export type Command =
   | CancelBuildingCommand
   | DemolishCommand
   | PutAwayCommand
+  | PutDownCommand
   | SetForestRulesCommand
   | TendCommand
   | ResearchCommand
@@ -363,6 +371,18 @@ export function applyCommand(world: World, command: Command): void {
   if (units.length === 0) return;
   if (command.type === 'setAutoBuild') {
     for (const unit of units) if (UNIT_DEFS[unit.kind].builds) unit.autoBuild = command.on;
+    return;
+  }
+  if (command.type === 'putDown') {
+    // Only those carrying something: they put it down and stop (a walk goes on).
+    for (const unit of units) {
+      if (!unit.cargo) continue;
+      dropCargo(world, unit);
+      unit.resume = null;
+      if (unit.task.kind === 'move') continue;
+      unit.task = { kind: 'idle' };
+      unit.path = null;
+    }
     return;
   }
   // A new direct order replaces any job a builder meant to go back to.

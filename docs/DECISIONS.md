@@ -312,6 +312,18 @@ decision → consequences.
 - **Consequences:** No per-area state to keep in sync: resting lives on the
   trees, and areas are still found on demand.
 
+## 028: Felling is the work; fallen wood is picked up
+
+- **Context:** Cutting up a felled tree felt like chopping twice, and
+  woodcutters went on to fell the next tree with a part load in hand.
+- **Decision:** Felling takes longer (mature 20 s); a felled tree counts as
+  loose goods for harvest speed and animation (pick-up, like a pile). A
+  gatherer whose target is a standing tree and who carries anything goes to
+  a store first. A `putDown` command drops a load where the unit stands.
+  Research times doubled, building and upgrade times up by ~70–80%.
+- **Consequences:** The opening is about a minute slower but inside its
+  pacing windows. `chopLow` stays in the animation set, unused for now.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

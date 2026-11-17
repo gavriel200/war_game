@@ -52,8 +52,10 @@ export type PanelAction =
   | { kind: 'cancelBuilding'; buildingId: EntityId }
   /** Forester's Lodge: send a worker to work there. */
   | { kind: 'sendForester'; buildingId: EntityId }
-  /** A carrying unit takes its load to storage. */
-  | { kind: 'putAway'; unitId: EntityId }
+  /** Carrying units take their loads to storage… */
+  | { kind: 'putAway'; unitIds: EntityId[] }
+  /** …or put them down on the ground where they stand. */
+  | { kind: 'putDown'; unitIds: EntityId[] }
   /** Tear down a finished building (the panel asks for a second click first). */
   | { kind: 'demolish'; buildingId: EntityId }
   /** Storehouse: take / stop taking a resource. */
@@ -126,7 +128,11 @@ export class SelectionPanel {
           events.onAction({ kind: 'sendForester', buildingId });
           break;
         case 'putAway':
-          events.onAction({ kind: 'putAway', unitId: Number(button.dataset['unit']) });
+        case 'putDown':
+          events.onAction({
+            kind: button.dataset['action'],
+            unitIds: (button.dataset['units'] ?? '').split(',').map(Number),
+          });
           break;
         case 'demolish':
           if (this.armed === buildingId) {
@@ -166,7 +172,8 @@ function renderInfo(info: SelectionInfo, armed: EntityId | null): string {
     case 'group':
       return `
         <div class="sel-head"><h3>${info.title}</h3><span class="sel-hint">Click one to pick it · Shift-click to drop</span></div>
-        <div class="sel-grid">${info.units.map(card).join('')}</div>`;
+        <div class="sel-grid">${info.units.map(card).join('')}</div>
+        ${cargoActions(info.units.filter((u) => u.cargo > 0))}`;
     case 'unit':
       return unitSheet(info.unit);
     case 'building':
@@ -203,13 +210,27 @@ function unitSheet(u: UnitDetail): string {
         <div class="sel-title"><h3>${u.name}</h3><span class="sel-role">${u.role}</span></div>
         <div class="sel-activity act-${u.activity}">${activityIcon(u.activity)}<span>${u.activityLabel}</span></div>
         ${bar('Carrying', u.cargo, u.capacity, icon)}
-        ${u.cargo > 0 && u.activity !== 'carrying' ? `<div class="sel-actions"><button class="sel-action" data-action="putAway" data-unit="${u.id}" ${tipAttr({ title: 'Put it away', body: 'Carries the load to the nearest store with room (or right-click a store). New orders otherwise put the load down on the ground.' })}>📦 Put it away</button></div>` : ''}
+        ${u.cargo > 0 ? cargoActions([u]) : ''}
         ${u.workplace ? `<div class="sel-line">At <b>${u.workplace}</b></div>` : ''}
         ${stats(u.stats)}
         ${autoBuildRow(u)}
         <div class="sel-line muted small">${u.hint}</div>
       </div>
     </div>`;
+}
+
+/** "To storage" / "Put down" for the units in hand that carry something. */
+function cargoActions(carrying: readonly UnitCard[]): string {
+  if (carrying.length === 0) return '';
+  const ids = carrying.map((u) => u.id).join(',');
+  const many = carrying.length > 1;
+  const homeward = carrying.every((u) => u.activity === 'carrying');
+  const store = homeward
+    ? ''
+    : `<button class="sel-action" data-action="putAway" data-units="${ids}" ${tipAttr({ title: 'To storage', body: `${many ? 'They carry their loads' : 'Carries the load'} to the nearest store with room (or right-click a store), then wait.` })}>📦 To storage</button>`;
+  const down = `<button class="sel-action" data-action="putDown" data-units="${ids}" ${tipAttr({ title: 'Put down', body: `${many ? 'They put their loads' : 'Puts the load'} on the ground right here, as a pile, and stop. Anyone can pick it up later.` })}>⬇ Put down</button>`;
+  const note = many ? `<span class="sel-action-note">${carrying.length} carrying</span>` : '';
+  return `<div class="sel-actions">${store}${down}${note}</div>`;
 }
 
 function autoBuildRow(u: UnitDetail): string {

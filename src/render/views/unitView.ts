@@ -6,15 +6,9 @@
  */
 import { footprintOf } from '../../sim/buildings';
 import { Group, Mesh, MeshBasicMaterial, TetrahedronGeometry } from 'three';
-import {
-  INTERACTION_MARGIN,
-  secondsToTicks,
-  TICK_SECONDS,
-  UNIT_DEFS,
-  LOOSE_GOODS,
-  RESOURCE_NODE_DEFS,
-} from '../../sim/config';
+import { INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS, LOOSE_GOODS } from '../../sim/config';
 import { lerp } from '../../sim/core/math';
+import { isLoose } from '../../sim/systems/looseGoods';
 import { unitStat } from '../../sim/tech';
 import { footprintSurface, type SurfaceInfo } from '../../sim/footprint';
 import { terrainHeight } from '../../sim/terrain';
@@ -116,15 +110,15 @@ export class UnitView {
     } else if (harvesting && task.nodeId !== null) {
       const node = world.nodes.get(task.nodeId);
       const mining = this.model.tool === 'pickaxe';
-      const pile = node !== undefined && RESOURCE_NODE_DEFS[node.kind].loose === true;
-      const log = node !== undefined && node.felled;
+      // Goods on the ground (a felled tree, a pile) are picked up, not cut.
+      const pile = node !== undefined && isLoose(node);
       if (node) {
         targetYaw = Math.atan2(node.pos.x - x, node.pos.z - z);
         // Woodcutters stand side-on so the twisted swing lands on a standing trunk.
-        if (!mining && !pile && !log) targetYaw += CHOP_STANCE_YAW;
+        if (!mining && !pile) targetYaw += CHOP_STANCE_YAW;
       }
-      // Standing tree: side swing; felled tree: chop down at the log; a pile: pick up.
-      action = pile ? 'pickup' : mining ? 'mine' : log ? 'chopLow' : 'chop';
+      // Standing tree: side swing; a deposit: pickaxe; on the ground: pick up.
+      action = pile ? 'pickup' : mining ? 'mine' : 'chop';
       // Impact at t = 0/1 coincides with the harvest tick.
       const seconds =
         unitStat(world, unit.owner, unit.kind, 'gatherSeconds') * (pile ? LOOSE_GOODS.pickupShare : 1);
