@@ -285,8 +285,8 @@
       "updatedAt": "2026-11-16T21:46:31.793Z"
     },
     "workshop": {
-      "selected": "forge-timbered",
-      "status": "review",
+      "selected": "timbered-lean-to",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -310,14 +310,15 @@
           "resolution": "Two new round-3 options built on Timbered: smaller and woodier (plank-clad ground floor, crossed timbers), a shingle roof with courses, bargeboards and ridge beam, ore cart on rails, rock heaps with gold, pick rack, lantern; one adds a plank lean-to over an ore sorting table"
         }
       ],
-      "changeSummary": "Two new round-3 options built on Timbered: smaller and woodier (plank-clad ground floor, crossed timbers), a shingle roof with courses, bargeboards and ridge beam, ore cart on rails, rock heaps with gold, pick rack, lantern; one adds a plank lean-to over an ore sorting table",
-      "updatedAt": "2026-11-17T07:30:06.674Z"
+      "updatedAt": "2026-11-17T17:26:05.785Z"
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "palisade-yard-detailed": "amazing just remove the flag and the chimney"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -338,8 +339,7 @@
           "resolution": "The yard keeper's cottage is rebuilt: stone footing, log courses and corner posts, a layered thatch roof with ridge cap and crossed gable horns, framed plank door with iron straps, shuttered team window, chimney, lantern and barrel"
         }
       ],
-      "changeSummary": "The yard keeper's cottage is rebuilt: stone footing, log courses and corner posts, a layered thatch roof with ridge cap and crossed gable horns, framed plank door with iron straps, shuttered team window, chimney, lantern and barrel",
-      "updatedAt": "2026-11-17T07:30:07.335Z"
+      "updatedAt": "2026-11-17T17:25:45.688Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -367,8 +367,8 @@
     },
     "roads": {
       "selected": "bright-paved",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "i dont like how it changes when we rotate its texture should be set by default and its outerline should be more defined and visable",
       "variantNotes": {},
       "history": [
         {
@@ -388,9 +388,38 @@
           "resolution": "Bright & Paved: plank roads now run on the diagonal with tidier, evenly toned boards and seams that wander slightly (hand-laid, not ruler-straight)"
         }
       ],
-      "updatedAt": "2026-11-17T07:30:08.012Z",
-      "changeSummary": "Bright & Paved: plank roads now run on the diagonal with tidier, evenly toned boards and seams that wander slightly (hand-laid, not ruler-straight)"
+      "updatedAt": "2026-11-17T17:24:19.097Z"
+    },
+    "fallenTrees": {
+      "selected": "stacked-logs",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "stacked-logs": "this one just make a small animation of the greenery particales breaking"
+      },
+      "history": [],
+      "updatedAt": "2026-11-17T17:24:54.054Z"
+    },
+    "forester": {
+      "selected": "woodland-shelter",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "woodland-shelter": "missing abit more color in general dont like the flag to show the player color think of better ways"
+      },
+      "history": [],
+      "updatedAt": "2026-11-17T17:25:21.381Z"
+    },
+    "trenches": {
+      "selected": "staked-earthwork",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "staked-earthwork": "remove the spikes add the spikes as an upgrade to the trenches and should also work on the movement between inside and up and down trenches the logic of choosing the route and such"
+      },
+      "history": [],
+      "updatedAt": "2026-11-17T17:26:57.365Z"
     }
   },
-  "updatedAt": "2026-11-17T07:30:08.013Z"
+  "updatedAt": "2026-11-17T17:26:57.871Z"
 }
