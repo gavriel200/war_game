@@ -83,7 +83,7 @@ describe('buildSelectionInfo', () => {
   it('shows construction progress, then the miner training offer once built', () => {
     const w = createStartingScenario(1);
     const ids = [...w.units.keys()];
-    stockpile(w, 0).wood = 100;
+    stockpile(w, 0).wood = BUILDING_DEFS.miningWorkshop.cost.wood ?? 0;
     enqueueCommand(w, {
       type: 'placeBuilding',
       playerId: 0,
@@ -116,7 +116,9 @@ describe('buildSelectionInfo', () => {
     const hallInfo = buildSelectionInfo(w, { ...none, building: [...w.buildings.keys()][0]! }, ctx);
     const storeInfo = buildSelectionInfo(w, { ...none, building: store.id }, ctx);
     expect(hallInfo.kind === 'building' && hallInfo.building.demolish).toBeNull();
-    expect(storeInfo.kind === 'building' && storeInfo.building.demolish?.salvage).toEqual({ wood: 20 });
+    expect(storeInfo.kind === 'building' && storeInfo.building.demolish?.salvage).toEqual({
+      wood: (BUILDING_DEFS.storehouse.cost.wood ?? 0) / 2,
+    });
   });
 
   it('shows a felled tree as lying on the ground', () => {

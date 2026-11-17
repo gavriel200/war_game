@@ -313,7 +313,7 @@ describe('the starter map', () => {
     const stores = [...world.buildings.values()].filter((b) => b.kind === 'storehouse' && !b.complete);
     expect(stores.map((b) => b.accepts)).toEqual([['wood'], ['gold']]);
     for (const b of stores) {
-      runUntil(world, () => stock.wood >= 40, 20_000);
+      runUntil(world, () => stock.wood >= (BUILDING_DEFS.storehouse.cost.wood ?? 0), 20_000);
       enqueueCommand(world, { type: 'build', playerId: 0, unitIds: ids, buildingId: b.id });
       runUntil(world, () => b.complete, 10_000);
       runTicks(world, 2);

@@ -289,6 +289,29 @@ decision → consequences.
 - **Consequences:** A* weighs climbing against walking around or along the
   floor. Structures now carry an `owner` (whose research applies).
 
+## 026: Research slots per building
+
+- **Context:** The user wanted a research building where more topics can
+  be studied at once, starting with one extra and growing with upgrades.
+- **Decision:** `Building.research` is a list of slots; how many a building
+  holds comes from `researchSlots` (def + levels). Each topic needs its own
+  scholar inside; extra scholars come out. The Scriptorium is just another
+  building with `researches` and levels that add slots.
+- **Consequences:** The Research menu picks the first building with a free
+  slot (hall first). Cancelling names the topic.
+
+## 027: Foresters work; forests rest by the player's rules
+
+- **Context:** The lodge should need a worker who waters trees, and the
+  player should set how many trees to leave and when to come back.
+- **Decision:** A `tend` task (systems/forestry.ts) plants or waters around
+  the lodge; watering boosts one tree for a while (`ResourceNode.watered`).
+  `Player.forestRules` {keep, resumeAt}: a forest cut down to `keep` mature
+  trees is marked resting on its trees (`ResourceNode.resting`) until it
+  has `resumeAt` again, checked on the forest's slow timer.
+- **Consequences:** No per-area state to keep in sync: resting lives on the
+  trees, and areas are still found on demand.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

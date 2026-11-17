@@ -373,7 +373,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researchSlots: 1,
     // Each level opens more research (TechDef.hallLevel) and houses more villagers.
     levels: [
-      { cost: { wood: 200, stone: 100, gold: 50 }, seconds: 90, population: 4 },
+      { cost: { wood: 250, stone: 120, gold: 60 }, seconds: 90, population: 4 },
       { cost: { wood: 400, stone: 300, gold: 200 }, seconds: 180, population: 6 },
     ],
   },
@@ -387,8 +387,8 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     storage: {},
     population: 0,
     buildable: true,
-    cost: { wood: 100 },
-    buildSeconds: 30,
+    cost: { wood: 140 },
+    buildSeconds: 45,
     trains: [],
     retrains: [{ from: 'worker', to: 'miner', cost: { wood: 25 }, seconds: 20 }],
     researches: false,
@@ -405,7 +405,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     storage: { wood: 300, stone: 300, gold: 300 },
     population: 0,
     buildable: true,
-    cost: { wood: 40 },
+    cost: { wood: 60 },
     buildSeconds: 25,
     trains: [],
     retrains: [],
