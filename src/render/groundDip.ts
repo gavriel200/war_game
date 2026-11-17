@@ -16,9 +16,10 @@ import type { World } from '../sim/world';
 export const TRENCH_DEPTH = 0.75;
 const TRENCH_CODE = SURFACES.indexOf('trench');
 /** The trench's half width (m) as dug, and how far the walls slope out from the floor's edge. */
-const HALF_WIDTH = (BUILDING_DEFS.trench.line?.width ?? 1.2) / 2;
-const FLOOR_HALF = HALF_WIDTH * 0.55;
-const RIM = HALF_WIDTH + 0.2;
+export const TRENCH_HALF_WIDTH = (BUILDING_DEFS.trench.line?.width ?? 1.2) / 2;
+const FLOOR_HALF = TRENCH_HALF_WIDTH * 0.55;
+export const TRENCH_RIM = TRENCH_HALF_WIDTH + 0.2;
+const RIM = TRENCH_RIM;
 /** Width (m) of the bank of dug-out earth along the rim (covers the coarser terrain's slope). */
 const BANK = 1.0;
 
@@ -43,7 +44,7 @@ const ease = (t: number): number => {
 };
 
 /** Distance from (x, z) to the nearest trench segment, or Infinity if none. */
-function trenchDistance(world: World, x: number, z: number): number {
+export function trenchDistance(world: World, x: number, z: number): number {
   let best = Infinity;
   for (const s of world.structures) {
     if (s.kind !== 'trench') continue;

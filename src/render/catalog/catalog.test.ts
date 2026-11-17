@@ -1,4 +1,8 @@
-import { Box3, type Mesh, Vector3 } from 'three';
+import { Box3, type Mesh, Scene, Vector3 } from 'three';
+import { lineCells, setSurface } from '../../sim/ground';
+import { terrainHeight } from '../../sim/terrain';
+import { createWorld } from '../../sim/world';
+import { TrenchesView } from '../trenchesView';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { describe, expect, it } from 'vitest';
 import { createTerrainSpec } from '../../sim/terrain';
@@ -17,7 +21,7 @@ import { FENCE_STYLES } from './fences';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FORESTER_VARIANTS } from './foresters';
 import { buildFallen } from '../views/fallenTree';
-import { TRENCH_PATTERNS, TRENCH_STYLES } from './trenches';
+import { TRENCH_DRESSINGS, TRENCH_PATTERNS, TRENCH_STYLES } from './trenches';
 import { GOLD_DEPOSIT_STYLES } from './goldDeposits';
 import { MINER_VARIANTS } from './miners';
 import { WORKER_VARIANTS } from './workers';
@@ -117,6 +121,7 @@ describe('catalog', () => {
 
   it('every trench style uses a pattern the shader knows', () => {
     for (const style of TRENCH_STYLES) expect(TRENCH_PATTERNS, style.id).toContain(style.pattern);
+    for (const style of TRENCH_STYLES) expect(TRENCH_DRESSINGS, style.id).toContain(style.dressing);
     expect(new Set(TRENCH_STYLES.map((t) => t.pattern)).size).toBe(TRENCH_PATTERNS.length);
   });
 
@@ -285,5 +290,23 @@ describe('catalog', () => {
 
   it('gives every ground style tuft shades', () => {
     for (const g of GROUND_STYLES) expect(g.tuftShades.length, g.id).toBeGreaterThan(0);
+  });
+});
+
+describe('trench earthworks', () => {
+  it('builds a bank and the dressing for every trench look', () => {
+    for (const style of TRENCH_STYLES) {
+      const world = createWorld(1, 'starter');
+      const a = { x: -4, z: 12 };
+      const b = { x: 4, z: 14 };
+      for (const k of lineCells(world.nav, a, b, 1.2)) setSurface(world, k, 'trench');
+      world.structures.push({ kind: 'trench', from: a, to: b });
+      const view = new TrenchesView(new Scene(), style);
+      view.update(world);
+      const box = new Box3().setFromObject(view.root);
+      expect(box.isEmpty(), style.id).toBe(false);
+      // The bank rises above the ground beside the trench.
+      expect(box.max.y, style.id).toBeGreaterThan(terrainHeight(world.terrain, 0, 13) + 0.15);
+    }
   });
 });

@@ -1,8 +1,9 @@
 /**
- * Trench options: how a dug trench is painted. The ground shader (see
- * render/groundDetail.ts) tells the trench's walls from its floor by their
- * slope and gives each its own color and pattern: bare earth, plank or
- * wattle revetments, dry-stone lining, or a muddy ditch with puddles.
+ * Trench options: a trench is a whole earthwork. The ground shader (see
+ * render/groundDetail.ts) paints the dug walls and floor (bare earth, plank
+ * or wattle revetments, dry-stone lining, a muddy ditch), and
+ * render/trenchesView.ts raises the bank of dug-out earth beside it and
+ * dresses it (posts, hurdles, coping stones, reeds, stakes, a palisade).
  */
 import type { VariantMeta } from './types';
 
@@ -16,52 +17,94 @@ export interface TrenchStyle extends VariantMeta {
   /** Wall color (earth, boards, wicker or stone, by pattern). */
   readonly wall: number;
   readonly pattern: TrenchPattern;
+  /** What stands along the rim and bank (see TRENCH_DRESSINGS). */
+  readonly dressing: TrenchDressing;
+  /** Height of the earth bank (1 = about a quarter meter). */
+  readonly bank: number;
 }
+
+/** Props along a trench (render/trenchesView.ts). */
+export const TRENCH_DRESSINGS = ['earth', 'planks', 'wattle', 'stone', 'mud', 'stakes', 'palisade'] as const;
+export type TrenchDressing = (typeof TRENCH_DRESSINGS)[number];
 
 export const TRENCH_STYLES: readonly TrenchStyle[] = [
   {
     id: 'dug-earth',
     name: 'Dug Earth',
-    description: 'Freshly dug: a dark trodden floor and crumbly walls showing layers of soil.',
+    description:
+      'Freshly dug: a dark trodden floor, crumbly walls showing layers of soil, clods on the bank.',
     round: 1,
     floor: 0x4a3624,
     wall: 0x7a5a3a,
     pattern: 'earth',
+    dressing: 'earth',
+    bank: 1,
   },
   {
     id: 'plank-revetted',
     name: 'Plank-Revetted',
-    description: 'Walls held back by stacked planks between posts, duckboards along the floor.',
+    description:
+      'Walls held back by planks between posts, duckboards along the floor, capping boards on the rim.',
     round: 1,
     floor: 0x8a6a44,
     wall: 0x8f6a40,
     pattern: 'planks',
+    dressing: 'planks',
+    bank: 0.8,
   },
   {
     id: 'wattle-lined',
     name: 'Wattle-Lined',
-    description: 'Woven hazel wattle against the walls, a trampled earth floor. Very medieval.',
+    description: 'Woven hazel wattle against the walls, its stakes and top weave showing above the rim.',
     round: 1,
     floor: 0x53402b,
     wall: 0xa8875a,
     pattern: 'wattle',
+    dressing: 'wattle',
+    bank: 0.9,
   },
   {
     id: 'stone-lined',
     name: 'Stone-Lined',
-    description: 'Dry-stone walls of flat stones and a gravel floor. Built to last.',
+    description: 'Dry-stone walls and a gravel floor, flat coping stones along the rim. Built to last.',
     round: 1,
     floor: 0x7a7266,
     wall: 0x9a9386,
     pattern: 'stone',
+    dressing: 'stone',
+    bank: 0.7,
   },
   {
     id: 'muddy-ditch',
     name: 'Muddy Ditch',
-    description: 'A wet ditch: dark mud with shining puddles, raw earth walls with roots.',
+    description: 'A wet ditch: dark mud with shining puddles, raw earth walls with roots, reeds on the rim.',
     round: 1,
     floor: 0x3d3126,
     wall: 0x664b32,
     pattern: 'mud',
+    dressing: 'mud',
+    bank: 1.1,
+  },
+  {
+    id: 'staked-earthwork',
+    name: 'Staked Earthwork',
+    description: 'A deep earth ditch with a high bank, sharpened stakes leaning out toward the enemy.',
+    round: 2,
+    floor: 0x46331f,
+    wall: 0x7a5a3a,
+    pattern: 'earth',
+    dressing: 'stakes',
+    bank: 1.5,
+  },
+  {
+    id: 'palisaded-ditch',
+    name: 'Palisaded Ditch',
+    description: 'Plank-lined ditch with a short palisade of pointed logs along its bank.',
+    round: 2,
+    floor: 0x8a6a44,
+    wall: 0x8f6a40,
+    pattern: 'planks',
+    dressing: 'palisade',
+    bank: 1.2,
   },
 ];
