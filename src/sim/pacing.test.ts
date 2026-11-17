@@ -26,12 +26,12 @@ function playOpening(seed: number, minutes: number): Milestones {
 const WINDOWS: Record<keyof Milestones, [number, number]> = {
   // The game starts with a Wood Store.
   woodStore: [0, 5],
-  workshop: [120, 330],
+  workshop: [150, 330],
   mineStore: [80, 330],
-  firstMiner: [120, 390],
-  firstNewWorker: [200, 540],
-  firstResearch: [300, 720],
-  hallLevel2: [420, 1080],
+  firstMiner: [180, 390],
+  firstNewWorker: [270, 540],
+  firstResearch: [360, 720],
+  hallLevel2: [540, 1080],
 };
 
 describe('pacing', () => {

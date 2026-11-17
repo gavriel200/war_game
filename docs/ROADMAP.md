@@ -137,6 +137,19 @@ Built feature by feature. Each milestone should be playable.
 - Trenches as earthworks: bank and dressing; 2 more looks
 - Trench movement: walk along the floor, climb the walls; Staked Trenches research
 
+## ✅ M1.3: Foresters, rules, research halls (plan: docs/plans/M1.3-workers-rules-research.md)
+
+- The game starts with a Wood Store; storehouses upgrade after research
+- Carried loads are put down on new orders; "put it away" order
+- Rules tab (U): trees to leave per forest, and when to come back
+- Foresters: a worker at the lodge plants and waters; range ring on the ground
+- Gathering animations: downward chop at felled trees, picking up from piles
+- Trenches: walk inside along the floor; ramps at open ends
+- Holding Ctrl shows every building and what it is doing
+- Lab: Building Grounds (5 looks), Scriptorium (5 looks)
+- Research slots and the Scriptorium; pacing re-tuned (dearer workshop,
+  storehouse and hall II to make up for the free Wood Store)
+
 ## ⏭ M1.5: Next candidates
 
 - Town hall level looks (options in the lab: the hall changes as it grows)
@@ -185,6 +198,8 @@ Built feature by feature. Each milestone should be playable.
   (O(n²)); cache per tick or use a spatial grid when forests get big.
 - Trench banks are built per segment: outer corners of a bent trench show
   a small notch between the two banks.
+- Forest rules apply world-wide from player 0 when a forest wakes up (fine
+  with one player; per-owner territory later).
 - Ground wear and forest seeding scan every cell / tree on a slow timer
   (fine for the starter map; move to dirty-region updates on big maps).
 - Nav terrain heights are cached per layout + seed; the ground layer is not
