@@ -217,6 +217,25 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     }
   }
 
+  // ---- Sledges once researched: one worker at a time goes to the hall to be fitted.
+  const fit = BUILDING_DEFS.townHall.fits?.find((f) => f.gear === 'sledge');
+  if (
+    fit &&
+    isUnlocked(world, me, 'sledges') &&
+    canAfford(world, me, fit.cost) &&
+    !units.some((u) => u.task.kind === 'train' && u.task.gear === 'sledge')
+  ) {
+    const pick = nearest(
+      workers().filter((u) => u.gear === 'none' && u.task.kind === 'gather'),
+      hall.pos,
+      1,
+    )[0];
+    if (pick) {
+      out.push({ type: 'fit', playerId: me, unitIds: [pick.id], buildingId: hall.id, gear: 'sledge' });
+      busy.add(pick.id);
+    }
+  }
+
   // ---- Idle hands: workers chop near the hall, miners cut stone (gold for one once masonry is done).
   if (storedTotal(world, me, 'gold') >= 150)
     for (const u of units)

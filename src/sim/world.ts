@@ -112,6 +112,7 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     path: null,
     autoBuild: UNIT_DEFS[kind].autoBuildDefault,
     studied: 0,
+    gear: 'none',
   };
   world.units.set(unit.id, unit);
   return unit;

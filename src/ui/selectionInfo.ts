@@ -26,6 +26,7 @@ import type {
   ResourceType,
   Unit,
   UnitKind,
+  Gear,
 } from '../sim/types';
 import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
@@ -96,6 +97,22 @@ export interface QueueItem {
 }
 
 /** A conversion the building offers, e.g. worker → miner. */
+/** Gear a building fits units with (a sledge at the town hall). */
+export interface FitOffer {
+  gear: Gear;
+  label: string;
+  cost: Cost;
+  seconds: number;
+  /** The research it still needs (its name), or null. */
+  locked: string | null;
+  /** Units that could still be sent (the right kind, without it, not on the way). */
+  candidates: number;
+  /** How many already have it. */
+  fitted: number;
+  /** Units walking here or being fitted inside. */
+  fitters: { id: EntityId; name: string; inside: boolean; progress: number }[];
+}
+
 export interface RetrainOffer {
   from: UnitKind;
   to: UnitKind;
@@ -127,6 +144,7 @@ export interface BuildingDetail {
   trains: TrainOffer[];
   queue: QueueItem[];
   retrains: RetrainOffer[];
+  fits: FitOffer[];
   /** Storehouses: which resources it takes (toggles); null for other buildings. */
   filter: { resource: ResourceType; on: boolean }[] | null;
   /** Upgradable buildings: the level now and the next one (null at the top). */
@@ -354,7 +372,10 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
   const stats: Stat[] = [{ label: 'Speed', value: `${stat('speed').toFixed(1)} m/s` }];
   if (def.gathers.length > 0) {
     stats.push(
-      { label: 'Carries', value: `${carryCapacity(world, unit)}` },
+      {
+        label: 'Carries',
+        value: `${carryCapacity(world, unit)}${unit.gear === 'none' ? ' by hand' : unit.gear === 'sledge' ? ' (sledge)' : ' (pack horse)'}`,
+      },
       { label: verb, value: `${(1 / stat('gatherSeconds')).toFixed(1)}/s` },
     );
   }
@@ -375,6 +396,8 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
 }
 
 // ---------------------------------------------------------------- buildings & nodes
+
+const GEAR_NAMES: Record<Gear, string> = { none: 'By hand', sledge: 'Sledge', horse: 'Pack horse' };
 
 const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   townHall:
@@ -430,6 +453,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       trains: [],
       queue: [],
       retrains: [],
+      fits: [],
       filter: null,
       upgrade: null,
       study: null,
@@ -460,7 +484,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   });
   const retrains: RetrainOffer[] = def.retrains.map((r) => {
     const trainees = units
-      .filter((u) => u.task.kind === 'train' && u.task.buildingId === building.id)
+      .filter((u) => u.task.kind === 'train' && u.task.buildingId === building.id && u.task.gear === null)
       .map((u) => {
         const inside = u.task.kind === 'train' && u.task.phase === 'training';
         const progress = u.task.kind === 'train' ? u.task.progress / secondsToTicks(r.seconds) : 0;
@@ -476,6 +500,26 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       trainees,
     };
   });
+  const fits: FitOffer[] = (def.fits ?? []).map((f) => ({
+    gear: f.gear,
+    label: GEAR_NAMES[f.gear],
+    cost: f.cost,
+    seconds: f.seconds,
+    locked: f.unlock && !isUnlocked(world, owner, f.unlock) ? unlockName(f.unlock) : null,
+    candidates: units.filter(
+      (u) =>
+        f.units.includes(u.kind) && u.gear !== f.gear && !(u.task.kind === 'train' && u.task.gear === f.gear),
+    ).length,
+    fitted: units.filter((u) => u.gear === f.gear).length,
+    fitters: units
+      .filter((u) => u.task.kind === 'train' && u.task.buildingId === building.id && u.task.gear === f.gear)
+      .map((u) => ({
+        id: u.id,
+        name: villagerName(u.id, world.seed),
+        inside: u.task.kind === 'train' && u.task.phase === 'training',
+        progress: u.task.kind === 'train' ? Math.min(1, u.task.progress / secondsToTicks(f.seconds)) : 0,
+      })),
+  }));
   const levels = def.levels;
   const nextLevel = levels?.[building.level - 1];
   const upgrade = levels
@@ -545,6 +589,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     trains,
     queue,
     retrains,
+    fits,
     filter:
       building.kind === 'storehouse'
         ? (['wood', 'stone', 'gold'] as const).map((r) => ({ resource: r, on: accepts(building, r) }))

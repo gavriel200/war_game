@@ -7,6 +7,8 @@
  * state comes in through `render`; clicks go out through DockEvents. Rich
  * hover cards come from `data-tip` (see tooltip.ts).
  */
+import type { WorkforceView } from './workforce';
+import { PEOPLE_ICON } from './icons';
 import type { TechBranch, TechId, TechState } from '../sim/tech';
 import { FOREST_RULES } from '../sim/config';
 import type { BuildingKind, Cost, ForestRules, ResourceType } from '../sim/types';
@@ -85,7 +87,7 @@ export interface ResearchView {
   };
 }
 
-export type DockTab = 'build' | 'research' | 'rules' | 'dev';
+export type DockTab = 'build' | 'research' | 'people' | 'rules' | 'dev';
 
 export interface DockEvents {
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
@@ -99,6 +101,8 @@ export interface DockEvents {
   onDevCheat: (cheat: DevCheat) => void;
   /** Rules tab: how woodcutters treat forests. */
   onForestRules: (rules: ForestRules) => void;
+  /** People tab: select these units (closes the menu). */
+  onSelectUnits: (ids: readonly number[]) => void;
 }
 
 export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll';
@@ -116,6 +120,8 @@ export interface DockState {
   devUnlockAll: boolean;
   /** The player's forest rules (Rules tab). */
   forestRules: ForestRules;
+  /** Everyone by kind and job (People tab). */
+  workforce: WorkforceView;
 }
 
 const ICONS: Record<BuildingKind, (team: string) => string> = {
@@ -148,6 +154,13 @@ const TABS: { id: DockTab; icon: string; label: string; key: string; tip: string
     key: 'T',
     tip: 'Improve your people and unlock new things',
   },
+  {
+    id: 'people',
+    icon: PEOPLE_ICON,
+    label: 'People',
+    key: 'P',
+    tip: 'Your workforce: everyone by kind and by what they are doing; click a row to select them',
+  },
   { id: 'rules', icon: RULES_ICON, label: 'Rules', key: 'U', tip: 'How your people work: forests and more' },
 ];
 
@@ -166,6 +179,7 @@ export class Dock {
   private readonly subTab: Record<DockTab, string> = {
     build: 'all',
     research: 'all',
+    people: 'all',
     rules: 'all',
     dev: 'all',
   };
@@ -252,6 +266,7 @@ export class Dock {
       .flatMap((b) => b.techs)
       .find((t) => t.state === 'researching');
     this.setTabBadge('research', researching ? `${Math.round(researching.progress * 100)}%` : '');
+    this.setTabBadge('people', state.workforce.idle.length > 0 ? `${state.workforce.idle.length} idle` : '');
     const tab = this.openTab;
     if (!tab) return;
     const sub = subTabsHtml(tab, this.subTab[tab], state);
@@ -262,7 +277,9 @@ export class Dock {
           ? researchHtml(state.research, this.subTab.research)
           : tab === 'rules'
             ? rulesHtml(state)
-            : devHtml(state);
+            : tab === 'people'
+              ? peopleHtml(state.workforce)
+              : devHtml(state);
     const foot = FOOTS[tab];
     if (sub !== this.last.sub) this.sub.innerHTML = sub;
     if (foot !== this.last.foot) this.foot.innerHTML = foot;
@@ -358,6 +375,15 @@ export class Dock {
       );
       return;
     }
+    const people = target.closest<HTMLElement>('[data-units]');
+    if (people) {
+      const ids = (people.dataset['units'] ?? '').split(',').filter(Boolean).map(Number);
+      if (ids.length > 0) {
+        this.close();
+        this.events.onSelectUnits(ids);
+      }
+      return;
+    }
     const rule = target.closest<HTMLElement>('[data-rule]');
     if (rule && this.lastState) {
       const r = { ...this.lastState.forestRules };
@@ -383,6 +409,7 @@ const FOOTS: Record<DockTab, string> = {
     'Pick something to place it · you keep placing the same thing until you right-click or press <kbd>Esc</kbd>, which brings you back here · <kbd>Esc</kbd> again returns to the game',
   research:
     'Each field is studied at its own building · send learners in yourself (more learners, faster) · building levels and the town hall levels open more',
+  people: 'Click a row to select those people · <kbd>P</kbd> opens this from the game',
   rules: 'Rules apply to everyone from now on · a direct order always does what you say',
   dev: 'Testing only',
 };
@@ -394,6 +421,32 @@ function stepper(rule: 'keep' | 'resumeAt', value: number, min: number, max: num
     <b class="rule-value">${value}</b>
     <button class="dock-dev" data-rule="${rule}" data-step="1" ${value >= max ? 'disabled' : ''}>+</button>
   </span>`;
+}
+
+function peopleHtml(w: WorkforceView): string {
+  const idle =
+    w.idle.length > 0
+      ? `<button class="menu-level people-idle" data-units="${w.idle.join(',')}">Select the ${w.idle.length} idle</button>`
+      : '<span class="muted">Nobody idle</span>';
+  const groups = w.groups
+    .map(
+      (g) => `
+      <div class="menu-group">
+        <div class="menu-group-title">${g.name} · ${g.count}</div>
+        <div class="people-rows">${g.rows
+          .map(
+            (r) => `
+          <button class="people-row ${r.job === 'idle' ? 'idle' : ''}" data-units="${r.ids.join(',')}">
+            <span class="people-count">${r.ids.length}</span>
+            <span class="people-job">${r.label}${r.where ? ` <span class="muted">· ${r.where}</span>` : ''}</span>
+            <span class="people-bar"><span style="width:${Math.round((r.ids.length / Math.max(1, g.count)) * 100)}%"></span></span>
+          </button>`,
+          )
+          .join('')}</div>
+      </div>`,
+    )
+    .join('');
+  return `<div class="menu-status"><span class="sel-level">${w.total} / ${w.cap} people</span>${idle}</div>${groups}`;
 }
 
 function rulesHtml(state: DockState): string {

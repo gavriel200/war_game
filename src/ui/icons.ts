@@ -275,3 +275,7 @@ export function storeIcon(resource: ResourceType): string {
     ${inner}
   </svg>`;
 }
+
+/** People tab: two villagers. */
+export const PEOPLE_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3" fill="#d6b070"/><circle cx="16" cy="7" r="3" fill="#c9a24a"/><path d="M2 20c0-4 3-7 6-7s6 3 6 7z" fill="#a8763f"/><path d="M10 20c0-4 3-7 6-7s6 3 6 7z" fill="#8a5e36"/></svg>';

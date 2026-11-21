@@ -49,7 +49,11 @@ export function dismantleBuilding(world: World, building: Building, share: numbe
     const task = unit.task;
     if ((task.kind !== 'train' && task.kind !== 'study') || task.buildingId !== building.id) continue;
     if (task.kind === 'train') {
-      const option = BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
+      const def = BUILDING_DEFS[building.kind];
+      const option =
+        task.gear !== null
+          ? def.fits?.find((f) => f.gear === task.gear)
+          : def.retrains.find((r) => r.from === unit.kind);
       if (option) parts.push(option.cost);
     }
     if (

@@ -1,0 +1,139 @@
+/**
+ * The workforce at a glance (People tab, P): every unit by kind and by
+ * what it is doing, with the ids so a row can be selected. Pure: reads the
+ * World, builds a view model.
+ */
+import { BUILDING_DEFS } from '../sim/config';
+import type { PlayerId, Unit, UnitKind } from '../sim/types';
+import { isInside, populationCap, type World } from '../sim/world';
+import { buildingName, unitKindName } from './describe';
+
+/** What a unit is doing, as the People tab groups it. */
+export type Job =
+  | 'wood'
+  | 'stone'
+  | 'gold'
+  | 'building'
+  | 'studying'
+  | 'foresting'
+  | 'training'
+  | 'carrying'
+  | 'moving'
+  | 'idle';
+
+export const JOB_LABELS: Record<Job, string> = {
+  wood: 'Woodcutting',
+  stone: 'Mining stone',
+  gold: 'Mining gold',
+  building: 'Building',
+  studying: 'Studying',
+  foresting: 'Foresting',
+  training: 'Training',
+  carrying: 'Carrying to storage',
+  moving: 'Walking',
+  idle: 'Idle',
+};
+
+/** Rows show in this order; idle last, where the eye looks for it. */
+const JOB_ORDER: readonly Job[] = [
+  'wood',
+  'stone',
+  'gold',
+  'building',
+  'studying',
+  'foresting',
+  'training',
+  'carrying',
+  'moving',
+  'idle',
+];
+
+export interface WorkforceRow {
+  job: Job;
+  label: string;
+  /** Where, when it says something (the building studied or built at). */
+  where: string;
+  ids: number[];
+}
+
+export interface WorkforceGroup {
+  kind: UnitKind;
+  name: string;
+  rows: WorkforceRow[];
+  count: number;
+}
+
+export interface WorkforceView {
+  total: number;
+  cap: number;
+  idle: number[];
+  groups: WorkforceGroup[];
+}
+
+export function jobOf(unit: Unit): Job {
+  const t = unit.task;
+  switch (t.kind) {
+    case 'gather':
+      return t.resource;
+    case 'build':
+      return 'building';
+    case 'study':
+      return 'studying';
+    case 'tend':
+      return 'foresting';
+    case 'train':
+      return 'training';
+    case 'putAway':
+      return 'carrying';
+    case 'move':
+      return 'moving';
+    case 'idle':
+      return 'idle';
+  }
+}
+
+/** The building a job is at, by name ('' when it isn't tied to one). */
+function whereOf(world: World, unit: Unit): string {
+  const t = unit.task;
+  const id =
+    t.kind === 'build' || t.kind === 'study' || t.kind === 'tend' || t.kind === 'train' ? t.buildingId : null;
+  const b = id === null ? undefined : world.buildings.get(id);
+  if (!b) return '';
+  const upgrading = t.kind === 'build' && b.complete && b.upgrade ? ' (upgrade)' : '';
+  return `${BUILDING_DEFS[b.kind].line ? 'a road or line' : buildingName(b.kind)}${upgrading}`;
+}
+
+export function workforceView(world: World, player: PlayerId): WorkforceView {
+  const groups = new Map<UnitKind, Map<string, WorkforceRow>>();
+  const idle: number[] = [];
+  let total = 0;
+  for (const u of world.units.values()) {
+    if (u.owner !== player) continue;
+    total++;
+    const job = jobOf(u);
+    if (job === 'idle' && !isInside(u)) idle.push(u.id);
+    const where = whereOf(world, u);
+    const rows = groups.get(u.kind) ?? new Map<string, WorkforceRow>();
+    groups.set(u.kind, rows);
+    const key = `${job}|${where}`;
+    const row = rows.get(key) ?? { job, label: JOB_LABELS[job], where, ids: [] };
+    row.ids.push(u.id);
+    rows.set(key, row);
+  }
+  return {
+    total,
+    cap: populationCap(world, player),
+    idle,
+    groups: [...groups.entries()].map(([kind, rows]) => {
+      const list = [...rows.values()].sort(
+        (a, b) => JOB_ORDER.indexOf(a.job) - JOB_ORDER.indexOf(b.job) || a.where.localeCompare(b.where),
+      );
+      return {
+        kind,
+        name: unitKindName(kind),
+        rows: list,
+        count: list.reduce((n, r) => n + r.ids.length, 0),
+      };
+    }),
+  };
+}

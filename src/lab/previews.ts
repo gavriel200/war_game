@@ -26,6 +26,7 @@ import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fall
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { BUILDER_YARD_VARIANTS } from '../render/catalog/builderYards';
+import { SLEDGE_VARIANTS } from '../render/catalog/sledges';
 import { FOUNDATION_STYLES } from '../render/catalog/foundations';
 import { SCRIPTORIUM_VARIANTS } from '../render/catalog/scriptoria';
 import { footprintBox } from '../render/views/foundation';
@@ -133,6 +134,27 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         store.root.add(levels.root);
         return { root: store.root, setLevel: levels.setLevel };
       });
+    }
+    case 'sledge': {
+      // A worker pulling it, then the sledge with each load, side by side.
+      const variant = resolveVariant(SLEDGE_VARIANTS, variantId);
+      const group = new Group();
+      const loads = [null, 'wood', 'stone', 'gold'] as const;
+      loads.forEach((load, i) => {
+        const sledge = variant.build(s.teamColor);
+        sledge.setLoad(load);
+        const holder = new Group();
+        holder.add(sledge.root);
+        if (i === 1) {
+          const worker = s.design.worker.build(s.teamColor);
+          animateHuman(worker, { action: 'walk', walkPhase: 0.3, swing: 0, time: 1 });
+          holder.add(worker.root);
+        }
+        holder.position.set((i - 1.5) * 1.6, 0, 0);
+        holder.rotation.y = -Math.PI / 2;
+        group.add(holder);
+      });
+      return showcase(s, group, 4.2);
     }
     case 'builderYard': {
       const model = resolveVariant(BUILDER_YARD_VARIANTS, variantId).build(s.teamColor);

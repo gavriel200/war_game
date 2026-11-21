@@ -4,7 +4,7 @@
  * the building's actions (train a worker, send a worker to become a miner).
  */
 import { RESEARCH } from '../sim/config';
-import type { Cost, EntityId, ResourceType, UnitKind } from '../sim/types';
+import type { Cost, EntityId, ResourceType, UnitKind, Gear } from '../sim/types';
 import { costParts, formatGameTime, unitKindName } from './describe';
 import { tipAttr } from './tooltip';
 import { roman } from './dock';
@@ -24,6 +24,7 @@ import {
 import type {
   BuildingDetail,
   NodeDetail,
+  FitOffer,
   RetrainOffer,
   SelectionInfo,
   Stat,
@@ -48,6 +49,8 @@ export type PanelAction =
   | { kind: 'cancelTrain'; buildingId: EntityId; index: number }
   /** Send the best available unit (idle first, nearest) to retrain here. */
   | { kind: 'retrain'; buildingId: EntityId }
+  /** Send the nearest unit without it to be fitted with gear here. */
+  | { kind: 'fit'; buildingId: EntityId; gear: Gear }
   /** Construction site: send the nearest free worker to help. */
   | { kind: 'addBuilder'; buildingId: EntityId }
   | { kind: 'cancelBuilding'; buildingId: EntityId }
@@ -102,6 +105,9 @@ export class SelectionPanel {
           break;
         case 'retrain':
           events.onAction({ kind: 'retrain', buildingId });
+          break;
+        case 'fit':
+          events.onAction({ kind: 'fit', buildingId, gear: button.dataset['gear'] as Gear });
           break;
         case 'addBuilder':
           events.onAction({ kind: 'addBuilder', buildingId });
@@ -257,7 +263,7 @@ function buildingSheet(b: BuildingDetail, armed: boolean): string {
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
          <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
-    : `${stats(b.stats)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
+    : `${stats(b.stats)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${b.fits.map((f) => fitRow(b.id, f)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${icon}</div>
@@ -388,6 +394,36 @@ function queueRow(b: BuildingDetail): string {
     )
     .join('');
   return `<div class="sel-queue"><span class="sel-bar-label">Queue</span>${items}</div>`;
+}
+
+function fitRow(buildingId: EntityId, f: FitOffer): string {
+  const fitters = f.fitters
+    .map(
+      (t) => `
+      <div class="sel-trainee">
+        <span>${t.name}</span>
+        <span class="sel-bar-track"><span class="sel-bar-fill" style="width:${Math.round(t.progress * 100)}%"></span></span>
+        <span class="muted">${t.inside ? `${Math.round(t.progress * 100)}%` : 'on the way'}</span>
+      </div>`,
+    )
+    .join('');
+  const tip = tipAttr({
+    title: `Fit a ${f.label.toLowerCase()}`,
+    body: `The nearest worker without one walks in (${f.seconds} s), comes out with it and goes back to its job. It carries much more.`,
+    extra: costHtml(f.cost),
+    ...(f.locked
+      ? { warn: `Needs research: ${f.locked}` }
+      : f.candidates === 0
+        ? { warn: 'Everyone has one' }
+        : {}),
+  });
+  return `
+    <div class="sel-actions">
+      <button class="sel-action" data-action="fit" data-gear="${f.gear}" data-building="${buildingId}" ${f.locked || f.candidates === 0 ? 'disabled' : ''} ${tip}>
+        <span>🛷 Fit a ${f.label.toLowerCase()}</span>${costHtml(f.cost)}
+      </button>
+      <span class="sel-action-note">${f.fitted} fitted${f.locked ? ` · needs ${f.locked}` : ''}</span>
+    </div>${fitters}`;
 }
 
 function retrainRow(buildingId: EntityId, r: RetrainOffer): string {

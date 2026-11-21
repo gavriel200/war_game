@@ -4,6 +4,7 @@ import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
 import { BUILDER_YARD_VARIANTS } from './builderYards';
+import { SLEDGE_VARIANTS } from './sledges';
 import { FOUNDATION_STYLES } from './foundations';
 import { SCRIPTORIUM_VARIANTS } from './scriptoria';
 import { TRENCH_STYLES } from './trenches';
@@ -97,6 +98,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Workers',
     description: 'The villagers who chop wood and build. Try the animation buttons.',
     variants: WORKER_VARIANTS,
+  },
+  {
+    id: 'sledge',
+    label: 'Sledges',
+    description:
+      'New: once Sledges are researched, workers are fitted with one at the town hall and drag it behind: it carries nearly twice a load by hand (14 instead of 8). Shown empty and with logs, stones and gold.',
+    variants: SLEDGE_VARIANTS,
   },
   {
     id: 'miner',

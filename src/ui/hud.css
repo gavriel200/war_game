@@ -1832,3 +1832,57 @@ h3 {
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* People tab: rows of people by job, click to select. */
+.people-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 6px;
+}
+
+.people-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 70px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.people-row:hover {
+  border-color: var(--brass-hi);
+  background: rgba(255, 211, 107, 0.14);
+}
+
+.people-row.idle {
+  border-color: rgba(230, 120, 80, 0.7);
+}
+
+.people-count {
+  color: var(--brass-hi);
+  font: 700 16px var(--serif);
+  text-align: right;
+}
+
+.people-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.people-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--brass-hi);
+}
+
+.people-idle {
+  margin-left: 10px;
+}

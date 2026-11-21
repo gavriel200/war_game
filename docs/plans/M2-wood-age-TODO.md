@@ -23,9 +23,9 @@ Tick items as they're merged to master. Plan and numbers:
 ## C. Building and its UI/UX
 
 - [x] Build a building straight at a higher level once its level is researched
-- [ ] Build menu changes for that (pick the level when placing; cost/time per level)
+- [x] Build menu changes for that (pick the level when placing; cost/time per level)
 - [ ] Better UI/UX overall for building
-- [ ] Workforce view: a tab / panel showing all your people, what they do, idle, by kind
+- [x] Workforce view: a tab / panel showing all your people, what they do, idle, by kind
 
 ## D. Progression: wood first, many steps
 
@@ -33,8 +33,8 @@ Tick items as they're merged to master. Plan and numbers:
 - [x] Wood levels first (I–III), then a little stone (IV), then more stone (V)
 - [ ] Upgrades build on top of what's there, in wood and stone as needed
 - [x] Mining research and the mining workshop take longer / come later, so the game stays in wood
-- [ ] Workers gather less if the simulation says so; a sledge upgrade carries more; a horse more again
-- [ ] Gear upgrades: cost materials, the worker goes to the building to be fitted, comes back improved
+- [x] Workers gather less if the simulation says so; a sledge upgrade carries more; a horse more again
+- [x] Gear upgrades: cost materials, the worker goes to the building to be fitted, comes back improved
 - [x] Timing: about an hour (a bit more) in the Wood Age, enough to build a whole town with walls round it
 - [x] Research the best timing (other games); run simulations of gathering/building/research to check it
 - [x] Map big enough for a walled town
