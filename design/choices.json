@@ -467,9 +467,11 @@
     },
     "foundations": {
       "selected": "packed-earth",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "packed-earth": "like it but the 3rd one stones are too spaced out"
+      },
       "history": [
         {
           "at": "2026-11-17T23:06:34.744Z",
@@ -481,13 +483,12 @@
           "resolution": "Packed Earth now improves with the building level, in game too: earth at I, a plank walkway at II, flagstones and a stone kerb at III"
         }
       ],
-      "updatedAt": "2026-11-17T23:06:34.744Z",
-      "changeSummary": "Packed Earth now improves with the building level, in game too: earth at I, a plank walkway at II, flagstones and a stone kerb at III"
+      "updatedAt": "2026-11-21T17:47:19.177Z"
     },
     "scriptorium": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "dont like it needs to be more sience like there number 12 is nice at 3 with the globus or something ",
       "variantNotes": {},
       "history": [
         {
@@ -505,14 +506,15 @@
           "resolution": "Round 3 Timber to Stone (Keep, Round, Octagon): timber at I, stone ground floor under timber at II, all stone with a crown at III; scaffolding kept"
         }
       ],
-      "changeSummary": "Round 3 Timber to Stone (Keep, Round, Octagon): timber at I, stone ground floor under timber at II, all stone with a crown at III; scaffolding kept",
-      "updatedAt": "2026-11-17T23:06:34.123Z"
+      "updatedAt": "2026-11-21T17:46:04.090Z"
     },
     "storehouseLevels": {
-      "selected": "store-watch-corners",
-      "status": "review",
+      "selected": "store-watch-corners-stone",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "store-watch-corners-stone": "love this remove the numbers there from each level"
+      },
       "history": [
         {
           "at": "2026-11-17T23:06:33.494Z",
@@ -524,14 +526,15 @@
           "resolution": "New Watch Corners · Stone: stone plinth + lookout on stone pads at II, stone walls + stone gate tower + two stone-based lookouts at III; the keeper's cottage improves each level (stone base, shingles, flowers -> stone walls, slate roof)"
         }
       ],
-      "changeSummary": "New Watch Corners · Stone: stone plinth + lookout on stone pads at II, stone walls + stone gate tower + two stone-based lookouts at III; the keeper's cottage improves each level (stone base, shingles, flowers -> stone walls, slate roof)",
-      "updatedAt": "2026-11-17T23:06:33.494Z"
+      "updatedAt": "2026-11-21T17:44:38.216Z"
     },
     "townHallLevels": {
-      "selected": null,
-      "status": "review",
+      "selected": "hall-stone-watchtower",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hall-stone-watchtower": "like this one but lets remove the numbers from each upgrade and also improve the front from each house (the first one is good as is)"
+      },
       "history": [
         {
           "at": "2026-11-17T23:06:32.852Z",
@@ -541,9 +544,8 @@
           "resolution": "Round 2 Stone Rising (3 options): stone plot at I, stone skirt + half-stone wing + better timber lookout at II, all-stone wing/chimney + stone lookout tower at III; woodpile by the hall removed"
         }
       ],
-      "changeSummary": "Round 2 Stone Rising (3 options): stone plot at I, stone skirt + half-stone wing + better timber lookout at II, all-stone wing/chimney + stone lookout tower at III; woodpile by the hall removed",
-      "updatedAt": "2026-11-17T23:06:32.852Z"
+      "updatedAt": "2026-11-21T17:43:58.439Z"
     }
   },
-  "updatedAt": "2026-11-17T23:06:34.745Z"
+  "updatedAt": "2026-11-21T17:47:19.797Z"
 }
