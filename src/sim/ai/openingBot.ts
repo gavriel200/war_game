@@ -154,6 +154,18 @@ export function think(bot: OpeningBot, world: World): Command[] {
   const next = BUILDING_DEFS.townHall.levels?.[hall.level - 1];
   if (next && hall.level === 1 && !hall.upgrade && units.length >= 7 && canAfford(world, me, next.cost))
     out.push({ type: 'upgrade', playerId: me, buildingId: hall.id });
+  // An upgrade only moves while builders work on it: two workers go.
+  if (hall.upgrade && !units.some((u) => u.task.kind === 'build' && u.task.buildingId === hall.id)) {
+    const ids = nearest(
+      units.filter(
+        (u) => u.kind === 'worker' && !busy.has(u.id) && u.task.kind !== 'study' && u.task.kind !== 'train',
+      ),
+      hall.pos,
+      2,
+    ).map((u) => u.id);
+    for (const id of ids) busy.add(id);
+    if (ids.length > 0) out.push({ type: 'build', playerId: me, unitIds: ids, buildingId: hall.id });
+  }
 
   // Idle hands gather: workers chop, miners mine what's shorter.
   for (const u of units) {

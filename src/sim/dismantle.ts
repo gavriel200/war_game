@@ -9,7 +9,7 @@
  * stores where there's room; whatever doesn't fit lies on the ground as
  * piles where the building stood. Units inside come out.
  */
-import { doorSpot, siteCost } from './buildings';
+import { buildCost, doorSpot } from './buildings';
 import { BUILDING_DEFS, RESOURCE_TYPES } from './config';
 import { addCosts, scaleCost } from './cost';
 import { copyVec2, type Vec2 } from './core/vec2';
@@ -19,13 +19,12 @@ import { TECH_DEFS } from './tech';
 import type { Building, Cost, PlayerId } from './types';
 import { removeBuilding, resumeWork, type World } from './world';
 
-/** What it took to build: its cost plus every upgrade paid so far. */
+/** What it took to build: its cost plus every level it has. */
 export function investedCost(building: Building): Cost {
-  const levels = BUILDING_DEFS[building.kind].levels?.slice(0, building.level - 1) ?? [];
-  return addCosts(siteCost(building), ...levels.map((l) => l.cost));
+  return buildCost(building);
 }
 
-/** Orders paid for but not finished: the training queue, research and an upgrade under way. */
+/** Orders paid for but not finished: the training queue, research, and what was delivered for an upgrade. */
 function pendingOrders(building: Building): Cost {
   const def = BUILDING_DEFS[building.kind];
   const costs: Cost[] = [];
@@ -34,8 +33,7 @@ function pendingOrders(building: Building): Cost {
     if (option) costs.push(option.cost);
   }
   for (const slot of building.research) costs.push(TECH_DEFS[slot.tech].cost);
-  const next = def.levels?.[building.level - 1];
-  if (building.upgrade && next) costs.push(next.cost);
+  if (building.upgrade) costs.push(building.delivered);
   return addCosts(...costs);
 }
 

@@ -74,6 +74,8 @@ describe('resources live in buildings', () => {
     world.players[0]!.techs.push('storehouses');
     upgrade();
     expect(store.upgrade).not.toBeNull();
+    const builder = spawnUnit(world, 'worker', 0, { x: 0, z: 3 });
+    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [builder.id], buildingId: store.id });
     runUntil(world, () => store.level === 2);
     expect(buildingCapacity(world, store, 'wood')).toBe(
       (BUILDING_DEFS.storehouse.storage.wood ?? 0) + (levels[0]!.storage?.wood ?? 0),

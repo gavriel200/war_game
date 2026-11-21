@@ -145,6 +145,12 @@ export interface BuildingDetail {
     } | null;
     /** 0–1 while upgrading, else null. */
     progress: number | null;
+    /** While upgrading: builders on it, and each material brought / needed. */
+    site: {
+      builders: number;
+      materials: { resource: ResourceType; delivered: number; needed: number }[];
+      starved: boolean;
+    } | null;
   } | null;
   /** Forester's Lodges: who works there, and the woods in range. */
   forestry: {
@@ -159,7 +165,7 @@ export interface BuildingDetail {
   demolish: { salvage: Cost; share: number } | null;
   /** Research buildings: the topic under way and who studies it. */
   study: {
-    /** Topics under way here (each needs its own scholar inside). */
+    /** Topics under way here (each moves only while learners are inside). */
     topics: { name: string; progress: number }[];
     /** How many topics can be studied here at once. */
     slots: number;
@@ -375,7 +381,7 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   miningWorkshop: 'Train workers into miners here (they mine stone and gold).',
   storehouse: 'Extra storage for the resources you tick.',
   scriptorium:
-    'A house of learning: scholars here study topics alongside the town hall, one each. Upgrade it to study more at once.',
+    'A house of learning: learners here study topics alongside the town hall. Send them in yourself; more learners go faster. Upgrade it to study more topics at once.',
   forester:
     'Send a worker to work here: they plant saplings around the lodge and water young trees, which then grow twice as fast.',
   roadDirt: 'A dirt road: walking on it is faster.',
@@ -402,13 +408,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     stats.push({ label: 'Drop-off for', value: def.dropOff.map(resourceName).join(', ') });
 
   if (!building.complete) {
-    const builders = units.filter((u) => u.task.kind === 'build' && u.task.buildingId === building.id).length;
-    const cost = siteCost(building);
-    const materials = (['wood', 'stone', 'gold'] as const)
-      .filter((r) => (cost[r] ?? 0) > 0)
-      .map((r) => ({ resource: r, delivered: building.delivered[r], needed: cost[r] ?? 0 }));
-    const stock = playerStock(world, owner);
-    const starved = materials.some((m) => m.delivered < m.needed && stock[m.resource] <= 0);
+    const { builders, materials, starved } = siteDetail(world, building, units);
     return {
       id: building.id,
       kind: building.kind,
@@ -496,6 +496,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
           building.upgrade && nextLevel
             ? Math.min(1, building.upgrade.progress / secondsToTicks(nextLevel.seconds))
             : null,
+        site: building.upgrade ? siteDetail(world, building, units) : null,
       }
     : null;
   const study = def.researches
@@ -618,4 +619,24 @@ function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDet
     max: tree ? FOREST.yield[node.stage] : loose ? node.amount : RESOURCE_NODE_DEFS[node.kind].amount,
     gatherers,
   };
+}
+
+/** A site's builders and materials (construction, or an upgrade under way). */
+function siteDetail(
+  world: World,
+  building: Building,
+  units: readonly Unit[],
+): {
+  builders: number;
+  materials: { resource: ResourceType; delivered: number; needed: number }[];
+  starved: boolean;
+} {
+  const builders = units.filter((u) => u.task.kind === 'build' && u.task.buildingId === building.id).length;
+  const cost = siteCost(building);
+  const materials = (['wood', 'stone', 'gold'] as const)
+    .filter((r) => (cost[r] ?? 0) > 0)
+    .map((r) => ({ resource: r, delivered: building.delivered[r], needed: cost[r] ?? 0 }));
+  const stock = playerStock(world, building.owner);
+  const starved = materials.some((m) => m.delivered < m.needed && stock[m.resource] <= 0);
+  return { builders, materials, starved };
 }

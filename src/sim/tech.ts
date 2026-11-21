@@ -19,7 +19,9 @@ export type UnitStat =
   | 'carryCapacity'
   | 'haulCapacity'
   /** Construction work per tick (base `UnitDef.buildRate`). */
-  | 'buildRate';
+  | 'buildRate'
+  /** Research speed as a learner (base `UnitDef.studyRate`). */
+  | 'studyRate';
 
 export type Unlock =
   | 'storehouse'
@@ -415,14 +417,29 @@ export function populationBonus(world: World, owner: PlayerId, building: Buildin
 }
 
 export function isUnlocked(world: World, owner: PlayerId, what: Unlock): boolean {
+  if (world.players[owner]?.devUnlockAll) return true;
   for (const e of effects(world, owner)) if (e.kind === 'unlock' && e.what === what) return true;
   return false;
+}
+
+/**
+ * The highest level `kind` can be built at straight away: every level up to
+ * it researched (1 for buildings without levels, or with the next locked).
+ */
+export function buildableLevel(world: World, owner: PlayerId, kind: BuildingKind): number {
+  const levels = BUILDING_DEFS[kind].levels ?? [];
+  let level = 1;
+  for (const l of levels) {
+    if (l.unlock === undefined || !isUnlocked(world, owner, l.unlock)) break;
+    level += 1;
+  }
+  return level;
 }
 
 /** Whether a building may be placed: buildable, and researched if it needs to be. */
 export function canBuild(world: World, owner: PlayerId, kind: BuildingKind): boolean {
   const def = BUILDING_DEFS[kind];
-  if (world.players[owner]?.devInstantBuild) return def.buildable;
+  if (world.players[owner]?.devInstantBuild || world.players[owner]?.devUnlockAll) return def.buildable;
   return def.buildable && (def.unlock === undefined || isUnlocked(world, owner, def.unlock));
 }
 
@@ -436,6 +453,7 @@ export function techState(world: World, owner: PlayerId, tech: TechId): TechStat
   if (hasTech(world, owner, tech)) return 'done';
   for (const b of world.buildings.values())
     if (b.owner === owner && b.research.some((r) => r.tech === tech)) return 'researching';
+  if (world.players[owner]?.devUnlockAll) return 'available';
   const level = hallLevel(world, owner);
   const needed = TECH_DEFS[tech].hallLevel ?? 1;
   if (needed > level + 1) return 'hidden';

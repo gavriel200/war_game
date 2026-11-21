@@ -41,7 +41,8 @@ import { getPlayer, isInside, populationCap, populationUsed, type World } from '
 import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
 import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/dock';
-import { BRANCHES, canBuild, TECH_DEFS, TECH_IDS, type TechId, techState } from '../sim/tech';
+import { BRANCHES, buildableLevel, canBuild, TECH_DEFS, TECH_IDS, type TechId, techState } from '../sim/tech';
+import { addCosts } from '../sim/cost';
 import { researchSlots } from '../sim/buildings';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
@@ -82,7 +83,7 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   miningWorkshop: 'Train workers into miners, who mine stone and gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
   forester: 'A worker sent here plants saplings and waters young trees nearby.',
-  scriptorium: 'Scholars here study more topics at once. Upgrade it for more.',
+  scriptorium: 'Learners here study more topics at once. Upgrade it for more.',
   roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',
   roadWood: 'Wood per meter. Faster to walk. Click each corner, right-click to lay it.',
   roadStone: 'Stone per meter. Fastest to walk. Click each corner, right-click to lay it.',
@@ -109,6 +110,7 @@ function buildOffers(world: World): BuildOffer[] {
         cost: line ? line.costPerMeter : BUILDING_DEFS[kind].cost,
         affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
         lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
+        levels: line ? [] : levelOffers(world, kind),
       };
       if (kind !== 'storehouse') return [offer];
       return RESOURCE_TYPES.map((r) => ({
@@ -119,6 +121,18 @@ function buildOffers(world: World): BuildOffer[] {
         store: r,
       }));
     });
+}
+
+/** The higher levels `kind` can be built at straight away, with the whole cost of each. */
+function levelOffers(world: World, kind: BuildingKind): BuildOffer['levels'] {
+  const top = buildableLevel(world, LOCAL_PLAYER, kind);
+  const def = BUILDING_DEFS[kind];
+  const out: BuildOffer['levels'] = [];
+  for (let level = 2; level <= top; level++) {
+    const cost = addCosts(def.cost, ...(def.levels?.slice(0, level - 1) ?? []).map((l) => l.cost));
+    out.push({ level, cost, affordable: canAfford(world, LOCAL_PLAYER, cost) });
+  }
+  return out;
 }
 
 /** The hall where research happens, if the player has a finished one. */
@@ -281,12 +295,13 @@ export class Game {
           else this.selection.selectUnits([id]);
         },
         onAction: (action) => this.onPanelAction(action),
-        onBuildPick: (kind, store) => {
-          this.input.startPlacement(kind, store ?? null);
+        onBuildPick: (kind, store, level) => {
+          this.input.startPlacement(kind, store ?? null, level ?? 1);
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
         onForestRules: (rules) => this.issue({ type: 'setForestRules', playerId: LOCAL_PLAYER, ...rules }),
-        onDevCheat: (cheat) =>
+        onDevCheat: (cheat) => {
+          const me = this.world.players[LOCAL_PLAYER];
           this.issue(
             cheat === 'researchAll'
               ? { type: 'devCheat', playerId: LOCAL_PLAYER, cheat }
@@ -294,20 +309,21 @@ export class Game {
                   type: 'devCheat',
                   playerId: LOCAL_PLAYER,
                   cheat,
-                  on: !this.world.players[LOCAL_PLAYER]?.devInstantBuild,
+                  on: cheat === 'unlockAll' ? !me?.devUnlockAll : !me?.devInstantBuild,
                 },
-          ),
+          );
+        },
         onResearch: (tech) => {
           // The first research building with a free slot (the town hall first).
           const place = researchBuildings(this.world).find((b) => b.research.length < researchSlots(b));
           if (!place) return;
           this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: place.id, tech });
-          // Each topic needs its own scholar inside: send one unless there are enough already.
-          if (scholarsAt(this.world, place).length > place.research.length) return;
-          const scholar = chooseScholar(this.world, LOCAL_PLAYER, place);
-          if (scholar !== null)
-            this.issue({ type: 'study', playerId: LOCAL_PLAYER, unitIds: [scholar], buildingId: place.id });
-          else this.hud.notify('Research needs a worker to study: train one at the town hall', 'warn');
+          // Nobody goes by themselves: the player sends learners (more learners, faster).
+          if (scholarsAt(this.world, place).length === 0)
+            this.hud.notify(
+              `${TECH_DEFS[tech].name}: send learners in (select workers, right-click the building, or + Learner)`,
+              'info',
+            );
         },
         onRouteToggle: () => this.toggleRoute(),
         onGroupPick: (n) => this.selectGroup(n),
@@ -593,9 +609,13 @@ export class Game {
             unit: action.unit,
           });
         return;
-      case 'upgrade':
+      case 'upgrade': {
         this.issue({ type: 'upgrade', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
+        const b = this.world.buildings.get(action.buildingId);
+        if (b)
+          this.hud.notify(`${buildingName(b.kind)}: send builders to do the upgrade (+ Builder)`, 'info');
         return;
+      }
       case 'cancelUpgrade':
         this.issue({ type: 'cancelUpgrade', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
         return;
@@ -756,6 +776,7 @@ export class Game {
       route: this.route,
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
+      devUnlockAll: this.world.players[LOCAL_PLAYER]?.devUnlockAll ?? false,
       forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
       groups: this.groups.summary(this.world),
     });

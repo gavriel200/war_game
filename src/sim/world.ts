@@ -92,6 +92,7 @@ export function addPlayer(world: World, name: string, color: number): Player {
     color,
     techs: [],
     devInstantBuild: false,
+    devUnlockAll: false,
     forestRules: { ...FOREST_RULES.default },
   };
   world.players.push(player);
@@ -110,6 +111,7 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     cargo: null,
     path: null,
     autoBuild: UNIT_DEFS[kind].autoBuildDefault,
+    studied: 0,
   };
   world.units.set(unit.id, unit);
   return unit;

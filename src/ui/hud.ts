@@ -38,6 +38,7 @@ export interface HudState {
   research: ResearchView;
   route: RouteMode;
   devInstantBuild: boolean;
+  devUnlockAll: boolean;
   forestRules: ForestRules;
   /** Control groups that have units (number and size). */
   groups: readonly { n: number; count: number }[];
@@ -54,7 +55,7 @@ export interface MarkerLabel {
 export interface HudEvents {
   onUnitCard: (id: number, shift: boolean) => void;
   onAction: (action: PanelAction) => void;
-  onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
+  onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
   onForestRules: (rules: ForestRules) => void;
@@ -87,7 +88,8 @@ const HELP_HTML = `
     <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line · a better road over an old one costs half</dd>
     <dt>Trees</dt><dd>Felled first, then carried off · woodcutters leave seed trees and young trees standing</dd>
     <dt>Demolish</dt><dd>In a building's panel: half its cost comes back</dd>
-    <dt><kbd>T</kbd> Research</dt><dd>A worker studies it in the town hall · upgrade the hall for more</dd>
+    <dt><kbd>T</kbd> Research</dt><dd>Start a topic, then send learners in (right-click the building with workers, or + Learner): nobody goes by themselves; more learners go faster</dd>
+    <dt>Upgrades</dt><dd>Order it in the building's panel, then send builders: they bring the materials and build it · researched levels can be built straight away (Build menu)</dd>
     <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
     <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>

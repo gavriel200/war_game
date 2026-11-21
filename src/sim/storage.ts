@@ -139,7 +139,7 @@ export function findSource(
   owner: PlayerId,
   resource: ResourceType,
   from: Vec2,
-  except: Building,
+  except?: Building,
 ): Building | undefined {
   let best: Building | undefined;
   let bestDist = Infinity;

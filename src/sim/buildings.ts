@@ -14,6 +14,7 @@ import type { Vec2 } from './core/vec2';
 import { type Footprint, footprintBoundingRadius, type FootprintPart } from './footprint';
 import { cellCenter, isWalkable } from './nav/navGrid';
 import { nearestWalkableCell } from './nav/pathfinding';
+import { addCosts } from './cost';
 import type { Building, Cost } from './types';
 import type { World } from './world';
 
@@ -42,11 +43,46 @@ export function blocksMovement(building: Building): boolean {
   return building.line === null;
 }
 
-/** What it costs to build: the kind's cost, or per meter of line. */
+/**
+ * Whether builders have work here: a construction site, or a finished
+ * building with an upgrade under way (upgrades are built like sites).
+ */
+export function isSite(building: Building): boolean {
+  return !building.complete || building.upgrade !== null;
+}
+
+/** An upgrade under way on a finished building (its materials and work are the next level's). */
+function upgrading(building: Building): boolean {
+  return building.complete && building.upgrade !== null;
+}
+
+/**
+ * What it cost to build as it stands: the kind's cost plus every level up
+ * to `level` (a building placed straight at a level pays for the levels
+ * below it), or per meter of line.
+ */
+export function buildCost(building: Building, level = building.level): Cost {
+  const def = BUILDING_DEFS[building.kind];
+  if (def.line && building.line) return lineCost(def.line, building.line.length, building.line.upgradeShare);
+  const levels = def.levels?.slice(0, level - 1) ?? [];
+  return addCosts(def.cost, ...levels.map((l) => l.cost));
+}
+
+/** What the site needs brought: the building (up to its level), or the next level when upgrading. */
 export function siteCost(building: Building): Cost {
-  const line = BUILDING_DEFS[building.kind].line;
-  if (!line || !building.line) return BUILDING_DEFS[building.kind].cost;
-  return lineCost(line, building.line.length, building.line.upgradeShare);
+  if (upgrading(building)) return BUILDING_DEFS[building.kind].levels?.[building.level - 1]?.cost ?? {};
+  return buildCost(building);
+}
+
+/** Work done on the site so far (builder-ticks): construction, or the upgrade under way. */
+export function siteProgress(building: Building): number {
+  return building.complete ? (building.upgrade?.progress ?? 0) : building.buildProgress;
+}
+
+export function setSiteProgress(building: Building, ticks: number): void {
+  if (building.complete) {
+    if (building.upgrade) building.upgrade.progress = ticks;
+  } else building.buildProgress = ticks;
 }
 
 /** Price of a line `length` m long, `upgradeShare` of it over a lesser road (rounded up). */
@@ -77,14 +113,17 @@ export function roadUpgradeShare(world: World, line: LineDef, points: readonly V
   return over / cells.length;
 }
 
-/** Construction work (builder-ticks) a building needs. */
+/** Work (builder-ticks) the site needs: the building up to its level, or the upgrade under way. */
 export function buildTicks(building: Building): number {
-  const line = BUILDING_DEFS[building.kind].line;
-  if (line && building.line) {
+  const def = BUILDING_DEFS[building.kind];
+  if (def.line && building.line) {
     const factor = 1 - ROAD_UPGRADE_DISCOUNT * building.line.upgradeShare;
-    return secondsToTicks(line.secondsPerMeter * building.line.length * factor);
+    return secondsToTicks(def.line.secondsPerMeter * building.line.length * factor);
   }
-  return secondsToTicks(BUILDING_DEFS[building.kind].buildSeconds);
+  if (upgrading(building)) return secondsToTicks(def.levels?.[building.level - 1]?.seconds ?? 0);
+  let seconds = def.buildSeconds;
+  for (const l of def.levels?.slice(0, building.level - 1) ?? []) seconds += l.seconds;
+  return secondsToTicks(seconds);
 }
 
 /** Middle of a line's bounding box: the position of its site. */

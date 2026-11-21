@@ -3,6 +3,7 @@
  * grid for groups, a detail sheet for one unit, building or resource, with
  * the building's actions (train a worker, send a worker to become a miner).
  */
+import { RESEARCH } from '../sim/config';
 import type { Cost, EntityId, ResourceType, UnitKind } from '../sim/types';
 import { costParts, formatGameTime, unitKindName } from './describe';
 import { tipAttr } from './tooltip';
@@ -300,17 +301,31 @@ function upgradeRow(b: BuildingDetail): string {
   const u = b.upgrade;
   if (!u) return '';
   const level = `<span class="sel-level">Level ${roman(u.level)}</span>`;
-  if (u.progress !== null && u.next)
+  if (u.progress !== null && u.next) {
+    const site = u.site;
+    const builders = site?.builders ?? 0;
+    const note =
+      builders === 0
+        ? '<div class="sel-line warn small">Send builders: nobody is working on it.</div>'
+        : site?.starved
+          ? '<div class="sel-line warn small">Waiting for materials: none in storage.</div>'
+          : '';
     return `
+      ${note}
+      ${(site?.materials ?? []).map((m) => bar('Brought', m.delivered, m.needed, RESOURCE_ICONS[m.resource])).join('')}
       ${bar(`Upgrading to ${roman(u.next.level)}`, Math.round(u.progress * 100), 100, '')}
-      <div class="sel-actions">${level}<button class="sel-action danger" data-action="cancelUpgrade" data-building="${b.id}" ${tipAttr({ title: 'Cancel the upgrade', body: 'The cost goes back to storage.' })}>Cancel</button></div>`;
+      <div class="sel-actions">${level}
+        <button class="sel-action" data-action="addBuilder" data-building="${b.id}" ${tipAttr({ title: 'Add a builder', body: 'Sends the nearest free builder or worker (builders first). Upgrades only move while builders work on them.' })}>+ Builder</button>
+        <span class="sel-action-note">${builders} builder${builders === 1 ? '' : 's'}</span>
+        <button class="sel-action danger" data-action="cancelUpgrade" data-building="${b.id}" ${tipAttr({ title: 'Cancel the upgrade', body: 'Materials already brought go back to storage.' })}>Cancel</button></div>`;
+  }
   if (!u.next)
     return `<div class="sel-actions">${level}<span class="sel-action-note">Fully upgraded</span></div>`;
   const n = u.next;
   return `
     <div class="sel-actions">
       ${level}
-      <button class="sel-action" data-action="upgrade" data-building="${b.id}" ${n.affordable && !n.locked ? '' : 'disabled'} ${tipAttr({ title: `Upgrade to level ${roman(n.level)}`, body: `Brings ${n.gives}. Takes ${n.seconds} s.`, extra: costHtml(n.cost), ...(n.locked ? { warn: `Needs research: ${n.locked}` } : n.affordable ? {} : { warn: 'Not enough in storage' }) })}>
+      <button class="sel-action" data-action="upgrade" data-building="${b.id}" ${!n.locked ? '' : 'disabled'} ${tipAttr({ title: `Upgrade to level ${roman(n.level)}`, body: `Brings ${n.gives}. Builders bring the materials and build it: ${n.seconds} s with one.`, extra: costHtml(n.cost), ...(n.locked ? { warn: `Needs research: ${n.locked}` } : n.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }) })}>
         <span>⬆ Upgrade to ${roman(n.level)}</span>${costHtml(n.cost)}
       </button>
     </div>`;
@@ -322,11 +337,11 @@ function studyRow(b: BuildingDetail): string {
   const inside = s.scholars.filter((x) => x.inside).length;
   const who = s.scholars.map((x) => `<b>${x.name}</b>${x.inside ? '' : ' (on the way)'}`).join(', ');
   const send =
-    s.scholars.length < s.topics.length
-      ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a worker to study', body: 'Each topic moves only while a scholar of its own studies inside. They go back to their work when it is done.' })}>📜 Send a worker</button>`
+    s.scholars.length < s.topics.length * RESEARCH.maxPerTopic
+      ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a learner', body: `Research only moves while learners study inside, and nobody goes by themselves. More learners go faster (2 learners: 1.7×, 3: 2.2×, 4: 2.5× per topic); practice makes each one faster. They go back to their work when it is done.` })}>📜 + Learner</button>`
       : '';
   if (s.topics.length === 0)
-    return `<div class="sel-line muted small">Research (T): ${s.slots} topic${s.slots === 1 ? '' : 's'} at a time here, a worker studying each.</div>`;
+    return `<div class="sel-line muted small">Research (T): ${s.slots} topic${s.slots === 1 ? '' : 's'} at a time here. Send learners in once a topic is started.</div>`;
   const bars = s.topics.map((t) => bar(t.name, Math.round(t.progress * 100), 100, '')).join('');
   const note = who
     ? `<span class="sel-action-note">Studying: ${who}</span>`

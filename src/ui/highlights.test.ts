@@ -33,7 +33,7 @@ describe('Ctrl highlights', () => {
     hall.research = [{ tech: 'swiftFeet', progress: 0 }];
     const marks = computeHighlights(world, 0);
     expect(marks.find((m) => m.kind === 'full')?.label).toBe('Wood Store · wood full');
-    expect(marks.find((m) => m.kind === 'paused')?.label).toBe('Town Hall · research paused: send a worker');
+    expect(marks.find((m) => m.kind === 'paused')?.label).toBe('Town Hall · research paused: send learners');
   });
 
   it('labels every building with what it is doing', () => {
