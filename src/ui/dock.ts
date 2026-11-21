@@ -7,6 +7,7 @@
  * state comes in through `render`; clicks go out through DockEvents. Rich
  * hover cards come from `data-tip` (see tooltip.ts).
  */
+import { SCENARIOS } from '../sim/scenarios';
 import type { WorkforceView } from './workforce';
 import { PEOPLE_ICON } from './icons';
 import type { TechBranch, TechId, TechState } from '../sim/tech';
@@ -679,5 +680,9 @@ function devHtml(state: DockState): string {
     <button class="dock-dev" data-cheat="spawnRaiders" ${tipAttr({ title: 'Spawn raiders', body: 'A band of raiders (clubmen, a spearman, slingers) appears at the east edge and marches on your town hall.' })}>⚔ Raiders</button>
     <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>📜 Research all</button>
     <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>⚒ Instant build: ${instant ? 'on' : 'off'}</button>`;
-  return `<div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
+  const jumps = SCENARIOS.map(
+    (sc) =>
+      `<a class="dock-dev" href="?scenario=${sc.id}" ${tipAttr({ title: sc.name, body: `${sc.description} The scripted player plays there for real first (a few seconds).` })}>${sc.name}</a>`,
+  ).join('');
+  return `<div class="menu-group"><div class="menu-group-title">Jump in (a real game played up to a point)</div><div class="dock-dev-row">${jumps}</div></div><div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
 }

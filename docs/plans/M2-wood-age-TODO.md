@@ -69,7 +69,7 @@ Tick items as they're merged to master. Plan and numbers:
 
 ## J. Testing scenarios (user, mid-session)
 
-- [ ] Jump-in scenarios: start from a clean, real progression (the scripted Wood Age player plays up to a point: hall II, hall III, end of the Wood Age, with soldiers / horses later), chosen from the Dev tab or `?scenario=…`
+- [x] Jump-in scenarios: start from a clean, real progression (the scripted Wood Age player plays up to a point: hall II, hall III, end of the Wood Age, with soldiers / horses later), chosen from the Dev tab or `?scenario=…`
 
 ## I. Process
 

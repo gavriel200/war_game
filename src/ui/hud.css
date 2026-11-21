@@ -1886,3 +1886,43 @@ h3 {
 .people-idle {
   margin-left: 10px;
 }
+
+/* Jump-in scenario: playing the Wood Age before the game starts. */
+.scenario-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 14, 8, 0.92);
+  color: var(--text, #f0e4c8);
+}
+
+.scenario-box {
+  width: min(480px, 90vw);
+  padding: 20px 24px;
+  border: 1px solid var(--brass-dim, #8a6a3a);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.scenario-box h3 {
+  margin: 0 0 6px;
+  color: var(--brass-hi, #ffd36b);
+}
+
+.scenario-track {
+  height: 10px;
+  margin: 14px 0 8px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.scenario-track > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--brass-hi, #ffd36b);
+  transition: width 0.2s;
+}

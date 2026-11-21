@@ -13,7 +13,7 @@
  */
 import { checkPlacement } from '../buildingPlacement';
 import type { Command } from '../commands';
-import { BUILDING_DEFS, TICK_RATE } from '../config';
+import { BUILDING_DEFS, TICK_RATE, UNIT_DEFS } from '../config';
 import type { Vec2 } from '../core/vec2';
 import { canAfford, storageFree, storedTotal } from '../storage';
 import { isUnlocked, researchedAt, TECH_DEFS, type TechId, techState } from '../tech';
@@ -40,6 +40,8 @@ export interface Milestones {
 
 export interface WoodAgeBot {
   readonly player: PlayerId;
+  /** Also raises militia once the hall is at III: both halls, clubmen, spearmen, slingers. */
+  readonly militia: boolean;
   readonly milestones: Milestones;
   /** Wood gathered over the game (sum of everything deposited). */
   woodGathered: number;
@@ -70,9 +72,14 @@ const TOPICS: readonly TechId[] = [
 const TARGET_MINERS = 4;
 const TARGET_BUILDERS = 2;
 
-export function createWoodAgeBot(player: PlayerId): WoodAgeBot {
-  return { player, milestones: {}, woodGathered: 0 };
+export function createWoodAgeBot(player: PlayerId, options: { militia?: boolean } = {}): WoodAgeBot {
+  return { player, militia: options.militia ?? false, milestones: {}, woodGathered: 0 };
 }
+
+/** Militia topics, studied first once the hall is at III (militia bots only). */
+const MILITIA_TOPICS: readonly TechId[] = ['militia', 'throwers', 'spears'];
+/** Room kept free for soldiers in the housing (militia bots, from hall II). */
+const SOLDIER_ROOM = 8;
 
 /** Looks at the world and returns this second's orders (call about once a second). */
 export function think(bot: WoodAgeBot, world: World): Command[] {
@@ -119,6 +126,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     const stores = mine.filter((b) => b.kind === 'storehouse' && b.accepts?.includes('wood'));
     if (units.length >= 4 && want('forester')) place('forester', hall.pos, 2);
     else if (want('builderYard')) place('builderYard', hall.pos, 2);
+    else if (bot.militia && hall.level >= 3 && want('trainingYard')) place('trainingYard', hall.pos, 2);
+    else if (bot.militia && hall.level >= 3 && want('throwingRange')) place('throwingRange', hall.pos, 2);
     else if (units.length >= 8 && stores.length < 2 && wood >= 60) {
       // A second wood store by the nearest grove the first store doesn't serve.
       const grove = findNearestNode(world, 'wood', { x: hall.pos.x - 20, z: hall.pos.z + 18 }, 60, true);
@@ -150,7 +159,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   // ---- Research: each hall studies the first topic on the list it can; one learner each.
   for (const b of mine) {
     if (!b.complete || !BUILDING_DEFS[b.kind].researches || b.research.length >= researchSlots(b)) continue;
-    const tech = TOPICS.find(
+    const topics = bot.militia && hall.level >= 3 ? [...MILITIA_TOPICS, ...TOPICS] : TOPICS;
+    const tech = topics.find(
       (t) =>
         researchedAt(t) === b.kind &&
         techState(world, me, t) === 'available' &&
@@ -191,11 +201,29 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   const builders = units.filter((u) => u.kind === 'builder').length;
   if (yard && isUnlocked(world, me, 'builder') && builders < TARGET_BUILDERS && yard.queue.length === 0)
     out.push({ type: 'train', playerId: me, buildingId: yard.id, unit: 'builder' });
+  // Militia: four melee men from the yard, two of them sent on to become slingers.
+  const yardM = has('trainingYard').find((b) => b.complete);
+  const rangeM = has('throwingRange').find((b) => b.complete);
+  if (bot.militia && yardM && yardM.queue.length === 0) {
+    const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0).length;
+    const spears = isUnlocked(world, me, 'spears') && units.filter((u) => u.kind === 'spearman').length < 2;
+    if (soldiers < 6 && populationUsed(world, me) < populationCap(world, me))
+      out.push({ type: 'train', playerId: me, buildingId: yardM.id, unit: spears ? 'spearman' : 'clubman' });
+  }
+  if (bot.militia && rangeM) {
+    const slingers = units.filter(
+      (u) => u.kind === 'slinger' || (u.task.kind === 'train' && u.task.buildingId === rangeM.id),
+    ).length;
+    const club = units.find((u) => u.kind === 'clubman' && u.task.kind === 'idle');
+    if (slingers < 2 && club)
+      out.push({ type: 'retrain', playerId: me, unitIds: [club.id], buildingId: rangeM.id });
+  }
+  const room = bot.militia && hall.level >= 2 ? SOLDIER_ROOM : 0;
   const worker = BUILDING_DEFS.townHall.trains.find((t) => t.unit === 'worker');
   if (
     worker &&
     hall.queue.length === 0 &&
-    populationUsed(world, me) < populationCap(world, me) &&
+    populationUsed(world, me) < populationCap(world, me) - room &&
     canAfford(world, me, worker.cost)
   )
     out.push({ type: 'train', playerId: me, buildingId: hall.id, unit: 'worker' });
