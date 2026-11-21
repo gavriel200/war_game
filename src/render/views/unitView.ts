@@ -6,10 +6,10 @@
  */
 import { footprintOf } from '../../sim/buildings';
 import { Group, Mesh, MeshBasicMaterial, TetrahedronGeometry } from 'three';
-import { INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS, LOOSE_GOODS } from '../../sim/config';
+import { INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
 import { lerp } from '../../sim/core/math';
 import { isLoose } from '../../sim/systems/looseGoods';
-import { unitStat } from '../../sim/tech';
+import { harvestSeconds } from '../../sim/systems/gathering';
 import { footprintSurface, type SurfaceInfo } from '../../sim/footprint';
 import { terrainHeight } from '../../sim/terrain';
 import type { Unit, UnitKind } from '../../sim/types';
@@ -120,8 +120,7 @@ export class UnitView {
       // Standing tree: side swing; a deposit: pickaxe; on the ground: pick up.
       action = pile ? 'pickup' : mining ? 'mine' : 'chop';
       // Impact at t = 0/1 coincides with the harvest tick.
-      const seconds =
-        unitStat(world, unit.owner, unit.kind, 'gatherSeconds') * (pile ? LOOSE_GOODS.pickupShare : 1);
+      const seconds = node ? harvestSeconds(world, unit, node) : 1;
       swing = Math.min(1, (task.progress + alpha) / secondsToTicks(seconds));
     } else if (task.kind === 'tend' && task.phase === 'working') {
       const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);

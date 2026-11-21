@@ -16,7 +16,7 @@ Tick items as they're merged to master. Plan and numbers:
 
 - [x] Each research needs a worker sent manually (no automatic scholars)
 - [x] Building upgrades need a worker sent to do them, too
-- [ ] Research buildings per field instead of one tree in the middle (e.g. woodcraft, building, military, horses, learning); scholars ("learners") staff them; more learners = faster (diminishing, table not `pow`)
+- [x] Research buildings per field instead of one tree in the middle (e.g. woodcraft, building, military, horses, learning); scholars ("learners") staff them; more learners = faster (diminishing, table not `pow`)
 - [x] Learners get better with experience (learn more and faster)
 - [x] Dev mode: unlock all research at once (and keep it unlocked as a toggle)
 
@@ -29,15 +29,15 @@ Tick items as they're merged to master. Plan and numbers:
 
 ## D. Progression: wood first, many steps
 
-- [ ] More than 3 levels per building (5), more steps along the way
-- [ ] Wood levels first (I–III), then a little stone (IV), then more stone (V)
+- [x] More than 3 levels per building (5), more steps along the way
+- [x] Wood levels first (I–III), then a little stone (IV), then more stone (V)
 - [ ] Upgrades build on top of what's there, in wood and stone as needed
-- [ ] Mining research and the mining workshop take longer / come later, so the game stays in wood
+- [x] Mining research and the mining workshop take longer / come later, so the game stays in wood
 - [ ] Workers gather less if the simulation says so; a sledge upgrade carries more; a horse more again
 - [ ] Gear upgrades: cost materials, the worker goes to the building to be fitted, comes back improved
-- [ ] Timing: about an hour (a bit more) in the Wood Age, enough to build a whole town with walls round it
-- [ ] Research the best timing (other games); run simulations of gathering/building/research to check it
-- [ ] Map big enough for a walled town
+- [x] Timing: about an hour (a bit more) in the Wood Age, enough to build a whole town with walls round it
+- [x] Research the best timing (other games); run simulations of gathering/building/research to check it
+- [x] Map big enough for a walled town
 
 ## E. Defenses
 

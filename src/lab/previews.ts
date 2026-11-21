@@ -25,6 +25,7 @@ import type { ActiveDesign } from '../design/design';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
+import { BUILDER_YARD_VARIANTS } from '../render/catalog/builderYards';
 import { FOUNDATION_STYLES } from '../render/catalog/foundations';
 import { SCRIPTORIUM_VARIANTS } from '../render/catalog/scriptoria';
 import { footprintBox } from '../render/views/foundation';
@@ -132,6 +133,17 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         store.root.add(levels.root);
         return { root: store.root, setLevel: levels.setLevel };
       });
+    }
+    case 'builderYard': {
+      const model = resolveVariant(BUILDER_YARD_VARIANTS, variantId).build(s.teamColor);
+      const group = new Group();
+      group.add(model.root);
+      const scale = s.design.builder.build(s.teamColor);
+      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      scale.root.position.set(2.4, 0, 1.8);
+      scale.root.rotation.y = -0.8;
+      group.add(scale.root);
+      return showcase(s, group, 4.5);
     }
     case 'scriptorium': {
       const variant = resolveVariant(SCRIPTORIUM_VARIANTS, variantId);

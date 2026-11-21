@@ -11,6 +11,7 @@ import type { World } from './world';
 /** A scripted playthrough: same seed + same commands at the same ticks. */
 function playScript(seed: number): World {
   const world = createStartingScenario(seed);
+  world.players[0]!.techs.push('quarrying'); // setup: the workshop needs it
   const workers = [...world.units.keys()];
   const trees = [...world.nodes.keys()];
   runTicks(world, 5);
@@ -28,7 +29,7 @@ function playScript(seed: number): World {
 
   // Economy: build a workshop, retrain a miner, mine gold, buy a worker.
   const stock = stockpile(world, 0);
-  stock.wood += 100; // setup, so the script doesn't depend on how much was chopped
+  stock.wood += 160; // setup, so the script doesn't depend on how much was chopped
   enqueueCommand(world, {
     type: 'placeBuilding',
     playerId: 0,
@@ -37,16 +38,14 @@ function playScript(seed: number): World {
     unitIds: [workers[1]!, workers[2]!],
   });
   runTicks(world, 2600);
-  stock.wood += 25; // the miner's training
+  stock.wood += 30; // the miner's training
   const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop')!;
   enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [workers[1]!], buildingId: workshop.id });
   runTicks(world, 500);
   const gold = [...world.nodes.values()].find((n) => n.kind === 'goldDeposit')!;
   enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [workers[1]!], nodeId: gold.id });
   runTicks(world, 600);
-  stock.gold += 50;
-  stock.wood += 20;
-  stock.stone += 10;
+  stock.wood += 40; // a worker
   const hall = [...world.buildings.values()][0]!;
   enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
   runTicks(world, 300);
@@ -79,7 +78,6 @@ function playScript(seed: number): World {
   enqueueCommand(world, { type: 'setAutoBuild', playerId: 0, unitIds: [workers[2]!], on: true });
   runTicks(world, 100);
   // Forestry: a forester's lodge (built by the auto-builder) plants and speeds up growth.
-  world.players[0]!.techs.push('forestry'); // setup: skip the research
   stock.wood += 80;
   stock.stone += 20;
   enqueueCommand(world, {

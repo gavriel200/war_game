@@ -61,10 +61,13 @@ export interface TechCard {
   progress: number;
   /** Town hall level it needs. */
   hallLevel: number;
+  /** Why it can't be started now even if available (no building of its field, or all busy); null if it can. */
+  blocked: string | null;
 }
 
 export interface ResearchView {
-  branches: { id: TechBranch; name: string; techs: TechCard[] }[];
+  /** One column per field, named after the building where it is studied; `note` says how it's staffed. */
+  branches: { id: TechBranch; name: string; note: string; techs: TechCard[] }[];
   /** False when there's no finished town hall to research at. */
   canResearch: boolean;
   /** Every research slot is taken (the hall's and any scriptorium's). */
@@ -120,6 +123,7 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   miningWorkshop: workshopIcon,
   storehouse: storehouseIcon,
   forester: foresterIcon,
+  builderYard: workshopIcon,
   scriptorium: scriptoriumIcon,
   roadDirt: () => roadIcon('#7a5a38'),
   roadWood: () => roadIcon('#b8864e'),
@@ -378,7 +382,7 @@ const FOOTS: Record<DockTab, string> = {
   build:
     'Pick something to place it · you keep placing the same thing until you right-click or press <kbd>Esc</kbd>, which brings you back here · <kbd>Esc</kbd> again returns to the game',
   research:
-    'A worker goes into the town hall to study the topic you pick, one at a time · upgrade the hall to open more',
+    'Each field is studied at its own building · send learners in yourself (more learners, faster) · building levels and the town hall levels open more',
   rules: 'Rules apply to everyone from now on · a direct order always does what you say',
   dev: 'Testing only',
 };
@@ -464,7 +468,7 @@ function researchHtml(r: ResearchView, branch: string): string {
       ? `<span class="bad">${r.waiting} topic${r.waiting === 1 ? '' : 's'} waiting for learners · select the building and press + Learner (or right-click it with workers)</span>`
       : r.slots.used > 0
         ? `Studying ${r.slots.used} of ${r.slots.total} topic${r.slots.total === 1 ? '' : 's'} at once · click a topic to cancel (refund)`
-        : `Pick a topic · a worker goes in to study it · ${r.slots.total} at a time${r.slots.total === 1 ? ' (a Scriptorium adds more)' : ''}`;
+        : 'Each field is studied at its own building · pick a topic, then send learners in (right-click the building with workers) · more learners go faster';
   const columns = r.branches
     .filter((b) => b.techs.length > 0 && (branch === 'all' || b.id === branch))
     .map((b) => {
@@ -482,7 +486,7 @@ function researchHtml(r: ResearchView, branch: string): string {
       for (const t of b.techs) (rows[depthOf(t)] ??= []).push(t);
       return `
         <div class="tech-col">
-          <div class="tech-branch">${BRANCH_ICONS[b.id] ?? ''}<span>${b.name}</span></div>
+          <div class="tech-branch">${BRANCH_ICONS[b.id] ?? ''}<span>${b.name}</span>${b.note ? `<span class="tech-branch-note">${b.note}</span>` : ''}</div>
           ${rows.map((row) => `<div class="tech-row">${row.map((t) => techHtml(t, r)).join('')}</div>`).join('')}
         </div>`;
     })
@@ -499,7 +503,8 @@ export function roman(n: number): string {
 
 function techHtml(t: TechCard, r: ResearchView): string {
   const clickable =
-    t.state === 'researching' || (t.state === 'available' && t.affordable && !r.busy && r.canResearch);
+    t.state === 'researching' ||
+    (t.state === 'available' && t.affordable && t.blocked === null && r.canResearch);
   const status =
     t.state === 'done'
       ? '<span class="tech-done-mark">✔ Learned</span>'
@@ -515,8 +520,8 @@ function techHtml(t: TechCard, r: ResearchView): string {
       ? `Upgrade the town hall to level ${roman(t.hallLevel)} first`
       : t.state === 'available' && !t.affordable
         ? 'Not enough in storage'
-        : t.state === 'available' && r.busy
-          ? 'Another topic is being researched'
+        : t.state === 'available' && t.blocked !== null
+          ? t.blocked
           : undefined;
   const tip = tipAttr({
     title: t.name,

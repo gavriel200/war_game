@@ -3,6 +3,7 @@ import { BUILDER_VARIANTS, type BuilderVariant } from '../render/catalog/builder
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { FENCE_STYLES, type FenceStyle } from '../render/catalog/fences';
 import { FORESTER_VARIANTS, type ForesterVariant } from '../render/catalog/foresters';
+import { BUILDER_YARD_VARIANTS, type BuilderYardVariant } from '../render/catalog/builderYards';
 import { FOUNDATION_STYLES, type FoundationStyle } from '../render/catalog/foundations';
 import { SCRIPTORIUM_VARIANTS, type ScriptoriumVariant } from '../render/catalog/scriptoria';
 import { TRENCH_STYLES, type TrenchStyle } from '../render/catalog/trenches';
@@ -32,6 +33,7 @@ export interface ActiveDesign {
   workshop: WorkshopVariant;
   storehouse: StorehouseVariant;
   forester: ForesterVariant;
+  builderYard: BuilderYardVariant;
   foundations: FoundationStyle;
   scriptorium: ScriptoriumVariant;
   worker: WorkerVariant;
@@ -60,6 +62,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     workshop: resolveVariant(WORKSHOP_VARIANTS, pick('workshop')),
     storehouse: resolveVariant(STOREHOUSE_VARIANTS, pick('storehouse')),
     forester: resolveVariant(FORESTER_VARIANTS, pick('forester')),
+    builderYard: resolveVariant(BUILDER_YARD_VARIANTS, pick('builderYard')),
     foundations: resolveVariant(FOUNDATION_STYLES, pick('foundations')),
     scriptorium: resolveVariant(SCRIPTORIUM_VARIANTS, pick('scriptorium')),
     worker: resolveVariant(WORKER_VARIANTS, pick('worker')),

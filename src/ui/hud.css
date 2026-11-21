@@ -1824,3 +1824,11 @@ h3 {
 .menu-level.short {
   opacity: 0.7;
 }
+
+.tech-branch-note {
+  margin-left: auto;
+  color: var(--text-dim, #b9a98a);
+  font: 400 11px var(--sans, inherit);
+  letter-spacing: 0;
+  text-transform: none;
+}

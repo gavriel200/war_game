@@ -27,6 +27,7 @@ export type BuildingKind =
   | 'storehouse'
   | 'forester'
   | 'scriptorium'
+  | 'builderYard'
   | 'roadDirt'
   | 'roadWood'
   | 'roadStone'

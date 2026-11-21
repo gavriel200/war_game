@@ -11,6 +11,7 @@ const none: SelectionInput = { units: [], building: null, node: null };
 
 describe('buildSelectionInfo', () => {
   const world = createStartingScenario(1);
+  world.players[0]!.techs.push('quarrying');
   const workers = [...world.units.keys()];
   const hall = [...world.buildings.keys()][0]!;
   const tree = [...world.nodes.keys()][0]!;
@@ -82,6 +83,7 @@ describe('buildSelectionInfo', () => {
 
   it('shows construction progress, then the miner training offer once built', () => {
     const w = createStartingScenario(1);
+    w.players[0]!.techs.push('quarrying');
     const ids = [...w.units.keys()];
     stockpile(w, 0).wood = BUILDING_DEFS.miningWorkshop.cost.wood ?? 0;
     enqueueCommand(w, {

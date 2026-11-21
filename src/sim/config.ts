@@ -38,7 +38,8 @@ export type MapLayoutId = 'starter' | 'frontier';
  * river, kept for the Design Lab and for later milestones.
  */
 export const MAP_LAYOUTS: Record<MapLayoutId, MapLayout> = {
-  starter: { size: 64, playableHalfSize: 24, baseFlatRadius: 10, edgeRise: 6, mountains: 0, river: false },
+  // Room for a walled wooden town and the forests to feed it for an hour (docs/plans/M2-wood-age.md).
+  starter: { size: 128, playableHalfSize: 56, baseFlatRadius: 14, edgeRise: 6, mountains: 0, river: false },
   frontier: {
     size: 180,
     playableHalfSize: 72,
@@ -56,8 +57,14 @@ export interface UnitDef {
   speed: number;
   radius: number;
   carryCapacity: number;
-  /** Seconds to harvest one resource unit. */
+  /** Seconds to harvest one resource unit (a chop at a standing tree, a unit mined). */
   gatherSeconds: number;
+  /**
+   * Seconds to pick one unit up off loose goods (a felled tree, a pile).
+   * The Wood Age pace hangs on it: ~15 wood a minute per woodcutter by hand
+   * (docs/plans/M2-wood-age.md).
+   */
+  pickupSeconds: number;
   gathers: readonly ResourceType[];
   /** Can put up buildings. */
   builds: boolean;
@@ -108,8 +115,9 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
   worker: {
     speed: 3.2,
     radius: 0.35,
-    carryCapacity: 10,
+    carryCapacity: 8,
     gatherSeconds: 0.6,
+    pickupSeconds: 1.0,
     gathers: ['wood'],
     builds: true,
     haulCapacity: 20,
@@ -125,8 +133,9 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
   miner: {
     speed: 3.0,
     radius: 0.35,
-    carryCapacity: 10,
-    gatherSeconds: 0.9,
+    carryCapacity: 8,
+    gatherSeconds: 2.0,
+    pickupSeconds: 0.6,
     gathers: ['stone', 'gold'],
     builds: false,
     haulCapacity: 0,
@@ -143,6 +152,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     radius: 0.35,
     carryCapacity: 0,
     gatherSeconds: 1,
+    pickupSeconds: 1,
     gathers: [],
     builds: true,
     haulCapacity: 30,
@@ -294,9 +304,9 @@ export const FOREST = {
    * Chopping (s, by one worker at base speed; faster axes cut it) before a
    * tree falls. A standing tree gives no wood: felling is the hard work,
    * and once down its wood is picked up from where it lies, as quickly as
-   * from a pile (LOOSE_GOODS.pickupShare).
+   * from a pile (UnitDef.pickupSeconds).
    */
-  fellSeconds: { sapling: 4, young: 10, mature: 20 },
+  fellSeconds: { sapling: 5, young: 12, mature: 25 },
   /** Seconds to grow from sapling to young, and from young to mature. */
   growSeconds: { sapling: 90, young: 150 },
   /** How often mature trees may drop a seed (s), and the chance each time. */
@@ -364,6 +374,37 @@ export const GROUND_WEAR = {
 /** The cheapest a cell can cost (keeps the A* heuristic admissible with roads). */
 export const MIN_SURFACE_COST = Math.min(...Object.values(SURFACE_DEFS).map((s) => s.cost));
 
+/**
+ * Five levels, wood first (docs/plans/M2-wood-age.md): II and III are
+ * better timber (wood only, a little stone at III), IV puts it on a stone
+ * footing, V builds it in stone. Each level needs its Builder's Yard
+ * research (Joinery, Carpentry, Masonry, Stonecraft). `base` is the
+ * building's own wood cost; `extra` adds what each level brings.
+ */
+function woodFirstLevels(
+  base: number,
+  extra: readonly Partial<LevelDef>[] = [],
+  seconds: readonly number[] = [75, 135, 240, 360],
+): LevelDef[] {
+  const costs: Cost[] = [
+    { wood: Math.round(base * 1.5) },
+    { wood: Math.round(base * 2.5), stone: Math.round(base * 0.15) },
+    { wood: Math.round(base * 2), stone: Math.round(base * 1.5) },
+    { wood: base, stone: base * 3, gold: Math.round(base * 0.5) },
+  ];
+  const unlocks: Unlock[] = ['levelII', 'levelIII', 'levelIV', 'levelV'];
+  return costs.map((cost, i) => ({
+    cost,
+    seconds: seconds[i] ?? 360,
+    population: 0,
+    unlock: unlocks[i] ?? 'levelV',
+    ...extra[i],
+  }));
+}
+
+/** Research buildings study one topic at a time, two from level III, three at V. */
+const RESEARCH_LEVELS: readonly Partial<LevelDef>[] = [{}, { researchSlots: 1 }, {}, { researchSlots: 1 }];
+
 export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   townHall: {
     radius: 3.2,
@@ -387,21 +428,27 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     buildable: false,
     cost: {},
     buildSeconds: 0,
-    // Workers cost gold, wood and stone: the whole economy has to run to grow.
-    trains: [
-      { unit: 'worker', cost: { gold: 35, wood: 20, stone: 10 }, seconds: 20 },
-      { unit: 'builder', cost: { gold: 50, wood: 50, stone: 20 }, seconds: 30, unlock: 'builder' },
-    ],
+    // Workers cost wood: the Wood Age runs on timber (gold and stone come later).
+    trains: [{ unit: 'worker', cost: { wood: 40 }, seconds: 20 }],
     retrains: [],
     researches: true,
     researchSlots: 1,
-    // Each level opens more research (TechDef.hallLevel) and houses more villagers.
+    // Each level opens more research (TechDef.hallLevel) and houses more
+    // villagers. Wood at II; a little stone at III; stone from IV.
     levels: [
-      { cost: { wood: 250, stone: 120, gold: 60 }, seconds: 150, population: 4 },
-      { cost: { wood: 400, stone: 300, gold: 200 }, seconds: 300, population: 6 },
+      { cost: { wood: 400 }, seconds: 180, population: 4, unlock: 'levelII' },
+      { cost: { wood: 1100, stone: 100 }, seconds: 360, population: 4, unlock: 'levelIII', researchSlots: 1 },
+      { cost: { wood: 800, stone: 1000 }, seconds: 600, population: 6, unlock: 'levelIV' },
+      {
+        cost: { wood: 400, stone: 1000, gold: 200 },
+        seconds: 480,
+        population: 6,
+        unlock: 'levelV',
+        researchSlots: 1,
+      },
     ],
   },
-  /** Built with wood; trains workers into miners and takes their stone and gold. */
+  /** Quarrying: trains workers into miners, researches mining. */
   miningWorkshop: {
     radius: 2.4,
     // Every workshop option fits inside this (door facing +z).
@@ -411,11 +458,14 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     storage: {},
     population: 0,
     buildable: true,
-    cost: { wood: 140 },
-    buildSeconds: 80,
+    cost: { wood: 200 },
+    buildSeconds: 100,
     trains: [],
-    retrains: [{ from: 'worker', to: 'miner', cost: { wood: 25 }, seconds: 20 }],
-    researches: false,
+    retrains: [{ from: 'worker', to: 'miner', cost: { wood: 30 }, seconds: 20 }],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'miningWorkshop',
+    levels: woodFirstLevels(200, RESEARCH_LEVELS),
   },
   /**
    * Storage. Placed as a Wood, Stone or Gold Store (the player's choice sets
@@ -434,25 +484,14 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     trains: [],
     retrains: [],
     researches: false,
-    // Upgrades once researched: more room for what it keeps.
-    levels: [
-      {
-        cost: { wood: 120, stone: 40 },
-        seconds: 75,
-        population: 0,
-        storage: { wood: 200, stone: 200, gold: 200 },
-        unlock: 'storeUpgrades',
-      },
-      {
-        cost: { wood: 220, stone: 140, gold: 40 },
-        seconds: 120,
-        population: 0,
-        storage: { wood: 300, stone: 300, gold: 300 },
-        unlock: 'greatStores',
-      },
-    ],
+    // Each level adds room for what it keeps.
+    levels: woodFirstLevels(
+      60,
+      [150, 200, 300, 400].map((n) => ({ storage: { wood: n, stone: n, gold: n } })),
+      [60, 110, 200, 300],
+    ),
   },
-  /** Plants saplings around it and makes trees nearby grow faster. */
+  /** The woodcraft hall: researches woodcutting; a worker sent there plants and waters trees. */
   forester: {
     radius: 2.2,
     // Every forester option fits inside this (door facing +z).
@@ -461,17 +500,36 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     storage: {},
     population: 0,
     buildable: true,
-    cost: { wood: 80, stone: 20 },
+    cost: { wood: 80 },
     buildSeconds: 55,
     trains: [],
     retrains: [],
-    researches: false,
-    unlock: 'forester',
+    researches: true,
+    researchSlots: 1,
+    levels: woodFirstLevels(80, RESEARCH_LEVELS),
     forestry: { radius: 9, maxTrees: 16, plantSeconds: 4, waterSeconds: 3, boostSeconds: 90, restSeconds: 6 },
   },
+  /** The building hall: researches levels, fences and roads; trains builders. */
+  builderYard: {
+    radius: 2.5,
+    // Every Builder's Yard option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -2.0, maxX: 2.0, minZ: -1.7, maxZ: 1.7 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: { wood: 100 },
+    buildSeconds: 60,
+    trains: [{ unit: 'builder', cost: { wood: 60 }, seconds: 30, unlock: 'builder' }],
+    retrains: [],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'builderYard',
+    levels: woodFirstLevels(100, RESEARCH_LEVELS),
+  },
   /**
-   * A second place of learning: scholars here study topics alongside the
-   * town hall's. One topic at a time at first; each upgrade adds one.
+   * A house of learning: learners here study the learning field. One topic
+   * at a time at first, more with its levels.
    */
   scriptorium: {
     radius: 2.5,
@@ -481,23 +539,14 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     storage: {},
     population: 0,
     buildable: true,
-    cost: { wood: 150, stone: 120, gold: 40 },
+    cost: { wood: 180 },
     buildSeconds: 110,
     trains: [],
     retrains: [],
     researches: true,
     researchSlots: 1,
     unlock: 'scriptorium',
-    levels: [
-      { cost: { wood: 200, stone: 150, gold: 80 }, seconds: 150, population: 0, researchSlots: 1 },
-      {
-        cost: { wood: 300, stone: 250, gold: 150 },
-        seconds: 240,
-        population: 0,
-        researchSlots: 1,
-        unlock: 'greatLibrary',
-      },
-    ],
+    levels: woodFirstLevels(180, [{ researchSlots: 1 }, {}, { researchSlots: 1 }, {}]),
   },
   roadDirt: lineBuilding(
     { surface: 'dirtRoad', width: 1.6, costPerMeter: {}, secondsPerMeter: 0.6 },
@@ -596,8 +645,6 @@ export const LOOSE_GOODS = {
   lingerSeconds: { felled: 240, pile: 180 },
   /** …and lose one unit this often (s). */
   rotSeconds: 4,
-  /** Picking goods up off a pile takes this share of the usual gathering time. */
-  pickupShare: 0.4,
   /** A dropped load joins a pile of the same resource this close (m). */
   mergeDistance: 1.6,
 } as const;
@@ -608,13 +655,22 @@ export const LOOSE_GOODS = {
  * are seeded (same seed = same map).
  */
 export const STARTER_MAP = {
+  // Two groves by the hall, more further out: about 10,000 wood standing, more as it regrows.
   forests: [
     { center: { x: 12, z: -8 }, radius: 5.5, count: 22 },
     { center: { x: -16, z: -1 }, radius: 4.5, count: 15 },
+    { center: { x: 24, z: 16 }, radius: 7, count: 34 },
+    { center: { x: -27, z: 22 }, radius: 7, count: 34 },
+    { center: { x: -6, z: -33 }, radius: 8, count: 38 },
+    { center: { x: 32, z: -28 }, radius: 8, count: 38 },
+    { center: { x: -40, z: -14 }, radius: 6, count: 28 },
+    { center: { x: 8, z: 38 }, radius: 7, count: 32 },
   ],
   depositPatches: [
     { kind: 'stoneDeposit', center: { x: -11, z: 9 }, spread: 3.5, deposits: [4, 5] },
     { kind: 'goldDeposit', center: { x: -10, z: -11 }, spread: 2.6, deposits: [2, 3] },
+    { kind: 'stoneDeposit', center: { x: 40, z: 4 }, spread: 4, deposits: [5, 6] },
+    { kind: 'goldDeposit', center: { x: -34, z: -40 }, spread: 3, deposits: [3, 4] },
   ] as const,
 };
 

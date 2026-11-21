@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../commands';
-import { FOREST_RULES, LOOSE_GOODS, TICK_RATE, UNIT_DEFS } from '../config';
+import { FOREST_RULES, TICK_RATE, UNIT_DEFS } from '../config';
 import { createTestWorld, runTicks, runUntil, stockpile } from '../testUtils';
 import { spawnBuilding, spawnResourceNode, spawnUnit } from '../world';
 import { storageCapacity } from '../storage';
@@ -78,7 +78,7 @@ describe('gathering', () => {
     const start = world.tick;
     runUntil(world, () => worker.task.kind === 'gather' && worker.task.phase === 'toDropoff');
     const seconds = (world.tick - start) / TICK_RATE;
-    expect(seconds).toBeLessThan(CAPACITY * UNIT_DEFS.worker.gatherSeconds * LOOSE_GOODS.pickupShare + 0.5);
+    expect(seconds).toBeLessThan(CAPACITY * UNIT_DEFS.worker.pickupSeconds + 0.5);
   });
 
   it('never starts felling a standing tree with something in hand', () => {
