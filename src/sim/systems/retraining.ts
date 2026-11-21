@@ -1,12 +1,13 @@
 /**
  * Retraining: a unit walks to a building, goes inside (hidden, see
  * `isInside`), trains, and comes out at the door as another kind of unit
- * (a worker becomes a miner at the mining workshop).
+ * (a worker becomes a miner at the mining workshop), or with new gear (a
+ * sledge from the town hall), going back to the job it had.
  */
 import { doorSpot, footprintOf } from '../buildings';
 import { BUILDING_DEFS, INTERACTION_MARGIN, secondsToTicks } from '../config';
 import type { TrainTask, Unit } from '../types';
-import type { World } from '../world';
+import { resumeWork, type World } from '../world';
 import { approach } from './movement';
 
 export function retrainingSystem(world: World): void {
@@ -17,7 +18,11 @@ export function retrainingSystem(world: World): void {
 
 function updateTrainee(world: World, unit: Unit, task: TrainTask): void {
   const building = world.buildings.get(task.buildingId);
-  const option = building && BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
+  const def = building && BUILDING_DEFS[building.kind];
+  const option =
+    task.gear !== null
+      ? def?.fits?.find((f) => f.gear === task.gear && f.units.includes(unit.kind))
+      : def?.retrains.find((r) => r.from === unit.kind);
   if (!building || !building.complete || !option) {
     unit.task = { kind: 'idle' };
     unit.path = null;
@@ -34,11 +39,19 @@ function updateTrainee(world: World, unit: Unit, task: TrainTask): void {
 
   task.progress += 1;
   if (task.progress < secondsToTicks(option.seconds)) return;
-  unit.kind = option.to;
+  const door = doorSpot(world, building);
+  if (task.gear !== null) {
+    // Fitted: out at the door with the gear, back to the job it had.
+    unit.gear = task.gear;
+    resumeWork(unit);
+    unit.pos = { x: door.x, z: door.z };
+    unit.prevPos = { x: door.x, z: door.z };
+    return;
+  }
+  if ('to' in option) unit.kind = option.to;
   unit.cargo = null;
   unit.task = { kind: 'idle' };
   unit.path = null;
-  const door = doorSpot(world, building);
   unit.pos = { x: door.x, z: door.z };
   unit.prevPos = { x: door.x, z: door.z };
   world.events.push({

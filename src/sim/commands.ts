@@ -23,6 +23,7 @@ import type {
   BuildingKind,
   Cost,
   EntityId,
+  Gear,
   PlayerId,
   ResourceType,
   RouteMode,
@@ -248,6 +249,19 @@ export interface PutDownCommand {
   unitIds: readonly EntityId[];
 }
 
+/**
+ * Send units to a building to be fitted with gear (a sledge at the town
+ * hall): paid now; they walk in, come out with it and go back to their job.
+ * Units that already have it, or that the building can't fit, ignore it.
+ */
+export interface FitCommand {
+  type: 'fit';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+  gear: Gear;
+}
+
 /** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
 export interface RetrainCommand {
   type: 'retrain';
@@ -265,6 +279,7 @@ export type Command =
   | TrainCommand
   | CancelTrainCommand
   | RetrainCommand
+  | FitCommand
   | DevGiveCommand
   | DevCheatCommand
   | SetAutoBuildCommand
@@ -414,7 +429,12 @@ export function applyCommand(world: World, command: Command): void {
     return;
   }
   // A new direct order replaces any job a builder meant to go back to.
-  if (command.type !== 'build' && command.type !== 'study' && command.type !== 'tend')
+  if (
+    command.type !== 'build' &&
+    command.type !== 'study' &&
+    command.type !== 'tend' &&
+    command.type !== 'fit'
+  )
     for (const unit of units) unit.resume = null;
   // Something in hand that the new job doesn't use is put down where they stand.
   for (const unit of units) if (!keepsCargo(world, unit, command)) dropCargo(world, unit);
@@ -510,13 +530,36 @@ export function applyCommand(world: World, command: Command): void {
       return;
     }
 
+    case 'fit': {
+      const building = world.buildings.get(command.buildingId);
+      if (!building || !building.complete || building.owner !== command.playerId) return;
+      for (const unit of units) {
+        const option = BUILDING_DEFS[building.kind].fits?.find(
+          (f) => f.gear === command.gear && f.units.includes(unit.kind),
+        );
+        if (!option || unit.gear === command.gear) continue;
+        if (option.unlock && !isUnlocked(world, command.playerId, option.unlock)) continue;
+        if (!pay(world, command.playerId, option.cost, building)) continue;
+        if (unit.task.kind === 'gather') unit.resume = unit.task;
+        unit.task = {
+          kind: 'train',
+          buildingId: building.id,
+          phase: 'toBuilding',
+          progress: 0,
+          gear: command.gear,
+        };
+        unit.path = null;
+      }
+      return;
+    }
+
     case 'retrain': {
       const building = world.buildings.get(command.buildingId);
       if (!building || !building.complete || building.owner !== command.playerId) return;
       for (const unit of units) {
         const option = BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
         if (!option || !pay(world, command.playerId, option.cost, building)) continue;
-        unit.task = { kind: 'train', buildingId: building.id, phase: 'toBuilding', progress: 0 };
+        unit.task = { kind: 'train', buildingId: building.id, phase: 'toBuilding', progress: 0, gear: null };
         unit.path = null;
       }
       return;

@@ -21,6 +21,13 @@ export type Cost = Partial<Stockpile>;
  * gold; builders (researched, trained at the town hall) build and haul fast.
  */
 export type UnitKind = 'worker' | 'miner' | 'builder';
+
+/**
+ * What a gatherer carries its loads with: by hand, a sledge (fitted at the
+ * town hall after Sledges), or a pack horse (fitted at the ranch). Better
+ * gear carries more (GEAR_DEFS).
+ */
+export type Gear = 'none' | 'sledge' | 'horse';
 export type BuildingKind =
   | 'townHall'
   | 'miningWorkshop'
@@ -140,6 +147,8 @@ export interface TrainTask {
   phase: 'toBuilding' | 'training';
   /** Ticks trained so far. */
   progress: number;
+  /** Being fitted with this gear (the unit stays its kind), or null for retraining. */
+  gear: Gear | null;
 }
 
 /** A worker goes into a research building and studies there while research runs (hidden inside). */
@@ -213,6 +222,8 @@ export interface Unit {
   autoBuild: boolean;
   /** Ticks spent studying: practice makes a learner faster (RESEARCH.experienceBonus). */
   studied: number;
+  /** What it carries loads with (GEAR_DEFS). */
+  gear: Gear;
 }
 
 /** Growth stages of a tree; other resources are always 'mature'. */

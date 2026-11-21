@@ -5,7 +5,7 @@
  */
 import { circleFootprint, type Footprint } from './footprint';
 import type { Unlock } from './tech';
-import type { BuildingKind, Cost, ResourceNodeKind, ResourceType, UnitKind } from './types';
+import type { BuildingKind, Cost, Gear, ResourceNodeKind, ResourceType, UnitKind } from './types';
 
 export const TICK_RATE = 20;
 export const TICK_SECONDS = 1 / TICK_RATE;
@@ -174,6 +174,26 @@ export interface TrainOption {
   unlock?: Unlock;
 }
 
+/**
+ * Carrying gear: `carry` multiplies what a unit carries, `carrySpeed` its
+ * pace under a load. A sledge nearly doubles a load by hand; a pack horse
+ * triples it and walks loaded at full pace (docs/plans/M2-wood-age.md).
+ */
+export const GEAR_DEFS: Record<Gear, { carry: number; carrySpeed: number }> = {
+  none: { carry: 1, carrySpeed: 1 },
+  sledge: { carry: 1.75, carrySpeed: 0.95 },
+  horse: { carry: 3, carrySpeed: 1 / 0.85 },
+};
+
+/** Gear a building fits units with: they walk in, pay, and come out with it, back to their job. */
+export interface FitOption {
+  gear: Gear;
+  units: readonly UnitKind[];
+  cost: Cost;
+  seconds: number;
+  unlock?: Unlock;
+}
+
 /** A unit a building retrains: it walks in as `from` and comes out as `to` after `seconds`. */
 export interface RetrainOption {
   from: UnitKind;
@@ -203,6 +223,8 @@ export interface BuildingDef {
   buildSeconds: number;
   trains: readonly TrainOption[];
   retrains: readonly RetrainOption[];
+  /** Gear it fits units with (sledges at the town hall). */
+  fits?: readonly FitOption[];
   /** Research topic that must be done before it can be built (see sim/tech.ts). */
   unlock?: Unlock;
   /** Research happens here (the town hall, the scriptorium). */
@@ -431,6 +453,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     // Workers cost wood: the Wood Age runs on timber (gold and stone come later).
     trains: [{ unit: 'worker', cost: { wood: 40 }, seconds: 20 }],
     retrains: [],
+    // Sledges: the worker walks in, and drags one out (carries 14 instead of 8).
+    fits: [
+      { gear: 'sledge', units: ['worker', 'miner'], cost: { wood: 30 }, seconds: 15, unlock: 'sledges' },
+    ],
     researches: true,
     researchSlots: 1,
     // Each level opens more research (TechDef.hallLevel) and houses more

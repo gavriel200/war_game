@@ -2,6 +2,7 @@
  * Composition root: creates the World and wires simulation, rendering,
  * input and UI together. Owns the per-frame orchestration.
  */
+import { workforceView } from '../ui/workforce';
 import { Group, type Mesh, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CameraController } from '../input/cameraController';
 import { InputController } from '../input/inputController';
@@ -326,6 +327,7 @@ export class Game {
           else this.selection.selectUnits([id]);
         },
         onAction: (action) => this.onPanelAction(action),
+        onSelectUnits: (ids) => this.selection.selectUnits([...ids]),
         onBuildPick: (kind, store, level) => {
           this.input.startPlacement(kind, store ?? null, level ?? 1);
         },
@@ -739,6 +741,37 @@ export class Game {
         this.issue({ type: 'setStoreFilter', playerId: LOCAL_PLAYER, buildingId: b.id, accepts: next });
         return;
       }
+      case 'fit': {
+        const building = this.world.buildings.get(action.buildingId);
+        const option = building && BUILDING_DEFS[building.kind].fits?.find((f) => f.gear === action.gear);
+        if (!building || !option) return;
+        // The nearest one without it, idle ones first.
+        const candidates = [...this.world.units.values()].filter(
+          (u) =>
+            u.owner === LOCAL_PLAYER &&
+            option.units.includes(u.kind) &&
+            u.gear !== action.gear &&
+            u.task.kind !== 'train' &&
+            !isInside(u),
+        );
+        candidates.sort(
+          (a, b) =>
+            Number(b.task.kind === 'idle') - Number(a.task.kind === 'idle') ||
+            (a.pos.x - building.pos.x) ** 2 +
+              (a.pos.z - building.pos.z) ** 2 -
+              ((b.pos.x - building.pos.x) ** 2 + (b.pos.z - building.pos.z) ** 2),
+        );
+        const pick = candidates[0];
+        if (pick)
+          this.issue({
+            type: 'fit',
+            playerId: LOCAL_PLAYER,
+            unitIds: [pick.id],
+            buildingId: building.id,
+            gear: action.gear,
+          });
+        return;
+      }
       case 'retrain': {
         const building = this.world.buildings.get(action.buildingId);
         const unitId = building ? chooseTrainee(this.world, LOCAL_PLAYER, building) : null;
@@ -819,6 +852,7 @@ export class Game {
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
       devUnlockAll: this.world.players[LOCAL_PLAYER]?.devUnlockAll ?? false,
+      workforce: workforceView(this.world, LOCAL_PLAYER),
       forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
       groups: this.groups.summary(this.world),
     });
@@ -906,6 +940,10 @@ export class Game {
       case 'KeyU':
         this.input.cancelPlacement();
         this.hud.dock.toggle('rules');
+        break;
+      case 'KeyP':
+        this.input.cancelPlacement();
+        this.hud.dock.toggle('people');
         break;
     }
   }

@@ -5,6 +5,7 @@
  * the bottom, framed toasts, hover cards (tooltip.ts) and floating
  * "+10 wood" popups. Reads state, never mutates the World.
  */
+import type { WorkforceView } from './workforce';
 import type { ScreenRect } from '../input/picking';
 import { RESOURCE_TYPES } from '../sim/config';
 import type { TechId } from '../sim/tech';
@@ -39,6 +40,7 @@ export interface HudState {
   route: RouteMode;
   devInstantBuild: boolean;
   devUnlockAll: boolean;
+  workforce: WorkforceView;
   forestRules: ForestRules;
   /** Control groups that have units (number and size). */
   groups: readonly { n: number; count: number }[];
@@ -56,6 +58,7 @@ export interface HudEvents {
   onUnitCard: (id: number, shift: boolean) => void;
   onAction: (action: PanelAction) => void;
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
+  onSelectUnits: (ids: readonly number[]) => void;
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
   onForestRules: (rules: ForestRules) => void;
@@ -171,6 +174,7 @@ export class Hud {
     this.dock = new Dock(
       {
         onBuildPick: events.onBuildPick,
+        onSelectUnits: events.onSelectUnits,
         onDevGive: events.onDevGive,
         onDevCheat: events.onDevCheat,
         onForestRules: events.onForestRules,

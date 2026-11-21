@@ -11,6 +11,7 @@ export type CatalogCategory =
   | 'storehouseLevels'
   | 'forester'
   | 'builderYard'
+  | 'sledge'
   | 'foundations'
   | 'scriptorium'
   | 'worker'

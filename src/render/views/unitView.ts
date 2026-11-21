@@ -4,6 +4,7 @@
  * a miner, the view swaps to the miner model. Units inside a building
  * (retraining) are hidden.
  */
+import type { SledgeModel, SledgeVariant } from '../catalog/sledges';
 import { footprintOf } from '../../sim/buildings';
 import { Group, Mesh, MeshBasicMaterial, TetrahedronGeometry } from 'three';
 import { INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
@@ -34,6 +35,7 @@ export interface UnitLooks {
   worker: WorkerVariant;
   miner: MinerVariant;
   builder: BuilderVariant;
+  sledge: SledgeVariant;
 }
 
 const surface: SurfaceInfo = { distance: 0, nx: 0, nz: 0 };
@@ -51,6 +53,10 @@ export class UnitView {
   private lastDip = 0;
   /** Water drops falling from a forester's hands (shown only while watering). */
   private readonly drops = new Group();
+  /** The sledge it drags once fitted with one (built on first need). */
+  private sledge: SledgeModel | null = null;
+  /** Turns the sledge with the body (the model keeps its own offset behind the back). */
+  private readonly sledgeHolder = new Group();
 
   constructor(
     unit: Unit,
@@ -106,7 +112,8 @@ export class UnitView {
     let swing = 0;
     if (moving) {
       targetYaw = Math.atan2(dx, dz);
-      action = climbing ? 'climb' : carrying ? 'carry' : 'walk';
+      // With a sledge the load rides behind: hands free, just walking.
+      action = climbing ? 'climb' : carrying && unit.gear !== 'sledge' ? 'carry' : 'walk';
     } else if (harvesting && task.nodeId !== null) {
       const node = world.nodes.get(task.nodeId);
       const mining = this.model.tool === 'pickaxe';
@@ -151,6 +158,7 @@ export class UnitView {
     this.model.root.rotation.y = this.yaw;
     if (moving) this.walkPhase += ((stepLength / TICK_SECONDS) * dt) / STRIDE;
 
+    this.updateSledge(unit, carrying);
     this.drops.visible = action === 'tend' && task.kind === 'tend' && task.job === 'water';
     this.drops.rotation.y = this.yaw;
     animateHuman(this.model, {
@@ -163,6 +171,22 @@ export class UnitView {
     });
 
     this.ring.update(ring, time);
+  }
+
+  /** A fitted sledge trails behind, turned with the body, showing its load. */
+  private updateSledge(unit: Unit, carrying: boolean): void {
+    if (unit.gear !== 'sledge') {
+      if (this.sledge) this.sledge.root.visible = false;
+      return;
+    }
+    if (!this.sledge) {
+      this.sledge = this.looks.sledge.build(this.teamColor);
+      this.sledgeHolder.add(this.sledge.root);
+      this.root.add(this.sledgeHolder);
+    }
+    this.sledge.root.visible = true;
+    this.sledgeHolder.rotation.y = this.yaw;
+    this.sledge.setLoad(carrying ? (unit.cargo?.resource ?? null) : null);
   }
 
   private swapModel(kind: UnitKind): void {
