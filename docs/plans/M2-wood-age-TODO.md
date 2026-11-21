@@ -56,12 +56,12 @@ Tick items as they're merged to master. Plan and numbers:
 
 ## G. Horses
 
-- [ ] Wild horse herds walking around the map
-- [ ] Horse ranch; a worker there goes out to catch horses
-- [ ] Two horses breed, up to the ranch's maximum
-- [ ] Horses are a resource
-- [ ] Mounted fighters and mounted spearmen
-- [ ] Workers and miners with horses carry more
+- [x] Wild horse herds walking around the map
+- [x] Horse ranch; a worker there goes out to catch horses
+- [x] Two horses breed, up to the ranch's maximum
+- [x] Horses are a resource
+- [x] Mounted fighters and mounted spearmen
+- [x] Workers and miners with horses carry more
 
 ## H. Skills
 

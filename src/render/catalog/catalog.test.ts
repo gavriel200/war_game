@@ -1,4 +1,5 @@
 import { Box3, type Mesh, Scene, Vector3 } from 'three';
+import { HORSE_VARIANTS, RANCH_VARIANTS } from './horses';
 import { WATCHTOWER_VARIANTS } from './defenses';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { lineCells, setSurface } from '../../sim/ground';
@@ -209,6 +210,11 @@ describe('catalog', () => {
         m.setStock({ wood: 300, stone: 300, gold: 300 }, { wood: 300, stone: 300, gold: 300 });
         return { id: v.id, kind: 'storehouse' as const, root: m.root };
       }),
+      ...RANCH_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'ranch' as const,
+        root: v.build(0x3a6fd8, HORSE_VARIANTS[0]!).root,
+      })),
       ...WATCHTOWER_VARIANTS.map((v) => ({
         id: v.id,
         kind: 'watchtower' as const,

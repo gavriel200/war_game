@@ -9,11 +9,24 @@
 import { type MapLayoutId, STARTER_MAP } from './config';
 import { createFrontierScenario } from './frontierScenario';
 import { placeDeposits, spawnBase, spawnForest } from './placement';
+import { spawnHerd } from './systems/horses';
 import { createWorld, type World } from './world';
 
 /** The starting world for a map layout. */
 export function createScenario(layout: MapLayoutId, seed = 1): World {
-  return layout === 'frontier' ? createFrontierScenario(seed) : createStartingScenario(seed);
+  if (layout === 'frontier') return createFrontierScenario(seed);
+  const world = createStartingScenario(seed);
+  addHerds(world);
+  return world;
+}
+
+/**
+ * The starter map's wild horse herds. Kept out of createStartingScenario so
+ * tests counting the player's units keep a plain world; the game and the
+ * jump-in scenarios add them.
+ */
+export function addHerds(world: World): void {
+  for (const h of STARTER_MAP.pastures) spawnHerd(world, h.center, h.count);
 }
 
 /** The starter map: town hall, three workers, a forest, a stone patch and a gold patch. */

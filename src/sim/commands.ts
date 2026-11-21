@@ -287,6 +287,14 @@ export interface AttackMoveCommand {
   target: Vec2;
 }
 
+/** Send workers to a Horse Ranch to wrangle wild horses (they leave their job; it resumes after). */
+export interface WrangleCommand {
+  type: 'wrangle';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+}
+
 /** Throwers go up into a watchtower (up to its garrison) and shoot from the top. Others ignore it. */
 export interface GarrisonCommand {
   type: 'garrison';
@@ -325,6 +333,7 @@ export type Command =
   | AttackMoveCommand
   | DrillCommand
   | GarrisonCommand
+  | WrangleCommand
   | DevGiveCommand
   | DevCheatCommand
   | SetAutoBuildCommand
@@ -480,7 +489,8 @@ export function applyCommand(world: World, command: Command): void {
     command.type !== 'build' &&
     command.type !== 'study' &&
     command.type !== 'tend' &&
-    command.type !== 'fit'
+    command.type !== 'fit' &&
+    command.type !== 'wrangle'
   )
     for (const unit of units) unit.resume = null;
   // Throwers leaving a watchtower come down at its door.
@@ -616,6 +626,18 @@ export function applyCommand(world: World, command: Command): void {
       return;
     }
 
+    case 'wrangle': {
+      const ranch = world.buildings.get(command.buildingId);
+      if (!ranch || !ranch.complete || ranch.owner !== command.playerId || ranch.kind !== 'ranch') return;
+      for (const unit of units) {
+        if (unit.kind !== 'worker') continue;
+        if (unit.task.kind === 'gather') unit.resume = unit.task;
+        unit.task = { kind: 'wrangle', buildingId: ranch.id, phase: 'toHorse', horseId: null, progress: 0 };
+        unit.path = null;
+      }
+      return;
+    }
+
     case 'garrison': {
       const tower = world.buildings.get(command.buildingId);
       if (!tower || !tower.complete || tower.owner !== command.playerId || tower.kind !== 'watchtower')
@@ -650,7 +672,9 @@ export function applyCommand(world: World, command: Command): void {
         );
         if (!option || unit.gear === command.gear) continue;
         if (option.unlock && !isUnlocked(world, command.playerId, option.unlock)) continue;
+        if ((option.horses ?? 0) > building.horses) continue;
         if (!pay(world, command.playerId, option.cost, building)) continue;
+        building.horses -= option.horses ?? 0;
         if (unit.task.kind === 'gather') unit.resume = unit.task;
         unit.task = {
           kind: 'train',
@@ -670,7 +694,9 @@ export function applyCommand(world: World, command: Command): void {
       for (const unit of units) {
         const option = BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
         if (!option || (option.unlock && !isUnlocked(world, command.playerId, option.unlock))) continue;
+        if ((option.horses ?? 0) > building.horses) continue;
         if (!pay(world, command.playerId, option.cost, building)) continue;
+        building.horses -= option.horses ?? 0;
         unit.task = { kind: 'train', buildingId: building.id, phase: 'toBuilding', progress: 0, gear: null };
         unit.path = null;
       }

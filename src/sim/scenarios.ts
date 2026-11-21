@@ -11,7 +11,7 @@
 import { createWoodAgeBot, think, type WoodAgeBot } from './ai/woodAgeBot';
 import { enqueueCommand } from './commands';
 import { secondsToTicks } from './config';
-import { createStartingScenario } from './scenario';
+import { addHerds, createStartingScenario } from './scenario';
 import { stepWorld } from './simulation';
 import type { World } from './world';
 
@@ -97,6 +97,7 @@ const MAX_MINUTES = 90;
 
 export function createScenarioPlayer(def: ScenarioDef, seed = 1): ScenarioPlayer {
   const world = createStartingScenario(seed);
+  addHerds(world);
   const bot = createWoodAgeBot(0, { militia: def.militia ?? false });
   let seconds = 0;
   let finished = def.done(bot, world);

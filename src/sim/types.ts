@@ -29,7 +29,12 @@ export type UnitKind =
   | 'spearman'
   /** Militia retrained at the Throwing Range: slings and javelins (ranged). */
   | 'slinger'
-  | 'javelineer';
+  | 'javelineer'
+  /** Mounted: a clubman or spearman fitted with a horse at the ranch. */
+  | 'rider'
+  | 'horseSpearman'
+  /** A wild horse of a herd (owned by the Wild player); caught ones go into a ranch. */
+  | 'horse';
 
 /**
  * What a gatherer carries its loads with: by hand, a sledge (fitted at the
@@ -58,6 +63,8 @@ export type BuildingKind =
   | 'stoneWall'
   /** A gate in a wall: your people walk through. */
   | 'gate'
+  /** A horse ranch: a wrangler catches wild horses; horses breed there. */
+  | 'ranch'
   /** A watchtower: throwers posted inside shoot from its height. */
   | 'watchtower';
 
@@ -215,6 +222,31 @@ export interface AttackMoveTask {
   target: Vec2;
 }
 
+/**
+ * A wrangler's work at a ranch (systems/horses.ts): walk to the nearest wild
+ * horse, catch it (it stands still meanwhile), lead it home, put it in the
+ * ranch; or rest by the ranch while it's full or no horse is about.
+ */
+export interface WrangleTask {
+  kind: 'wrangle';
+  buildingId: EntityId;
+  phase: 'toHorse' | 'catching' | 'leading' | 'resting';
+  horseId: EntityId | null;
+  progress: number;
+}
+
+/** A wild horse grazing round its pasture: walking to the next spot, or standing. */
+export interface GrazeTask {
+  kind: 'graze';
+  /** The middle of its herd's pasture. */
+  home: Vec2;
+  spot: Vec2 | null;
+  /** Ticks until it moves on. */
+  wait: number;
+  /** Held by a wrangler (it stands, then follows). */
+  heldBy: EntityId | null;
+}
+
 /** A thrower posted in a watchtower: inside (hidden), it shoots from the tower's height. */
 export interface GarrisonTask {
   kind: 'garrison';
@@ -241,7 +273,9 @@ export type UnitTask =
   | AttackTask
   | AttackMoveTask
   | DrillTask
-  | GarrisonTask;
+  | GarrisonTask
+  | WrangleTask
+  | GrazeTask;
 
 // ---------------------------------------------------------------- entities
 
@@ -347,6 +381,12 @@ export interface Building {
   accepts: ResourceType[] | null;
   /** Set for line sites (roads…): the line and its shape; null for ordinary buildings. */
   line: LineSite | null;
+  /** Ranches: grown horses kept here (a resource: pack horses and mounted soldiers spend them). */
+  horses: number;
+  /** Ranches: ticks left until each foal is grown. */
+  foals: number[];
+  /** Ranches: ticks toward the next foal (while two or more horses are kept and there's room). */
+  breeding: number;
 }
 
 /** One topic under research at a building. */

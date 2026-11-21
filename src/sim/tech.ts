@@ -46,6 +46,9 @@ export type Unlock =
   | 'wallWalks'
   | 'watchtowers'
   | 'gates'
+  | 'ranch'
+  | 'packHorses'
+  | 'riding'
   /** Building levels II–V, for every kind of building (Builder's Yard research). */
   | 'levelII'
   | 'levelIII'
@@ -56,7 +59,7 @@ export type Unlock =
  * Per-player numbers techs can raise (base values in PLAYER_STATS). New
  * kinds of bonus are a new name here plus config, no new code paths.
  */
-export type PlayerStat = 'salvageShare' | 'trenchClimb';
+export type PlayerStat = 'salvageShare' | 'trenchClimb' | 'ranchRoom';
 
 export type TechEffect =
   | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
@@ -69,7 +72,8 @@ export type TechEffect =
  * A field of research, studied at its own kind of building (user: "instead
  * of a skill tree in the middle, buildings for research of each thing").
  */
-export type TechBranch = 'civic' | 'woodcraft' | 'building' | 'mining' | 'learning' | 'melee' | 'ranged';
+export type TechBranch =
+  'civic' | 'woodcraft' | 'building' | 'mining' | 'learning' | 'melee' | 'ranged' | 'horses';
 
 export interface TechDef {
   name: string;
@@ -126,7 +130,11 @@ export type TechId =
   | 'palisades'
   | 'wallWalks'
   | 'watchtowers'
-  | 'gates';
+  | 'gates'
+  | 'wrangling'
+  | 'packHorses'
+  | 'riding'
+  | 'breeding';
 
 /** The fields of research and where each is studied. */
 export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind }[] = [
@@ -137,6 +145,7 @@ export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind
   { id: 'learning', name: 'Scriptorium', at: 'scriptorium' },
   { id: 'melee', name: 'Training Yard', at: 'trainingYard' },
   { id: 'ranged', name: 'Throwing Range', at: 'throwingRange' },
+  { id: 'horses', name: 'Horse Ranch', at: 'ranch' },
 ];
 
 /** The kind of building where `tech` is studied. */
@@ -253,6 +262,18 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: ['militia'],
     hallLevel: 2,
     effects: [{ kind: 'unlock', what: 'throwingRange' }],
+  },
+
+  wrangling: {
+    name: 'Wrangling',
+    description:
+      'Build a Horse Ranch: a worker sent there catches wild horses from the herds, and horses kept there breed.',
+    branch: 'civic',
+    cost: { wood: 180 },
+    seconds: 120,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'ranch' }],
   },
 
   // ---------------------------------------------------------------- woodcraft (forester's lodge)
@@ -573,6 +594,37 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: ['slingCraft'],
     hallLevel: 3,
     effects: [{ kind: 'unitStat', units: ['slinger', 'javelineer'], stat: 'damage', mul: 1.25 }],
+  },
+
+  // ---------------------------------------------------------------- horses (ranch)
+  packHorses: {
+    name: 'Pack Horses',
+    description:
+      'Workers and miners fitted with a horse at the ranch carry three times a load by hand, at full pace.',
+    branch: 'horses',
+    cost: { wood: 160 },
+    seconds: 120,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'packHorses' }],
+  },
+  riding: {
+    name: 'Riding',
+    description: 'Spearmen sent to the ranch ride out as mounted spearmen (clubmen ride from the start).',
+    branch: 'horses',
+    cost: { wood: 220 },
+    seconds: 150,
+    requires: [],
+    hallLevel: 3,
+    effects: [{ kind: 'unlock', what: 'riding' }],
+  },
+  breeding: {
+    name: 'Horse Breeding',
+    description: 'Ranches hold four more horses.',
+    branch: 'horses',
+    cost: { wood: 200 },
+    seconds: 150,
+    requires: [],
+    effects: [{ kind: 'playerStat', stat: 'ranchRoom', add: 4 }],
   },
 
   // ---------------------------------------------------------------- learning (scriptorium)

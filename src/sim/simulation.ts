@@ -5,6 +5,7 @@
 import { applyCommand } from './commands';
 import { collisionSystem } from './systems/collision';
 import { combatSystem } from './systems/combat';
+import { horsesSystem } from './systems/horses';
 import { constructionSystem } from './systems/construction';
 import { forestSystem } from './systems/forest';
 import { forestrySystem } from './systems/forestry';
@@ -40,6 +41,7 @@ export function stepWorld(world: World): void {
   productionSystem(world);
   researchSystem(world);
   combatSystem(world);
+  horsesSystem(world);
   separationSystem(world);
   // Last: whatever moved a unit this tick, its body ends up outside every obstacle.
   collisionSystem(world);

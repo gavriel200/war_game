@@ -14,6 +14,8 @@ export type CatalogCategory =
   | 'sledge'
   | 'militia'
   | 'walls'
+  | 'horse'
+  | 'ranch'
   | 'gate'
   | 'watchtower'
   | 'trainingYard'

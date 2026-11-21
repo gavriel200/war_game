@@ -1,4 +1,5 @@
 /** Registry of all catalog categories, in the order the Design Lab shows them. */
+import { HORSE_VARIANTS, RANCH_VARIANTS } from './horses';
 import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from './defenses';
 import { MILITIA_VARIANTS } from './militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
@@ -108,6 +109,20 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New: once Sledges are researched, workers are fitted with one at the town hall and drag it behind: it carries nearly twice a load by hand (14 instead of 8). Shown empty and with logs, stones and gold.',
     variants: SLEDGE_VARIANTS,
+  },
+  {
+    id: 'horse',
+    label: 'Horses',
+    description:
+      'New: the horse used everywhere: wild herds, ranch paddocks, pack horses and under riders. Shown walking, standing, with packs, and with a rider.',
+    variants: HORSE_VARIANTS,
+  },
+  {
+    id: 'ranch',
+    label: 'Horse Ranch',
+    description:
+      'New: a wrangler catches wild horses and brings them here; horses breed. Shown with six horses kept.',
+    variants: RANCH_VARIANTS,
   },
   {
     id: 'walls',
