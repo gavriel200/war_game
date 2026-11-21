@@ -350,6 +350,15 @@ export class InputController {
     if (selection.unitCount === 0) return;
     const unitIds = selection.unitIds();
 
+    // An enemy unit under the cursor: soldiers attack it.
+    const unitUnder = picker.unit(x, y);
+    const enemy = unitUnder === null ? undefined : world.units.get(unitUnder);
+    if (enemy && enemy.owner !== playerId) {
+      this.deps.issue({ type: 'attack', playerId, unitIds, targetId: enemy.id });
+      effects.gatherPing(enemy.pos);
+      return;
+    }
+
     const buildingId = picker.building(x, y);
     const building = buildingId === null ? undefined : world.buildings.get(buildingId);
     if (building && building.owner === playerId) {
@@ -369,6 +378,15 @@ export class InputController {
         })
       ) {
         this.deps.issue({ type: 'putAway', playerId, unitIds: carrying, buildingId: building.id });
+        effects.gatherPing(building.pos);
+        return;
+      }
+      // Soldiers sent to their hall go in to drill.
+      if (
+        building.complete &&
+        units.some((u) => u !== undefined && UNIT_DEFS[u.kind].drillsAt === building.kind)
+      ) {
+        this.deps.issue({ type: 'drill', playerId, unitIds, buildingId: building.id });
         effects.gatherPing(building.pos);
         return;
       }

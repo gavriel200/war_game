@@ -2,6 +2,8 @@
  * Builds a small 3D showcase scene for one catalog variant: the model on a
  * round stand of grass, lit like the game, with a camera framing it.
  */
+import { MILITIA_KINDS, MILITIA_VARIANTS } from '../render/catalog/militia';
+import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from '../render/catalog/militaryHalls';
 import {
   Box3,
   BoxGeometry,
@@ -134,6 +136,32 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         store.root.add(levels.root);
         return { root: store.root, setLevel: levels.setLevel };
       });
+    }
+    case 'militia': {
+      const variant = resolveVariant(MILITIA_VARIANTS, variantId);
+      const group = new Group();
+      MILITIA_KINDS.forEach((kind, i) => {
+        const m = variant.build(s.teamColor, kind);
+        animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 1 + i });
+        m.root.position.set((i - 1.5) * 0.9, 0, 0);
+        group.add(m.root);
+      });
+      return showcase(s, group, 2.6);
+    }
+    case 'trainingYard':
+    case 'throwingRange': {
+      const list = category === 'trainingYard' ? TRAINING_YARD_VARIANTS : THROWING_RANGE_VARIANTS;
+      const group = new Group();
+      group.add(resolveVariant(list, variantId).build(s.teamColor).root);
+      const soldier = s.design.militia.build(
+        s.teamColor,
+        category === 'trainingYard' ? 'spearman' : 'slinger',
+      );
+      animateHuman(soldier, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      soldier.root.position.set(2.5, 0, 1.9);
+      soldier.root.rotation.y = -0.8;
+      group.add(soldier.root);
+      return showcase(s, group, 4.6);
     }
     case 'sledge': {
       // A worker pulling it, then the sledge with each load, side by side.

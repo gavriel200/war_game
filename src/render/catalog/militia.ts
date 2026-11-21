@@ -1,0 +1,112 @@
+/**
+ * Militia options: the first soldiers of the Wood Age. Each option dresses
+ * all four kinds alike (one look for your army): clubmen and spearmen from
+ * the Training Yard, slingers and javelineers from the Throwing Range. Same
+ * rig and animations as the workers; the team color is the main garment,
+ * and the weapon tells the kinds apart at a glance.
+ */
+import { DEFAULT_PROPORTIONS, type HumanModel, type HumanTool } from '../models/humanRig';
+import type { Outfit } from '../models/humanBody';
+import type { UnitKind } from '../../sim/types';
+import type { VariantMeta } from './types';
+import { person } from './workers';
+
+/** The soldier kinds a militia look dresses. */
+export type MilitiaKind = Extract<UnitKind, 'clubman' | 'spearman' | 'slinger' | 'javelineer'>;
+
+export const MILITIA_KINDS: readonly MilitiaKind[] = ['clubman', 'spearman', 'slinger', 'javelineer'];
+
+export interface MilitiaVariant extends VariantMeta {
+  build(teamColor: number, kind: MilitiaKind): HumanModel;
+}
+
+const TOOLS: Record<MilitiaKind, HumanTool> = {
+  clubman: 'club',
+  spearman: 'spear',
+  slinger: 'sling',
+  javelineer: 'javelin',
+};
+
+const SKIN = 0xe2b48c;
+const SKIN_TAN = 0xc99670;
+const LINEN = 0xd9cdb0;
+const LEATHER = 0x6a4428;
+const LEATHER_DARK = 0x4a3020;
+const BOOT = 0x3b2a1e;
+const HIDE = 0x8a6a48;
+
+/** Builds a militia look from an outfit per kind. */
+function militia(outfit: (team: number, kind: MilitiaKind) => Outfit) {
+  return (team: number, kind: MilitiaKind): HumanModel =>
+    person((t) => outfit(t, kind), DEFAULT_PROPORTIONS, TOOLS[kind])(team);
+}
+
+export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
+  {
+    id: 'levy-tunics',
+    name: 'Levy Tunics',
+    description:
+      'Villagers called to arms: team tunics over linen, leather belts. Melee men wear a padded team coif; throwers go bareheaded with a sash.',
+    round: 1,
+    build: militia((team, kind) => ({
+      build: kind === 'spearman' ? 'broad' : 'normal',
+      skin: kind === 'slinger' ? SKIN : SKIN_TAN,
+      hair: 0x4a3020,
+      hairStyle: 'short',
+      shirt: team,
+      sleeves: 'long',
+      tunicSkirt: team,
+      quilted: kind === 'clubman' || kind === 'spearman',
+      trousers: 0x5a4a3a,
+      boots: BOOT,
+      belt: LEATHER_DARK,
+      ...(kind === 'clubman' || kind === 'spearman' ? { hat: { kind: 'coif' as const, color: team } } : {}),
+    })),
+  },
+  {
+    id: 'hide-warband',
+    name: 'Hide Warband',
+    description:
+      'Rough and ready: hide jerkins over team shirts, fur-trimmed. Spearmen and clubmen in a team hood and capelet; throwers in a knit cap.',
+    round: 1,
+    build: militia((team, kind) => ({
+      build: kind === 'clubman' ? 'broad' : 'normal',
+      skin: SKIN_TAN,
+      hair: 0x2e2018,
+      hairStyle: 'long',
+      ...(kind === 'clubman' || kind === 'spearman' ? { beard: 0x2e2018 } : {}),
+      shirt: team,
+      sleeves: 'rolled',
+      apron: HIDE,
+      trousers: 0x3e3a34,
+      boots: BOOT,
+      belt: LEATHER,
+      ...(kind === 'clubman' || kind === 'spearman'
+        ? { hood: team, capelet: team }
+        : { hat: { kind: 'knitCap' as const, color: team } }),
+    })),
+  },
+  {
+    id: 'watchmen',
+    name: 'Town Watch',
+    description:
+      'A neater town watch: long team coats with a leather belt and a linen kerchief. Melee men in a team capelet; throwers with a kerchief on the head.',
+    round: 1,
+    build: militia((team, kind) => ({
+      build: 'normal',
+      skin: SKIN,
+      hair: 0x6a4a2a,
+      hairStyle: 'short',
+      shirt: team,
+      sleeves: 'long',
+      tunicSkirt: team,
+      vest: LEATHER,
+      trousers: 0x4a4038,
+      boots: BOOT,
+      belt: LEATHER_DARK,
+      ...(kind === 'clubman' || kind === 'spearman'
+        ? { capelet: team, hat: { kind: 'coif' as const, color: LINEN } }
+        : { hat: { kind: 'kerchief' as const, color: LINEN } }),
+    })),
+  },
+];

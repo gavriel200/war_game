@@ -20,7 +20,16 @@ export type Cost = Partial<Stockpile>;
  * Workers chop wood and build; miners (retrained workers) mine stone and
  * gold; builders (researched, trained at the town hall) build and haul fast.
  */
-export type UnitKind = 'worker' | 'miner' | 'builder';
+export type UnitKind =
+  | 'worker'
+  | 'miner'
+  | 'builder'
+  /** Militia from the Training Yard: wooden clubs and wooden spears (melee). */
+  | 'clubman'
+  | 'spearman'
+  /** Militia retrained at the Throwing Range: slings and javelins (ranged). */
+  | 'slinger'
+  | 'javelineer';
 
 /**
  * What a gatherer carries its loads with: by hand, a sledge (fitted at the
@@ -35,6 +44,8 @@ export type BuildingKind =
   | 'forester'
   | 'scriptorium'
   | 'builderYard'
+  | 'trainingYard'
+  | 'throwingRange'
   | 'roadDirt'
   | 'roadWood'
   | 'roadStone'
@@ -181,8 +192,37 @@ export interface TendTask {
   progress: number;
 }
 
+/** Fight one enemy: close in to reach (melee) or range (ranged), then strike when ready. */
+export interface AttackTask {
+  kind: 'attack';
+  targetId: EntityId;
+}
+
+/** Walk somewhere, fighting any enemy met on the way, then carry on. */
+export interface AttackMoveTask {
+  kind: 'attackMove';
+  target: Vec2;
+}
+
+/** A soldier drilling inside its hall (hidden): practice makes it fight better (Unit.drilled). */
+export interface DrillTask {
+  kind: 'drill';
+  buildingId: EntityId;
+  phase: 'toBuilding' | 'drilling';
+}
+
 export type UnitTask =
-  IdleTask | MoveTask | GatherTask | BuildTask | TrainTask | StudyTask | PutAwayTask | TendTask;
+  | IdleTask
+  | MoveTask
+  | GatherTask
+  | BuildTask
+  | TrainTask
+  | StudyTask
+  | PutAwayTask
+  | TendTask
+  | AttackTask
+  | AttackMoveTask
+  | DrillTask;
 
 // ---------------------------------------------------------------- entities
 
@@ -224,6 +264,12 @@ export interface Unit {
   studied: number;
   /** What it carries loads with (GEAR_DEFS). */
   gear: Gear;
+  /** Health left (UnitDef.hp when whole); at 0 it dies. */
+  hp: number;
+  /** Ticks until it can strike again. */
+  cooldown: number;
+  /** Ticks of drill: practice makes soldiers fight better (COMBAT.drill). */
+  drilled: number;
 }
 
 /** Growth stages of a tree; other resources are always 'mature'. */
@@ -317,6 +363,19 @@ export type SimEvent =
   | { type: 'buildingComplete'; playerId: PlayerId; buildingId: EntityId }
   | { type: 'buildingDemolished'; playerId: PlayerId; buildingId: EntityId; pos: Vec2 }
   | { type: 'researchComplete'; playerId: PlayerId; tech: TechId }
+  /** A strike or a throw: `hit` false for a miss (ranged); `at` is where it landed. */
+  | {
+      type: 'attack';
+      attackerId: EntityId;
+      targetId: EntityId;
+      ranged: boolean;
+      hit: boolean;
+      from: Vec2;
+      at: Vec2;
+      /** Seconds the missile flies (0 for melee). */
+      flight: number;
+    }
+  | { type: 'unitDied'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; pos: Vec2 }
   | { type: 'upgradeComplete'; playerId: PlayerId; buildingId: EntityId; level: number }
   /** A new unit came out of a building (bought), or an existing one finished retraining. */
   | { type: 'unitReady'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; retrained: boolean }

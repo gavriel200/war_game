@@ -21,10 +21,18 @@ export type UnitStat =
   /** Construction work per tick (base `UnitDef.buildRate`). */
   | 'buildRate'
   /** Research speed as a learner (base `UnitDef.studyRate`). */
-  | 'studyRate';
+  | 'studyRate'
+  /** Fighting: damage per strike, reach, health (base UnitDef). */
+  | 'damage'
+  | 'range'
+  | 'hp';
 
 export type Unlock =
   | 'builderYard'
+  | 'trainingYard'
+  | 'throwingRange'
+  | 'spears'
+  | 'javelins'
   | 'miningWorkshop'
   | 'scriptorium'
   | 'builder'
@@ -57,7 +65,7 @@ export type TechEffect =
  * A field of research, studied at its own kind of building (user: "instead
  * of a skill tree in the middle, buildings for research of each thing").
  */
-export type TechBranch = 'civic' | 'woodcraft' | 'building' | 'mining' | 'learning';
+export type TechBranch = 'civic' | 'woodcraft' | 'building' | 'mining' | 'learning' | 'melee' | 'ranged';
 
 export interface TechDef {
   name: string;
@@ -102,7 +110,15 @@ export type TechId =
   | 'oreBaskets'
   | 'sureFooting'
   | 'studyHabits'
-  | 'lecterns';
+  | 'lecterns'
+  | 'militia'
+  | 'throwers'
+  | 'spears'
+  | 'shields'
+  | 'clubDrill'
+  | 'slingCraft'
+  | 'javelins'
+  | 'hardenedTips';
 
 /** The fields of research and where each is studied. */
 export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind }[] = [
@@ -111,6 +127,8 @@ export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind
   { id: 'building', name: "Builder's Yard", at: 'builderYard' },
   { id: 'mining', name: 'Mining Workshop', at: 'miningWorkshop' },
   { id: 'learning', name: 'Scriptorium', at: 'scriptorium' },
+  { id: 'melee', name: 'Training Yard', at: 'trainingYard' },
+  { id: 'ranged', name: 'Throwing Range', at: 'throwingRange' },
 ];
 
 /** The kind of building where `tech` is studied. */
@@ -204,6 +222,29 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: ['longhouse'],
     hallLevel: 3,
     effects: [{ kind: 'population', building: 'townHall', add: 6 }],
+  },
+
+  militia: {
+    name: 'Militia',
+    description:
+      'Build a Training Yard: it trains clubmen (and spearmen once researched), and soldiers drill there.',
+    branch: 'civic',
+    cost: { wood: 150 },
+    seconds: 90,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'trainingYard' }],
+  },
+  throwers: {
+    name: 'Throwers',
+    description:
+      'Build a Throwing Range: militia sent there come out slingers (or javelineers once researched).',
+    branch: 'civic',
+    cost: { wood: 150 },
+    seconds: 90,
+    requires: ['militia'],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'throwingRange' }],
   },
 
   // ---------------------------------------------------------------- woodcraft (forester's lodge)
@@ -422,6 +463,67 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: [],
     hallLevel: 3,
     effects: [{ kind: 'unitStat', units: ['miner'], stat: 'speed', mul: 1.15 }],
+  },
+
+  // ---------------------------------------------------------------- melee (training yard)
+  spears: {
+    name: 'Wooden Spears',
+    description: 'Train spearmen: a fire-hardened spear reaches further and they are a little tougher.',
+    branch: 'melee',
+    cost: { wood: 120 },
+    seconds: 90,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'spears' }],
+  },
+  clubDrill: {
+    name: 'Club Drill',
+    description: 'Clubmen and spearmen hit 20% harder.',
+    branch: 'melee',
+    cost: { wood: 160 },
+    seconds: 120,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['clubman', 'spearman'], stat: 'damage', mul: 1.2 }],
+  },
+  shields: {
+    name: 'Wicker Shields',
+    description: 'Clubmen and spearmen carry woven shields: a quarter more health.',
+    branch: 'melee',
+    cost: { wood: 220 },
+    seconds: 150,
+    requires: ['clubDrill'],
+    hallLevel: 3,
+    effects: [{ kind: 'unitStat', units: ['clubman', 'spearman'], stat: 'hp', mul: 1.25 }],
+  },
+
+  // ---------------------------------------------------------------- ranged (throwing range)
+  slingCraft: {
+    name: 'Sling Craft',
+    description: 'Better slings: slingers reach 15% further.',
+    branch: 'ranged',
+    cost: { wood: 140 },
+    seconds: 90,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['slinger'], stat: 'range', mul: 1.15 }],
+  },
+  javelins: {
+    name: 'Javelins',
+    description:
+      'Spearmen sent to the range come out javelineers: shorter reach than a sling, much harder hits.',
+    branch: 'ranged',
+    cost: { wood: 160 },
+    seconds: 120,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'javelins' }],
+  },
+  hardenedTips: {
+    name: 'Hardened Tips',
+    description: 'Sling stones and javelins hit a quarter harder.',
+    branch: 'ranged',
+    cost: { wood: 220 },
+    seconds: 150,
+    requires: ['slingCraft'],
+    hallLevel: 3,
+    effects: [{ kind: 'unitStat', units: ['slinger', 'javelineer'], stat: 'damage', mul: 1.25 }],
   },
 
   // ---------------------------------------------------------------- learning (scriptorium)

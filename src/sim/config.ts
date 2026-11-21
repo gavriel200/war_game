@@ -82,6 +82,22 @@ export interface UnitDef {
   studyRate: number;
   /** Can work as a forester at a Forester's Lodge. */
   tends: boolean;
+  /** Health when whole. */
+  hp: number;
+  /** Damage per strike or throw (0: doesn't fight). */
+  damage: number;
+  /** Seconds between strikes. */
+  attackSeconds: number;
+  /** Reach (m, from body to body): an arm or spear for melee, a throw for ranged (on level ground). */
+  range: number;
+  /** Throws or slings at a distance (COMBAT: aim falls with distance, reach grows downhill). */
+  ranged: boolean;
+  /** How far it notices enemies by itself (m). */
+  sight: number;
+  /** Taken off every hit it takes (at least 1 damage always gets through). */
+  armor: number;
+  /** Where it drills to fight better (its hall), if anywhere. */
+  drillsAt?: BuildingKind;
 }
 
 /**
@@ -102,6 +118,30 @@ export const RESEARCH = {
   maxPerTopic: 4,
   experienceBonus: 0.5,
   experienceSeconds: 600,
+} as const;
+
+/**
+ * Fighting (systems/combat.ts). Ranged aim: `nearAccuracy` up to
+ * `nearShare` of the reach, falling to `farAccuracy` at the very end.
+ * Height: every meter the thrower stands above the target adds
+ * `downhillPerMeter` to the reach (up to `maxDownhill`); throwing uphill
+ * takes it off (down to `maxUphill`). Drill: `seconds` inside its hall
+ * make a soldier hit `damageBonus` harder (melee) or aim `aimBonus`
+ * better (ranged). Missiles fly at `missileSpeed` m/s (shown only).
+ */
+export const COMBAT = {
+  nearAccuracy: 0.95,
+  farAccuracy: 0.35,
+  nearShare: 0.4,
+  downhillPerMeter: 0.05,
+  maxDownhill: 0.3,
+  maxUphill: -0.15,
+  drill: { seconds: 180, damageBonus: 0.3, aimBonus: 0.15 },
+  missileSpeed: 14,
+  /** Idle soldiers look for enemies this often (s). */
+  scanSeconds: 0.5,
+  /** Melee fighters strike from this far past their reach while closing in (m). */
+  meleeSlack: 0.3,
 } as const;
 
 /** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
@@ -128,6 +168,13 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     studies: true,
     studyRate: 1,
     tends: true,
+    hp: 25,
+    damage: 0,
+    attackSeconds: 1,
+    range: 0.5,
+    ranged: false,
+    sight: 6,
+    armor: 0,
   },
   /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
   miner: {
@@ -145,6 +192,13 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     studies: false,
     studyRate: 0,
     tends: false,
+    hp: 30,
+    damage: 0,
+    attackSeconds: 1,
+    range: 0.5,
+    ranged: false,
+    sight: 6,
+    armor: 0,
   },
   /** Researched specialist: builds four times as fast as a worker and hauls more; gathers nothing. */
   builder: {
@@ -162,8 +216,93 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     studies: false,
     studyRate: 0,
     tends: false,
+    hp: 30,
+    damage: 0,
+    attackSeconds: 1,
+    range: 0.5,
+    ranged: false,
+    sight: 6,
+    armor: 0,
   },
+  /** Wooden club: quick, cheap, hits hard up close. */
+  clubman: soldier({
+    speed: 3.3,
+    hp: 60,
+    damage: 6,
+    attackSeconds: 1.2,
+    range: 0.5,
+    ranged: false,
+    sight: 8,
+    armor: 0,
+    drillsAt: 'trainingYard',
+  }),
+  /** Wooden spear: longer reach and a little tougher. */
+  spearman: soldier({
+    speed: 3.1,
+    hp: 70,
+    damage: 8,
+    attackSeconds: 1.5,
+    range: 1.3,
+    ranged: false,
+    sight: 8,
+    armor: 1,
+    drillsAt: 'trainingYard',
+  }),
+  /** Sling: the longest reach, a light stone, not much aim far out. */
+  slinger: soldier({
+    speed: 3.3,
+    hp: 35,
+    damage: 4,
+    attackSeconds: 2,
+    range: 12,
+    ranged: true,
+    sight: 14,
+    armor: 0,
+    drillsAt: 'throwingRange',
+  }),
+  /** Javelins: shorter reach, heavy hits. */
+  javelineer: soldier({
+    speed: 3.2,
+    hp: 45,
+    damage: 9,
+    attackSeconds: 2.6,
+    range: 9,
+    ranged: true,
+    sight: 12,
+    armor: 0,
+    drillsAt: 'throwingRange',
+  }),
 };
+
+/** A soldier's def: fights, gathers and builds nothing. */
+function soldier(stats: {
+  speed: number;
+  hp: number;
+  damage: number;
+  attackSeconds: number;
+  range: number;
+  ranged: boolean;
+  sight: number;
+  armor: number;
+  drillsAt: BuildingKind;
+}): UnitDef {
+  return {
+    radius: 0.35,
+    carryCapacity: 0,
+    gatherSeconds: 1,
+    pickupSeconds: 1,
+    gathers: [],
+    builds: false,
+    haulCapacity: 0,
+    carrySpeed: 1,
+    buildRate: 0,
+    autoBuildDefault: false,
+    studies: false,
+    studyRate: 0,
+    tends: false,
+    ...stats,
+  };
+}
 
 /** A unit a building produces: paid when ordered, appears at the door after `seconds`. */
 export interface TrainOption {
@@ -200,6 +339,8 @@ export interface RetrainOption {
   to: UnitKind;
   cost: Cost;
   seconds: number;
+  /** Research needed before it can be ordered. */
+  unlock?: Unlock;
 }
 
 /** Most units one building can have ordered at once. */
@@ -534,6 +675,48 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researchSlots: 1,
     levels: woodFirstLevels(80, RESEARCH_LEVELS),
     forestry: { radius: 9, maxTrees: 16, plantSeconds: 4, waterSeconds: 3, boostSeconds: 90, restSeconds: 6 },
+  },
+  /** Melee militia: trains clubmen and spearmen; researches melee; soldiers drill here. */
+  trainingYard: {
+    radius: 2.6,
+    // Every Training Yard option fits inside this (gate facing +z).
+    footprint: [{ shape: 'rect', minX: -2.1, maxX: 2.1, minZ: -1.8, maxZ: 1.8 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: { wood: 140 },
+    buildSeconds: 80,
+    trains: [
+      { unit: 'clubman', cost: { wood: 30 }, seconds: 18 },
+      { unit: 'spearman', cost: { wood: 40 }, seconds: 22, unlock: 'spears' },
+    ],
+    retrains: [],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'trainingYard',
+    levels: woodFirstLevels(140, RESEARCH_LEVELS),
+  },
+  /** Ranged militia: militia walk in and come out slingers or javelineers; researches ranged. */
+  throwingRange: {
+    radius: 2.6,
+    // Every Throwing Range option fits inside this (open side facing +z).
+    footprint: [{ shape: 'rect', minX: -2.1, maxX: 2.1, minZ: -1.8, maxZ: 1.8 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: { wood: 140 },
+    buildSeconds: 80,
+    trains: [],
+    retrains: [
+      { from: 'clubman', to: 'slinger', cost: { wood: 20 }, seconds: 15 },
+      { from: 'spearman', to: 'javelineer', cost: { wood: 30 }, seconds: 20, unlock: 'javelins' },
+    ],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'throwingRange',
+    levels: woodFirstLevels(140, RESEARCH_LEVELS),
   },
   /** The building hall: researches levels, fences and roads; trains builders. */
   builderYard: {

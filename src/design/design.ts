@@ -1,4 +1,10 @@
 /** Resolves design choices into concrete catalog variants. No JSON import here (safe for the lab). */
+import { MILITIA_VARIANTS, type MilitiaVariant } from '../render/catalog/militia';
+import {
+  type HallVariant,
+  THROWING_RANGE_VARIANTS,
+  TRAINING_YARD_VARIANTS,
+} from '../render/catalog/militaryHalls';
 import { BUILDER_VARIANTS, type BuilderVariant } from '../render/catalog/builders';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { FENCE_STYLES, type FenceStyle } from '../render/catalog/fences';
@@ -36,6 +42,9 @@ export interface ActiveDesign {
   forester: ForesterVariant;
   builderYard: BuilderYardVariant;
   sledge: SledgeVariant;
+  militia: MilitiaVariant;
+  trainingYard: HallVariant;
+  throwingRange: HallVariant;
   foundations: FoundationStyle;
   scriptorium: ScriptoriumVariant;
   worker: WorkerVariant;
@@ -66,6 +75,9 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     forester: resolveVariant(FORESTER_VARIANTS, pick('forester')),
     builderYard: resolveVariant(BUILDER_YARD_VARIANTS, pick('builderYard')),
     sledge: resolveVariant(SLEDGE_VARIANTS, pick('sledge')),
+    militia: resolveVariant(MILITIA_VARIANTS, pick('militia')),
+    trainingYard: resolveVariant(TRAINING_YARD_VARIANTS, pick('trainingYard')),
+    throwingRange: resolveVariant(THROWING_RANGE_VARIANTS, pick('throwingRange')),
     foundations: resolveVariant(FOUNDATION_STYLES, pick('foundations')),
     scriptorium: resolveVariant(SCRIPTORIUM_VARIANTS, pick('scriptorium')),
     worker: resolveVariant(WORKER_VARIANTS, pick('worker')),

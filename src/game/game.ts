@@ -2,6 +2,7 @@
  * Composition root: creates the World and wires simulation, rendering,
  * input and UI together. Owns the per-frame orchestration.
  */
+import { ReachRings } from '../render/reachRings';
 import { workforceView } from '../ui/workforce';
 import { Group, type Mesh, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CameraController } from '../input/cameraController';
@@ -94,6 +95,9 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   storehouse: 'Extra storage. Choose which resources it takes.',
   forester: 'Researches woodcraft (axes, sledges). A worker sent here plants and waters trees nearby.',
   builderYard: 'Researches building: levels II–V for every building, fences, roads. Trains builders.',
+  trainingYard: 'Trains clubmen and spearmen (wood); researches melee; soldiers drill here to fight better.',
+  throwingRange:
+    'Militia sent here come out slingers or javelineers; researches ranged; throwers drill here.',
   scriptorium: 'Learners here study more topics at once. Upgrade it for more.',
   roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',
   roadWood: 'Wood per meter. Faster to walk. Click each corner, right-click to lay it.',
@@ -261,6 +265,7 @@ export class Game {
   private navRefreshTimer = 0;
   private readonly highlighter: Highlighter;
   private readonly highlightOverlay: HighlightOverlay;
+  private readonly reachRings: ReachRings;
   private readonly groups = new ControlGroups();
   private ctrlHeld = false;
   /** Current Ctrl-highlight markers (null when not shown). */
@@ -336,7 +341,7 @@ export class Game {
         onDevCheat: (cheat) => {
           const me = this.world.players[LOCAL_PLAYER];
           this.issue(
-            cheat === 'researchAll'
+            cheat === 'researchAll' || cheat === 'spawnRaiders'
               ? { type: 'devCheat', playerId: LOCAL_PLAYER, cheat }
               : {
                   type: 'devCheat',
@@ -394,6 +399,10 @@ export class Game {
           return design.scriptorium.build(team).root;
         case 'builderYard':
           return design.builderYard.build(team).root;
+        case 'trainingYard':
+          return design.trainingYard.build(team).root;
+        case 'throwingRange':
+          return design.throwingRange.build(team).root;
         case 'forester': {
           // While placing, show how far the forester will work.
           const group = new Group();
@@ -460,6 +469,7 @@ export class Game {
       this.ctrlHeld = false;
     });
     this.highlightOverlay = new HighlightOverlay(this.ctx.scene, this.world.terrain);
+    this.reachRings = new ReachRings(this.ctx.scene);
     this.loop = new GameLoop(
       () => this.tick(),
       (alpha, dt) => this.frame(alpha, dt),
@@ -585,12 +595,23 @@ export class Game {
     this.highlighter.render();
 
     this.updateHighlights(dt);
+    this.updateReach();
     this.updateHud(dt);
     this.minimap.update(dt, {
       world: this.world,
       selectedUnits: this.selection.units,
       view: this.viewFootprint(),
     });
+  }
+
+  /** Throwers' reach on the ground: all of yours while Ctrl is held, else the selected ones. */
+  private updateReach(): void {
+    const all = this.ctrlHeld && !this.hud.dock.open;
+    const units = [...this.world.units.values()].filter(
+      (u) => u.owner === LOCAL_PLAYER && !isInside(u) && (all || this.selection.units.has(u.id)),
+    );
+    if (units.length === 0) this.reachRings.hide();
+    else this.reachRings.update(this.world, units);
   }
 
   /** While Ctrl is held: rings and labels on what needs attention (recomputed a few times a second). */
@@ -785,6 +806,24 @@ export class Game {
 
   private handleEvents(): void {
     for (const event of this.pendingEvents) {
+      if (event.type === 'attack') {
+        if (event.ranged) {
+          const attacker = this.world.units.get(event.attackerId);
+          this.effects.missile(
+            event.from,
+            event.at,
+            event.flight,
+            attacker?.kind === 'javelineer',
+            event.hit,
+          );
+        } else this.effects.puff(event.at, 0.9, 0xc85a3a);
+      }
+      if (event.type === 'unitDied' && event.playerId === LOCAL_PLAYER) {
+        this.hud.notify(
+          `${unitKindName(event.kind)} <b>${villagerName(event.unitId, this.world.seed)}</b> has fallen`,
+          'warn',
+        );
+      }
       if (event.type === 'resourceDeposited' && event.playerId === LOCAL_PLAYER) {
         const y = terrainHeight(this.world.terrain, event.pos.x, event.pos.z) + 2;
         const screen = this.picker.worldToScreen(this.tmp.set(event.pos.x, y, event.pos.z));

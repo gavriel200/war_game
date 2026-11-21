@@ -105,7 +105,7 @@ export interface DockEvents {
   onSelectUnits: (ids: readonly number[]) => void;
 }
 
-export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll';
+export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll' | 'spawnRaiders';
 
 export interface DockState {
   buildOffers: readonly BuildOffer[];
@@ -130,6 +130,8 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   storehouse: storehouseIcon,
   forester: foresterIcon,
   builderYard: workshopIcon,
+  trainingYard: workshopIcon,
+  throwingRange: workshopIcon,
   scriptorium: scriptoriumIcon,
   roadDirt: () => roadIcon('#7a5a38'),
   roadWood: () => roadIcon('#b8864e'),
@@ -394,7 +396,12 @@ export class Dock {
       return;
     }
     const cheat = target.closest<HTMLElement>('[data-cheat]')?.dataset['cheat'];
-    if (cheat === 'researchAll' || cheat === 'instantBuild' || cheat === 'unlockAll') {
+    if (
+      cheat === 'researchAll' ||
+      cheat === 'instantBuild' ||
+      cheat === 'unlockAll' ||
+      cheat === 'spawnRaiders'
+    ) {
       this.events.onDevCheat(cheat);
       return;
     }
@@ -669,6 +676,7 @@ function devHtml(state: DockState): string {
   });
   const cheats = `
     <button class="dock-dev ${unlock ? 'on' : ''}" data-cheat="unlockAll" ${unlockTip}>🔓 Unlock all: ${unlock ? 'on' : 'off'}</button>
+    <button class="dock-dev" data-cheat="spawnRaiders" ${tipAttr({ title: 'Spawn raiders', body: 'A band of raiders (clubmen, a spearman, slingers) appears at the east edge and marches on your town hall.' })}>⚔ Raiders</button>
     <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>📜 Research all</button>
     <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>⚒ Instant build: ${instant ? 'on' : 'off'}</button>`;
   return `<div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
