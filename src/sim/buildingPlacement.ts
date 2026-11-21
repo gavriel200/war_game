@@ -3,7 +3,7 @@
  * enforces it) and the UI (which tints the placement preview), so the
  * preview never promises a spot the sim would refuse.
  */
-import { BUILDING_DEFS, NAV, NAV_PLACEMENT } from './config';
+import { BUILDING_DEFS, NAV, NAV_PLACEMENT, SURFACES, type Surface, WALL_TIERS } from './config';
 import type { Vec2 } from './core/vec2';
 import { polylineCells, polylineLength } from './ground';
 import { forEachFootprintCell } from './nav/navGrid';
@@ -20,16 +20,35 @@ export const LINE_LENGTH = { min: 1, max: 120 } as const;
  * length limits, on the map, and over open ground (no buildings, trees,
  * rocks or cliffs in the way).
  */
-export function checkLinePlacement(world: World, points: readonly Vec2[], width: number): PlacementResult {
+/** Whether the cell holds a wall of a lower tier than `tier` (0: any wall). */
+function lesserWall(world: World, idx: number, tier: number): boolean {
+  const t = WALL_TIERS.indexOf(SURFACES[world.ground.surface[idx] ?? 0] ?? 'none');
+  return t >= 0 && (tier === 0 || t < tier);
+}
+
+/**
+ * Checks a line site. `surface`: the line's surface; a wall may be laid over
+ * a lesser wall (that's an upgrade), so those cells don't count as blocked.
+ */
+export function checkLinePlacement(
+  world: World,
+  points: readonly Vec2[],
+  width: number,
+  surface?: Surface,
+): PlacementResult {
+  const wallTier = surface ? WALL_TIERS.indexOf(surface) : -1;
   if (points.length < 2) return 'tooShort';
   const length = polylineLength(points);
   if (length < LINE_LENGTH.min) return 'tooShort';
   if (length > LINE_LENGTH.max) return 'tooLong';
   const h = world.terrain.playableHalfSize - 0.5;
   for (const p of points) if (Math.abs(p.x) > h || Math.abs(p.z) > h) return 'outOfBounds';
-  for (const idx of polylineCells(world.nav, points, width)) {
+  // Walls are checked over their whole band (see lineBand): narrower than a cell, they would miss it.
+  const band = wallTier >= 0 ? width + 2 * NAV.clearance : width;
+  for (const idx of polylineCells(world.nav, points, band)) {
     const cost = world.nav.terrainCost[idx] ?? 0;
-    if ((world.nav.blockers[idx] ?? 0) > 0 || cost <= 0) return 'blocked';
+    const overWall = wallTier > 0 && lesserWall(world, idx, wallTier);
+    if (((world.nav.blockers[idx] ?? 0) > 0 && !overWall) || cost <= 0) return 'blocked';
   }
   return 'ok';
 }
@@ -55,8 +74,9 @@ export function checkPlacement(
       return;
     }
     const cost = world.nav.terrainCost[idx] ?? 0;
-    if ((world.nav.blockers[idx] ?? 0) > 0 || cost <= 0 || cost > NAV_PLACEMENT.maxTerrainCost)
-      result = 'blocked';
+    // A gate goes over a wall: walled cells are fine for it.
+    const blocked = (world.nav.blockers[idx] ?? 0) > 0 && !(kind === 'gate' && lesserWall(world, idx, 0));
+    if (blocked || cost <= 0 || cost > NAV_PLACEMENT.maxTerrainCost) result = 'blocked';
   });
   return result;
 }

@@ -1,4 +1,12 @@
 /** Resolves design choices into concrete catalog variants. No JSON import here (safe for the lab). */
+import {
+  GATE_VARIANTS,
+  type GateVariant,
+  WALL_STYLES,
+  type WallStyle,
+  WATCHTOWER_VARIANTS,
+  type WatchtowerVariant,
+} from '../render/catalog/defenses';
 import { MILITIA_VARIANTS, type MilitiaVariant } from '../render/catalog/militia';
 import {
   type HallVariant,
@@ -43,6 +51,9 @@ export interface ActiveDesign {
   builderYard: BuilderYardVariant;
   sledge: SledgeVariant;
   militia: MilitiaVariant;
+  walls: WallStyle;
+  gate: GateVariant;
+  watchtower: WatchtowerVariant;
   trainingYard: HallVariant;
   throwingRange: HallVariant;
   foundations: FoundationStyle;
@@ -76,6 +87,9 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     builderYard: resolveVariant(BUILDER_YARD_VARIANTS, pick('builderYard')),
     sledge: resolveVariant(SLEDGE_VARIANTS, pick('sledge')),
     militia: resolveVariant(MILITIA_VARIANTS, pick('militia')),
+    walls: resolveVariant(WALL_STYLES, pick('walls')),
+    gate: resolveVariant(GATE_VARIANTS, pick('gate')),
+    watchtower: resolveVariant(WATCHTOWER_VARIANTS, pick('watchtower')),
     trainingYard: resolveVariant(TRAINING_YARD_VARIANTS, pick('trainingYard')),
     throwingRange: resolveVariant(THROWING_RANGE_VARIANTS, pick('throwingRange')),
     foundations: resolveVariant(FOUNDATION_STYLES, pick('foundations')),

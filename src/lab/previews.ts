@@ -2,6 +2,7 @@
  * Builds a small 3D showcase scene for one catalog variant: the model on a
  * round stand of grass, lit like the game, with a camera framing it.
  */
+import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from '../render/catalog/defenses';
 import { MILITIA_KINDS, MILITIA_VARIANTS } from '../render/catalog/militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from '../render/catalog/militaryHalls';
 import {
@@ -136,6 +137,36 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         store.root.add(levels.root);
         return { root: store.root, setLevel: levels.setLevel };
       });
+    }
+    case 'walls': {
+      // A stretch of each tier (II–V) side by side, with your fence (I) first.
+      const style = resolveVariant(WALL_STYLES, variantId);
+      const group = new Group();
+      for (let tier = 1; tier <= 5; tier++) {
+        const holder = new Group();
+        const len = 3;
+        if (tier === 1) holder.add(new Mesh(s.design.fences.build(len, 7), PAINTED_FLAT));
+        else holder.add(new Mesh(style.build(len, tier * 13, tier), PAINTED_FLAT));
+        holder.position.set((tier - 3) * 2.2, 0, -len / 2);
+        group.add(holder);
+      }
+      return showcase(s, group, 6.2);
+    }
+    case 'gate': {
+      const group = new Group();
+      group.add(resolveVariant(GATE_VARIANTS, variantId).build(s.teamColor).root);
+      for (const side of [-1, 1]) {
+        const wall = new Mesh(s.design.walls.build(2.5, side + 3, 2), PAINTED_FLAT);
+        // Panels run along +z: turn them to run along x, out from the gate.
+        wall.rotation.y = side * (Math.PI / 2);
+        wall.position.set(side * 1.3, 0, 0);
+        group.add(wall);
+      }
+      return showcase(s, group, 4.2);
+    }
+    case 'watchtower': {
+      const variant = resolveVariant(WATCHTOWER_VARIANTS, variantId);
+      return levelRow(s, 3.2, 5, () => variant.build(s.teamColor));
     }
     case 'militia': {
       const variant = resolveVariant(MILITIA_VARIANTS, variantId);

@@ -12,20 +12,29 @@
  * ordered is a site for the next level (its materials and work), and keeps
  * working meanwhile. Nothing moves without builders.
  */
-import { buildTicks, footprintOf, isSite, setSiteProgress, siteCost, siteProgress } from '../buildings';
+import {
+  buildTicks,
+  footprintOf,
+  isSite,
+  lineBand,
+  setSiteProgress,
+  siteCost,
+  siteProgress,
+} from '../buildings';
 import { polylineCells, setSurface } from '../ground';
 import {
   AUTO_BUILD_SECONDS,
   BUILDING_DEFS,
   INTERACTION_MARGIN,
-  NAV,
   RESOURCE_TYPES,
   secondsToTicks,
   UNIT_DEFS,
+  WALL_TIERS,
 } from '../config';
 import { costTotal } from '../cost';
 import { applyTrenchCosts } from '../trenches';
 import { distanceSq } from '../core/vec2';
+import { setGate } from '../gates';
 import { emptyStockpile, findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
@@ -194,6 +203,43 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
  * A finished site: a building starts working; a line (road) turns into ground
  * and the site goes away.
  */
+/**
+ * Lesser wall segments lying along a new wall (their middle within reach of
+ * its line) are taken away: the new one stands in their place.
+ */
+function removeLesserWalls(
+  world: World,
+  points: readonly { x: number; z: number }[],
+  width: number,
+  tier: number,
+): void {
+  const reach = width + 0.6;
+  for (let i = world.structures.length - 1; i >= 0; i--) {
+    const s = world.structures[i];
+    if (!s || s.kind !== 'fence' || (s.tier ?? 1) >= tier) continue;
+    const mid = { x: (s.from.x + s.to.x) / 2, z: (s.from.z + s.to.z) / 2 };
+    if (distanceToPolyline(mid, points) <= reach) world.structures.splice(i, 1);
+  }
+}
+
+function distanceToPolyline(
+  p: { x: number; z: number },
+  points: readonly { x: number; z: number }[],
+): number {
+  let best = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (!a || !b) continue;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len2 = dx * dx + dz * dz;
+    const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2)) : 0;
+    best = Math.min(best, Math.hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t)));
+  }
+  return best;
+}
+
 function finishSite(world: World, site: Building): void {
   if (site.complete && site.upgrade) {
     site.upgrade = null;
@@ -209,25 +255,37 @@ function finishSite(world: World, site: Building): void {
   }
   site.complete = true;
   site.completedTick = world.tick;
+  // A gate opens the wall it stands on.
+  if (site.kind === 'gate') setGate(world, site, 1);
   world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
   const line = BUILDING_DEFS[site.kind].line;
   if (!line || !site.line) return;
   const { points } = site.line;
-  for (const idx of polylineCells(world.nav, points, line.width)) setSurface(world, idx, line.surface);
+  for (const idx of polylineCells(world.nav, points, lineBand(line))) setSurface(world, idx, line.surface);
   if (line.blocks) {
     // A band wide enough that unit bodies (not just centers) stay clear, with no gaps on diagonals.
-    for (const idx of polylineCells(world.nav, points, line.width + 2 * NAV.clearance)) {
+    for (const idx of polylineCells(world.nav, points, lineBand(line))) {
       world.nav.blockers[idx] = (world.nav.blockers[idx] ?? 0) + 1;
     }
   }
   // Fences and trenches keep their segments (drawn as panels / the dug shape).
   const kind = line.blocks ? 'fence' : line.surface === 'trench' ? 'trench' : null;
   if (kind) {
+    const tier = WALL_TIERS.indexOf(line.surface) + 1;
+    // A better wall over a lesser one replaces it there.
+    if (kind === 'fence' && tier > 1) removeLesserWalls(world, points, line.width, tier);
     const first = world.structures.length;
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1];
       const b = points[i];
-      if (a && b) world.structures.push({ kind, owner: site.owner, from: { ...a }, to: { ...b } });
+      if (a && b)
+        world.structures.push({
+          kind,
+          owner: site.owner,
+          from: { ...a },
+          to: { ...b },
+          ...(tier > 1 ? { tier } : {}),
+        });
     }
     if (kind === 'trench') applyTrenchCosts(world, first);
   }

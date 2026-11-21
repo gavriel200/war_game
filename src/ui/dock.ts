@@ -139,6 +139,12 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   roadStone: () => roadIcon('#a8a49a'),
   trench: () => roadIcon('#3e3020'),
   fence: () => fenceIcon(),
+  palisade: () => fenceIcon(),
+  wallWalk: () => fenceIcon(),
+  stoneFootWall: () => fenceIcon(),
+  stoneWall: () => fenceIcon(),
+  gate: () => fenceIcon(),
+  watchtower: workshopIcon,
 };
 
 const DEV_GIFTS: readonly { label: string; resources: Cost }[] = [

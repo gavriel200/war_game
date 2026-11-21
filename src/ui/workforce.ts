@@ -97,6 +97,8 @@ export function jobOf(unit: Unit): Job {
       return 'fighting';
     case 'drill':
       return 'training';
+    case 'garrison':
+      return 'fighting';
   }
 }
 

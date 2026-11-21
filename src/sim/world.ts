@@ -19,6 +19,7 @@ import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
 import { blocksMovement, footprintOf } from './buildings';
+import { setGate } from './gates';
 import { createGround, type Ground } from './ground';
 import { emptyStockpile } from './storage';
 import { populationBonus } from './tech';
@@ -156,6 +157,7 @@ export function spawnBuilding(
 /** Removes a building (e.g. a cancelled construction site), freeing its ground. */
 export function removeBuilding(world: World, building: Building): void {
   world.buildings.delete(building.id);
+  if (building.kind === 'gate' && building.complete) setGate(world, building, -1);
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, -1);
 }
 
@@ -228,7 +230,8 @@ export function isInside(unit: Unit): boolean {
   return (
     (unit.task.kind === 'train' && unit.task.phase === 'training') ||
     (unit.task.kind === 'study' && unit.task.phase === 'studying') ||
-    (unit.task.kind === 'drill' && unit.task.phase === 'drilling')
+    (unit.task.kind === 'drill' && unit.task.phase === 'drilling') ||
+    (unit.task.kind === 'garrison' && unit.task.phase === 'inside')
   );
 }
 

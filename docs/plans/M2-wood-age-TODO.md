@@ -41,9 +41,9 @@ Tick items as they're merged to master. Plan and numbers:
 
 ## E. Defenses
 
-- [ ] Watchtowers (options in the lab first)
-- [ ] Fence levels: fence → palisade → wall-walk → … → stone wall; wood options first, then stone (options in the lab)
-- [ ] Gates
+- [x] Watchtowers (options in the lab first)
+- [x] Fence levels: fence → palisade → wall-walk → … → stone wall; wood options first, then stone (options in the lab)
+- [x] Gates
 
 ## F. Soldiers
 

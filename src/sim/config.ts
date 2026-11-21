@@ -427,11 +427,31 @@ export interface LineDef {
 }
 
 /** What a nav cell can be covered with (index = code stored in the ground layer). */
-export const SURFACES = ['none', 'worn', 'dirtRoad', 'woodRoad', 'stoneRoad', 'trench', 'fence'] as const;
+export const SURFACES = [
+  'none',
+  'worn',
+  'dirtRoad',
+  'woodRoad',
+  'stoneRoad',
+  'trench',
+  'fence',
+  'palisade',
+  'wallWalk',
+  'stoneFootWall',
+  'stoneWall',
+] as const;
 export type Surface = (typeof SURFACES)[number];
 
 /** Roads from plain to best: laying a better one over a worse one is an upgrade. */
 export const ROAD_TIERS: readonly Surface[] = ['dirtRoad', 'woodRoad', 'stoneRoad'];
+
+/**
+ * Walls from plain to best (user: "levels for the fence to a wall, wood
+ * options before stone"): stake fence, palisade, palisade with a wall-walk,
+ * palisade on a stone footing, stone wall. Laying a better one over a
+ * lesser one is an upgrade (half price over the stretch already walled).
+ */
+export const WALL_TIERS: readonly Surface[] = ['fence', 'palisade', 'wallWalk', 'stoneFootWall', 'stoneWall'];
 
 /**
  * Upgrading a road (laying a better one over it): the stretch that is
@@ -451,8 +471,12 @@ export const SURFACE_DEFS: Record<Surface, { name: string; cost: number }> = {
    * just outside, are slow to climb (LineDef.wall): crossing takes ~2 s.
    */
   trench: { name: 'Trench', cost: 1.3 },
-  /** Fence cells are blocked (see LineDef.blocks); the cost never applies. */
+  /** Wall cells are blocked (see LineDef.blocks); the cost never applies. */
   fence: { name: 'Fence', cost: 1 },
+  palisade: { name: 'Palisade', cost: 1 },
+  wallWalk: { name: 'Palisade with wall-walk', cost: 1 },
+  stoneFootWall: { name: 'Stone-footed palisade', cost: 1 },
+  stoneWall: { name: 'Stone wall', cost: 1 },
 };
 
 /**
@@ -783,7 +807,74 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     { surface: 'fence', width: 0.3, costPerMeter: { wood: 1 }, secondsPerMeter: 0.8, blocks: true },
     'fences',
   ),
+  // The wall tiers: each costs and takes more per meter; wood until the stone footing.
+  palisade: lineBuilding(
+    { surface: 'palisade', width: 0.45, costPerMeter: { wood: 3 }, secondsPerMeter: 1.2, blocks: true },
+    'palisades',
+  ),
+  wallWalk: lineBuilding(
+    { surface: 'wallWalk', width: 0.6, costPerMeter: { wood: 5 }, secondsPerMeter: 1.8, blocks: true },
+    'wallWalks',
+  ),
+  stoneFootWall: lineBuilding(
+    {
+      surface: 'stoneFootWall',
+      width: 0.7,
+      costPerMeter: { wood: 3, stone: 3 },
+      secondsPerMeter: 2.4,
+      blocks: true,
+    },
+    'levelIV',
+  ),
+  stoneWall: lineBuilding(
+    { surface: 'stoneWall', width: 0.8, costPerMeter: { stone: 6 }, secondsPerMeter: 3.2, blocks: true },
+    'levelV',
+  ),
+  /** A gate in a wall: placed over a wall, it opens those cells to walking. */
+  gate: {
+    radius: 1.6,
+    // Across a wall running along x (doors face +z): placed over the wall line.
+    footprint: [{ shape: 'rect', minX: -1.3, maxX: 1.3, minZ: -0.45, maxZ: 0.45 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: { wood: 60 },
+    buildSeconds: 40,
+    trains: [],
+    retrains: [],
+    researches: false,
+    unlock: 'gates',
+    levels: woodFirstLevels(60),
+  },
+  /** A watchtower: throwers posted inside (up to its garrison) shoot from its height. */
+  watchtower: {
+    radius: 1.3,
+    footprint: [{ shape: 'rect', minX: -0.9, maxX: 0.9, minZ: -0.9, maxZ: 0.9 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: { wood: 90 },
+    buildSeconds: 50,
+    trains: [],
+    retrains: [],
+    researches: false,
+    unlock: 'watchtowers',
+    // Each level: taller (more reach from the top) and room for one more thrower.
+    levels: woodFirstLevels(90),
+  },
 };
+
+/**
+ * Watchtowers: how high the throwers stand (m above the ground) at each
+ * level (index 0 = level I), and how many it holds. Height adds reach as
+ * throwing downhill does (COMBAT.downhillPerMeter).
+ */
+export const WATCHTOWER = {
+  height: [3, 3.6, 4.2, 4.8, 5.5],
+  garrison: [2, 3, 4, 5, 6],
+} as const;
 
 /** Def for a line structure: no footprint of its own, never blocks, unlocked by research. */
 function lineBuilding(line: LineDef, unlock: Unlock): BuildingDef {

@@ -100,7 +100,20 @@ export class WorldView {
       case 'roadStone':
       case 'trench':
       case 'fence':
+      case 'palisade':
+      case 'wallWalk':
+      case 'stoneFootWall':
+      case 'stoneWall':
         return new LineSiteView(building, world, this.design.roads);
+      case 'gate':
+        return new ConstructionView(building, world, this.design.gate.build(team).root, team);
+      case 'watchtower': {
+        const model = this.design.watchtower.build(team);
+        model.setLevel(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel(b.level, b.upgrade !== null),
+        );
+      }
       case 'townHall':
         return new TownHallView(building, world, this.design.townHall, this.design.townHallLevels, team);
       case 'miningWorkshop':
