@@ -13,7 +13,6 @@
  */
 import { CylinderGeometry, TorusGeometry } from 'three';
 import {
-  badges,
   banner,
   Dressing,
   GLOW,
@@ -49,8 +48,8 @@ const TOWER = { x: -3.6, z: -3.45, half: 0.85 } as const;
 /** Top of the hall's ridge beam (Log Longhall). */
 const HALL_RIDGE = 4.66;
 
-/** The bits every style shares: the plot at level I, scaffolds, the level board; mirrored east. */
-function common(team: number, d: Dressing, wingH: number, towerH: number): void {
+/** The bits every style shares: the plot at level I, scaffolds; mirrored east. */
+function common(_team: number, d: Dressing, wingH: number, towerH: number): void {
   // three.js flips the face winding for mirrored objects, so this is safe for shading.
   d.root.scale.x = -1;
   d.only(1, plot(new Kit(), -4.25, -2.95, -2.2, 1.0));
@@ -67,7 +66,6 @@ function common(team: number, d: Dressing, wingH: number, towerH: number): void 
   for (let i = 0; i < 6; i++)
     towerSite.stone(0.15, t.x + 0.2 * (i % 3) - 0.2, 0.13 + Math.floor(i / 3) * 0.2, t.z + 0.1);
   d.building(3, towerSite);
-  badges(d, team, 0, 1.78, 4.3);
 }
 
 /** A round team shield on a wall facing -x. */
@@ -400,25 +398,25 @@ function stoneRising(team: number, tower: (k: Kit) => void, towerH: number): Lev
   const d = new Dressing();
   d.root.scale.x = -1; // drawn on -x, shown east (see the file header)
   const t = TOWER;
+  const towerSite = (h: number): Kit =>
+    scaffold(new Kit(), t.x - t.half - 0.1, t.x + t.half + 0.05, t.z - t.half - 0.05, t.z + t.half + 0.1, h);
   d.only(1, stonePlot(new Kit(), -4.25, -2.95, -2.2, 1.0));
-  d.building(2, scaffold(new Kit(), -4.6, -2.55, WING.back - 0.15, WING.front + 0.15, 2.4));
-  d.building(
-    3,
-    scaffold(
-      new Kit(),
-      t.x - t.half - 0.1,
-      t.x + t.half + 0.05,
-      t.z - t.half - 0.05,
-      t.z + t.half + 0.1,
-      towerH,
-    ),
-  );
-  badges(d, team, 0, 1.78, 4.3);
 
-  d.only(2, hallSkirt(new Kit(), 0.8));
-  d.from(3, hallSkirt(new Kit(), 1.0));
+  // II and III, still all timber: a log wing with a porch, a better hall front.
+  d.building(2, scaffold(new Kit(), -4.6, -2.55, WING.back - 0.15, WING.front + 0.15, 2.3));
+  const logs = logWing(new Kit(), team);
+  wingPorch(logs, team, false, WING.front + 0.07);
+  d.when((l) => l === 2 || l === 3, logs);
+  d.only(2, hallFront(new Kit(), team, 2));
+  d.only(3, hallFront(new Kit(), team, 3));
+  // III: the first lookout, a timber frame on log stumps.
+  d.building(3, towerSite(4.6));
+  d.only(3, lookout(new Kit(), team, false));
 
-  // II: a stone ground floor with log walls above.
+  // IV: stone begins. A stone skirt, the wing on a stone ground floor, the lookout on stone pads.
+  d.building(4, scaffold(new Kit(), -4.6, -2.55, WING.back - 0.15, WING.front + 0.15, 2.4));
+  d.only(4, hallSkirt(new Kit(), 0.8));
+  d.from(4, hallFront(new Kit(), team, 4));
   const wing2 = new Kit();
   wing2.box(2.12, 0.95, WING_D, STONE, WING_X, 0.47, WING_Z);
   for (let y = 0.32; y < 0.95; y += 0.32) wing2.box(2.14, 0.03, WING_D + 0.02, STONE_DARK, WING_X, y, WING_Z);
@@ -433,13 +431,126 @@ function stoneRising(team: number, tower: (k: Kit) => void, towerH: number): Lev
   wing2.window(WING.outer - 0.03, 0.62, -1.4, 'x-', 0.42, STONE_DARK);
   westShield(wing2, team, WING.outer - 0.06, 1.3, 0.35);
   door(wing2, team, -3.37, WING.front + 0.03, 0.85);
-  d.only(2, wing2);
+  wingPorch(wing2, team, true, WING.front + 0.03);
+  d.only(4, wing2);
+  d.only(4, lookout(new Kit(), team, true));
 
-  // II: the first lookout, in timber on stone pads.
-  const look = new Kit();
+  // V: the wing all in stone, a slate roof, a stone chimney through the hall; the tower.
+  d.building(5, towerSite(towerH));
+  d.from(5, hallSkirt(new Kit(), 1.0));
+  const wing3 = new Kit();
+  wing3.box(2.12, 1.62, WING_D, STONE, WING_X, 0.81, WING_Z);
+  for (let y = 0.32; y < 1.62; y += 0.32) wing3.box(2.14, 0.03, WING_D + 0.02, STONE_DARK, WING_X, y, WING_Z);
+  for (const z of [WING.back, WING.front])
+    for (let y = 0.16; y < 1.6; y += 0.4) wing3.box(0.3, 0.2, 0.3, STONE_LIGHT, WING.outer + 0.12, y, z);
+  wing3.gable(2.5, WING_D + 0.5, 1.6, 0.8, SLATE, WING_X - 0.05, WING_Z, 'z');
+  wing3.window(WING.outer - 0.03, 0.9, -1.5, 'x-', 0.62, STONE_DARK);
+  wing3.window(WING.outer - 0.03, 0.9, 0.3, 'x-', 0.62, STONE_DARK);
+  banner(wing3, team, WING.outer - 0.06, 1.5, -0.6, 0.4, 0.9, -Math.PI / 2);
+  door(wing3, team, -3.37, WING.front + 0.03);
+  wingPorch(wing3, team, true, WING.front + 0.03);
+  wing3.box(0.45, 2.3, 0.45, STONE, -1.1, 3.75, -1.6);
+  wing3.box(0.55, 0.12, 0.55, STONE_DARK, -1.1, 4.95, -1.6);
+  d.from(5, wing3);
+
+  const towerKit = new Kit();
+  tower(towerKit);
+  banner(towerKit, team, t.x - 0.88, 3.3, t.z, 0.45, 1.2, -Math.PI / 2);
+  d.from(5, towerKit);
+  return d.done();
+}
+
+/** The log wing, all timber: log courses, a shingle roof, a fieldstone chimney, a shield. */
+function logWing(wing: Kit, team: number): Kit {
+  wing.box(2.25, 0.2, WING_D + 0.2, 0x6f6a62, WING_X, 0.1, WING_Z);
+  const r = 0.11;
+  for (let row = 0; row < 6; row++) {
+    const y = 0.2 + r + row * 0.2;
+    const c = LOGS[row % 3] ?? TIMBER;
+    wing.log('z', WING.back - 0.2, WING.front + 0.18, y, WING.outer, r, c);
+    for (const z of [WING.back, WING.front]) {
+      const yy = y + 0.1;
+      if (z === WING.front && yy < 1.3) {
+        wing.log('x', WING.outer - 0.15, -3.75, yy, z, r, c);
+        wing.log('x', -3.0, WING.inner, yy, z, r, c);
+      } else wing.log('x', WING.outer - 0.15, WING.inner, yy, z, r, c);
+    }
+  }
+  wing.gable(2.5, WING_D + 0.6, 1.46, 0.85, SHINGLE, WING_X - 0.05, WING_Z, 'z');
+  wing.box(0.16, 0.16, WING_D + 0.65, SHINGLE_DARK, WING_X - 0.05, 2.32, WING_Z);
+  door(wing, team, -3.37, WING.front + 0.1);
+  wing.window(WING.outer - 0.12, 0.95, -1.4, 'x-');
+  westShield(wing, team, WING.outer - 0.14, 0.95, 0.35);
+  wing.box(0.42, 2.9, 0.42, STONE, -3.95, 1.45, WING.back + 0.15);
+  wing.box(0.5, 0.12, 0.5, 0x4a4540, -3.95, 2.95, WING.back + 0.15);
+  return wing;
+}
+
+/**
+ * The wing's front (user: "improve the front of each house"): a little
+ * roofed hood over the door on brackets (kept above head height, so the
+ * wing's footprint stays as it is), a step, a lantern by the door, and a
+ * lit window with a flower box. `face` is the front wall's z.
+ */
+function wingPorch(k: Kit, team: number, stone: boolean, face: number): void {
+  const x = -3.37;
+  for (const s of [-1, 1]) k.box(0.06, 0.4, 0.06, TIMBER_DARK, x + s * 0.42, 1.38, face + 0.1, [0.7, 0, 0]);
+  k.gable(1.15, 0.62, 1.55, 0.3, stone ? SLATE : SHINGLE, x, face + 0.26, 'z');
+  k.box(0.98, 0.08, 0.2, stone ? STONE_LIGHT : TIMBER, x, 0.04, face + 0.1);
+  k.box(0.1, 0.13, 0.1, GLOW, x + 0.5, 1.05, face + 0.07);
+  k.box(0.14, 0.04, 0.14, IRON, x + 0.5, 1.14, face + 0.07);
+  // A window between the door and the hall, with a flower box under it.
+  k.window(-2.78, 0.95, face, 'z+', 0.45, stone ? STONE_DARK : TIMBER_DARK);
+  k.box(0.42, 0.1, 0.12, TIMBER_DARK, -2.78, 0.66, face + 0.07);
+  for (const [i, c] of [0xe0413a, 0xf3c53e, team, 0xf08cb4].entries())
+    k.box(0.07, 0.07, 0.07, c, -2.92 + i * 0.09, 0.74, face + 0.07);
+}
+
+/**
+ * The hall's own front, better with each level (on the porch's footprint,
+ * which reaches 4.7 m out). II: a plank step and two lantern posts. III: a
+ * wider deck and flower tubs flanking the porch. IV and V: stone steps and
+ * stone lantern pillars with team bands.
+ */
+function hallFront(k: Kit, team: number, level: number): Kit {
+  const z = 4.15;
+  if (level <= 3) {
+    k.box(level === 3 ? 2.3 : 1.7, 0.09, 0.5, TIMBER, 0, 0.045, z + 0.25);
+    if (level === 3)
+      for (let x = -1.05; x <= 1.06; x += 0.35) k.box(0.02, 0.095, 0.5, TIMBER_DARK, x, 0.05, z + 0.25);
+    for (const s of [-1, 1]) {
+      k.cyl(0.05, 1.35, TIMBER_DARK, s * 1.3, 0.67, z + 0.4);
+      k.box(0.36, 0.05, 0.05, TIMBER_DARK, s * 1.18, 1.32, z + 0.4);
+      k.box(0.12, 0.16, 0.12, GLOW, s * 1.05, 1.18, z + 0.4);
+      k.box(0.15, 0.04, 0.15, IRON, s * 1.05, 1.28, z + 0.4);
+    }
+    if (level === 3)
+      for (const s of [-1, 1]) {
+        k.cyl(0.17, 0.26, 0x8a5a34, s * 1.3, 0.13, 3.8, undefined, 9);
+        for (const [i, c] of [0xe0413a, 0xf3c53e, 0xf08cb4].entries())
+          k.box(0.08, 0.08, 0.08, c, s * 1.3 + (i - 1) * 0.08, 0.3, 3.8 + ((i % 2) - 0.5) * 0.06);
+      }
+    return k;
+  }
+  k.box(2.4, 0.12, 0.5, STONE_LIGHT, 0, 0.06, z + 0.3);
+  k.box(1.8, 0.12, 0.3, STONE, 0, 0.17, z + 0.18);
+  for (const s of [-1, 1]) {
+    k.box(0.26, 1.2, 0.26, STONE, s * 1.3, 0.6, z + 0.4);
+    k.box(0.32, 0.08, 0.32, STONE_LIGHT, s * 1.3, 1.24, z + 0.4);
+    k.box(0.28, 0.1, 0.28, team, s * 1.3, 0.9, z + 0.4);
+    k.box(0.14, 0.18, 0.14, GLOW, s * 1.3, 1.38, z + 0.4);
+    k.cone(0.15, 0.16, IRON, s * 1.3, 1.55, z + 0.4);
+  }
+  return k;
+}
+
+/** The first lookout: a timber frame with a railed deck, on log stumps (`stone`: on stone pads). */
+function lookout(look: Kit, team: number, stone: boolean): Kit {
+  const t = TOWER;
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) {
-      look.box(0.32, 0.3, 0.32, STONE, t.x + sx * 0.62, 0.15, t.z + sz * 0.62);
+      if (stone) look.box(0.32, 0.3, 0.32, STONE, t.x + sx * 0.62, 0.15, t.z + sz * 0.62);
+      else look.cyl(0.16, 0.3, LOGS[2], t.x + sx * 0.62, 0.15, t.z + sz * 0.62);
       look.cyl(0.1, 3.5, LOGS[1], t.x + sx * 0.62, 2.0, t.z + sz * 0.62);
     }
   for (const s of [-1, 1]) {
@@ -457,28 +568,7 @@ function stoneRising(team: number, tower: (k: Kit) => void, towerH: number): Lev
   for (let y = 0.4; y < 2.7; y += 0.3) look.box(0.3, 0.03, 0.03, TIMBER, t.x + 0.3, y, t.z + 0.72);
   for (const dx of [0.15, 0.45]) look.box(0.04, 2.6, 0.04, TIMBER, t.x + dx, 1.35, t.z + 0.72);
   banner(look, team, t.x - 0.82, 3.2, t.z, 0.4, 1.0, -Math.PI / 2);
-  d.only(2, look);
-
-  // III: the wing all in stone, a slate roof, a stone chimney through the hall.
-  const wing3 = new Kit();
-  wing3.box(2.12, 1.62, WING_D, STONE, WING_X, 0.81, WING_Z);
-  for (let y = 0.32; y < 1.62; y += 0.32) wing3.box(2.14, 0.03, WING_D + 0.02, STONE_DARK, WING_X, y, WING_Z);
-  for (const z of [WING.back, WING.front])
-    for (let y = 0.16; y < 1.6; y += 0.4) wing3.box(0.3, 0.2, 0.3, STONE_LIGHT, WING.outer + 0.12, y, z);
-  wing3.gable(2.5, WING_D + 0.5, 1.6, 0.8, SLATE, WING_X - 0.05, WING_Z, 'z');
-  wing3.window(WING.outer - 0.03, 0.9, -1.5, 'x-', 0.62, STONE_DARK);
-  wing3.window(WING.outer - 0.03, 0.9, 0.3, 'x-', 0.62, STONE_DARK);
-  banner(wing3, team, WING.outer - 0.06, 1.5, -0.6, 0.4, 0.9, -Math.PI / 2);
-  door(wing3, team, -3.37, WING.front + 0.03);
-  wing3.box(0.45, 2.3, 0.45, STONE, -1.1, 3.75, -1.6);
-  wing3.box(0.55, 0.12, 0.55, STONE_DARK, -1.1, 4.95, -1.6);
-  d.from(3, wing3);
-
-  const towerKit = new Kit();
-  tower(towerKit);
-  banner(towerKit, team, t.x - 0.88, 3.3, t.z, 0.45, 1.2, -Math.PI / 2);
-  d.from(3, towerKit);
-  return d.done();
+  return look;
 }
 
 /** A fieldstone skirt round the hall's log walls, `h` m high, open at the door. */
@@ -623,24 +713,27 @@ export const TOWN_HALL_LEVEL_STYLES: readonly LevelStyle[] = [
     id: 'hall-stone-watchtower',
     name: 'Stone Rising · Watchtower',
     description:
-      'Turns to stone as it grows. II: a stone skirt round the hall, a wing on a stone ground floor, a timber lookout. III: a stone wing and chimney; the lookout rebuilt as a stone tower with an overhanging timber lookout room.',
+      'Wood first, then stone (five levels). II: a log wing with a roofed porch, lanterns at the hall door. III: a timber lookout on log stumps; a deck, flower tubs and a bench out front. IV: a stone skirt round the hall, the wing on a stone ground floor, stone steps and lantern pillars. V: a stone wing and chimney; the lookout rebuilt as a stone tower with an overhanging timber lookout room.',
     round: 2,
+    levels: 5,
     build: (team) => stoneRising(team, stoneWatchtower, 5.6),
   },
   {
     id: 'hall-stone-keep',
     name: 'Stone Rising · Keep',
     description:
-      'Turns to stone as it grows. II: a stone skirt, a half-stone wing, a timber lookout. III: a stone wing and chimney, and a crenellated keep with a little roofed lookout on top.',
+      'Wood first, then stone (five levels): II–III the log wing, porch and timber lookout; IV a stone skirt, a half-stone wing; V a stone wing and chimney, and a crenellated keep with a little roofed lookout on top.',
     round: 2,
+    levels: 5,
     build: (team) => stoneRising(team, stoneKeepLookout, 5.8),
   },
   {
     id: 'hall-stone-round',
     name: 'Stone Rising · Round Lookout',
     description:
-      'Turns to stone as it grows. II: a stone skirt, a half-stone wing, a timber lookout. III: a stone wing and chimney, and a round stone tower with a timber gallery and a tall cone roof.',
+      'Wood first, then stone (five levels): II–III the log wing, porch and timber lookout; IV a stone skirt, a half-stone wing; V a stone wing and chimney, and a round stone tower with a timber gallery and a tall cone roof.',
     round: 2,
+    levels: 5,
     build: (team) => stoneRising(team, roundStoneLookout, 5.6),
   },
 ];

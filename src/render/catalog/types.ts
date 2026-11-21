@@ -35,4 +35,6 @@ export interface VariantMeta {
   readonly description: string;
   /** Iteration round in which this option was introduced. */
   readonly round: number;
+  /** Building level looks: how many levels it shows (3 when not set). */
+  readonly levels?: number;
 }

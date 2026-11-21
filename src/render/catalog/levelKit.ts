@@ -2,7 +2,8 @@
  * Shared pieces for building level looks (town hall, storehouse and
  * scriptorium growth): a merged-geometry builder, the dressing that shows
  * what a building has at each level, scaffolding for an upgrade under way,
- * a staked-out plot, and a level badge (gold bars I, II, III on a team board).
+ * and a staked-out plot. No level board on the building (the user asked for
+ * the numbers to go: the level shows in the UI).
  */
 import {
   BoxGeometry,
@@ -287,34 +288,10 @@ export function stonePlot(k: Kit, minX: number, maxX: number, minZ: number, maxZ
 }
 
 /**
- * The level badge: a team board with `level` upright gold bars (I, II,
- * III), facing +z. Every style shows it, so the level reads at a glance.
+ * How many levels the level looks show (I as built … V). Buildings with
+ * fewer levels in the sim never reach the last ones.
  */
-export function levelBadge(
-  k: Kit,
-  team: number,
-  level: number,
-  x: number,
-  y: number,
-  z: number,
-  scale = 1,
-): Kit {
-  const w = (0.3 + level * 0.14) * scale;
-  const h = 0.42 * scale;
-  k.box(w + 0.08 * scale, h + 0.08 * scale, 0.04, GOLD, x, y, z - 0.01);
-  k.box(w, h, 0.05, team, x, y, z);
-  for (let i = 0; i < level; i++) {
-    const bx = x + (i - (level - 1) / 2) * 0.14 * scale;
-    k.box(0.06 * scale, h * 0.62, 0.06, GOLD, bx, y, z + 0.02);
-    for (const dy of [-1, 1]) k.box(0.12 * scale, 0.035 * scale, 0.06, GOLD, bx, y + dy * h * 0.31, z + 0.02);
-  }
-  return k;
-}
-
-/** One badge per level, each shown only at its level. */
-export function badges(d: Dressing, team: number, x: number, y: number, z: number, scale = 1): void {
-  for (const level of [1, 2, 3]) d.only(level, levelBadge(new Kit(), team, level, x, y, z, scale));
-}
+export const LEVEL_LOOKS = 5;
 
 /** A cloth banner hanging from a rod against a wall facing +z (rotate with `rotY`). */
 export function banner(

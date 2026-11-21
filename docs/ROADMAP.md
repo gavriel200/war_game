@@ -202,6 +202,8 @@ Built feature by feature. Each milestone should be playable.
 - Workers sent to the same tree crowd one side of it; spread stand points
   around the trunk if it looks off.
 - Buildings can't be rotated (doors face +z); footprints are axis-aligned.
+- A body pushed out of one footprint rect into a touching one (the hall's walls and porch)
+  can ping-pong between them for a tick; push out of the union instead if it shows.
 - Retraining has no capacity limit: any number of workers train at once.
 - Demolishing is instant (no teardown time or workers).
 - `pickGatherTarget` / `isSeedTree` flood-fill the area on every call

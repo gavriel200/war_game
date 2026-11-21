@@ -114,7 +114,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'townHallLevels': {
       const style = resolveVariant(TOWN_HALL_LEVEL_STYLES, variantId);
-      return levelRow(s, 9.6, () => {
+      return levelRow(s, 9.6, style.levels ?? 3, () => {
         const hall = s.design.townHall.build(s.teamColor);
         hall.setWoodStock(120);
         const levels = style.build(s.teamColor);
@@ -124,7 +124,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'storehouseLevels': {
       const style = resolveVariant(STOREHOUSE_LEVEL_STYLES, variantId);
-      return levelRow(s, 4.8, () => {
+      return levelRow(s, 4.8, style.levels ?? 3, () => {
         const store = s.design.storehouse.build(s.teamColor);
         store.setFocus?.(['wood']);
         store.setStock({ wood: 220, stone: 0, gold: 0 }, { wood: 300, stone: 0, gold: 0 });
@@ -136,7 +136,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'scriptorium': {
       const variant = resolveVariant(SCRIPTORIUM_VARIANTS, variantId);
       if (variant.build(s.teamColor).setLevel) {
-        return levelRow(s, 5.2, () => {
+        return levelRow(s, 5.2, variant.levels ?? 3, () => {
           const m = variant.build(s.teamColor);
           return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
         });
@@ -152,16 +152,16 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 4.5);
     }
     case 'foundations': {
-      // Your storehouse (with its growth pick) on this yard at levels I, II, III:
+      // Your storehouse (with its growth pick) on this yard at every level:
       // yards that improve with the building show it.
       const style = resolveVariant(FOUNDATION_STYLES, variantId);
-      return levelRow(s, 5.2, () => {
+      return levelRow(s, 5.2, s.design.storehouseLevels.levels ?? 3, () => {
         const store = s.design.storehouse.build(s.teamColor);
         store.setFocus?.(['wood']);
         store.setStock({ wood: 200, stone: 0, gold: 0 }, { wood: 300, stone: 0, gold: 0 });
         const levels = s.design.storehouseLevels.build(s.teamColor);
         store.root.add(levels.root);
-        const yards = [1, 2, 3].map((level) => style.build(footprintBox('storehouse'), 7, level));
+        const yards = [1, 2, 3, 4, 5].map((level) => style.build(footprintBox('storehouse'), 7, level));
         store.root.add(...yards);
         return {
           root: store.root,
@@ -399,20 +399,20 @@ interface Leveled {
 }
 
 /**
- * Levels I, II and III side by side (`spacing` m apart along x), each with
+ * Levels I to `count` side by side (`spacing` m apart along x), each with
  * its numeral in stones in front. Every few seconds the level I copy shows
  * its upgrade under way, so the scaffolding can be judged too.
  */
-function levelRow(s: PreviewSettings, spacing: number, make: () => Leveled): PreviewScene {
+function levelRow(s: PreviewSettings, spacing: number, count: number, make: () => Leveled): PreviewScene {
   // Seen from where the game's camera starts (+x/+z), the row runs across the view.
   const azimuth = Math.PI / 4;
   const across = { x: Math.cos(azimuth), z: -Math.sin(azimuth) };
   const group = new Group();
   const copies: Leveled[] = [];
-  for (const level of [1, 2, 3]) {
+  for (let level = 1; level <= count; level++) {
     const copy = make();
     copy.setLevel(level, false);
-    const t = (level - 2) * spacing;
+    const t = (level - (count + 1) / 2) * spacing;
     copy.root.position.set(across.x * t, 0, across.z * t);
     group.add(copy.root);
     copies.push(copy);
@@ -422,22 +422,28 @@ function levelRow(s: PreviewSettings, spacing: number, make: () => Leveled): Pre
     mark.position.set(across.x * t + Math.sin(azimuth) * ahead, 0, across.z * t + Math.cos(azimuth) * ahead);
     group.add(mark);
   }
-  const preview = showcase(s, group, spacing * 1.75, 0.42, 0.72, azimuth);
+  const preview = showcase(s, group, spacing * (0.6 * count - 0.05), 0.42, 0.72, azimuth);
   return withUpdate(preview, (_dt, time) => copies[0]?.setLevel(1, time % 8 > 4));
 }
 
-/** Roman numeral I, II or III laid in pale stones on the ground, reading along x. */
+/** The level as a Roman numeral (I–V) laid in pale stones on the ground, reading along x. */
 function numeral(level: number): Object3D {
-  const x = 0;
-  const z = 0;
   const parts: BufferGeometry[] = [];
   const bar = new BoxGeometry(0.16, 0.06, 0.8);
   const cap = new BoxGeometry(0.38, 0.06, 0.12);
-  for (let i = 0; i < level; i++) {
-    const bx = x + (i - (level - 1) / 2) * 0.36;
-    parts.push(painted(bar, 0xe8e2d4, { at: [bx, 0.03, z] }));
-    for (const dz of [-0.4, 0.4]) parts.push(painted(cap, 0xe8e2d4, { at: [bx, 0.03, z + dz] }));
-  }
+  const letters = ['', 'I', 'II', 'III', 'IV', 'V'][level] ?? String(level);
+  const step = 0.42;
+  [...letters].forEach((ch, i) => {
+    const bx = (i - (letters.length - 1) / 2) * step;
+    if (ch === 'I') {
+      parts.push(painted(bar, 0xe8e2d4, { at: [bx, 0.03, 0] }));
+      for (const dz of [-0.4, 0.4]) parts.push(painted(cap, 0xe8e2d4, { at: [bx, 0.03, dz] }));
+    } else {
+      // V: two bars meeting at the bottom (+z is toward the viewer).
+      for (const s of [-1, 1])
+        parts.push(painted(bar, 0xe8e2d4, { at: [bx + s * 0.12, 0.03, 0], rot: [0, -s * 0.3, 0] }));
+    }
+  });
   const mesh = new Mesh(mergeParts(parts), PAINTED_FLAT);
   mesh.receiveShadow = true;
   return mesh;

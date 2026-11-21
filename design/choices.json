@@ -467,11 +467,9 @@
     },
     "foundations": {
       "selected": "packed-earth",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "packed-earth": "like it but the 3rd one stones are too spaced out"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-17T23:06:34.744Z",
@@ -481,14 +479,24 @@
             "packed-earth": "i love this one lets add note and logic for later where when we start improving the buildings level and building better it will also upgrade to better floor woodt then stone etc"
           },
           "resolution": "Packed Earth now improves with the building level, in game too: earth at I, a plank walkway at II, flagstones and a stone kerb at III"
+        },
+        {
+          "at": "2026-11-21T18:38:09.577Z",
+          "selected": "packed-earth",
+          "notes": "",
+          "variantNotes": {
+            "packed-earth": "like it but the 3rd one stones are too spaced out"
+          },
+          "resolution": "Packed Earth: flagstones and kerb laid close (no wide gaps); the yard now has five steps: earth, planks, wider deck, flagstones + kerb, dressed kerb + paved path"
         }
       ],
-      "updatedAt": "2026-11-21T17:47:19.177Z"
+      "changeSummary": "Packed Earth: flagstones and kerb laid close (no wide gaps); the yard now has five steps: earth, planks, wider deck, flagstones + kerb, dressed kerb + paved path",
+      "updatedAt": "2026-11-21T18:38:09.577Z"
     },
     "scriptorium": {
       "selected": null,
-      "status": "open",
-      "notes": "dont like it needs to be more sience like there number 12 is nice at 3 with the globus or something ",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -504,17 +512,23 @@
           "notes": "should start more wooden then wood with some stone then stone\nalso love the building upgrade thing that you added with wood around it looks amazing",
           "variantNotes": {},
           "resolution": "Round 3 Timber to Stone (Keep, Round, Octagon): timber at I, stone ground floor under timber at II, all stone with a crown at III; scaffolding kept"
+        },
+        {
+          "at": "2026-11-21T18:38:10.182Z",
+          "selected": null,
+          "notes": "dont like it needs to be more sience like there number 12 is nice at 3 with the globus or something ",
+          "variantNotes": {},
+          "resolution": "Round 4, houses of science in five levels (timber I-III, stone IV-V), each adding instruments: Stargazer's Tower (from your #12: armillary terrace + telescope), Alchemist's House (still, flasks, orrery), Observatory Hall (quadrant, dome, globe). Pick one."
         }
       ],
-      "updatedAt": "2026-11-21T17:46:04.090Z"
+      "changeSummary": "Round 4, houses of science in five levels (timber I-III, stone IV-V), each adding instruments: Stargazer's Tower (from your #12: armillary terrace + telescope), Alchemist's House (still, flasks, orrery), Observatory Hall (quadrant, dome, globe). Pick one.",
+      "updatedAt": "2026-11-21T18:38:10.182Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "store-watch-corners-stone": "love this remove the numbers there from each level"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-17T23:06:33.494Z",
@@ -524,17 +538,25 @@
             "store-watch-corners": "love this style but also should like #2 upgrade and become more stone made with effect also make sure we update the small house inside too should look better each itteration"
           },
           "resolution": "New Watch Corners · Stone: stone plinth + lookout on stone pads at II, stone walls + stone gate tower + two stone-based lookouts at III; the keeper's cottage improves each level (stone base, shingles, flowers -> stone walls, slate roof)"
+        },
+        {
+          "at": "2026-11-21T18:38:10.802Z",
+          "selected": "store-watch-corners-stone",
+          "notes": "",
+          "variantNotes": {
+            "store-watch-corners-stone": "love this remove the numbers there from each level"
+          },
+          "resolution": "Level boards removed. Now five levels, wood first: II timber lookout + nicer cottage, III timber gate tower + second lookout, IV stone plinth, V your stone version"
         }
       ],
-      "updatedAt": "2026-11-21T17:44:38.216Z"
+      "changeSummary": "Level boards removed. Now five levels, wood first: II timber lookout + nicer cottage, III timber gate tower + second lookout, IV stone plinth, V your stone version",
+      "updatedAt": "2026-11-21T18:38:10.802Z"
     },
     "townHallLevels": {
       "selected": "hall-stone-watchtower",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hall-stone-watchtower": "like this one but lets remove the numbers from each upgrade and also improve the front from each house (the first one is good as is)"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-17T23:06:32.852Z",
@@ -542,10 +564,20 @@
           "notes": "should be becoming more stone build over time, i do like the adddition of the lookout post there but make sure its better and no need for the wood gathered on the side we said gathered will only be in storehouses\n",
           "variantNotes": {},
           "resolution": "Round 2 Stone Rising (3 options): stone plot at I, stone skirt + half-stone wing + better timber lookout at II, all-stone wing/chimney + stone lookout tower at III; woodpile by the hall removed"
+        },
+        {
+          "at": "2026-11-21T18:38:11.413Z",
+          "selected": "hall-stone-watchtower",
+          "notes": "",
+          "variantNotes": {
+            "hall-stone-watchtower": "like this one but lets remove the numbers from each upgrade and also improve the front from each house (the first one is good as is)"
+          },
+          "resolution": "Level boards removed. Five levels, wood first (level I unchanged): II log wing with a roofed door hood + lanterns at the hall, III timber lookout + deck and flower tubs, IV stone skirt/half-stone wing + stone steps and lantern pillars, V your stone version. Every wing front has a hood, step, lantern, window and flower box"
         }
       ],
-      "updatedAt": "2026-11-21T17:43:58.439Z"
+      "updatedAt": "2026-11-21T18:38:11.413Z",
+      "changeSummary": "Level boards removed. Five levels, wood first (level I unchanged): II log wing with a roofed door hood + lanterns at the hall, III timber lookout + deck and flower tubs, IV stone skirt/half-stone wing + stone steps and lantern pillars, V your stone version. Every wing front has a hood, step, lantern, window and flower box"
     }
   },
-  "updatedAt": "2026-11-21T17:47:19.797Z"
+  "updatedAt": "2026-11-21T18:38:11.414Z"
 }

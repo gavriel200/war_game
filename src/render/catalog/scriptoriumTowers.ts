@@ -11,7 +11,6 @@
  */
 import { CylinderGeometry, type Group, TorusGeometry } from 'three';
 import {
-  badges,
   banner,
   Dressing,
   GLOW,
@@ -49,7 +48,7 @@ interface TowerPlan {
 }
 
 /** Puts a tower together: storeys and roof by level, scaffolding while it grows. */
-function growTower(team: number, plan: TowerPlan): ScriptoriumModel & { root: Group } {
+function growTower(_team: number, plan: TowerPlan): ScriptoriumModel & { root: Group } {
   const d = new Dressing();
   const { h, box: b } = plan;
   const ground = new Kit();
@@ -71,7 +70,6 @@ function growTower(team: number, plan: TowerPlan): ScriptoriumModel & { root: Gr
   d.from(3, crown);
   d.building(2, scaffold(new Kit(), b.minX - 0.1, b.maxX + 0.1, b.minZ - 0.1, b.maxZ + 0.1, 3 * h + 0.4));
   d.building(3, scaffold(new Kit(), b.minX - 0.1, b.maxX + 0.1, b.minZ - 0.1, b.maxZ + 0.1, 3 * h + 1.6));
-  badges(d, team, plan.badge.x, plan.badge.y, plan.badge.z, 0.75);
   const dressing = d.done();
   return { root: dressing.root, setLevel: dressing.setLevel };
 }
@@ -419,7 +417,7 @@ interface MaterialPlan {
  * and a shingle roof. II: a stone ground floor under two timber storeys.
  * III: three stone storeys and a crown.
  */
-function materialTower(team: number, plan: MaterialPlan): ScriptoriumModel {
+function materialTower(_team: number, plan: MaterialPlan): ScriptoriumModel {
   const d = new Dressing();
   const { h, box: b } = plan;
   for (const level of [1, 2, 3]) {
@@ -435,7 +433,6 @@ function materialTower(team: number, plan: MaterialPlan): ScriptoriumModel {
   }
   d.building(2, scaffold(new Kit(), b.minX - 0.1, b.maxX + 0.1, b.minZ - 0.1, b.maxZ + 0.1, 3 * h + 0.4));
   d.building(3, scaffold(new Kit(), b.minX - 0.1, b.maxX + 0.1, b.minZ - 0.1, b.maxZ + 0.1, 3 * h + 1.6));
-  badges(d, team, plan.badge.x, plan.badge.y, plan.badge.z, 0.75);
   const dressing = d.done();
   return { root: dressing.root, setLevel: dressing.setLevel };
 }
