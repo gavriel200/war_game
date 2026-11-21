@@ -1,0 +1,74 @@
+# M2 Wood Age: the checklist
+
+Every request from the user's 2026-11-21 message, so nothing is lost.
+Tick items as they're merged to master. Plan and numbers:
+[M2-wood-age.md](M2-wood-age.md).
+
+## A. Design Lab notes (/design-review)
+
+- [x] Building Grounds · Packed Earth: level-3 stones too spaced out → close-laid flagstones and kerb; yard has 5 steps
+- [x] Scriptorium: "more science like; #12 at III with the globe is nice" → round 4: 3 science houses, 5 levels each
+- [x] Storehouse Growth · Watch Corners · Stone: remove the level numbers; 5 levels (wood first)
+- [x] Town Hall Growth · Stone Rising · Watchtower: remove the numbers; better front at each level (keep level I); 5 levels (wood first)
+- [x] Archive the notes (`npm run design -- resolve …`) and commit
+
+## B. Research and upgrades need people
+
+- [ ] Each research needs a worker sent manually (no automatic scholars)
+- [ ] Building upgrades need a worker sent to do them, too
+- [ ] Research buildings per field instead of one tree in the middle (e.g. woodcraft, building, military, horses, learning); scholars ("learners") staff them; more learners = faster (diminishing, table not `pow`)
+- [ ] Learners get better with experience (learn more and faster)
+- [ ] Dev mode: unlock all research at once (and keep it unlocked as a toggle)
+
+## C. Building and its UI/UX
+
+- [ ] Build a building straight at a higher level once its level is researched
+- [ ] Build menu changes for that (pick the level when placing; cost/time per level)
+- [ ] Better UI/UX overall for building
+- [ ] Workforce view: a tab / panel showing all your people, what they do, idle, by kind
+
+## D. Progression: wood first, many steps
+
+- [ ] More than 3 levels per building (5), more steps along the way
+- [ ] Wood levels first (I–III), then a little stone (IV), then more stone (V)
+- [ ] Upgrades build on top of what's there, in wood and stone as needed
+- [ ] Mining research and the mining workshop take longer / come later, so the game stays in wood
+- [ ] Workers gather less if the simulation says so; a sledge upgrade carries more; a horse more again
+- [ ] Gear upgrades: cost materials, the worker goes to the building to be fitted, comes back improved
+- [ ] Timing: about an hour (a bit more) in the Wood Age, enough to build a whole town with walls round it
+- [ ] Research the best timing (other games); run simulations of gathering/building/research to check it
+- [ ] Map big enough for a walled town
+
+## E. Defenses
+
+- [ ] Watchtowers (options in the lab first)
+- [ ] Fence levels: fence → palisade → wall-walk → … → stone wall; wood options first, then stone (options in the lab)
+- [ ] Gates
+
+## F. Soldiers
+
+- [ ] Training building for melee: simple soldiers with wooden spears and wooden clubs
+- [ ] Another building for ranged fighters ("arm" throwers: slings / javelins, later bows)
+- [ ] Send soldiers to train in each building (melee / ranged)
+- [ ] Ranged logic: range, accuracy falls with distance; range grows shooting downhill
+- [ ] Hold Ctrl: shows each ranged unit's range
+- [ ] Combat basics (health, attack, death)
+
+## G. Horses
+
+- [ ] Wild horse herds walking around the map
+- [ ] Horse ranch; a worker there goes out to catch horses
+- [ ] Two horses breed, up to the ranch's maximum
+- [ ] Horses are a resource
+- [ ] Mounted fighters and mounted spearmen
+- [ ] Workers and miners with horses carry more
+
+## H. Skills
+
+- [ ] Research ("skills") for all of the above: gathering, carrying, building, defenses, soldiers, ranged, horses
+
+## I. Process
+
+- [ ] Options in the Design Lab for every new look (towers, walls, barracks, range, ranch, horses, soldiers, sledge, research halls)
+- [ ] Tests for each mechanic; determinism script extended; pacing test re-done for the Wood Age
+- [ ] Docs: GAME_DESIGN, ROADMAP, DECISIONS updated

@@ -42,7 +42,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     id: 'townHallLevels',
     label: 'Town Hall Growth',
     description:
-      'How your hall grows with its upgrades. Left to right: level I, II, III. Level I keeps a staked plot to grow into; every few seconds the level I hall shows its upgrade under way (scaffolding). The team board under the porch has one gold bar per level.',
+      'How your hall grows with its upgrades. Left to right: level I, II, III (five levels on the Stone Rising · Watchtower: wood first, then stone). Level I keeps a staked plot to grow into; every few seconds the level I hall shows its upgrade under way (scaffolding).',
     variants: TOWN_HALL_LEVEL_STYLES,
   },
   {
@@ -61,7 +61,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     id: 'storehouseLevels',
     label: 'Storehouse Growth',
     description:
-      'How a store looks after Storehouse Upgrades (II) and Great Storehouses (III). Left to right: level I, II, III; the level I store shows an upgrade under way every few seconds. The board over the gate has one gold bar per level.',
+      'How a store looks after Storehouse Upgrades (II) and Great Storehouses (III). Left to right: level I, II, III; the level I store shows an upgrade under way every few seconds.',
     variants: STOREHOUSE_LEVEL_STYLES,
   },
   {
@@ -75,7 +75,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     id: 'scriptorium',
     label: 'Scriptorium',
     description:
-      'A house of learning where scholars study more topics alongside the town hall. Towers (rounds 2 and 3) grow a storey with each level, left to right I, II, III; round 3 also turns from timber to stone.',
+      'A house of learning where scholars study more topics alongside the town hall. Towers (rounds 2 and 3) grow a storey with each level, left to right I, II, III; round 3 also turns from timber to stone. Round 4: houses of science in five levels (timber I–III, then stone), each level adding an instrument: sundials, armillary spheres, telescopes, a still, a dome.',
     variants: SCRIPTORIUM_VARIANTS,
   },
   {

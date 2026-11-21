@@ -32,6 +32,7 @@ import { WORKSHOP_VARIANTS } from './workshops';
 import { TOWN_HALL_LEVEL_STYLES } from './townHallLevels';
 import { STOREHOUSE_LEVEL_STYLES } from './storehouseLevels';
 import { SCRIPTORIUM_TOWERS } from './scriptoriumTowers';
+import { SCRIPTORIUM_SCIENCE } from './scriptoriumScience';
 import type { Object3D } from 'three';
 import type { BuildingKind } from '../../sim/types';
 
@@ -79,6 +80,10 @@ describe('building levels', () => {
     [2, false],
     [2, true],
     [3, false],
+    [3, true],
+    [4, false],
+    [4, true],
+    [5, false],
   ];
 
   it('keeps every town hall level look on the hall footprint (its growing room included)', () => {
@@ -93,7 +98,7 @@ describe('building levels', () => {
       }
       levels.setLevel(1, false);
       const one = shownTop(levels.root);
-      levels.setLevel(3, false);
+      levels.setLevel(style.levels ?? 3, false);
       expect(shownTop(levels.root), style.id).toBeGreaterThan(Math.max(one, 5));
     }
   });
@@ -108,6 +113,20 @@ describe('building levels', () => {
           `${style.id} level ${level}${up ? '+' : ''}`,
         ).toEqual([]);
       }
+    }
+  });
+
+  it('keeps every science scriptorium inside its footprint at all five levels, growing taller', () => {
+    for (const v of SCRIPTORIUM_SCIENCE) {
+      const m = v.build(0x3a6fd8);
+      for (const [level, up] of states) {
+        m.setLevel?.(level, up);
+        expect(outsideFootprint(m.root, 'scriptorium'), `${v.id} level ${level}${up ? '+' : ''}`).toEqual([]);
+      }
+      m.setLevel?.(1, false);
+      const one = shownTop(m.root);
+      m.setLevel?.(5, false);
+      expect(shownTop(m.root), v.id).toBeGreaterThan(one);
     }
   });
 

@@ -7,7 +7,6 @@
  * bars over the gate shows the level (I, II, III).
  */
 import {
-  badges,
   banner,
   Dressing,
   GLOW,
@@ -33,10 +32,6 @@ const PLANK = 0xa8763f;
 const WALL_X = 1.72;
 const WALL_BACK = -1.42;
 const WALL_FRONT_END = 1.03;
-
-function common(team: number, d: Dressing): void {
-  badges(d, team, 0, 2.16, 1.42, 0.7);
-}
 
 /** A barrel standing at (x, z). */
 function barrel(k: Kit, x: number, y: number, z: number): void {
@@ -74,7 +69,6 @@ function leanTo(
 /** A raised granary on staddle stones; then a loft over the gate with a hoist. */
 function granaryLoft(team: number): LevelDressing {
   const d = new Dressing();
-  common(team, d);
   const gx = -1.1;
   const gz = 0.45;
   d.building(2, scaffold(new Kit(), gx - 0.55, gx + 0.5, gz - 0.45, gz + 0.45, 1.7));
@@ -116,8 +110,10 @@ const SIDE_Z = (WALL_FRONT_END + WALL_BACK) / 2;
 
 /** A band of stone along the palisade's back and sides, `h` high and `t` thick. */
 function wallRing(k: Kit, h: number, t: number, color: number, y = h / 2): void {
-  k.box(2 * WALL_X + t, h, t, color, 0, y, WALL_BACK);
-  for (const s of [-1, 1]) k.box(t, h, SIDE_LEN, color, s * WALL_X, y, SIDE_Z);
+  // Set in a little so the stones' jitter stays inside the footprint.
+  const x = WALL_X - 0.03;
+  k.box(2 * x + t, h, t, color, 0, y, WALL_BACK + 0.03);
+  for (const s of [-1, 1]) k.box(t, h, SIDE_LEN, color, s * x, y, SIDE_Z);
 }
 
 /** Level II stone: a fieldstone plinth along the palisade's foot and stone gate piers. */
@@ -136,8 +132,8 @@ function stoneRing(k: Kit): Kit {
   wallRing(k, 0.08, 0.34, STONE_LIGHT, 1.7);
   for (const x of [-WALL_X, WALL_X])
     for (const z of [WALL_BACK, WALL_FRONT_END]) {
-      k.box(0.36, 1.95, 0.36, STONE, x, 0.97, z);
-      k.box(0.4, 0.1, 0.4, STONE_LIGHT, x, 1.98, z);
+      k.box(0.32, 1.95, 0.32, STONE, x * 0.99, 0.97, z);
+      k.box(0.36, 0.1, 0.36, STONE_LIGHT, x * 0.99, 1.98, z);
     }
   return k;
 }
@@ -145,7 +141,6 @@ function stoneRing(k: Kit): Kit {
 /** A fieldstone plinth under the palisade; then full stone walls with corner pillars and a stone gate. */
 function stoneWalls(team: number): LevelDressing {
   const d = new Dressing();
-  common(team, d);
   d.building(2, scaffold(new Kit(), -1.7, 1.7, -1.3, 0.9, 1.2));
   d.only(2, stonePlinth(new Kit()));
 
@@ -210,7 +205,7 @@ function cottageUpgrade(k: Kit, team: number, level: 2 | 3): Kit {
     for (const sz of [-1, 1])
       for (let y = base + 0.1; y < base + h; y += 0.3)
         k.box(0.14, 0.12, 0.14, STONE_LIGHT, x + sx * hx, y, z + sz * hz);
-  k.gable(1.96, 1.62, 1.05, 1.0, SLATE, x, z, 'z');
+  k.gable(1.84, 1.5, 1.05, 1.0, SLATE, x, z, 'z');
   k.box(0.08, 0.08, 1.66, STONE_DARK, x, 2.06, z);
   return k;
 }
@@ -240,46 +235,100 @@ function cornerLookout(k: Kit, team: number, cx: number, cz: number, deck: numbe
   for (let y = from + 0.25; y < deck; y += 0.3) k.box(0.26, 0.025, 0.025, TIMBER, cx, y, cz + 0.29);
 }
 
+/** Timber steps for the keeper's cottage: a shingle roof over the thatch, a door hood, a flower box. */
+function cottageTimber(k: Kit, team: number, level: 2 | 3): Kit {
+  const { x, z, w, d } = COT;
+  const hx = w / 2 + 0.09;
+  const front = z + d / 2 + 0.06;
+  k.gable(1.92, 1.58, 1.03, 0.98, SHINGLE, x, z, 'z');
+  // A little hood over the door on two brackets, a plank step.
+  k.box(0.7, 0.04, 0.32, SHINGLE, x, 1.02, front + 0.14, [0.3, 0, 0]);
+  for (const s of [-1, 1]) k.box(0.04, 0.22, 0.04, TIMBER_DARK, x + s * 0.3, 0.9, front + 0.08, [0.6, 0, 0]);
+  k.box(0.62, 0.06, 0.24, PLANK, x, 0.05, front + 0.14);
+  k.box(0.08, 0.1, 0.36, TIMBER_DARK, x + hx + 0.05, 0.72, z + 0.05);
+  for (const [i, c] of [0xe0413a, 0xf3c53e, 0xf08cb4, 0xe0413a].entries())
+    k.box(0.06, 0.06, 0.06, c, x + hx + 0.06, 0.8, z - 0.1 + i * 0.1);
+  if (level === 3) {
+    // Team shutters, a lantern by the door, a bench against the front.
+    for (const s of [-1, 1])
+      k.box(0.03, 0.3, 0.16, team, x + hx + 0.06, 0.78, z + 0.05 + s * 0.24, [0, s * 0.5, 0]);
+    k.box(0.1, 0.14, 0.1, GLOW, x + 0.42, 0.92, front + 0.06);
+    k.box(0.14, 0.04, 0.14, IRON, x + 0.42, 1.0, front + 0.06);
+    k.box(0.5, 0.05, 0.18, TIMBER, x - 0.45, 0.26, front + 0.12);
+    for (const s of [-1, 1]) k.box(0.04, 0.24, 0.14, TIMBER_DARK, x - 0.45 + s * 0.2, 0.12, front + 0.12);
+  }
+  return k;
+}
+
+/** A timber gate tower: posts up from the gate, a plank room and a team roof. */
+function timberGate(k: Kit, team: number): Kit {
+  for (const x of [-0.75, 0.75]) k.cyl(0.1, 1.4, TIMBER_DARK, x, 2.7, 1.3);
+  k.box(1.75, 0.08, 0.6, TIMBER, 0, 2.48, 1.25);
+  for (const s of [-1, 1]) k.box(0.04, 0.4, 0.6, TIMBER_DARK, s * 0.85, 2.72, 1.25);
+  k.box(1.75, 0.4, 0.04, PLANK, 0, 2.72, 1.0);
+  k.box(1.75, 0.4, 0.04, PLANK, 0, 2.72, 1.5);
+  for (let x = -0.75; x <= 0.76; x += 0.3) k.box(0.04, 0.4, 0.05, TIMBER_DARK, x, 2.72, 1.53);
+  k.box(0.12, 0.14, 0.12, GLOW, 0.5, 2.82, 1.45);
+  k.cone(1.25, 0.65, team, 0, 3.55, 1.25);
+  k.cone(0.07, 0.25, GOLD, 0, 3.98, 1.25);
+  return k;
+}
+
 /**
- * Watch Corners turning to stone (the user's pick, with Stone Walls' growth
- * folded in): II a stone plinth, a lookout on stone pads, a better cottage;
- * III stone walls, a stone gate tower, two lookouts on stone bases and a
- * stone cottage.
+ * Watch Corners turning to stone, in five steps (the user's pick, with
+ * wood first): II a timber lookout on the back corner and a better
+ * cottage; III a timber gate tower and a second lookout; IV a stone
+ * plinth, both lookouts on stone pads, a stone-clad cottage; V stone
+ * walls, a stone gate tower, lookouts on stone bases, a stone cottage.
  */
 function watchCornersStone(team: number): LevelDressing {
   const d = new Dressing();
-  common(team, d);
-  d.building(2, scaffold(new Kit(), -1.7, 1.7, -1.35, 0.95, 2.4));
-  const two = stonePlinth(new Kit());
+  d.building(2, scaffold(new Kit(), 1.15, 1.7, -1.4, -0.85, 2.6));
+  const two = new Kit();
   cornerLookout(two, team, 1.45, -1.15, 2.0, false);
-  cottageUpgrade(two, team, 2);
+  cottageTimber(two, team, 2);
   d.only(2, two);
 
-  d.building(3, scaffold(new Kit(), -1.6, 1.6, -1.3, 1.45, 3.0));
-  const three = stoneRing(new Kit());
-  cornerLookout(three, team, 1.45, -1.15, 2.3, true);
-  cornerLookout(three, team, -1.45, -1.15, 2.5, true);
-  cottageUpgrade(three, team, 3);
+  d.building(3, scaffold(new Kit(), -0.95, 0.95, 1.05, 1.45, 3.2));
+  const three = new Kit();
+  cornerLookout(three, team, 1.45, -1.15, 2.0, false);
+  cornerLookout(three, team, -1.45, -1.15, 2.3, false);
+  cottageTimber(three, team, 3);
+  timberGate(three, team);
+  d.only(3, three);
+
+  d.building(4, scaffold(new Kit(), -1.7, 1.7, -1.35, 0.95, 2.4));
+  const four = stonePlinth(new Kit());
+  cornerLookout(four, team, 1.45, -1.15, 2.0, false);
+  cornerLookout(four, team, -1.45, -1.15, 2.3, false);
+  cottageUpgrade(four, team, 2);
+  timberGate(four, team);
+  d.only(4, four);
+
+  d.building(5, scaffold(new Kit(), -1.6, 1.6, -1.3, 1.45, 3.0));
+  const five = stoneRing(new Kit());
+  cornerLookout(five, team, 1.45, -1.15, 2.3, true);
+  cornerLookout(five, team, -1.45, -1.15, 2.5, true);
+  cottageUpgrade(five, team, 3);
   // The gate tower: stone piers carry a timber room under a team roof.
   for (const x of [-0.75, 0.75]) {
-    three.box(0.38, 2.45, 0.38, STONE, x, 1.22, 1.3);
-    for (let y = 0.3; y < 2.4; y += 0.5) three.box(0.4, 0.03, 0.4, STONE_DARK, x, y, 1.3);
+    five.box(0.38, 2.45, 0.38, STONE, x, 1.22, 1.3);
+    for (let y = 0.3; y < 2.4; y += 0.5) five.box(0.4, 0.03, 0.4, STONE_DARK, x, y, 1.3);
   }
-  three.box(1.9, 0.12, 0.62, STONE_LIGHT, 0, 2.5, 1.25);
-  three.box(1.7, 0.5, 0.5, PLANK, 0, 2.81, 1.22);
-  for (let x = -0.75; x <= 0.76; x += 0.3) three.box(0.04, 0.5, 0.52, TIMBER_DARK, x, 2.81, 1.22);
-  three.box(0.5, 0.2, 0.03, GLOW, 0, 2.86, 1.48);
-  three.cone(1.3, 0.7, team, 0, 3.4, 1.22);
-  three.cone(0.07, 0.25, GOLD, 0, 3.85, 1.22);
-  for (const x of [-0.75, 0.75]) banner(three, team, x, 2.25, 1.5, 0.26, 0.7);
-  d.from(3, three);
+  five.box(1.9, 0.12, 0.62, STONE_LIGHT, 0, 2.5, 1.25);
+  five.box(1.7, 0.5, 0.5, PLANK, 0, 2.81, 1.22);
+  for (let x = -0.75; x <= 0.76; x += 0.3) five.box(0.04, 0.5, 0.52, TIMBER_DARK, x, 2.81, 1.22);
+  five.box(0.5, 0.2, 0.03, GLOW, 0, 2.86, 1.48);
+  five.cone(1.3, 0.7, team, 0, 3.4, 1.22);
+  five.cone(0.07, 0.25, GOLD, 0, 3.85, 1.22);
+  for (const x of [-0.75, 0.75]) banner(five, team, x, 2.25, 1.5, 0.26, 0.7);
+  d.from(5, five);
   return d.done();
 }
 
 /** A lookout on the back corner; then a gate tower and a second lookout. */
 function watchCorners(team: number): LevelDressing {
   const d = new Dressing();
-  common(team, d);
   const lookout = (k: Kit, cx: number, cz: number, deck: number): void => {
     for (const sx of [-1, 1])
       for (const sz of [-1, 1])
@@ -315,7 +364,6 @@ function watchCorners(team: number): LevelDressing {
 /** A lean-to shed along the right wall; then a covered gate and a second shed with goods stacked high. */
 function shedsAndRacks(team: number): LevelDressing {
   const d = new Dressing();
-  common(team, d);
   d.building(2, scaffold(new Kit(), 0.4, 1.6, -1.3, 0.9, 1.7));
 
   const shed = new Kit();
@@ -381,8 +429,9 @@ export const STOREHOUSE_LEVEL_STYLES: readonly LevelStyle[] = [
     id: 'store-watch-corners-stone',
     name: 'Watch Corners · Stone',
     description:
-      'Your Watch Corners turning to stone. II: a stone plinth, a lookout on stone pads, and the cottage gets a stone-clad base, a shingle roof and flowers. III: stone walls, a stone gate tower under a team roof, two lookouts on stone bases, and a stone cottage with a slate roof.',
+      'Your Watch Corners, wood first, then stone (five levels). II: a timber lookout on the back corner; the cottage gets a shingle roof, a door hood and flowers. III: a timber gate tower and a second lookout; shutters, a lantern and a bench at the cottage. IV: a stone plinth under the palisade and a stone-clad cottage. V: stone walls, a stone gate tower under a team roof, lookouts on stone bases and a stone cottage with a slate roof.',
     round: 2,
+    levels: 5,
     build: watchCornersStone,
   },
 ];

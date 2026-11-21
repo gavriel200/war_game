@@ -8,6 +8,7 @@
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry } from 'three';
 import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof } from './townHalls';
+import { SCRIPTORIUM_SCIENCE } from './scriptoriumScience';
 import { SCRIPTORIUM_TOWERS } from './scriptoriumTowers';
 import type { VariantMeta } from './types';
 
@@ -286,4 +287,5 @@ export const SCRIPTORIUM_VARIANTS: readonly ScriptoriumVariant[] = [
     build: logLibrary,
   },
   ...SCRIPTORIUM_TOWERS,
+  ...SCRIPTORIUM_SCIENCE,
 ];
