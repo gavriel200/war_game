@@ -20,6 +20,7 @@ import { BUILDER_VARIANTS } from './builders';
 import { FENCE_STYLES } from './fences';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FORESTER_VARIANTS } from './foresters';
+import { BUILDER_YARD_VARIANTS } from './builderYards';
 import { FOUNDATION_STYLES } from './foundations';
 import { SCRIPTORIUM_VARIANTS } from './scriptoria';
 import { buildFallen } from '../views/fallenTree';
@@ -206,6 +207,11 @@ describe('catalog', () => {
         m.setStock({ wood: 300, stone: 300, gold: 300 }, { wood: 300, stone: 300, gold: 300 });
         return { id: v.id, kind: 'storehouse' as const, root: m.root };
       }),
+      ...BUILDER_YARD_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'builderYard' as const,
+        root: v.build(0x3a6fd8).root,
+      })),
       ...FORESTER_VARIANTS.map((v) => ({
         id: v.id,
         kind: 'forester' as const,

@@ -11,14 +11,7 @@
  * store.
  */
 import { footprintOf } from '../buildings';
-import {
-  FOREST_RULES,
-  INTERACTION_MARGIN,
-  LOOSE_GOODS,
-  RESOURCE_NODE_DEFS,
-  secondsToTicks,
-  UNIT_DEFS,
-} from '../config';
+import { FOREST_RULES, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
 import { areaOf, resourceArea } from '../areas';
 import { copyVec2, distanceSq, type Vec2 } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
@@ -150,10 +143,17 @@ function stopForFullStorage(world: World, unit: Unit, task: GatherTask): void {
   world.events.push({ type: 'storageFull', playerId: unit.owner, resource: task.resource, unitId: unit.id });
 }
 
-/** Ticks for one harvest step at `node`: a chop, a unit mined, or (goods on the ground) a quick pick-up. */
-function harvestTicks(world: World, unit: Unit, node: ResourceNode): number {
+/** Seconds for one harvest step at `node`: a chop, a unit mined, or (goods on the ground) a pick-up. */
+export function harvestSeconds(world: World, unit: Unit, node: ResourceNode): number {
   const seconds = unitStat(world, unit.owner, unit.kind, 'gatherSeconds');
-  return secondsToTicks(isLoose(node) ? seconds * LOOSE_GOODS.pickupShare : seconds);
+  if (!isLoose(node)) return seconds;
+  // Picking up goes as fast as research made the unit's work (gatherSeconds against its base).
+  const def = UNIT_DEFS[unit.kind];
+  return def.pickupSeconds * (seconds / def.gatherSeconds);
+}
+
+function harvestTicks(world: World, unit: Unit, node: ResourceNode): number {
+  return secondsToTicks(harvestSeconds(world, unit, node));
 }
 
 /**

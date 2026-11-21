@@ -215,7 +215,7 @@ function stargazersTower(team: number): ScriptoriumModel {
     if (!stone)
       for (const dx of [-0.68, 0.68])
         for (const dz of [-0.78, 0.78]) k.box(0.08, 1.22, 0.08, TIMBER_DARK, sx + dx, 0.6, sz + dz);
-    k.gable(1.6, 1.8, 1.2, 0.55, stone ? SLATE : SHINGLE, sx, sz, 'x');
+    k.gable(1.8, 1.6, 1.2, 0.55, stone ? SLATE : SHINGLE, sx, sz, 'x');
     k.window(sx + 0.71, 0.75, sz, 'x+', 0.5, stone ? STONE_DARK : TIMBER_DARK);
     starChart(k, sx, 0.8, sz + 0.81, 0.7, 0.45);
     return k;
@@ -383,7 +383,7 @@ function alchemistsHouse(team: number): ScriptoriumModel {
     1,
     (() => {
       const k = new Kit();
-      k.gable(W + 0.5, D + 0.6, 1.5, 1.0, SHINGLE, cx, cz, 'x');
+      k.gable(D + 0.6, W + 0.5, 1.5, 1.0, SHINGLE, cx, cz, 'x');
       chimney(k, cx - W / 2 + 0.35, cz - 0.3, 3.0, STONE);
       return k;
     })(),
@@ -404,7 +404,7 @@ function alchemistsHouse(team: number): ScriptoriumModel {
       k.box(W + 0.1, 0.6, D + 0.1, PLANKS, cx, 1.8, cz);
       for (let x = -W / 2; x <= W / 2 + 0.01; x += 0.4)
         k.box(0.04, 0.6, 0.04, TIMBER_DARK, cx + x, 1.8, front + 0.06);
-      k.gable(W + 0.5, D + 0.6, 2.1, 1.0, SHINGLE, cx, cz, 'x');
+      k.gable(D + 0.6, W + 0.5, 2.1, 1.0, SHINGLE, cx, cz, 'x');
       k.window(cx, 1.8, front + 0.06, 'z+', 0.35);
       chimney(k, cx - W / 2 + 0.35, cz - 0.3, 3.6, STONE);
       return k;
@@ -433,7 +433,7 @@ function alchemistsHouse(team: number): ScriptoriumModel {
     (() => {
       const k = new Kit();
       upper(k, 1.5);
-      k.gable(W + 0.5, D + 0.6, 2.8, 1.0, SHINGLE, cx, cz, 'x');
+      k.gable(D + 0.6, W + 0.5, 2.8, 1.0, SHINGLE, cx, cz, 'x');
       chimney(k, cx - W / 2 + 0.35, cz - 0.3, 4.3, STONE);
       chimney(k, cx + W / 2 - 0.35, cz - 0.4, 4.1, 0x9a5a40);
       starChart(k, cx + 1.0, 2.25, front + 0.06, 0.55, 0.4);
@@ -460,7 +460,7 @@ function alchemistsHouse(team: number): ScriptoriumModel {
       k.window(cx - 0.8, 2.2, front + 0.02, 'z+', 0.55, STONE_DARK);
       k.window(cx + 0.8, 2.2, front + 0.02, 'z+', 0.55, STONE_DARK);
       starChart(k, cx, 2.2, front + 0.02, 0.5, 0.36);
-      k.gable(W + 0.4, D + 0.5, 2.8, 1.0, SLATE, cx, cz, 'x');
+      k.gable(D + 0.5, W + 0.4, 2.8, 1.0, SLATE, cx, cz, 'x');
       chimney(k, cx - W / 2 + 0.35, cz - 0.3, 4.6, STONE);
       chimney(k, cx + W / 2 - 0.35, cz - 0.4, 4.4, STONE);
       // The lantern: glazed walls glowing on the ridge, a lead cap.

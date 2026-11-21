@@ -167,7 +167,9 @@ function landHeight(
 ): { height: number; detail: number } {
   // Broad rolling hills that get taller away from the start area.
   const broad = (fbm2(x * 0.018, z * 0.018, spec.seed, 4) - 0.5) * 2;
-  const hillAmplitude = lerp(3.2, 12, smoothstep(22, 80, distFromBase));
+  // The starter map (the town map) stays gentle all over: room for a walled town.
+  const farHills = spec.layout === 'starter' ? 4.5 : 12;
+  const hillAmplitude = lerp(3.2, farHills, smoothstep(22, 80, distFromBase));
   // Mid-size mounds and dips: the "levels" you see near the base.
   const mounds = (fbm2(x * 0.045, z * 0.045, spec.seed + 55, 3) - 0.5) * 2;
   const moundAmplitude = lerp(0.6, 1.8, smoothstep(14, 40, distFromBase));

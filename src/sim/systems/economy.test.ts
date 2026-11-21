@@ -15,15 +15,19 @@ import {
   type World,
 } from '../world';
 import { storageCapacity } from '../storage';
+import type { Vec2 } from '../core/vec2';
+import type { BuildingKind } from '../types';
 
 const WORKSHOP_COST = BUILDING_DEFS.miningWorkshop.cost.wood ?? 0;
-/** A worker's price, and the gold part of it (tests count the gold). */
+/** A worker's price, and the wood part of it (tests count the wood). */
 const WORKER = BUILDING_DEFS.townHall.trains[0]!.cost;
-const WORKER_COST = WORKER.gold ?? 0;
+/** Workers cost wood in the Wood Age. */
+const WORKER_COST = WORKER.wood ?? 0;
 const RETRAIN = BUILDING_DEFS.miningWorkshop.retrains[0]!.cost;
 
 function setup() {
   const world = createTestWorld();
+  world.players[0]!.techs.push('quarrying'); // the workshop needs it
   const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
   // Storage lives in storehouses (this one takes everything).
   const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: -10 });
@@ -158,7 +162,8 @@ describe('building a mining workshop', () => {
     const { world } = setup();
     expect(checkPlacement(world, 0, 'miningWorkshop', { x: 10, z: 6 })).toBe('ok');
     expect(checkPlacement(world, 0, 'miningWorkshop', { x: 3, z: 1 })).toBe('blocked');
-    expect(checkPlacement(world, 0, 'miningWorkshop', { x: 23.5, z: 0 })).toBe('outOfBounds');
+    const edge = world.terrain.playableHalfSize;
+    expect(checkPlacement(world, 0, 'miningWorkshop', { x: edge - 0.5, z: 0 })).toBe('outOfBounds');
     // The command checks it too: nothing is placed.
     placeWorkshop(world, [], { x: 3, z: 1 });
     expect(world.buildings.size).toBe(2); // the hall and the test's storehouse
@@ -259,10 +264,10 @@ describe('buying workers at the town hall', () => {
     // Capped by the queue size or by room in the town (units + queue), whichever comes first.
     const queued = Math.min(MAX_TRAIN_QUEUE, populationCap(world, 0) - 1);
     expect(hall.queue.length).toBe(queued);
-    expect(stock.gold).toBe(WORKER_COST * (MAX_TRAIN_QUEUE + 2 - queued));
+    expect(stock.wood).toBe(WORKER_COST * (MAX_TRAIN_QUEUE + 2 - queued));
   });
 
-  it('cancelling an order gives the gold back', () => {
+  it('cancelling an order gives the cost back', () => {
     const { world, hall, stock } = setup();
     give(world, 0, WORKER, 2);
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
@@ -270,7 +275,7 @@ describe('buying workers at the town hall', () => {
     runTicks(world, 40);
     enqueueCommand(world, { type: 'cancelTrain', playerId: 0, buildingId: hall.id, index: 0 });
     runTicks(world, 1);
-    expect(stock.gold).toBe(WORKER_COST);
+    expect(stock.wood).toBe(WORKER_COST);
     expect(hall.queue.length).toBe(1);
     expect(hall.queueProgress).toBeLessThan(3);
   });
@@ -285,6 +290,7 @@ describe('the starter map', () => {
 
   it('the whole loop works: wood → workshop → miner → gold → a new worker', () => {
     const world = createStartingScenario(1);
+    world.players[0]!.techs.push('quarrying');
     const stock = stockpile(world, 0);
     const workers = [...world.units.values()];
     const ids = workers.map((u) => u.id);
@@ -304,7 +310,7 @@ describe('the starter map', () => {
       type: 'placeBuilding',
       playerId: 0,
       building: 'storehouse',
-      pos: { x: -7, z: -7 },
+      pos: freeSpot(world, 'storehouse', { x: -7, z: -7 }),
       unitIds: [],
       store: 'gold',
     });
@@ -333,8 +339,8 @@ describe('the starter map', () => {
     runUntil(world, () => workers[0]!.kind === 'miner', 5_000);
     const gold = [...world.nodes.values()].find((n) => n.kind === 'goldDeposit')!;
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [ids[0]!], nodeId: gold.id });
-    runUntil(world, () => stock.gold >= WORKER_COST, 20_000);
-    give(world, 0, { stone: WORKER.stone ?? 0 }); // no stone store in this short loop
+    runUntil(world, () => stock.gold >= 10, 20_000);
+    runUntil(world, () => stock.wood >= WORKER_COST, 20_000);
     enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
     runUntil(world, () => world.units.size === 4, 2_000);
   });
@@ -352,7 +358,7 @@ describe('limits', () => {
     // 7 units + 1 queued = 8: the other orders were refused (and not paid).
     expect(hall.queue).toHaveLength(1);
     expect(populationUsed(world, 0)).toBe(8);
-    expect(stock.gold).toBe(WORKER_COST * 19);
+    expect(stock.wood).toBe(WORKER_COST * 19);
   });
 
   it('storage lives in storehouses; the hall only keeps a small wood stash', () => {
@@ -384,3 +390,16 @@ describe('limits', () => {
     expect(stock).toEqual({ wood: 100, stone: 0, gold: 30 });
   });
 });
+
+/** The nearest spot to `near` where `kind` can be placed (spiral search). */
+function freeSpot(world: World, kind: BuildingKind, near: Vec2): Vec2 {
+  for (let d = 0; d <= 12; d += 0.5)
+    for (let a = 0; a < 16; a++) {
+      const p = {
+        x: near.x + Math.cos((a / 16) * Math.PI * 2) * d,
+        z: near.z + Math.sin((a / 16) * Math.PI * 2) * d,
+      };
+      if (checkPlacement(world, 0, kind, p) === 'ok') return p;
+    }
+  throw new Error('no spot');
+}

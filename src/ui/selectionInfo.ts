@@ -377,13 +377,16 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
 // ---------------------------------------------------------------- buildings & nodes
 
 const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
-  townHall: 'The heart of your settlement. Stores resources; train new workers here (gold, wood and stone).',
-  miningWorkshop: 'Train workers into miners here (they mine stone and gold).',
+  townHall:
+    'The heart of your settlement. Trains workers (wood); researches the town (homes, the other halls, quarrying). Its levels open more research.',
+  miningWorkshop: 'Train workers into miners here (they mine stone and gold). Researches mining.',
   storehouse: 'Extra storage for the resources you tick.',
   scriptorium:
     'A house of learning: learners here study topics alongside the town hall. Send them in yourself; more learners go faster. Upgrade it to study more topics at once.',
+  builderYard:
+    'Where building is studied: Joinery, Carpentry, Masonry and Stonecraft let every building rise a level; fences and roads too. Trains builders once researched.',
   forester:
-    'Send a worker to work here: they plant saplings around the lodge and water young trees, which then grow twice as fast.',
+    'Researches woodcraft (axes, sledges, carrying). Send a worker to work here: they plant saplings around the lodge and water young trees, which then grow twice as fast.',
   roadDirt: 'A dirt road: walking on it is faster.',
   roadWood: 'A plank road: walking on it is much faster.',
   roadStone: 'A stone road: the fastest ground to walk on.',

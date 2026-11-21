@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NAV } from './config';
 import {
   createTerrainSpec,
   fordFactor,
@@ -49,18 +50,25 @@ describe('frontier terrain', () => {
 describe('starter terrain', () => {
   const starter = createTerrainSpec(1, 'starter');
 
-  it('is a tiny map without mountains or a river', () => {
-    expect(starter.playableHalfSize).toBeLessThanOrEqual(30);
+  it('is a small map without mountains or a river (room for a walled town)', () => {
+    expect(starter.playableHalfSize).toBeLessThanOrEqual(60);
     expect(starter.massifs).toHaveLength(0);
     expect(starter.river).toBeNull();
   });
 
   it('is dry and gentle everywhere inside the playable area', () => {
-    const h = starter.playableHalfSize;
+    // The ridge round the map starts rising just inside its last few meters.
+    const h = starter.playableHalfSize - 8;
     for (let x = -h; x <= h; x += 2) {
       for (let z = -h; z <= h; z += 2) {
         expect(waterDepth(starter, x, z)).toBe(0);
-        expect(Math.abs(terrainHeight(starter, x, z)), `${x},${z}`).toBeLessThan(4);
+        // Walkable everywhere: terraces can be steep-ish, never cliffs (NAV.maxSlope).
+        const slope =
+          Math.hypot(
+            terrainHeight(starter, x + 1, z) - terrainHeight(starter, x - 1, z),
+            terrainHeight(starter, x, z + 1) - terrainHeight(starter, x, z - 1),
+          ) / 2;
+        expect(slope, `${x},${z}`).toBeLessThan(NAV.maxSlope);
       }
     }
   });

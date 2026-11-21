@@ -39,6 +39,7 @@ import {
   canBuild,
   isUnlocked,
   playerStat,
+  researchedAt,
   TECH_DEFS,
   TECH_IDS,
   type TechId,
@@ -120,7 +121,7 @@ export interface CancelTrainCommand {
   index: number;
 }
 
-/** Start researching a tech at a building that does research (paid now). */
+/** Start researching a tech at a building of its field (TechDef.branch → BRANCHES.at); paid now. */
 export interface ResearchCommand {
   type: 'research';
   playerId: PlayerId;
@@ -333,6 +334,8 @@ export function applyCommand(world: World, command: Command): void {
     case 'research': {
       const b = world.buildings.get(command.buildingId);
       if (!b || b.owner !== command.playerId || !b.complete || !BUILDING_DEFS[b.kind].researches) return;
+      // Each field is studied at its own kind of building.
+      if (researchedAt(command.tech) !== b.kind) return;
       if (b.research.length >= researchSlots(b)) return;
       if (techState(world, command.playerId, command.tech) !== 'available') return;
       if (!pay(world, command.playerId, TECH_DEFS[command.tech].cost, b)) return;

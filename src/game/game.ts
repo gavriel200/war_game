@@ -41,7 +41,16 @@ import { getPlayer, isInside, populationCap, populationUsed, type World } from '
 import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
 import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
 import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/dock';
-import { BRANCHES, buildableLevel, canBuild, TECH_DEFS, TECH_IDS, type TechId, techState } from '../sim/tech';
+import {
+  BRANCHES,
+  buildableLevel,
+  canBuild,
+  researchedAt,
+  TECH_DEFS,
+  TECH_IDS,
+  type TechId,
+  techState,
+} from '../sim/tech';
 import { addCosts } from '../sim/cost';
 import { researchSlots } from '../sim/buildings';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
@@ -82,7 +91,8 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
   miningWorkshop: 'Train workers into miners, who mine stone and gold.',
   storehouse: 'Extra storage. Choose which resources it takes.',
-  forester: 'A worker sent here plants saplings and waters young trees nearby.',
+  forester: 'Researches woodcraft (axes, sledges). A worker sent here plants and waters trees nearby.',
+  builderYard: 'Researches building: levels II–V for every building, fences, roads. Trains builders.',
   scriptorium: 'Learners here study more topics at once. Upgrade it for more.',
   roadDirt: 'Free. A little faster to walk. Click each corner, right-click to lay it.',
   roadWood: 'Wood per meter. Faster to walk. Click each corner, right-click to lay it.',
@@ -165,6 +175,25 @@ function researchBuildings(world: World): Building[] {
     .sort((a, b) => Number(b.kind === 'townHall') - Number(a.kind === 'townHall'));
 }
 
+/** Why a topic of the field studied at `at` can't start now (null: a building has a free slot). */
+function blockedAt(world: World, at: BuildingKind): string | null {
+  const places = researchBuildings(world).filter((b) => b.kind === at);
+  if (places.length === 0) return `Build a ${buildingName(at)} to study this`;
+  return places.some((b) => b.research.length < researchSlots(b))
+    ? null
+    : `The ${buildingName(at)} is studying something else`;
+}
+
+/** A field's column note: its buildings' topics under way and learners inside. */
+function branchNote(world: World, at: BuildingKind): string {
+  const places = researchBuildings(world).filter((b) => b.kind === at);
+  if (places.length === 0) return 'not built';
+  const used = places.reduce((n, b) => n + b.research.length, 0);
+  const total = places.reduce((n, b) => n + researchSlots(b), 0);
+  const learners = places.reduce((n, b) => n + scholarsAt(world, b).filter((u) => isInside(u)).length, 0);
+  return `${used}/${total} topics · ${learners} learner${learners === 1 ? '' : 's'}`;
+}
+
 function researchView(world: World): ResearchView {
   const hall = researchHall(world);
   const places = researchBuildings(world);
@@ -191,6 +220,7 @@ function researchView(world: World): ResearchView {
     branches: BRANCHES.map((b) => ({
       id: b.id,
       name: b.name,
+      note: branchNote(world, b.at),
       // Topics two or more hall levels away stay hidden.
       techs: TECH_IDS.filter(
         (id) => TECH_DEFS[id].branch === b.id && techState(world, LOCAL_PLAYER, id) !== 'hidden',
@@ -209,6 +239,7 @@ function researchView(world: World): ResearchView {
           requireIds: [...def.requires],
           progress: researching ? researching.progress / secondsToTicks(def.seconds) : 0,
           hallLevel: def.hallLevel ?? 1,
+          blocked: blockedAt(world, b.at),
         };
       }),
     })),
@@ -314,9 +345,18 @@ export class Game {
           );
         },
         onResearch: (tech) => {
-          // The first research building with a free slot (the town hall first).
-          const place = researchBuildings(this.world).find((b) => b.research.length < researchSlots(b));
-          if (!place) return;
+          // The first building of the topic's field with a free slot.
+          const at = researchedAt(tech);
+          const place = researchBuildings(this.world).find(
+            (b) => b.kind === at && b.research.length < researchSlots(b),
+          );
+          if (!place) {
+            this.hud.notify(
+              `Study ${TECH_DEFS[tech].name} at a ${buildingName(at)}: ${researchBuildings(this.world).some((b) => b.kind === at) ? 'it is busy' : 'build one first'}`,
+              'warn',
+            );
+            return;
+          }
           this.issue({ type: 'research', playerId: LOCAL_PLAYER, buildingId: place.id, tech });
           // Nobody goes by themselves: the player sends learners (more learners, faster).
           if (scholarsAt(this.world, place).length === 0)
@@ -350,6 +390,8 @@ export class Game {
           return design.workshop.build(team).root;
         case 'scriptorium':
           return design.scriptorium.build(team).root;
+        case 'builderYard':
+          return design.builderYard.build(team).root;
         case 'forester': {
           // While placing, show how far the forester will work.
           const group = new Group();

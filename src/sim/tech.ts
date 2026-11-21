@@ -1,5 +1,5 @@
 /**
- * The tech tree: research done at the town hall, one topic at a time. Each
+ * The tech tree: research by field, each studied at its own kind of building. Each
  * tech is plain data: cost, time, prerequisites and effects. Effects are
  * modifiers over the base defs in config.ts, read through `unitStat`,
  * `storageBonus` and `populationBonus`, plus unlocks checked with
@@ -24,18 +24,21 @@ export type UnitStat =
   | 'studyRate';
 
 export type Unlock =
-  | 'storehouse'
+  | 'builderYard'
+  | 'miningWorkshop'
   | 'scriptorium'
-  | 'greatLibrary'
-  | 'storeUpgrades'
-  | 'greatStores'
   | 'builder'
-  | 'forester'
+  | 'sledges'
   | 'dirtRoads'
   | 'plankRoads'
   | 'pavedRoads'
   | 'trenches'
-  | 'fences';
+  | 'fences'
+  /** Building levels II–V, for every kind of building (Builder's Yard research). */
+  | 'levelII'
+  | 'levelIII'
+  | 'levelIV'
+  | 'levelV';
 
 /**
  * Per-player numbers techs can raise (base values in PLAYER_STATS). New
@@ -50,7 +53,11 @@ export type TechEffect =
   | { kind: 'population'; building: BuildingKind; add: number }
   | { kind: 'unlock'; what: Unlock };
 
-export type TechBranch = 'workers' | 'miners' | 'building' | 'logistics' | 'roads' | 'defense' | 'learning';
+/**
+ * A field of research, studied at its own kind of building (user: "instead
+ * of a skill tree in the middle, buildings for research of each thing").
+ */
+export type TechBranch = 'civic' | 'woodcraft' | 'building' | 'mining' | 'learning';
 
 export interface TechDef {
   name: string;
@@ -65,143 +72,249 @@ export interface TechDef {
 }
 
 export type TechId =
-  | 'swiftFeet'
-  | 'carryingFrames'
-  | 'sharpAxes'
-  | 'fellingSaws'
-  | 'forestry'
-  | 'ironPicks'
-  | 'oreBaskets'
-  | 'sureFooting'
+  | 'dirtRoads'
   | 'buildersGuild'
+  | 'hallCellar'
+  | 'longhouse'
+  | 'quarrying'
+  | 'scriptorium'
+  | 'carefulDismantling'
+  | 'greatLonghouse'
+  | 'sharpAxes'
+  | 'swiftFeet'
+  | 'sledges'
+  | 'fellingSaws'
+  | 'carryingFrames'
+  | 'builders'
+  | 'joinery'
+  | 'carpentry'
+  | 'masonry'
+  | 'stonecraft'
   | 'scaffolding'
   | 'handcarts'
   | 'masterBuilders'
-  | 'carefulDismantling'
-  | 'dirtRoads'
-  | 'plankRoads'
-  | 'pavedRoads'
+  | 'fences'
   | 'trenches'
   | 'stakedTrenches'
-  | 'fences'
-  | 'storehouses'
-  | 'greatStorehouses'
-  | 'scriptorium'
-  | 'greatLibrary'
-  | 'biggerStores'
-  | 'longhouse'
-  | 'greatLonghouse';
+  | 'plankRoads'
+  | 'pavedRoads'
+  | 'ironPicks'
+  | 'oreBaskets'
+  | 'sureFooting'
+  | 'studyHabits'
+  | 'lecterns';
 
-export const BRANCHES: readonly { id: TechBranch; name: string }[] = [
-  { id: 'workers', name: 'Workers' },
-  { id: 'miners', name: 'Miners' },
-  { id: 'building', name: 'Builders' },
-  { id: 'logistics', name: 'Storage & homes' },
-  { id: 'roads', name: 'Roads' },
-  { id: 'defense', name: 'Defenses' },
-  { id: 'learning', name: 'Learning' },
+/** The fields of research and where each is studied. */
+export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind }[] = [
+  { id: 'civic', name: 'Town Hall', at: 'townHall' },
+  { id: 'woodcraft', name: "Forester's Lodge", at: 'forester' },
+  { id: 'building', name: "Builder's Yard", at: 'builderYard' },
+  { id: 'mining', name: 'Mining Workshop', at: 'miningWorkshop' },
+  { id: 'learning', name: 'Scriptorium', at: 'scriptorium' },
 ];
 
+/** The kind of building where `tech` is studied. */
+export function researchedAt(tech: TechId): BuildingKind {
+  const branch = TECH_DEFS[tech].branch;
+  return BRANCHES.find((b) => b.id === branch)?.at ?? 'townHall';
+}
+
+/*
+ * Timing (docs/plans/M2-wood-age.md): first topics ~60 s, second tier
+ * ~120 s, third ~200 s with one learner. Costs are wood until quarrying
+ * (hall II) brings stone; stone shows up from the third tier.
+ */
 export const TECH_DEFS: Record<TechId, TechDef> = {
+  // ---------------------------------------------------------------- civic (town hall)
+  dirtRoads: {
+    name: 'Dirt Roads',
+    description: 'Lay dirt roads (free): walking on them is 25% faster.',
+    branch: 'civic',
+    cost: { wood: 40 },
+    seconds: 45,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'dirtRoads' }],
+  },
+  buildersGuild: {
+    name: "Builder's Yard",
+    description:
+      "Build a Builder's Yard: it researches building (better levels, fences, roads) and trains builders.",
+    branch: 'civic',
+    cost: { wood: 60 },
+    seconds: 60,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'builderYard' }],
+  },
+  hallCellar: {
+    name: 'Hall Cellar',
+    description: 'The town hall keeps 100 more wood.',
+    branch: 'civic',
+    cost: { wood: 80 },
+    seconds: 60,
+    requires: [],
+    effects: [{ kind: 'storage', building: 'townHall', add: { wood: 100 } }],
+  },
+  longhouse: {
+    name: 'Longhouse',
+    description: 'Room for 4 more villagers.',
+    branch: 'civic',
+    cost: { wood: 160 },
+    seconds: 100,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'population', building: 'townHall', add: 4 }],
+  },
+  quarrying: {
+    name: 'Quarrying',
+    description: 'Build a Mining Workshop: workers trained there as miners cut stone and dig gold.',
+    branch: 'civic',
+    cost: { wood: 300 },
+    seconds: 200,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'miningWorkshop' }],
+  },
+  scriptorium: {
+    name: 'Scriptorium',
+    description:
+      'Build a Scriptorium: learners there study faster ways of learning, and more topics at once.',
+    branch: 'civic',
+    cost: { wood: 180 },
+    seconds: 120,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'scriptorium' }],
+  },
+  carefulDismantling: {
+    name: 'Careful Dismantling',
+    description: 'Demolished buildings give back 75% of what they cost instead of half.',
+    branch: 'civic',
+    cost: { wood: 120 },
+    seconds: 90,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'playerStat', stat: 'salvageShare', add: 0.25 }],
+  },
+  greatLonghouse: {
+    name: 'Great Longhouse',
+    description: 'Room for 6 more villagers.',
+    branch: 'civic',
+    cost: { wood: 300, stone: 60 },
+    seconds: 200,
+    requires: ['longhouse'],
+    hallLevel: 3,
+    effects: [{ kind: 'population', building: 'townHall', add: 6 }],
+  },
+
+  // ---------------------------------------------------------------- woodcraft (forester's lodge)
+  sharpAxes: {
+    name: 'Sharp Axes',
+    description: 'Workers fell and pick up wood 15% faster.',
+    branch: 'woodcraft',
+    cost: { wood: 80 },
+    seconds: 60,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.87 }],
+  },
   swiftFeet: {
     name: 'Swift Feet',
     description: 'Workers walk 15% faster.',
-    branch: 'workers',
+    branch: 'woodcraft',
     cost: { wood: 60 },
-    seconds: 90,
+    seconds: 60,
     requires: [],
     effects: [{ kind: 'unitStat', units: ['worker'], stat: 'speed', mul: 1.15 }],
   },
-  carryingFrames: {
-    name: 'Carrying Frames',
-    description: 'Workers and miners carry 5 more and walk faster under a load.',
-    branch: 'workers',
-    cost: { wood: 100, stone: 30 },
-    seconds: 180,
-    requires: ['swiftFeet'],
-    hallLevel: 2,
-    effects: [
-      { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carryCapacity', mul: 1.5 },
-      { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carrySpeed', mul: 1.12 },
-    ],
-  },
-  sharpAxes: {
-    name: 'Sharp Axes',
-    description: 'Workers chop 25% faster.',
-    branch: 'workers',
-    cost: { wood: 80 },
-    seconds: 120,
+  sledges: {
+    name: 'Sledges',
+    description: 'Workers can be fitted with a sledge at the town hall: it carries much more.',
+    branch: 'woodcraft',
+    cost: { wood: 100 },
+    seconds: 90,
     requires: [],
-    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.8 }],
+    effects: [{ kind: 'unlock', what: 'sledges' }],
   },
   fellingSaws: {
     name: 'Felling Saws',
-    description: 'Workers chop another 25% faster.',
-    branch: 'workers',
-    cost: { wood: 150, stone: 60 },
-    seconds: 240,
+    description: 'Workers fell and pick up wood another 15% faster.',
+    branch: 'woodcraft',
+    cost: { wood: 160 },
+    seconds: 120,
     requires: ['sharpAxes'],
     hallLevel: 2,
-    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.8 }],
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.87 }],
   },
-  forestry: {
-    name: 'Forestry',
-    description:
-      "Build a Forester's Lodge: a worker there plants saplings and waters young trees so they grow faster.",
-    branch: 'workers',
-    cost: { wood: 80, stone: 20 },
+  carryingFrames: {
+    name: 'Carrying Frames',
+    description: 'Workers and miners carry a quarter more and walk faster under a load.',
+    branch: 'woodcraft',
+    cost: { wood: 180 },
     seconds: 120,
-    requires: [],
-    effects: [{ kind: 'unlock', what: 'forester' }],
-  },
-  ironPicks: {
-    name: 'Iron Picks',
-    description: 'Miners mine 25% faster.',
-    branch: 'miners',
-    cost: { wood: 80, stone: 60 },
-    seconds: 120,
-    requires: [],
-    effects: [{ kind: 'unitStat', units: ['miner'], stat: 'gatherSeconds', mul: 0.8 }],
-  },
-  oreBaskets: {
-    name: 'Ore Baskets',
-    description: 'Miners carry 5 more and walk faster under a load.',
-    branch: 'miners',
-    cost: { wood: 100, gold: 40 },
-    seconds: 180,
-    requires: ['ironPicks'],
+    requires: ['swiftFeet'],
     hallLevel: 2,
     effects: [
-      { kind: 'unitStat', units: ['miner'], stat: 'carryCapacity', mul: 1.5 },
-      { kind: 'unitStat', units: ['miner'], stat: 'carrySpeed', mul: 1.12 },
+      { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carryCapacity', mul: 1.25 },
+      { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carrySpeed', mul: 1.12 },
     ],
   },
-  sureFooting: {
-    name: 'Sure Footing',
-    description: 'Miners walk 15% faster.',
-    branch: 'miners',
-    cost: { wood: 60, stone: 50 },
-    seconds: 150,
-    requires: [],
-    hallLevel: 2,
-    effects: [{ kind: 'unitStat', units: ['miner'], stat: 'speed', mul: 1.15 }],
-  },
-  buildersGuild: {
-    name: "Builders' Guild",
-    description: 'Train builders at the town hall: they build twice as fast and haul more.',
+
+  // ---------------------------------------------------------------- building (builder's yard)
+  builders: {
+    name: 'Builders',
+    description:
+      "Train builders at the Builder's Yard: they build four times as fast as workers and haul more.",
     branch: 'building',
-    cost: { wood: 120, gold: 50 },
-    seconds: 150,
+    cost: { wood: 100 },
+    seconds: 75,
     requires: [],
     effects: [{ kind: 'unlock', what: 'builder' }],
+  },
+  joinery: {
+    name: 'Joinery',
+    description: 'Buildings can be raised to level II (better timber work), the town hall too.',
+    branch: 'building',
+    cost: { wood: 100 },
+    seconds: 75,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'levelII' }],
+  },
+  carpentry: {
+    name: 'Carpentry',
+    description: 'Buildings can be raised to level III: the finest work in timber.',
+    branch: 'building',
+    cost: { wood: 400 },
+    seconds: 300,
+    requires: ['joinery'],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'levelIII' }],
+  },
+  masonry: {
+    name: 'Masonry',
+    description: 'Buildings can be raised to level IV: timber on stone footings.',
+    branch: 'building',
+    cost: { wood: 500, stone: 300 },
+    seconds: 480,
+    requires: ['carpentry'],
+    hallLevel: 3,
+    effects: [{ kind: 'unlock', what: 'levelIV' }],
+  },
+  stonecraft: {
+    name: 'Stonecraft',
+    description: 'Buildings can be raised to level V: built in stone.',
+    branch: 'building',
+    cost: { wood: 300, stone: 400, gold: 100 },
+    seconds: 300,
+    requires: ['masonry'],
+    hallLevel: 4,
+    effects: [{ kind: 'unlock', what: 'levelV' }],
   },
   scaffolding: {
     name: 'Scaffolding',
     description: 'Everyone builds 30% faster.',
     branch: 'building',
-    cost: { wood: 150, stone: 40 },
-    seconds: 180,
-    requires: ['buildersGuild'],
+    cost: { wood: 200 },
+    seconds: 120,
+    requires: ['builders'],
     hallLevel: 2,
     effects: [{ kind: 'unitStat', units: ['worker', 'builder'], stat: 'buildRate', mul: 1.3 }],
   },
@@ -209,9 +322,9 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     name: 'Handcarts',
     description: 'Builders haul half again as much and walk faster under a load.',
     branch: 'building',
-    cost: { wood: 120, stone: 60 },
-    seconds: 180,
-    requires: ['buildersGuild'],
+    cost: { wood: 200 },
+    seconds: 120,
+    requires: ['builders'],
     hallLevel: 2,
     effects: [
       { kind: 'unitStat', units: ['builder'], stat: 'haulCapacity', mul: 1.5 },
@@ -222,57 +335,27 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     name: 'Master Builders',
     description: 'Builders build another 30% faster.',
     branch: 'building',
-    cost: { wood: 200, stone: 120, gold: 80 },
-    seconds: 300,
+    cost: { wood: 300, stone: 100 },
+    seconds: 200,
     requires: ['scaffolding'],
     hallLevel: 3,
     effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.3 }],
   },
-  carefulDismantling: {
-    name: 'Careful Dismantling',
-    description: 'Demolished buildings give back 75% of what they cost instead of half.',
+  fences: {
+    name: 'Fences',
+    description: 'Build wooden fences (1 wood per meter) that nobody can walk through.',
     branch: 'building',
-    cost: { wood: 80, stone: 40 },
-    seconds: 150,
+    cost: { wood: 70 },
+    seconds: 60,
     requires: [],
-    hallLevel: 2,
-    effects: [{ kind: 'playerStat', stat: 'salvageShare', add: 0.25 }],
-  },
-  dirtRoads: {
-    name: 'Dirt Roads',
-    description: 'Lay dirt roads (free): walking on them is 25% faster.',
-    branch: 'roads',
-    cost: { wood: 40 },
-    seconds: 80,
-    requires: [],
-    effects: [{ kind: 'unlock', what: 'dirtRoads' }],
-  },
-  plankRoads: {
-    name: 'Plank Roads',
-    description: 'Lay plank roads (2 wood per meter): 43% faster walking.',
-    branch: 'roads',
-    cost: { wood: 120 },
-    seconds: 180,
-    requires: ['dirtRoads'],
-    hallLevel: 2,
-    effects: [{ kind: 'unlock', what: 'plankRoads' }],
-  },
-  pavedRoads: {
-    name: 'Paved Roads',
-    description: 'Lay stone roads (3 stone per meter): 67% faster walking.',
-    branch: 'roads',
-    cost: { wood: 120, stone: 150 },
-    seconds: 300,
-    requires: ['plankRoads'],
-    hallLevel: 3,
-    effects: [{ kind: 'unlock', what: 'pavedRoads' }],
+    effects: [{ kind: 'unlock', what: 'fences' }],
   },
   trenches: {
     name: 'Trenches',
     description: 'Dig trenches: anyone crossing has to climb down and up, which takes much longer.',
-    branch: 'defense',
-    cost: { wood: 60, stone: 20 },
-    seconds: 150,
+    branch: 'building',
+    cost: { wood: 100 },
+    seconds: 90,
     requires: [],
     hallLevel: 2,
     effects: [{ kind: 'unlock', what: 'trenches' }],
@@ -280,92 +363,86 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   stakedTrenches: {
     name: 'Staked Trenches',
     description: 'Sharpened stakes along the banks of your trenches: climbing out takes half again as long.',
-    branch: 'defense',
-    cost: { wood: 120, stone: 20 },
-    seconds: 150,
+    branch: 'building',
+    cost: { wood: 160 },
+    seconds: 120,
     requires: ['trenches'],
     hallLevel: 2,
     effects: [{ kind: 'playerStat', stat: 'trenchClimb', add: 0.5 }],
   },
-  fences: {
-    name: 'Fences',
-    description: 'Build wooden fences (1 wood per meter) that nobody can walk through.',
-    branch: 'defense',
-    cost: { wood: 70 },
-    seconds: 100,
-    requires: [],
-    effects: [{ kind: 'unlock', what: 'fences' }],
-  },
-  scriptorium: {
-    name: 'Scriptorium',
-    description:
-      'Build a Scriptorium: a scholar there studies another topic alongside the town hall. Upgrade it for more.',
-    branch: 'learning',
-    cost: { wood: 150, stone: 80, gold: 40 },
-    seconds: 180,
-    requires: [],
+  plankRoads: {
+    name: 'Plank Roads',
+    description: 'Lay plank roads (2 wood per meter): 43% faster walking.',
+    branch: 'building',
+    cost: { wood: 180 },
+    seconds: 120,
+    requires: ['dirtRoads'],
     hallLevel: 2,
-    effects: [{ kind: 'unlock', what: 'scriptorium' }],
+    effects: [{ kind: 'unlock', what: 'plankRoads' }],
   },
-  greatLibrary: {
-    name: 'Great Library',
-    description: 'The Scriptorium can be upgraded to level III: three topics at once.',
-    branch: 'learning',
-    cost: { wood: 250, stone: 200, gold: 100 },
-    seconds: 300,
-    requires: ['scriptorium'],
+  pavedRoads: {
+    name: 'Paved Roads',
+    description: 'Lay stone roads (3 stone per meter): 67% faster walking.',
+    branch: 'building',
+    cost: { wood: 150, stone: 200 },
+    seconds: 200,
+    requires: ['plankRoads'],
     hallLevel: 3,
-    effects: [{ kind: 'unlock', what: 'greatLibrary' }],
+    effects: [{ kind: 'unlock', what: 'pavedRoads' }],
   },
-  storehouses: {
-    name: 'Storehouse Upgrades',
-    description: 'Storehouses can be upgraded to level II: 200 more room each.',
-    branch: 'logistics',
-    cost: { wood: 120, stone: 60 },
-    seconds: 180,
+
+  // ---------------------------------------------------------------- mining (mining workshop)
+  ironPicks: {
+    name: 'Iron Picks',
+    description: 'Miners mine 25% faster.',
+    branch: 'mining',
+    cost: { wood: 120, stone: 40 },
+    seconds: 90,
     requires: [],
-    hallLevel: 2,
-    effects: [{ kind: 'unlock', what: 'storeUpgrades' }],
+    effects: [{ kind: 'unitStat', units: ['miner'], stat: 'gatherSeconds', mul: 0.8 }],
   },
-  greatStorehouses: {
-    name: 'Great Storehouses',
-    description: 'Storehouses can be upgraded to level III: another 300 room each.',
-    branch: 'logistics',
-    cost: { wood: 200, stone: 150, gold: 50 },
-    seconds: 300,
-    requires: ['storehouses'],
-    hallLevel: 3,
-    effects: [{ kind: 'unlock', what: 'greatStores' }],
+  oreBaskets: {
+    name: 'Ore Baskets',
+    description: 'Miners carry a half more and walk faster under a load.',
+    branch: 'mining',
+    cost: { wood: 150, stone: 60 },
+    seconds: 120,
+    requires: ['ironPicks'],
+    effects: [
+      { kind: 'unitStat', units: ['miner'], stat: 'carryCapacity', mul: 1.5 },
+      { kind: 'unitStat', units: ['miner'], stat: 'carrySpeed', mul: 1.12 },
+    ],
   },
-  biggerStores: {
-    name: 'Hall Cellar',
-    description: 'The town hall keeps 100 more wood.',
-    branch: 'logistics',
-    cost: { wood: 80 },
+  sureFooting: {
+    name: 'Sure Footing',
+    description: 'Miners walk 15% faster.',
+    branch: 'mining',
+    cost: { wood: 100, stone: 60 },
     seconds: 120,
     requires: [],
-    hallLevel: 2,
-    effects: [{ kind: 'storage', building: 'townHall', add: { wood: 100 } }],
-  },
-  longhouse: {
-    name: 'Longhouse',
-    description: 'Room for 4 more villagers.',
-    branch: 'logistics',
-    cost: { wood: 150, stone: 40 },
-    seconds: 180,
-    requires: [],
-    hallLevel: 2,
-    effects: [{ kind: 'population', building: 'townHall', add: 4 }],
-  },
-  greatLonghouse: {
-    name: 'Great Longhouse',
-    description: 'Room for 6 more villagers.',
-    branch: 'logistics',
-    cost: { wood: 250, stone: 150, gold: 50 },
-    seconds: 300,
-    requires: ['longhouse'],
     hallLevel: 3,
-    effects: [{ kind: 'population', building: 'townHall', add: 6 }],
+    effects: [{ kind: 'unitStat', units: ['miner'], stat: 'speed', mul: 1.15 }],
+  },
+
+  // ---------------------------------------------------------------- learning (scriptorium)
+  studyHabits: {
+    name: 'Study Habits',
+    description: 'Learners study 20% faster.',
+    branch: 'learning',
+    cost: { wood: 150 },
+    seconds: 120,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'studyRate', mul: 1.2 }],
+  },
+  lecterns: {
+    name: 'Lecterns',
+    description: 'Learners study another 20% faster.',
+    branch: 'learning',
+    cost: { wood: 250, stone: 80 },
+    seconds: 200,
+    requires: ['studyHabits'],
+    hallLevel: 3,
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'studyRate', mul: 1.2 }],
   },
 };
 

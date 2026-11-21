@@ -70,8 +70,8 @@ describe('resources live in buildings', () => {
       runTicks(world, 1);
     };
     upgrade();
-    expect(store.upgrade).toBeNull(); // needs Storehouse Upgrades
-    world.players[0]!.techs.push('storehouses');
+    expect(store.upgrade).toBeNull(); // needs Joinery
+    world.players[0]!.techs.push('joinery');
     upgrade();
     expect(store.upgrade).not.toBeNull();
     const builder = spawnUnit(world, 'worker', 0, { x: 0, z: 3 });

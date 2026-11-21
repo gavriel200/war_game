@@ -40,24 +40,30 @@ gathering is automated so the player thinks about empire, not micro.
 
 ## Pacing
 
-The base game (before armies) should take its time: each step needs the
-whole economy running, and research is measured in minutes. The scripted
-opening (`sim/ai/openingBot.ts`) plays briskly with no idle time, and
-`sim/pacing.test.ts` holds it to these windows; a person gets there later.
+The Wood Age (town hall levels I–III, ending at level IV) should take a
+person about an hour, a bit more: long enough to build a whole wooden town
+with walls, with something new every few minutes (plan and numbers:
+[plans/M2-wood-age.md](plans/M2-wood-age.md)). A scripted player
+(`sim/ai/woodAgeBot.ts`) plays the whole era briskly with no idle time;
+`sim/pacing.test.ts` holds it to these windows (`PACING_LOG=1` prints
+the timeline, `PACING_FULL=1` plays three seeds). A person takes about
+1.3–1.5× as long.
 
-| Moment (scripted opening) | Window     | Now (seed 1) |
-| ------------------------- | ---------- | ------------ |
-| Wood store                | at start   | 0:00         |
-| Mining workshop built     | 2:30–5:30  | 4:20         |
-| First miner               | 3:00–6:30  | 4:41         |
-| First trained worker      | 4:30–9:00  | 6:23         |
-| First research done       | 6:00–12:00 | 9:42         |
-| Town hall level II        | 9:00–18:00 | 13:35        |
+| Moment (scripted player) | Window      | Now (seeds 1–3) | A person (×1.3–1.5) |
+| ------------------------ | ----------- | --------------- | ------------------- |
+| Forester's Lodge         | 1:00–7:00   | 5:07–5:48       | ~7–8                |
+| Builder's Yard           | 4:00–12:00  | 6:45–7:13       | ~9–11               |
+| Town hall II             | 10:00–18:00 | 12:25–13:36     | ~16–20              |
+| Quarrying done           | 15:00–27:00 | 19:28–21:17     | ~26–31              |
+| Town hall III            | 24:00–35:00 | 27:23–29:01     | ~36–43              |
+| Masonry done             |             | 38:24–40:05     | ~50–58              |
+| Town hall IV (era ends)  | 39:00–55:00 | 43:41–46:12     | ~57–68              |
 
-All 27 topics take roughly 70 minutes of research at the town hall alone;
-a Scriptorium (hall II) lets two or three run side by side. Level III needs
-900 resources plus 5 minutes on top. Buildings take minutes too: a
-storehouse 45 s with one builder, a Scriptorium almost 2 minutes.
+By then the scripted player has gathered about 10,000 wood with 26
+people. Gathering by hand is about 15 wood a minute per woodcutter
+(felling 25 s, picking up 1 s per unit, carrying 8); stone comes only
+after Quarrying (hall II), and the hall's later levels need a lot of it.
+Walls, militia and horses (next) add wood and time on top.
 
 ## Open questions
 

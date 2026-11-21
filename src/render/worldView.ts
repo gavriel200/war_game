@@ -107,6 +107,8 @@ export class WorldView {
         return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
       case 'forester':
         return new ConstructionView(building, world, this.design.forester.build(team).root, team);
+      case 'builderYard':
+        return new ConstructionView(building, world, this.design.builderYard.build(team).root, team);
       case 'scriptorium': {
         const model = this.design.scriptorium.build(team);
         model.setLevel?.(building.level, false);

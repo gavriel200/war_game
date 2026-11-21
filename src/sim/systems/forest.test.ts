@@ -174,10 +174,6 @@ describe("forester's lodge", () => {
       });
     place();
     runTicks(world, 1);
-    expect([...world.buildings.values()].some((b) => b.kind === 'forester')).toBe(false);
-    world.players[0]!.techs.push('forestry');
-    place();
-    runTicks(world, 1);
     expect([...world.buildings.values()].some((b) => b.kind === 'forester')).toBe(true);
   });
 });

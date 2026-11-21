@@ -3,6 +3,7 @@ import { BUILDER_VARIANTS } from './builders';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
+import { BUILDER_YARD_VARIANTS } from './builderYards';
 import { FOUNDATION_STYLES } from './foundations';
 import { SCRIPTORIUM_VARIANTS } from './scriptoria';
 import { TRENCH_STYLES } from './trenches';
@@ -70,6 +71,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'The forester plants saplings around the lodge and tends the trees nearby so they grow faster.',
     variants: FORESTER_VARIANTS,
+  },
+  {
+    id: 'builderYard',
+    label: "Builder's Yard",
+    description:
+      'New: where building is studied (better levels for every building, fences, roads) and builders are trained. Timber, a hoist and tools.',
+    variants: BUILDER_YARD_VARIANTS,
   },
   {
     id: 'scriptorium',
