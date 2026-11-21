@@ -104,6 +104,12 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   roadStone: 'Stone per meter. Fastest to walk. Click each corner, right-click to lay it.',
   trench: 'Free, slow to dig. Slows anyone crossing. Click each corner, right-click to lay it.',
   fence: 'Wood per meter. Blocks movement. Click each corner, right-click to lay it.',
+  palisade: 'Sharpened logs, 3 wood per meter. Lay it over a fence to upgrade it at half price.',
+  wallWalk: 'A palisade with a walkway, 5 wood per meter. Upgrades a palisade at half price.',
+  stoneFootWall: 'A palisade on a stone footing, wood and stone per meter (Masonry).',
+  stoneWall: 'A stone wall, 6 stone per meter (Stonecraft): the strongest.',
+  gate: 'Place it over a wall: your people walk through.',
+  watchtower: 'Post throwers inside (right-click it with them): they shoot from the top and reach further.',
 };
 
 /** What the Build tab offers, and whether the player can afford each (one card per store kind). */
@@ -121,7 +127,13 @@ function buildOffers(world: World): BuildOffer[] {
         name: buildingName(kind),
         description: BUILDING_BLURBS[kind],
         perMeter: line !== undefined,
-        group: !line ? 'Buildings' : kind === 'trench' || kind === 'fence' ? 'Defenses' : 'Roads',
+        group: !line
+          ? kind === 'gate' || kind === 'watchtower'
+            ? 'Defenses'
+            : 'Buildings'
+          : kind.startsWith('road')
+            ? 'Roads'
+            : 'Defenses',
         cost: line ? line.costPerMeter : BUILDING_DEFS[kind].cost,
         affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
         lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
@@ -400,6 +412,10 @@ export class Game {
           return design.scriptorium.build(team).root;
         case 'builderYard':
           return design.builderYard.build(team).root;
+        case 'gate':
+          return design.gate.build(team).root;
+        case 'watchtower':
+          return design.watchtower.build(team).root;
         case 'trainingYard':
           return design.trainingYard.build(team).root;
         case 'throwingRange':
@@ -459,7 +475,7 @@ export class Game {
       menuOpen: () => this.hud.dock.open !== null,
     });
     this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads, design.trenches);
-    this.fences = new FencesView(this.ctx.scene, design.fences);
+    this.fences = new FencesView(this.ctx.scene, design.fences, design.walls);
     this.trenches = new TrenchesView(this.ctx.scene, design.trenches);
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));

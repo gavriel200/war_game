@@ -1,4 +1,5 @@
 /** Registry of all catalog categories, in the order the Design Lab shows them. */
+import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from './defenses';
 import { MILITIA_VARIANTS } from './militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { BUILDER_VARIANTS } from './builders';
@@ -107,6 +108,26 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New: once Sledges are researched, workers are fitted with one at the town hall and drag it behind: it carries nearly twice a load by hand (14 instead of 8). Shown empty and with logs, stones and gold.',
     variants: SLEDGE_VARIANTS,
+  },
+  {
+    id: 'walls',
+    label: 'Wall Levels',
+    description:
+      'New: walls above your fence (tier I), left to right: II palisade, III with a wall-walk, IV on a stone footing (Masonry), V stone (Stonecraft). Each is laid over the one before at half price.',
+    variants: WALL_STYLES,
+  },
+  {
+    id: 'gate',
+    label: 'Gates',
+    description: 'New: placed over a wall, your people walk through. Shown in a palisade.',
+    variants: GATE_VARIANTS,
+  },
+  {
+    id: 'watchtower',
+    label: 'Watchtowers',
+    description:
+      'New: throwers posted inside shoot from the top and reach further. Left to right: levels I–V, taller each time (and one more thrower), timber then stone.',
+    variants: WATCHTOWER_VARIANTS,
   },
   {
     id: 'militia',

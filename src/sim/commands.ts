@@ -31,9 +31,10 @@ import type {
   UnitKind,
 } from './types';
 import { pay, refund } from './storage';
-import { canDemolish, isSite, researchSlots } from './buildings';
+import { canDemolish, doorSpot, isSite, researchSlots } from './buildings';
 import { emptyStockpile } from './storage';
 import { dismantleBuilding } from './dismantle';
+import { garrisonOf, garrisonRoom } from './systems/combat';
 import { refreshTrenchCosts } from './trenches';
 import {
   buildableLevel,
@@ -286,6 +287,14 @@ export interface AttackMoveCommand {
   target: Vec2;
 }
 
+/** Throwers go up into a watchtower (up to its garrison) and shoot from the top. Others ignore it. */
+export interface GarrisonCommand {
+  type: 'garrison';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+}
+
 /** Soldiers go into their hall (UnitDef.drillsAt) to drill until fully drilled. Others ignore it. */
 export interface DrillCommand {
   type: 'drill';
@@ -315,6 +324,7 @@ export type Command =
   | AttackCommand
   | AttackMoveCommand
   | DrillCommand
+  | GarrisonCommand
   | DevGiveCommand
   | DevCheatCommand
   | SetAutoBuildCommand
@@ -473,6 +483,17 @@ export function applyCommand(world: World, command: Command): void {
     command.type !== 'fit'
   )
     for (const unit of units) unit.resume = null;
+  // Throwers leaving a watchtower come down at its door.
+  for (const unit of units) {
+    const t = unit.task;
+    if (command.type === 'garrison' || t.kind !== 'garrison' || t.phase !== 'inside') continue;
+    const tower = world.buildings.get(t.buildingId);
+    if (tower) {
+      const door = doorSpot(world, tower);
+      unit.pos = { x: door.x, z: door.z };
+      unit.prevPos = { x: door.x, z: door.z };
+    }
+  }
   // Something in hand that the new job doesn't use is put down where they stand.
   for (const unit of units) if (!keepsCargo(world, unit, command)) dropCargo(world, unit);
 
@@ -595,6 +616,20 @@ export function applyCommand(world: World, command: Command): void {
       return;
     }
 
+    case 'garrison': {
+      const tower = world.buildings.get(command.buildingId);
+      if (!tower || !tower.complete || tower.owner !== command.playerId || tower.kind !== 'watchtower')
+        return;
+      let posted = garrisonOf(world, tower).length;
+      for (const unit of units) {
+        if (!UNIT_DEFS[unit.kind].ranged || posted >= garrisonRoom(tower)) continue;
+        unit.task = { kind: 'garrison', buildingId: tower.id, phase: 'toBuilding' };
+        unit.path = null;
+        posted++;
+      }
+      return;
+    }
+
     case 'drill': {
       const hall = world.buildings.get(command.buildingId);
       if (!hall || !hall.complete || hall.owner !== command.playerId) return;
@@ -647,7 +682,7 @@ export function applyCommand(world: World, command: Command): void {
 function placeLine(world: World, c: PlaceLineCommand): void {
   const def = BUILDING_DEFS[c.building].line;
   if (!def || !canBuild(world, c.playerId, c.building)) return;
-  if (checkLinePlacement(world, c.points, def.width) !== 'ok') return;
+  if (checkLinePlacement(world, c.points, def.width, def.surface) !== 'ok') return;
   const points = c.points.map((p) => ({ x: p.x, z: p.z }));
   const center = lineCenter(points);
   spawnBuilding(world, c.building, c.playerId, center, false, {

@@ -5,6 +5,7 @@ import {
   NAV,
   RESOURCE_TYPES,
   ROAD_TIERS,
+  WALL_TIERS,
   ROAD_UPGRADE_DISCOUNT,
   secondsToTicks,
   SURFACES,
@@ -40,7 +41,8 @@ export function canDemolish(building: Building): boolean {
 
 /** Whether units walk around it (buildings) or over it (road sites). */
 export function blocksMovement(building: Building): boolean {
-  return building.line === null;
+  // A gate stands in a wall and is walked through.
+  return building.line === null && building.kind !== 'gate';
 }
 
 /**
@@ -101,16 +103,27 @@ export function lineCost(line: LineDef, length: number, upgradeShare: number): C
  * a plank road over a dirt one is an upgrade (ROAD_UPGRADE_DISCOUNT there).
  */
 export function roadUpgradeShare(world: World, line: LineDef, points: readonly Vec2[]): number {
-  const tier = ROAD_TIERS.indexOf(line.surface);
+  // Roads over lesser roads, walls over lesser walls.
+  const tiers = WALL_TIERS.includes(line.surface) ? WALL_TIERS : ROAD_TIERS;
+  const tier = tiers.indexOf(line.surface);
   if (tier <= 0) return 0;
-  const cells = polylineCells(world.nav, points, line.width);
+  const cells = polylineCells(world.nav, points, lineBand(line));
   if (cells.length === 0) return 0;
   let over = 0;
   for (const k of cells) {
-    const below = ROAD_TIERS.indexOf(SURFACES[world.ground.surface[k] ?? 0] ?? 'none');
+    const below = tiers.indexOf(SURFACES[world.ground.surface[k] ?? 0] ?? 'none');
     if (below >= 0 && below < tier) over++;
   }
   return over / cells.length;
+}
+
+/**
+ * The width of ground a line takes in the nav grid: its own width, or for a
+ * wall (it blocks) the band that keeps bodies clear of it, which is also
+ * what a wall drawn narrower than a nav cell needs to cover any cells.
+ */
+export function lineBand(line: LineDef): number {
+  return line.blocks ? line.width + 2 * NAV.clearance : line.width;
 }
 
 /** Work (builder-ticks) the site needs: the building up to its level, or the upgrade under way. */

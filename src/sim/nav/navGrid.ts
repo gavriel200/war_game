@@ -28,6 +28,8 @@ export interface NavGrid {
   readonly surfaceFactor: Float32Array;
   /** Extra cost for climbing per cell (a trench's walls; see sim/trenches.ts), on top of the surface. */
   readonly climbFactor: Float32Array;
+  /** Gates covering each cell: a gate opens a wall's cells to walking (blockers are ignored there). */
+  readonly gates: Uint8Array;
 }
 
 /** Terrain costs depend only on seed + layout: compute once, copy per world. */
@@ -51,6 +53,7 @@ export function buildNavGrid(spec: TerrainSpec): NavGrid {
     blockers: new Uint8Array(size * size),
     surfaceFactor: new Float32Array(size * size).fill(1),
     climbFactor: new Float32Array(size * size).fill(1),
+    gates: new Uint8Array(size * size),
   };
 }
 
@@ -112,7 +115,9 @@ export function cellCenter(grid: NavGrid, index: number): Vec2 {
 /** Movement cost of a cell: 0 if impassable (terrain, building, solid resource or off-map). */
 export function cellCost(grid: NavGrid, index: number): number {
   if (index < 0) return 0;
-  if ((grid.blockers[index] ?? 0) > 0) return 0;
+  if ((grid.blockers[index] ?? 0) > 0 && (grid.gates[index] ?? 0) === 0) return 0;
+  // Through a gate: walls don't slow, only the terrain (a wall cell's surface would).
+  if ((grid.gates[index] ?? 0) > 0) return grid.terrainCost[index] ?? 0;
   return (grid.terrainCost[index] ?? 0) * (grid.surfaceFactor[index] ?? 1) * (grid.climbFactor[index] ?? 1);
 }
 

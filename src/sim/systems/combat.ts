@@ -15,12 +15,12 @@
  * better (COMBAT.drill).
  */
 import { doorSpot, footprintOf } from '../buildings';
-import { COMBAT, INTERACTION_MARGIN, secondsToTicks, UNIT_DEFS } from '../config';
+import { COMBAT, INTERACTION_MARGIN, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
 import { distance, distanceSq } from '../core/vec2';
 import { rngFloat } from '../core/rng';
 import { unitStat } from '../tech';
 import { terrainHeight } from '../terrain';
-import type { AttackTask, DrillTask, Unit } from '../types';
+import type { AttackTask, Building, DrillTask, GarrisonTask, Unit } from '../types';
 import { isInside, resumeWork, type World } from '../world';
 import { approach, moveAlong } from './movement';
 
@@ -70,12 +70,33 @@ export function hitChance(unit: Unit, d: number, reach: number): number {
   return Math.min(1, aim + COMBAT.drill.aimBonus * drillShare(unit));
 }
 
+/** Throwers posted in (or climbing) a watchtower. */
+export function garrisonOf(world: World, tower: Building): Unit[] {
+  return [...world.units.values()].filter(
+    (u) => u.task.kind === 'garrison' && u.task.buildingId === tower.id,
+  );
+}
+
+/** How many throwers a watchtower holds at its level. */
+export function garrisonRoom(tower: Building): number {
+  return WATCHTOWER.garrison[Math.min(tower.level, WATCHTOWER.garrison.length) - 1] ?? 0;
+}
+
+/** How high a tower's throwers stand (m). */
+function towerHeight(tower: Building): number {
+  return WATCHTOWER.height[Math.min(tower.level, WATCHTOWER.height.length) - 1] ?? 0;
+}
+
 export function combatSystem(world: World): void {
   const scan = secondsToTicks(COMBAT.scanSeconds);
   for (const unit of world.units.values()) {
     if (unit.cooldown > 0) unit.cooldown -= 1;
     if (unit.task.kind === 'drill') {
       updateDrill(world, unit, unit.task);
+      continue;
+    }
+    if (unit.task.kind === 'garrison') {
+      updateGarrison(world, unit, unit.task, scan);
       continue;
     }
     if (!fights(unit) || isInside(unit)) continue;
@@ -182,6 +203,44 @@ export function nearestEnemy(world: World, unit: Unit, range: number): Unit | un
     }
   }
   return best;
+}
+
+/**
+ * A posted thrower climbs in, then shoots from the top at the nearest enemy
+ * in reach: it stands at the tower's position, as high as the tower.
+ */
+function updateGarrison(world: World, unit: Unit, task: GarrisonTask, scan: number): void {
+  const tower = world.buildings.get(task.buildingId);
+  if (!tower || !tower.complete) {
+    unit.task = { kind: 'idle' };
+    unit.path = null;
+    return;
+  }
+  if (task.phase === 'toBuilding') {
+    const result = approach(world, unit, footprintOf(tower), tower.pos, INTERACTION_MARGIN);
+    if (result === 'arrived') {
+      task.phase = 'inside';
+      unit.pos = { x: tower.pos.x, z: tower.pos.z };
+      unit.prevPos = { x: tower.pos.x, z: tower.pos.z };
+    } else if (result === 'stuck') unit.task = { kind: 'idle' };
+    return;
+  }
+  if (unit.cooldown > 0 || (world.tick + unit.id) % scan !== 0) return;
+  const top = terrainHeight(world.terrain, tower.pos.x, tower.pos.z) + towerHeight(tower);
+  let best: Unit | undefined;
+  let bestD = Infinity;
+  let bestReach = 0;
+  for (const foe of world.units.values()) {
+    if (!hostile(unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
+    const reach = reachFrom(world, unit, top - terrainHeight(world.terrain, foe.pos.x, foe.pos.z));
+    const d = gap(unit, foe);
+    if (d <= reach && d < bestD) {
+      best = foe;
+      bestD = d;
+      bestReach = reach;
+    }
+  }
+  if (best) strike(world, unit, best, bestD, bestReach);
 }
 
 /** Walks into its hall, drills until fully drilled, then comes out at the door. */

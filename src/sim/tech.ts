@@ -42,6 +42,10 @@ export type Unlock =
   | 'pavedRoads'
   | 'trenches'
   | 'fences'
+  | 'palisades'
+  | 'wallWalks'
+  | 'watchtowers'
+  | 'gates'
   /** Building levels II–V, for every kind of building (Builder's Yard research). */
   | 'levelII'
   | 'levelIII'
@@ -118,7 +122,11 @@ export type TechId =
   | 'clubDrill'
   | 'slingCraft'
   | 'javelins'
-  | 'hardenedTips';
+  | 'hardenedTips'
+  | 'palisades'
+  | 'wallWalks'
+  | 'watchtowers'
+  | 'gates';
 
 /** The fields of research and where each is studied. */
 export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind }[] = [
@@ -390,6 +398,47 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 60,
     requires: [],
     effects: [{ kind: 'unlock', what: 'fences' }],
+  },
+  palisades: {
+    name: 'Palisades',
+    description:
+      'Build palisades (3 wood per meter): a wall of sharpened logs. Lay one over a fence to upgrade it at half price.',
+    branch: 'building',
+    cost: { wood: 160 },
+    seconds: 120,
+    requires: ['fences'],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'palisades' }],
+  },
+  wallWalks: {
+    name: 'Wall-walks',
+    description:
+      'Palisades with a walkway behind them (5 wood per meter): taller and sturdier. Upgrades a palisade at half price.',
+    branch: 'building',
+    cost: { wood: 300 },
+    seconds: 200,
+    requires: ['palisades'],
+    hallLevel: 3,
+    effects: [{ kind: 'unlock', what: 'wallWalks' }],
+  },
+  gates: {
+    name: 'Gates',
+    description: 'Build gates in your walls: your people walk through.',
+    branch: 'building',
+    cost: { wood: 100 },
+    seconds: 75,
+    requires: ['fences'],
+    effects: [{ kind: 'unlock', what: 'gates' }],
+  },
+  watchtowers: {
+    name: 'Watchtowers',
+    description: 'Build watchtowers: throwers posted inside shoot from the top, reaching further.',
+    branch: 'building',
+    cost: { wood: 140 },
+    seconds: 100,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'watchtowers' }],
   },
   trenches: {
     name: 'Trenches',

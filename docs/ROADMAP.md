@@ -201,7 +201,9 @@ Built feature by feature. Each milestone should be playable.
   need their own clearance layer.
 - Workers sent to the same tree crowd one side of it; spread stand points
   around the trunk if it looks off.
-- Buildings can't be rotated (doors face +z); footprints are axis-aligned.
+- Buildings can't be rotated (doors face +z); footprints are axis-aligned. So a gate only fits a
+  wall running east–west; gates in other walls need rotation.
+- Gates open the wall for everyone (no enemy pathing yet); towers and walls can't be attacked yet.
 - A body pushed out of one footprint rect into a touching one (the hall's walls and porch)
   can ping-pong between them for a tick; push out of the union instead if it shows.
 - Retraining has no capacity limit: any number of workers train at once.

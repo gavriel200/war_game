@@ -25,6 +25,12 @@ const BUILDING_NAMES: Record<BuildingKind, string> = {
   roadWood: 'Plank Road',
   roadStone: 'Stone Road',
   trench: 'Trench',
+  palisade: 'Palisade',
+  wallWalk: 'Wall-walk Palisade',
+  stoneFootWall: 'Stone-footed Palisade',
+  stoneWall: 'Stone Wall',
+  gate: 'Gate',
+  watchtower: 'Watchtower',
   fence: 'Fence',
 };
 

@@ -50,12 +50,23 @@ export type BuildingKind =
   | 'roadWood'
   | 'roadStone'
   | 'trench'
-  | 'fence';
+  | 'fence'
+  /** Wall tiers above the fence (laid as lines, upgraded along their length). */
+  | 'palisade'
+  | 'wallWalk'
+  | 'stoneFootWall'
+  | 'stoneWall'
+  /** A gate in a wall: your people walk through. */
+  | 'gate'
+  /** A watchtower: throwers posted inside shoot from its height. */
+  | 'watchtower';
 
 /** A finished line structure that needs drawing as its own shape (fences). */
 /** A finished line structure's segment: fences (drawn as panels) and trenches (their dug shape). */
 export interface Structure {
   kind: 'fence' | 'trench';
+  /** Walls: 1 fence (when not set), 2 palisade, 3 wall-walk, 4 stone-footed, 5 stone (WALL_TIERS). */
+  tier?: number;
   /** Who built it (their research can change it: Staked Trenches). */
   owner: PlayerId;
   from: Vec2;
@@ -204,6 +215,13 @@ export interface AttackMoveTask {
   target: Vec2;
 }
 
+/** A thrower posted in a watchtower: inside (hidden), it shoots from the tower's height. */
+export interface GarrisonTask {
+  kind: 'garrison';
+  buildingId: EntityId;
+  phase: 'toBuilding' | 'inside';
+}
+
 /** A soldier drilling inside its hall (hidden): practice makes it fight better (Unit.drilled). */
 export interface DrillTask {
   kind: 'drill';
@@ -222,7 +240,8 @@ export type UnitTask =
   | TendTask
   | AttackTask
   | AttackMoveTask
-  | DrillTask;
+  | DrillTask
+  | GarrisonTask;
 
 // ---------------------------------------------------------------- entities
 

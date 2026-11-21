@@ -347,6 +347,10 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
     }
     case 'attackMove':
       return { activity: 'moving', label: 'Marching, ready to fight' };
+    case 'garrison':
+      return task.phase === 'inside'
+        ? { activity: 'fighting', label: 'Posted in a watchtower' }
+        : { activity: 'toWork', label: 'Going up the watchtower' };
     case 'drill':
       return task.phase === 'drilling'
         ? { activity: 'training', label: 'Drilling (fights better with practice)' }
@@ -449,6 +453,13 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   roadStone: 'A stone road: the fastest ground to walk on.',
   trench: 'A trench: crossing it means climbing down and up, which is slow.',
   fence: 'A wooden fence: nobody can walk through it.',
+  palisade: 'A palisade of sharpened logs.',
+  wallWalk: 'A palisade with a wall-walk behind it.',
+  stoneFootWall: 'A palisade on a stone footing.',
+  stoneWall: 'A stone wall.',
+  gate: 'A gate: your people walk through the wall here.',
+  watchtower:
+    'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
 };
 
 function buildingDetail(world: World, building: Building): BuildingDetail {

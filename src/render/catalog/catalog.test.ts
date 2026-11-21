@@ -1,4 +1,5 @@
 import { Box3, type Mesh, Scene, Vector3 } from 'three';
+import { WATCHTOWER_VARIANTS } from './defenses';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { lineCells, setSurface } from '../../sim/ground';
 import { terrainHeight } from '../../sim/terrain';
@@ -208,6 +209,11 @@ describe('catalog', () => {
         m.setStock({ wood: 300, stone: 300, gold: 300 }, { wood: 300, stone: 300, gold: 300 });
         return { id: v.id, kind: 'storehouse' as const, root: m.root };
       }),
+      ...WATCHTOWER_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'watchtower' as const,
+        root: v.build(0x3a6fd8).root,
+      })),
       ...TRAINING_YARD_VARIANTS.map((v) => ({
         id: v.id,
         kind: 'trainingYard' as const,

@@ -381,6 +381,16 @@ export class InputController {
         effects.gatherPing(building.pos);
         return;
       }
+      // Throwers sent to a watchtower go up and shoot from the top.
+      if (
+        building.complete &&
+        building.kind === 'watchtower' &&
+        units.some((u) => u !== undefined && UNIT_DEFS[u.kind].ranged)
+      ) {
+        this.deps.issue({ type: 'garrison', playerId, unitIds, buildingId: building.id });
+        effects.gatherPing(building.pos);
+        return;
+      }
       // Soldiers sent to their hall go in to drill.
       if (
         building.complete &&
