@@ -53,7 +53,7 @@ export function computeHighlights(world: World, playerId: PlayerId): Highlight[]
     });
     const paused = b.research.length > scholarsInside(world, b.id);
     const status = paused
-      ? 'research paused: send a worker'
+      ? 'research paused: send learners'
       : full.length > 0
         ? `${full.map(resourceName).join(', ').toLowerCase()} full`
         : buildingStatus(world, b);
@@ -82,8 +82,13 @@ export function computeHighlights(world: World, playerId: PlayerId): Highlight[]
 export function buildingStatus(world: World, b: Building): string {
   const def = BUILDING_DEFS[b.kind];
   const next = def.levels?.[b.level - 1];
-  if (b.upgrade && next)
+  if (b.upgrade && next) {
+    const building = [...world.units.values()].some(
+      (u) => u.task.kind === 'build' && u.task.buildingId === b.id,
+    );
+    if (!building) return 'upgrade: send builders';
     return `upgrading ${Math.round((b.upgrade.progress / secondsToTicks(next.seconds)) * 100)}%`;
+  }
   if (b.research.length > 0)
     return b.research
       .map(

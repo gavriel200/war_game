@@ -554,9 +554,11 @@
     },
     "townHallLevels": {
       "selected": "hall-stone-watchtower",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hall-stone-watchtower": "i do love this one but i would love some more changes with the roof or something the shilds and stuff please have another ai think and lookup other example and stuff of how it should evolve also look at real life exampe of evolution ofhouses and changes over the years"
+      },
       "history": [
         {
           "at": "2026-11-17T23:06:32.852Z",
@@ -575,9 +577,8 @@
           "resolution": "Level boards removed. Five levels, wood first (level I unchanged): II log wing with a roofed door hood + lanterns at the hall, III timber lookout + deck and flower tubs, IV stone skirt/half-stone wing + stone steps and lantern pillars, V your stone version. Every wing front has a hood, step, lantern, window and flower box"
         }
       ],
-      "updatedAt": "2026-11-21T18:38:11.413Z",
-      "changeSummary": "Level boards removed. Five levels, wood first (level I unchanged): II log wing with a roofed door hood + lanterns at the hall, III timber lookout + deck and flower tubs, IV stone skirt/half-stone wing + stone steps and lantern pillars, V your stone version. Every wing front has a hood, step, lantern, window and flower box"
+      "updatedAt": "2026-11-21T18:40:29.205Z"
     }
   },
-  "updatedAt": "2026-11-21T18:38:11.414Z"
+  "updatedAt": "2026-11-21T18:40:29.713Z"
 }

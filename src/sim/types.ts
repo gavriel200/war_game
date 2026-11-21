@@ -61,6 +61,8 @@ export interface Player {
   techs: TechId[];
   /** Developer cheat: anything can be placed, and sites finish at once for free. */
   devInstantBuild: boolean;
+  /** Developer cheat: every topic, building and level open (nothing researched). */
+  devUnlockAll: boolean;
   /** How woodcutters treat forests (the Rules tab). */
   forestRules: ForestRules;
 }
@@ -208,6 +210,8 @@ export interface Unit {
   path: UnitPath | null;
   /** Builders: go to any site that needs building by themselves when idle (else wait to be sent). */
   autoBuild: boolean;
+  /** Ticks spent studying: practice makes a learner faster (RESEARCH.experienceBonus). */
+  studied: number;
 }
 
 /** Growth stages of a tree; other resources are always 'mature'. */

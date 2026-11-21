@@ -14,15 +14,15 @@ Tick items as they're merged to master. Plan and numbers:
 
 ## B. Research and upgrades need people
 
-- [ ] Each research needs a worker sent manually (no automatic scholars)
-- [ ] Building upgrades need a worker sent to do them, too
+- [x] Each research needs a worker sent manually (no automatic scholars)
+- [x] Building upgrades need a worker sent to do them, too
 - [ ] Research buildings per field instead of one tree in the middle (e.g. woodcraft, building, military, horses, learning); scholars ("learners") staff them; more learners = faster (diminishing, table not `pow`)
-- [ ] Learners get better with experience (learn more and faster)
-- [ ] Dev mode: unlock all research at once (and keep it unlocked as a toggle)
+- [x] Learners get better with experience (learn more and faster)
+- [x] Dev mode: unlock all research at once (and keep it unlocked as a toggle)
 
 ## C. Building and its UI/UX
 
-- [ ] Build a building straight at a higher level once its level is researched
+- [x] Build a building straight at a higher level once its level is researched
 - [ ] Build menu changes for that (pick the level when placing; cost/time per level)
 - [ ] Better UI/UX overall for building
 - [ ] Workforce view: a tab / panel showing all your people, what they do, idle, by kind

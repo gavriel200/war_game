@@ -7,8 +7,12 @@
  *
  * Several builders share the hauling: what's already in another builder's
  * hands for this site counts as on its way, so nobody fetches too much.
+ *
+ * Upgrades are built the same way: a finished building with an upgrade
+ * ordered is a site for the next level (its materials and work), and keeps
+ * working meanwhile. Nothing moves without builders.
  */
-import { buildTicks, footprintOf, siteCost } from '../buildings';
+import { buildTicks, footprintOf, isSite, setSiteProgress, siteCost, siteProgress } from '../buildings';
 import { polylineCells, setSurface } from '../ground';
 import {
   AUTO_BUILD_SECONDS,
@@ -22,7 +26,7 @@ import {
 import { costTotal } from '../cost';
 import { applyTrenchCosts } from '../trenches';
 import { distanceSq } from '../core/vec2';
-import { findDropoff, findSource, storeInto, takeFrom } from '../storage';
+import { emptyStockpile, findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
 import { removeBuilding, resumeWork, type World } from '../world';
@@ -36,7 +40,7 @@ const WAIT_MARGIN = 2.2;
 export function constructionSystem(world: World): void {
   // Dev cheat: the player's sites are done the moment they're placed.
   for (const site of world.buildings.values()) {
-    if (site.complete || !world.players[site.owner]?.devInstantBuild) continue;
+    if (!isSite(site) || !world.players[site.owner]?.devInstantBuild) continue;
     site.delivered = { ...site.delivered, ...siteCost(site) };
     finishSite(world, site);
   }
@@ -58,7 +62,7 @@ function autoBuild(world: World): void {
     let best: Building | undefined;
     let bestSq = Infinity;
     for (const site of world.buildings.values()) {
-      if (site.complete || site.owner !== unit.owner) continue;
+      if (!isSite(site) || site.owner !== unit.owner) continue;
       const d = distanceSq(site.pos, unit.pos);
       if (d < bestSq) {
         best = site;
@@ -95,7 +99,7 @@ function workAllowed(site: Building): number {
 
 function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
   const site = world.buildings.get(task.buildingId);
-  if (!site || site.complete) {
+  if (!site || !isSite(site)) {
     resumeWork(unit);
     return;
   }
@@ -123,11 +127,11 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
       const result = approach(world, unit, footprint, site.pos, INTERACTION_MARGIN);
       if (result === 'stuck') unit.path = null; // blocked: plan again from here
       if (result !== 'arrived') return;
-      site.buildProgress = Math.min(
-        workAllowed(site),
-        site.buildProgress + unitStat(world, unit.owner, unit.kind, 'buildRate'),
+      setSiteProgress(
+        site,
+        Math.min(workAllowed(site), siteProgress(site) + unitStat(world, unit.owner, unit.kind, 'buildRate')),
       );
-      if (site.buildProgress >= buildTicks(site)) finishSite(world, site);
+      if (siteProgress(site) >= buildTicks(site)) finishSite(world, site);
       return;
     }
 
@@ -191,6 +195,18 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
  * and the site goes away.
  */
 function finishSite(world: World, site: Building): void {
+  if (site.complete && site.upgrade) {
+    site.upgrade = null;
+    site.level += 1;
+    site.delivered = emptyStockpile();
+    world.events.push({
+      type: 'upgradeComplete',
+      playerId: site.owner,
+      buildingId: site.id,
+      level: site.level,
+    });
+    return;
+  }
   site.complete = true;
   site.completedTick = world.tick;
   world.events.push({ type: 'buildingComplete', playerId: site.owner, buildingId: site.id });
@@ -239,12 +255,12 @@ function choosePhase(world: World, unit: Unit, site: Building): BuildTask['phase
   } else if (unitStat(world, unit.owner, unit.kind, 'haulCapacity') >= 1) {
     for (const r of RESOURCE_TYPES) {
       if (stillNeeded(world, site, r, unit) <= 0) continue;
-      const source = findSource(world, unit.owner, r, unit.pos, site);
+      const source = findSource(world, unit.owner, r, unit.pos, site.complete ? undefined : site);
       if (source) {
         task.sourceId = source.id;
         return 'fetch';
       }
     }
   }
-  return site.buildProgress < workAllowed(site) ? 'work' : 'wait';
+  return siteProgress(site) < workAllowed(site) ? 'work' : 'wait';
 }

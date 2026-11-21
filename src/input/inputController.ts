@@ -4,6 +4,7 @@
  * Also runs building placement: a preview follows the cursor until the
  * player clicks a valid spot (or cancels).
  */
+import { isSite } from '../sim/buildings';
 import type { Effects } from '../render/effects';
 import type { PlacementGhost } from '../render/placementGhost';
 import type { Hover } from '../render/worldView';
@@ -69,6 +70,8 @@ export class InputController {
   /** The building being placed, if any. */
   private placingKind: BuildingKind | null = null;
   private placingStore: ResourceType | null = null;
+  /** The level the building is placed at (built straight at a researched level). */
+  private placingLevel = 1;
   private placingSpot: Vec2 | null = null;
   /** Corners of the line being laid (line placement). */
   private linePoints: Vec2[] = [];
@@ -108,9 +111,10 @@ export class InputController {
   }
 
   /** Starts placing a building: a preview follows the cursor until a click places it. */
-  startPlacement(kind: BuildingKind, store: ResourceType | null = null): void {
+  startPlacement(kind: BuildingKind, store: ResourceType | null = null, level = 1): void {
     this.placingKind = kind;
     this.placingStore = store;
+    this.placingLevel = level;
     this.linePoints = [];
     this.dragStart = null;
     this.boxSelecting = false;
@@ -226,6 +230,7 @@ export class InputController {
       pos: spot,
       unitIds: [],
       ...(this.placingStore ? { store: this.placingStore } : {}),
+      ...(this.placingLevel > 1 ? { level: this.placingLevel } : {}),
     });
     this.deps.effects.movePing(spot);
     return true;
@@ -334,7 +339,8 @@ export class InputController {
   /**
    * Right-click with units selected, by what is under the cursor:
    * - a resource some of them can gather → gather (workers wood, miners stone and gold);
-   * - your construction site → build it;
+   * - your construction site, or a building being upgraded → build it;
+   * - your building with research under way → go in and study (learners);
    * - your store that takes what some of them carry → put it away there;
    * - your building that retrains some of them → go train there (workers at a workshop);
    * - anything else → move there.
@@ -348,7 +354,7 @@ export class InputController {
     const building = buildingId === null ? undefined : world.buildings.get(buildingId);
     if (building && building.owner === playerId) {
       const units = unitIds.map((id) => world.units.get(id));
-      if (!building.complete && units.some((u) => u !== undefined && UNIT_DEFS[u.kind].builds)) {
+      if (isSite(building) && units.some((u) => u !== undefined && UNIT_DEFS[u.kind].builds)) {
         this.deps.issue({ type: 'build', playerId, unitIds, buildingId: building.id });
         effects.gatherPing(building.pos);
         return;
@@ -365,6 +371,18 @@ export class InputController {
         this.deps.issue({ type: 'putAway', playerId, unitIds: carrying, buildingId: building.id });
         effects.gatherPing(building.pos);
         return;
+      }
+      // Workers sent to a building with research under way go in as learners.
+      if (building.complete && building.research.length > 0) {
+        const learners = unitIds.filter((id) => {
+          const u = world.units.get(id);
+          return u !== undefined && UNIT_DEFS[u.kind].studies;
+        });
+        if (learners.length > 0) {
+          this.deps.issue({ type: 'study', playerId, unitIds: learners, buildingId: building.id });
+          effects.gatherPing(building.pos);
+          return;
+        }
       }
       // Workers sent to a Forester's Lodge work there as foresters.
       if (building.complete && BUILDING_DEFS[building.kind].forestry) {

@@ -42,6 +42,8 @@ export interface BuildOffer {
   group: 'Buildings' | 'Storage' | 'Roads' | 'Defenses';
   /** Storehouses: the resource this card's store keeps. */
   store?: ResourceType;
+  /** Higher levels it can be built at straight away (researched), with what each costs in all. */
+  levels: { level: number; cost: Cost; affordable: boolean }[];
 }
 
 export interface TechCard {
@@ -69,7 +71,7 @@ export interface ResearchView {
   busy: boolean;
   /** Topics under way, and how many can be at once over all research buildings. */
   slots: { used: number; total: number };
-  /** Topics under way with no scholar inside (paused). */
+  /** Topics under way with no learner inside (paused). */
   waiting: number;
   /** The town hall's level. */
   hallLevel: number;
@@ -83,7 +85,7 @@ export interface ResearchView {
 export type DockTab = 'build' | 'research' | 'rules' | 'dev';
 
 export interface DockEvents {
-  onBuildPick: (kind: BuildingKind, store?: ResourceType) => void;
+  onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: (tech: TechId) => void;
   /** Research menu: upgrade the town hall to its next level. */
@@ -96,7 +98,7 @@ export interface DockEvents {
   onForestRules: (rules: ForestRules) => void;
 }
 
-export type DevCheat = 'researchAll' | 'instantBuild';
+export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll';
 
 export interface DockState {
   buildOffers: readonly BuildOffer[];
@@ -107,6 +109,8 @@ export interface DockState {
   research: ResearchView;
   /** Dev cheat: anything is placeable, and sites finish at once for free. */
   devInstantBuild: boolean;
+  /** Dev cheat: every topic, building and level open. */
+  devUnlockAll: boolean;
   /** The player's forest rules (Rules tab). */
   forestRules: ForestRules;
 }
@@ -340,9 +344,14 @@ export class Dock {
     const card = target.closest<HTMLButtonElement>('[data-kind]');
     if (card && !card.disabled) {
       const store = card.dataset['store'] as ResourceType | undefined;
+      const level = Number(card.dataset['level'] ?? 1);
       // Off to place it: the game brings the menu back when placing ends.
       this.close();
-      this.events.onBuildPick(card.dataset['kind'] as BuildingKind, store || undefined);
+      this.events.onBuildPick(
+        card.dataset['kind'] as BuildingKind,
+        store || undefined,
+        level > 1 ? level : undefined,
+      );
       return;
     }
     const rule = target.closest<HTMLElement>('[data-rule]');
@@ -355,7 +364,7 @@ export class Dock {
       return;
     }
     const cheat = target.closest<HTMLElement>('[data-cheat]')?.dataset['cheat'];
-    if (cheat === 'researchAll' || cheat === 'instantBuild') {
+    if (cheat === 'researchAll' || cheat === 'instantBuild' || cheat === 'unlockAll') {
       this.events.onDevCheat(cheat);
       return;
     }
@@ -452,7 +461,7 @@ function researchHtml(r: ResearchView, branch: string): string {
   const status = !r.canResearch
     ? 'Build a town hall to research.'
     : r.waiting > 0
-      ? `<span class="bad">${r.waiting} topic${r.waiting === 1 ? '' : 's'} waiting for a scholar · select the building and send a worker</span>`
+      ? `<span class="bad">${r.waiting} topic${r.waiting === 1 ? '' : 's'} waiting for learners · select the building and press + Learner (or right-click it with workers)</span>`
       : r.slots.used > 0
         ? `Studying ${r.slots.used} of ${r.slots.total} topic${r.slots.total === 1 ? '' : 's'} at once · click a topic to cancel (refund)`
         : `Pick a topic · a worker goes in to study it · ${r.slots.total} at a time${r.slots.total === 1 ? ' (a Scriptorium adds more)' : ''}`;
@@ -563,7 +572,9 @@ function cardHtml(o: BuildOffer, state: DockState): string {
       ? costHtml(o.cost)
       : '<span class="muted">Free</span>';
   const on = state.placing === o.kind && (state.placingStore ?? undefined) === o.store;
-  return `
+  // Researched levels: build it straight at one of them (costs and takes all the levels below).
+  const levels = o.levels.map((l) => levelChip(o, l)).join('');
+  return `<div class="menu-card-wrap">
     <button class="menu-card ${on ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" data-store="${o.store ?? ''}" ${o.affordable ? '' : tipAttr({ title: o.name, warn: 'Not enough in storage yet: builders will wait for it' })}>
       <span class="menu-card-icon">${icon}</span>
       <span class="menu-card-text">
@@ -571,7 +582,19 @@ function cardHtml(o: BuildOffer, state: DockState): string {
         <span class="menu-card-desc">${o.description}</span>
         <span class="menu-card-cost">${cost}</span>
       </span>
-    </button>`;
+    </button>
+    ${levels ? `<div class="menu-levels"><span class="muted">Build at level</span>${levels}</div>` : ''}
+    </div>`;
+}
+
+function levelChip(o: BuildOffer, l: BuildOffer['levels'][number]): string {
+  const tip = tipAttr({
+    title: `${o.name}, level ${roman(l.level)}`,
+    body: 'Built straight at this level: the site needs the building and every level up to it.',
+    extra: costHtml(l.cost),
+    ...(l.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }),
+  });
+  return `<button class="menu-level ${l.affordable ? '' : 'short'}" data-kind="${o.kind}" data-store="${o.store ?? ''}" data-level="${l.level}" ${tip}>${roman(l.level)}</button>`;
 }
 
 function devHtml(state: DockState): string {
@@ -581,7 +604,13 @@ function devHtml(state: DockState): string {
     return `<button class="dock-dev" data-gift="${i}">${icon}${g.label}</button>`;
   }).join('');
   const instant = state.devInstantBuild;
+  const unlock = state.devUnlockAll;
+  const unlockTip = tipAttr({
+    title: 'Unlock all research',
+    body: 'Every topic can be started at once (no prerequisites or hall level), and every building and level can be built. Nothing is researched for you.',
+  });
   const cheats = `
+    <button class="dock-dev ${unlock ? 'on' : ''}" data-cheat="unlockAll" ${unlockTip}>🔓 Unlock all: ${unlock ? 'on' : 'off'}</button>
     <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>📜 Research all</button>
     <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>⚒ Instant build: ${instant ? 'on' : 'off'}</button>`;
   return `<div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;

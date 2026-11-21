@@ -30,10 +30,20 @@ import type {
   UnitKind,
 } from './types';
 import { pay, refund } from './storage';
-import { canDemolish, researchSlots } from './buildings';
+import { canDemolish, isSite, researchSlots } from './buildings';
+import { emptyStockpile } from './storage';
 import { dismantleBuilding } from './dismantle';
 import { refreshTrenchCosts } from './trenches';
-import { canBuild, isUnlocked, playerStat, TECH_DEFS, TECH_IDS, type TechId, techState } from './tech';
+import {
+  buildableLevel,
+  canBuild,
+  isUnlocked,
+  playerStat,
+  TECH_DEFS,
+  TECH_IDS,
+  type TechId,
+  techState,
+} from './tech';
 import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
 
 export interface MoveCommand {
@@ -79,6 +89,11 @@ export interface PlaceBuildingCommand {
   unitIds: readonly EntityId[];
   /** Storehouses: the resource it will keep (Wood / Stone / Gold Store). */
   store?: ResourceType;
+  /**
+   * Build it straight at this level (default 1). Every level up to it must
+   * be researched; the site costs and takes the sum of those levels.
+   */
+  level?: number;
 }
 
 /** Send units to work on an unfinished building. */
@@ -121,14 +136,18 @@ export interface StudyCommand {
   buildingId: EntityId;
 }
 
-/** Start upgrading a building to its next level (BuildingDef.levels); paid now. */
+/**
+ * Order the next level of a building (BuildingDef.levels). Nothing is paid
+ * now: the building becomes a site for the upgrade, and builders bring the
+ * materials and do the work (systems/construction.ts).
+ */
 export interface UpgradeCommand {
   type: 'upgrade';
   playerId: PlayerId;
   buildingId: EntityId;
 }
 
-/** Stop an upgrade and get its cost back. */
+/** Stop an upgrade: what was delivered for it goes back to storage. */
 export interface CancelUpgradeCommand {
   type: 'cancelUpgrade';
   playerId: PlayerId;
@@ -184,12 +203,16 @@ export interface DevGiveCommand {
   resources: Cost;
 }
 
-/** Developer cheats (dev builds only): research everything, or toggle instant free building. */
+/**
+ * Developer cheats (dev builds only): research everything; toggle instant
+ * free building; toggle every topic, building and level open to research
+ * and build (nothing researched, prerequisites and hall levels ignored).
+ */
 export interface DevCheatCommand {
   type: 'devCheat';
   playerId: PlayerId;
-  cheat: 'researchAll' | 'instantBuild';
-  /** For `instantBuild`: on or off. */
+  cheat: 'researchAll' | 'instantBuild' | 'unlockAll';
+  /** For the toggles: on or off (default: flip). */
   on?: boolean;
 }
 
@@ -300,6 +323,8 @@ export function applyCommand(world: World, command: Command): void {
           b.level = 1 + (BUILDING_DEFS[b.kind].levels?.length ?? 0);
           b.upgrade = null;
         }
+      } else if (command.cheat === 'unlockAll') {
+        player.devUnlockAll = command.on ?? !player.devUnlockAll;
       } else {
         player.devInstantBuild = command.on ?? !player.devInstantBuild;
       }
@@ -327,15 +352,15 @@ export function applyCommand(world: World, command: Command): void {
       const next = b && BUILDING_DEFS[b.kind].levels?.[b.level - 1];
       if (!b || !next || b.owner !== command.playerId || !b.complete || b.upgrade) return;
       if (next.unlock && !isUnlocked(world, command.playerId, next.unlock)) return;
-      if (!pay(world, command.playerId, next.cost, b)) return;
       b.upgrade = { progress: 0 };
+      b.delivered = emptyStockpile();
       return;
     }
     case 'cancelUpgrade': {
       const b = world.buildings.get(command.buildingId);
-      const next = b && BUILDING_DEFS[b.kind].levels?.[b.level - 1];
-      if (!b || !next || b.owner !== command.playerId || !b.upgrade) return;
-      refund(world, command.playerId, next.cost, b);
+      if (!b || b.owner !== command.playerId || !b.upgrade) return;
+      refund(world, command.playerId, b.delivered, b);
+      b.delivered = emptyStockpile();
       b.upgrade = null;
       return;
     }
@@ -464,7 +489,7 @@ export function applyCommand(world: World, command: Command): void {
 
     case 'build': {
       const building = world.buildings.get(command.buildingId);
-      if (!building || building.complete || building.owner !== command.playerId) return;
+      if (!building || !isSite(building) || building.owner !== command.playerId) return;
       assignBuilders(units, building.id);
       return;
     }
@@ -517,7 +542,10 @@ function placeBuilding(world: World, c: PlaceBuildingCommand): void {
     checkPlacement(world, c.playerId, c.building, c.pos) !== 'ok'
   )
     return;
+  const level = c.level ?? 1;
+  if (level !== 1 && level > buildableLevel(world, c.playerId, c.building)) return;
   const building = spawnBuilding(world, c.building, c.playerId, c.pos, false);
+  building.level = level;
   if (c.store && BUILDING_DEFS[c.building].dropOff.includes(c.store)) building.accepts = [c.store];
   assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);
 }

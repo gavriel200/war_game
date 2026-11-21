@@ -69,8 +69,10 @@ export interface UnitDef {
   buildRate: number;
   /** New units of this kind start with auto-build on (go to any site that needs building by themselves). */
   autoBuildDefault: boolean;
-  /** Can study in the town hall (research needs someone inside). */
+  /** Can study in a research building (research needs learners inside). */
   studies: boolean;
+  /** How fast it studies (1 = a topic's `seconds` with one learner); 0 if it can't. */
+  studyRate: number;
   /** Can work as a forester at a Forester's Lodge. */
   tends: boolean;
 }
@@ -81,6 +83,19 @@ export interface UnitDef {
  * `trenchClimb`: multiplies how slow a trench's walls are to climb.
  */
 export const PLAYER_STATS = { salvageShare: 0.5, trenchClimb: 1 } as const;
+
+/**
+ * Research (systems/research.ts). `learnerRate[n]`: how fast a topic moves
+ * with n learners on it (diminishing: a second learner adds 70%, a fourth
+ * only 30%); a table, not a curve, so it's the same everywhere. A learner
+ * studies up to `experienceBonus` faster after `experienceSeconds` of study.
+ */
+export const RESEARCH = {
+  learnerRate: [0, 1, 1.7, 2.2, 2.5],
+  maxPerTopic: 4,
+  experienceBonus: 0.5,
+  experienceSeconds: 600,
+} as const;
 
 /** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
 export const RESOURCE_AREA = { link: 4 } as const;
@@ -103,6 +118,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     buildRate: 0.5,
     autoBuildDefault: false,
     studies: true,
+    studyRate: 1,
     tends: true,
   },
   /** A worker trained at the mining workshop: mines stone and gold, no longer chops or builds. */
@@ -118,6 +134,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     buildRate: 0,
     autoBuildDefault: false,
     studies: false,
+    studyRate: 0,
     tends: false,
   },
   /** Researched specialist: builds four times as fast as a worker and hauls more; gathers nothing. */
@@ -133,6 +150,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     buildRate: 2,
     autoBuildDefault: true,
     studies: false,
+    studyRate: 0,
     tends: false,
   },
 };
