@@ -1,0 +1,122 @@
+/**
+ * Jump-in scenarios for testing: instead of starting from nothing, the game
+ * can start from a real progression. The scripted Wood Age player
+ * (ai/woodAgeBot.ts) plays the starter map with ordinary Commands until the
+ * scenario's moment, so the state is clean and right (deterministic: the
+ * same seed always gives the same town). Its people keep doing what they
+ * were doing when you take over.
+ *
+ * Played in steps (`advance`) so a page can show progress meanwhile.
+ */
+import { createWoodAgeBot, think, type WoodAgeBot } from './ai/woodAgeBot';
+import { enqueueCommand } from './commands';
+import { secondsToTicks } from './config';
+import { createStartingScenario } from './scenario';
+import { stepWorld } from './simulation';
+import type { World } from './world';
+
+export type ScenarioId = 'start' | 'hall2' | 'hall3' | 'militia' | 'woodEnd';
+
+export interface ScenarioDef {
+  id: ScenarioId;
+  name: string;
+  description: string;
+  /** Rough game minutes it plays (for the progress bar). */
+  minutes: number;
+  /** Plays the bot's militia goals too (Training Yard, Throwing Range, soldiers). */
+  militia?: boolean;
+  done(bot: WoodAgeBot, world: World): boolean;
+}
+
+export const SCENARIOS: readonly ScenarioDef[] = [
+  {
+    id: 'start',
+    name: 'Fresh start',
+    description: 'The normal start: a town hall, a wood store and three workers.',
+    minutes: 0,
+    done: () => true,
+  },
+  {
+    id: 'hall2',
+    name: 'Town hall II',
+    description:
+      "About 13 minutes in: lodge, Builder's Yard, a second store, ~9 people, the hall just reached level II.",
+    minutes: 13,
+    done: (bot) => bot.milestones.hallLevel2 !== undefined,
+  },
+  {
+    id: 'hall3',
+    name: 'Town hall III',
+    description:
+      'About 28 minutes in: Quarrying done, a mining workshop with miners, builders, ~20 people, the hall at level III.',
+    minutes: 28,
+    done: (bot) => bot.milestones.hallLevel3 !== undefined,
+  },
+  {
+    id: 'militia',
+    name: 'Militia',
+    description:
+      'Town hall III with a Training Yard and a Throwing Range: clubmen, spearmen and slingers ready (try the Dev tab: Raiders).',
+    minutes: 36,
+    militia: true,
+    done: (bot, world) => {
+      if (bot.milestones.hallLevel3 === undefined) return false;
+      const soldiers = [...world.units.values()].filter((u) => u.owner === bot.player);
+      return (
+        soldiers.filter((u) => u.kind === 'slinger').length >= 2 &&
+        soldiers.filter((u) => u.kind === 'clubman' || u.kind === 'spearman').length >= 4
+      );
+    },
+  },
+  {
+    id: 'woodEnd',
+    name: 'End of the Wood Age',
+    description: 'About 45 minutes in: Masonry done and the hall at level IV, ~26 people, stone flowing.',
+    minutes: 45,
+    done: (bot) => bot.milestones.hallLevel4 !== undefined,
+  },
+];
+
+export function scenarioDef(id: string): ScenarioDef | undefined {
+  return SCENARIOS.find((s) => s.id === id);
+}
+
+export interface ScenarioPlayer {
+  readonly world: World;
+  readonly def: ScenarioDef;
+  /** Game seconds played so far. */
+  readonly seconds: number;
+  /** True once the scenario's moment is reached (or it ran out of time). */
+  readonly finished: boolean;
+  /** Plays up to `seconds` more game seconds; stops early when finished. */
+  advance(seconds: number): void;
+}
+
+/** Longest a scenario plays before giving up (game minutes). */
+const MAX_MINUTES = 90;
+
+export function createScenarioPlayer(def: ScenarioDef, seed = 1): ScenarioPlayer {
+  const world = createStartingScenario(seed);
+  const bot = createWoodAgeBot(0, { militia: def.militia ?? false });
+  let seconds = 0;
+  let finished = def.done(bot, world);
+  const perSecond = secondsToTicks(1);
+  return {
+    world,
+    def,
+    get seconds() {
+      return seconds;
+    },
+    get finished() {
+      return finished;
+    },
+    advance(max: number) {
+      for (let s = 0; s < max && !finished; s++) {
+        for (const c of think(bot, world)) enqueueCommand(world, c);
+        for (let t = 0; t < perSecond; t++) stepWorld(world);
+        seconds++;
+        finished = def.done(bot, world) || seconds >= MAX_MINUTES * 60;
+      }
+    },
+  };
+}

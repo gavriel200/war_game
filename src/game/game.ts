@@ -301,9 +301,10 @@ export class Game {
   constructor(
     container: HTMLElement,
     design: ActiveDesign,
-    options: { seed?: number; layout?: MapLayoutId } = {},
+    options: { seed?: number; layout?: MapLayoutId; world?: World } = {},
   ) {
-    this.world = createScenario(options.layout ?? DEFAULT_MAP_LAYOUT, options.seed ?? 1);
+    // A jump-in scenario hands over a world already played (sim/scenarios.ts).
+    this.world = options.world ?? createScenario(options.layout ?? DEFAULT_MAP_LAYOUT, options.seed ?? 1);
     this.ctx = createSceneContext(container);
     this.highlighter = new Highlighter(
       this.ctx.renderer,
