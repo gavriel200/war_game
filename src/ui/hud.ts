@@ -97,7 +97,8 @@ const HELP_HTML = `
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
     <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
     <dt><kbd>H</kbd></dt><dd>Back to the town hall</dd>
-    <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show your buildings and what each is doing, idle units, blueprints without builders, resource areas</dd>
+    <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show your buildings and what each is doing, idle units, blueprints without builders, resource areas, and every thrower's reach (longer downhill)</dd>
+    <dt>Soldiers</dt><dd>Right-click an enemy to fight · idle soldiers fight what comes near · right-click their hall to drill · Dev tab: Raiders to test</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed</dd>

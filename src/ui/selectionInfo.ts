@@ -48,7 +48,7 @@ import { buildingName, resourceName, siteName, unitKindName } from './describe';
 import { villagerName } from './names';
 
 export type ActivityKind =
-  'idle' | 'moving' | 'toWork' | 'chopping' | 'mining' | 'carrying' | 'building' | 'training';
+  'idle' | 'moving' | 'toWork' | 'chopping' | 'mining' | 'carrying' | 'building' | 'training' | 'fighting';
 
 export interface Stat {
   label: string;
@@ -318,16 +318,39 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
     }
     case 'train': {
       const building = world.buildings.get(task.buildingId);
+      if (task.gear !== null)
+        return task.phase === 'training'
+          ? {
+              activity: 'training',
+              label: `Being fitted with a ${task.gear === 'sledge' ? 'sledge' : 'pack horse'}`,
+            }
+          : { activity: 'toWork', label: 'Going to be fitted with new gear' };
       const option = building && BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
       const to = option ? unitKindName(option.to).toLowerCase() : 'something new';
       return task.phase === 'training'
         ? { activity: 'training', label: `Training to be a ${to}` }
         : { activity: 'toWork', label: `Going to train as a ${to}` };
     }
-    case 'study':
+    case 'study': {
+      const b = world.buildings.get(task.buildingId);
+      const where = b ? buildingName(b.kind) : 'a research building';
       return task.phase === 'studying'
-        ? { activity: 'training', label: 'Studying in the town hall (research)' }
-        : { activity: 'toWork', label: 'Going to the town hall to study' };
+        ? { activity: 'training', label: `Studying in the ${where} (research)` }
+        : { activity: 'toWork', label: `Going to the ${where} to study` };
+    }
+    case 'attack': {
+      const foe = world.units.get(task.targetId);
+      return {
+        activity: 'fighting',
+        label: foe ? `Fighting a ${unitKindName(foe.kind).toLowerCase()}` : 'Fighting',
+      };
+    }
+    case 'attackMove':
+      return { activity: 'moving', label: 'Marching, ready to fight' };
+    case 'drill':
+      return task.phase === 'drilling'
+        ? { activity: 'training', label: 'Drilling (fights better with practice)' }
+        : { activity: 'toWork', label: 'Going to drill' };
   }
 }
 
@@ -355,6 +378,13 @@ const UNIT_HINTS: Record<UnitKind, string> = {
     'Right-click a tree: chops through that forest · Right-click a blueprint: helps build (slowly), then back to work · Right-click a workshop to become a miner',
   miner: 'Right-click stone or gold: mines that field until it is empty',
   builder: 'Right-click a blueprint to build it · they bring the materials · Auto: they find work themselves',
+  clubman:
+    'Right-click an enemy to fight it · idle soldiers fight what comes near · right-click the Training Yard to drill, the Throwing Range to become a slinger',
+  spearman:
+    'Right-click an enemy to fight it · a longer reach · right-click the Throwing Range to become a javelineer (after Javelins)',
+  slinger:
+    'Right-click an enemy to sling at it · keeps its distance · from higher ground it reaches further · hold Ctrl to see the reach',
+  javelineer: 'Right-click an enemy to throw at it · hard hits, shorter reach · hold Ctrl to see the reach',
 };
 
 function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
@@ -406,6 +436,10 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   storehouse: 'Extra storage for the resources you tick.',
   scriptorium:
     'A house of learning: learners here study topics alongside the town hall. Send them in yourself; more learners go faster. Upgrade it to study more topics at once.',
+  trainingYard:
+    'The melee hall: trains clubmen, and spearmen once Wooden Spears are researched. Soldiers sent in drill and come out fighting better.',
+  throwingRange:
+    'The ranged hall: clubmen sent in come out slingers, spearmen javelineers (after Javelins). Throwers drill here. Aim falls with distance; throwing downhill reaches further.',
   builderYard:
     'Where building is studied: Joinery, Carpentry, Masonry and Stonecraft let every building rise a level; fences and roads too. Trains builders once researched.',
   forester:

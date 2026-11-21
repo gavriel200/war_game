@@ -1,4 +1,5 @@
 import { Box3, type Mesh, Scene, Vector3 } from 'three';
+import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { lineCells, setSurface } from '../../sim/ground';
 import { terrainHeight } from '../../sim/terrain';
 import { createWorld } from '../../sim/world';
@@ -207,6 +208,16 @@ describe('catalog', () => {
         m.setStock({ wood: 300, stone: 300, gold: 300 }, { wood: 300, stone: 300, gold: 300 });
         return { id: v.id, kind: 'storehouse' as const, root: m.root };
       }),
+      ...TRAINING_YARD_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'trainingYard' as const,
+        root: v.build(0x3a6fd8).root,
+      })),
+      ...THROWING_RANGE_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'throwingRange' as const,
+        root: v.build(0x3a6fd8).root,
+      })),
       ...BUILDER_YARD_VARIANTS.map((v) => ({
         id: v.id,
         kind: 'builderYard' as const,

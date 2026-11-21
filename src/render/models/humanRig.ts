@@ -12,6 +12,7 @@ import {
   DodecahedronGeometry,
   Group,
   type Object3D,
+  SphereGeometry,
 } from 'three';
 import type { ResourceType } from '../../sim/types';
 import { part, pivot } from './modelKit';
@@ -94,8 +95,14 @@ const PICK_COLLAR = new BoxGeometry(0.06, 0.07, 0.07);
 const ORE = new DodecahedronGeometry(0.09, 0);
 const HAMMER_HANDLE = new CylinderGeometry(0.015, 0.018, 0.42, 6);
 const HAMMER_HEAD = new BoxGeometry(0.06, 0.06, 0.16);
+const CLUB = new CylinderGeometry(0.06, 0.022, 0.56, 7);
+const SPEAR_SHAFT = new CylinderGeometry(0.016, 0.018, 1.7, 6);
+const SPEAR_POINT = new CylinderGeometry(0, 0.022, 0.16, 6);
+const JAVELIN_SHAFT = new CylinderGeometry(0.013, 0.014, 1.1, 6);
+const SLING_CORD = new CylinderGeometry(0.004, 0.004, 0.42, 3);
+const SLING_POUCH = new SphereGeometry(0.04, 6, 4);
 
-export type HumanTool = 'axe' | 'pickaxe' | 'hammer';
+export type HumanTool = 'axe' | 'pickaxe' | 'hammer' | 'club' | 'spear' | 'sling' | 'javelin';
 
 function buildAxe(parent: Group): Group {
   // Handle continues along the arm (-y); the blade's edge leads the swing (+z).
@@ -120,6 +127,37 @@ function buildPickaxe(parent: Group): Group {
 }
 
 /** Builder's hammer: short handle along the arm (-y), a squat iron head across it (±z). */
+/** A wooden club: a knotty, thick-ended cudgel. */
+function buildClub(parent: Group): Group {
+  const club = pivot(parent, 0, 0, 0);
+  part(CLUB, 0x7a5232, 0, -0.24, 0, club);
+  return club;
+}
+
+/** A wooden spear with a fire-hardened point, held near its middle. */
+function buildSpear(parent: Group): Group {
+  const spear = pivot(parent, 0, 0, 0);
+  part(SPEAR_SHAFT, 0x8a6a42, 0, -0.35, 0, spear);
+  part(SPEAR_POINT, 0x3a2a1c, 0, -1.28, 0, spear, { rotation: [Math.PI, 0, 0] });
+  return spear;
+}
+
+/** A light javelin, held for the throw. */
+function buildJavelin(parent: Group): Group {
+  const javelin = pivot(parent, 0, 0, 0);
+  part(JAVELIN_SHAFT, 0x9a7a4a, 0, -0.25, 0, javelin);
+  part(SPEAR_POINT, 0x5d6368, 0, -0.85, 0, javelin, { rotation: [Math.PI, 0, 0] });
+  return javelin;
+}
+
+/** A sling: two cords and a leather pouch with a stone. */
+function buildSling(parent: Group): Group {
+  const sling = pivot(parent, 0, 0, 0);
+  for (const x of [-0.02, 0.02]) part(SLING_CORD, 0xc9b48a, x, -0.21, 0, sling);
+  part(SLING_POUCH, 0x6a4428, 0, -0.43, 0, sling);
+  return sling;
+}
+
 function buildHammer(parent: Group): Group {
   const hammer = pivot(parent, 0, 0, 0);
   part(HAMMER_HANDLE, 0x6b4a2f, 0, -0.17, 0, hammer);
@@ -142,6 +180,16 @@ function oreLoad(parent: Group, colors: readonly number[]): Group {
   load.visible = false;
   return load;
 }
+
+const TOOL_BUILDERS: Record<HumanTool, (parent: Group) => Group> = {
+  axe: buildAxe,
+  pickaxe: buildPickaxe,
+  hammer: buildHammer,
+  club: buildClub,
+  spear: buildSpear,
+  sling: buildSling,
+  javelin: buildJavelin,
+};
 
 export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS, tool: HumanTool = 'axe'): HumanModel {
   const root = new Group();
@@ -166,7 +214,7 @@ export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS, tool: Human
   const lAnkle = pivot(lKnee, 0, -p.shin, 0);
   const rAnkle = pivot(rKnee, 0, -p.shin, 0);
 
-  const buildTool = tool === 'pickaxe' ? buildPickaxe : tool === 'hammer' ? buildHammer : buildAxe;
+  const buildTool = TOOL_BUILDERS[tool];
   const handTool = buildTool(rHand);
   const beltHolder = pivot(hips, -0.15, 0.0, 0.02);
   beltHolder.rotation.set(0.15, 0, 0.25);

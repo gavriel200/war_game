@@ -47,12 +47,12 @@ Tick items as they're merged to master. Plan and numbers:
 
 ## F. Soldiers
 
-- [ ] Training building for melee: simple soldiers with wooden spears and wooden clubs
-- [ ] Another building for ranged fighters ("arm" throwers: slings / javelins, later bows)
-- [ ] Send soldiers to train in each building (melee / ranged)
-- [ ] Ranged logic: range, accuracy falls with distance; range grows shooting downhill
-- [ ] Hold Ctrl: shows each ranged unit's range
-- [ ] Combat basics (health, attack, death)
+- [x] Training building for melee: simple soldiers with wooden spears and wooden clubs
+- [x] Another building for ranged fighters ("arm" throwers: slings / javelins, later bows)
+- [x] Send soldiers to train in each building (melee / ranged)
+- [x] Ranged logic: range, accuracy falls with distance; range grows shooting downhill
+- [x] Hold Ctrl: shows each ranged unit's range
+- [x] Combat basics (health, attack, death)
 
 ## G. Horses
 
@@ -66,6 +66,10 @@ Tick items as they're merged to master. Plan and numbers:
 ## H. Skills
 
 - [ ] Research ("skills") for all of the above: gathering, carrying, building, defenses, soldiers, ranged, horses
+
+## J. Testing scenarios (user, mid-session)
+
+- [ ] Jump-in scenarios: start from a clean, real progression (the scripted Wood Age player plays up to a point: hall II, hall III, end of the Wood Age, with soldiers / horses later), chosen from the Dev tab or `?scenario=…`
 
 ## I. Process
 

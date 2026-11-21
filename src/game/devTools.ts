@@ -14,6 +14,7 @@
  *   ?demo=site     the same workshop, stopped about halfway through construction
  *   ?demo=forest   a Forester's Lodge by the forest with a forester at work
  *   ?demo=trench   a dug trench: one worker walks along inside it, one crosses it
+ *   ?demo=battle   your militia (clubmen, a spearman, slingers) by the hall, raiders marching in
  *   ?tab=research  open a tab of the command dock (build | research | people | rules | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
@@ -29,7 +30,7 @@ import type { Vec2 } from '../sim/core/vec2';
 import { lineCells, setSurface } from '../sim/ground';
 import { refund } from '../sim/storage';
 import { applyTrenchCosts } from '../sim/trenches';
-import { findNearestNode, type World, spawnBuilding } from '../sim/world';
+import { findNearestNode, type World, spawnBuilding, spawnUnit } from '../sim/world';
 import { stepWorld } from '../sim/simulation';
 import { type Game, LOCAL_PLAYER } from './game';
 
@@ -114,6 +115,16 @@ function forestDemo(world: World): void {
   stepUntil(world, () => false, 40);
 }
 
+/** Dev: your militia in front of the hall, a raider band marching on it from the east. */
+function battleDemo(world: World): void {
+  const kinds = ['clubman', 'clubman', 'spearman', 'slinger', 'slinger', 'javelineer'] as const;
+  kinds.forEach((kind, i) =>
+    spawnUnit(world, kind, LOCAL_PLAYER, { x: 8 + (i % 3) * 1.3, z: 9 + Math.floor(i / 3) * 1.4 }),
+  );
+  enqueueCommand(world, { type: 'devCheat', playerId: LOCAL_PLAYER, cheat: 'spawnRaiders' });
+  stepUntil(world, () => false, 2);
+}
+
 /** Dev: a bent trench in front of the hall; one worker walks along inside it, one crosses it. */
 function trenchDemo(world: World): void {
   const points = [
@@ -183,6 +194,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('demo') === 'roads') roadsDemo(world);
   if (params.get('demo') === 'forest') forestDemo(world);
   if (params.get('demo') === 'trench') trenchDemo(world);
+  if (params.get('demo') === 'battle') battleDemo(world);
   if (params.get('highlight') === '1') game.showHighlights(true);
 
   if (params.get('demo') === 'gather') {

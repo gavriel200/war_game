@@ -46,7 +46,15 @@ import {
   type TechId,
   techState,
 } from './tech';
-import { populationCap, populationUsed, removeBuilding, spawnBuilding, type World } from './world';
+import {
+  addPlayer,
+  populationCap,
+  populationUsed,
+  removeBuilding,
+  spawnBuilding,
+  spawnUnit,
+  type World,
+} from './world';
 
 export interface MoveCommand {
   type: 'move';
@@ -213,7 +221,7 @@ export interface DevGiveCommand {
 export interface DevCheatCommand {
   type: 'devCheat';
   playerId: PlayerId;
-  cheat: 'researchAll' | 'instantBuild' | 'unlockAll';
+  cheat: 'researchAll' | 'instantBuild' | 'unlockAll' | 'spawnRaiders';
   /** For the toggles: on or off (default: flip). */
   on?: boolean;
 }
@@ -262,6 +270,30 @@ export interface FitCommand {
   gear: Gear;
 }
 
+/** Soldiers fight this unit (an enemy's). Others ignore it. */
+export interface AttackCommand {
+  type: 'attack';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  targetId: EntityId;
+}
+
+/** Soldiers march to `target`, fighting any enemy met on the way. Others just walk there. */
+export interface AttackMoveCommand {
+  type: 'attackMove';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  target: Vec2;
+}
+
+/** Soldiers go into their hall (UnitDef.drillsAt) to drill until fully drilled. Others ignore it. */
+export interface DrillCommand {
+  type: 'drill';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  buildingId: EntityId;
+}
+
 /** Send units to a building to be retrained there (workers → miners). Other kinds ignore it. */
 export interface RetrainCommand {
   type: 'retrain';
@@ -280,6 +312,9 @@ export type Command =
   | CancelTrainCommand
   | RetrainCommand
   | FitCommand
+  | AttackCommand
+  | AttackMoveCommand
+  | DrillCommand
   | DevGiveCommand
   | DevCheatCommand
   | SetAutoBuildCommand
@@ -339,6 +374,8 @@ export function applyCommand(world: World, command: Command): void {
           b.level = 1 + (BUILDING_DEFS[b.kind].levels?.length ?? 0);
           b.upgrade = null;
         }
+      } else if (command.cheat === 'spawnRaiders') {
+        spawnRaiders(world, player.id);
       } else if (command.cheat === 'unlockAll') {
         player.devUnlockAll = command.on ?? !player.devUnlockAll;
       } else {
@@ -530,6 +567,45 @@ export function applyCommand(world: World, command: Command): void {
       return;
     }
 
+    case 'attack': {
+      const target = world.units.get(command.targetId);
+      if (!target || target.owner === command.playerId) return;
+      for (const unit of units) {
+        if (UNIT_DEFS[unit.kind].damage <= 0) continue;
+        unit.task = { kind: 'attack', targetId: target.id };
+        unit.path = null;
+      }
+      return;
+    }
+
+    case 'attackMove': {
+      const offsets = formationOffsets(units.length, FORMATION_SPACING);
+      units.forEach((unit, i) => {
+        const offset = offsets[i] ?? { x: 0, z: 0 };
+        const target = clampToPlayableArea(world.terrain, {
+          x: command.target.x + offset.x,
+          z: command.target.z + offset.z,
+        });
+        unit.task =
+          UNIT_DEFS[unit.kind].damage > 0
+            ? { kind: 'attackMove', target }
+            : { kind: 'move', target, route: 'fastest' };
+        unit.path = null;
+      });
+      return;
+    }
+
+    case 'drill': {
+      const hall = world.buildings.get(command.buildingId);
+      if (!hall || !hall.complete || hall.owner !== command.playerId) return;
+      for (const unit of units) {
+        if (UNIT_DEFS[unit.kind].drillsAt !== hall.kind) continue;
+        unit.task = { kind: 'drill', buildingId: hall.id, phase: 'toBuilding' };
+        unit.path = null;
+      }
+      return;
+    }
+
     case 'fit': {
       const building = world.buildings.get(command.buildingId);
       if (!building || !building.complete || building.owner !== command.playerId) return;
@@ -558,7 +634,8 @@ export function applyCommand(world: World, command: Command): void {
       if (!building || !building.complete || building.owner !== command.playerId) return;
       for (const unit of units) {
         const option = BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
-        if (!option || !pay(world, command.playerId, option.cost, building)) continue;
+        if (!option || (option.unlock && !isUnlocked(world, command.playerId, option.unlock))) continue;
+        if (!pay(world, command.playerId, option.cost, building)) continue;
         unit.task = { kind: 'train', buildingId: building.id, phase: 'toBuilding', progress: 0, gear: null };
         unit.path = null;
       }
@@ -680,4 +757,27 @@ export function formationOffsets(count: number, spacing: number): Vec2[] {
     offsets.push({ x: (col - (cols - 1) / 2) * spacing, z: (row - (rows - 1) / 2) * spacing });
   }
   return offsets;
+}
+
+/** Raiders: the player every town fights for now (until AI players arrive). Red. */
+const RAIDERS = { name: 'Raiders', color: 0xb83a2e } as const;
+
+/**
+ * Dev: a band of raiders (clubmen and slingers) appears at the map's east
+ * edge and marches on `target`'s town hall, fighting whatever it meets.
+ */
+function spawnRaiders(world: World, target: PlayerId): void {
+  const raiders =
+    world.players.find((p) => p.name === RAIDERS.name) ?? addPlayer(world, RAIDERS.name, RAIDERS.color);
+  const hall = [...world.buildings.values()].find((b) => b.owner === target && b.kind === 'townHall');
+  const edge = world.terrain.playableHalfSize - 4;
+  const from = { x: edge, z: (hall?.pos.z ?? 0) + 6 };
+  const band: UnitKind[] = ['clubman', 'clubman', 'clubman', 'spearman', 'slinger', 'slinger'];
+  band.forEach((kind, i) => {
+    const u = spawnUnit(world, kind, raiders.id, {
+      x: from.x - (i % 3) * 1.2,
+      z: from.z + Math.floor(i / 3) * 1.2,
+    });
+    u.task = { kind: 'attackMove', target: hall ? { x: hall.pos.x, z: hall.pos.z + 6 } : { x: 0, z: 0 } };
+  });
 }

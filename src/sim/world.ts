@@ -113,6 +113,9 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     autoBuild: UNIT_DEFS[kind].autoBuildDefault,
     studied: 0,
     gear: 'none',
+    hp: UNIT_DEFS[kind].hp,
+    cooldown: 0,
+    drilled: 0,
   };
   world.units.set(unit.id, unit);
   return unit;
@@ -224,7 +227,8 @@ export function populationUsed(world: World, playerId: PlayerId): number {
 export function isInside(unit: Unit): boolean {
   return (
     (unit.task.kind === 'train' && unit.task.phase === 'training') ||
-    (unit.task.kind === 'study' && unit.task.phase === 'studying')
+    (unit.task.kind === 'study' && unit.task.phase === 'studying') ||
+    (unit.task.kind === 'drill' && unit.task.phase === 'drilling')
   );
 }
 

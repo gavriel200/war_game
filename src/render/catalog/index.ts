@@ -1,4 +1,6 @@
 /** Registry of all catalog categories, in the order the Design Lab shows them. */
+import { MILITIA_VARIANTS } from './militia';
+import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { BUILDER_VARIANTS } from './builders';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FENCE_STYLES } from './fences';
@@ -105,6 +107,25 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New: once Sledges are researched, workers are fitted with one at the town hall and drag it behind: it carries nearly twice a load by hand (14 instead of 8). Shown empty and with logs, stones and gold.',
     variants: SLEDGE_VARIANTS,
+  },
+  {
+    id: 'militia',
+    label: 'Militia',
+    description:
+      'New: your first soldiers, one look for all four. Left to right: clubman and spearman (Training Yard), slinger and javelineer (Throwing Range).',
+    variants: MILITIA_VARIANTS,
+  },
+  {
+    id: 'trainingYard',
+    label: 'Training Yard',
+    description: 'New: trains clubmen and spearmen; soldiers drill here to fight better.',
+    variants: TRAINING_YARD_VARIANTS,
+  },
+  {
+    id: 'throwingRange',
+    label: 'Throwing Range',
+    description: 'New: militia sent here come out slingers or javelineers; throwers drill here.',
+    variants: THROWING_RANGE_VARIANTS,
   },
   {
     id: 'miner',

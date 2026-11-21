@@ -4,6 +4,7 @@
  * a miner, the view swaps to the miner model. Units inside a building
  * (retraining) are hidden.
  */
+import type { MilitiaVariant } from '../catalog/militia';
 import type { SledgeModel, SledgeVariant } from '../catalog/sledges';
 import { footprintOf } from '../../sim/buildings';
 import { Group, Mesh, MeshBasicMaterial, TetrahedronGeometry } from 'three';
@@ -36,6 +37,19 @@ export interface UnitLooks {
   miner: MinerVariant;
   builder: BuilderVariant;
   sledge: SledgeVariant;
+  militia: MilitiaVariant;
+}
+
+/** A unit's model in the chosen looks (soldiers all wear the militia pick). */
+export function buildUnitModel(looks: UnitLooks, kind: UnitKind, team: number): HumanModel {
+  switch (kind) {
+    case 'worker':
+    case 'miner':
+    case 'builder':
+      return looks[kind].build(team);
+    default:
+      return looks.militia.build(team, kind);
+  }
 }
 
 const surface: SurfaceInfo = { distance: 0, nx: 0, nz: 0 };
@@ -64,7 +78,7 @@ export class UnitView {
     private readonly teamColor: number,
   ) {
     this.kind = unit.kind;
-    this.model = looks[unit.kind].build(teamColor);
+    this.model = buildUnitModel(looks, unit.kind, teamColor);
     this.ring = new SelectionRing(0.55, teamColor);
     this.root.add(this.model.root, this.ring.root);
     for (let i = 0; i < 7; i++) {
@@ -114,6 +128,13 @@ export class UnitView {
       targetYaw = Math.atan2(dx, dz);
       // With a sledge the load rides behind: hands free, just walking.
       action = climbing ? 'climb' : carrying && unit.gear !== 'sledge' ? 'carry' : 'walk';
+    } else if (task.kind === 'attack') {
+      // Facing the enemy; the strike or throw timed to the attack (impact as it lands).
+      const foe = world.units.get(task.targetId);
+      if (foe) targetYaw = Math.atan2(foe.pos.x - unit.pos.x, foe.pos.z - unit.pos.z);
+      action = UNIT_DEFS[unit.kind].ranged ? 'chop' : 'mine';
+      const period = secondsToTicks(UNIT_DEFS[unit.kind].attackSeconds);
+      swing = Math.min(1, 1 - (unit.cooldown - alpha) / period);
     } else if (harvesting && task.nodeId !== null) {
       const node = world.nodes.get(task.nodeId);
       const mining = this.model.tool === 'pickaxe';
@@ -192,7 +213,7 @@ export class UnitView {
   private swapModel(kind: UnitKind): void {
     this.root.remove(this.model.root);
     this.kind = kind;
-    this.model = this.looks[kind].build(this.teamColor);
+    this.model = buildUnitModel(this.looks, kind, this.teamColor);
     this.model.root.rotation.y = this.yaw;
     this.root.add(this.model.root);
   }
