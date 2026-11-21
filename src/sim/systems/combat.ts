@@ -30,7 +30,7 @@ export function fights(unit: Unit): boolean {
 }
 
 export function hostile(a: Unit, b: Unit): boolean {
-  return a.owner !== b.owner;
+  return a.owner !== b.owner && a.kind !== 'horse' && b.kind !== 'horse';
 }
 
 /** Share (0–1) of a full drill. */

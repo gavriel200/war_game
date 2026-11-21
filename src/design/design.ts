@@ -1,5 +1,11 @@
 /** Resolves design choices into concrete catalog variants. No JSON import here (safe for the lab). */
 import {
+  HORSE_VARIANTS,
+  type HorseVariant,
+  RANCH_VARIANTS,
+  type RanchVariant,
+} from '../render/catalog/horses';
+import {
   GATE_VARIANTS,
   type GateVariant,
   WALL_STYLES,
@@ -52,6 +58,8 @@ export interface ActiveDesign {
   sledge: SledgeVariant;
   militia: MilitiaVariant;
   walls: WallStyle;
+  horse: HorseVariant;
+  ranch: RanchVariant;
   gate: GateVariant;
   watchtower: WatchtowerVariant;
   trainingYard: HallVariant;
@@ -88,6 +96,8 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     sledge: resolveVariant(SLEDGE_VARIANTS, pick('sledge')),
     militia: resolveVariant(MILITIA_VARIANTS, pick('militia')),
     walls: resolveVariant(WALL_STYLES, pick('walls')),
+    horse: resolveVariant(HORSE_VARIANTS, pick('horse')),
+    ranch: resolveVariant(RANCH_VARIANTS, pick('ranch')),
     gate: resolveVariant(GATE_VARIANTS, pick('gate')),
     watchtower: resolveVariant(WATCHTOWER_VARIANTS, pick('watchtower')),
     trainingYard: resolveVariant(TRAINING_YARD_VARIANTS, pick('trainingYard')),

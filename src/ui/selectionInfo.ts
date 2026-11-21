@@ -2,6 +2,7 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
+import { ranchRoom } from '../sim/systems/horses';
 import { fellSeconds, isLoose, isStandingTree } from '../sim/systems/looseGoods';
 import { buildFraction, siteCost } from '../sim/buildings';
 import {
@@ -347,6 +348,20 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
     }
     case 'attackMove':
       return { activity: 'moving', label: 'Marching, ready to fight' };
+    case 'wrangle':
+      return {
+        activity: task.phase === 'resting' ? 'idle' : 'toWork',
+        label:
+          task.phase === 'catching'
+            ? 'Catching a wild horse'
+            : task.phase === 'leading'
+              ? 'Leading a horse home'
+              : task.phase === 'resting'
+                ? 'Resting by the ranch (full, or no horse about)'
+                : 'Going after a wild horse',
+      };
+    case 'graze':
+      return { activity: 'idle', label: task.heldBy !== null ? 'Caught' : 'Grazing' };
     case 'garrison':
       return task.phase === 'inside'
         ? { activity: 'fighting', label: 'Posted in a watchtower' }
@@ -389,6 +404,9 @@ const UNIT_HINTS: Record<UnitKind, string> = {
   slinger:
     'Right-click an enemy to sling at it · keeps its distance · from higher ground it reaches further · hold Ctrl to see the reach',
   javelineer: 'Right-click an enemy to throw at it · hard hits, shorter reach · hold Ctrl to see the reach',
+  rider: 'Right-click an enemy to charge it · fast on horseback · drills at the Training Yard',
+  horseSpearman: 'Right-click an enemy to charge it · a long reach on horseback',
+  horse: 'A wild horse. Send a worker to a Horse Ranch to catch it.',
 };
 
 function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
@@ -458,6 +476,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   stoneFootWall: 'A palisade on a stone footing.',
   stoneWall: 'A stone wall.',
   gate: 'A gate: your people walk through the wall here.',
+  ranch:
+    'A worker sent here (right-click it) catches wild horses from the herds and leads them home. Two or more horses breed a foal every two minutes while there is room. Horses are spent on pack horses (workers carry three times as much) and riders.',
   watchtower:
     'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
 };
@@ -606,6 +626,19 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
         ),
       }
     : null;
+  if (building.kind === 'ranch') {
+    const wranglers = units.filter(
+      (u) => u.task.kind === 'wrangle' && u.task.buildingId === building.id,
+    ).length;
+    stats.push({
+      label: 'Horses',
+      value: `${building.horses}${building.foals.length ? ` + ${building.foals.length} foal${building.foals.length === 1 ? '' : 's'}` : ''} / ${ranchRoom(world, building)}`,
+    });
+    stats.push({
+      label: 'Wranglers',
+      value: wranglers === 0 ? 'none: right-click with workers' : `${wranglers}`,
+    });
+  }
   if (building.kind === 'townHall') {
     const busy = units.filter((u) => u.task.kind === 'gather').length;
     stats.push({

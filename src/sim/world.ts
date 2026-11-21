@@ -57,6 +57,8 @@ export interface World {
   readonly ground: Ground;
   /** Finished fences (their cells are in the nav grid and ground layer too). */
   readonly structures: Structure[];
+  /** Wild horse pastures: herds graze round them and grow back to their size (systems/horses.ts). */
+  readonly pastures: { center: Vec2; count: number }[];
   /** Commands applied at the start of the next tick. */
   commandQueue: Command[];
   /** Events emitted during the most recent tick. */
@@ -79,6 +81,7 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
     nav,
     ground: createGround(nav.size * nav.size),
     structures: [],
+    pastures: [],
     commandQueue: [],
     events: [],
   };
@@ -148,6 +151,9 @@ export function spawnBuilding(
     upgrade: null,
     accepts: null,
     line,
+    horses: 0,
+    foals: [],
+    breeding: 0,
   };
   world.buildings.set(building.id, building);
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, 1);

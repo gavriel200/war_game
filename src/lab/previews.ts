@@ -2,6 +2,7 @@
  * Builds a small 3D showcase scene for one catalog variant: the model on a
  * round stand of grass, lit like the game, with a camera framing it.
  */
+import { HORSE_VARIANTS, RANCH_VARIANTS } from '../render/catalog/horses';
 import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from '../render/catalog/defenses';
 import { MILITIA_KINDS, MILITIA_VARIANTS } from '../render/catalog/militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from '../render/catalog/militaryHalls';
@@ -137,6 +138,35 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         store.root.add(levels.root);
         return { root: store.root, setLevel: levels.setLevel };
       });
+    }
+    case 'horse': {
+      const variant = resolveVariant(HORSE_VARIANTS, variantId);
+      const group = new Group();
+      const walking = variant.build(s.teamColor);
+      walking.root.position.set(-1.4, 0, 0);
+      const standing = variant.build(s.teamColor);
+      standing.root.position.set(0, 0, 0.3);
+      standing.root.rotation.y = 0.8;
+      const pack = variant.build(s.teamColor);
+      pack.setPacks(true);
+      pack.root.position.set(1.4, 0, 0);
+      const mount = variant.build(s.teamColor);
+      mount.root.position.set(0, 0, -1.6);
+      const rider = s.design.militia.build(s.teamColor, 'spearman');
+      animateHuman(rider, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      rider.root.position.set(0, mount.saddle - 0.85, -1.6);
+      group.add(walking.root, standing.root, pack.root, mount.root, rider.root);
+      return withUpdate(showcase(s, group, 3.4), (_dt, time) => {
+        walking.animate(time * 0.8, true);
+        pack.animate(time * 0.8 + 0.3, true);
+        standing.animate(0, false);
+        mount.animate(time * 0.8, true);
+      });
+    }
+    case 'ranch': {
+      const model = resolveVariant(RANCH_VARIANTS, variantId).build(s.teamColor, s.design.horse);
+      model.setHorses(6);
+      return showcase(s, model.root, 5.2);
     }
     case 'walls': {
       // A stretch of each tier (II–V) side by side, with your fence (I) first.

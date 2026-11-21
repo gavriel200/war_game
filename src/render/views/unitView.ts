@@ -4,6 +4,7 @@
  * a miner, the view swaps to the miner model. Units inside a building
  * (retraining) are hidden.
  */
+import type { HorseModel, HorseVariant } from '../catalog/horses';
 import type { MilitiaVariant } from '../catalog/militia';
 import type { SledgeModel, SledgeVariant } from '../catalog/sledges';
 import { footprintOf } from '../../sim/buildings';
@@ -38,6 +39,7 @@ export interface UnitLooks {
   builder: BuilderVariant;
   sledge: SledgeVariant;
   militia: MilitiaVariant;
+  horse: HorseVariant;
 }
 
 /** A unit's model in the chosen looks (soldiers all wear the militia pick). */
@@ -47,9 +49,21 @@ export function buildUnitModel(looks: UnitLooks, kind: UnitKind, team: number): 
     case 'miner':
     case 'builder':
       return looks[kind].build(team);
+    case 'rider':
+      return looks.militia.build(team, 'clubman');
+    case 'horseSpearman':
+      return looks.militia.build(team, 'spearman');
+    case 'horse':
+      // A wild horse has no rider: the human model is built but never shown (see UnitView.horse).
+      return looks.worker.build(team);
     default:
       return looks.militia.build(team, kind);
   }
+}
+
+/** Kinds that sit on a horse (or are one). */
+function mounted(kind: UnitKind): boolean {
+  return kind === 'rider' || kind === 'horseSpearman' || kind === 'horse';
 }
 
 const surface: SurfaceInfo = { distance: 0, nx: 0, nz: 0 };
@@ -67,6 +81,10 @@ export class UnitView {
   private lastDip = 0;
   /** Water drops falling from a forester's hands (shown only while watering). */
   private readonly drops = new Group();
+  /** The horse under a rider, or the horse itself for a wild horse. */
+  private horse: HorseModel | null = null;
+  /** A pack horse led beside a worker fitted with one. */
+  private packHorse: HorseModel | null = null;
   /** The sledge it drags once fitted with one (built on first need). */
   private sledge: SledgeModel | null = null;
   /** Turns the sledge with the body (the model keeps its own offset behind the back). */
@@ -81,6 +99,7 @@ export class UnitView {
     this.model = buildUnitModel(looks, unit.kind, teamColor);
     this.ring = new SelectionRing(0.55, teamColor);
     this.root.add(this.model.root, this.ring.root);
+    this.setMount(unit.kind);
     for (let i = 0; i < 7; i++) {
       const drop = new Mesh(DROP, DROP_MATERIAL);
       drop.position.set((i % 3) * 0.05 - 0.05, 0, 0);
@@ -180,6 +199,7 @@ export class UnitView {
     if (moving) this.walkPhase += ((stepLength / TICK_SECONDS) * dt) / STRIDE;
 
     this.updateSledge(unit, carrying);
+    this.updateHorses(unit, moving);
     this.drops.visible = action === 'tend' && task.kind === 'tend' && task.job === 'water';
     this.drops.rotation.y = this.yaw;
     animateHuman(this.model, {
@@ -192,6 +212,47 @@ export class UnitView {
     });
 
     this.ring.update(ring, time);
+  }
+
+  /** Builds (or drops) the horse under a rider; a wild horse shows only its horse. */
+  private setMount(kind: UnitKind): void {
+    if (this.horse) this.root.remove(this.horse.root);
+    this.horse = null;
+    this.model.root.position.y = 0;
+    this.model.root.visible = kind !== 'horse';
+    if (!mounted(kind)) return;
+    this.horse = this.looks.horse.build(this.teamColor);
+    this.root.add(this.horse.root);
+    // The rider sits in the saddle (hips at the saddle's height).
+    this.model.root.position.y = this.horse.saddle - 0.85;
+  }
+
+  private updateHorses(unit: Unit, moving: boolean): void {
+    if (this.horse) {
+      this.horse.root.rotation.y = this.yaw;
+      this.horse.animate(this.walkPhase * 0.6, moving);
+    }
+    if (unit.gear !== 'horse') {
+      if (this.packHorse) this.packHorse.root.visible = false;
+      return;
+    }
+    if (!this.packHorse) {
+      this.packHorse = this.looks.horse.build(this.teamColor);
+      this.packHorse.setPacks(true);
+      this.packHorse.root.scale.setScalar(0.85);
+      this.root.add(this.packHorse.root);
+    }
+    // Led beside the worker, a little behind, packs on its back.
+    const side = 0.85;
+    const back = -0.5;
+    this.packHorse.root.visible = true;
+    this.packHorse.root.position.set(
+      Math.cos(this.yaw) * side + Math.sin(this.yaw) * back,
+      0,
+      -Math.sin(this.yaw) * side + Math.cos(this.yaw) * back,
+    );
+    this.packHorse.root.rotation.y = this.yaw;
+    this.packHorse.animate(this.walkPhase * 0.6, moving);
   }
 
   /** A fitted sledge trails behind, turned with the body, showing its load. */
@@ -216,6 +277,7 @@ export class UnitView {
     this.model = buildUnitModel(this.looks, kind, this.teamColor);
     this.model.root.rotation.y = this.yaw;
     this.root.add(this.model.root);
+    this.setMount(kind);
   }
 }
 

@@ -10,6 +10,9 @@ const UNIT_NAMES: Record<UnitKind, [singular: string, plural: string]> = {
   spearman: ['Spearman', 'Spearmen'],
   slinger: ['Slinger', 'Slingers'],
   javelineer: ['Javelineer', 'Javelineers'],
+  rider: ['Rider', 'Riders'],
+  horseSpearman: ['Mounted Spearman', 'Mounted Spearmen'],
+  horse: ['Wild Horse', 'Wild Horses'],
 };
 
 const BUILDING_NAMES: Record<BuildingKind, string> = {
@@ -31,6 +34,7 @@ const BUILDING_NAMES: Record<BuildingKind, string> = {
   stoneWall: 'Stone Wall',
   gate: 'Gate',
   watchtower: 'Watchtower',
+  ranch: 'Horse Ranch',
   fence: 'Fence',
 };
 

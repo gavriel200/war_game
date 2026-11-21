@@ -107,6 +107,10 @@ export class WorldView {
         return new LineSiteView(building, world, this.design.roads);
       case 'gate':
         return new ConstructionView(building, world, this.design.gate.build(team).root, team);
+      case 'ranch': {
+        const model = this.design.ranch.build(team, this.design.horse);
+        return new ConstructionView(building, world, model.root, team, (b) => model.setHorses(b.horses));
+      }
       case 'watchtower': {
         const model = this.design.watchtower.build(team);
         model.setLevel(building.level, false);

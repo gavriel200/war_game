@@ -105,7 +105,7 @@ export interface UnitDef {
  * `salvageShare`: the part of a building's cost a demolition gives back.
  * `trenchClimb`: multiplies how slow a trench's walls are to climb.
  */
-export const PLAYER_STATS = { salvageShare: 0.5, trenchClimb: 1 } as const;
+export const PLAYER_STATS = { salvageShare: 0.5, trenchClimb: 1, ranchRoom: 0 } as const;
 
 /**
  * Research (systems/research.ts). `learnerRate[n]`: how fast a topic moves
@@ -260,6 +260,54 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     armor: 0,
     drillsAt: 'throwingRange',
   }),
+  /** On horseback with a club: fast, hits hard (a clubman fitted at the ranch). */
+  rider: soldier({
+    speed: 5.5,
+    hp: 90,
+    damage: 8,
+    attackSeconds: 1.3,
+    range: 0.7,
+    ranged: false,
+    sight: 11,
+    armor: 1,
+    drillsAt: 'trainingYard',
+  }),
+  /** On horseback with a long spear: the reach and the charge. */
+  horseSpearman: soldier({
+    speed: 5.2,
+    hp: 100,
+    damage: 11,
+    attackSeconds: 1.6,
+    range: 1.6,
+    ranged: false,
+    sight: 11,
+    armor: 2,
+    drillsAt: 'trainingYard',
+  }),
+  /** A wild horse: grazes, runs from nothing, is caught by wranglers. Fights nobody. */
+  horse: {
+    speed: 3.6,
+    radius: 0.45,
+    carryCapacity: 0,
+    gatherSeconds: 1,
+    pickupSeconds: 1,
+    gathers: [],
+    builds: false,
+    haulCapacity: 0,
+    carrySpeed: 1,
+    buildRate: 0,
+    autoBuildDefault: false,
+    studies: false,
+    studyRate: 0,
+    tends: false,
+    hp: 40,
+    damage: 0,
+    attackSeconds: 1,
+    range: 0.5,
+    ranged: false,
+    sight: 0,
+    armor: 0,
+  },
   /** Javelins: shorter reach, heavy hits. */
   javelineer: soldier({
     speed: 3.2,
@@ -329,6 +377,8 @@ export interface FitOption {
   gear: Gear;
   units: readonly UnitKind[];
   cost: Cost;
+  /** Horses it takes from the building (a pack horse). */
+  horses?: number;
   seconds: number;
   unlock?: Unlock;
 }
@@ -338,6 +388,8 @@ export interface RetrainOption {
   from: UnitKind;
   to: UnitKind;
   cost: Cost;
+  /** Horses it takes from the building (mounted soldiers). */
+  horses?: number;
   seconds: number;
   /** Research needed before it can be ordered. */
   unlock?: Unlock;
@@ -847,6 +899,39 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     unlock: 'gates',
     levels: woodFirstLevels(60),
   },
+  /** A horse ranch: a worker sent there wrangles wild horses; two or more breed foals. */
+  ranch: {
+    radius: 3.0,
+    // Every ranch option fits inside this (gate facing +z): a stable and a paddock.
+    footprint: [{ shape: 'rect', minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: 2.2 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    buildable: true,
+    cost: { wood: 150 },
+    buildSeconds: 80,
+    trains: [],
+    // Mounted soldiers: a clubman or spearman walks in and rides out.
+    retrains: [
+      { from: 'clubman', to: 'rider', cost: { wood: 40 }, horses: 1, seconds: 25 },
+      { from: 'spearman', to: 'horseSpearman', cost: { wood: 60 }, horses: 1, seconds: 30, unlock: 'riding' },
+    ],
+    // Pack horses: workers and miners carry three times a load by hand.
+    fits: [
+      {
+        gear: 'horse',
+        units: ['worker', 'miner'],
+        cost: { wood: 40 },
+        horses: 1,
+        seconds: 20,
+        unlock: 'packHorses',
+      },
+    ],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'ranch',
+    levels: woodFirstLevels(150, RESEARCH_LEVELS),
+  },
   /** A watchtower: throwers posted inside (up to its garrison) shoot from its height. */
   watchtower: {
     radius: 1.3,
@@ -865,6 +950,25 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     levels: woodFirstLevels(90),
   },
 };
+
+/**
+ * Horses (systems/horses.ts). Wild herds graze round their pastures
+ * (STARTER_MAP.pastures) and grow back one horse every `herdRegrowSeconds`
+ * up to their size. A wrangler takes `catchSeconds` to catch one. A ranch
+ * holds `ranchRoom` horses by level (foals count); with two or more it
+ * makes a foal every `breedSeconds`, grown after `foalSeconds`.
+ */
+export const HORSES = {
+  herdRegrowSeconds: 240,
+  catchSeconds: 30,
+  wanderRadius: 9,
+  grazeSeconds: [4, 12] as const,
+  ranchRoom: [6, 10, 16, 20, 24],
+  breedSeconds: 120,
+  foalSeconds: 90,
+  /** A wrangler with nothing to do rests by the ranch this long before looking again (s). */
+  restSeconds: 6,
+} as const;
 
 /**
  * Watchtowers: how high the throwers stand (m above the ground) at each
@@ -972,6 +1076,12 @@ export const STARTER_MAP = {
     { kind: 'stoneDeposit', center: { x: 40, z: 4 }, spread: 4, deposits: [5, 6] },
     { kind: 'goldDeposit', center: { x: -34, z: -40 }, spread: 3, deposits: [3, 4] },
   ] as const,
+  /** Wild horse herds: where they graze and how many. */
+  pastures: [
+    { center: { x: 34, z: 34 }, count: 6 },
+    { center: { x: -36, z: 38 }, count: 5 },
+    { center: { x: 40, z: -8 }, count: 7 },
+  ],
 };
 
 /** Stone areas in the frontier scenario (frontier map). */

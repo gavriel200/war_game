@@ -381,6 +381,12 @@ export class InputController {
         effects.gatherPing(building.pos);
         return;
       }
+      // Workers sent to a ranch go wrangling.
+      if (building.complete && building.kind === 'ranch' && units.some((u) => u?.kind === 'worker')) {
+        this.deps.issue({ type: 'wrangle', playerId, unitIds, buildingId: building.id });
+        effects.gatherPing(building.pos);
+        return;
+      }
       // Throwers sent to a watchtower go up and shoot from the top.
       if (
         building.complete &&

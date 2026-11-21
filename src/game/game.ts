@@ -109,6 +109,8 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   stoneFootWall: 'A palisade on a stone footing, wood and stone per meter (Masonry).',
   stoneWall: 'A stone wall, 6 stone per meter (Stonecraft): the strongest.',
   gate: 'Place it over a wall: your people walk through.',
+  ranch:
+    'Send a worker to wrangle wild horses; two or more horses breed. Horses make pack horses and riders.',
   watchtower: 'Post throwers inside (right-click it with them): they shoot from the top and reach further.',
 };
 
@@ -414,6 +416,8 @@ export class Game {
           return design.builderYard.build(team).root;
         case 'gate':
           return design.gate.build(team).root;
+        case 'ranch':
+          return design.ranch.build(team, design.horse).root;
         case 'watchtower':
           return design.watchtower.build(team).root;
         case 'trainingYard':
