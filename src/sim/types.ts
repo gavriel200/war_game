@@ -50,6 +50,8 @@ export type BuildingKind =
   | 'warehouse'
   | 'forester'
   | 'scriptorium'
+  /** The Workers' Guild: researches the workers' crafts (walking, carrying, sledges). */
+  | 'guildHall'
   | 'builderYard'
   | 'trainingYard'
   | 'throwingRange'

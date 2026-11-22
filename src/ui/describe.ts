@@ -20,6 +20,7 @@ const BUILDING_NAMES: Record<BuildingKind, string> = {
   miningWorkshop: 'Mining Workshop',
   storehouse: 'Storehouse',
   warehouse: 'General Store',
+  guildHall: "Workers' Guild",
   builderYard: "Builder's Yard",
   trainingYard: 'Training Yard',
   throwingRange: 'Throwing Range',

@@ -35,6 +35,7 @@ function setup() {
     ['builderYard', -14, 0],
     ['miningWorkshop', 0, 14],
     ['scriptorium', 0, -14],
+    ['guildHall', -14, 14],
   ];
   for (const [kind, x, z] of spots) halls[kind] = spawnBuilding(world, kind, 0, { x, z });
   const scholar = spawnUnit(world, 'worker', 0, { x: 0, z: 6 });
@@ -323,13 +324,13 @@ describe('research slots', () => {
     const research = (tech: TechId) =>
       enqueueCommand(world, { type: 'research', playerId: 0, buildingId: lodge.id, tech });
     research('sharpAxes');
-    research('swiftFeet'); // no free slot yet
+    research('loggersPaths'); // no free slot yet
     runTicks(world, 1);
     expect(lodge.research.map((r) => r.tech)).toEqual(['sharpAxes']);
     expect(researchSlots(lodge)).toBe(1);
     lodge.level = 3;
     expect(researchSlots(lodge)).toBe(2);
-    research('swiftFeet');
+    research('loggersPaths');
     runTicks(world, 1);
     expect(lodge.research).toHaveLength(2);
     // One learner inside: only the first topic moves.

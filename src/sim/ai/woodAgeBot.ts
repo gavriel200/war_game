@@ -50,6 +50,7 @@ export interface WoodAgeBot {
 
 /** The topics it studies, in order of wish (each at its own building, when it's there). */
 const TOPICS: readonly TechId[] = [
+  'workersGuild',
   'sharpAxes',
   'buildersGuild',
   'joinery',
@@ -124,6 +125,7 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
       has(kind).length === 0 && isBuildable(world, me, kind) && wood >= (BUILDING_DEFS[kind].cost.wood ?? 0);
     const stores = mine.filter((b) => b.kind === 'storehouse' && b.accepts?.includes('wood'));
     if (units.length >= 4 && want('forester')) place('forester', hall.pos, 2);
+    else if (units.length >= 5 && want('guildHall')) place('guildHall', hall.pos, 2);
     else if (want('builderYard')) place('builderYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('trainingYard')) place('trainingYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('throwingRange')) place('throwingRange', hall.pos, 2);

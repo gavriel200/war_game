@@ -51,6 +51,7 @@ import { MINER_VARIANTS } from '../render/catalog/miners';
 import { WORKSHOP_VARIANTS } from '../render/catalog/workshops';
 import { STOREHOUSE_VARIANTS } from '../render/catalog/storehouses';
 import { WAREHOUSE_VARIANTS } from '../render/catalog/warehouses';
+import { GUILD_HALL_VARIANTS } from '../render/catalog/guildHalls';
 import { GROUND_STYLES } from '../render/catalog/grounds';
 import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
 import { ROAD_STYLES } from '../render/catalog/roads';
@@ -430,6 +431,10 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       scale.root.rotation.y = -0.9;
       group.add(scale.root);
       return showcase(s, group, 4.2);
+    }
+    case 'guildHall': {
+      const variant = resolveVariant(GUILD_HALL_VARIANTS, variantId);
+      return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
     }
     case 'warehouse': {
       // Five levels, each fuller than the last (all three goods), so the piles show.
