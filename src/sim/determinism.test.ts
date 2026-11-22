@@ -258,3 +258,38 @@ describe('determinism of the Wood Age systems', () => {
     expect(play()).toBe(play());
   });
 });
+
+describe('determinism of defense, raids and rules', () => {
+  it('raids, guard posts, sieges, breaches and idle villagers going home play out bit-identically', () => {
+    const play = (): number => {
+      const world = createScenario('starter', 5);
+      const hall = [...world.buildings.values()].find((b) => b.kind === 'townHall')!;
+      world.players[0]!.devInstantBuild = true;
+      enqueueCommand(world, {
+        type: 'placeLine',
+        playerId: 0,
+        building: 'fence',
+        points: [
+          { x: hall.pos.x - 12, z: hall.pos.z - 14 },
+          { x: hall.pos.x + 16, z: hall.pos.z - 14 },
+        ],
+      });
+      const guards = [0, 1, 2].map((i) =>
+        spawnUnit(world, 'spearman', 0, { x: hall.pos.x + i, z: hall.pos.z + 8 }),
+      );
+      enqueueCommand(world, {
+        type: 'setPost',
+        playerId: 0,
+        unitIds: guards.map((g) => g.id),
+        post: 'guard',
+        points: [{ x: hall.pos.x + 6, z: hall.pos.z - 8 }],
+      });
+      enqueueCommand(world, { type: 'setRaids', playerId: 0, on: true });
+      runTicks(world, 2);
+      world.raids.next = world.tick + 20;
+      runTicks(world, 20 * 60 * 4);
+      return worldChecksum(world);
+    };
+    expect(play()).toBe(play());
+  });
+});
