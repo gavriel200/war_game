@@ -3,7 +3,14 @@
  * clothing layers and headwear. All parts attach to rig joints so they move
  * with the animation.
  */
-import { BoxGeometry, ConeGeometry, CylinderGeometry, type Group, SphereGeometry } from 'three';
+import {
+  BoxGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  SphereGeometry,
+  TorusGeometry,
+  type Group,
+} from 'three';
 import type { HumanModel } from './humanRig';
 import { part } from './modelKit';
 
@@ -33,6 +40,20 @@ export interface Outfit {
   hat?: { kind: 'straw' | 'knitCap' | 'coif' | 'kerchief'; color: number };
   /** Padded gambeson stitching on the torso. */
   quilted?: boolean;
+  /** Laced leather guards on the forearms. */
+  bracers?: number;
+  /** Cloth bands wound round the shins. */
+  legWraps?: number;
+  /** A pouch on the belt, right hip. */
+  pouch?: number;
+  /** A fur collar over the shoulders. */
+  furCollar?: number;
+  /** A strap across the chest, right shoulder to left hip. */
+  strap?: number;
+  /** A round shield slung on the back: board color and boss/rim color. */
+  backShield?: { face: number; rim: number };
+  /** Spare javelins in a bundle on the back. */
+  backJavelins?: number;
 }
 
 const WIDTH: Record<Build, number> = { slim: 0.9, normal: 1, broad: 1.16 };
@@ -112,6 +133,43 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     });
   }
 
+  if (o.strap !== undefined) {
+    part(new BoxGeometry(0.035, 0.42, 0.012), o.strap, 0, 0.27 - cy, 0.104 * w, chest, {
+      rotation: [0, 0, -0.7],
+    });
+    part(new BoxGeometry(0.035, 0.42, 0.012), o.strap, 0, 0.27 - cy, -0.1 * w, chest, {
+      rotation: [0, 0, 0.7],
+    });
+  }
+  if (o.furCollar !== undefined) {
+    part(new TorusGeometry(0.1 * w, 0.04, 6, 12), o.furCollar, 0, p.torso - cy - 0.01, 0, chest, {
+      rotation: [Math.PI / 2, 0, 0],
+      scale: [1.15, 0.85, 1],
+    });
+  }
+  if (o.pouch !== undefined) {
+    part(new BoxGeometry(0.07, 0.08, 0.045), o.pouch, 0.11 * w, -0.03, 0.06 * w, torso);
+    part(new BoxGeometry(0.075, 0.025, 0.05), darken(o.pouch, 0.75), 0.11 * w, 0.01, 0.06 * w, torso);
+  }
+  if (o.backShield) {
+    part(new CylinderGeometry(0.2, 0.2, 0.025, 14), o.backShield.face, 0, 0.22 - cy, -0.13 * w, chest, {
+      rotation: [Math.PI / 2, 0, 0],
+    });
+    part(new TorusGeometry(0.2, 0.012, 4, 16), o.backShield.rim, 0, 0.22 - cy, -0.14 * w, chest);
+    part(new SphereGeometry(0.045, 8, 6), o.backShield.rim, 0, 0.22 - cy, -0.15 * w, chest, {
+      scale: [1, 1, 0.6],
+    });
+  }
+  if (o.backJavelins !== undefined) {
+    for (const dx of [-0.04, 0, 0.04])
+      part(new CylinderGeometry(0.008, 0.008, 0.95, 5), o.backJavelins, dx, 0.25 - cy, -0.12 * w, chest, {
+        rotation: [0, 0, 0.35],
+      });
+    part(new CylinderGeometry(0.03, 0.03, 0.06, 6), 0x6a4428, 0, 0.2 - cy, -0.12 * w, chest, {
+      rotation: [0, 0, 0.35],
+    });
+  }
+
   // ---- neck & head
   part(new CylinderGeometry(0.038, 0.045, 0.08, 8), o.skin, 0, 0.03, 0, neck);
   const head = 0.155;
@@ -177,6 +235,25 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
       part(new CylinderGeometry(0.046 * w, 0.046 * w, 0.04, 8), sleeve, 0, -0.01, 0, elbow);
     }
     part(new SphereGeometry(0.038, 8, 6), o.skin, 0, -0.03, 0.005, hand, { scale: [0.75, 1.1, 0.6] });
+    if (o.bracers !== undefined) {
+      part(
+        new CylinderGeometry(0.043 * w, 0.037 * w, p.forearm * 0.5, 8),
+        o.bracers,
+        0,
+        -p.forearm * 0.68,
+        0,
+        elbow,
+      );
+      for (const t of [0.55, 0.7, 0.85])
+        part(
+          new CylinderGeometry(0.045 * w, 0.045 * w, 0.008, 8),
+          darken(o.bracers, 0.6),
+          0,
+          -p.forearm * t,
+          0,
+          elbow,
+        );
+    }
   }
 
   // ---- legs
@@ -189,6 +266,15 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     part(new CylinderGeometry(0.05 * w, 0.038 * w, p.shin * 0.5, 8), o.trousers, 0, -p.shin * 0.25, 0, knee);
     part(new CylinderGeometry(0.048 * w, 0.046 * w, p.shin * 0.55, 8), o.boots, 0, -p.shin * 0.73, 0, knee);
     part(new BoxGeometry(0.085 * w, 0.07, 0.19), o.boots, 0, -p.ankle / 2 + 0.003, 0.035, ankle);
+    if (o.legWraps !== undefined)
+      for (const [t, r] of [
+        [0.32, 0.25],
+        [0.42, -0.25],
+        [0.52, 0.25],
+      ] as const)
+        part(new CylinderGeometry(0.053 * w, 0.053 * w, 0.018, 8), o.legWraps, 0, -p.shin * t, 0, knee, {
+          rotation: [r, 0, 0],
+        });
   }
 }
 

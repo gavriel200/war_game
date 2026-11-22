@@ -34,6 +34,7 @@ import { SLEDGE_VARIANTS } from '../render/catalog/sledges';
 import { FOUNDATION_STYLES } from '../render/catalog/foundations';
 import { SCRIPTORIUM_VARIANTS } from '../render/catalog/scriptoria';
 import { footprintBox } from '../render/views/foundation';
+import { HallDrill } from '../render/views/hallDrill';
 import { TreeView } from '../render/views/treeView';
 import { TrenchesView } from '../render/trenchesView';
 import { spawnResourceNode } from '../sim/world';
@@ -67,7 +68,12 @@ import type { CatalogCategory } from '../render/catalog/types';
 import { WORKER_VARIANTS } from '../render/catalog/workers';
 import { FULL_MAP_AREA, scatterGroundDetail } from '../render/decorations';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../render/models/geometryKit';
-import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../render/models/humanAnimation';
+import {
+  animateHuman,
+  attackAction,
+  CHOP_STANCE_YAW,
+  type HumanAction,
+} from '../render/models/humanAnimation';
 import type { HumanModel } from '../render/models/humanRig';
 import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
@@ -153,7 +159,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const mount = variant.build(s.teamColor);
       mount.root.position.set(0, 0, -1.6);
       const rider = s.design.militia.build(s.teamColor, 'spearman');
-      animateHuman(rider, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
+      animateHuman(rider, { action: 'idle', walkPhase: 0, swing: 0, time: 1, mounted: true });
       rider.root.position.set(0, mount.saddle - 0.85, -1.6);
       group.add(walking.root, standing.root, pack.root, mount.root, rider.root);
       return withUpdate(showcase(s, group, 3.4), (_dt, time) => {
@@ -232,30 +238,41 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return levelRow(s, 3.2, 5, () => variant.build(s.teamColor));
     }
     case 'militia': {
+      // Each kind in its attack (club, spear, javelin, sling), offset so they don't move in step.
       const variant = resolveVariant(MILITIA_VARIANTS, variantId);
       const group = new Group();
-      MILITIA_KINDS.forEach((kind, i) => {
+      const soldiers = MILITIA_KINDS.map((kind, i) => {
         const m = variant.build(s.teamColor, kind);
-        animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 1 + i });
         m.root.position.set((i - 1.5) * 0.9, 0, 0);
         group.add(m.root);
+        return m;
       });
-      return showcase(s, group, 2.6);
+      return withUpdate(showcase(s, group, 2.6), (_dt, time) =>
+        soldiers.forEach((m, i) =>
+          animateHuman(m, {
+            action: attackAction(m.tool),
+            walkPhase: 0,
+            swing: (time * 0.7 + i * 0.27) % 1,
+            time: time + i,
+          }),
+        ),
+      );
     }
     case 'trainingYard':
     case 'throwingRange': {
+      // Every level with soldiers drilling (as while someone trains there).
       const list = category === 'trainingYard' ? TRAINING_YARD_VARIANTS : THROWING_RANGE_VARIANTS;
-      const group = new Group();
-      group.add(resolveVariant(list, variantId).build(s.teamColor).root);
-      const soldier = s.design.militia.build(
-        s.teamColor,
-        category === 'trainingYard' ? 'spearman' : 'slinger',
-      );
-      animateHuman(soldier, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
-      soldier.root.position.set(2.5, 0, 1.9);
-      soldier.root.rotation.y = -0.8;
-      group.add(soldier.root);
-      return showcase(s, group, 4.6);
+      const variant = resolveVariant(list, variantId);
+      const drills: HallDrill[] = [];
+      const make = (): { root: Group; setLevel: (l: number, up: boolean) => void } => {
+        const model = variant.build(s.teamColor);
+        const drill = new HallDrill(model.drill ?? [], s.design.militia, s.teamColor);
+        model.root.add(drill.root);
+        drills.push(drill);
+        return { root: model.root, setLevel: (l, up) => model.setLevel?.(l, up) };
+      };
+      const preview = variant.levels ? levelRow(s, 5.4, variant.levels, make) : showcase(s, make().root, 4.6);
+      return withUpdate(preview, (_dt, time) => drills.forEach((d, i) => d.update(3, time + i * 0.4)));
     }
     case 'sledge': {
       // A worker pulling it, then the sledge with each load, side by side.

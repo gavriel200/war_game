@@ -67,7 +67,7 @@ export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
     id: 'hide-warband',
     name: 'Hide Warband',
     description:
-      'Rough and ready: hide jerkins over team shirts, fur-trimmed. Spearmen and clubmen in a team hood and capelet; throwers in a knit cap.',
+      'Rough and ready: hide jerkins over team shirts, wrapped shins and leather bracers. Clubmen and spearmen in a team hood, capelet and fur collar with a team shield on the back; slingers with a stone pouch, javelineers with spare javelins on the back.',
     round: 1,
     build: militia((team, kind) => ({
       build: kind === 'clubman' ? 'broad' : 'normal',
@@ -84,6 +84,17 @@ export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
       ...(kind === 'clubman' || kind === 'spearman'
         ? { hood: team, capelet: team }
         : { hat: { kind: 'knitCap' as const, color: team } }),
+      // Detail (user: "each one needs a bit more detail"): wrapped shins
+      // and leather bracers on all; a fur collar and a team-faced shield on
+      // the back for the melee men; a stone pouch and strap for the
+      // slinger, spare javelins for the javelineer.
+      legWraps: 0xb8a888,
+      bracers: LEATHER_DARK,
+      ...(kind === 'clubman' || kind === 'spearman'
+        ? { furCollar: 0x6a5440, backShield: { face: team, rim: 0x5a4a3a } }
+        : {}),
+      ...(kind === 'slinger' ? { pouch: LEATHER, strap: LEATHER_DARK } : {}),
+      ...(kind === 'javelineer' ? { backJavelins: 0x9a7a4a, strap: LEATHER_DARK, pouch: LEATHER } : {}),
     })),
   },
   {

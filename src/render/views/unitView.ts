@@ -21,7 +21,7 @@ import type { BuilderVariant } from '../catalog/builders';
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
 import type { WorkerVariant } from '../catalog/workers';
-import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../models/humanAnimation';
+import { animateHuman, attackAction, CHOP_STANCE_YAW, type HumanAction } from '../models/humanAnimation';
 import type { HumanModel } from '../models/humanRig';
 import { type RingState, SelectionRing } from './selectionRing';
 
@@ -151,7 +151,7 @@ export class UnitView {
       // Facing the enemy; the strike or throw timed to the attack (impact as it lands).
       const foe = world.units.get(task.targetId);
       if (foe) targetYaw = Math.atan2(foe.pos.x - unit.pos.x, foe.pos.z - unit.pos.z);
-      action = UNIT_DEFS[unit.kind].ranged ? 'chop' : 'mine';
+      action = attackAction(this.model.tool);
       const period = secondsToTicks(UNIT_DEFS[unit.kind].attackSeconds);
       swing = Math.min(1, 1 - (unit.cooldown - alpha) / period);
     } else if (harvesting && task.nodeId !== null) {
@@ -209,6 +209,7 @@ export class UnitView {
       // Offset per unit so idle villagers never move in unison.
       time: time + unit.id * 3.7,
       load: unit.cargo?.resource ?? 'wood',
+      mounted: this.horse !== null,
     });
 
     this.ring.update(ring, time);

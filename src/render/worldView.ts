@@ -8,6 +8,8 @@ import { type Camera, Group, Mesh, type Object3D, type Scene, type Vector3 } fro
 import type { ActiveDesign } from '../design/design';
 import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
+import { traineesAt } from '../sim/buildings';
+import { HallDrill } from './views/hallDrill';
 import { getPlayer, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
 import { GoldView } from './views/goldView';
@@ -136,9 +138,18 @@ export class WorldView {
       case 'builderYard':
         return new ConstructionView(building, world, this.design.builderYard.build(team).root, team);
       case 'trainingYard':
-        return new ConstructionView(building, world, this.design.trainingYard.build(team).root, team);
-      case 'throwingRange':
-        return new ConstructionView(building, world, this.design.throwingRange.build(team).root, team);
+      case 'throwingRange': {
+        const look = building.kind === 'trainingYard' ? this.design.trainingYard : this.design.throwingRange;
+        const model = look.build(team);
+        model.setLevel?.(building.level, false);
+        // Soldiers drill in the yard while anyone trains there.
+        const drill = new HallDrill(model.drill ?? [], this.design.militia, team);
+        model.root.add(drill.root);
+        return new ConstructionView(building, world, model.root, team, (b, w, time) => {
+          model.setLevel?.(b.level, b.upgrade !== null);
+          drill.update(traineesAt(w, b), time);
+        });
+      }
       case 'scriptorium': {
         const model = this.design.scriptorium.build(team);
         model.setLevel?.(building.level, false);

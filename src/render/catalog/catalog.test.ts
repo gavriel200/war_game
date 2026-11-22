@@ -9,7 +9,8 @@ import { TrenchesView } from '../trenchesView';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { describe, expect, it } from 'vitest';
 import { createTerrainSpec } from '../../sim/terrain';
-import { animateHuman } from '../models/humanAnimation';
+import { animateHuman, attackAction } from '../models/humanAnimation';
+import { MILITIA_KINDS, MILITIA_VARIANTS } from './militia';
 import { createMountainRock } from '../mountainRock';
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
@@ -134,11 +135,13 @@ describe('building levels', () => {
     }
   });
 
-  it('keeps every leveled ranch, watchtower and gate inside its footprint at every level', () => {
+  it('keeps every leveled ranch, watchtower, gate and militia hall inside its footprint at every level', () => {
     const leveled = [
       ...RANCH_VARIANTS.map((v) => ({ v, kind: 'ranch' as const, m: v.build(0x3a6fd8, HORSE_VARIANTS[0]!) })),
       ...WATCHTOWER_VARIANTS.map((v) => ({ v, kind: 'watchtower' as const, m: v.build(0x3a6fd8) })),
       ...GATE_VARIANTS.map((v) => ({ v, kind: 'gate' as const, m: v.build(0x3a6fd8) })),
+      ...TRAINING_YARD_VARIANTS.map((v) => ({ v, kind: 'trainingYard' as const, m: v.build(0x3a6fd8) })),
+      ...THROWING_RANGE_VARIANTS.map((v) => ({ v, kind: 'throwingRange' as const, m: v.build(0x3a6fd8) })),
     ];
     for (const { v, kind, m } of leveled) {
       if (!m.setLevel) continue;
@@ -320,6 +323,37 @@ describe('catalog', () => {
         const reach = Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
         expect(reach, `${style.id} ${seed}`).toBeGreaterThan(0.6);
         expect(reach, `${style.id} ${seed}`).toBeLessThan(1.5);
+      }
+    }
+  });
+
+  it('animates every militia attack and drill spot with the feet on the ground, and sits riders astride', () => {
+    for (const v of MILITIA_VARIANTS) {
+      for (const kind of MILITIA_KINDS) {
+        const m = v.build(0x3a6fd8, kind);
+        const action = attackAction(m.tool);
+        expect(['strike', 'thrust', 'throw', 'sling'], `${v.id} ${kind}`).toContain(action);
+        for (const t of [0, 0.3, 0.6, 0.9]) {
+          animateHuman(m, { action, walkPhase: 0, swing: t, time: t });
+          const box = new Box3().setFromObject(m.root);
+          expect(box.min.y, `${v.id} ${kind} ${t}`).toBeGreaterThan(-0.15);
+        }
+        // Astride a saddle the feet come up off the ground (the legs bend round the horse).
+        animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 0, mounted: true });
+        m.root.updateMatrixWorld(true);
+        const foot = new Vector3();
+        for (const ankle of [m.joints.lAnkle, m.joints.rAnkle])
+          expect(ankle.getWorldPosition(foot).y, `${v.id} ${kind} mounted`).toBeGreaterThan(0.2);
+      }
+    }
+    for (const v of [...TRAINING_YARD_VARIANTS, ...THROWING_RANGE_VARIANTS]) {
+      const fp = BUILDING_DEFS.trainingYard.footprint[0]!;
+      if (fp.shape !== 'rect') continue;
+      for (const spot of v.build(0x3a6fd8).drill ?? []) {
+        expect(spot.x, v.id).toBeGreaterThan(fp.minX);
+        expect(spot.x, v.id).toBeLessThan(fp.maxX);
+        expect(spot.z, v.id).toBeGreaterThan(fp.minZ);
+        expect(spot.z, v.id).toBeLessThan(fp.maxZ);
       }
     }
   });
