@@ -3,8 +3,8 @@
  * input and UI together. Owns the per-frame orchestration.
  */
 import { ReachRings } from '../render/reachRings';
-import { workforceView } from '../ui/workforce';
-import { rulesView } from '../ui/rules';
+import { workforceView, type WorkforceView } from '../ui/workforce';
+import { rulesView, type RulesView } from '../ui/rules';
 import { Group, type Mesh, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CameraController } from '../input/cameraController';
 import { InputController } from '../input/inputController';
@@ -19,6 +19,7 @@ import { NAV_LEGEND, NavOverlay } from '../render/navOverlay';
 import { FencesView } from '../render/fencesView';
 import { TrenchesView } from '../render/trenchesView';
 import { RangeRing } from '../render/views/rangeRing';
+import { GroundChanges } from '../render/groundChanges';
 import { GroundOverlay } from '../render/groundOverlay';
 import { applyGroundDip } from '../render/terrainDip';
 import { terrainDipAt } from '../render/groundDip';
@@ -66,9 +67,9 @@ import { villagerName } from '../ui/names';
 import type { PanelAction } from '../ui/selectionPanel';
 import { Minimap } from '../ui/minimap';
 import type { Vec2 } from '../sim/core/vec2';
-import { buildSelectionInfo } from '../ui/selectionInfo';
+import { buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
 import type { ActiveDesign } from '../design/design';
-import { GameLoop } from './gameLoop';
+import { GAME_SPEEDS, GameLoop } from './gameLoop';
 
 /** The human player's id. */
 export const LOCAL_PLAYER: PlayerId = 0;
@@ -301,6 +302,21 @@ export class Game {
   private readonly pendingEvents: SimEvent[] = [];
   private readonly tmp = new Vector3();
   private fps = 60;
+  /**
+   * The HUD's heavier view models (research tree, workforce, rules, build
+   * offers, selection) are rebuilt about 5 times a second, not every frame:
+   * at 60 Hz they were a steady cost and a source of GC pauses. A new
+   * selection, a command or placing refreshes them at once.
+   */
+  private hudModels: {
+    selection: SelectionInfo;
+    buildOffers: BuildOffer[];
+    research: ResearchView;
+    workforce: WorkforceView;
+    rules: RulesView;
+  } | null = null;
+  private hudModelsAge = 0;
+  private hudModelsKey = '';
   /** Real seconds since start (for UI animation only). */
   private time = 0;
   private readonly lastStorageNotice: Record<ResourceType, number> = {
@@ -313,7 +329,7 @@ export class Game {
   private readonly fences: FencesView;
   private readonly trenches: TrenchesView;
   private readonly decorations: Group;
-  private groundVersion = -1;
+  private readonly groundChanges = new GroundChanges();
   /** How move orders choose their way (HUD switch, G). */
   private route: RouteMode = 'fastest';
 
@@ -396,6 +412,13 @@ export class Game {
             );
         },
         onRouteToggle: () => this.toggleRoute(),
+        onSpeed: (speed) => {
+          if (speed === 0) this.loop.paused = !this.loop.paused;
+          else {
+            this.loop.paused = false;
+            this.loop.setSpeedIndex(GAME_SPEEDS.indexOf(speed as (typeof GAME_SPEEDS)[number]));
+          }
+        },
         onGroupPick: (n) => this.selectGroup(n),
         onUpgradeHall: () => {
           const hall = researchHall(this.world);
@@ -584,6 +607,7 @@ export class Game {
   /** Entry point for all player/AI actions into the simulation. */
   issue(command: Command): void {
     enqueueCommand(this.world, command);
+    this.hudModelsAge = Infinity; // show its effect on the next frame
   }
 
   private tick(): void {
@@ -606,13 +630,13 @@ export class Game {
       hover: this.input.hover,
     });
     this.effects.update(dt);
-    this.groundOverlay.update();
+    const groundChange = this.groundChanges.poll(this.world);
+    this.groundOverlay.update(groundChange);
     this.fences.update(this.world);
     this.trenches.update(this.world);
-    if (this.world.ground.version !== this.groundVersion) {
-      this.groundVersion = this.world.ground.version;
-      applyGroundDip(this.terrainMesh, this.world, terrainDipAt);
-      hideOnSurfaces(this.decorations, this.world);
+    if (groundChange) {
+      if (groundChange.dug) applyGroundDip(this.terrainMesh, this.world, terrainDipAt);
+      hideOnSurfaces(this.decorations, this.world, groundChange);
     }
     this.water?.update(this.time);
     this.handleEvents();
@@ -931,19 +955,34 @@ export class Game {
   }
 
   private updateHud(dt: number): void {
-    const selection = buildSelectionInfo(
-      this.world,
-      { units: this.selection.unitIds(), building: this.selection.building, node: this.selection.node },
-      { nodeName: (id) => this.view.nodeName(id) },
-    );
+    const units = this.selection.unitIds();
+    const key = `${units.join(',')}|${this.selection.building}|${this.selection.node}|${this.input.placing}`;
+    this.hudModelsAge += dt;
+    if (!this.hudModels || this.hudModelsAge >= 0.2 || key !== this.hudModelsKey) {
+      this.hudModelsAge = 0;
+      this.hudModelsKey = key;
+      this.hudModels = {
+        selection: buildSelectionInfo(
+          this.world,
+          { units, building: this.selection.building, node: this.selection.node },
+          { nodeName: (id) => this.view.nodeName(id) },
+        ),
+        buildOffers: buildOffers(this.world),
+        research: researchView(this.world),
+        workforce: workforceView(this.world, LOCAL_PLAYER),
+        rules: rulesView(this.world, LOCAL_PLAYER),
+      };
+    }
+    const { selection, research, workforce, rules } = this.hudModels;
 
     this.hud.update({
       resources: resourceReadings(this.world),
       gameSeconds: this.world.tick * TICK_SECONDS,
       speed: this.loop.speed,
+      effectiveSpeed: this.loop.effectiveSpeed,
       paused: this.loop.paused,
       selection,
-      buildOffers: buildOffers(this.world),
+      buildOffers: this.hudModels.buildOffers,
       placing: this.input.placing,
       placingStore: this.input.placingStoreResource,
       teamColor: this.teamHex,
@@ -951,14 +990,14 @@ export class Game {
         used: populationUsed(this.world, LOCAL_PLAYER),
         cap: populationCap(this.world, LOCAL_PLAYER),
       },
-      research: researchView(this.world),
+      research,
       route: this.route,
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
       devUnlockAll: this.world.players[LOCAL_PLAYER]?.devUnlockAll ?? false,
-      workforce: workforceView(this.world, LOCAL_PLAYER),
+      workforce,
       forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
-      rules: rulesView(this.world, LOCAL_PLAYER),
+      rules,
       groups: this.groups.summary(this.world),
     });
 

@@ -4,11 +4,18 @@
  */
 import { TICK_SECONDS } from '../sim/config';
 
-/** Prevents a "spiral of death" after a long stall (e.g. a background tab). */
-const MAX_TICKS_PER_FRAME = 40;
+/** Longest real frame the loop accounts for (a background tab, a debugger pause). */
 const MAX_FRAME_SECONDS = 0.25;
+/**
+ * Milliseconds of simulation per frame at most. A tick count cap let one
+ * slow frame queue dozens of ticks for the next (which then stalled too);
+ * with a time budget a heavy moment turns into slow motion instead.
+ */
+const SIM_BUDGET_MS = 12;
+/** Backlog kept for later frames, in real seconds of play: the rest is dropped. */
+const MAX_BACKLOG_SECONDS = 0.5;
 
-export const GAME_SPEEDS = [0.5, 1, 2, 4, 8] as const;
+export const GAME_SPEEDS = [0.5, 1, 2, 4, 8, 16] as const;
 
 export class GameLoop {
   paused = false;
@@ -26,6 +33,17 @@ export class GameLoop {
 
   get speed(): number {
     return GAME_SPEEDS[this.speedIndex] ?? 1;
+  }
+
+  /** Game seconds per real second actually achieved (below `speed` when the sim can't keep up). */
+  effectiveSpeed = 1;
+
+  get speedIndexValue(): number {
+    return this.speedIndex;
+  }
+
+  setSpeedIndex(index: number): void {
+    this.speedIndex = Math.max(0, Math.min(GAME_SPEEDS.length - 1, index));
   }
 
   faster(): void {
@@ -53,15 +71,20 @@ export class GameLoop {
 
     const simStart = performance.now();
     let ticks = 0;
-    while (this.accumulator >= TICK_SECONDS && ticks < MAX_TICKS_PER_FRAME) {
+    while (this.accumulator >= TICK_SECONDS) {
       this.tick();
       this.accumulator -= TICK_SECONDS;
       ticks++;
+      if (performance.now() - simStart > SIM_BUDGET_MS) break;
     }
-    if (ticks === MAX_TICKS_PER_FRAME) this.accumulator = 0;
+    this.accumulator = Math.min(this.accumulator, MAX_BACKLOG_SECONDS * this.speed);
     this.lastSimMs = performance.now() - simStart;
+    if (!this.paused && dt > 0) {
+      const achieved = (ticks * TICK_SECONDS) / dt;
+      this.effectiveSpeed += (achieved - this.effectiveSpeed) * 0.05;
+    }
 
-    this.frame(this.accumulator / TICK_SECONDS, dt);
+    this.frame(Math.min(1, this.accumulator / TICK_SECONDS), dt);
     this.frameId = requestAnimationFrame(this.loop);
   };
 }
