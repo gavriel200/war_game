@@ -20,6 +20,7 @@ import { MOUNTAIN_STYLES } from './mountains';
 import { ROAD_STYLES } from './roads';
 import { ROCK_STYLES } from './rocks';
 import { WATER_STYLES } from './water';
+import { FLAG_VARIANTS } from './flags';
 import { SCOUT_VARIANTS } from './scouts';
 import { FOG_STYLES } from './fog';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
@@ -266,6 +267,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New: how land out of sight is veiled. Never-seen land is thickly covered; explored land out of sight is dimmed; around your units it is clear.',
     variants: FOG_STYLES,
+  },
+  {
+    id: 'baseFlag',
+    label: 'Base Flag',
+    description:
+      'The standard by the town hall that marks your base. #1 is the one the hall had; the new ones are cloth that sways, tall enough to clear the roof.',
+    variants: FLAG_VARIANTS,
   },
   {
     id: 'rocks',

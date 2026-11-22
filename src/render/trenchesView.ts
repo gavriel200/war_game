@@ -55,6 +55,21 @@ const PROFILE: readonly [number, number][] = [
   [1.7, -0.35],
 ];
 
+/** The soft bank's profile: more points, a rounder crest and a long, low foot. */
+const SOFT_PROFILE: readonly [number, number][] = [
+  [-0.02, 0],
+  [0.1, 0.35],
+  [0.24, 0.72],
+  [0.4, 0.95],
+  [0.56, 1],
+  [0.74, 0.86],
+  [0.94, 0.6],
+  [1.16, 0.34],
+  [1.42, 0.14],
+  [1.72, 0.03],
+  [2.0, -0.35],
+];
+
 /** A segment's frame: start, unit direction along it, unit right side, length. */
 interface Frame {
   ox: number;
@@ -131,8 +146,10 @@ export class TrenchesView {
 
   /** The spoil bank on one side: a lumpy ridge following the ground, sunk where another trench runs. */
   private bank(world: World, f: Frame, side: number, color: number, seed: number): BufferGeometry {
+    const soft = this.style.softBank;
+    const profile = soft ? SOFT_PROFILE : PROFILE;
     const height = 0.34 * this.style.bank;
-    const steps = Math.max(2, Math.ceil(f.length / 0.3));
+    const steps = Math.max(2, Math.ceil(f.length / (soft ? 0.18 : 0.3)));
     const rows: number[][] = [];
     for (let i = 0; i <= steps; i++) {
       const t = (i / steps) * f.length;
@@ -140,18 +157,21 @@ export class TrenchesView {
       // Tapered at the ends, where the next segment's bank takes over.
       const taper = Math.min(1, (Math.min(t, f.length - t) + 0.4) / 0.8);
       const row: number[] = [];
-      for (const [d, share] of PROFILE) {
+      for (let j = 0; j < profile.length; j++) {
+        const [d, share] = profile[j] ?? [0, 0];
         const off = side * (TRENCH_RIM + d);
         const x = f.ox + f.ax * t + f.rx * off;
         const z = f.oz + f.az * t + f.rz * off;
         const inside = trenchDistance(world, x, z) < TRENCH_RIM - 0.03;
-        const h = inside ? -0.12 : height * share * lump * taper;
+        // Soft banks are lumpy across as well as along (clods, not a ruled ridge).
+        const across = soft ? 0.85 + 0.3 * hash2Unit(seed * 13 + i, j + side * 31, 59) : 1;
+        const h = inside ? -0.12 : height * share * lump * across * taper;
         row.push(x, terrainHeight(world.terrain, x, z) - groundDip(world, x, z) + h + 0.015, z);
       }
       rows.push(row);
     }
     const pos: number[] = [];
-    const n = PROFILE.length;
+    const n = profile.length;
     const v = (row: number[], j: number): number[] => row.slice(j * 3, j * 3 + 3);
     for (let i = 0; i < steps; i++) {
       const a = rows[i] ?? [];
@@ -166,7 +186,9 @@ export class TrenchesView {
     const geo = new BufferGeometry();
     geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
     geo.computeVertexNormals();
-    return painted(geo, color, { jitter: 0.1, seed });
+    const out = painted(geo, color, { jitter: soft ? 0.06 : 0.1, seed });
+    if (soft) shadeToFoot(out, color, soft.foot, steps, n);
+    return out;
   }
 
   /**
@@ -369,4 +391,36 @@ export class TrenchesView {
         break;
     }
   }
+}
+
+/**
+ * Recolors a soft bank from dug earth (`crest`, near the trench) to `foot`
+ * (grassy earth) across its profile, per vertex, so it fades into the
+ * meadow. The bank's triangles come in rows: per step, per profile band, two
+ * triangles (six vertices) whose band index tells how far out they lie.
+ */
+function shadeToFoot(geo: BufferGeometry, crest: number, foot: number, steps: number, n: number): void {
+  const colors = geo.getAttribute('color');
+  if (!colors) return;
+  const a = new Color(crest);
+  const b = new Color(foot);
+  const c = new Color();
+  const bands = n - 1;
+  for (let i = 0; i < steps; i++) {
+    for (let j = 0; j < bands; j++) {
+      // Earth on the inner half, greening over the outer bands.
+      const t = Math.min(1, Math.max(0, (j / Math.max(1, bands - 1) - 0.35) / 0.55));
+      const k = t * t * (3 - 2 * t);
+      for (let v = 0; v < 6; v++) {
+        const idx = (i * bands + j) * 6 + v;
+        if (idx >= colors.count) continue;
+        const shade = colors.getX(idx) / Math.max(1e-3, a.r);
+        c.copy(a)
+          .lerp(b, k)
+          .multiplyScalar(Math.min(1.2, Math.max(0.8, shade)));
+        colors.setXYZ(idx, c.r, c.g, c.b);
+      }
+    }
+  }
+  colors.needsUpdate = true;
 }

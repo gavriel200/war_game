@@ -374,7 +374,7 @@
     },
     "roads": {
       "selected": "country-tracks",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -400,9 +400,17 @@
           "notes": "i dont like how it changes when we rotate its texture should be set by default and its outerline should be more defined and visable",
           "variantNotes": {},
           "resolution": "Bright & Paved: fine patterns are filtered by screen size so they no longer shimmer or change as the camera turns; roads get a dark, crisper outline"
+        },
+        {
+          "at": "2026-11-22T19:49:42.575Z",
+          "selected": "country-tracks",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New round 3: calm edges, steady width, and worn footpaths pale and faint so only real roads read as roads"
         }
       ],
-      "updatedAt": "2026-11-17T17:52:24.663Z"
+      "updatedAt": "2026-11-22T19:49:42.575Z",
+      "changeSummary": "New round 3: calm edges, steady width, and worn footpaths pale and faint so only real roads read as roads"
     },
     "fallenTrees": {
       "selected": "stacked-logs",
@@ -442,7 +450,7 @@
     },
     "trenches": {
       "selected": "staked-earthwork",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -461,9 +469,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Staked Earthwork without stakes; stakes are now the Staked Trenches research (walls slower to climb). Trenches: walk along the floor, climb the walls; routes go around short trenches"
+        },
+        {
+          "at": "2026-11-22T19:49:41.921Z",
+          "selected": "staked-earthwork",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New round 3: soft, lumpy banks that green over toward the meadow (no slab banks); grass kept off the banks"
         }
       ],
-      "updatedAt": "2026-11-17T17:52:41.639Z"
+      "changeSummary": "New round 3: soft, lumpy banks that green over toward the meadow (no slab banks); grass kept off the banks",
+      "updatedAt": "2026-11-22T19:49:41.921Z"
     },
     "foundations": {
       "selected": "packed-earth",
@@ -874,9 +890,9 @@
           "resolution": "Market hall dressed up: gable hoist with rope and crate (loft door from III), handcart, barrels and sacks, steelyard scale (II+), loaded wagon (IV+)"
         }
       ],
-      "updatedAt": "2026-11-22T17:00:20.305Z",
-      "changeSummary": "Market hall dressed up: gable hoist with rope and crate (loft door from III), handcart, barrels and sacks, steelyard scale (II+), loaded wagon (IV+)"
+      "changeSummary": "Market hall dressed up: gable hoist with rope and crate (loft door from III), handcart, barrels and sacks, steelyard scale (II+), loaded wagon (IV+)",
+      "updatedAt": "2026-11-22T17:00:20.305Z"
     }
   },
-  "updatedAt": "2026-11-22T17:00:20.306Z"
+  "updatedAt": "2026-11-22T19:49:42.575Z"
 }
