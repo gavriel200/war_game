@@ -209,7 +209,7 @@ function strike(world: World, unit: Unit, target: Unit, d: number, reach: number
   });
   // A soldier that's hit (and isn't already fighting) turns on whoever hit it.
   if (fights(target) && target.task.kind !== 'attack' && !isInside(target)) {
-    target.resume = target.task.kind === 'attackMove' ? target.task : null;
+    target.resume = keepsAfterFight(target.task) ? target.task : null;
     target.task = { kind: 'attack', targetId: unit.id };
     target.path = null;
   }
@@ -368,6 +368,11 @@ export function destroyBuilding(world: World, b: Building): void {
   dismantleBuilding(world, b, 0);
   if (b.kind === 'gate') breachAt(world, pos, WALLS.breachWidth / 2);
   world.events.push({ type: 'buildingDestroyed', playerId: b.owner, buildingId: b.id, kind: b.kind, pos });
+}
+
+/** Orders a soldier goes back to after a fight: marching on, its guard post, its patrol. */
+function keepsAfterFight(task: Unit['task']): boolean {
+  return task.kind === 'attackMove' || task.kind === 'guard' || task.kind === 'patrol';
 }
 
 /** Where a miss lands: a little past or short of the target (shown only). */

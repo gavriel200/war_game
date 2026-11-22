@@ -16,6 +16,7 @@ import { looseGoodsSystem } from './systems/looseGoods';
 import { movementSystem } from './systems/movement';
 import { productionSystem } from './systems/production';
 import { putAwaySystem } from './systems/putAway';
+import { postsSystem } from './systems/posts';
 import { researchSystem } from './systems/research';
 import { retrainingSystem } from './systems/retraining';
 import { separationSystem } from './systems/separation';
@@ -41,6 +42,7 @@ export function stepWorld(world: World): void {
   retrainingSystem(world);
   productionSystem(world);
   researchSystem(world);
+  postsSystem(world);
   gateSystem(world);
   combatSystem(world);
   horsesSystem(world);

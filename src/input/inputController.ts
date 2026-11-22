@@ -11,7 +11,7 @@ import type { Hover } from '../render/worldView';
 import { checkLinePlacement, checkPlacement, type PlacementResult } from '../sim/buildingPlacement';
 import { lineCost, roadUpgradeShare } from '../sim/buildings';
 import type { Command } from '../sim/commands';
-import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
+import { POSTS, BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { polylineLength } from '../sim/ground';
 import { canGather } from '../sim/systems/gathering';
@@ -69,6 +69,8 @@ export class InputController {
   private readonly abort = new AbortController();
   /** The building being placed, if any. */
   private placingKind: BuildingKind | null = null;
+  /** Setting a standing order for soldiers: click the spot (guard) or the points (patrol). */
+  private postMode: { kind: 'guard' | 'patrol'; unitIds: EntityId[]; points: Vec2[] } | null = null;
   private placingStore: ResourceType | null = null;
   /** The level the building is placed at (built straight at a researched level). */
   private placingLevel = 1;
@@ -111,6 +113,38 @@ export class InputController {
   }
 
   /** Starts placing a building: a preview follows the cursor until a click places it. */
+  /** Starts setting a guard post (one click) or a patrol (clicks, then right-click / Enter) for soldiers. */
+  startPost(kind: 'guard' | 'patrol', unitIds: readonly EntityId[]): void {
+    if (unitIds.length === 0) return;
+    this.exitPlacement();
+    this.postMode = { kind, unitIds: [...unitIds], points: [] };
+  }
+
+  /** What to do next while setting a post (shown as the hint), or null. */
+  get postHint(): string | null {
+    const m = this.postMode;
+    if (!m) return null;
+    const n = m.unitIds.length;
+    if (m.kind === 'guard')
+      return `<b>Guard</b> · click the spot ${n} soldier${n === 1 ? '' : 's'} will guard · Esc to cancel`;
+    return `<b>Patrol</b> · click the points of the round (${m.points.length} so far) · right-click or Enter to finish · Esc to cancel`;
+  }
+
+  private finishPost(): void {
+    const m = this.postMode;
+    this.postMode = null;
+    if (!m || m.points.length === 0) return;
+    // A patrol of one point is a guard post there.
+    const post = m.kind === 'patrol' && m.points.length >= 2 ? 'patrol' : 'guard';
+    this.deps.issue({
+      type: 'setPost',
+      playerId: this.deps.playerId,
+      unitIds: m.unitIds,
+      post,
+      points: m.points,
+    });
+  }
+
   startPlacement(kind: BuildingKind, store: ResourceType | null = null, level = 1): void {
     this.placingKind = kind;
     this.placingStore = store;
@@ -243,6 +277,17 @@ export class InputController {
   // ---------------------------------------------------------------- handlers
 
   private onPointerDown(e: PointerEvent): void {
+    if (this.postMode) {
+      if (e.button === 0) {
+        const p = this.deps.picker.ground(e.clientX, e.clientY);
+        if (!p) return;
+        this.postMode.points.push({ x: p.x, z: p.z });
+        this.deps.effects.movePing({ x: p.x, z: p.z });
+        if (this.postMode.kind === 'guard' || this.postMode.points.length >= POSTS.maxPatrolPoints)
+          this.finishPost();
+      } else if (e.button === 2) this.finishPost();
+      return;
+    }
     if (this.placingKind) {
       const isLine = BUILDING_DEFS[this.placingKind].line !== undefined;
       if (e.button === 0) {
@@ -321,6 +366,20 @@ export class InputController {
   private onKeyDown(e: KeyboardEvent): void {
     const { selection } = this.deps;
     if (this.deps.menuOpen?.()) return;
+    if (this.postMode) {
+      if (e.code === 'Escape') this.postMode = null;
+      if (e.code === 'Enter' || e.code === 'NumpadEnter') this.finishPost();
+      return;
+    }
+    // Soldiers selected: K guard a spot, J patrol.
+    if ((e.code === 'KeyK' || e.code === 'KeyJ') && !this.placingKind) {
+      const soldiers = selection.unitIds().filter((id) => {
+        const u = this.deps.world.units.get(id);
+        return u !== undefined && UNIT_DEFS[u.kind].damage > 0;
+      });
+      if (soldiers.length > 0) this.startPost(e.code === 'KeyK' ? 'guard' : 'patrol', soldiers);
+      return;
+    }
     if (e.code === 'Escape') {
       // A line in progress is dropped first; otherwise Esc leaves placing.
       if (this.placingKind && this.linePoints.length > 0) this.linePoints = [];

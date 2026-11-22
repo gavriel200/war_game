@@ -4,6 +4,7 @@
  */
 import { ReachRings } from '../render/reachRings';
 import { workforceView } from '../ui/workforce';
+import { rulesView } from '../ui/rules';
 import { Group, type Mesh, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CameraController } from '../input/cameraController';
 import { InputController } from '../input/inputController';
@@ -355,6 +356,8 @@ export class Game {
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
         onForestRules: (rules) => this.issue({ type: 'setForestRules', playerId: LOCAL_PLAYER, ...rules }),
+        onIdleHome: (on) => this.issue({ type: 'setIdleHome', playerId: LOCAL_PLAYER, on }),
+        onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
         onDevCheat: (cheat) => {
           const me = this.world.players[LOCAL_PLAYER];
           this.issue(
@@ -534,6 +537,7 @@ export class Game {
 
   /** The live line under the placement hint: what, how long, what it costs, or why not. */
   private placingInfo(): string | null {
+    if (this.input.postHint) return this.input.postHint;
     const kind = this.input.placing;
     const p = this.input.placementPreview;
     if (!kind || !p) return null;
@@ -696,6 +700,17 @@ export class Game {
             buildingId: action.buildingId,
             unit: action.unit,
           });
+        return;
+      case 'post':
+        this.input.startPost(action.post, action.unitIds);
+        return;
+      case 'callOut':
+        this.issue({
+          type: 'callOut',
+          playerId: LOCAL_PLAYER,
+          buildingId: action.buildingId,
+          gather: action.gather,
+        });
         return;
       case 'upgrade': {
         this.issue({ type: 'upgrade', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
@@ -929,6 +944,7 @@ export class Game {
       devUnlockAll: this.world.players[LOCAL_PLAYER]?.devUnlockAll ?? false,
       workforce: workforceView(this.world, LOCAL_PLAYER),
       forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
+      rules: rulesView(this.world, LOCAL_PLAYER),
       groups: this.groups.summary(this.world),
     });
 

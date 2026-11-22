@@ -23,6 +23,8 @@ export type Job =
   | 'carrying'
   | 'moving'
   | 'fighting'
+  | 'guarding'
+  | 'resting'
   | 'idle';
 
 export const JOB_LABELS: Record<Job, string> = {
@@ -37,6 +39,8 @@ export const JOB_LABELS: Record<Job, string> = {
   carrying: 'Carrying to storage',
   moving: 'Walking',
   fighting: 'Fighting',
+  guarding: 'On guard or patrol',
+  resting: 'Resting at home',
   idle: 'Idle',
 };
 
@@ -53,6 +57,8 @@ const JOB_ORDER: readonly Job[] = [
   'carrying',
   'moving',
   'fighting',
+  'guarding',
+  'resting',
   'idle',
 ];
 
@@ -115,6 +121,11 @@ export function jobOf(unit: Unit): Job {
       return 'training';
     case 'garrison':
       return 'fighting';
+    case 'guard':
+    case 'patrol':
+      return 'guarding';
+    case 'rest':
+      return 'resting';
     case 'wrangle':
       return 'wrangling';
     case 'graze':

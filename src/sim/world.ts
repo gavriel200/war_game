@@ -98,6 +98,8 @@ export function addPlayer(world: World, name: string, color: number): Player {
     devInstantBuild: false,
     devUnlockAll: false,
     forestRules: { ...FOREST_RULES.default },
+    posts: [],
+    idleHome: true,
   };
   world.players.push(player);
   return player;
@@ -120,6 +122,7 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     hp: UNIT_DEFS[kind].hp,
     cooldown: 0,
     drilled: 0,
+    idleTicks: 0,
   };
   world.units.set(unit.id, unit);
   return unit;
@@ -240,7 +243,8 @@ export function isInside(unit: Unit): boolean {
     (unit.task.kind === 'train' && unit.task.phase === 'training') ||
     (unit.task.kind === 'study' && unit.task.phase === 'studying') ||
     (unit.task.kind === 'drill' && unit.task.phase === 'drilling') ||
-    (unit.task.kind === 'garrison' && unit.task.phase === 'inside')
+    (unit.task.kind === 'garrison' && unit.task.phase === 'inside') ||
+    (unit.task.kind === 'rest' && unit.task.phase === 'inside')
   );
 }
 

@@ -945,6 +945,24 @@ h3 {
   margin-bottom: 14px;
 }
 
+.menu-level.off {
+  border-color: rgba(215, 176, 74, 0.3);
+  background: transparent;
+  color: var(--muted, #b8a888);
+}
+
+.menu-level.danger {
+  border-color: rgba(200, 80, 60, 0.6);
+  background: rgba(200, 80, 60, 0.12);
+  color: #e8a090;
+}
+
+.rule-buttons {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .people-rooms {
   display: flex;
   flex-wrap: wrap;
