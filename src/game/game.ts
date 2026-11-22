@@ -40,7 +40,15 @@ import {
 import { createScenario } from '../sim/scenario';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
-import type { Building, BuildingKind, PlayerId, ResourceType, RouteMode, SimEvent } from '../sim/types';
+import type {
+  Building,
+  BuildingKind,
+  EntityId,
+  PlayerId,
+  ResourceType,
+  RouteMode,
+  SimEvent,
+} from '../sim/types';
 import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
 import { canAfford, playerStock, storageCapacity } from '../sim/storage';
@@ -59,7 +67,7 @@ import { addCosts } from '../sim/cost';
 import { researchSlots } from '../sim/buildings';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
-import { Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
+import { type AlertArrow, Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
 import { computeHighlights, type Highlight } from '../ui/highlights';
 import { HighlightOverlay } from '../render/highlightOverlay';
 import { ControlGroups } from '../input/controlGroups';
@@ -68,6 +76,7 @@ import type { PanelAction } from '../ui/selectionPanel';
 import { Minimap } from '../ui/minimap';
 import type { Vec2 } from '../sim/core/vec2';
 import { buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
+import { AlertTracker, edgeArrow } from '../ui/alerts';
 import type { ActiveDesign } from '../design/design';
 import { GAME_SPEEDS, GameLoop } from './gameLoop';
 
@@ -302,6 +311,8 @@ export class Game {
   private readonly pendingEvents: SimEvent[] = [];
   private readonly tmp = new Vector3();
   private fps = 60;
+  /** Where the local player is under attack (minimap pulses, edge arrows). */
+  private readonly alerts = new AlertTracker();
   /**
    * The HUD's heavier view models (research tree, workforce, rules, build
    * offers, selection) are rebuilt about 5 times a second, not every frame:
@@ -412,6 +423,10 @@ export class Game {
             );
         },
         onRouteToggle: () => this.toggleRoute(),
+        onAlertJump: (id) => {
+          const alert = this.alerts.alerts.find((a) => a.id === id);
+          if (alert) this.camera.jumpTo(alert.pos);
+        },
         onSpeed: (speed) => {
           if (speed === 0) this.loop.paused = !this.loop.paused;
           else {
@@ -659,7 +674,11 @@ export class Game {
       world: this.world,
       selectedUnits: this.selection.units,
       view: this.viewFootprint(),
+      alerts: this.alerts.alerts,
+      time: this.time,
+      localPlayer: LOCAL_PLAYER,
     });
+    this.updateAlertArrows();
   }
 
   /** Throwers' reach on the ground: all of yours while Ctrl is held, else the selected ones. */
@@ -876,7 +895,16 @@ export class Game {
   }
 
   private handleEvents(): void {
+    const now = this.world.tick * TICK_SECONDS;
     for (const event of this.pendingEvents) {
+      if (event.type === 'attack' && this.attacksLocal(event.attackerId, event.targetId))
+        this.alerts.report(event.at, now);
+      if (event.type === 'buildingDestroyed' && event.playerId === LOCAL_PLAYER)
+        this.alerts.report(event.pos, now, 'lost');
+      if (event.type === 'wallBreached' && event.playerId === LOCAL_PLAYER)
+        this.alerts.report(event.pos, now, 'breach');
+      if (event.type === 'unitDied' && event.playerId === LOCAL_PLAYER && this.alerts.alerts.length > 0)
+        this.alerts.report(event.pos, now, 'lost');
       if (event.type === 'attack') {
         if (event.ranged) {
           const attacker = this.world.units.get(event.attackerId);
@@ -1018,6 +1046,48 @@ export class Game {
     }
   }
 
+  /** Whether an attack hits the local player (unit or building) from someone else. */
+  private attacksLocal(attackerId: EntityId, targetId: EntityId): boolean {
+    const target = this.world.units.get(targetId) ?? this.world.buildings.get(targetId);
+    if (!target || target.owner !== LOCAL_PLAYER) return false;
+    const attacker = this.world.units.get(attackerId) ?? this.world.buildings.get(attackerId);
+    return !attacker || attacker.owner !== LOCAL_PLAYER;
+  }
+
+  /** Edge arrows for alerts outside the view (pooled in the HUD). */
+  private updateAlertArrows(): void {
+    this.alerts.update(this.world.tick * TICK_SECONDS);
+    const r = this.ctx.renderer.domElement.getBoundingClientRect();
+    const arrows: AlertArrow[] = [];
+    const focus = this.camera.focus;
+    for (const a of this.alerts.alerts) {
+      const y = terrainHeight(this.world.terrain, a.pos.x, a.pos.z) + 1;
+      const v = this.tmp.set(a.pos.x, y, a.pos.z).project(this.ctx.camera);
+      // Behind the camera the projection mirrors: flip it so the arrow still points the right way.
+      const sx = v.z > 1 ? -v.x : v.x;
+      const sy = v.z > 1 ? -v.y : v.y;
+      const x = ((sx + 1) / 2) * r.width;
+      const yy = ((1 - sy) / 2) * r.height;
+      // Behind the camera it's off screen whatever the projection says: push it far out.
+      const k = v.z > 1 ? 1e3 : 1;
+      const cx = r.width / 2;
+      const cy = r.height / 2;
+      const edge = edgeArrow(cx + (x - cx) * k, cy + (yy - cy) * k, r.width, r.height, 48);
+      if (!edge) continue;
+      const d = Math.round(Math.hypot(a.pos.x - focus.x, a.pos.z - focus.z));
+      arrows.push({
+        id: a.id,
+        x: r.left + edge.x,
+        y: r.top + edge.y,
+        angle: edge.angle,
+        label: `${d} m`,
+        kind: a.kind,
+      });
+      if (arrows.length >= 4) break;
+    }
+    this.hud.setAlertArrows(arrows);
+  }
+
   private homePosition(): { x: number; z: number } {
     const hall = [...this.world.buildings.values()].find((b) => b.owner === LOCAL_PLAYER);
     return hall ? hall.pos : { x: 0, z: 0 };
@@ -1056,6 +1126,11 @@ export class Game {
       case 'NumpadSubtract':
         this.loop.slower();
         break;
+      case 'Backspace': {
+        const alert = this.alerts.latest();
+        if (alert) this.camera.jumpTo(alert.pos);
+        break;
+      }
       case 'KeyH':
         this.camera.flyTo(this.homePosition());
         this.camera.resetTilt();
