@@ -431,6 +431,7 @@ export class Game {
             );
         },
         onRouteToggle: () => this.toggleRoute(),
+        onResearchFocus: (branch) => this.focusResearch(branch),
         onAlertJump: (id) => {
           const alert = this.alerts.alerts.find((a) => a.id === id);
           if (alert) this.camera.jumpTo(alert.pos);
@@ -1063,6 +1064,36 @@ export class Game {
     }
   }
 
+  /** Where the camera was before research flew it to a building (restored when the panel closes). */
+  private cameraBeforeResearch: { x: number; z: number; distance: number } | null = null;
+
+  /**
+   * Research shows `branch`'s topics: fly the camera to that building and
+   * select it (its panel has + Learner). The instance chosen: one studying,
+   * else the highest level, else the nearest. With none built, the town
+   * hall. Null: back to where the camera was.
+   */
+  private focusResearch(branch: string | null): void {
+    if (branch === null) {
+      const back = this.cameraBeforeResearch;
+      this.cameraBeforeResearch = null;
+      if (back) this.camera.flyTo(back);
+      return;
+    }
+    const kind = BRANCHES.find((b) => b.id === branch)?.at;
+    const focus = this.camera.focus;
+    const near = (b: Building): number => (b.pos.x - focus.x) ** 2 + (b.pos.z - focus.z) ** 2;
+    const mine = [...this.world.buildings.values()].filter((b) => b.owner === LOCAL_PLAYER && b.complete);
+    const candidates = mine
+      .filter((b) => b.kind === kind)
+      .sort((a, b) => b.research.length - a.research.length || b.level - a.level || near(a) - near(b));
+    const target = candidates[0] ?? mine.find((b) => b.kind === 'townHall');
+    if (!target) return;
+    this.cameraBeforeResearch ??= { x: focus.x, z: focus.z, distance: this.camera.viewDistance };
+    this.camera.flyTo(target.pos);
+    this.selection.selectBuilding(target.id);
+  }
+
   /** Shows or hides the fog of war (dev). */
   setFog(on: boolean): void {
     this.fog.enabled = on;
@@ -1171,10 +1202,16 @@ export class Game {
       case 'KeyG':
         this.toggleRoute();
         break;
-      case 'KeyT':
+      case 'KeyT': {
         this.input.cancelPlacement();
-        this.hud.dock.toggle('research');
+        // With a research building selected, open its topics; else the last ones shown.
+        const b =
+          this.selection.building === null ? undefined : this.world.buildings.get(this.selection.building);
+        const branch = b && b.owner === LOCAL_PLAYER ? BRANCHES.find((x) => x.at === b.kind)?.id : undefined;
+        if (branch) this.hud.dock.showResearch(branch);
+        else this.hud.dock.toggle('research');
         break;
+      }
       case 'KeyB':
         this.input.cancelPlacement();
         this.hud.dock.toggle('build');

@@ -114,6 +114,12 @@ export interface DockEvents {
   onRemovePost: (postId: number) => void;
   /** Rules tab: raids from the enemy village every few minutes, or none. */
   onRaids: (on: boolean) => void;
+  /**
+   * Research: the building whose topics are shown (a branch id), so the
+   * camera can fly there; null when the research panel closes or shows the
+   * whole tree.
+   */
+  onResearchFocus: (branch: string | null) => void;
 }
 
 export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll' | 'spawnRaiders' | 'fog';
@@ -204,7 +210,8 @@ export class Dock {
   /** The chosen sub-tab of each menu ('all' or a group / branch id). */
   private readonly subTab: Record<DockTab, string> = {
     build: 'all',
-    research: 'all',
+    // One building's topics at a time by default (user: "skill tree should be per the building").
+    research: 'civic',
     people: 'all',
     rules: 'all',
     dev: 'all',
@@ -269,17 +276,41 @@ export class Dock {
   /** Opens the menu at `tab`. */
   show(tab: DockTab): void {
     if (tab === 'dev' && !this.devTools) return;
+    const was = this.openTab;
     this.openTab = tab;
     this.syncOpen();
+    if (tab === 'research') this.focusResearch();
+    else if (was === 'research') this.events.onResearchFocus(null);
+  }
+
+  /** Opens Research at one building's topics (`branch`), or toggles it closed if already there. */
+  showResearch(branch: string): void {
+    if (this.openTab === 'research' && this.subTab.research === branch) {
+      this.close();
+      return;
+    }
+    this.subTab.research = branch;
+    this.show('research');
   }
 
   close(): void {
+    const was = this.openTab;
     this.openTab = null;
+    this.syncOpen();
+    if (was === 'research') this.events.onResearchFocus(null);
+  }
+
+  /** Tells the game which building's topics are shown (it flies the camera there). */
+  private focusResearch(): void {
+    const branch = this.subTab.research;
+    this.events.onResearchFocus(branch === 'all' ? null : branch);
     this.syncOpen();
   }
 
   private syncOpen(): void {
     this.menu.classList.toggle('hidden', this.openTab === null);
+    // One building's research shows as a side panel, so the building stays in view.
+    this.menu.classList.toggle('side', this.openTab === 'research' && this.subTab.research !== 'all');
     this.menu.dataset['tab'] = this.openTab ?? '';
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-tab]'))
       b.classList.toggle('on', b.dataset['tab'] === this.openTab);
@@ -375,6 +406,7 @@ export class Dock {
       this.subTab[this.openTab] = sub.dataset['sub'] ?? 'all';
       this.last.body = '';
       this.last.sub = '';
+      if (this.openTab === 'research') this.focusResearch();
       return;
     }
     if (target.closest('[data-upgrade-hall]:not(:disabled)')) {
@@ -556,10 +588,10 @@ function subTabsHtml(tab: DockTab, current: string, state: DockState): string {
         ]
       : tab === 'research'
         ? [
-            { id: 'all', label: 'Whole tree' },
             ...state.research.branches
               .filter((b) => b.techs.length > 0)
               .map((b) => ({ id: b.id, label: b.name, icon: BRANCH_ICONS[b.id] ?? '' })),
+            { id: 'all', label: 'Whole tree' },
           ]
         : [];
   return tabs
