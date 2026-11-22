@@ -409,6 +409,12 @@ export function applyCommand(world: World, command: Command): void {
       if (researchedAt(command.tech) !== b.kind) return;
       if (b.research.length >= researchSlots(b)) return;
       if (techState(world, command.playerId, command.tech) !== 'available') return;
+      // A topic that needs a higher building is studied at one that high.
+      if (
+        b.level < (TECH_DEFS[command.tech].buildingLevel ?? 1) &&
+        !world.players[command.playerId]?.devUnlockAll
+      )
+        return;
       if (!pay(world, command.playerId, TECH_DEFS[command.tech].cost, b)) return;
       b.research.push({ tech: command.tech, progress: 0 });
       return;

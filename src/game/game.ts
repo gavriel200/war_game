@@ -258,6 +258,8 @@ function researchView(world: World): ResearchView {
           requireIds: [...def.requires],
           progress: researching ? researching.progress / secondsToTicks(def.seconds) : 0,
           hallLevel: def.hallLevel ?? 1,
+          buildingLevel: def.buildingLevel ?? 1,
+          building: b.name,
           blocked: blockedAt(world, b.at),
         };
       }),

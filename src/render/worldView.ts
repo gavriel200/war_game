@@ -8,6 +8,8 @@ import { type Camera, Group, Mesh, type Object3D, type Scene, type Vector3 } fro
 import type { ActiveDesign } from '../design/design';
 import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
+import { traineesAt } from '../sim/buildings';
+import { HallDrill } from './views/hallDrill';
 import { getPlayer, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
 import { GoldView } from './views/goldView';
@@ -105,11 +107,20 @@ export class WorldView {
       case 'stoneFootWall':
       case 'stoneWall':
         return new LineSiteView(building, world, this.design.roads);
-      case 'gate':
-        return new ConstructionView(building, world, this.design.gate.build(team).root, team);
+      case 'gate': {
+        const model = this.design.gate.build(team);
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel?.(b.level, b.upgrade !== null),
+        );
+      }
       case 'ranch': {
         const model = this.design.ranch.build(team, this.design.horse);
-        return new ConstructionView(building, world, model.root, team, (b) => model.setHorses(b.horses));
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) => {
+          model.setHorses(b.horses);
+          model.setLevel?.(b.level, b.upgrade !== null);
+        });
       }
       case 'watchtower': {
         const model = this.design.watchtower.build(team);
@@ -124,12 +135,26 @@ export class WorldView {
         return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
       case 'forester':
         return new ConstructionView(building, world, this.design.forester.build(team).root, team);
-      case 'builderYard':
-        return new ConstructionView(building, world, this.design.builderYard.build(team).root, team);
+      case 'builderYard': {
+        const model = this.design.builderYard.build(team);
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel?.(b.level, b.upgrade !== null),
+        );
+      }
       case 'trainingYard':
-        return new ConstructionView(building, world, this.design.trainingYard.build(team).root, team);
-      case 'throwingRange':
-        return new ConstructionView(building, world, this.design.throwingRange.build(team).root, team);
+      case 'throwingRange': {
+        const look = building.kind === 'trainingYard' ? this.design.trainingYard : this.design.throwingRange;
+        const model = look.build(team);
+        model.setLevel?.(building.level, false);
+        // Soldiers drill in the yard while anyone trains there.
+        const drill = new HallDrill(model.drill ?? [], this.design.militia, team);
+        model.root.add(drill.root);
+        return new ConstructionView(building, world, model.root, team, (b, w, time) => {
+          model.setLevel?.(b.level, b.upgrade !== null);
+          drill.update(traineesAt(w, b), time);
+        });
+      }
       case 'scriptorium': {
         const model = this.design.scriptorium.build(team);
         model.setLevel?.(building.level, false);
@@ -143,8 +168,10 @@ export class WorldView {
         model.root.add(levels.root);
         const focus = (b: Building): readonly ResourceType[] => b.accepts ?? ['wood', 'stone', 'gold'];
         model.setFocus?.(focus(building));
+        levels.setFocus?.(focus(building));
         return new ConstructionView(building, world, model.root, team, (b) => {
           model.setFocus?.(focus(b));
+          levels.setFocus?.(focus(b));
           levels.setLevel(b.level, b.upgrade !== null);
           model.setStock(b.store, {
             wood: buildingCapacity(world, b, 'wood'),

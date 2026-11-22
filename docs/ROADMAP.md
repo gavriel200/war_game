@@ -175,12 +175,19 @@ Built feature by feature. Each milestone should be playable.
 - Jump-in scenarios (`?scenario=hall2|hall3|militia|woodEnd`)
 - Lab: five-level hall/store/yard, science scriptoria, Builder's Yard, sledges, militia, halls, walls, gates, towers, horses, ranch: all await picks
 
+## ✅ Design round 2026-11-22 (checklist: docs/plans/design-round-14-TODO.md)
+
+- Sledge tiers by research (Box Sledges, Wheeled Carts); research gated by its building's level (yard wood skills)
+- Attack animations per weapon; riders sit astride; soldiers drill in the halls while anyone trains there
+- Level looks for the Builder's Yard, ranch, Training Yard, Throwing Range and gate; walkable timber wall levels
+- Lab: rounded horses with mixed coats, sledge-to-cart options, growing-barn stores, town hall roofs and heraldry (researched), all await picks
+
 ## ⏭ M2.1: Next candidates
 
-- Level looks for the research halls, workshop and ranch (they look the same at every level now)
+- Level looks for the forester's lodge and mining workshop (they look the same at every level now)
+- Pack horses could pull the researched sledge (the lab shows it; the game still shows packs)
 - Rotatable buildings (gates in any wall), walls and towers that can be attacked
 - An AI player (M3) instead of dev raiders
-- A smarter rider seat (legs astride; the rider stands through the horse now)
 
 ## ⏭ M1.5: Older candidates
 

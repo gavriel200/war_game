@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { traineesAt } from './buildings';
 import { enqueueCommand } from './commands';
 import { COMBAT, UNIT_DEFS } from './config';
 import { worldChecksum } from './checksum';
@@ -81,9 +82,13 @@ describe('combat', () => {
     const c = spawnUnit(world, 'clubman', 0, { x: 0, z: 5 });
     const w = spawnUnit(world, 'worker', 0, { x: 1, z: 5 });
     enqueueCommand(world, { type: 'drill', playerId: 0, unitIds: [c.id, w.id], buildingId: yard.id });
+    expect(traineesAt(world, yard)).toBe(0);
     runUntil(world, () => isInside(c), 400);
     expect(w.task.kind).toBe('idle');
+    // Drilling inside counts as training there (the yard shows soldiers drilling).
+    expect(traineesAt(world, yard)).toBe(1);
     runUntil(world, () => !isInside(c), 20 * COMBAT.drill.seconds + 400);
+    expect(traineesAt(world, yard)).toBe(0);
     expect(c.drilled).toBeGreaterThanOrEqual(20 * COMBAT.drill.seconds);
   });
 

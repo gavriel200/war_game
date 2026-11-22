@@ -5,11 +5,11 @@
  * waypoints at terrain speed (slower when wading or on steep ground) and
  * report when the unit has arrived or is stuck.
  */
-import { TICK_SECONDS, UNIT_DEFS, GEAR_DEFS } from '../config';
+import { TICK_SECONDS, UNIT_DEFS } from '../config';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { type Footprint, footprintDistance, standPoint } from '../footprint';
 import { speedFactor } from '../nav/navGrid';
-import { unitStat } from '../tech';
+import { gearDef, unitStat } from '../tech';
 import { findPath } from '../nav/pathfinding';
 import type { RouteMode, Unit, UnitPath } from '../types';
 import type { World } from '../world';
@@ -35,7 +35,7 @@ export function unitStepDistance(world: World, unit: Unit): number {
   const speed = unitStat(world, unit.owner, unit.kind, 'speed');
   const load =
     unit.cargo && unit.cargo.amount > 0
-      ? Math.min(1, unitStat(world, unit.owner, unit.kind, 'carrySpeed') * GEAR_DEFS[unit.gear].carrySpeed)
+      ? Math.min(1, unitStat(world, unit.owner, unit.kind, 'carrySpeed') * gearDef(world, unit).carrySpeed)
       : 1;
   return speed * Math.min(1, load) * TICK_SECONDS;
 }

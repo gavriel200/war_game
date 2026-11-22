@@ -6,9 +6,49 @@
  * footprint (5.2 x 4.4 m, `BUILDING_DEFS.ranch`) and show up to six of the
  * horses kept there (`setHorses`).
  */
-import { BoxGeometry, CylinderGeometry, Group, Mesh, type Object3D } from 'three';
-import { mergeParts, PAINTED_FLAT, painted, shadeVertical } from '../models/geometryKit';
-import { Kit, LOGS, SHINGLE, STONE, TIMBER, TIMBER_DARK } from './levelKit';
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  type Object3D,
+  SphereGeometry,
+  TorusGeometry,
+} from 'three';
+import {
+  mergeParts,
+  PAINTED_FLAT,
+  PAINTED_SMOOTH,
+  painted,
+  shadeVertical,
+  type Vec3Tuple,
+} from '../models/geometryKit';
+import {
+  banner,
+  Dressing,
+  GOLD,
+  IRON,
+  Kit,
+  LOGS,
+  PLASTER,
+  scaffold,
+  SHINGLE,
+  SHINGLE_DARK,
+  SLATE,
+  STONE,
+  STONE_DARK,
+  STONE_LIGHT,
+  TIMBER,
+  TIMBER_DARK,
+} from './levelKit';
+
+const STRAW = 0xd9b765;
+const STRAW_DARK = 0xb8963e;
+const WATER = 0x4a7ab8;
+const PLANKS = 0x8f6a42;
+const ROPE = 0xc9b48a;
 import type { VariantMeta } from './types';
 
 export interface HorseModel {
@@ -19,10 +59,13 @@ export interface HorseModel {
   readonly saddle: number;
   /** Shows packs on its back (a pack horse), or none. */
   setPacks(on: boolean): void;
+  /** Shows a pulling harness (collar and traces) for a sledge, where the look has one. */
+  setHarness?(on: boolean): void;
 }
 
 export interface HorseVariant extends VariantMeta {
-  build(teamColor: number): HorseModel;
+  /** `coat` picks one of the look's coats (herds mix them); looks with one coat ignore it. */
+  build(teamColor: number, coat?: number): HorseModel;
 }
 
 interface Coat {
@@ -135,6 +178,347 @@ function horse(coat: Coat, team: number): HorseModel {
   };
 }
 
+// ---------------------------------------------------------------- round 2: rounded horses
+
+/*
+ * Round 2 (user: "a bit less square, multiple colors not just one, people
+ * don't sit on it right, show horses with different sledges"): bodies of
+ * rounded parts (a barrel of a body, a tapered arched neck, a head with a
+ * muzzle, shaped legs with hooves, a flowing mane and tail), each look with
+ * a set of coats that a herd mixes (`build(team, coat)`), a proper saddle
+ * with stirrups for riders, and a harness collar for pulling a sledge.
+ */
+
+interface Shape {
+  /** Overall size (1 = a sturdy horse, 1.4 m at the shoulder). */
+  size: number;
+  /** Body girth and length. */
+  girth: number;
+  length: number;
+  /** Leg length (multiplies the base). */
+  leg: number;
+  /** Neck lift (radians from horizontal) and length. */
+  neckLift: number;
+  neckLength: number;
+  /** Shaggy hair at the hooves (feathering) and a heavy forelock. */
+  feathered?: boolean;
+}
+
+interface RoundCoat {
+  body: number;
+  mane: number;
+  legs: number;
+  /** White face blaze, white socks, or patches of a second color (piebald) or dapples. */
+  blaze?: boolean;
+  socks?: boolean;
+  patches?: number;
+  dapples?: number;
+}
+
+const HOOF = 0x2a2018;
+const MUZZLE_DARK = 0x3a2a22;
+const LEATHER = 0x5a3a22;
+
+function roundHorse(shape: Shape, coat: RoundCoat, team: number): HorseModel {
+  const s = shape.size;
+  const root = new Group();
+  const body = new Group();
+  root.add(body);
+  const legLen = 0.8 * shape.leg * s;
+  const backY = legLen + 0.32 * s;
+  const halfLen = 0.55 * shape.length * s;
+  const r = 0.24 * shape.girth * s;
+  const parts: BufferGeometry[] = [];
+  const add = (g: BufferGeometry, c: number, at: Vec3Tuple, rot?: Vec3Tuple): void => {
+    parts.push(painted(g, c, rot ? { at, rot } : { at }));
+  };
+  // The barrel: a cylinder along z with rounded chest and rump.
+  add(new CylinderGeometry(r, r * 0.95, halfLen * 1.4, 12), coat.body, [0, backY, 0], [Math.PI / 2, 0, 0]);
+  add(new SphereGeometry(r * 1.05, 12, 8), coat.body, [0, backY + 0.02 * s, halfLen * 0.7]);
+  add(new SphereGeometry(r * 1.1, 12, 8), coat.body, [0, backY + 0.03 * s, -halfLen * 0.7]);
+  // Neck: a tapered cylinder rising forward from the chest, arched.
+  const neckBase: Vec3Tuple = [0, backY + 0.12 * s, halfLen * 0.85];
+  const nl = shape.neckLength * s;
+  const nx = Math.cos(shape.neckLift);
+  const ny = Math.sin(shape.neckLift);
+  const neckMid: Vec3Tuple = [0, neckBase[1] + (ny * nl) / 2, neckBase[2] + (nx * nl) / 2];
+  add(new CylinderGeometry(0.1 * s, 0.17 * s, nl, 10), coat.body, neckMid, [
+    Math.PI / 2 - shape.neckLift,
+    0,
+    0,
+  ]);
+  // Head: a skull sphere and a tapered muzzle, angled down.
+  const poll: Vec3Tuple = [0, neckBase[1] + ny * nl, neckBase[2] + nx * nl];
+  add(new SphereGeometry(0.12 * s, 10, 8), coat.body, [0, poll[1], poll[2]], undefined);
+  const headDir = 0.9;
+  const muzzleAt: Vec3Tuple = [
+    0,
+    poll[1] - Math.sin(headDir) * 0.2 * s,
+    poll[2] + Math.cos(headDir) * 0.2 * s,
+  ];
+  add(new CylinderGeometry(0.075 * s, 0.11 * s, 0.34 * s, 9), coat.body, muzzleAt, [
+    Math.PI / 2 + headDir,
+    0,
+    0,
+  ]);
+  const noseAt: Vec3Tuple = [
+    0,
+    poll[1] - Math.sin(headDir) * 0.36 * s,
+    poll[2] + Math.cos(headDir) * 0.36 * s,
+  ];
+  add(new SphereGeometry(0.08 * s, 8, 6), MUZZLE_DARK, noseAt);
+  for (const side of [-1, 1]) {
+    add(
+      new ConeGeometry(0.03 * s, 0.11 * s, 5),
+      coat.mane,
+      [side * 0.06 * s, poll[1] + 0.12 * s, poll[2] - 0.03 * s],
+      [-0.2, 0, side * 0.2],
+    );
+    add(new SphereGeometry(0.018 * s, 6, 4), 0x141010, [
+      side * 0.085 * s,
+      poll[1] - 0.01 * s,
+      poll[2] + 0.04 * s,
+    ]);
+  }
+  if (coat.blaze)
+    add(
+      new BoxGeometry(0.05 * s, 0.03 * s, 0.32 * s),
+      0xf1ece0,
+      [0, (poll[1] + noseAt[1]) / 2 + 0.07 * s, (poll[2] + noseAt[2]) / 2 + 0.03 * s],
+      [-headDir - 0.15, 0, 0],
+    );
+  // Mane: tufts along the top of the neck, and a forelock.
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    add(
+      new BoxGeometry(0.05 * s, (shape.feathered ? 0.2 : 0.14) * s, 0.12 * s),
+      coat.mane,
+      [0, neckBase[1] + ny * nl * t + 0.12 * s, neckBase[2] + nx * nl * t - 0.04 * s],
+      [Math.PI / 2 - shape.neckLift - 0.4, 0, (i % 2 ? 1 : -1) * 0.12],
+    );
+  }
+  add(
+    new BoxGeometry(0.08 * s, (shape.feathered ? 0.16 : 0.1) * s, 0.05 * s),
+    coat.mane,
+    [0, poll[1] + 0.06 * s, poll[2] + 0.1 * s],
+    [0.6, 0, 0],
+  );
+  // Tail: a root and a tapering fall.
+  add(
+    new CylinderGeometry(0.04 * s, 0.07 * s, 0.25 * s, 6),
+    coat.mane,
+    [0, backY + 0.05 * s, -halfLen - 0.12 * s],
+    [-0.9, 0, 0],
+  );
+  add(
+    new ConeGeometry(0.1 * s, 0.6 * s, 7),
+    coat.mane,
+    [0, backY - 0.32 * s, -halfLen - 0.22 * s],
+    [Math.PI + 0.25, 0, 0],
+  );
+  // Coat markings.
+  if (coat.patches !== undefined)
+    for (const [x, y, z, k] of [
+      [1, 0.05, 0.25, 1.0],
+      [-1, -0.02, -0.3, 0.9],
+      [1, 0.0, -0.45, 0.7],
+    ] as const)
+      add(
+        new SphereGeometry(r * 0.55 * k, 8, 6),
+        coat.patches,
+        [x * r * 0.62, backY + y * s, z * halfLen],
+        undefined,
+      );
+  if (coat.dapples !== undefined)
+    for (let i = 0; i < 10; i++)
+      add(
+        new SphereGeometry(0.045 * s, 6, 4),
+        coat.dapples,
+        [
+          (i % 2 ? 1 : -1) * r * 0.96,
+          backY + ((i * 37) % 5) * 0.03 * s - 0.05 * s,
+          -halfLen * 0.8 + ((i * 53) % 9) * 0.1 * halfLen,
+        ],
+        undefined,
+      );
+  const mesh = new Mesh(
+    shadeVertical(mergeParts(parts), { bottom: 0.78, top: 1.06, underside: 0.72 }),
+    PAINTED_SMOOTH,
+  );
+  mesh.castShadow = true;
+  body.add(mesh);
+  // Legs: a shaped upper leg on the hip/shoulder pivot, the cannon and a hoof.
+  const legs: Object3D[] = [];
+  const legGeo = (front: boolean): BufferGeometry => {
+    const upper = legLen * 0.48;
+    const lower = legLen * 0.52;
+    const sock = coat.socks ? 0xf1ece0 : coat.legs;
+    const g = [
+      painted(new CylinderGeometry(0.075 * s, 0.05 * s, upper, 8), front ? coat.body : coat.body, {
+        at: [0, -upper / 2, 0],
+      }),
+      painted(new SphereGeometry(0.052 * s, 7, 5), coat.legs, { at: [0, -upper, 0] }),
+      painted(new CylinderGeometry(0.038 * s, 0.042 * s, lower * 0.8, 7), coat.legs, {
+        at: [0, -upper - lower * 0.4, 0],
+      }),
+      painted(new CylinderGeometry(0.044 * s, 0.05 * s, lower * 0.22, 7), sock, {
+        at: [0, -legLen + lower * 0.17, 0.005 * s],
+      }),
+      painted(new CylinderGeometry(0.05 * s, 0.06 * s, 0.07 * s, 8), HOOF, {
+        at: [0, -legLen + 0.035 * s, 0.01 * s],
+      }),
+    ];
+    if (shape.feathered)
+      g.push(
+        painted(new ConeGeometry(0.085 * s, 0.14 * s, 8), coat.mane, {
+          at: [0, -legLen + 0.11 * s, 0],
+          rot: [Math.PI, 0, 0],
+        }),
+      );
+    return mergeParts(g);
+  };
+  const front = legGeo(true);
+  const back = legGeo(false);
+  for (const [x, z] of [
+    [-0.13, 0.42],
+    [0.13, 0.42],
+    [-0.13, -0.42],
+    [0.13, -0.42],
+  ] as const) {
+    const hip = new Group();
+    hip.position.set(x * s * shape.girth, legLen + 0.02 * s, z * s * shape.length);
+    const leg = new Mesh(z > 0 ? front : back, PAINTED_SMOOTH);
+    leg.castShadow = true;
+    hip.add(leg);
+    body.add(hip);
+    legs.push(hip);
+  }
+  // Tack: a team saddle cloth, a leather saddle with pommel and cantle, stirrups; a bridle.
+  const tack = mergeParts([
+    painted(new CylinderGeometry(r * 1.06, r * 1.06, 0.42 * s, 12, 1, true, -1.2, 2.4), team, {
+      at: [0, backY, 0.05 * s],
+      rot: [Math.PI / 2, 0, 0],
+    }),
+    painted(new BoxGeometry(0.3 * s, 0.06 * s, 0.36 * s), LEATHER, {
+      at: [0, backY + r + 0.02 * s, 0.05 * s],
+    }),
+    painted(new BoxGeometry(0.2 * s, 0.1 * s, 0.05 * s), LEATHER, {
+      at: [0, backY + r + 0.06 * s, 0.22 * s],
+    }),
+    painted(new BoxGeometry(0.24 * s, 0.12 * s, 0.05 * s), LEATHER, {
+      at: [0, backY + r + 0.07 * s, -0.12 * s],
+    }),
+    ...[-1, 1].flatMap((side) => [
+      painted(new BoxGeometry(0.015 * s, 0.4 * s, 0.03 * s), LEATHER, {
+        at: [side * (r + 0.02 * s), backY - 0.05 * s, 0.08 * s],
+      }),
+      painted(new BoxGeometry(0.08 * s, 0.02 * s, 0.06 * s), IRON, {
+        at: [side * (r + 0.03 * s), backY - 0.26 * s, 0.08 * s],
+      }),
+    ]),
+    painted(new TorusGeometry(0.085 * s, 0.012 * s, 4, 10), LEATHER, { at: muzzleAt, rot: [headDir, 0, 0] }),
+  ]);
+  const tackMesh = new Mesh(tack, PAINTED_FLAT);
+  body.add(tackMesh);
+  // Packs: two bags slung over the back (a pack horse).
+  const packs = new Mesh(
+    mergeParts([
+      painted(new BoxGeometry(0.2 * s, 0.32 * s, 0.45 * s), 0x8a6a48, {
+        at: [-(r + 0.08 * s), backY, -0.05 * s],
+      }),
+      painted(new BoxGeometry(0.2 * s, 0.32 * s, 0.45 * s), 0x8a6a48, {
+        at: [r + 0.08 * s, backY, -0.05 * s],
+      }),
+      painted(new BoxGeometry(r * 2.4, 0.06 * s, 0.4 * s), 0x6a4428, {
+        at: [0, backY + r + 0.02 * s, -0.05 * s],
+      }),
+    ]),
+    PAINTED_FLAT,
+  );
+  packs.visible = false;
+  body.add(packs);
+  // A harness for pulling: a padded collar at the shoulders and traces back along the flanks.
+  const harness = new Mesh(
+    mergeParts([
+      painted(new TorusGeometry(0.17 * s, 0.045 * s, 6, 12), LEATHER, {
+        at: [0, neckBase[1] - 0.02 * s, neckBase[2] - 0.02 * s],
+        rot: [Math.PI / 2 - 0.5, 0, 0],
+      }),
+      ...[-1, 1].map((side) =>
+        painted(new BoxGeometry(0.02 * s, 0.03 * s, halfLen * 2 + 0.5 * s), LEATHER, {
+          at: [side * (r + 0.03 * s), backY - 0.1 * s, -0.25 * s],
+        }),
+      ),
+    ]),
+    PAINTED_FLAT,
+  );
+  harness.visible = false;
+  body.add(harness);
+  return {
+    root,
+    saddle: backY + r + 0.06 * s,
+    setPacks(on) {
+      packs.visible = on;
+      tackMesh.visible = !on;
+    },
+    setHarness(on) {
+      harness.visible = on;
+      tackMesh.visible = !on;
+    },
+    animate(phase, moving) {
+      // Walk: diagonal pairs swing in turn, the head nods; standing, a slow weight shift.
+      const t = phase * Math.PI * 2;
+      const swing = moving ? 0.42 : 0;
+      legs.forEach((leg, i) => {
+        const offset = i === 0 || i === 3 ? 0 : Math.PI;
+        leg.rotation.x = Math.sin(t + offset) * swing;
+      });
+      body.position.y = moving ? Math.abs(Math.sin(t)) * 0.035 * s : 0;
+      body.rotation.x = moving ? Math.sin(t * 2) * 0.015 : 0;
+    },
+  };
+}
+
+const COB: Shape = { size: 1, girth: 1.08, length: 1, leg: 0.95, neckLift: 0.75, neckLength: 0.5 };
+const COURSER: Shape = { size: 1.08, girth: 0.92, length: 1.06, leg: 1.1, neckLift: 0.95, neckLength: 0.56 };
+const HIGHLAND: Shape = {
+  size: 0.9,
+  girth: 1.15,
+  length: 0.92,
+  leg: 0.85,
+  neckLift: 0.6,
+  neckLength: 0.42,
+  feathered: true,
+};
+
+const COB_COATS: readonly RoundCoat[] = [
+  { body: 0x7a4a2a, mane: 0x1e1612, legs: 0x241a14 },
+  { body: 0x9a5a2e, mane: 0x6a3a1e, legs: 0x8a4e28, blaze: true },
+  { body: 0x2a2220, mane: 0x141010, legs: 0x1a1414, socks: true },
+  { body: 0x9e9a94, mane: 0x4a4644, legs: 0x5a5654, dapples: 0xc8c4be },
+  { body: 0xd8b878, mane: 0xf0e4c8, legs: 0xc8a868, blaze: true },
+  { body: 0xf0ece4, mane: 0x2a2220, legs: 0x3a3230, patches: 0x3a2a20 },
+];
+const COURSER_COATS: readonly RoundCoat[] = [
+  { body: 0x5a3220, mane: 0x141010, legs: 0x1e1612, blaze: true },
+  { body: 0xb8986a, mane: 0x3a2a1e, legs: 0x3a2a1e },
+  { body: 0xd8d4cc, mane: 0xb8b4ac, legs: 0x9a968e },
+  { body: 0x1e1816, mane: 0x0e0a0a, legs: 0x0e0a0a, blaze: true, socks: true },
+  { body: 0x8a3a1e, mane: 0x8a3a1e, legs: 0x6a2a14, socks: true },
+];
+const HIGHLAND_COATS: readonly RoundCoat[] = [
+  { body: 0xb89a6a, mane: 0x2a2018, legs: 0x3a2a1e },
+  { body: 0x6a6460, mane: 0x2a2624, legs: 0x3a3634, dapples: 0x8a8480 },
+  { body: 0x3a2a22, mane: 0x1a1210, legs: 0x1a1210 },
+  { body: 0x9a5a2e, mane: 0xe0c890, legs: 0x8a4e28, blaze: true },
+  { body: 0xe8e0d0, mane: 0xd0c8b8, legs: 0xa8a090, patches: 0x7a4a2a },
+];
+
+/** A coat from the set: `coat` picks one (a herd's horses differ); none given, the first. */
+function coatOf(coats: readonly RoundCoat[], coat = 0): RoundCoat {
+  return coats[Math.abs(Math.floor(coat)) % coats.length] ?? (coats[0] as RoundCoat);
+}
+
 export const HORSE_VARIANTS: readonly HorseVariant[] = [
   {
     id: 'bay-cob',
@@ -159,6 +543,30 @@ export const HORSE_VARIANTS: readonly HorseVariant[] = [
     round: 1,
     build: (team) => horse({ body: 0xb8986a, mane: 0x3a2a1e, legs: 0x4a3626, size: 1.12, cloth: true }, team),
   },
+  {
+    id: 'rounded-cob',
+    name: 'Rounded Cob',
+    description:
+      'A sturdy, rounded farm horse with a full mane and tail, a leather saddle with stirrups on a team cloth. Six coats mixed in a herd: bay, chestnut, black, dapple grey, palomino and piebald.',
+    round: 2,
+    build: (team, coat) => roundHorse(COB, coatOf(COB_COATS, coat), team),
+  },
+  {
+    id: 'sleek-courser',
+    name: 'Sleek Courser',
+    description:
+      'A taller, slimmer riding horse with long legs and a high, arched neck. Five coats: dark bay, dun, grey, black with socks, and red chestnut.',
+    round: 2,
+    build: (team, coat) => roundHorse(COURSER, coatOf(COURSER_COATS, coat), team),
+  },
+  {
+    id: 'shaggy-highland',
+    name: 'Shaggy Highland',
+    description:
+      'A small, stocky hill pony with a heavy mane and forelock and shaggy feathered hooves. Five coats: dun, dapple grey, black, flaxen chestnut and skewbald.',
+    round: 2,
+    build: (team, coat) => roundHorse(HIGHLAND, coatOf(HIGHLAND_COATS, coat), team),
+  },
 ];
 
 // ---------------------------------------------------------------- ranches
@@ -167,6 +575,8 @@ export interface RanchModel {
   root: Group;
   /** Shows `n` horses in the paddock (up to six). */
   setHorses(n: number): void;
+  /** Ranches that grow with their level. */
+  setLevel?(level: number, upgrading: boolean): void;
 }
 
 export interface RanchVariant extends VariantMeta {
@@ -181,7 +591,7 @@ function paddockHorses(
   spots: readonly [number, number, number][],
 ): (n: number) => void {
   const herd = spots.map(([x, z, yaw], i) => {
-    const h = horse.build(team);
+    const h = horse.build(team, i);
     h.root.position.set(x, 0, z);
     h.root.rotation.y = yaw;
     h.root.scale.setScalar(0.8);
@@ -207,36 +617,204 @@ function railFence(k: Kit, corners: readonly [number, number][]): void {
   }
 }
 
-/** A log stable along the back, a rail paddock in front with a water trough. */
+/**
+ * A stable along the back, a rail paddock in front, in five levels (user:
+ * "more detail, evolution updates and more texture"): I an open log stable
+ * with three stalls, hay, tack and a trough; II a plank hayloft under a
+ * gable with a loft door and a lean-to tack shed; III a timber-framed loft
+ * with a louvre and a horse weathervane, a team-painted paddock gate and a
+ * hay rack; IV a stone ground floor, a stone trough and a mounting block;
+ * V a stone stable with arched stalls, a slate roof, a cupola and banners.
+ */
 function stablePaddock(team: number, horse: HorseVariant): RanchModel {
-  const k = new Kit();
-  // The stable: open-fronted, three stalls, a shingle roof.
-  for (let row = 0; row < 6; row++) {
-    const y = 0.11 + row * 0.2;
-    k.log('x', -2.5, 2.5, y, -2.0, 0.11, LOGS[row % 3] ?? TIMBER);
-    for (const x of [-2.4, 2.4]) k.log('z', -2.1, -0.9, y + 0.1, x, 0.11, LOGS[row % 3] ?? TIMBER);
-  }
-  for (const x of [-0.8, 0.8]) k.box(0.1, 1.3, 1.1, TIMBER, x, 0.65, -1.45);
-  for (const x of [-2.4, -0.8, 0.8, 2.4]) k.cyl(0.08, 1.6, TIMBER_DARK, x, 0.8, -0.85);
-  k.box(5.2, 0.08, 1.6, SHINGLE, 0, 1.85, -1.4, [-0.3, 0, 0]);
-  k.box(5.2, 0.1, 0.06, team, 0, 1.62, -0.62);
-  // The paddock and a trough.
-  railFence(k, [
+  const d = new Dressing();
+  // Shared at every level: the paddock, its trough, tack and hay.
+  const yard = new Kit();
+  railFence(yard, [
     [-2.5, -0.7],
     [-2.5, 2.1],
     [-0.7, 2.1],
   ]);
-  railFence(k, [
+  railFence(yard, [
     [0.7, 2.1],
     [2.5, 2.1],
     [2.5, -0.7],
   ]);
-  k.box(1.0, 0.3, 0.35, TIMBER_DARK, 1.6, 0.15, 1.5);
-  k.box(0.9, 0.04, 0.28, 0x4a7ab8, 1.6, 0.3, 1.5);
-  // Hay.
-  k.box(0.6, 0.4, 0.5, 0xd9b765, -1.9, 0.2, -1.4);
-  const root = new Group();
-  root.add(k.mesh());
+  // Gate posts with a horseshoe over the opening.
+  for (const x of [-0.7, 0.7]) yard.box(0.14, 1.4, 0.14, TIMBER_DARK, x, 0.7, 2.1);
+  yard.add(
+    new TorusGeometry(0.09, 0.02, 4, 10, Math.PI * 1.4),
+    IRON,
+    [0, 1.25, 2.12],
+    [0, 0, -0.7 * Math.PI],
+  );
+  yard.box(1.5, 0.08, 0.1, TIMBER, 0, 1.38, 2.1);
+  // Trodden ground, hay bales, a bucket and a pitchfork.
+  yard.box(4.9, 0.02, 2.6, 0x7a6244, 0, 0.012, 0.75);
+  for (const [x, z, r] of [
+    [-1.95, -0.25, 0.1],
+    [-1.6, -0.35, -0.2],
+  ] as const) {
+    yard.box(0.6, 0.35, 0.4, STRAW, x, 0.18, z, [0, r, 0]);
+    for (const dx of [-0.15, 0.15]) yard.box(0.02, 0.36, 0.42, STRAW_DARK, x + dx, 0.18, z, [0, r, 0]);
+  }
+  yard.box(0.55, 0.3, 0.38, STRAW, -1.8, 0.5, -0.3);
+  yard.add(new CylinderGeometry(0.11, 0.09, 0.22, 8), TIMBER, [0.9, 0.11, 1.75]);
+  yard.add(new TorusGeometry(0.11, 0.012, 4, 10), IRON, [0.9, 0.2, 1.75], [Math.PI / 2, 0, 0]);
+  yard.box(0.025, 1.2, 0.025, TIMBER, -2.25, 0.6, 1.4, [0, 0, 0.25]);
+  for (const dx of [-0.05, 0, 0.05]) yard.box(0.01, 0.2, 0.01, IRON, -2.4 + dx, 1.25, 1.4);
+  // A saddle over the rail, in the team color.
+  yard.box(0.3, 0.12, 0.4, 0x6a4428, 2.5, 0.9, 0.6);
+  yard.box(0.32, 0.2, 0.42, team, 2.5, 0.78, 0.6);
+  d.from(1, yard);
+  // Troughs: a plank one, then stone from IV.
+  const trough = new Kit();
+  trough.box(1.0, 0.3, 0.35, TIMBER_DARK, 1.6, 0.15, 1.5);
+  for (const dx of [-0.25, 0, 0.25]) trough.box(0.02, 0.3, 0.36, 0x3e2a1a, 1.6 + dx, 0.15, 1.5);
+  trough.box(0.9, 0.04, 0.28, WATER, 1.6, 0.3, 1.5);
+  d.when((l) => l <= 3, trough);
+  const stoneTrough = new Kit();
+  stoneTrough.box(1.1, 0.4, 0.42, STONE, 1.6, 0.2, 1.5);
+  stoneTrough.box(0.95, 0.04, 0.3, WATER, 1.6, 0.4, 1.5);
+  stoneTrough.box(0.5, 0.3, 0.5, STONE_LIGHT, -1.6, 0.15, 1.6);
+  stoneTrough.box(0.5, 0.15, 0.25, STONE_LIGHT, -1.6, 0.38, 1.48);
+  d.from(4, stoneTrough);
+
+  /** The stable's log back and side walls, `rows` high. */
+  const logWalls = (k: Kit, rows: number): void => {
+    for (let row = 0; row < rows; row++) {
+      const y = 0.11 + row * 0.2;
+      k.log('x', -2.5, 2.5, y, -2.0, 0.11, LOGS[row % 3] ?? TIMBER);
+      for (const x of [-2.4, 2.4]) k.log('z', -2.1, -0.9, y + 0.1, x, 0.11, LOGS[row % 3] ?? TIMBER);
+    }
+  };
+  /** Stall dividers, front posts, a manger in each stall. */
+  const stalls = (k: Kit, h: number): void => {
+    for (const x of [-0.8, 0.8]) {
+      k.box(0.1, h * 0.8, 1.1, TIMBER, x, h * 0.4, -1.45);
+      for (let y = 0.2; y < h * 0.8; y += 0.2) k.box(0.11, 0.02, 1.1, TIMBER_DARK, x, y, -1.45);
+    }
+    for (const x of [-2.4, -0.8, 0.8, 2.4]) k.cyl(0.08, h, TIMBER_DARK, x, h / 2, -0.85);
+    for (const x of [-1.6, 0, 1.6]) {
+      k.box(0.7, 0.25, 0.25, TIMBER_DARK, x, 0.7, -1.85);
+      k.box(0.6, 0.08, 0.2, STRAW, x, 0.84, -1.85);
+    }
+  };
+  /** A pent roof sloping back, with shingle courses. */
+  const pent = (k: Kit, y: number, color: number): void => {
+    k.box(5.2, 0.08, 1.6, color, 0, y, -1.4, [-0.3, 0, 0]);
+    for (const t of [-0.45, -0.1, 0.25])
+      k.box(5.22, 0.03, 0.05, SHINGLE_DARK, 0, y + 0.06 - t * 0.31, -1.4 + t, [-0.3, 0, 0]);
+  };
+
+  // I: the open log stable under a pent roof.
+  const one = new Kit();
+  logWalls(one, 6);
+  stalls(one, 1.6);
+  pent(one, 1.85, SHINGLE);
+  one.box(5.2, 0.1, 0.06, team, 0, 1.62, -0.62);
+  d.only(1, one);
+
+  // II and III: a hayloft above the stalls under a gable.
+  const loft = (k: Kit, framed: boolean): void => {
+    logWalls(k, 6);
+    stalls(k, 1.6);
+    k.box(5.0, 0.12, 1.4, TIMBER_DARK, 0, 1.62, -1.4);
+    if (framed) {
+      k.box(5.0, 1.0, 1.3, PLASTER, 0, 2.15, -1.4);
+      for (const x of [-2.45, -1.6, -0.8, 0, 0.8, 1.6, 2.45])
+        k.box(0.1, 1.02, 1.32, TIMBER_DARK, x, 2.15, -1.4);
+      for (const x of [-2.0, 2.0])
+        k.box(0.08, 1.1, 0.06, TIMBER_DARK, x, 2.15, -0.74, [0, 0, x > 0 ? 0.6 : -0.6]);
+    } else {
+      k.box(5.0, 1.0, 1.3, PLANKS, 0, 2.15, -1.4);
+      for (let x = -2.4; x <= 2.41; x += 0.3) k.box(0.03, 1.0, 1.32, TIMBER_DARK, x, 2.15, -1.4);
+    }
+    // The loft door with hay showing and a hoist beam.
+    k.box(0.8, 0.7, 0.05, 0x3a2616, 0, 2.15, -0.73);
+    k.box(0.6, 0.25, 0.06, STRAW, 0, 1.95, -0.71);
+    k.box(0.1, 0.1, 0.8, TIMBER_DARK, 0, 2.75, -0.45);
+    k.box(0.015, 0.5, 0.015, ROPE, 0, 2.45, -0.12);
+    k.gable(1.9, 5.4, 2.65, 0.9, SHINGLE, 0, -1.4, 'x');
+    k.box(5.2, 0.1, 0.06, team, 0, 1.55, -0.62);
+  };
+  const two = new Kit();
+  loft(two, false);
+  // A lean-to tack shed on the east end.
+  // A lean-to tack shed in the paddock's east corner (inside the footprint).
+  for (const z of [-0.55, 0.25]) two.cyl(0.06, 1.4, TIMBER_DARK, 1.95, 0.7, z);
+  two.box(0.7, 0.06, 1.0, SHINGLE, 2.15, 1.38, -0.15, [0, 0, 0.3]);
+  two.box(0.05, 1.3, 0.9, PLANKS, 2.42, 0.65, -0.15);
+  two.box(0.3, 0.12, 0.4, 0x6a4428, 2.25, 0.8, -0.15);
+  d.only(2, two);
+  const three = new Kit();
+  loft(three, true);
+  // A louvre on the ridge with a horse weathervane.
+  three.box(0.5, 0.4, 0.5, TIMBER, 0.9, 3.7, -1.4);
+  three.cone(0.45, 0.4, SHINGLE, 0.9, 4.1, -1.4);
+  three.cyl(0.02, 0.5, IRON, 0.9, 4.5, -1.4, undefined, 4);
+  three.box(0.3, 0.15, 0.03, IRON, 0.9, 4.72, -1.4);
+  three.box(0.06, 0.12, 0.03, IRON, 1.05, 4.8, -1.4);
+  d.only(3, three);
+  // The team-painted paddock gate and a hay rack, from III.
+  const gate = new Kit();
+  for (const y of [0.4, 0.75, 1.05]) gate.box(0.65, 0.08, 0.06, team, -0.35, y, 2.1);
+  gate.box(0.65, 0.08, 0.06, TIMBER, -0.35, 0.72, 2.1, [0, 0, 0.5]);
+  gate.box(0.9, 0.6, 0.3, TIMBER_DARK, -1.6, 0.8, 0.4);
+  for (let x = -2.0; x <= -1.2; x += 0.1) gate.box(0.02, 0.6, 0.32, TIMBER, x, 0.8, 0.4);
+  gate.box(0.8, 0.2, 0.25, STRAW, -1.6, 1.05, 0.4);
+  d.from(3, gate);
+
+  // IV: a stone ground floor under the timber loft, a slate roof.
+  const four = new Kit();
+  four.box(5.0, 1.6, 0.3, STONE, 0, 0.8, -2.0);
+  for (const x of [-2.4, 2.4]) four.box(0.3, 1.6, 1.3, STONE, x, 0.8, -1.4);
+  for (let y = 0.35; y < 1.6; y += 0.35) four.box(5.02, 0.03, 0.32, STONE_DARK, 0, y, -2.0);
+  stalls(four, 1.6);
+  four.box(5.0, 0.12, 1.4, TIMBER_DARK, 0, 1.62, -1.4);
+  four.box(5.0, 1.0, 1.3, PLASTER, 0, 2.15, -1.4);
+  for (const x of [-2.45, -1.6, -0.8, 0, 0.8, 1.6, 2.45])
+    four.box(0.1, 1.02, 1.32, TIMBER_DARK, x, 2.15, -1.4);
+  four.box(0.8, 0.7, 0.05, 0x3a2616, 0, 2.15, -0.73);
+  four.gable(1.9, 5.4, 2.65, 0.9, SLATE, 0, -1.4, 'x');
+  four.box(5.2, 0.1, 0.06, team, 0, 1.55, -0.62);
+  four.box(0.6, 1.8, 0.6, STONE, -1.9, 3.0, -1.6);
+  d.only(4, four);
+
+  // V: a stone stable with arched stalls, a slate roof, a cupola and banners.
+  const five = new Kit();
+  five.box(5.0, 2.6, 1.3, STONE, 0, 1.3, -1.4);
+  for (let y = 0.4, row = 0; y < 2.6; y += 0.4, row++) {
+    five.box(5.02, 0.03, 1.32, STONE_DARK, 0, y, -1.4);
+    for (let x = -2.3 + (row % 2) * 0.3; x < 2.4; x += 0.6)
+      five.box(0.03, 0.36, 0.02, STONE_DARK, x, y - 0.2, -0.74);
+  }
+  for (const x of [-1.6, 0, 1.6]) {
+    five.box(0.9, 1.3, 0.06, 0x2a1d12, x, 0.65, -0.72);
+    five.add(
+      new CylinderGeometry(0.45, 0.45, 0.07, 10, 1, false, 0, Math.PI),
+      0x2a1d12,
+      [x, 1.3, -0.72],
+      [Math.PI / 2, 0, Math.PI / 2],
+    );
+    five.box(1.0, 0.1, 0.1, STONE_LIGHT, x, 1.85, -0.7);
+    five.box(0.5, 0.08, 0.05, team, x, 0.95, -0.68);
+  }
+  five.window(-0.8, 2.15, -0.72, 'z+', 0.35, STONE_DARK);
+  five.window(0.8, 2.15, -0.72, 'z+', 0.35, STONE_DARK);
+  five.gable(1.9, 5.4, 2.6, 0.9, SLATE, 0, -1.4, 'x');
+  five.box(0.55, 0.5, 0.55, PLASTER, 0, 3.7, -1.4);
+  five.box(0.57, 0.08, 0.57, TIMBER_DARK, 0, 3.5, -1.4);
+  five.cone(0.5, 0.5, SLATE, 0, 4.2, -1.4);
+  five.cyl(0.02, 0.5, IRON, 0, 4.6, -1.4, undefined, 4);
+  five.box(0.3, 0.15, 0.03, GOLD, 0, 4.8, -1.4);
+  banner(five, team, -2.15, 2.4, -0.72, 0.36, 1.0);
+  banner(five, team, 2.15, 2.4, -0.72, 0.36, 1.0);
+  d.only(5, five);
+
+  for (const lv of [2, 3, 4, 5]) d.building(lv, scaffold(new Kit(), -2.5, 2.5, -2.1, -0.7, 3.0));
+  const done = d.done();
+  const root = done.root as Group;
   const setHorses = paddockHorses(root, horse, team, [
     [-1.4, 0.5, 0.6],
     [0.2, 1.0, -0.4],
@@ -245,7 +823,7 @@ function stablePaddock(team: number, horse: HorseVariant): RanchModel {
     [-1.6, 1.4, -2.2],
     [0.9, -0.2, 0.2],
   ]);
-  return { root, setHorses };
+  return { root, setHorses, setLevel: done.setLevel };
 }
 
 /** A round pen with a snubbing post, a small barn to the side. */
@@ -325,8 +903,9 @@ export const RANCH_VARIANTS: readonly RanchVariant[] = [
     id: 'stable-paddock',
     name: 'Stable & Paddock',
     description:
-      'An open log stable with three stalls along the back, a rail paddock in front with a water trough and hay.',
+      'A stable along the back and a rail paddock with hay, tack, a bucket and a saddle on the rail. I an open log stable; II a plank hayloft and a tack shed; III a timber-framed loft with a louvre and horse weathervane, a team gate and hay rack; IV a stone ground floor, stone trough and mounting block; V a stone stable with arched stalls, a cupola and banners.',
     round: 1,
+    levels: 5,
     build: stablePaddock,
   },
   {

@@ -14,7 +14,7 @@
  * the body's center.
  */
 import type { ResourceType } from '../../sim/types';
-import { type HumanModel, JOINTS, type JointName } from './humanRig';
+import { type HumanModel, type HumanTool, JOINTS, type JointName } from './humanRig';
 
 type Angles = readonly [number, number, number];
 type PoseInput = Partial<Record<JointName, Angles>> & { lift?: number };
@@ -420,6 +420,175 @@ const HAMMER_KEYS: readonly Key[] = [
   key(1, HAMMER_IMPACT, 'linear'),
 ];
 
+// ---------------------------------------------------------------- attacks
+
+// Militia attacks (user: "animations for their attack shown"), one per
+// weapon, each landing at swing 0/1 like the tools: the strike lands, the
+// throw lets go. Left foot forward in every stance.
+
+const STRIKE_LAND: PoseInput = {
+  ...spine(0.32, -0.3),
+  neck: [-0.2, 0.25, 0],
+  rShoulder: [-0.85, 0, 0.15],
+  rElbow: [-0.15, 0, 0],
+  lShoulder: [-0.5, 0, 0.35],
+  lElbow: [-0.8, 0, 0],
+  lHip: [-0.45, 0, 0],
+  lKnee: [0.4, 0, 0],
+  lAnkle: [0.05, 0, 0],
+  rHip: [0.25, 0, 0],
+  rKnee: [0.15, 0, 0],
+  lift: -0.05,
+};
+
+/** A club brought down overhead from behind the right shoulder. */
+const STRIKE_KEYS: readonly Key[] = [
+  key(0, STRIKE_LAND),
+  key(0.3, { ...STRIKE_LAND, ...spine(0.2, -0.15), rShoulder: [-1.2, 0, 0.1], rElbow: [-0.6, 0, 0] }),
+  key(0.7, {
+    ...spine(-0.12, 0.45),
+    neck: [0.05, -0.3, 0],
+    rShoulder: [-2.9, 0, -0.35],
+    rElbow: [-1.7, 0, 0],
+    lShoulder: [-0.9, 0, 0.3],
+    lElbow: [-0.5, 0, 0],
+    lHip: [-0.3, 0, 0],
+    lKnee: [0.2, 0, 0],
+    rHip: [0.15, 0, 0],
+    rKnee: [0.1, 0, 0],
+    lift: -0.02,
+  }),
+  key(1, STRIKE_LAND, 'in'),
+];
+
+const THRUST_LAND: PoseInput = {
+  ...spine(0.3, -0.35),
+  neck: [-0.2, 0.3, 0],
+  rShoulder: [-1.5, 0, 0.15],
+  rElbow: [-0.1, 0, 0],
+  lShoulder: [-1.3, 0, 0.45],
+  lElbow: [-0.5, 0, 0],
+  lHip: [-0.7, 0, 0],
+  lKnee: [0.65, 0, 0],
+  lAnkle: [0.1, 0, 0],
+  rHip: [0.35, 0, 0],
+  rKnee: [0.1, 0, 0],
+  rAnkle: [-0.2, 0, 0],
+  lift: -0.1,
+};
+
+/** A spear drawn back at the hip and driven forward in a lunge. */
+const THRUST_KEYS: readonly Key[] = [
+  key(0, THRUST_LAND),
+  key(0.35, {
+    ...THRUST_LAND,
+    ...spine(0.15, -0.1),
+    rShoulder: [-0.9, 0, 0.1],
+    rElbow: [-0.9, 0, 0],
+    lift: -0.05,
+  }),
+  key(0.75, {
+    ...spine(-0.05, 0.5),
+    neck: [0, -0.4, 0],
+    rShoulder: [0.35, 0, 0.1],
+    rElbow: [-1.9, 0, 0],
+    lShoulder: [-1.1, 0, 0.3],
+    lElbow: [-0.7, 0, 0],
+    lHip: [-0.35, 0, 0],
+    lKnee: [0.3, 0, 0],
+    rHip: [0.15, 0, 0],
+    rKnee: [0.2, 0, 0],
+    lift: -0.04,
+  }),
+  key(1, THRUST_LAND, 'in'),
+];
+
+const THROW_RELEASE: PoseInput = {
+  ...spine(0.35, -0.4),
+  neck: [-0.15, 0.35, 0],
+  rShoulder: [-1.35, 0, 0.35],
+  rElbow: [-0.25, 0, 0],
+  lShoulder: [-0.2, 0, 0.1],
+  lElbow: [-0.6, 0, 0],
+  lHip: [-0.45, 0, 0],
+  lKnee: [0.35, 0, 0],
+  rHip: [0.3, 0, 0],
+  rKnee: [0.2, 0, 0],
+  lift: -0.05,
+};
+
+/** A javelin drawn back above the shoulder, the left arm aiming, then hurled overarm. */
+const THROW_KEYS: readonly Key[] = [
+  key(0, THROW_RELEASE),
+  key(0.3, { ...THROW_RELEASE, ...spine(0.1, 0), rShoulder: [-1.0, 0, 0.1], rElbow: [-0.8, 0, 0] }),
+  key(0.75, {
+    ...spine(-0.15, 0.55),
+    neck: [0, -0.45, 0],
+    rShoulder: [-2.4, 0, -0.45],
+    rElbow: [-1.9, 0, 0],
+    lShoulder: [-1.45, 0, 0.25],
+    lElbow: [-0.1, 0, 0],
+    lHip: [-0.35, 0, 0],
+    lKnee: [0.2, 0, 0],
+    rHip: [0.15, 0, 0],
+    rKnee: [0.25, 0, 0],
+    lift: -0.03,
+  }),
+  key(1, THROW_RELEASE, 'in'),
+];
+
+/** A sling whirled round overhead, swung back, then let go forward at shoulder height. */
+const SLING_KEYS: readonly Key[] = [
+  key(0, { ...THROW_RELEASE, rShoulder: [-1.5, 0, 0.2], rElbow: [-0.05, 0, 0] }),
+  key(0.2, {
+    ...spine(0.05, 0.1),
+    lHip: [-0.3, 0, 0],
+    lKnee: [0.2, 0, 0],
+    rShoulder: [-2.9, 0, -0.1],
+    rElbow: [-0.3, 0, 0],
+    lShoulder: [-0.5, 0, 0.2],
+  }),
+  key(0.4, {
+    ...spine(0.05, 0.2),
+    lHip: [-0.3, 0, 0],
+    lKnee: [0.2, 0, 0],
+    rShoulder: [-2.7, 0, -0.9],
+    rElbow: [-0.3, 0, 0],
+    lShoulder: [-0.5, 0, 0.2],
+  }),
+  key(0.6, {
+    ...spine(0.05, 0.1),
+    lHip: [-0.3, 0, 0],
+    lKnee: [0.2, 0, 0],
+    rShoulder: [-3.1, 0, -0.2],
+    rElbow: [-0.3, 0, 0],
+    lShoulder: [-0.5, 0, 0.2],
+  }),
+  key(0.8, {
+    ...spine(-0.1, 0.5),
+    neck: [0, -0.45, 0],
+    lHip: [-0.35, 0, 0],
+    lKnee: [0.25, 0, 0],
+    rHip: [0.15, 0, 0],
+    rShoulder: [0.7, 0, -0.1],
+    rElbow: [-0.2, 0, 0],
+    lShoulder: [-1.4, 0, 0.25],
+  }),
+  key(1, { ...THROW_RELEASE, rShoulder: [-1.5, 0, 0.2], rElbow: [-0.05, 0, 0] }, 'in'),
+];
+
+/** Legs astride a saddle: thighs forward and apart, knees bent, toes down; the hips sit level. */
+function seatedLegs(p: Pose): void {
+  set(p, 'hips', 0, 0, 0);
+  set(p, 'lHip', -1.35, 0, 0.42);
+  set(p, 'rHip', -1.35, 0, -0.42);
+  set(p, 'lKnee', 1.5, 0, 0);
+  set(p, 'rKnee', 1.5, 0, 0);
+  set(p, 'lAnkle', -0.25, 0, 0);
+  set(p, 'rAnkle', -0.25, 0, 0);
+  p.lift = 0;
+}
+
 // ---------------------------------------------------------------- public
 
 export type HumanAction =
@@ -435,7 +604,12 @@ export type HumanAction =
   /** Picking goods up off a pile: bend down, lift. */
   | 'pickup'
   /** A forester kneeling to plant or water. */
-  | 'tend';
+  | 'tend'
+  /** Militia attacks (and drill): club overhead, spear lunge, javelin throw, sling. */
+  | 'strike'
+  | 'thrust'
+  | 'throw'
+  | 'sling';
 
 export interface HumanAnimState {
   action: HumanAction;
@@ -447,6 +621,24 @@ export interface HumanAnimState {
   time: number;
   /** What is carried during 'carry' (default wood). */
   load?: ResourceType;
+  /** Sitting a horse: legs astride the saddle whatever the arms do. */
+  mounted?: boolean;
+}
+
+/** The attack animation for what a soldier holds (riders strike and thrust from the saddle too). */
+export function attackAction(tool: HumanTool): HumanAction {
+  switch (tool) {
+    case 'club':
+      return 'strike';
+    case 'spear':
+      return 'thrust';
+    case 'javelin':
+      return 'throw';
+    case 'sling':
+      return 'sling';
+    default:
+      return 'mine';
+  }
 }
 
 const scratch = pose({});
@@ -484,10 +676,20 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
     pickupPose(p, s.swing);
   } else if (s.action === 'tend') {
     tendPose(p, s.time);
+  } else if (s.action === 'strike') {
+    sample(STRIKE_KEYS, s.swing, p);
+  } else if (s.action === 'thrust') {
+    sample(THRUST_KEYS, s.swing, p);
+  } else if (s.action === 'throw') {
+    sample(THROW_KEYS, s.swing, p);
+  } else if (s.action === 'sling') {
+    sample(SLING_KEYS, s.swing, p);
   } else {
     if (s.action === 'climb') climbPose(p, s.walkPhase);
     else idlePose(p, s.time);
   }
+
+  if (s.mounted) seatedLegs(p);
 
   for (const j of JOINTS) {
     const [x, y, z] = p.angles[j];
@@ -506,8 +708,17 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   // the model's left, -x); mining keeps the pick in the swing plane (its
   // points along ±z); walking and idling rest the tool over the shoulder.
   if (s.action === 'chop') m.handTool.rotation.set(0, -Math.PI / 2, 0);
-  else if (s.action === 'mine' || s.action === 'hammer' || s.action === 'chopLow')
+  else if (
+    s.action === 'mine' ||
+    s.action === 'hammer' ||
+    s.action === 'chopLow' ||
+    s.action === 'strike' ||
+    s.action === 'thrust' ||
+    s.action === 'sling'
+  )
     m.handTool.rotation.set(0, 0, 0);
+  // The javelin lies along the throw, across the forearm.
+  else if (s.action === 'throw') m.handTool.rotation.set(-Math.PI / 2, 0, 0);
   else m.handTool.rotation.set(-1.35, 0, 0);
 }
 

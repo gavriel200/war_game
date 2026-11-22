@@ -12,6 +12,7 @@
  * Round 2 ("Stone Rising") turns hall, wing and lookout to stone as it grows.
  */
 import { CylinderGeometry, TorusGeometry } from 'three';
+import { gableRoof } from './townHalls';
 import {
   banner,
   Dressing,
@@ -394,7 +395,12 @@ function roundTowerHall(team: number): LevelDressing {
  * at III (the `tower` each style brings). No timber lies about: the plot
  * holds stone.
  */
-function stoneRising(team: number, tower: (k: Kit) => void, towerH: number): LevelDressing {
+function stoneRising(
+  team: number,
+  tower: (k: Kit) => void,
+  towerH: number,
+  extra?: (d: Dressing, team: number) => void,
+): LevelDressing {
   const d = new Dressing();
   d.root.scale.x = -1; // drawn on -x, shown east (see the file header)
   const t = TOWER;
@@ -457,6 +463,7 @@ function stoneRising(team: number, tower: (k: Kit) => void, towerH: number): Lev
   tower(towerKit);
   banner(towerKit, team, t.x - 0.88, 3.3, t.z, 0.45, 1.2, -Math.PI / 2);
   d.from(5, towerKit);
+  extra?.(d, team);
   return d.done();
 }
 
@@ -668,6 +675,419 @@ function roundStoneLookout(k: Kit): void {
   k.cone(0.08, 0.35, GOLD, t.x, h + 3.05, t.z);
 }
 
+// ---------------------------------------------------------------- round 3: roofs and heraldry that evolve
+
+/*
+ * Round 3 (user on Stone Rising · Watchtower: "I love this one, but more
+ * changes with the roof, the shields and stuff; look at how houses really
+ * evolved over the years"). Researched in docs/plans/town-hall-evolution-
+ * research.md: roofs went thatch → shingle → clay tile or stone slate;
+ * smoke went out a roof hole, then a louvre on the ridge, then a chimney;
+ * heraldry went round shields on the wall → a painted gable board or a
+ * shield row → banners → a carved stone arms panel. Each option keeps your
+ * wing and watchtower (Stone Rising) and changes the hall's roof, its
+ * smoke outlet and its shields at every level, along one of three real
+ * paths: Norse to Norman, the English manor, and the Hanseatic town hall.
+ */
+
+/** The Log Longhall's roof (townHalls.ts): eaves, rise, half-span and length, and its front wall. */
+const ROOF = { base: 2.11, rise: 2.58, half: 2.95, length: 6.9 } as const;
+const FRONT = 3.06;
+const THATCH_GOLD = 0xc9a24e;
+const THATCH_DARK = 0x9a7a38;
+const TILE_RED = 0xa8452e;
+const TILE_DARK = 0x7a3020;
+
+type Covering = 'thatch' | 'shingle' | 'tile' | 'slate' | 'darkTile';
+
+const COVER: Record<Covering, { color: number; line: number }> = {
+  thatch: { color: THATCH_GOLD, line: THATCH_DARK },
+  shingle: { color: SHINGLE, line: SHINGLE_DARK },
+  tile: { color: TILE_RED, line: TILE_DARK },
+  darkTile: { color: 0x6a3a2a, line: 0x4a2618 },
+  slate: { color: SLATE, line: 0x3e464e },
+};
+
+/** A new roof over the hall's own (a little bigger so it covers it), with courses down each slope. */
+function hallRoof(k: Kit, cover: Covering): Kit {
+  const { color, line } = COVER[cover];
+  // A touch steeper than the hall's own roof, so its thick shingle slabs stay hidden underneath.
+  const rise = ROOF.rise + (cover === 'thatch' ? 0.2 : 0.14);
+  k.gable(ROOF.half * 2 + 0.12, ROOF.length, ROOF.base, rise, color, 0, 0, 'z');
+  const courses = cover === 'thatch' ? 4 : cover === 'shingle' ? 0 : 6;
+  for (let i = 1; i <= courses; i++) {
+    const t = i / (courses + 1);
+    for (const s of [-1, 1])
+      k.box(
+        0.05,
+        0.05,
+        ROOF.length + 0.02,
+        line,
+        s * (ROOF.half + 0.06) * (1 - t),
+        ROOF.base + rise * t + 0.04,
+        0,
+      );
+  }
+  // A ridge cap: thatch rolls over thick; tile and slate get a crest.
+  const ridge = ROOF.base + rise;
+  if (cover === 'thatch') k.box(0.5, 0.22, ROOF.length + 0.1, line, 0, ridge - 0.02, 0);
+  else k.box(0.2, 0.14, ROOF.length + 0.06, line, 0, ridge, 0);
+  return k;
+}
+
+/** The wing's roof at a level, re-covered to match the hall (the wing keeps its walls). */
+function wingRoof(k: Kit, cover: Covering, level: number): Kit {
+  const { color } = COVER[cover];
+  // Eaves kept above head height (the footprint check), a hair above the wing's own roof.
+  if (level <= 3) k.gable(2.52, WING_D + 0.66, 1.52, 0.86, color, WING_X - 0.05, WING_Z, 'z');
+  else k.gable(2.58, WING_D + 0.6, 1.58, 0.86, color, WING_X - 0.05, WING_Z, 'z');
+  return k;
+}
+
+/** A smoke hole on the ridge: a dark gap under a little raised cap. */
+function smokeHole(k: Kit): void {
+  const y = ROOF.base + ROOF.rise;
+  k.box(0.5, 0.06, 0.5, 0x2a1d12, 0, y + 0.02, 0.8);
+  for (const s of [-1, 1]) k.box(0.06, 0.22, 0.06, TIMBER_DARK, s * 0.28, y + 0.12, 0.8);
+  k.box(0.7, 0.05, 0.6, THATCH_DARK, 0, y + 0.25, 0.8);
+}
+
+/** A louvre on the ridge: a slatted little turret over the hearth, a cap, and a weathervane if asked. */
+function louvre(k: Kit, cap: number, vane: boolean): void {
+  const y = ROOF.base + ROOF.rise;
+  k.box(0.6, 0.5, 0.6, TIMBER, 0, y + 0.25, 0.8);
+  for (let i = 0; i < 3; i++)
+    for (const s of [-1, 1]) {
+      k.box(0.62, 0.04, 0.06, TIMBER_DARK, 0, y + 0.12 + i * 0.13, 0.8 + s * 0.31, [s * 0.5, 0, 0]);
+      k.box(0.06, 0.04, 0.62, TIMBER_DARK, s * 0.31, y + 0.12 + i * 0.13, 0.8, [0, 0, s * 0.5]);
+    }
+  k.cone(0.55, 0.5, cap, 0, y + 0.75, 0.8);
+  if (vane) {
+    k.cyl(0.02, 0.6, IRON, 0, y + 1.25, 0.8, undefined, 4);
+    k.box(0.4, 0.14, 0.02, GOLD, 0.12, y + 1.45, 0.8);
+    k.cone(0.04, 0.12, GOLD, 0, y + 1.6, 0.8, 4);
+  }
+}
+
+/** A chimney stack through the roof's slope at (x, z), up to `top`. */
+function stack(k: Kit, x: number, z: number, top: number, color = STONE): void {
+  k.box(0.5, top - 2.6, 0.5, color, x, (top + 2.6) / 2, z);
+  for (let y = 2.9; y < top; y += 0.3) k.box(0.52, 0.025, 0.52, STONE_DARK, x, y, z);
+  k.box(0.6, 0.12, 0.6, STONE_DARK, x, top + 0.06, z);
+  k.cyl(0.08, 0.2, 0x8a5a34, x - 0.1, top + 0.2, z, undefined, 6);
+  k.cyl(0.08, 0.2, 0x8a5a34, x + 0.1, top + 0.2, z, undefined, 6);
+}
+
+/** Shields on the hall's front wall either side of the porch, facing +z. */
+function frontShields(k: Kit, team: number, kind: 'round' | 'kite' | 'heater', n: number): void {
+  const xs = n >= 4 ? [-2.0, -1.5, 1.5, 2.0] : n === 2 ? [-1.65, 1.65] : [-1.75, 0, 1.75].slice(0, n);
+  xs.forEach((x, i) => {
+    const y = 1.45;
+    const c = i % 2 ? 0xf1ece0 : team;
+    const trim = i % 2 ? team : 0xf1ece0;
+    if (kind === 'round') {
+      k.add(new CylinderGeometry(0.24, 0.24, 0.05, 12), c, [x, y, FRONT], [Math.PI / 2, 0, 0]);
+      k.add(new TorusGeometry(0.24, 0.02, 4, 14), TIMBER_DARK, [x, y, FRONT + 0.02]);
+      k.add(new CylinderGeometry(0.07, 0.07, 0.07, 8), IRON, [x, y, FRONT + 0.03], [Math.PI / 2, 0, 0]);
+      return;
+    }
+    const long = kind === 'kite';
+    const w = long ? 0.34 : 0.4;
+    const top = long ? 0.3 : 0.3;
+    k.box(w, top, 0.05, c, x, y + 0.08, FRONT);
+    k.add(
+      new CylinderGeometry(0, w / 2, long ? 0.5 : 0.28, 3),
+      c,
+      [x, y - (long ? 0.32 : 0.21), FRONT],
+      [0, 0, Math.PI],
+    );
+    // A charge: a cross (kite) or a chevron (heater).
+    if (long) {
+      k.box(0.05, 0.6, 0.06, trim, x, y - 0.05, FRONT + 0.01);
+      k.box(w * 0.85, 0.05, 0.06, trim, x, y + 0.1, FRONT + 0.01);
+    } else {
+      k.box(0.05, 0.26, 0.06, GOLD, x - 0.08, y - 0.02, FRONT + 0.01, [0, 0, -0.7]);
+      k.box(0.05, 0.26, 0.06, GOLD, x + 0.08, y - 0.02, FRONT + 0.01, [0, 0, 0.7]);
+    }
+  });
+}
+
+/** A painted board on the front gable: a chevron (or zig-zag trim) in the team color. */
+function gableBoard(k: Kit, team: number, zigzag: boolean): void {
+  const y = ROOF.base + 0.9;
+  k.box(1.6, 0.9, 0.05, zigzag ? 0xa83a2a : 0xece2c8, 0, y, FRONT + 0.04);
+  if (zigzag)
+    for (let i = 0; i < 7; i++)
+      k.box(0.18, 0.18, 0.06, 0xf1ece0, -0.66 + i * 0.22, y - 0.38, FRONT + 0.05, [0, 0, Math.PI / 4]);
+  else {
+    k.box(0.12, 0.9, 0.06, team, -0.28, y, FRONT + 0.06, [0, 0, -0.75]);
+    k.box(0.12, 0.9, 0.06, team, 0.28, y, FRONT + 0.06, [0, 0, 0.75]);
+  }
+}
+
+/** A carved stone arms panel over the porch: a framed heater shield with a gold charge and a crest. */
+function armsPanel(k: Kit, team: number, y = ROOF.base + 0.8): void {
+  k.box(1.0, 1.1, 0.12, STONE_LIGHT, 0, y, FRONT + 0.05);
+  k.box(1.1, 0.1, 0.16, STONE, 0, y + 0.6, FRONT + 0.06);
+  k.box(0.5, 0.4, 0.06, team, 0, y + 0.05, FRONT + 0.13);
+  k.add(new CylinderGeometry(0, 0.25, 0.32, 3), team, [0, y - 0.3, FRONT + 0.13], [0, 0, Math.PI]);
+  k.box(0.08, 0.5, 0.07, GOLD, 0, y - 0.05, FRONT + 0.15);
+  k.box(0.36, 0.08, 0.07, GOLD, 0, y + 0.08, FRONT + 0.15);
+  k.cone(0.12, 0.2, GOLD, 0, y + 0.42, FRONT + 0.12, 6);
+}
+
+/** Carved dragon heads rising from the ridge ends (Norse). */
+function dragonHeads(k: Kit, team: number): void {
+  const y = ROOF.base + ROOF.rise;
+  for (const s of [-1, 1]) {
+    const z = s * (ROOF.length / 2 + 0.05);
+    k.box(0.14, 0.7, 0.14, TIMBER_DARK, 0, y + 0.2, z, [s * 0.5, 0, 0]);
+    k.box(0.16, 0.18, 0.34, team, 0, y + 0.55, z + s * 0.25, [s * 0.2, 0, 0]);
+    k.cone(0.08, 0.25, TIMBER_DARK, 0, y + 0.55, z + s * 0.5, 4, [s * (Math.PI / 2), 0, 0]);
+  }
+}
+
+/** Crossed horse-head gable boards at both ridge ends (north German longhouses). */
+function horseHeads(k: Kit): void {
+  const y = ROOF.base + ROOF.rise;
+  for (const s of [-1, 1]) {
+    const z = s * (ROOF.length / 2 + 0.06);
+    for (const side of [-1, 1]) {
+      k.box(0.08, 1.1, 0.06, TIMBER, side * 0.18, y + 0.15, z, [0, 0, side * 0.75]);
+      k.box(0.12, 0.2, 0.08, TIMBER_DARK, side * 0.48, y + 0.55, z, [0, 0, side * 0.3]);
+    }
+  }
+}
+
+/** A stepped (crow-stepped) gable face at the front or back end, in stone. */
+function crowSteps(k: Kit, z: number, pinnacles: boolean): void {
+  const steps = 6;
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const half = (ROOF.half + 0.1) * (1 - t);
+    const y = ROOF.base + ROOF.rise * t;
+    for (const s of [-1, 1]) {
+      k.box(0.42, ROOF.rise / steps + 0.08, 0.3, STONE, s * (half - 0.2), y + ROOF.rise / steps / 2, z);
+      if (pinnacles) k.cone(0.1, 0.25, STONE_LIGHT, s * (half - 0.2), y + ROOF.rise / steps + 0.16, z, 4);
+    }
+  }
+  k.box(0.5, 0.5, 0.3, STONE, 0, ROOF.base + ROOF.rise + 0.1, z);
+  // A plain stone gable wall behind the steps, so no timber shows between them.
+  k.add(gableRoof(ROOF.half * 2, ROOF.rise, 0.2), STONE, [0, ROOF.base, z]);
+}
+
+/** Stone copings along both gable ends' edges and carved beast finials (English manor, V). */
+function copedGables(k: Kit, team: number): void {
+  const len = Math.hypot(ROOF.half + 0.1, ROOF.rise);
+  const ang = Math.atan2(ROOF.rise, ROOF.half + 0.1);
+  for (const z of [-ROOF.length / 2 + 0.05, ROOF.length / 2 - 0.05])
+    for (const s of [-1, 1]) {
+      k.box(len, 0.16, 0.3, STONE_LIGHT, s * (ROOF.half + 0.1) * 0.5, ROOF.base + ROOF.rise / 2 + 0.05, z, [
+        0,
+        0,
+        -s * ang,
+      ]);
+      k.box(0.3, 0.3, 0.3, STONE, s * (ROOF.half + 0.1), ROOF.base + 0.1, z);
+      // A crouching beast with a little team pennon at the apex.
+      k.box(0.22, 0.3, 0.4, STONE_LIGHT, 0, ROOF.base + ROOF.rise + 0.2, z);
+      k.box(0.14, 0.14, 0.2, STONE_LIGHT, 0, ROOF.base + ROOF.rise + 0.4, z + Math.sign(z) * 0.2);
+    }
+  k.cyl(0.02, 0.6, IRON, 0, ROOF.base + ROOF.rise + 0.7, ROOF.length / 2 - 0.05, undefined, 4);
+  k.box(0.3, 0.16, 0.02, team, 0.15, ROOF.base + ROOF.rise + 0.9, ROOF.length / 2 - 0.05);
+}
+
+/** Small dormers on the roof's east slope (drawn on -x, shown east). */
+function dormers(k: Kit, cover: Covering): void {
+  for (const z of [-1.6, 1.0]) {
+    const x = -1.5;
+    const y = ROOF.base + ROOF.rise * 0.45;
+    k.box(0.6, 0.55, 0.6, cover === 'slate' ? STONE : PLASTER, x, y + 0.2, z);
+    k.box(0.3, 0.28, 0.05, GLOW, x - 0.31, y + 0.2, z, [0, Math.PI / 2, 0]);
+    k.gable(0.8, 0.75, y + 0.47, 0.35, COVER[cover].color, x, z, 'x');
+  }
+}
+
+/** Stone buttresses against the hall's front corners and side walls. */
+function buttresses(k: Kit): void {
+  for (const s of [-1, 1]) {
+    for (const z of [-1.6, 0.6]) {
+      k.box(0.4, 1.8, 0.45, STONE, s * 2.55, 0.9, z);
+      k.box(0.4, 0.5, 0.45, STONE, s * 2.48, 2.0, z, [0, 0, s * 0.35]);
+    }
+    k.box(0.45, 1.9, 0.4, STONE, s * 2.0, 0.95, FRONT + 0.15);
+  }
+}
+
+/** A tall flagpole with a long team banner, on the watchtower's roof (V). */
+function towerFlag(k: Kit, team: number): void {
+  const t = TOWER;
+  k.cyl(0.03, 1.6, TIMBER_DARK, t.x, 6.6, t.z, undefined, 5);
+  k.box(0.02, 0.4, 0.9, team, t.x, 7.1, t.z + 0.46);
+}
+
+/** Round oriel turrets on the hall's front corners (Hanseatic town halls). */
+function orielTurrets(k: Kit, team: number, stone: boolean): void {
+  for (const s of [-1, 1]) {
+    const x = s * 2.15;
+    k.add(new CylinderGeometry(0.4, 0.15, 0.4, 10), stone ? STONE : TIMBER, [x, 1.35, FRONT - 0.05]);
+    k.add(new CylinderGeometry(0.4, 0.4, 1.0, 10), stone ? STONE_LIGHT : PLASTER, [x, 2.05, FRONT - 0.05]);
+    for (let a = 0; a < 4; a++)
+      k.box(
+        0.05,
+        1.0,
+        0.05,
+        TIMBER_DARK,
+        x + Math.cos(a * 1.57 + 0.8) * 0.4,
+        2.05,
+        FRONT - 0.05 + Math.sin(a * 1.57 + 0.8) * 0.4,
+      );
+    k.box(0.18, 0.3, 0.05, GLOW, x, 2.1, FRONT + 0.36);
+    k.add(new CylinderGeometry(0, 0.48, 0.9, 10), stone ? SLATE : TILE_RED, [x, 3.0, FRONT - 0.05]);
+    k.cone(0.04, 0.16, GOLD, x, 3.53, FRONT - 0.05, 4);
+  }
+  banner(k, team, -2.15, 1.8, FRONT + 0.38, 0.28, 0.8);
+}
+
+/** A bell lantern on the ridge: an open little belfry with a bronze bell (Hanseatic, IV–V). */
+function bellLantern(k: Kit, cap: number): void {
+  const y = ROOF.base + ROOF.rise;
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) k.box(0.08, 0.7, 0.08, TIMBER_DARK, sx * 0.3, y + 0.35, 0.8 + sz * 0.3);
+  k.box(0.75, 0.08, 0.75, TIMBER_DARK, 0, y + 0.72, 0.8);
+  k.add(new CylinderGeometry(0.1, 0.2, 0.3, 10), 0xb07a3a, [0, y + 0.5, 0.8]);
+  k.cone(0.6, 0.9, cap, 0, y + 1.2, 0.8);
+  k.cyl(0.02, 0.5, IRON, 0, y + 1.85, 0.8, undefined, 4);
+  k.box(0.3, 0.12, 0.02, GOLD, 0.1, y + 2.0, 0.8);
+}
+
+/** A rough flagpole with a strip of team cloth, by the hall's front corner (level I). */
+function roughFlag(k: Kit, team: number): void {
+  k.cyl(0.05, 3.2, LOGS[1], -2.6, 1.6, FRONT + 0.6, undefined, 6);
+  k.box(0.02, 0.9, 0.25, team, -2.6, 2.7, FRONT + 0.6 + 0.13);
+}
+
+type Path = 'norse' | 'manor' | 'hansa';
+
+/** The roof, smoke and heraldry layers of a path, added to Stone Rising's dressing. */
+function evolve(path: Path) {
+  return (d: Dressing, team: number): void => {
+    const at = (level: number, draw: (k: Kit) => void): void => {
+      const k = new Kit();
+      draw(k);
+      d.only(level, k);
+    };
+    if (path === 'norse') {
+      at(1, (k) => frontShields(k, team, 'round', 3));
+      at(2, (k) => {
+        dragonHeads(k, team);
+        louvre(k, SHINGLE, false);
+        frontShields(k, team, 'round', 4);
+        gableBoard(k, team, false);
+      });
+      at(3, (k) => {
+        dragonHeads(k, team);
+        louvre(k, SHINGLE, true);
+        frontShields(k, team, 'kite', 4);
+        gableBoard(k, team, true);
+      });
+      at(4, (k) => {
+        hallRoof(k, 'slate');
+        wingRoof(k, 'slate', 4);
+        stack(k, 1.3, -1.2, 5.3);
+        frontShields(k, team, 'heater', 2);
+        gableBoard(k, team, true);
+      });
+      at(5, (k) => {
+        hallRoof(k, 'slate');
+        stack(k, 1.3, -1.2, 5.3);
+        stack(k, 1.3, 1.6, 5.1);
+        buttresses(k);
+        armsPanel(k, team);
+        frontShields(k, team, 'heater', 2);
+        towerFlag(k, team);
+      });
+    } else if (path === 'manor') {
+      at(1, (k) => {
+        hallRoof(k, 'thatch');
+        smokeHole(k);
+        frontShields(k, team, 'round', 1);
+      });
+      at(2, (k) => {
+        louvre(k, SHINGLE, false);
+        gableBoard(k, team, false);
+        frontShields(k, team, 'heater', 2);
+      });
+      at(3, (k) => {
+        hallRoof(k, 'tile');
+        wingRoof(k, 'tile', 3);
+        louvre(k, TILE_RED, true);
+        gableBoard(k, team, false);
+        frontShields(k, team, 'heater', 2);
+        // A banner on a pole by the porch.
+        k.cyl(0.04, 3.4, TIMBER_DARK, 1.0, 1.7, FRONT + 1.45, undefined, 5);
+        k.box(0.5, 1.0, 0.02, team, 0.75, 2.8, FRONT + 1.45);
+      });
+      at(4, (k) => {
+        hallRoof(k, 'tile');
+        wingRoof(k, 'tile', 4);
+        stack(k, 1.4, -0.4, 5.4);
+        armsPanel(k, team, ROOF.base + 0.6);
+        frontShields(k, team, 'heater', 2);
+      });
+      at(5, (k) => {
+        hallRoof(k, 'tile');
+        copedGables(k, team);
+        for (const dx of [-0.25, 0.25]) stack(k, 1.4 + dx, -0.4, 5.6);
+        stack(k, 1.4, 2.0, 5.2);
+        buttresses(k);
+        armsPanel(k, team, ROOF.base + 0.6);
+        frontShields(k, team, 'heater', 4);
+        towerFlag(k, team);
+      });
+    } else {
+      at(1, (k) => {
+        hallRoof(k, 'thatch');
+        horseHeads(k);
+        smokeHole(k);
+        frontShields(k, team, 'round', 1);
+        roughFlag(k, team);
+      });
+      at(2, (k) => {
+        horseHeads(k);
+        louvre(k, SHINGLE, false);
+        gableBoard(k, team, false);
+        frontShields(k, team, 'round', 2);
+      });
+      at(3, (k) => {
+        hallRoof(k, 'tile');
+        wingRoof(k, 'tile', 3);
+        louvre(k, TILE_RED, true);
+        orielTurrets(k, team, false);
+        armsPanel(k, team, ROOF.base + 0.7);
+      });
+      at(4, (k) => {
+        hallRoof(k, 'darkTile');
+        wingRoof(k, 'darkTile', 4);
+        crowSteps(k, FRONT + 0.08, false);
+        bellLantern(k, 0x6a3a2a);
+        orielTurrets(k, team, true);
+        stack(k, 1.3, -1.6, 5.4);
+      });
+      at(5, (k) => {
+        hallRoof(k, 'slate');
+        dormers(k, 'slate');
+        crowSteps(k, FRONT + 0.08, true);
+        crowSteps(k, -FRONT - 0.08, true);
+        bellLantern(k, SLATE);
+        orielTurrets(k, team, true);
+        armsPanel(k, team, ROOF.base + 0.6);
+        towerFlag(k, team);
+        banner(k, team, 2.15, 1.8, FRONT + 0.38, 0.28, 0.8);
+      });
+    }
+  };
+}
+
 export const TOWN_HALL_LEVEL_STYLES: readonly LevelStyle[] = [
   {
     id: 'hall-log-watchtower',
@@ -735,5 +1155,32 @@ export const TOWN_HALL_LEVEL_STYLES: readonly LevelStyle[] = [
     round: 2,
     levels: 5,
     build: (team) => stoneRising(team, roundStoneLookout, 5.6),
+  },
+  {
+    id: 'hall-rising-norse',
+    name: 'Stone Rising · Norse to Norman',
+    description:
+      'Your Stone Rising wing and watchtower; the hall grows from a Norse shield hall into a Norman stone hall. I round shields by the door. II carved dragon heads on the ridge ends, a louvre over the hearth, a shield row and a painted gable board. III kite shields, a red zig-zag gable board, a weathervane on the louvre. IV a stone-slate roof, a stone chimney, heater shields with a gold chevron. V buttresses, two chimneys, a carved arms panel over the porch, a flag on the tower.',
+    round: 3,
+    levels: 5,
+    build: (team) => stoneRising(team, stoneWatchtower, 5.6, evolve('norse')),
+  },
+  {
+    id: 'hall-rising-manor',
+    name: 'Stone Rising · English Manor',
+    description:
+      'Your Stone Rising wing and watchtower; the hall follows an English manor house. I a golden thatch with a smoke hole and one shield. II wooden shingles, a louvre, a painted gable board with a team chevron. III red clay tiles, a louvre with a weathervane, a banner on a pole. IV a stone chimney stack, a carved arms panel in the gable. V stone-coped gables with carved beasts, clustered chimneys, buttresses, four heater shields, a flag on the tower.',
+    round: 3,
+    levels: 5,
+    build: (team) => stoneRising(team, stoneWatchtower, 5.6, evolve('manor')),
+  },
+  {
+    id: 'hall-rising-hansa',
+    name: 'Stone Rising · Hanseatic',
+    description:
+      'Your Stone Rising wing and watchtower; the hall becomes a north German town hall. I thatch with crossed horse-head gable boards, a smoke hole, a rough flagpole. II shingles, a louvre, a painted shield board. III red tiles, round oriel turrets on the front corners, an arms board. IV a crow-stepped stone front gable, a bell lantern on the ridge, dark tiles. V crow steps at both ends with pinnacles, a slate roof with dormers, banners and a flag on the tower.',
+    round: 3,
+    levels: 5,
+    build: (team) => stoneRising(team, stoneWatchtower, 5.6, evolve('hansa')),
   },
 ];

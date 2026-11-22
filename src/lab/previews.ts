@@ -2,7 +2,7 @@
  * Builds a small 3D showcase scene for one catalog variant: the model on a
  * round stand of grass, lit like the game, with a camera framing it.
  */
-import { HORSE_VARIANTS, RANCH_VARIANTS } from '../render/catalog/horses';
+import { HORSE_VARIANTS, type HorseModel, RANCH_VARIANTS } from '../render/catalog/horses';
 import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from '../render/catalog/defenses';
 import { MILITIA_KINDS, MILITIA_VARIANTS } from '../render/catalog/militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from '../render/catalog/militaryHalls';
@@ -34,6 +34,7 @@ import { SLEDGE_VARIANTS } from '../render/catalog/sledges';
 import { FOUNDATION_STYLES } from '../render/catalog/foundations';
 import { SCRIPTORIUM_VARIANTS } from '../render/catalog/scriptoria';
 import { footprintBox } from '../render/views/foundation';
+import { HallDrill } from '../render/views/hallDrill';
 import { TreeView } from '../render/views/treeView';
 import { TrenchesView } from '../render/trenchesView';
 import { spawnResourceNode } from '../sim/world';
@@ -67,7 +68,12 @@ import type { CatalogCategory } from '../render/catalog/types';
 import { WORKER_VARIANTS } from '../render/catalog/workers';
 import { FULL_MAP_AREA, scatterGroundDetail } from '../render/decorations';
 import { PAINTED_FLAT, PAINTED_SMOOTH } from '../render/models/geometryKit';
-import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../render/models/humanAnimation';
+import {
+  animateHuman,
+  attackAction,
+  CHOP_STANCE_YAW,
+  type HumanAction,
+} from '../render/models/humanAnimation';
 import type { HumanModel } from '../render/models/humanRig';
 import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
@@ -135,36 +141,67 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         store.setFocus?.(['wood']);
         store.setStock({ wood: 220, stone: 0, gold: 0 }, { wood: 300, stone: 0, gold: 0 });
         const levels = style.build(s.teamColor);
+        levels.setFocus?.(['wood']);
         store.root.add(levels.root);
         return { root: store.root, setLevel: levels.setLevel };
       });
     }
     case 'horse': {
+      // Front: a herd showing the coats (walking and standing). Back: a rider in
+      // the saddle, a pack horse, and horses pulling your sledge at each tier.
       const variant = resolveVariant(HORSE_VARIANTS, variantId);
       const group = new Group();
-      const walking = variant.build(s.teamColor);
-      walking.root.position.set(-1.4, 0, 0);
-      const standing = variant.build(s.teamColor);
-      standing.root.position.set(0, 0, 0.3);
-      standing.root.rotation.y = 0.8;
-      const pack = variant.build(s.teamColor);
-      pack.setPacks(true);
-      pack.root.position.set(1.4, 0, 0);
-      const mount = variant.build(s.teamColor);
-      mount.root.position.set(0, 0, -1.6);
+      const moving: { m: HorseModel; o: number }[] = [];
+      for (let i = 0; i < 6; i++) {
+        const h = variant.build(s.teamColor, i);
+        h.root.position.set((i - 2.5) * 1.15, 0, 1.6 + (i % 2) * 0.5);
+        h.root.rotation.y = i % 2 ? 0.5 : -0.3;
+        h.animate(0, false);
+        if (i % 3 === 0) moving.push({ m: h, o: i * 0.3 });
+        group.add(h.root);
+      }
+      const mount = variant.build(s.teamColor, 1);
+      mount.root.position.set(-3.0, 0, -0.6);
       const rider = s.design.militia.build(s.teamColor, 'spearman');
-      animateHuman(rider, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
-      rider.root.position.set(0, mount.saddle - 0.85, -1.6);
-      group.add(walking.root, standing.root, pack.root, mount.root, rider.root);
-      return withUpdate(showcase(s, group, 3.4), (_dt, time) => {
-        walking.animate(time * 0.8, true);
-        pack.animate(time * 0.8 + 0.3, true);
-        standing.animate(0, false);
-        mount.animate(time * 0.8, true);
+      animateHuman(rider, { action: 'idle', walkPhase: 0, swing: 0, time: 1, mounted: true });
+      rider.root.position.set(-3.0, mount.saddle - rider.hipHeight, -0.6);
+      const pack = variant.build(s.teamColor, 4);
+      pack.setPacks(true);
+      pack.root.position.set(-1.6, 0, -0.6);
+      group.add(mount.root, rider.root, pack.root);
+      moving.push({ m: mount, o: 0.5 }, { m: pack, o: 0.8 });
+      // Your sledge pick, or (until one that improves is picked) the first that does.
+      const sledgeLook = s.design.sledge.levels
+        ? s.design.sledge
+        : (SLEDGE_VARIANTS.find((v) => v.levels) ?? s.design.sledge);
+      const tiers = sledgeLook.levels ?? 1;
+      for (let t = 1; t <= tiers; t++) {
+        const holder = new Group();
+        const h = variant.build(s.teamColor, t + 1);
+        h.setHarness?.(true);
+        const sledge = sledgeLook.build(s.teamColor);
+        sledge.setTier?.(t);
+        sledge.setLoad('wood');
+        // The sledge's front sits a step behind the horse's rump.
+        sledge.root.position.z += -0.15;
+        holder.add(h.root, sledge.root);
+        holder.position.set(-0.2 + t * 1.3, 0, -0.9);
+        group.add(holder);
+        moving.push({ m: h, o: t * 0.2 });
+      }
+      return withUpdate(showcase(s, group, 4.4), (_dt, time) => {
+        for (const { m, o } of moving) m.animate(time * 0.8 + o, true);
       });
     }
     case 'ranch': {
-      const model = resolveVariant(RANCH_VARIANTS, variantId).build(s.teamColor, s.design.horse);
+      const variant = resolveVariant(RANCH_VARIANTS, variantId);
+      if (variant.levels)
+        return levelRow(s, 6.6, variant.levels, () => {
+          const m = variant.build(s.teamColor, s.design.horse);
+          m.setHorses(4);
+          return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
+        });
+      const model = variant.build(s.teamColor, s.design.horse);
       model.setHorses(6);
       return showcase(s, model.root, 5.2);
     }
@@ -176,57 +213,105 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         const holder = new Group();
         const len = 3;
         if (tier === 1) holder.add(new Mesh(s.design.fences.build(len, 7), PAINTED_FLAT));
-        else holder.add(new Mesh(style.build(len, tier * 13, tier), PAINTED_FLAT));
+        else
+          // Panels a meter long as in the game; the first one carries the way up (seed % 4 === 0).
+          for (let i = 0; i < len; i++) {
+            const panel = new Mesh(style.build(1, tier * 40 + i, tier), PAINTED_FLAT);
+            panel.position.z = i;
+            holder.add(panel);
+          }
         holder.position.set((tier - 3) * 2.2, 0, -len / 2);
         group.add(holder);
       }
       return showcase(s, group, 6.2);
     }
     case 'gate': {
-      const group = new Group();
-      group.add(resolveVariant(GATE_VARIANTS, variantId).build(s.teamColor).root);
-      for (const side of [-1, 1]) {
-        const wall = new Mesh(s.design.walls.build(2.5, side + 3, 2), PAINTED_FLAT);
-        // Panels run along +z: turn them to run along x, out from the gate.
-        wall.rotation.y = side * (Math.PI / 2);
-        wall.position.set(side * 1.3, 0, 0);
-        group.add(wall);
-      }
-      return showcase(s, group, 4.2);
+      // Each level in the wall tier it matches (I in your fence, II–V in that wall).
+      const variant = resolveVariant(GATE_VARIANTS, variantId);
+      return levelRow(s, 6.4, variant.levels ?? 1, () => {
+        const group = new Group();
+        const gate = variant.build(s.teamColor);
+        group.add(gate.root);
+        const walls: Object3D[][] = [];
+        for (let tier = 1; tier <= 5; tier++) {
+          const pieces: Object3D[] = [];
+          for (const side of [-1, 1]) {
+            const wall = new Mesh(
+              tier === 1 ? s.design.fences.build(2.5, side + 3) : s.design.walls.build(2.5, side + 3, tier),
+              PAINTED_FLAT,
+            );
+            // Panels run along +z: turn them to run along x, out from the gate.
+            wall.rotation.y = side * (Math.PI / 2);
+            wall.position.set(side * 1.3, 0, 0);
+            group.add(wall);
+            pieces.push(wall);
+          }
+          walls.push(pieces);
+        }
+        return {
+          root: group,
+          setLevel: (level, up) => {
+            gate.setLevel?.(level, up);
+            walls.forEach((w, i) => w.forEach((m) => (m.visible = i === level - 1)));
+          },
+        };
+      });
     }
     case 'watchtower': {
       const variant = resolveVariant(WATCHTOWER_VARIANTS, variantId);
       return levelRow(s, 3.2, 5, () => variant.build(s.teamColor));
     }
     case 'militia': {
+      // Each kind in its attack (club, spear, javelin, sling), offset so they don't move in step.
       const variant = resolveVariant(MILITIA_VARIANTS, variantId);
       const group = new Group();
-      MILITIA_KINDS.forEach((kind, i) => {
+      const soldiers = MILITIA_KINDS.map((kind, i) => {
         const m = variant.build(s.teamColor, kind);
-        animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 1 + i });
         m.root.position.set((i - 1.5) * 0.9, 0, 0);
         group.add(m.root);
+        return m;
       });
-      return showcase(s, group, 2.6);
+      return withUpdate(showcase(s, group, 2.6), (_dt, time) =>
+        soldiers.forEach((m, i) =>
+          animateHuman(m, {
+            action: attackAction(m.tool),
+            walkPhase: 0,
+            swing: (time * 0.7 + i * 0.27) % 1,
+            time: time + i,
+          }),
+        ),
+      );
     }
     case 'trainingYard':
     case 'throwingRange': {
+      // Every level with soldiers drilling (as while someone trains there).
       const list = category === 'trainingYard' ? TRAINING_YARD_VARIANTS : THROWING_RANGE_VARIANTS;
-      const group = new Group();
-      group.add(resolveVariant(list, variantId).build(s.teamColor).root);
-      const soldier = s.design.militia.build(
-        s.teamColor,
-        category === 'trainingYard' ? 'spearman' : 'slinger',
-      );
-      animateHuman(soldier, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
-      soldier.root.position.set(2.5, 0, 1.9);
-      soldier.root.rotation.y = -0.8;
-      group.add(soldier.root);
-      return showcase(s, group, 4.6);
+      const variant = resolveVariant(list, variantId);
+      const drills: HallDrill[] = [];
+      const make = (): { root: Group; setLevel: (l: number, up: boolean) => void } => {
+        const model = variant.build(s.teamColor);
+        const drill = new HallDrill(model.drill ?? [], s.design.militia, s.teamColor);
+        model.root.add(drill.root);
+        drills.push(drill);
+        return { root: model.root, setLevel: (l, up) => model.setLevel?.(l, up) };
+      };
+      const preview = variant.levels ? levelRow(s, 5.4, variant.levels, make) : showcase(s, make().root, 4.6);
+      return withUpdate(preview, (_dt, time) => drills.forEach((d, i) => d.update(3, time + i * 0.4)));
     }
     case 'sledge': {
-      // A worker pulling it, then the sledge with each load, side by side.
       const variant = resolveVariant(SLEDGE_VARIANTS, variantId);
+      // Sledges that improve: tier I–III in a row, each pulled by a worker with a load of logs.
+      if (variant.levels)
+        return levelRow(s, 2.6, variant.levels, () => {
+          const holder = new Group();
+          const sledge = variant.build(s.teamColor);
+          sledge.setLoad('wood');
+          const worker = s.design.worker.build(s.teamColor);
+          animateHuman(worker, { action: 'walk', walkPhase: 0.3, swing: 0, time: 1 });
+          holder.add(sledge.root, worker.root);
+          return { root: holder, setLevel: (l) => sledge.setTier?.(l) };
+        });
+      // A worker pulling it, then the sledge with each load, side by side.
       const group = new Group();
       const loads = [null, 'wood', 'stone', 'gold'] as const;
       loads.forEach((load, i) => {
@@ -246,7 +331,13 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 4.2);
     }
     case 'builderYard': {
-      const model = resolveVariant(BUILDER_YARD_VARIANTS, variantId).build(s.teamColor);
+      const yard = resolveVariant(BUILDER_YARD_VARIANTS, variantId);
+      if (yard.levels)
+        return levelRow(s, 5.2, yard.levels, () => {
+          const m = yard.build(s.teamColor);
+          return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
+        });
+      const model = yard.build(s.teamColor);
       const group = new Group();
       group.add(model.root);
       const scale = s.design.builder.build(s.teamColor);

@@ -6,6 +6,8 @@
  * wider. Scaffolding shows while an upgrade runs; a team board with gold
  * bars over the gate shows the level (I, II, III).
  */
+import { CylinderGeometry, Group, type Object3D } from 'three';
+import type { ResourceType } from '../../sim/types';
 import {
   banner,
   Dressing,
@@ -15,6 +17,7 @@ import {
   Kit,
   type LevelDressing,
   type LevelStyle,
+  PLASTER,
   scaffold,
   SHINGLE,
   SLATE,
@@ -28,6 +31,7 @@ import {
 
 const THATCH = 0xcfa75a;
 const PLANK = 0xa8763f;
+const ROPE = 0xc9b48a;
 /** The palisade runs along x = ±WALL_X and z = WALL_BACK; the gate posts stand at x = ±0.75, z = 1.3. */
 const WALL_X = 1.72;
 const WALL_BACK = -1.42;
@@ -392,6 +396,227 @@ function shedsAndRacks(team: number): LevelDressing {
   return d.done();
 }
 
+// ---------------------------------------------------------------- round 3: the store itself grows
+
+/*
+ * Round 3 (user on Watch Corners · Stone: "the small shed should get
+ * bigger and store more, not just change type; not sure about the small
+ * watchtower on top; a sign in front easily understood as storage, and
+ * below it, clean, which resource it keeps"). The keeper's cottage turns
+ * into a store barn that grows every level; a big storage sign over the
+ * gate (a crate and a barrel) with a plaque below for what it keeps; a
+ * tidy gate apron that gets finer. One option without any lookout, one
+ * with a watch room over the gate only at the stone levels.
+ */
+
+const BARN = { x0: -1.68, x1: -0.2, z0: -1.38, z1: -0.22 } as const;
+
+/** Barn walls: planks, or stone (`stone`) up to `h` from `y0`, round the barn's box. */
+function barnWalls(k: Kit, y0: number, h: number, stone: boolean): void {
+  const { x0, x1, z0, z1 } = BARN;
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  const w = x1 - x0;
+  const d = z1 - z0;
+  const c = stone ? STONE : PLANK;
+  k.box(w, h, 0.07, c, cx, y0 + h / 2, z0);
+  for (const x of [x0, x1]) k.box(0.07, h, d, c, x, y0 + h / 2, cz);
+  // The front around wide double doors (0.8 m).
+  for (const s of [-1, 1]) k.box((w - 0.8) / 2, h, 0.07, c, cx + s * (0.4 + (w - 0.8) / 4), y0 + h / 2, z1);
+  if (y0 > 0.01) k.box(0.8, h, 0.07, c, cx, y0 + h / 2, z1);
+  if (stone) {
+    for (let y = y0 + 0.3; y < y0 + h; y += 0.3) k.box(w + 0.02, 0.025, d + 0.02, STONE_DARK, cx, y, cz);
+    for (const x of [x0, x1])
+      for (const z of [z0, z1])
+        for (let y = y0 + 0.12; y < y0 + h; y += 0.3) k.box(0.14, 0.12, 0.14, STONE_LIGHT, x, y, z);
+  } else {
+    for (let x = x0 + 0.2; x < x1; x += 0.2) {
+      k.box(0.02, h, 0.08, TIMBER_DARK, x, y0 + h / 2, z0);
+      if (Math.abs(x - cx) > 0.42) k.box(0.02, h, 0.08, TIMBER_DARK, x, y0 + h / 2, z1);
+    }
+    for (const x of [x0, x1]) for (const z of [z0, z1]) k.box(0.1, h, 0.1, TIMBER_DARK, x, y0 + h / 2, z);
+  }
+}
+
+/** The barn's double doors, braced in the team color, open a crack. */
+function barnDoors(k: Kit, team: number, h: number): void {
+  const cx = (BARN.x0 + BARN.x1) / 2;
+  for (const s of [-1, 1]) {
+    k.box(0.38, h, 0.05, 0x5a3b26, cx + s * 0.2, h / 2, BARN.z1 + 0.04, [0, s * 0.12, 0]);
+    k.box(0.36, 0.06, 0.06, team, cx + s * 0.2, h * 0.3, BARN.z1 + 0.07, [0, 0, s * 0.6]);
+  }
+  k.box(0.9, 0.1, 0.1, TIMBER_DARK, cx, h + 0.04, BARN.z1 + 0.04);
+}
+
+/** A framed loft storey on the barn, its hoist beam and loft door with a sack swinging. */
+function barnLoft(k: Kit, y0: number, team: number): void {
+  const { x0, x1, z0, z1 } = BARN;
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  k.box(x1 - x0 + 0.12, 0.1, z1 - z0 + 0.16, TIMBER_DARK, cx, y0, cz + 0.04);
+  k.box(x1 - x0 + 0.08, 0.85, z1 - z0 + 0.12, PLASTER, cx, y0 + 0.47, cz + 0.04);
+  for (const x of [x0, cx - 0.35, cx + 0.35, x1])
+    k.box(0.08, 0.87, z1 - z0 + 0.14, TIMBER_DARK, x, y0 + 0.47, cz + 0.04);
+  k.box(0.5, 0.55, 0.05, 0x2a1d12, cx, y0 + 0.45, z1 + 0.11);
+  k.box(0.08, 0.08, 0.7, TIMBER_DARK, cx, y0 + 0.95, z1 + 0.35);
+  k.box(0.015, 0.45, 0.015, ROPE, cx, y0 + 0.72, z1 + 0.62);
+  k.box(0.2, 0.26, 0.16, 0xc8b490, cx, y0 + 0.38, z1 + 0.62);
+  k.box(0.5, 0.08, 0.04, team, cx, y0 + 0.82, z1 + 0.12);
+}
+
+/** A lean-to on the back wall's right end, open at the front: crates and barrels under it. */
+function backLeanTo(k: Kit, stone: boolean): void {
+  if (stone) k.box(0.9, 0.35, 0.5, STONE, 1.18, 0.17, -1.13);
+  for (const x of [0.78, 1.58]) k.cyl(0.05, 1.3, TIMBER_DARK, x, 0.65, -0.9);
+  k.box(1.0, 0.06, 0.62, stone ? SLATE : SHINGLE, 1.18, 1.32, -1.12, [0.35, 0, 0]);
+  const y = stone ? 0.35 : 0;
+  crate(k, 0.95, y, -1.15, 0.32);
+  crate(k, 0.95, y + 0.32, -1.15, 0.3);
+  barrel(k, 1.35, y, -1.15);
+}
+
+/** The storage sign over the gate: a crate and a barrel painted on a board, on posts up from the gate. */
+function storageSign(k: Kit, team: number, stone: boolean): void {
+  for (const x of [-0.75, 0.75]) k.box(0.1, 0.8, 0.1, stone ? STONE : TIMBER_DARK, x, 2.3, 1.36);
+  k.box(1.3, 0.5, 0.06, stone ? STONE_LIGHT : 0xd9c39a, 0, 2.38, 1.4);
+  k.box(1.36, 0.06, 0.08, team, 0, 2.66, 1.4);
+  k.box(1.36, 0.06, 0.08, team, 0, 2.11, 1.4);
+  // The crate: a box with a cross brace.
+  k.box(0.32, 0.3, 0.03, 0xa8763f, -0.22, 2.38, 1.44);
+  k.box(0.32, 0.03, 0.035, TIMBER_DARK, -0.22, 2.38, 1.45, [0, 0, 0.75]);
+  k.box(0.32, 0.03, 0.035, TIMBER_DARK, -0.22, 2.38, 1.45, [0, 0, -0.75]);
+  // The barrel: a rounded body with hoops.
+  k.add(new CylinderGeometry(0.13, 0.13, 0.03, 10), 0x8a5a34, [0.25, 2.38, 1.44], [Math.PI / 2, 0, 0]);
+  k.box(0.28, 0.025, 0.035, IRON, 0.25, 2.3, 1.45);
+  k.box(0.28, 0.025, 0.035, IRON, 0.25, 2.46, 1.45);
+}
+
+/** The plaque under the storage sign: what the store keeps (a log end, a cut block, a coin). */
+function resourcePlaques(): { root: Object3D; setFocus(resources: readonly ResourceType[]): void } {
+  const make = (draw: (k: Kit) => void): Object3D => {
+    const k = new Kit();
+    k.box(0.36, 0.3, 0.05, 0xece2c8, 0, 0, 0);
+    k.box(0.4, 0.04, 0.06, TIMBER_DARK, 0, 0.16, 0);
+    k.box(0.4, 0.04, 0.06, TIMBER_DARK, 0, -0.16, 0);
+    draw(k);
+    return k.mesh();
+  };
+  const icons: Record<ResourceType, Object3D> = {
+    wood: make((k) => {
+      k.add(new CylinderGeometry(0.1, 0.1, 0.03, 10), 0xdcbc8a, [0, 0, 0.03], [Math.PI / 2, 0, 0]);
+      k.add(new CylinderGeometry(0.045, 0.045, 0.035, 8), 0x8a5e36, [0, 0, 0.035], [Math.PI / 2, 0, 0]);
+    }),
+    stone: make((k) => {
+      k.box(0.22, 0.14, 0.03, 0xb4afa5, 0, 0, 0.03);
+      k.box(0.22, 0.02, 0.035, 0x7d786f, 0, 0, 0.035);
+    }),
+    gold: make((k) => {
+      k.add(new CylinderGeometry(0.09, 0.09, 0.03, 12), GOLD, [0, 0, 0.03], [Math.PI / 2, 0, 0]);
+    }),
+  };
+  const root = new Group();
+  for (const o of Object.values(icons)) root.add(o);
+  // Hung just under the storage sign, over the gate's own emblem board.
+  root.position.set(0, 1.9, 1.48);
+  const setFocus = (resources: readonly ResourceType[]): void => {
+    const shown = resources.length > 0 ? resources : (['wood'] as const);
+    let i = 0;
+    for (const r of ['wood', 'stone', 'gold'] as const) {
+      const o = icons[r];
+      o.visible = shown.includes(r);
+      if (o.visible) o.position.x = (i++ - (shown.length - 1) / 2) * 0.42;
+    }
+  };
+  setFocus(['wood']);
+  return { root, setFocus };
+}
+
+/** A tidy apron inside the gate: boards (II–III), then flagstones with a kerb (IV–V). */
+function gateApron(k: Kit, stone: boolean): void {
+  if (!stone) {
+    for (let i = 0; i < 5; i++) k.box(1.3, 0.035, 0.2, i % 2 ? PLANK : 0x96683a, 0, 0.05, 1.2 - i * 0.22);
+    return;
+  }
+  for (let i = 0; i < 3; i++)
+    for (const s of [-1, 1])
+      k.box(0.62, 0.05, 0.3, i % 2 ? STONE_LIGHT : STONE, s * 0.32, 0.05, 1.18 - i * 0.32);
+  for (const s of [-1, 1]) k.box(0.08, 0.1, 1.0, STONE_DARK, s * 0.68, 0.06, 0.85);
+}
+
+function growingStore(team: number, gateTower: boolean): LevelDressing {
+  const d = new Dressing();
+  const cx = (BARN.x0 + BARN.x1) / 2;
+  const cz = (BARN.z0 + BARN.z1) / 2;
+  // The sign at every level: plank board on timber posts, then on stone posts from IV.
+  const sign = new Kit();
+  storageSign(sign, team, false);
+  d.when((l) => l <= 3, sign);
+  const stoneSign = new Kit();
+  storageSign(stoneSign, team, true);
+  d.from(4, stoneSign);
+  // II: a plank barn round the cottage with wide doors, the apron.
+  const two = new Kit();
+  barnWalls(two, 0, 1.4, false);
+  barnDoors(two, team, 1.2);
+  // Steep enough to cover the cottage's thatch and gable horns inside.
+  two.gable(BARN.z1 - BARN.z0 + 0.4, BARN.x1 - BARN.x0 + 0.3, 1.4, 1.1, SHINGLE, cx, cz, 'x');
+  gateApron(two, false);
+  d.only(2, two);
+  // III: a loft storey with a hoist, and the lean-to along the back.
+  const three = new Kit();
+  barnWalls(three, 0, 1.4, false);
+  barnDoors(three, team, 1.2);
+  barnLoft(three, 1.4, team);
+  three.gable(BARN.z1 - BARN.z0 + 0.45, BARN.x1 - BARN.x0 + 0.35, 2.32, 0.85, SHINGLE, cx, cz + 0.04, 'x');
+  backLeanTo(three, false);
+  gateApron(three, false);
+  d.only(3, three);
+  // IV: the ground floor in stone under the loft, slate roofs, a flagged apron.
+  const four = new Kit();
+  barnWalls(four, 0, 1.4, true);
+  barnDoors(four, team, 1.2);
+  barnLoft(four, 1.4, team);
+  four.gable(BARN.z1 - BARN.z0 + 0.45, BARN.x1 - BARN.x0 + 0.35, 2.32, 0.85, SLATE, cx, cz + 0.04, 'x');
+  backLeanTo(four, true);
+  gateApron(four, true);
+  d.only(4, four);
+  // V: all stone, two storeys, a dressed front and a banner.
+  const five = new Kit();
+  barnWalls(five, 0, 1.4, true);
+  barnWalls(five, 1.4, 0.9, true);
+  barnDoors(five, team, 1.2);
+  five.window(cx - 0.4, 1.85, BARN.z1 + 0.04, 'z+', 0.4, STONE_DARK);
+  five.window(cx + 0.4, 1.85, BARN.z1 + 0.04, 'z+', 0.4, STONE_DARK);
+  five.gable(BARN.z1 - BARN.z0 + 0.4, BARN.x1 - BARN.x0 + 0.3, 2.3, 0.85, SLATE, cx, cz, 'x');
+  banner(five, team, BARN.x1 - 0.15, 2.2, BARN.z1 + 0.05, 0.24, 0.7);
+  backLeanTo(five, true);
+  gateApron(five, true);
+  d.from(5, five);
+  if (gateTower) {
+    // A watch room over the gate only once it's stone (no little towers on the corners).
+    const tower = new Kit();
+    for (const x of [-0.75, 0.75]) {
+      tower.box(0.36, 2.0, 0.36, STONE, x, 1.0, 1.3);
+      for (let y = 0.3; y < 2.0; y += 0.4) tower.box(0.38, 0.03, 0.38, STONE_DARK, x, y, 1.3);
+    }
+    tower.box(1.8, 0.1, 0.6, STONE_LIGHT, 0, 2.72, 1.2);
+    tower.box(1.6, 0.5, 0.5, PLANK, 0, 3.0, 1.18);
+    for (let x = -0.7; x <= 0.71; x += 0.28) tower.box(0.04, 0.5, 0.52, TIMBER_DARK, x, 3.0, 1.18);
+    tower.box(0.4, 0.18, 0.03, GLOW, 0, 3.05, 1.44);
+    tower.cone(1.2, 0.6, team, 0, 3.55, 1.18);
+    tower.cone(0.06, 0.22, GOLD, 0, 3.95, 1.18);
+    d.from(4, tower);
+  }
+  d.building(2, scaffold(new Kit(), BARN.x0 - 0.05, BARN.x1 + 0.05, BARN.z0, BARN.z1 + 0.1, 2.0));
+  d.building(3, scaffold(new Kit(), BARN.x0 - 0.05, BARN.x1 + 0.05, BARN.z0, BARN.z1 + 0.1, 2.8));
+  d.building(4, scaffold(new Kit(), BARN.x0 - 0.05, BARN.x1 + 0.05, BARN.z0, BARN.z1 + 0.1, 1.6));
+  d.building(5, scaffold(new Kit(), BARN.x0 - 0.05, BARN.x1 + 0.05, BARN.z0, BARN.z1 + 0.1, 2.6));
+  const plaques = resourcePlaques();
+  d.from(1, plaques.root);
+  const done = d.done();
+  return { ...done, setFocus: plaques.setFocus };
+}
+
 export const STOREHOUSE_LEVEL_STYLES: readonly LevelStyle[] = [
   {
     id: 'store-granary-loft',
@@ -433,5 +658,23 @@ export const STOREHOUSE_LEVEL_STYLES: readonly LevelStyle[] = [
     round: 2,
     levels: 5,
     build: watchCornersStone,
+  },
+  {
+    id: 'store-growing-barn',
+    name: 'Growing Barn',
+    description:
+      'No lookouts: the store itself grows. II the cottage becomes a plank barn with wide team-braced doors; III a loft storey with a hoist and a lean-to of crates along the back; IV a stone ground floor, slate roofs; V a two-storey stone barn. A storage sign (crate and barrel) over the gate at every level, with a plaque below for what it keeps; a tidy apron inside the gate, boards then flagstones.',
+    round: 3,
+    levels: 5,
+    build: (team) => growingStore(team, false),
+  },
+  {
+    id: 'store-growing-barn-gate',
+    name: 'Growing Barn · Gate Tower',
+    description:
+      'The Growing Barn, with one watch room over the gate once it turns to stone (IV, V) instead of little towers on the corners.',
+    round: 3,
+    levels: 5,
+    build: (team) => growingStore(team, true),
   },
 ];

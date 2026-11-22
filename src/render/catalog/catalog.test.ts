@@ -1,6 +1,7 @@
 import { Box3, type Mesh, Scene, Vector3 } from 'three';
 import { HORSE_VARIANTS, RANCH_VARIANTS } from './horses';
-import { WATCHTOWER_VARIANTS } from './defenses';
+import { SLEDGE_VARIANTS } from './sledges';
+import { WATCHTOWER_VARIANTS, GATE_VARIANTS } from './defenses';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { lineCells, setSurface } from '../../sim/ground';
 import { terrainHeight } from '../../sim/terrain';
@@ -9,7 +10,8 @@ import { TrenchesView } from '../trenchesView';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { describe, expect, it } from 'vitest';
 import { createTerrainSpec } from '../../sim/terrain';
-import { animateHuman } from '../models/humanAnimation';
+import { animateHuman, attackAction } from '../models/humanAnimation';
+import { MILITIA_KINDS, MILITIA_VARIANTS } from './militia';
 import { createMountainRock } from '../mountainRock';
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
@@ -131,6 +133,28 @@ describe('building levels', () => {
       const one = shownTop(m.root);
       m.setLevel?.(5, false);
       expect(shownTop(m.root), v.id).toBeGreaterThan(one);
+    }
+  });
+
+  it('keeps every leveled ranch, watchtower, gate and militia hall inside its footprint at every level', () => {
+    const leveled = [
+      ...RANCH_VARIANTS.map((v) => ({ v, kind: 'ranch' as const, m: v.build(0x3a6fd8, HORSE_VARIANTS[0]!) })),
+      ...WATCHTOWER_VARIANTS.map((v) => ({ v, kind: 'watchtower' as const, m: v.build(0x3a6fd8) })),
+      ...GATE_VARIANTS.map((v) => ({ v, kind: 'gate' as const, m: v.build(0x3a6fd8) })),
+      ...TRAINING_YARD_VARIANTS.map((v) => ({ v, kind: 'trainingYard' as const, m: v.build(0x3a6fd8) })),
+      ...THROWING_RANGE_VARIANTS.map((v) => ({ v, kind: 'throwingRange' as const, m: v.build(0x3a6fd8) })),
+      ...BUILDER_YARD_VARIANTS.map((v) => ({ v, kind: 'builderYard' as const, m: v.build(0x3a6fd8) })),
+    ];
+    for (const { v, kind, m } of leveled) {
+      if (!m.setLevel) continue;
+      // Gates straddle the wall they sit in: their piers may reach a little past it.
+      const slack = kind === 'gate' ? 0.3 : 0.12;
+      for (const [level, up] of states) {
+        m.setLevel(level, up);
+        expect(outsideFootprint(m.root, kind, 1.5, slack), `${v.id} level ${level}${up ? '+' : ''}`).toEqual(
+          [],
+        );
+      }
     }
   });
 
@@ -301,6 +325,66 @@ describe('catalog', () => {
         const reach = Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
         expect(reach, `${style.id} ${seed}`).toBeGreaterThan(0.6);
         expect(reach, `${style.id} ${seed}`).toBeLessThan(1.5);
+      }
+    }
+  });
+
+  it('mixes coats in a herd, harnesses horses for pulling, and steps sledges up a look per tier', () => {
+    const colors = (root: Object3D): string => {
+      const out: number[] = [];
+      root.traverse((o) => {
+        const mesh = o as Mesh;
+        const c = mesh.isMesh ? mesh.geometry.getAttribute('color') : undefined;
+        if (c) out.push(c.getX(0), c.getY(0), c.getZ(0));
+      });
+      return out.map((n) => n.toFixed(3)).join(',');
+    };
+    for (const v of HORSE_VARIANTS.filter((h) => h.round >= 2)) {
+      expect(colors(v.build(0x3a6fd8, 0).root), v.id).not.toBe(colors(v.build(0x3a6fd8, 1).root));
+      const h = v.build(0x3a6fd8);
+      expect(h.setHarness, v.id).toBeDefined();
+      expect(h.saddle, v.id).toBeGreaterThan(0.9);
+      expect(h.saddle, v.id).toBeLessThan(1.6);
+    }
+    for (const v of SLEDGE_VARIANTS.filter((x) => x.levels)) {
+      const m = v.build(0x3a6fd8);
+      const shown = (): number => m.root.children.findIndex((c) => c.visible);
+      const seen = new Set<number>();
+      for (let t = 1; t <= (v.levels ?? 1); t++) {
+        m.setTier?.(t);
+        seen.add(shown());
+      }
+      expect(seen.size, v.id).toBe(v.levels);
+    }
+  });
+
+  it('animates every militia attack and drill spot with the feet on the ground, and sits riders astride', () => {
+    for (const v of MILITIA_VARIANTS) {
+      for (const kind of MILITIA_KINDS) {
+        const m = v.build(0x3a6fd8, kind);
+        const action = attackAction(m.tool);
+        expect(['strike', 'thrust', 'throw', 'sling'], `${v.id} ${kind}`).toContain(action);
+        for (const t of [0, 0.3, 0.6, 0.9]) {
+          animateHuman(m, { action, walkPhase: 0, swing: t, time: t });
+          const box = new Box3().setFromObject(m.root);
+          expect(box.min.y, `${v.id} ${kind} ${t}`).toBeGreaterThan(-0.15);
+        }
+        // Astride a saddle the feet come up off the ground (the legs bend round the horse).
+        animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 0, mounted: true });
+        m.root.updateMatrixWorld(true);
+        const foot = new Vector3();
+        for (const ankle of [m.joints.lAnkle, m.joints.rAnkle])
+          expect(ankle.getWorldPosition(foot).y, `${v.id} ${kind} mounted`).toBeGreaterThan(0.2);
+      }
+    }
+    for (const v of [...TRAINING_YARD_VARIANTS, ...THROWING_RANGE_VARIANTS]) {
+      const fp = BUILDING_DEFS.trainingYard.footprint[0]!;
+      if (fp.shape !== 'rect') continue;
+      for (const spot of v.build(0x3a6fd8).drill ?? []) {
+        expect(spot.x, v.id).toBeGreaterThan(fp.minX);
+        expect(spot.x, v.id).toBeLessThan(fp.maxX);
+        expect(spot.z, v.id).toBeGreaterThan(fp.minZ);
+        expect(spot.z, v.id).toBeLessThan(fp.maxZ);
       }
     }
   });
@@ -476,7 +560,7 @@ describe('building grounds', () => {
     }
   });
 
-  it('improves the packed earth yard with the building: more to it at each level', () => {
+  it('changes the packed earth yard at every level (user: wood and stone levels looked alike)', () => {
     const style = FOUNDATION_STYLES.find((f) => f.id === 'packed-earth')!;
     const box = { minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 };
     const count = (level: number): number => {
@@ -487,7 +571,9 @@ describe('building grounds', () => {
       });
       return n;
     };
-    expect(count(2)).toBeGreaterThan(count(1));
-    expect(count(3)).toBeGreaterThan(count(1));
+    const counts = [1, 2, 3, 4, 5].map(count);
+    expect(new Set(counts).size).toBe(5);
+    // From II on there is always something built on the yard, not just earth.
+    for (const n of counts.slice(1)) expect(n).toBeGreaterThan(counts[0]! / 2);
   });
 });

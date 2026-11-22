@@ -62,14 +62,14 @@ export class ConstructionView implements BuildingView {
 
   /**
    * @param refresh called every frame once the building is finished (e.g. to
-   *   show stored goods)
+   *   show stored goods), with the world and the time in seconds
    */
   constructor(
     building: Building,
     world: World,
     model: Object3D,
     teamColor: number,
-    private readonly refresh?: (building: Building) => void,
+    private readonly refresh?: (building: Building, world: World, time: number) => void,
   ) {
     this.pickTarget = model;
     model.userData['entityId'] = building.id;
@@ -106,11 +106,11 @@ export class ConstructionView implements BuildingView {
     if (building.complete) this.finish();
   }
 
-  update(building: Building, _world: World, f: BuildingFrame): void {
+  update(building: Building, world: World, f: BuildingFrame): void {
     this.ring.update(f.ring, f.time);
     if (building.complete) {
       if (this.originals) this.finish();
-      this.refresh?.(building);
+      this.refresh?.(building, world, f.time);
       return;
     }
     const progress = buildFraction(building);

@@ -245,6 +245,24 @@ describe('town hall levels', () => {
     expect(hall.research).toEqual([]);
   });
 
+  it("the Builder's Yard's own levels open more wood skills to study there", () => {
+    const { world, at } = setup();
+    const yard = at('sawpits');
+    expect(yard.level).toBe(1);
+    expect(techState(world, 0, 'sawpits')).toBe('needsBuilding');
+    startResearch(world, yard, 'sawpits');
+    expect(yard.research).toEqual([]);
+    yard.level = 2;
+    expect(techState(world, 0, 'sawpits')).toBe('available');
+    const rate = unitStat(world, 0, 'builder', 'buildRate');
+    research(world, yard, 'sawpits');
+    expect(unitStat(world, 0, 'builder', 'buildRate')).toBeCloseTo(rate * 1.15);
+    // The next needs the yard at III.
+    expect(techState(world, 0, 'timberLofts')).toBe('needsBuilding');
+    yard.level = 3;
+    expect(techState(world, 0, 'timberLofts')).toBe('available');
+  });
+
   it('a level needs its research (Joinery for II)', () => {
     const { world, hall } = setup();
     hall.level = 1;

@@ -104,8 +104,9 @@ export interface UnitDef {
  * Per-player numbers research can raise (see `playerStat` in sim/tech.ts).
  * `salvageShare`: the part of a building's cost a demolition gives back.
  * `trenchClimb`: multiplies how slow a trench's walls are to climb.
+ * `sledgeTier`: which sledge workers drag (SLEDGE_TIERS; research raises it).
  */
-export const PLAYER_STATS = { salvageShare: 0.5, trenchClimb: 1, ranchRoom: 0 } as const;
+export const PLAYER_STATS = { salvageShare: 0.5, trenchClimb: 1, ranchRoom: 0, sledgeTier: 1 } as const;
 
 /**
  * Research (systems/research.ts). `learnerRate[n]`: how fast a topic moves
@@ -371,6 +372,18 @@ export const GEAR_DEFS: Record<Gear, { carry: number; carrySpeed: number }> = {
   sledge: { carry: 1.75, carrySpeed: 0.95 },
   horse: { carry: 3, carrySpeed: 1 / 0.85 },
 };
+
+/**
+ * Sledges get better with research (user: "the sledge should have
+ * evolution with research"): I the first sledge, II a box sledge (Box
+ * Sledges), III a wheeled handcart (Wheeled Carts). Every sledge in use is
+ * refitted as the research lands. Index = tier - 1; tier I is GEAR_DEFS.sledge.
+ */
+export const SLEDGE_TIERS: readonly { carry: number; carrySpeed: number }[] = [
+  GEAR_DEFS.sledge,
+  { carry: 2.1, carrySpeed: 0.97 },
+  { carry: 2.5, carrySpeed: 1 },
+];
 
 /** Gear a building fits units with: they walk in, pay, and come out with it, back to their job. */
 export interface FitOption {

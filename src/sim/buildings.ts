@@ -190,3 +190,19 @@ export function doorSpot(world: World, building: Building): Vec2 {
   const cell = nearestWalkableCell(world.nav, spot, Math.ceil(6 / world.nav.cellSize));
   return cell >= 0 ? cellCenter(world.nav, cell) : spot;
 }
+
+/**
+ * How many people are training at a building right now: units ordered
+ * there (the first is being trained), units inside retraining or being
+ * fitted, and soldiers inside drilling. Read-only, for feedback (the
+ * militia halls show that many drilling).
+ */
+export function traineesAt(world: World, building: Building): number {
+  let n = building.queue.length > 0 ? 1 : 0;
+  for (const unit of world.units.values()) {
+    const t = unit.task;
+    if (t.kind === 'train' && t.phase === 'training' && t.buildingId === building.id) n++;
+    else if (t.kind === 'drill' && t.phase === 'drilling' && t.buildingId === building.id) n++;
+  }
+  return n;
+}

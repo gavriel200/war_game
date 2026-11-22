@@ -17,11 +17,12 @@ import { footprintSurface, type SurfaceInfo } from '../../sim/footprint';
 import { terrainHeight } from '../../sim/terrain';
 import type { Unit, UnitKind } from '../../sim/types';
 import { isInside, type World } from '../../sim/world';
+import { playerStat } from '../../sim/tech';
 import type { BuilderVariant } from '../catalog/builders';
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
 import type { WorkerVariant } from '../catalog/workers';
-import { animateHuman, CHOP_STANCE_YAW, type HumanAction } from '../models/humanAnimation';
+import { animateHuman, attackAction, CHOP_STANCE_YAW, type HumanAction } from '../models/humanAnimation';
 import type { HumanModel } from '../models/humanRig';
 import { type RingState, SelectionRing } from './selectionRing';
 
@@ -89,6 +90,8 @@ export class UnitView {
   private sledge: SledgeModel | null = null;
   /** Turns the sledge with the body (the model keeps its own offset behind the back). */
   private readonly sledgeHolder = new Group();
+  /** Which of the horse look's coats this unit's horse wears (herds mix them). */
+  private readonly coat: number;
 
   constructor(
     unit: Unit,
@@ -96,6 +99,7 @@ export class UnitView {
     private readonly teamColor: number,
   ) {
     this.kind = unit.kind;
+    this.coat = (unit.id * 7) % 11;
     this.model = buildUnitModel(looks, unit.kind, teamColor);
     this.ring = new SelectionRing(0.55, teamColor);
     this.root.add(this.model.root, this.ring.root);
@@ -151,7 +155,7 @@ export class UnitView {
       // Facing the enemy; the strike or throw timed to the attack (impact as it lands).
       const foe = world.units.get(task.targetId);
       if (foe) targetYaw = Math.atan2(foe.pos.x - unit.pos.x, foe.pos.z - unit.pos.z);
-      action = UNIT_DEFS[unit.kind].ranged ? 'chop' : 'mine';
+      action = attackAction(this.model.tool);
       const period = secondsToTicks(UNIT_DEFS[unit.kind].attackSeconds);
       swing = Math.min(1, 1 - (unit.cooldown - alpha) / period);
     } else if (harvesting && task.nodeId !== null) {
@@ -198,7 +202,7 @@ export class UnitView {
     this.model.root.rotation.y = this.yaw;
     if (moving) this.walkPhase += ((stepLength / TICK_SECONDS) * dt) / STRIDE;
 
-    this.updateSledge(unit, carrying);
+    this.updateSledge(unit, world, carrying);
     this.updateHorses(unit, moving);
     this.drops.visible = action === 'tend' && task.kind === 'tend' && task.job === 'water';
     this.drops.rotation.y = this.yaw;
@@ -209,6 +213,7 @@ export class UnitView {
       // Offset per unit so idle villagers never move in unison.
       time: time + unit.id * 3.7,
       load: unit.cargo?.resource ?? 'wood',
+      mounted: this.horse !== null,
     });
 
     this.ring.update(ring, time);
@@ -221,10 +226,10 @@ export class UnitView {
     this.model.root.position.y = 0;
     this.model.root.visible = kind !== 'horse';
     if (!mounted(kind)) return;
-    this.horse = this.looks.horse.build(this.teamColor);
+    this.horse = this.looks.horse.build(this.teamColor, this.coat);
     this.root.add(this.horse.root);
     // The rider sits in the saddle (hips at the saddle's height).
-    this.model.root.position.y = this.horse.saddle - 0.85;
+    this.model.root.position.y = this.horse.saddle - this.model.hipHeight;
   }
 
   private updateHorses(unit: Unit, moving: boolean): void {
@@ -237,7 +242,7 @@ export class UnitView {
       return;
     }
     if (!this.packHorse) {
-      this.packHorse = this.looks.horse.build(this.teamColor);
+      this.packHorse = this.looks.horse.build(this.teamColor, this.coat);
       this.packHorse.setPacks(true);
       this.packHorse.root.scale.setScalar(0.85);
       this.root.add(this.packHorse.root);
@@ -256,7 +261,7 @@ export class UnitView {
   }
 
   /** A fitted sledge trails behind, turned with the body, showing its load. */
-  private updateSledge(unit: Unit, carrying: boolean): void {
+  private updateSledge(unit: Unit, world: World, carrying: boolean): void {
     if (unit.gear !== 'sledge') {
       if (this.sledge) this.sledge.root.visible = false;
       return;
@@ -267,6 +272,7 @@ export class UnitView {
       this.root.add(this.sledgeHolder);
     }
     this.sledge.root.visible = true;
+    this.sledge.setTier?.(playerStat(world, unit.owner, 'sledgeTier'));
     this.sledgeHolder.rotation.y = this.yaw;
     this.sledge.setLoad(carrying ? (unit.cargo?.resource ?? null) : null);
   }
