@@ -478,7 +478,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   townHall:
     'The heart of your settlement. Trains workers (wood); researches the town (homes, the other halls, quarrying). Its levels open more research.',
   miningWorkshop: 'Train workers into miners here (they mine stone and gold). Researches mining.',
-  storehouse: 'Extra storage for the resources you tick.',
+  storehouse: 'Storage for one resource (choose which below). General Stores keep everything.',
+  warehouse: 'Keeps wood, stone and gold together.',
   scriptorium:
     'A house of learning: learners here study topics alongside the town hall. Send them in yourself; more learners go faster. Upgrade it to study more topics at once.',
   trainingYard:

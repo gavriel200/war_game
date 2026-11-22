@@ -764,7 +764,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /**
    * Storage. Placed as a Wood, Stone or Gold Store (the player's choice sets
-   * `Building.accepts`, and its look); it holds 300 of that resource.
+   * `Building.accepts`, and its look); it keeps that one resource (user: "by
+   * default you build a storage for a specific resource"). The General
+   * Store (warehouse) keeps any.
    */
   storehouse: {
     radius: 2.2,
@@ -785,6 +787,33 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
       60,
       [150, 200, 300, 400].map((n) => ({ storage: { wood: n, stone: n, gold: n } })),
       [60, 110, 200, 300],
+    ),
+  },
+  /**
+   * A general store (user: "later you will be able to build a special
+   * storage that can hold any type"): researched at the Builder's Yard
+   * (General Stores); room for every resource at once, a little less of each
+   * than a store keeping one.
+   */
+  warehouse: {
+    radius: 2.7,
+    // Every General Store option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -2.2, maxX: 2.2, minZ: -1.7, maxZ: 1.7 }],
+    dropOff: ['wood', 'stone', 'gold'],
+    storage: { wood: 200, stone: 200, gold: 200 },
+    population: 0,
+    hp: 650,
+    buildable: true,
+    cost: { wood: 220, stone: 40 },
+    buildSeconds: 90,
+    trains: [],
+    retrains: [],
+    researches: false,
+    unlock: 'warehouse',
+    levels: woodFirstLevels(
+      220,
+      [100, 150, 200, 300].map((n) => ({ storage: { wood: n, stone: n, gold: n } })),
+      [80, 140, 240, 340],
     ),
   },
   /** The woodcraft hall: researches woodcutting; a worker sent there plants and waters trees. */

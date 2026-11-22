@@ -82,3 +82,28 @@ describe('resources live in buildings', () => {
     );
   });
 });
+
+describe('one resource per store, General Stores keep all', () => {
+  it('a storehouse keeps exactly one resource; switching to another is allowed, keeping two is not', () => {
+    const world = createTestWorld();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 10, z: 0 });
+    store.accepts = ['wood'];
+    enqueueCommand(world, {
+      type: 'setStoreFilter',
+      playerId: 0,
+      buildingId: store.id,
+      accepts: ['wood', 'stone'],
+    });
+    runTicks(world, 1);
+    expect(store.accepts).toEqual(['wood']);
+    enqueueCommand(world, { type: 'setStoreFilter', playerId: 0, buildingId: store.id, accepts: ['stone'] });
+    runTicks(world, 1);
+    expect(store.accepts).toEqual(['stone']);
+  });
+
+  it('a General Store takes wood, stone and gold', () => {
+    const world = createTestWorld();
+    const wh = spawnBuilding(world, 'warehouse', 0, { x: 10, z: 0 });
+    for (const r of ['wood', 'stone', 'gold'] as const) expect(buildingCapacity(world, wh, r)).toBe(200);
+  });
+});

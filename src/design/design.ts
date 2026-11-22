@@ -38,6 +38,7 @@ import { ROCK_STYLES, type RockStyle } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
+import { WAREHOUSE_VARIANTS, type WarehouseVariant } from '../render/catalog/warehouses';
 import { TOWN_HALL_VARIANTS, type TownHallVariant } from '../render/catalog/townHalls';
 import { TOWN_HALL_LEVEL_STYLES } from '../render/catalog/townHallLevels';
 import { STOREHOUSE_LEVEL_STYLES } from '../render/catalog/storehouseLevels';
@@ -53,6 +54,7 @@ export interface ActiveDesign {
   storehouseLevels: LevelStyle;
   workshop: WorkshopVariant;
   storehouse: StorehouseVariant;
+  warehouse: WarehouseVariant;
   forester: ForesterVariant;
   builderYard: BuilderYardVariant;
   sledge: SledgeVariant;
@@ -91,6 +93,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     storehouseLevels: resolveVariant(STOREHOUSE_LEVEL_STYLES, pick('storehouseLevels')),
     workshop: resolveVariant(WORKSHOP_VARIANTS, pick('workshop')),
     storehouse: resolveVariant(STOREHOUSE_VARIANTS, pick('storehouse')),
+    warehouse: resolveVariant(WAREHOUSE_VARIANTS, pick('warehouse')),
     forester: resolveVariant(FORESTER_VARIANTS, pick('forester')),
     builderYard: resolveVariant(BUILDER_YARD_VARIANTS, pick('builderYard')),
     sledge: resolveVariant(SLEDGE_VARIANTS, pick('sledge')),

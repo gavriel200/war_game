@@ -47,6 +47,7 @@ export type Unlock =
   | 'watchtowers'
   | 'gates'
   | 'ranch'
+  | 'warehouse'
   | 'packHorses'
   | 'riding'
   /** Building levels II–V, for every kind of building (Builder's Yard research). */
@@ -118,6 +119,7 @@ export type TechId =
   | 'masterBuilders'
   | 'sawpits'
   | 'timberLofts'
+  | 'generalStores'
   | 'guildTools'
   | 'fences'
   | 'trenches'
@@ -465,6 +467,18 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     hallLevel: 2,
     buildingLevel: 3,
     effects: [{ kind: 'storage', building: 'storehouse', add: { wood: 100 } }],
+  },
+  generalStores: {
+    name: 'General Stores',
+    description:
+      'Build General Stores: a big store that keeps wood, stone and gold together (200 of each, more with its levels). Needs the yard at level II.',
+    branch: 'building',
+    cost: { wood: 250, stone: 50 },
+    seconds: 150,
+    requires: [],
+    hallLevel: 2,
+    buildingLevel: 2,
+    effects: [{ kind: 'unlock', what: 'warehouse' }],
   },
   guildTools: {
     name: 'Guild Tools',

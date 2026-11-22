@@ -22,6 +22,7 @@ import { ROCK_STYLES } from './rocks';
 import { WATER_STYLES } from './water';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
+import { WAREHOUSE_VARIANTS } from './warehouses';
 import { STOREHOUSE_LEVEL_STYLES } from './storehouseLevels';
 import { TOWN_HALL_LEVEL_STYLES } from './townHallLevels';
 import { TOWN_HALL_VARIANTS } from './townHalls';
@@ -116,6 +117,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New: the horse used everywhere: wild herds, ranch paddocks, pack horses and under riders. Shown walking, standing, with packs, and with a rider.',
     variants: HORSE_VARIANTS,
+  },
+  {
+    id: 'warehouse',
+    label: 'General Store',
+    description:
+      'New (researched: General Stores): one store for wood, stone and gold together. Left to right: levels I–V, with goods piled as it fills (each kind gets its share of the piles).',
+    variants: WAREHOUSE_VARIANTS,
   },
   {
     id: 'ranch',

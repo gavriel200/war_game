@@ -149,11 +149,17 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     ) {
       const rock = findNearestNode(world, 'stone', hall.pos, 80);
       if (rock) place('storehouse', rock.pos, 2, 'stone');
+    } else if (
+      hall.level >= 3 &&
+      mine.some((b) => b.accepts?.includes('stone')) &&
+      !mine.some((b) => b.accepts?.includes('gold')) &&
+      wood >= 60
+    ) {
+      // Stores keep one resource: gold needs its own.
+      const vein = findNearestNode(world, 'gold', hall.pos, 80);
+      if (vein) place('storehouse', vein.pos, 2, 'gold');
     }
   }
-  for (const b of mine)
-    if (b.kind === 'storehouse' && b.complete && b.accepts?.length === 1 && b.accepts[0] === 'stone')
-      out.push({ type: 'setStoreFilter', playerId: me, buildingId: b.id, accepts: ['stone', 'gold'] });
 
   // ---- Research: each hall studies the first topic on the list it can; one learner each.
   for (const b of mine) {

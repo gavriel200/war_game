@@ -168,6 +168,18 @@ export class WorldView {
           model.setLevel?.(b.level, b.upgrade !== null),
         );
       }
+      case 'warehouse': {
+        const model = this.design.warehouse.build(team);
+        model.setLevel(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) => {
+          model.setLevel(b.level, b.upgrade !== null);
+          model.setStock(b.store, {
+            wood: buildingCapacity(world, b, 'wood'),
+            stone: buildingCapacity(world, b, 'stone'),
+            gold: buildingCapacity(world, b, 'gold'),
+          });
+        });
+      }
       case 'storehouse': {
         const model = this.design.storehouse.build(team);
         const levels = this.design.storehouseLevels.build(team);

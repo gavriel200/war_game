@@ -43,46 +43,83 @@ const SACK_GEO = new SphereGeometry(0.17, 7, 5);
 /** Where each resource's pile sits (local x, z, rotation), per variant. */
 type PileSpots = Record<ResourceType, [number, number, number]>;
 
+/** A spot a pile can stand on (local x, z, rotation). */
+export type PileSlot = readonly [number, number, number];
+
+/** Items in one full pile: 4-3-2-1. */
+const PER_PILE = 10;
+const PILE_LAYOUT: readonly [number, number][] = [
+  [-0.27, 0],
+  [-0.09, 0],
+  [0.09, 0],
+  [0.27, 0],
+  [-0.18, 1],
+  [0, 1],
+  [0.18, 1],
+  [-0.09, 2],
+  [0.09, 2],
+  [0, 3],
+];
+
 /**
- * Three piles (logs, stone blocks, gold sacks) of up to 6 items each,
- * shown in proportion to how full that resource is.
+ * Stored goods as piles across the yard (user: "a visual way to show how
+ * much wood is stored, like more piles, and for upgraded even more").
+ * Every slot can hold a pile of each resource; the slots are shared out
+ * among the resources the building keeps (a Wood Store uses them all).
+ * Piles fill one after another: an item stands for at least `perItem`
+ * units, so a bigger (upgraded) store fills more piles before it's full.
  */
-function piles(root: Group, spots: PileSpots): StorehouseModel['setStock'] {
-  const items: Record<ResourceType, Mesh[]> = { wood: [], stone: [], gold: [] };
-  const layout: [number, number, number][] = [
-    [-0.2, 0, 0],
-    [0.2, 0, 0],
-    [0, 0, 0.28],
-    [-0.1, 1, 0.14],
-    [0.12, 1, 0.12],
-    [0, 2, 0.14],
-  ];
-  for (const r of ['wood', 'stone', 'gold'] as const) {
-    const [x, z, rot] = spots[r];
+export function stockPiles(root: Group, slots: readonly PileSlot[]): StorehouseModel['setStock'] {
+  const piles = slots.map(([x, z, rot]) => {
     const g = pivot(root, x, 0, z);
     g.rotation.y = rot;
-    layout.forEach(([lx, layer, lz], i) => {
-      const mesh =
-        r === 'wood'
-          ? part(LOG_GEO, i % 2 ? LOG : 0x4f3622, lx, 0.12 + layer * 0.22, lz, g, {
-              rotation: [Math.PI / 2, 0, 0],
-            })
-          : r === 'stone'
-            ? part(BLOCK_GEO, i % 2 ? CUT_STONE : STONE, lx, 0.11 + layer * 0.22, lz, g)
-            : part(SACK_GEO, SACK, lx, 0.15 + layer * 0.24, lz, g, { scale: [1, 0.85, 1] });
-      mesh.visible = false;
-      items[r].push(mesh);
-      // A glint of gold on top of each sack.
-      if (r === 'gold') part(new SphereGeometry(0.06, 5, 4), GOLD, 0, 0.13, 0, mesh);
-    });
-  }
+    const items: Record<ResourceType, Mesh[]> = { wood: [], stone: [], gold: [] };
+    for (const r of ['wood', 'stone', 'gold'] as const)
+      PILE_LAYOUT.forEach(([lx, layer], i) => {
+        const mesh =
+          r === 'wood'
+            ? part(LOG_GEO, i % 3 ? LOG : 0x4f3622, lx, 0.12 + layer * 0.21, 0, g, {
+                rotation: [Math.PI / 2, 0, 0],
+              })
+            : r === 'stone'
+              ? part(BLOCK_GEO, i % 2 ? CUT_STONE : STONE, lx * 1.25, 0.11 + layer * 0.22, 0, g, {
+                  scale: [0.6, 1, 1],
+                })
+              : part(SACK_GEO, SACK, lx, 0.15 + layer * 0.22, 0, g, { scale: [0.62, 0.85, 0.9] });
+        mesh.visible = false;
+        if (r === 'gold') part(new SphereGeometry(0.05, 5, 4), GOLD, 0, 0.13, 0, mesh);
+        items[r].push(mesh);
+      });
+    return items;
+  });
   return (stock, capacity) => {
-    for (const r of ['wood', 'stone', 'gold'] as const) {
-      const cap = capacity[r];
-      const shown = cap > 0 ? Math.ceil((stock[r] / cap) * items[r].length) : stock[r] > 0 ? 1 : 0;
-      items[r].forEach((m, i) => (m.visible = i < shown));
-    }
+    const kept = (['wood', 'stone', 'gold'] as const).filter((r) => capacity[r] > 0 || stock[r] > 0);
+    // Deal the slots out in turn among what it keeps.
+    piles.forEach((pile) => {
+      for (const r of ['wood', 'stone', 'gold'] as const) for (const m of pile[r]) m.visible = false;
+    });
+    kept.forEach((r, k) => {
+      const mine = piles.filter((_, i) => i % kept.length === k);
+      const cap = Math.max(capacity[r], stock[r]);
+      const perItem = Math.max(10, cap / Math.max(1, mine.length * PER_PILE));
+      let left = Math.ceil(stock[r] / perItem);
+      for (const pile of mine) {
+        pile[r].forEach((m, i) => (m.visible = i < left));
+        left -= PER_PILE;
+        if (left <= 0) break;
+      }
+    });
   };
+}
+
+/** Piles near each resource's spot (two per resource, side by side), for the round 1 looks. */
+function piles(root: Group, spots: PileSpots): StorehouseModel['setStock'] {
+  const slots: PileSlot[] = [];
+  for (const r of ['wood', 'stone', 'gold'] as const) {
+    const [x, z, rot] = spots[r];
+    slots.push([x, z, rot], [x + Math.cos(rot) * 0.0, z - 0.45, rot]);
+  }
+  return stockPiles(root, slots);
 }
 
 // ---------------------------------------------------------------- options
@@ -298,10 +335,22 @@ function focusProps(root: Group, team: number): Record<ResourceType, Group> {
   return { wood, stone, gold };
 }
 
-function yardModel(root: Group, team: number, spots: PileSpots): StorehouseModel {
+/** The open ground of a palisade yard (the keeper's cottage stands back left). */
+const YARD_SLOTS: readonly PileSlot[] = [
+  [0.95, 0.6, 0],
+  [0.35, 0.75, 0],
+  [0.95, 0.0, 0],
+  [0.35, 0.15, 0],
+  [-0.85, 0.5, 0],
+  [0.35, -0.45, 0],
+  [-0.2, 0.0, 0],
+  [-0.85, 0.05, Math.PI / 2],
+];
+
+function yardModel(root: Group, team: number, _spots: PileSpots): StorehouseModel {
   const emblems = signEmblems(gate(root, team));
   const props = focusProps(root, team);
-  const setStock = piles(root, spots);
+  const setStock = stockPiles(root, YARD_SLOTS);
   const setFocus = (resources: readonly ResourceType[]): void => {
     for (const r of ['wood', 'stone', 'gold'] as const) {
       props[r].visible = resources.length === 1 && resources[0] === r;
