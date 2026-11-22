@@ -66,6 +66,7 @@ export interface HudEvents {
   onForestRules: (rules: ForestRules) => void;
   onIdleHome: (on: boolean) => void;
   onRemovePost: (postId: number) => void;
+  onRaids: (on: boolean) => void;
   onUpgradeHall: () => void;
   /** A control group chip was clicked. */
   onGroupPick: (n: number) => void;
@@ -186,6 +187,7 @@ export class Hud {
         onForestRules: events.onForestRules,
         onIdleHome: events.onIdleHome,
         onRemovePost: events.onRemovePost,
+        onRaids: events.onRaids,
         onUpgradeHall: events.onUpgradeHall,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,

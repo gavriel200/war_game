@@ -28,6 +28,8 @@ export interface MapLayout {
   /** Number of mountain massifs. */
   mountains: number;
   river: boolean;
+  /** Flat ground kept for enemy villages (raids). */
+  camps: readonly { x: number; z: number }[];
 }
 
 export type MapLayoutId = 'starter' | 'frontier';
@@ -39,7 +41,16 @@ export type MapLayoutId = 'starter' | 'frontier';
  */
 export const MAP_LAYOUTS: Record<MapLayoutId, MapLayout> = {
   // Room for a walled wooden town and the forests to feed it for an hour (docs/plans/M2-wood-age.md).
-  starter: { size: 128, playableHalfSize: 56, baseFlatRadius: 14, edgeRise: 6, mountains: 0, river: false },
+  // Bigger (user: "make the map a bit bigger with an enemy village"): the enemy camp sits in the far south-east.
+  starter: {
+    size: 176,
+    playableHalfSize: 80,
+    baseFlatRadius: 14,
+    edgeRise: 6,
+    mountains: 0,
+    river: false,
+    camps: [{ x: 60, z: -60 }],
+  },
   frontier: {
     size: 180,
     playableHalfSize: 72,
@@ -47,6 +58,7 @@ export const MAP_LAYOUTS: Record<MapLayoutId, MapLayout> = {
     edgeRise: 14,
     mountains: 3,
     river: true,
+    camps: [],
   },
 };
 
@@ -1219,6 +1231,21 @@ export const STARTER_MAP = {
     { kind: 'stoneDeposit', center: { x: 40, z: 4 }, spread: 4, deposits: [5, 6] },
     { kind: 'goldDeposit', center: { x: -34, z: -40 }, spread: 3, deposits: [3, 4] },
   ] as const,
+  /**
+   * Out on the bigger map (placed after the rest, so the seeded layout of
+   * the near map stays as it was).
+   */
+  outerForests: [
+    { center: { x: 58, z: 30 }, radius: 8, count: 38 },
+    { center: { x: -62, z: 8 }, radius: 8, count: 36 },
+    { center: { x: -20, z: 64 }, radius: 8, count: 36 },
+    { center: { x: -58, z: -58 }, radius: 8, count: 36 },
+    { center: { x: 30, z: -62 }, radius: 6, count: 24 },
+  ],
+  outerPatches: [
+    { kind: 'stoneDeposit', center: { x: -40, z: 50 }, spread: 4, deposits: [5, 6] },
+    { kind: 'goldDeposit', center: { x: 66, z: 0 }, spread: 3, deposits: [3, 4] },
+  ] as const,
   /** Wild horse herds: where they graze and how many. */
   pastures: [
     { center: { x: 34, z: 34 }, count: 6 },
@@ -1226,6 +1253,26 @@ export const STARTER_MAP = {
     { center: { x: 40, z: -8 }, count: 7 },
   ],
 };
+
+/**
+ * The enemy and its raids (systems/raids.ts). The village stands at the
+ * map's camp; with raids on, the first band sets out after `firstSeconds`
+ * and then every `everySeconds` (a random time in the range), each wave
+ * bigger: `band.base` fighters plus `band.perWave` a wave, up to `band.max`.
+ * From wave `throwersFrom` on, a third of them are slingers; spearmen join
+ * from wave `spearsFrom`. Burn their town hall and the raids stop.
+ */
+export const RAIDS = {
+  name: 'Raiders',
+  color: 0xb83a2e,
+  firstSeconds: 600,
+  everySeconds: [300, 480] as const,
+  band: { base: 3, perWave: 2, max: 18 },
+  throwersFrom: 2,
+  spearsFrom: 3,
+  /** Their village's flattened ground (m around the camp). */
+  campFlatRadius: 11,
+} as const;
 
 /** Stone areas in the frontier scenario (frontier map). */
 export const STONE_AREAS = {

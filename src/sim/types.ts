@@ -495,6 +495,8 @@ export type SimEvent =
   | { type: 'buildingDestroyed'; playerId: PlayerId; buildingId: EntityId; kind: BuildingKind; pos: Vec2 }
   | { type: 'wallBreached'; playerId: PlayerId; pos: Vec2 }
   | { type: 'gateClosed'; playerId: PlayerId; buildingId: EntityId; closed: boolean }
+  /** A raid band set out from the enemy village toward `target`'s town. */
+  | { type: 'raidLaunched'; target: PlayerId; wave: number; size: number; from: Vec2 }
   | { type: 'upgradeComplete'; playerId: PlayerId; buildingId: EntityId; level: number }
   /** A new unit came out of a building (bought), or an existing one finished retraining. */
   | { type: 'unitReady'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; retrained: boolean }

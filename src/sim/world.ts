@@ -59,10 +59,20 @@ export interface World {
   readonly structures: Structure[];
   /** Wild horse pastures: herds graze round them and grow back to their size (systems/horses.ts). */
   readonly pastures: { center: Vec2; count: number }[];
+  /** Raids from the enemy village (systems/raids.ts): off unless switched on. */
+  raids: RaidState;
   /** Commands applied at the start of the next tick. */
   commandQueue: Command[];
   /** Events emitted during the most recent tick. */
   events: SimEvent[];
+}
+
+/** Whether raids come, against whom, when the next one sets out (tick) and how many have. */
+export interface RaidState {
+  on: boolean;
+  target: PlayerId;
+  next: number;
+  wave: number;
 }
 
 export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYOUT): World {
@@ -82,6 +92,7 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
     ground: createGround(nav.size * nav.size),
     structures: [],
     pastures: [],
+    raids: { on: false, target: 0, next: 0, wave: 0 },
     commandQueue: [],
     events: [],
   };

@@ -35,6 +35,7 @@ import type {
 import { pay, refund } from './storage';
 import { hasRoomFor } from './housing';
 import { callOut, onPost } from './systems/posts';
+import { launchRaid, raidersId, setRaids, villageHall } from './systems/raids';
 import { canDemolish, doorSpot, isSite, needsRepair, researchSlots } from './buildings';
 import { emptyStockpile } from './storage';
 import { dismantleBuilding } from './dismantle';
@@ -51,7 +52,7 @@ import {
   type TechId,
   techState,
 } from './tech';
-import { addPlayer, findNearestNode, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
+import { findNearestNode, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
 
 export interface MoveCommand {
   type: 'move';
@@ -224,6 +225,13 @@ export interface RemovePostCommand {
   postId: number;
 }
 
+/** Raids from the enemy village every few minutes against this player, on or off (systems/raids.ts). */
+export interface SetRaidsCommand {
+  type: 'setRaids';
+  playerId: PlayerId;
+  on: boolean;
+}
+
 /** The rule for idle villagers: go home to the town hall and wait inside, or stay put. */
 export interface SetIdleHomeCommand {
   type: 'setIdleHome';
@@ -378,6 +386,7 @@ export type Command =
   | SetPostCommand
   | RemovePostCommand
   | SetIdleHomeCommand
+  | SetRaidsCommand
   | CallOutCommand
   | TendCommand
   | ResearchCommand
@@ -418,6 +427,9 @@ export function applyCommand(world: World, command: Command): void {
       player.posts = player.posts.filter((p) => p !== post);
       return;
     }
+    case 'setRaids':
+      setRaids(world, command.playerId, command.on);
+      return;
     case 'setIdleHome': {
       const player = world.players[command.playerId];
       if (player) player.idleHome = command.on;
@@ -459,7 +471,11 @@ export function applyCommand(world: World, command: Command): void {
           b.upgrade = null;
         }
       } else if (command.cheat === 'spawnRaiders') {
-        spawnRaiders(world, player.id);
+        // From the enemy village when it stands (a raid now), else in from the east edge.
+        if (villageHall(world)) {
+          world.raids.target = player.id;
+          launchRaid(world);
+        } else spawnRaiders(world, player.id);
       } else if (command.cheat === 'unlockAll') {
         player.devUnlockAll = command.on ?? !player.devUnlockAll;
       } else {
@@ -931,16 +947,13 @@ export function formationOffsets(count: number, spacing: number): Vec2[] {
   return offsets;
 }
 
-/** Raiders: the player every town fights for now (until AI players arrive). Red. */
-const RAIDERS = { name: 'Raiders', color: 0xb83a2e } as const;
-
 /**
  * Dev: a band of raiders (clubmen and slingers) appears at the map's east
  * edge and marches on `target`'s town hall, fighting whatever it meets.
  */
 function spawnRaiders(world: World, target: PlayerId): void {
-  const raiders =
-    world.players.find((p) => p.name === RAIDERS.name) ?? addPlayer(world, RAIDERS.name, RAIDERS.color);
+  const raiders = world.players[raidersId(world)];
+  if (!raiders) return;
   const hall = [...world.buildings.values()].find((b) => b.owner === target && b.kind === 'townHall');
   const edge = world.terrain.playableHalfSize - 4;
   const from = { x: edge, z: (hall?.pos.z ?? 0) + 6 };

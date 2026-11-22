@@ -10,6 +10,7 @@ import { type MapLayoutId, STARTER_MAP } from './config';
 import { createFrontierScenario } from './frontierScenario';
 import { placeDeposits, spawnBase, spawnForest } from './placement';
 import { spawnHerd } from './systems/horses';
+import { addEnemyVillage } from './systems/raids';
 import { createWorld, type World } from './world';
 
 /** The starting world for a map layout. */
@@ -17,6 +18,8 @@ export function createScenario(layout: MapLayoutId, seed = 1): World {
   if (layout === 'frontier') return createFrontierScenario(seed);
   const world = createStartingScenario(seed);
   addHerds(world);
+  // The enemy village stands from the start (raids only come once switched on).
+  addEnemyVillage(world);
   return world;
 }
 
@@ -35,5 +38,7 @@ export function createStartingScenario(seed = 1): World {
   spawnBase(world);
   for (const f of STARTER_MAP.forests) spawnForest(world, f.center, f.radius, f.count);
   for (const p of STARTER_MAP.depositPatches) placeDeposits(world, p.kind, p.center, p.spread, p.deposits);
+  for (const f of STARTER_MAP.outerForests) spawnForest(world, f.center, f.radius, f.count);
+  for (const p of STARTER_MAP.outerPatches) placeDeposits(world, p.kind, p.center, p.spread, p.deposits);
   return world;
 }

@@ -7,6 +7,8 @@
 import { villagerName } from './names';
 import { unitKindName } from './describe';
 import { onPost } from '../sim/systems/posts';
+import { villageHall } from '../sim/systems/raids';
+import { TICK_RATE } from '../sim/config';
 import type { PlayerId } from '../sim/types';
 import type { World } from '../sim/world';
 
@@ -21,6 +23,8 @@ export interface PostRow {
 }
 
 export interface RulesView {
+  /** Raids from the enemy village: on, seconds to the next band, bands so far; village standing. */
+  raids: { on: boolean; nextIn: number; wave: number; village: boolean };
   idleHome: boolean;
   /** Villagers resting in a town hall now. */
   resting: number;
@@ -29,7 +33,14 @@ export interface RulesView {
 
 export function rulesView(world: World, player: PlayerId): RulesView {
   const p = world.players[player];
-  if (!p) return { idleHome: false, resting: 0, posts: [] };
+  const r = world.raids;
+  const raids = {
+    on: r.on && r.target === player,
+    nextIn: Math.max(0, Math.round((r.next - world.tick) / TICK_RATE)),
+    wave: r.wave,
+    village: villageHall(world) !== undefined,
+  };
+  if (!p) return { raids, idleHome: false, resting: 0, posts: [] };
   let resting = 0;
   for (const u of world.units.values())
     if (u.owner === player && u.task.kind === 'rest' && u.task.phase === 'inside') resting++;
@@ -52,5 +63,5 @@ export function rulesView(world: World, player: PlayerId): RulesView {
       unitIds: units.map((u) => u.id),
     };
   });
-  return { idleHome: p.idleHome, resting, posts };
+  return { raids, idleHome: p.idleHome, resting, posts };
 }
