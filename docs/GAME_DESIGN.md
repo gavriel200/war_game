@@ -53,21 +53,33 @@ with walls, with something new every few minutes (plan and numbers:
 the timeline, `PACING_FULL=1` plays three seeds). A person takes about
 1.3–1.5× as long.
 
-| Moment (scripted player) | Window      | Now (seeds 1–3) | A person (×1.3–1.5) |
-| ------------------------ | ----------- | --------------- | ------------------- |
-| Forester's Lodge         | 1:00–7:00   | 5:07–5:48       | ~7–8                |
-| Builder's Yard           | 4:00–12:00  | 6:45–7:13       | ~9–11               |
-| Town hall II             | 10:00–18:00 | 12:25–13:36     | ~16–20              |
-| Quarrying done           | 15:00–27:00 | 19:28–21:17     | ~26–31              |
-| Town hall III            | 24:00–35:00 | 27:23–29:01     | ~36–43              |
-| Masonry done             |             | 38:24–40:05     | ~50–58              |
-| Town hall IV (era ends)  | 39:00–55:00 | 43:41–46:12     | ~57–68              |
+| Moment (scripted player) | Window      | Now (seed 1, 2026-11-22) | A person (×1.3–1.5) |
+| ------------------------ | ----------- | ------------------------ | ------------------- |
+| Forester's Lodge         | 1:00–7:00   | ~6:00                    | ~8–9                |
+| Builder's Yard           | 4:00–12:00  | ~9:00                    | ~12–13              |
+| Town hall II             | 10:00–18:00 | 14:19                    | ~19–21              |
+| Quarrying done           | 15:00–27:00 | ~24                      | ~31–36              |
+| Town hall III            | 24:00–35:00 | 33:08                    | ~43–50              |
+| Masonry done             |             | 43:20                    | ~56–65              |
+| Town hall IV (era ends)  | 39:00–55:00 | 49:17                    | ~64–74              |
 
-By then the scripted player has gathered about 10,000 wood with 26
-people. Gathering by hand is about 15 wood a minute per woodcutter
-(felling 25 s, picking up 1 s per unit, carrying 8); stone comes only
-after Quarrying (hall II), and the hall's later levels need a lot of it.
-Walls, militia and horses (next) add wood and time on top.
+By then the scripted player has gathered about 20,000 wood with ~32
+people (each kind housed at its own building), and built a Workers'
+Guild, roads to its buildings, a wall with two gates, trenches and two
+watchtowers toward the enemy village, and a ranch. Gathering by hand is
+about 15 wood a minute per woodcutter (felling 25 s, picking up 1 s per
+unit, carrying 8); stone comes only after Quarrying (hall II), and the
+hall's later levels need a lot of it.
+
+Cost review (2026-11-22): the new buildings sit in the existing ladder:
+Workers' Guild 90 wood (cheaper than the lodge's research value, since
+its topics speed everyone up a little), General Store 220 wood + 40
+stone (a storehouse and a half, for 200 of each instead of 300 of one),
+fences 1 wood/m (the bot's wall round the town costs ~120 wood), gates
+60, towers 90. Roads and defenses wait for hall II so the opening keeps
+its pace; hall IV still lands inside its window with all of it built.
+Raids are off by default: the first band comes 10 minutes after they're
+switched on, then every 5–8 minutes, so a town has time to wall itself.
 
 ## Open questions
 
