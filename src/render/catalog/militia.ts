@@ -5,6 +5,8 @@
  * rig and animations as the workers; the team color is the main garment,
  * and the weapon tells the kinds apart at a glance.
  */
+import { CylinderGeometry, Group, SphereGeometry, TorusGeometry } from 'three';
+import { part } from '../models/modelKit';
 import { DEFAULT_PROPORTIONS, type HumanModel, type HumanTool } from '../models/humanRig';
 import type { Outfit } from '../models/humanBody';
 import type { UnitKind } from '../../sim/types';
@@ -35,10 +37,39 @@ const LEATHER_DARK = 0x4a3020;
 const BOOT = 0x3b2a1e;
 const HIDE = 0x8a6a48;
 
+const WICKER = 0xb89a5e;
+const WICKER_DARK = 0x8a6e3e;
+
+/**
+ * A round woven wicker shield on the left forearm, the team color on its
+ * face and an iron boss (user: "add shields for a later upgrade for
+ * fighters"). Hidden until Wicker Shields is researched (UnitView).
+ */
+function wickerShield(m: HumanModel, team: number): Group {
+  const shield = new Group();
+  // Strapped to the outside of the forearm, the face turned out to the left.
+  shield.position.set(-0.07, -m.proportions.forearm * 0.55, 0.02);
+  shield.rotation.set(0, 0, Math.PI / 2);
+  part(new CylinderGeometry(0.25, 0.25, 0.035, 16), WICKER, 0, 0, 0, shield);
+  // Woven rings, then a team-painted ring and the boss.
+  for (const r of [0.22, 0.16, 0.1])
+    part(new TorusGeometry(r, 0.008, 3, 18), WICKER_DARK, 0, 0.019, 0, shield, {
+      rotation: [Math.PI / 2, 0, 0],
+    });
+  part(new TorusGeometry(0.235, 0.018, 4, 20), team, 0, 0.02, 0, shield, { rotation: [Math.PI / 2, 0, 0] });
+  part(new SphereGeometry(0.055, 8, 6), 0x5a5652, 0, 0.025, 0, shield, { scale: [1, 0.55, 1] });
+  shield.visible = false;
+  m.joints.lElbow.add(shield);
+  return shield;
+}
+
 /** Builds a militia look from an outfit per kind. */
 function militia(outfit: (team: number, kind: MilitiaKind) => Outfit) {
-  return (team: number, kind: MilitiaKind): HumanModel =>
-    person((t) => outfit(t, kind), DEFAULT_PROPORTIONS, TOOLS[kind])(team);
+  return (team: number, kind: MilitiaKind): HumanModel => {
+    const m = person((t) => outfit(t, kind), DEFAULT_PROPORTIONS, TOOLS[kind])(team);
+    if (kind === 'clubman' || kind === 'spearman') m.shield = wickerShield(m, team);
+    return m;
+  };
 }
 
 export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [

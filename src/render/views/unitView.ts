@@ -17,7 +17,7 @@ import { footprintSurface, type SurfaceInfo } from '../../sim/footprint';
 import { terrainHeight } from '../../sim/terrain';
 import type { Unit, UnitKind } from '../../sim/types';
 import { isInside, type World } from '../../sim/world';
-import { playerStat } from '../../sim/tech';
+import { hasTech, playerStat } from '../../sim/tech';
 import type { BuilderVariant } from '../catalog/builders';
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
@@ -202,6 +202,8 @@ export class UnitView {
     this.model.root.rotation.y = this.yaw;
     if (moving) this.walkPhase += ((stepLength / TICK_SECONDS) * dt) / STRIDE;
 
+    // Melee men carry their shields once Wicker Shields is researched.
+    if (this.model.shield) this.model.shield.visible = hasTech(world, unit.owner, 'shields');
     this.updateSledge(unit, world, carrying);
     this.updateHorses(unit, moving);
     this.drops.visible = action === 'tend' && task.kind === 'tend' && task.job === 'water';

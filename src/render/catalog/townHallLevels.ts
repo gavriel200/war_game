@@ -11,7 +11,7 @@
  * A team board with gold bars under the porch roof shows the level.
  * Round 2 ("Stone Rising") turns hall, wing and lookout to stone as it grows.
  */
-import { CylinderGeometry, TorusGeometry } from 'three';
+import { CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 import { gableRoof } from './townHalls';
 import {
   banner,
@@ -776,6 +776,7 @@ function stack(k: Kit, x: number, z: number, top: number, color = STONE): void {
   k.box(0.6, 0.12, 0.6, STONE_DARK, x, top + 0.06, z);
   k.cyl(0.08, 0.2, 0x8a5a34, x - 0.1, top + 0.2, z, undefined, 6);
   k.cyl(0.08, 0.2, 0x8a5a34, x + 0.1, top + 0.2, z, undefined, 6);
+  k.smoke(x, top + 0.3, z);
 }
 
 /** Shields on the hall's front wall either side of the porch, facing +z. */
@@ -966,6 +967,67 @@ function roughFlag(k: Kit, team: number): void {
   k.box(0.02, 0.9, 0.25, team, -2.6, 2.7, FRONT + 0.6 + 0.13);
 }
 
+/**
+ * The base's standard (user on Rising Manor: "some sort of symbol at the
+ * front so it's easy to see that it's the base"): a tall pole by the
+ * hall's west front corner flying a big team banner with a gold crown,
+ * seen over the roofs and trees. It grows with the hall: a rough pole at
+ * I, a carved one on a stone step from III, a stone plinth and a gilded
+ * finial at V. Drawn at +x (the dressing is mirrored: it shows on -x).
+ */
+function baseStandard(k: Kit, team: number, level: number): void {
+  const x = 2.2;
+  const z = FRONT + 0.85;
+  const h = 4.6 + Math.min(level, 5) * 0.25;
+  const stone = level >= 3;
+  if (level >= 5) {
+    k.box(0.62, 0.45, 0.62, STONE, x, 0.22, z);
+    k.box(0.7, 0.08, 0.7, STONE_DARK, x, 0.47, z);
+  } else if (stone) k.box(0.55, 0.22, 0.55, STONE, x, 0.11, z);
+  else
+    for (let a = 0; a < 5; a++)
+      k.stone(0.13, x + Math.cos(a * 1.26) * 0.22, 0.06, z + Math.sin(a * 1.26) * 0.22);
+  const base = level >= 5 ? 0.5 : stone ? 0.22 : 0;
+  k.cyl(0.06, h, level >= 3 ? TIMBER_DARK : LOGS[1], x, base + h / 2, z, undefined, 6);
+  // A cross bar the banner hangs from, and the banner itself: team cloth, a pale border, a tail.
+  const top = base + h - 0.25;
+  const bw = 1.0;
+  const bh = 1.5;
+  const bx = x - bw / 2 - 0.05;
+  k.cyl(0.025, bw + 0.2, TIMBER_DARK, bx, top, z, [0, 0, Math.PI / 2], 5);
+  k.box(bw, bh, 0.03, team, bx, top - bh / 2, z);
+  k.box(bw + 0.04, 0.06, 0.04, 0xf1ece0, bx, top - 0.06, z);
+  for (const s of [-1, 1]) k.box(0.05, bh, 0.04, 0xf1ece0, bx + (s * bw) / 2, top - bh / 2, z);
+  // Swallow tail: two points below the banner.
+  for (const s of [-1, 1])
+    k.add(
+      new CylinderGeometry(0, bw / 4, 0.4, 3),
+      team,
+      [bx + (s * bw) / 4, top - bh - 0.18, z],
+      [0, 0, Math.PI],
+    );
+  // The crown: a band and five points with pearls, front and back.
+  const cy = top - bh * 0.48;
+  for (const face of [1, -1]) {
+    const fz = z + face * 0.035;
+    k.box(0.56, 0.14, 0.02, GOLD, bx, cy - 0.12, fz);
+    for (let i = 0; i < 5; i++) {
+      const px = bx - 0.24 + i * 0.12;
+      const tall = i % 2 === 0 ? 0.3 : 0.2;
+      k.add(
+        new CylinderGeometry(0, 0.06, tall, 3),
+        GOLD,
+        [px, cy - 0.05 + tall / 2, fz],
+        [Math.PI / 2, 0, 0],
+      );
+      k.add(new SphereGeometry(0.035, 6, 4), 0xf6f0e0, [px, cy - 0.04 + tall, fz]);
+    }
+    k.box(0.08, 0.06, 0.02, 0xc0303a, bx, cy - 0.12, fz + face * 0.005);
+  }
+  // Finial: an iron spike, gilded at V.
+  k.cone(0.07, 0.3, level >= 5 ? GOLD : IRON, x, base + h + 0.15, z, 6);
+}
+
 type Path = 'norse' | 'manor' | 'hansa';
 
 /** The roof, smoke and heraldry layers of a path, added to Stone Rising's dressing. */
@@ -1007,6 +1069,7 @@ function evolve(path: Path) {
         towerFlag(k, team);
       });
     } else if (path === 'manor') {
+      for (let level = 1; level <= 5; level++) at(level, (k) => baseStandard(k, team, level));
       at(1, (k) => {
         hallRoof(k, 'thatch');
         smokeHole(k);
@@ -1023,9 +1086,6 @@ function evolve(path: Path) {
         louvre(k, TILE_RED, true);
         gableBoard(k, team, false);
         frontShields(k, team, 'heater', 2);
-        // A banner on a pole by the porch.
-        k.cyl(0.04, 3.4, TIMBER_DARK, 1.0, 1.7, FRONT + 1.45, undefined, 5);
-        k.box(0.5, 1.0, 0.02, team, 0.75, 2.8, FRONT + 1.45);
       });
       at(4, (k) => {
         hallRoof(k, 'tile');
@@ -1169,7 +1229,7 @@ export const TOWN_HALL_LEVEL_STYLES: readonly LevelStyle[] = [
     id: 'hall-rising-manor',
     name: 'Stone Rising · English Manor',
     description:
-      'Your Stone Rising wing and watchtower; the hall follows an English manor house. I a golden thatch with a smoke hole and one shield. II wooden shingles, a louvre, a painted gable board with a team chevron. III red clay tiles, a louvre with a weathervane, a banner on a pole. IV a stone chimney stack, a carved arms panel in the gable. V stone-coped gables with carved beasts, clustered chimneys, buttresses, four heater shields, a flag on the tower.',
+      'Your Stone Rising wing and watchtower; the hall follows an English manor house. I a golden thatch with a smoke hole and one shield. II wooden shingles, a louvre, a painted gable board with a team chevron. III red clay tiles, a louvre with a weathervane. IV a stone chimney stack, a carved arms panel in the gable. V stone-coped gables with carved beasts, clustered chimneys, buttresses, four heater shields, a flag on the tower. At every level a standard marks the base by the front: a tall team banner with a gold crown, on a stone plinth by V.',
     round: 3,
     levels: 5,
     build: (team) => stoneRising(team, stoneWatchtower, 5.6, evolve('manor')),

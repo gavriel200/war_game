@@ -16,6 +16,7 @@ import {
   type Object3D,
 } from 'three';
 import { mergeParts, PAINTED_FLAT, painted, shadeVertical, type Vec3Tuple } from '../models/geometryKit';
+import { chimneySmoke } from '../models/smoke';
 import { gableRoof } from './townHalls';
 import type { ResourceType } from '../../sim/types';
 import type { VariantMeta } from './types';
@@ -40,6 +41,13 @@ export const WINDOW = 0x2e231a;
 /** Accumulates painted parts and merges them into one shaded mesh. */
 export class Kit {
   private readonly parts: BufferGeometry[] = [];
+  private readonly smokes: Object3D[] = [];
+
+  /** Living smoke rising from a chimney top at (x, y, z) (animates itself; see models/smoke.ts). */
+  smoke(x: number, y: number, z: number, color = 0xc8c4bc, size = 1): this {
+    this.smokes.push(chimneySmoke(x, y, z, color, size, this.smokes.length + Math.abs(x * 3 + z * 7)));
+    return this;
+  }
 
   add(geo: BufferGeometry, color: number, at: Vec3Tuple, rot?: Vec3Tuple, jitter = 0.06): this {
     this.parts.push(painted(geo, color, rot ? { at, rot, jitter, seed: this.parts.length } : { at, jitter }));
@@ -134,6 +142,13 @@ export class Kit {
 
   /** One mesh (shaded like the buildings), or an empty group when nothing was added. */
   mesh(): Object3D {
+    if (this.smokes.length > 0) {
+      const g = new Group();
+      const smokes = this.smokes.splice(0);
+      if (this.parts.length > 0) g.add(this.mesh());
+      g.add(...smokes);
+      return g;
+    }
     if (this.parts.length === 0) return new Group();
     const m = new Mesh(
       shadeVertical(mergeParts(this.parts.splice(0)), { bottom: 0.82, top: 1.05, underside: 0.85 }),

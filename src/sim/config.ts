@@ -668,6 +668,8 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
       // The porch, and its front (steps and lantern posts as the hall levels up).
       { shape: 'rect', minX: -1.45, maxX: 1.45, minZ: 3.45, maxZ: 4.7 },
       { shape: 'rect', minX: 1.75, maxX: 2.7, minZ: 3.45, maxZ: 3.95 },
+      // The base's standard by the west front corner (Rising Manor).
+      { shape: 'rect', minX: -2.5, maxX: -1.9, minZ: 3.6, maxZ: 4.2 },
       // Growing room on the east side (where the camera starts): a plot at
       // level I, a wing at II and a tower behind it at III
       // (render/catalog/townHallLevels.ts).

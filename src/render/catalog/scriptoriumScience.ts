@@ -369,14 +369,9 @@ function alchemistsHouse(team: number): ScriptoriumModel {
     for (let y = 0.25; y < top; y += 0.25) k.box(0.52, 0.025, 0.52, STONE_DARK, x, y, z);
     k.box(0.64, 0.6, 0.64, color, x, 0.3, z);
     k.box(0.58, 0.12, 0.58, STONE_DARK, x, top + 0.06, z);
-    // A green glow of the brews at the top, and puffs of green smoke.
+    // A green glow of the brews at the top, and green smoke rising (user: "animation for the chimney clouds").
     k.box(0.3, 0.06, 0.3, GLASS[0], x, top + 0.13, z);
-    for (let i = 0; i < 3; i++)
-      k.add(new SphereGeometry(0.12 + i * 0.05, 7, 5), 0x9ad8b0, [
-        x + i * 0.12,
-        top + 0.35 + i * 0.3,
-        z - i * 0.05,
-      ]);
+    k.smoke(x, top + 0.2, z, color === STONE ? 0x9ad8b0 : 0xb8d8c0);
   };
   // Stone walls: vertical joints, offset each course.
   const joints = (k: Kit, y0: number, y1: number): void => {

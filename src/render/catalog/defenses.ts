@@ -175,14 +175,52 @@ function timberWalls(length: number, seed: number, tier: number): BufferGeometry
     box(0.05, 0.05, length, TIMBER, x, deck + 0.45, length / 2);
     box(0.07, 0.9, 0.07, TIMBER_DARK, x, deck + 0.45, Math.min(0.12, length / 2));
   };
-  const loopholes = (y: number): void => {
-    for (let z = 0.5; z < length; z += 1.0) box(0.16, 0.22, 0.08, 0x2a1d12, 0.02, y, z);
+  /**
+   * Shooting openings (user: "leave openings for range fighters to shoot
+   * from the wall"): an arrow slit cut right through, splayed wider on the
+   * inside, every meter between the posts.
+   */
+  const slits = (y: number, h: number, thick = 0.16): void => {
+    for (let z = 0.5; z < length; z += 1.0) {
+      box(thick + 0.02, h, 0.07, 0x1c130c, 0, y, z);
+      box(0.03, h + 0.08, 0.16, 0x5c3b22, -thick / 2 - 0.01, y, z);
+      box(0.03, 0.05, 0.1, TIMBER_DARK, thick / 2 + 0.01, y - h / 2, z);
+    }
   };
-  if (tier === 2) planks(2.0, 0);
+  /**
+   * An open breastwork: plank merlons with a gap (an embrasure) every
+   * meter, from `y0` up `h`, each merlon with a slit of its own.
+   */
+  const merlons = (y0: number, h: number): void => {
+    const n = Math.max(1, Math.round(length));
+    const bay = length / n;
+    for (let i = 0; i < n; i++) {
+      const z0 = i * bay;
+      const w = bay * 0.56;
+      parts.push(
+        painted(new BoxGeometry(0.14, h, w), 0x9a6e44, {
+          at: [0, y0 + h / 2, z0 + w / 2],
+          jitter: 0.03,
+          seed: seed + i,
+        }),
+      );
+      box(0.16, 0.06, w + 0.02, TIMBER_DARK, 0, y0 + h + 0.03, z0 + w / 2);
+      box(0.16, h * 0.5, 0.05, 0x1c130c, 0, y0 + h * 0.5, z0 + w / 2);
+      // The embrasure's sill, worn by elbows.
+      box(0.2, 0.05, bay - w, 0x6b4a2f, 0, y0 + 0.025, z0 + w + (bay - w) / 2);
+    }
+  };
+  if (tier === 2) {
+    planks(2.0, 0);
+    slits(1.35, 0.5);
+    // A firing step inside: a plank bench to stand on at the slits.
+    box(0.34, 0.06, length, 0xa8763f, -0.3, 0.42, length / 2);
+    for (let z = 0.25; z < length; z += 1.0) box(0.06, 0.42, 0.06, TIMBER_DARK, -0.42, 0.21, z);
+  }
   if (tier === 3) {
     const deck = 1.6;
-    planks(2.6, 0);
-    loopholes(deck + 0.6);
+    planks(deck + 0.7, 0);
+    merlons(deck + 0.7, 0.62);
     walk(deck, 0.95, -0.08);
     handrail(deck, -1.0);
     // A roof over the walk, on posts at the handrail.
@@ -206,19 +244,18 @@ function timberWalls(length: number, seed: number, tier: number): BufferGeometry
     for (let z = 0.25, row = 0; z < length; z += 0.5, row++)
       box(1.02, 0.4, 0.02, STONE_DARK, -0.0, 0.25 + (row % 3) * 0.45, z);
     for (let z = 0.06; z < length; z += 0.2) box(0.8, 0.04, 0.18, 0xa8763f, -0.12, deck + 0.05, z + 0.03);
-    planks(1.2, deck);
-    loopholes(deck + 0.65);
-    // The hoarding: a timber gallery jutting out over the outside, roofed.
-    box(0.4, 0.5, length, 0x8a5e36, 0.3, deck + 1.3, length / 2);
-    for (let z = 0.25; z < length; z += 0.5)
-      box(0.06, 0.4, 0.06, TIMBER_DARK, 0.3, deck + 0.9, z, [0, 0, 0.6]);
+    planks(0.68, deck);
+    merlons(deck + 0.68, 0.6);
+    // A roof over the walk on posts, high enough to shoot under; brackets out over the wall head.
+    for (let z = 0.25; z < length; z += 1.0)
+      box(0.06, 0.5, 0.06, TIMBER_DARK, 0.15, deck + 1.6, z, [0, 0, 0.6]);
     parts.push(
-      painted(new BoxGeometry(1.3, 0.06, length), SHINGLE, {
-        at: [-0.1, deck + 1.7, length / 2],
+      painted(new BoxGeometry(1.4, 0.06, length), SHINGLE, {
+        at: [-0.15, deck + 1.95, length / 2],
         rot: [0, 0, -0.18],
       }),
     );
-    box(0.07, 1.5, 0.07, TIMBER_DARK, -0.55, deck + 0.75, Math.min(0.12, length / 2));
+    box(0.07, 1.95, 0.07, TIMBER_DARK, -0.55, deck + 0.97, Math.min(0.12, length / 2));
     if (stairs)
       for (let i = 0; i < 6; i++)
         box(0.5, 0.25 * (i + 1), 0.2, STONE, -0.78, 0.125 * (i + 1), 0.1 + i * 0.16);
@@ -235,7 +272,12 @@ function timberWalls(length: number, seed: number, tier: number): BufferGeometry
     for (let z = 0.25; z < length; z += 0.5) box(0.2, 0.2, 0.18, STONE_DARK, -0.42, h - 0.12, z);
     box(0.2, 0.25, length, STONE, 0.27, h + 0.15, length / 2);
     const n = Math.max(1, Math.round(length / 0.5));
-    for (let i = 0; i < n; i += 2) box(0.2, 0.5, length / n, STONE, 0.27, h + 0.5, (i + 0.5) * (length / n));
+    for (let i = 0; i < n; i += 2) {
+      const z = (i + 0.5) * (length / n);
+      box(0.2, 0.5, length / n, STONE, 0.27, h + 0.5, z);
+      // An arrow slit through each merlon.
+      box(0.22, 0.34, 0.05, 0x1c1a18, 0.27, h + 0.5, z);
+    }
     box(0.14, 0.45, length, STONE, -0.43, h + 0.22, length / 2);
     if (stairs)
       for (let i = 0; i < 9; i++)
@@ -310,7 +352,7 @@ export const WALL_STYLES: readonly WallStyle[] = [
     id: 'timber-walls',
     name: 'Timber Walls',
     description:
-      'II a plank-and-post wall. III a wide plank wall-walk behind a loopholed breastwork, with a handrail, a roof and ladders up. IV people walk on a wide stone base behind a timber hoarding, stone steps up. V a flagged walk on a stone wall between a crenellated parapet and a low inner wall, steps up from inside.',
+      'Openings to shoot from at every tier. II a plank-and-post wall with arrow slits and a firing step inside. III a wide plank wall-walk behind an open breastwork (an embrasure every meter, slits in the merlons), with a handrail, a roof and ladders up. IV people walk on a wide stone base behind a timber breastwork with embrasures, under a roof, stone steps up. V a flagged walk on a stone wall between a crenellated parapet with arrow slits and a low inner wall, steps up from inside.',
     round: 1,
     panel: () => 1.0,
     build: timberWalls,

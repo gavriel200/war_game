@@ -82,13 +82,17 @@ describe('combat', () => {
     const c = spawnUnit(world, 'clubman', 0, { x: 0, z: 5 });
     const w = spawnUnit(world, 'worker', 0, { x: 1, z: 5 });
     enqueueCommand(world, { type: 'drill', playerId: 0, unitIds: [c.id, w.id], buildingId: yard.id });
-    expect(traineesAt(world, yard)).toBe(0);
+    expect(traineesAt(world, yard)).toEqual([]);
     runUntil(world, () => isInside(c), 400);
     expect(w.task.kind).toBe('idle');
     // Drilling inside counts as training there (the yard shows soldiers drilling).
-    expect(traineesAt(world, yard)).toBe(1);
+    // The yard shows who: a clubman, a recruit at first and better drilled as he goes.
+    const first = traineesAt(world, yard);
+    expect(first.map((t) => t.kind)).toEqual(['clubman']);
+    runTicks(world, 20 * 60);
+    expect(traineesAt(world, yard)[0]?.skill ?? 0).toBeGreaterThan(first[0]?.skill ?? 0);
     runUntil(world, () => !isInside(c), 20 * COMBAT.drill.seconds + 400);
-    expect(traineesAt(world, yard)).toBe(0);
+    expect(traineesAt(world, yard)).toEqual([]);
     expect(c.drilled).toBeGreaterThanOrEqual(20 * COMBAT.drill.seconds);
   });
 
