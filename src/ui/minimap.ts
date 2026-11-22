@@ -38,6 +38,19 @@ export interface MinimapFrame {
   time: number;
   /** The local player: enemy units near an alert are drawn ringed in red. */
   localPlayer: PlayerId;
+  /** Fog of war: unexplored land dark, explored land dimmed, enemies out of sight hidden. */
+  fog?: MinimapFog;
+}
+
+/** What the minimap needs of the fog (render/fogOfWar.ts). */
+export interface MinimapFog {
+  readonly enabled: boolean;
+  readonly size: number;
+  readonly origin: number;
+  seen(x: number, z: number): boolean;
+  wasSeen(x: number, z: number): boolean;
+  /** Per cell: 2 seen now, 1 explored, 0 never seen. */
+  cells(): Uint8Array;
 }
 
 export class Minimap {
@@ -138,8 +151,9 @@ export class Minimap {
       ctx.globalAlpha = 1;
     }
 
-    // Units (selected ones get a white ring).
+    // Units (selected ones get a white ring); enemies only where you see them.
     for (const u of f.world.units.values()) {
+      if (f.fog && u.owner !== f.localPlayer && !f.fog.seen(u.pos.x, u.pos.z)) continue;
       const p = this.toMap(u.pos);
       ctx.beginPath();
       ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
@@ -149,6 +163,8 @@ export class Minimap {
       ctx.strokeStyle = f.selectedUnits.has(u.id) ? '#ffffff' : 'rgba(0,0,0,0.6)';
       ctx.stroke();
     }
+
+    if (f.fog?.enabled) this.drawFog(f.fog);
 
     // Alerts: a red ring pulsing outward from each fight, with a solid core.
     for (const a of f.alerts) {
@@ -168,6 +184,7 @@ export class Minimap {
     // Enemy units get a red ring so a raid band stands out from your own people.
     for (const u of f.world.units.values()) {
       if (u.owner === f.localPlayer || u.kind === 'horse') continue;
+      if (f.fog && !f.fog.seen(u.pos.x, u.pos.z)) continue;
       const p = this.toMap(u.pos);
       ctx.beginPath();
       ctx.arc(p.x, p.y, 4.6, 0, Math.PI * 2);
@@ -189,6 +206,36 @@ export class Minimap {
       ctx.strokeStyle = 'rgba(255, 246, 220, 0.9)';
       ctx.stroke();
     }
+  }
+
+  private fogCanvas: HTMLCanvasElement | null = null;
+
+  /** Darkens never-seen land and dims land out of sight (drawn over the map, under alerts). */
+  private drawFog(fog: MinimapFog): void {
+    const n = fog.size;
+    if (!this.fogCanvas || this.fogCanvas.width !== n) {
+      this.fogCanvas = document.createElement('canvas');
+      this.fogCanvas.width = n;
+      this.fogCanvas.height = n;
+    }
+    const fctx = this.fogCanvas.getContext('2d');
+    if (!fctx) return;
+    const img = fctx.createImageData(n, n);
+    const cells = fog.cells();
+    for (let k = 0; k < cells.length; k++) {
+      const c = cells[k] ?? 0;
+      img.data[k * 4 + 3] = c === 2 ? 0 : c === 1 ? 110 : 235;
+      img.data[k * 4] = 10;
+      img.data[k * 4 + 1] = 12;
+      img.data[k * 4 + 2] = 18;
+    }
+    fctx.putImageData(img, 0, 0);
+    // The fog grid spans [origin, origin + size*cell]; the map spans [-half, half].
+    const cell = (-fog.origin * 2) / n;
+    const a = this.toMap({ x: fog.origin, z: fog.origin });
+    const span = n * cell * this.scale;
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.drawImage(this.fogCanvas, a.x, a.y, span, span);
   }
 
   private toMap(p: Vec2): { x: number; y: number } {

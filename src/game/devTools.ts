@@ -202,6 +202,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
     world.raids.next = world.tick + secondsToTicks(20);
   }
   if (params.get('highlight') === '1') game.showHighlights(true);
+  if (params.get('fog') === '0') game.setFog(false);
 
   if (params.get('demo') === 'gather') {
     const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER);
