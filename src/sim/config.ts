@@ -1118,6 +1118,17 @@ export const BUILDING_COMBAT = {
   armor: [0, 0, 1, 3, 5],
   rangedShare: 0.35,
   repairPerBuildRate: 6,
+  /**
+   * A building destroyed in battle breaks into rubble: this share of what it
+   * cost (plus everything it held) lies on the ground round the ruin as
+   * piles anyone can carry off (user: "enemies breaking buildings will break
+   * them into demolished ingredients on the ground to be picked up").
+   */
+  salvageShare: 0.4,
+  /** Largest pile the rubble is split into (so it lies spread over the ruin). */
+  rubblePile: 30,
+  /** Rubble lies this long (s) before it starts to rot (longer than a dropped load). */
+  rubbleLingerSeconds: 480,
 } as const;
 
 /**

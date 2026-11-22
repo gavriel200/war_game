@@ -1,7 +1,8 @@
 /**
  * Taking a finished building down: the one way a building leaves the world
- * with its contents. Demolishing uses it now (a share of the cost comes
- * back); destruction in battle can use it later with share 0.
+ * with its contents. Demolishing (a share of the cost comes back into the
+ * owner's stores) and destruction in battle (`ruin`: a salvage share and
+ * all it held lie on the ground as rubble, nothing goes to the stores).
  *
  * Everything the building held comes out: its store, a share of what it
  * cost (build cost plus paid upgrades), and the cost of orders still under
@@ -10,10 +11,12 @@
  * piles where the building stood. Units inside come out.
  */
 import { buildCost, doorSpot } from './buildings';
-import { BUILDING_DEFS, RESOURCE_TYPES } from './config';
+import { BUILDING_COMBAT, BUILDING_DEFS, LOOSE_GOODS, RESOURCE_TYPES, secondsToTicks } from './config';
+import { HEX_DIRS, HEX_DIRS_TURNED } from './core/hex';
 import { addCosts, scaleCost } from './cost';
 import { copyVec2, type Vec2 } from './core/vec2';
 import { storeInto } from './storage';
+import { clampToPlayableArea } from './terrain';
 import { dropGoods } from './systems/looseGoods';
 import { TECH_DEFS } from './tech';
 import type { Building, Cost, PlayerId } from './types';
@@ -41,7 +44,7 @@ function pendingOrders(building: Building): Cost {
  * Removes `building`; `share` (0–1) of what it cost comes back. Returns what
  * went back to storage or onto the ground.
  */
-export function dismantleBuilding(world: World, building: Building, share: number): Cost {
+export function dismantleBuilding(world: World, building: Building, share: number, ruin = false): Cost {
   const parts: Cost[] = [scaleCost(investedCost(building), share), pendingOrders(building), building.store];
   const door = doorSpot(world, building);
   // Units inside or on their way in come out (trainees as they were; their fee comes back).
@@ -67,8 +70,38 @@ export function dismantleBuilding(world: World, building: Building, share: numbe
   }
   const returned = addCosts(...parts);
   removeBuilding(world, building);
-  storeOrDrop(world, building.owner, returned, building.pos);
+  if (ruin) dropRubble(world, returned, building);
+  else storeOrDrop(world, building.owner, returned, building.pos);
   return returned;
+}
+
+/**
+ * Rubble: the goods lie spread over the ruin's ground as piles of up to
+ * BUILDING_COMBAT.rubblePile each (a store spills its whole stock), for
+ * whoever comes to carry them off. Spots go round the footprint in a fixed
+ * order (deterministic); piles that land together merge.
+ */
+function dropRubble(world: World, goods: Cost, building: Building): void {
+  // Two rings, spaced wider than LOOSE_GOODS.mergeDistance so the piles stay apart.
+  const r = Math.max(1.8, BUILDING_DEFS[building.kind].radius * 0.8);
+  const spots: Vec2[] = [
+    ...HEX_DIRS.map((d) => ({ x: building.pos.x + d.x * r, z: building.pos.z + d.z * r })),
+    ...HEX_DIRS_TURNED.map((d) => ({ x: building.pos.x + d.x * r * 1.6, z: building.pos.z + d.z * r * 1.6 })),
+  ];
+  let n = 0;
+  const linger = secondsToTicks(BUILDING_COMBAT.rubbleLingerSeconds - LOOSE_GOODS.lingerSeconds.pile);
+  for (const res of RESOURCE_TYPES) {
+    let left = Math.floor(goods[res] ?? 0);
+    while (left > 0) {
+      const amount = Math.min(left, BUILDING_COMBAT.rubblePile);
+      const spot = spots[(n * 5) % spots.length] ?? building.pos;
+      const pile = dropGoods(world, res, amount, clampToPlayableArea(world.terrain, spot));
+      // Rubble outlasts a dropped load before it starts to rot.
+      if (pile) pile.idleTicks = Math.min(pile.idleTicks, -linger);
+      left -= amount;
+      n++;
+    }
+  }
 }
 
 /**
