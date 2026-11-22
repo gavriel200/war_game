@@ -62,6 +62,7 @@ import { lineCells, setSurface } from '../sim/ground';
 import { createWorld } from '../sim/world';
 import { ROCK_STYLES } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
+import { SCOUT_VARIANTS } from '../render/catalog/scouts';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
 import { WaterView } from '../render/waterView';
@@ -503,6 +504,25 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       preview.camera.position.copy(preview.target).add(offset);
       preview.camera.lookAt(preview.target);
       return withUpdate(preview, (_dt, time) => animateWorker(model, s.pose, time, category));
+    }
+    case 'scout': {
+      // A scout striding (walk) or looking about (idle), side on.
+      const model = resolveVariant(SCOUT_VARIANTS, variantId).build(s.teamColor);
+      const group = new Group();
+      group.add(model.root);
+      const preview = showcase(s, group, 1.9, 0.28, 1, 1.35);
+      const offset = preview.camera.position.clone().sub(preview.target);
+      preview.target.set(0, model.hipHeight, 0);
+      preview.camera.position.copy(preview.target).add(offset);
+      preview.camera.lookAt(preview.target);
+      return withUpdate(preview, (_dt, time) =>
+        animateHuman(model, {
+          action: s.pose === 'idle' ? 'idle' : 'walk',
+          walkPhase: time * 1.6,
+          swing: 0,
+          time,
+        }),
+      );
     }
     case 'gold': {
       // A small gold patch (three deposits) next to a stone deposit and a miner for scale.

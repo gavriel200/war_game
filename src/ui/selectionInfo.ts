@@ -420,6 +420,8 @@ const UNIT_HINTS: Record<UnitKind, string> = {
     'Right-click a tree: chops through that forest · Right-click a blueprint: helps build (slowly), then back to work · Right-click a workshop to become a miner',
   miner: 'Right-click stone or gold: mines that field until it is empty',
   builder: 'Right-click a blueprint to build it · they bring the materials · Auto: they find work themselves',
+  scout:
+    'Right-click the map to send it out: it runs fast and sees far, lifting the fog of war · it does not fight, keep it out of reach',
   clubman:
     'Right-click an enemy to fight it · idle soldiers fight what comes near · right-click the Training Yard to drill, the Throwing Range to become a slinger',
   spearman:

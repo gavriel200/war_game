@@ -20,6 +20,7 @@ import { MOUNTAIN_STYLES } from './mountains';
 import { ROAD_STYLES } from './roads';
 import { ROCK_STYLES } from './rocks';
 import { WATER_STYLES } from './water';
+import { SCOUT_VARIANTS } from './scouts';
 import { FOG_STYLES } from './fog';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
@@ -191,6 +192,12 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Builders',
     description: 'Researched specialists from the town hall. They build with a hammer and haul materials.',
     variants: BUILDER_VARIANTS,
+  },
+  {
+    id: 'scout',
+    label: 'Scouts',
+    description: 'New: light, fast lookouts from the town hall who see far and push back the fog of war.',
+    variants: SCOUT_VARIANTS,
   },
   {
     id: 'trees',

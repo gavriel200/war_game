@@ -37,6 +37,7 @@ export type Unlock =
   | 'scriptorium'
   | 'guildHall'
   | 'builder'
+  | 'scouts'
   | 'sledges'
   | 'dirtRoads'
   | 'plankRoads'
@@ -96,6 +97,7 @@ export interface TechDef {
 
 export type TechId =
   | 'dirtRoads'
+  | 'scouting'
   | 'buildersGuild'
   | 'hallCellar'
   | 'longhouse'
@@ -181,6 +183,15 @@ export function researchedAt(tech: TechId): BuildingKind {
  */
 export const TECH_DEFS: Record<TechId, TechDef> = {
   // ---------------------------------------------------------------- civic (town hall)
+  scouting: {
+    name: 'Scouting',
+    description: 'Train scouts at the town hall: fast lookouts who see twice as far and push back the fog.',
+    branch: 'civic',
+    cost: { wood: 50 },
+    seconds: 40,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'scouts' }],
+  },
   dirtRoads: {
     name: 'Dirt Roads',
     description: 'Lay dirt roads (free): walking on them is 25% faster.',

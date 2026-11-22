@@ -24,6 +24,8 @@ export type UnitKind =
   | 'worker'
   | 'miner'
   | 'builder'
+  /** A light, fast lookout from the town hall: sees far, doesn't fight or work. */
+  | 'scout'
   /** Militia from the Training Yard: wooden clubs and wooden spears (melee). */
   | 'clubman'
   | 'spearman'

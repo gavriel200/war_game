@@ -6,6 +6,7 @@ const UNIT_NAMES: Record<UnitKind, [singular: string, plural: string]> = {
   worker: ['Worker', 'Workers'],
   miner: ['Miner', 'Miners'],
   builder: ['Builder', 'Builders'],
+  scout: ['Scout', 'Scouts'],
   clubman: ['Clubman', 'Clubmen'],
   spearman: ['Spearman', 'Spearmen'],
   slinger: ['Slinger', 'Slingers'],
