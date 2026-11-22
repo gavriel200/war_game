@@ -88,6 +88,8 @@ export interface HudEvents {
   onResearch: (tech: TechId) => void;
   onCancelResearch: (tech: TechId) => void;
   onRouteToggle: () => void;
+  /** Research shows one building's topics (or none / the whole tree): fly the camera there. */
+  onResearchFocus: (branch: string | null) => void;
   /** An off-screen alert's edge arrow was clicked. */
   onAlertJump: (alertId: number) => void;
   /** A speed button: a GAME_SPEEDS multiplier, or 0 to toggle pause. */
@@ -217,6 +219,7 @@ export class Hud {
       {
         onBuildPick: events.onBuildPick,
         onSelectUnits: events.onSelectUnits,
+        onResearchFocus: events.onResearchFocus,
         onDevGive: events.onDevGive,
         onDevCheat: events.onDevCheat,
         onForestRules: events.onForestRules,
