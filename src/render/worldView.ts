@@ -105,11 +105,20 @@ export class WorldView {
       case 'stoneFootWall':
       case 'stoneWall':
         return new LineSiteView(building, world, this.design.roads);
-      case 'gate':
-        return new ConstructionView(building, world, this.design.gate.build(team).root, team);
+      case 'gate': {
+        const model = this.design.gate.build(team);
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel?.(b.level, b.upgrade !== null),
+        );
+      }
       case 'ranch': {
         const model = this.design.ranch.build(team, this.design.horse);
-        return new ConstructionView(building, world, model.root, team, (b) => model.setHorses(b.horses));
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) => {
+          model.setHorses(b.horses);
+          model.setLevel?.(b.level, b.upgrade !== null);
+        });
       }
       case 'watchtower': {
         const model = this.design.watchtower.build(team);

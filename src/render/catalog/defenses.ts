@@ -12,6 +12,7 @@
 import { BoxGeometry, type BufferGeometry, CylinderGeometry, type Group } from 'three';
 import { mergeParts, painted, shadeVertical } from '../models/geometryKit';
 import {
+  banner,
   Dressing,
   GLOW,
   GOLD,
@@ -116,10 +117,33 @@ function logPalisades(length: number, seed: number, tier: number): BufferGeometr
   return finish(parts);
 }
 
-/** Squared timber: a plank-and-post wall; a covered walk; a stone base with a hoarding; stone with a parapet walk. */
+/**
+ * Squared timber, with a real wall-walk from III on (user: "make the
+ * evolution from 3 to 5 a good walkable place for people"). The outside
+ * is +x, the walk is behind on -x. II a plank-and-post wall; III a wide
+ * plank walk on posts and knee braces, a breastwork with loopholes, an
+ * inner handrail, a roof over the walk and a ladder up every few panels;
+ * IV a stone base the walk sits on, a timber breastwork and hoarding,
+ * stone steps up from inside; V a stone wall with a flagged walk between
+ * a crenellated parapet and a low inner wall, steps up from inside.
+ */
 function timberWalls(length: number, seed: number, tier: number): BufferGeometry {
   const parts: BufferGeometry[] = [];
   if (length < 0.01) return finish([painted(new BoxGeometry(0.01, 0.01, 0.01), TIMBER, { at: [0, 0, 0] })]);
+  const box = (
+    w: number,
+    h: number,
+    d: number,
+    c: number,
+    x: number,
+    y: number,
+    z: number,
+    rot?: [number, number, number],
+  ): void => {
+    parts.push(painted(new BoxGeometry(w, h, d), c, rot ? { at: [x, y, z], rot } : { at: [x, y, z] }));
+  };
+  // Every fourth panel carries the way up.
+  const stairs = seed % 4 === 0;
   const planks = (h: number, y0: number): void => {
     parts.push(
       painted(new BoxGeometry(0.14, h, length), 0x9a6e44, {
@@ -128,40 +152,94 @@ function timberWalls(length: number, seed: number, tier: number): BufferGeometry
         seed,
       }),
     );
+    // Plank seams on both faces.
+    for (let z = 0.22; z < length - 0.05; z += 0.22)
+      for (const x of [0.075, -0.075]) box(0.01, h - 0.05, 0.025, 0x5c3b22, x, y0 + h / 2, z);
     for (let z = 0; z <= length + 0.01; z += 1.0)
-      parts.push(
-        painted(new BoxGeometry(0.2, h + 0.15, 0.2), TIMBER_DARK, {
-          at: [0, y0 + (h + 0.15) / 2, Math.min(z, length)],
-        }),
-      );
-    for (const y of [y0 + 0.3, y0 + h - 0.25])
-      parts.push(painted(new BoxGeometry(0.18, 0.08, length), TIMBER_DARK, { at: [0.02, y, length / 2] }));
+      box(0.2, h + 0.15, 0.2, TIMBER_DARK, 0, y0 + (h + 0.15) / 2, Math.min(z, length));
+    for (const y of [y0 + 0.3, y0 + h - 0.25]) box(0.18, 0.08, length, TIMBER_DARK, 0.02, y, length / 2);
+  };
+  /** A plank walk `w` wide behind the wall at height `deck`: boards across, joists, posts and braces. */
+  const walk = (deck: number, w: number, from: number): void => {
+    for (let z = 0.06; z < length; z += 0.2)
+      box(w, 0.05, 0.18, (Math.round(z * 5) + seed) % 2 ? 0xa8763f : 0x96683a, from - w / 2, deck, z + 0.03);
+    box(0.08, 0.12, length, TIMBER_DARK, from - w + 0.04, deck - 0.08, length / 2);
+    box(0.08, 0.12, length, TIMBER_DARK, from - 0.04, deck - 0.08, length / 2);
+    const z = Math.min(0.12, length / 2);
+    box(0.1, deck, 0.1, TIMBER_DARK, from - w + 0.05, deck / 2, z);
+    // A knee brace from the post to the walk's edge beam.
+    box(0.06, 0.7, 0.06, TIMBER, from - w + 0.3, deck - 0.35, z, [0, 0, 0.7]);
+  };
+  const handrail = (deck: number, x: number): void => {
+    box(0.06, 0.06, length, TIMBER, x, deck + 0.85, length / 2);
+    box(0.05, 0.05, length, TIMBER, x, deck + 0.45, length / 2);
+    box(0.07, 0.9, 0.07, TIMBER_DARK, x, deck + 0.45, Math.min(0.12, length / 2));
+  };
+  const loopholes = (y: number): void => {
+    for (let z = 0.5; z < length; z += 1.0) box(0.16, 0.22, 0.08, 0x2a1d12, 0.02, y, z);
   };
   if (tier === 2) planks(2.0, 0);
   if (tier === 3) {
-    planks(2.5, 0);
-    walkway(parts, length, 1.6);
+    const deck = 1.6;
+    planks(2.6, 0);
+    loopholes(deck + 0.6);
+    walk(deck, 0.95, -0.08);
+    handrail(deck, -1.0);
+    // A roof over the walk, on posts at the handrail.
+    box(0.07, 1.0, 0.07, TIMBER_DARK, -1.0, deck + 0.9, Math.min(0.12, length / 2));
     parts.push(
-      painted(new BoxGeometry(0.9, 0.06, length), SHINGLE, {
-        at: [-0.35, 2.75, length / 2],
-        rot: [0, 0, 0.25],
+      painted(new BoxGeometry(1.25, 0.06, length), SHINGLE, {
+        at: [-0.5, 2.75, length / 2],
+        rot: [0, 0, 0.22],
       }),
     );
+    if (stairs) {
+      // A ladder up to the walk, leaning on its edge.
+      for (const dz of [0.2, 0.62]) box(0.06, 1.85, 0.06, TIMBER, -1.3, 0.85, dz, [0, 0, -0.22]);
+      for (let y = 0.25; y < 1.6; y += 0.3) box(0.05, 0.04, 0.48, TIMBER_DARK, -1.38 + y * 0.22, y, 0.41);
+    }
   }
   if (tier === 4) {
-    footing(parts, length, 1.0, 0.55, seed);
-    planks(1.6, 1.0);
-    parts.push(painted(new BoxGeometry(0.5, 0.5, length), 0x8a5e36, { at: [0.15, 2.5, length / 2] }));
+    // The stone base is as wide as the walk: people walk on top of it.
+    const deck = 1.5;
+    footing(parts, length, deck, 1.0, seed);
+    for (let z = 0.25, row = 0; z < length; z += 0.5, row++)
+      box(1.02, 0.4, 0.02, STONE_DARK, -0.0, 0.25 + (row % 3) * 0.45, z);
+    for (let z = 0.06; z < length; z += 0.2) box(0.8, 0.04, 0.18, 0xa8763f, -0.12, deck + 0.05, z + 0.03);
+    planks(1.2, deck);
+    loopholes(deck + 0.65);
+    // The hoarding: a timber gallery jutting out over the outside, roofed.
+    box(0.4, 0.5, length, 0x8a5e36, 0.3, deck + 1.3, length / 2);
+    for (let z = 0.25; z < length; z += 0.5)
+      box(0.06, 0.4, 0.06, TIMBER_DARK, 0.3, deck + 0.9, z, [0, 0, 0.6]);
     parts.push(
-      painted(new BoxGeometry(0.7, 0.06, length), SHINGLE, {
-        at: [0.15, 2.8, length / 2],
-        rot: [0, 0, -0.2],
+      painted(new BoxGeometry(1.3, 0.06, length), SHINGLE, {
+        at: [-0.1, deck + 1.7, length / 2],
+        rot: [0, 0, -0.18],
       }),
     );
+    box(0.07, 1.5, 0.07, TIMBER_DARK, -0.55, deck + 0.75, Math.min(0.12, length / 2));
+    if (stairs)
+      for (let i = 0; i < 6; i++)
+        box(0.5, 0.25 * (i + 1), 0.2, STONE, -0.78, 0.125 * (i + 1), 0.1 + i * 0.16);
   }
   if (tier === 5) {
-    stoneWall(parts, length, 2.8, seed, false);
-    parts.push(painted(new BoxGeometry(0.25, 0.6, length), STONE, { at: [0.25, 3.1, length / 2] }));
+    const h = 2.6;
+    stoneWall(parts, length, h, seed, false);
+    // Coursed block joints on both faces.
+    for (let y = 0, row = 0; y < h - 0.1; y += 0.4, row++)
+      for (let z = (row % 2) * 0.3 + 0.15; z < length; z += 0.6)
+        for (const x of [0.36, -0.36]) box(0.02, 0.36, 0.025, STONE_DARK, x, y + 0.2, z);
+    // The walk: flags on top, corbels widening it inside, a crenellated parapet outside, a low wall inside.
+    for (let z = 0.1; z < length; z += 0.4) box(0.62, 0.05, 0.37, STONE_LIGHT, -0.12, h + 0.03, z + 0.1);
+    for (let z = 0.25; z < length; z += 0.5) box(0.2, 0.2, 0.18, STONE_DARK, -0.42, h - 0.12, z);
+    box(0.2, 0.25, length, STONE, 0.27, h + 0.15, length / 2);
+    const n = Math.max(1, Math.round(length / 0.5));
+    for (let i = 0; i < n; i += 2) box(0.2, 0.5, length / n, STONE, 0.27, h + 0.5, (i + 0.5) * (length / n));
+    box(0.14, 0.45, length, STONE, -0.43, h + 0.22, length / 2);
+    if (stairs)
+      for (let i = 0; i < 9; i++)
+        box(0.55, (h / 9) * (i + 1), 0.11, STONE, -0.68, ((h / 9) * (i + 1)) / 2, 0.06 + i * 0.105);
   }
   return finish(parts);
 }
@@ -232,7 +310,7 @@ export const WALL_STYLES: readonly WallStyle[] = [
     id: 'timber-walls',
     name: 'Timber Walls',
     description:
-      'II a plank-and-post wall, III taller with a covered wall-walk, IV a stone base with a timber hoarding, V stone with a parapet.',
+      'II a plank-and-post wall. III a wide plank wall-walk behind a loopholed breastwork, with a handrail, a roof and ladders up. IV people walk on a wide stone base behind a timber hoarding, stone steps up. V a flagged walk on a stone wall between a crenellated parapet and a low inner wall, steps up from inside.',
     round: 1,
     panel: () => 1.0,
     build: timberWalls,
@@ -251,7 +329,8 @@ export const WALL_STYLES: readonly WallStyle[] = [
 // ---------------------------------------------------------------- gates
 
 export interface GateVariant extends VariantMeta {
-  build(teamColor: number): { root: Group };
+  /** `setLevel` on gates that grow with their level (matching the wall tiers). */
+  build(teamColor: number): { root: Group; setLevel?(level: number, upgrading: boolean): void };
 }
 
 /** Two posts or towers either side of the opening (x = ±1.1), the doors in between. */
@@ -263,16 +342,106 @@ function gateDoors(k: Kit, team: number, h: number): void {
   k.box(0.3, 0.3, 0.05, team, 0, h * 0.6, 0.12);
 }
 
-function postGate(team: number): { root: Group } {
-  const k = new Kit();
+/**
+ * The post gate in five levels, matching the timber walls (user: "needs
+ * evolution levels too, same as the wall"): I two pointed posts and a
+ * lintel; II squared posts as tall as the plank wall, a gabled board over
+ * the doors; III a covered walk over the gate at the wall-walk's height,
+ * ladders up the posts; IV stone piers with a timber gallery (hoarding)
+ * across the top; V a stone gatehouse with crenellations, an arms panel
+ * and a portcullis showing above the doors.
+ */
+function postGate(team: number): { root: Group; setLevel(level: number, upgrading: boolean): void } {
+  const d = new Dressing();
+  const plankTex = (k: Kit, w: number, h: number, x: number, y: number, z: number): void => {
+    k.box(w, h, 0.1, 0x9a6e44, x, y, z);
+    for (let t = -w / 2 + 0.2; t < w / 2 - 0.05; t += 0.2) k.box(0.02, h - 0.04, 0.12, 0x5c3b22, x + t, y, z);
+  };
+  // I: two pointed posts with bark bands, a lintel.
+  const one = new Kit();
   for (const s of [-1, 1]) {
-    k.cyl(0.16, 2.8, LOGS[0], s * 1.05, 1.4, 0);
-    k.cone(0.16, 0.3, LOGS[0], s * 1.05, 2.95, 0, 6);
+    one.cyl(0.16, 2.8, LOGS[0], s * 1.05, 1.4, 0);
+    one.cone(0.16, 0.3, LOGS[0], s * 1.05, 2.95, 0, 6);
+    for (const y of [0.6, 1.4, 2.2])
+      one.add(new CylinderGeometry(0.17, 0.17, 0.04, 7), 0x3e2a1a, [s * 1.05, y, 0]);
   }
-  k.box(2.5, 0.2, 0.25, TIMBER_DARK, 0, 2.55, 0);
-  k.box(1.4, 0.3, 0.06, team, 0, 2.25, 0.14);
-  gateDoors(k, team, 1.9);
-  return { root: k.mesh() as Group };
+  one.box(2.5, 0.2, 0.25, TIMBER_DARK, 0, 2.55, 0);
+  one.box(1.4, 0.3, 0.06, team, 0, 2.25, 0.14);
+  gateDoors(one, team, 1.9);
+  d.only(1, one);
+  // II: squared posts, a gabled board over the doors.
+  const two = new Kit();
+  for (const s of [-1, 1]) {
+    two.box(0.32, 3.0, 0.32, TIMBER_DARK, s * 1.08, 1.5, 0);
+    two.box(0.4, 0.1, 0.4, TIMBER, s * 1.08, 3.05, 0);
+    two.box(0.08, 0.7, 0.08, TIMBER, s * 0.82, 2.2, 0.0, [0, 0, s * 0.7]);
+  }
+  two.box(2.6, 0.22, 0.3, TIMBER_DARK, 0, 2.5, 0);
+  plankTex(two, 1.9, 0.5, 0, 2.86, 0.02);
+  two.gable(0.7, 2.6, 3.1, 0.35, SHINGLE, 0, 0, 'x');
+  two.box(0.5, 0.5, 0.06, team, 0, 2.86, 0.1);
+  gateDoors(two, team, 2.1);
+  d.only(2, two);
+  // III: a covered walk over the gate, ladders up the posts.
+  const three = new Kit();
+  for (const s of [-1, 1]) {
+    for (const dz of [-0.45, 0.4]) three.box(0.26, 3.6, 0.26, TIMBER_DARK, s * 1.08, 1.8, dz);
+    for (let y = 0.3; y < 2.4; y += 0.3) three.box(0.04, 0.04, 0.6, TIMBER, s * 1.25, y, -0.02);
+  }
+  let board = 0;
+  for (let x = -1.2; x < 1.25; x += 0.2)
+    three.box(0.18, 0.05, 1.0, board++ % 2 ? 0xa8763f : 0x96683a, x, 2.45, -0.02);
+  three.box(2.6, 0.16, 0.16, TIMBER_DARK, 0, 2.35, 0.4);
+  three.box(2.6, 0.16, 0.16, TIMBER_DARK, 0, 2.35, -0.45);
+  plankTex(three, 2.6, 0.9, 0, 2.95, 0.5);
+  for (const x of [-0.6, 0, 0.6]) three.box(0.14, 0.2, 0.06, 0x2a1d12, x, 3.05, 0.56);
+  three.box(2.6, 0.06, 0.06, TIMBER, 0, 3.3, -0.5);
+  three.gable(1.4, 2.9, 3.6, 0.6, SHINGLE, 0, -0.02, 'x');
+  banner(three, team, 0, 2.3, 0.56, 0.5, 0.7);
+  gateDoors(three, team, 2.1);
+  d.only(3, three);
+  // IV: stone piers, a timber gallery across the top.
+  const four = new Kit();
+  for (const s of [-1, 1]) {
+    four.box(0.6, 2.4, 1.0, STONE, s * 1.15, 1.2, 0);
+    for (let y = 0.4; y < 2.4; y += 0.4) four.box(0.62, 0.03, 1.02, STONE_DARK, s * 1.15, y, 0);
+    four.box(0.66, 0.08, 1.06, STONE_LIGHT, s * 1.15, 2.42, 0);
+  }
+  four.box(2.9, 0.2, 1.1, TIMBER_DARK, 0, 2.5, 0);
+  plankTex(four, 2.9, 0.9, 0, 3.05, 0.55);
+  plankTex(four, 2.9, 0.9, 0, 3.05, -0.55);
+  for (const x of [-1.2, -0.4, 0.4, 1.2]) four.box(0.08, 0.6, 0.08, TIMBER, x, 2.3, 0.6, [0.6, 0, 0]);
+  four.gable(1.5, 3.1, 3.5, 0.7, SHINGLE, 0, 0, 'x');
+  four.box(0.5, 0.6, 0.05, team, 0, 3.0, 0.62);
+  four.box(0.12, 0.12, 0.12, GLOW, 0.8, 3.1, 0.62);
+  gateDoors(four, team, 2.2);
+  d.only(4, four);
+  // V: a stone gatehouse.
+  const five = new Kit();
+  for (const s of [-1, 1]) {
+    five.box(0.7, 3.4, 1.2, STONE, s * 1.2, 1.7, 0);
+    for (let y = 0, row = 0; y < 3.3; y += 0.4, row++) {
+      five.box(0.72, 0.03, 1.22, STONE_DARK, s * 1.2, y + 0.4, 0);
+      five.box(0.03, 0.36, 0.02, STONE_DARK, s * 1.2 + (row % 2 ? 0.15 : -0.15), y + 0.2, 0.61);
+    }
+    five.box(0.06, 0.35, 0.04, GLOW, s * 1.2, 2.3, 0.62);
+  }
+  five.box(1.8, 0.8, 1.2, STONE, 0, 3.0, 0);
+  five.box(1.8, 0.1, 1.24, STONE_LIGHT, 0, 2.6, 0);
+  for (let i = 0; i < 5; i++)
+    for (const z of [-0.5, 0.5]) five.box(0.36, 0.45, 0.2, STONE, -1.4 + i * 0.7, 3.6, z);
+  five.box(3.1, 0.12, 1.24, STONE_LIGHT, 0, 3.4, 0);
+  // The arms panel, and the portcullis's teeth showing above the doors.
+  five.box(0.6, 0.6, 0.06, STONE_LIGHT, 0, 3.0, 0.62);
+  five.box(0.42, 0.46, 0.05, team, 0, 3.0, 0.66);
+  five.cone(0.06, 0.25, GOLD, 0, 3.95, 0, 6);
+  for (let x = -0.75; x <= 0.76; x += 0.25) five.box(0.05, 0.3, 0.05, IRON, x, 2.45, 0.3);
+  five.box(1.7, 0.05, 0.05, IRON, 0, 2.55, 0.3);
+  gateDoors(five, team, 2.2);
+  d.only(5, five);
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.5, 1.5, -0.6, 0.6, 3.2));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
 }
 
 function gatehouse(team: number): { root: Group } {
@@ -308,8 +477,10 @@ export const GATE_VARIANTS: readonly GateVariant[] = [
   {
     id: 'post-gate',
     name: 'Post Gate',
-    description: 'Two tall pointed posts with a lintel and a team board; plank doors with iron straps.',
+    description:
+      'Grows with the walls: I two pointed posts and a lintel; II squared posts and a gabled board; III a covered walk over the gate with ladders up; IV stone piers and a timber gallery; V a stone gatehouse with crenellations, an arms panel and a portcullis.',
     round: 1,
+    levels: 5,
     build: postGate,
   },
   {

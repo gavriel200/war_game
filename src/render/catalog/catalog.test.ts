@@ -1,6 +1,6 @@
 import { Box3, type Mesh, Scene, Vector3 } from 'three';
 import { HORSE_VARIANTS, RANCH_VARIANTS } from './horses';
-import { WATCHTOWER_VARIANTS } from './defenses';
+import { WATCHTOWER_VARIANTS, GATE_VARIANTS } from './defenses';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { lineCells, setSurface } from '../../sim/ground';
 import { terrainHeight } from '../../sim/terrain';
@@ -131,6 +131,25 @@ describe('building levels', () => {
       const one = shownTop(m.root);
       m.setLevel?.(5, false);
       expect(shownTop(m.root), v.id).toBeGreaterThan(one);
+    }
+  });
+
+  it('keeps every leveled ranch, watchtower and gate inside its footprint at every level', () => {
+    const leveled = [
+      ...RANCH_VARIANTS.map((v) => ({ v, kind: 'ranch' as const, m: v.build(0x3a6fd8, HORSE_VARIANTS[0]!) })),
+      ...WATCHTOWER_VARIANTS.map((v) => ({ v, kind: 'watchtower' as const, m: v.build(0x3a6fd8) })),
+      ...GATE_VARIANTS.map((v) => ({ v, kind: 'gate' as const, m: v.build(0x3a6fd8) })),
+    ];
+    for (const { v, kind, m } of leveled) {
+      if (!m.setLevel) continue;
+      // Gates straddle the wall they sit in: their piers may reach a little past it.
+      const slack = kind === 'gate' ? 0.3 : 0.12;
+      for (const [level, up] of states) {
+        m.setLevel(level, up);
+        expect(outsideFootprint(m.root, kind, 1.5, slack), `${v.id} level ${level}${up ? '+' : ''}`).toEqual(
+          [],
+        );
+      }
     }
   });
 
