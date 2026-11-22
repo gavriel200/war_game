@@ -356,6 +356,7 @@ function alchemistsHouse(team: number): ScriptoriumModel {
         for (const sz of [-1, 1])
           for (let y = 0.15; y < 1.5; y += 0.4)
             k.box(0.26, 0.2, 0.26, STONE_LIGHT, cx + sx * (W / 2 - 0.1), y, cz + sz * (D / 2 - 0.1));
+      joints(k, 0, 1.5);
     } else logWalls(k, 7, 0);
     door(k, team, cx, front + (stone ? 0.02 : 0.1));
     k.window(cx + 1.0, 0.85, front + (stone ? 0.02 : 0.12), 'z+', 0.5, stone ? STONE_DARK : TIMBER_DARK);
@@ -364,10 +365,79 @@ function alchemistsHouse(team: number): ScriptoriumModel {
   };
   const chimney = (k: Kit, x: number, z: number, top: number, color: number): void => {
     k.box(0.5, top, 0.5, color, x, top / 2, z);
+    // Mortar courses and a wider hearth base.
+    for (let y = 0.25; y < top; y += 0.25) k.box(0.52, 0.025, 0.52, STONE_DARK, x, y, z);
+    k.box(0.64, 0.6, 0.64, color, x, 0.3, z);
     k.box(0.58, 0.12, 0.58, STONE_DARK, x, top + 0.06, z);
-    // A green glow of the brews at the top.
+    // A green glow of the brews at the top, and puffs of green smoke.
     k.box(0.3, 0.06, 0.3, GLASS[0], x, top + 0.13, z);
+    for (let i = 0; i < 3; i++)
+      k.add(new SphereGeometry(0.12 + i * 0.05, 7, 5), 0x9ad8b0, [
+        x + i * 0.12,
+        top + 0.35 + i * 0.3,
+        z - i * 0.05,
+      ]);
   };
+  // Stone walls: vertical joints, offset each course.
+  const joints = (k: Kit, y0: number, y1: number): void => {
+    for (let y = y0, row = 0; y < y1 - 0.05; y += 0.35, row++)
+      for (let x = -W / 2 + 0.3 + (row % 2) * 0.25; x < W / 2 - 0.1; x += 0.5)
+        k.box(0.025, 0.3, 0.03, STONE_DARK, cx + x, y + 0.17, front + 0.015);
+  };
+  // Detail at every level (user: "add more detail and texture").
+  d.from(
+    1,
+    (() => {
+      const k = new Kit();
+      // Herb bundles drying under the front eave.
+      for (let i = 0; i < 6; i++) {
+        const hx = cx - 1.35 + i * 0.22 + (i > 2 ? 1.25 : 0);
+        k.box(0.01, 0.12, 0.01, 0xc9b48a, hx, 1.36, front + 0.3);
+        k.add(new CylinderGeometry(0.05, 0.02, 0.18, 5), i % 2 ? 0x6a8a3a : 0x8a6a3a, [hx, 1.2, front + 0.3]);
+      }
+      // A hanging sign: a bracket with a flask-shaped board.
+      k.box(0.5, 0.04, 0.04, IRON, cx + 0.6, 1.25, front + 0.35);
+      k.box(0.02, 0.3, 0.02, IRON, cx + 0.8, 1.12, front + 0.35);
+      k.box(0.3, 0.36, 0.04, TIMBER, cx + 0.8, 0.88, front + 0.35);
+      k.add(new SphereGeometry(0.1, 8, 6), GLASS[0], [cx + 0.8, 0.84, front + 0.38]);
+      k.box(0.05, 0.1, 0.03, GLASS[0], cx + 0.8, 0.98, front + 0.38);
+      // A step stone at the door.
+      k.box(0.8, 0.08, 0.35, STONE_LIGHT, cx, 0.04, front + 0.3);
+      // A cauldron bubbling over a fire pit in the yard.
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        k.stone(0.08, 0.4 + Math.cos(a) * 0.26, 0.05, front + 0.62 + Math.sin(a) * 0.26, STONE_DARK);
+      }
+      k.box(0.2, 0.08, 0.2, 0xff8a3a, 0.4, 0.06, front + 0.62);
+      for (const s of [-1, 1])
+        k.box(0.04, 0.8, 0.04, IRON, 0.4 + s * 0.33, 0.4, front + 0.62, [0, 0, s * 0.15]);
+      k.box(0.7, 0.03, 0.03, IRON, 0.4, 0.78, front + 0.62);
+      k.add(new SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), IRON, [
+        0.4,
+        0.45,
+        front + 0.62,
+      ]);
+      k.add(new CylinderGeometry(0.18, 0.18, 0.02, 10), GLASS[0], [0.4, 0.44, front + 0.62]);
+      k.add(new SphereGeometry(0.06, 6, 4), 0x9ad8b0, [0.45, 0.5, front + 0.82]);
+      // A woodpile against the east wall, and books and a mortar on the flask table.
+      for (let layer = 0; layer < 3; layer++)
+        for (let i = 0; i < 4 - layer; i++)
+          k.log(
+            'z',
+            cz - 0.8,
+            cz + 0.4,
+            0.09 + layer * 0.16,
+            cx + W / 2 + 0.25,
+            0.08,
+            LOGS[(i + layer) % 3] ?? TIMBER,
+          );
+      k.box(0.2, 0.05, 0.14, 0x8a2a2a, 1.05, 0.68, front + 0.6);
+      k.box(0.18, 0.05, 0.13, 0x2a4a7a, 1.05, 0.73, front + 0.6);
+      k.add(new CylinderGeometry(0.06, 0.04, 0.08, 7), STONE_LIGHT, [1.6, 0.69, front + 0.62]);
+      k.box(0.02, 0.14, 0.02, TIMBER, 1.62, 0.75, front + 0.62, [0, 0, 0.4]);
+      return k;
+    })(),
+  );
   // I: log workshop, a gable roof, the hearth chimney.
   d.from(
     1,
@@ -413,6 +483,17 @@ function alchemistsHouse(team: number): ScriptoriumModel {
   // III and up: a timber-framed upper floor with a bay window of flasks.
   const upper = (k: Kit, y: number): void => {
     k.box(W + 0.1, 1.3, D + 0.1, PLASTER, cx, y + 0.65, cz);
+    // Daub patches: the plaster isn't one flat colour.
+    for (let i = 0; i < 7; i++)
+      k.box(
+        0.35 + (i % 3) * 0.1,
+        0.25,
+        0.02,
+        i % 2 ? 0xe0d4b4 : 0xf4ecd6,
+        cx - 1.3 + i * 0.42,
+        y + 0.3 + (i % 3) * 0.32,
+        front + 0.06,
+      );
     for (const s of [-1, 1])
       for (const z of [cz - D / 2 - 0.05, front + 0.05])
         k.box(0.1, 1.32, 0.1, TIMBER_DARK, cx + s * (W / 2), y + 0.65, z);
@@ -457,6 +538,7 @@ function alchemistsHouse(team: number): ScriptoriumModel {
       const k = new Kit();
       k.box(W, 1.3, D, STONE, cx, 2.15, cz);
       for (let y = 1.85; y < 2.8; y += 0.35) k.box(W + 0.02, 0.03, D + 0.02, STONE_DARK, cx, y, cz);
+      joints(k, 1.5, 2.8);
       k.window(cx - 0.8, 2.2, front + 0.02, 'z+', 0.55, STONE_DARK);
       k.window(cx + 0.8, 2.2, front + 0.02, 'z+', 0.55, STONE_DARK);
       starChart(k, cx, 2.2, front + 0.02, 0.5, 0.36);
@@ -655,7 +737,7 @@ export const SCRIPTORIUM_SCIENCE: readonly ScriptoriumVariant[] = [
     id: 'science-alchemist',
     name: "Alchemist's House",
     description:
-      'A workshop of learning. I: a log house, a hearth chimney breathing green, a table of coloured flasks. II: a plank loft and a copper still. III: a timber-framed upper floor with a bay of flasks, star chart, second chimney. IV: stone ground floor, a copper alembic on the ridge. V: all stone, a glowing glass lantern and a brass orrery on the roof.',
+      'A workshop of learning, with herbs drying under the eave, a hanging flask sign, a cauldron bubbling in the yard and green smoke. I: a log house, a hearth chimney breathing green, a table of coloured flasks. II: a plank loft and a copper still. III: a timber-framed upper floor with a bay of flasks, star chart, second chimney. IV: stone ground floor, a copper alembic on the ridge. V: all stone, a glowing glass lantern and a brass orrery on the roof.',
     round: 4,
     levels: 5,
     build: alchemistsHouse,

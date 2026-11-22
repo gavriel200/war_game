@@ -96,19 +96,32 @@ const PEBBLE = new DodecahedronGeometry(0.05, 0);
 const STONE = 0x9d978c;
 
 /**
- * Packed earth that improves with the building (five levels, wood first):
- * earth as built, a plank walkway round the walls at II, a wider deck with
- * a boardwalk at III, flagstones with a stone kerb at IV, and at V the
- * flagstones laid closer with a dressed kerb and a paved path.
+ * Packed earth that improves with the building, five clearly different
+ * yards (user: "the wood and stone ones don't really change between
+ * levels"): I trodden earth; II a log edging and a boardwalk to the door;
+ * III the whole yard decked in planks on beams; IV gravel with a flagstone
+ * band and a rubble kerb; V a fully paved court with a dressed kerb, a
+ * front apron, bollards and a drain.
  */
 function packedEarth(box: FoundationBox, seed: number, level = 1): Group {
-  const g = patch(box, 0.7, 0x7a6244, seed, LIFT, 0.18);
-  g.add(patch(box, 0.35, 0x6c5639, seed + 1, LIFT + 0.004, 0.1));
-  scatter(box, 0.6, level === 1 ? 26 : 12, seed, (x, z, i) =>
-    part(PEBBLE, i % 3 ? 0x8a7a64 : 0x6a5a44, x, 0.02, z, g, { scale: [1, 0.5, 1], castShadow: false }),
-  );
-  if (level === 2 || level === 3) g.add(flat(plankWalk(box, seed, level === 3)));
-  if (level >= 4) g.add(flat(flagWalk(box, seed, level >= 5)));
+  const paved = level >= 5;
+  const g = patch(box, 0.7, level === 4 ? 0x9a9384 : 0x7a6244, seed, LIFT, 0.18);
+  if (!paved) g.add(patch(box, 0.35, level === 4 ? 0x8a8476 : 0x6c5639, seed + 1, LIFT + 0.004, 0.1));
+  if (level <= 2)
+    scatter(box, 0.6, level === 1 ? 26 : 14, seed, (x, z, i) =>
+      part(PEBBLE, i % 3 ? 0x8a7a64 : 0x6a5a44, x, 0.02, z, g, { scale: [1, 0.5, 1], castShadow: false }),
+    );
+  if (level === 4)
+    scatter(box, 0.65, 60, seed, (x, z, i) =>
+      part(PEBBLE, i % 3 ? 0xb5aea0 : 0x7d786f, x, 0.022, z, g, {
+        scale: [0.7, 0.4, 0.7],
+        castShadow: false,
+      }),
+    );
+  if (level === 2) g.add(flat(logEdge(box, seed)));
+  if (level === 3) g.add(flat(plankDeck(box, seed)));
+  if (level === 4) g.add(flat(flagWalk(box, seed)));
+  if (paved) g.add(flat(pavedCourt(box, seed)));
   return g;
 }
 
@@ -142,42 +155,126 @@ function band(
   }
 }
 
-/** Boards laid round the walls with an edge beam, and a short boardwalk out of the door (`wide`: III). */
-function plankWalk(box: FoundationBox, seed: number, wide = false): Object3D {
+/** Level II: half-logs laid round the yard's edge and a short boardwalk out of the door. */
+function logEdge(box: FoundationBox, seed: number): Object3D {
   const k = new Kit();
-  const width = wide ? 0.75 : 0.55;
-  band(box, 0.05, 0.05 + width, 0.24, (x, z, along, len, i) => {
-    const c = shade(0xa8763f, 0.78 + hash2Unit(seed, i, 91) * 0.3);
-    if (along === 'x') k.box(len - 0.03, 0.05, width, c, x, 0.04, z);
-    else k.box(width, 0.05, len - 0.03, c, x, 0.04, z);
-  });
-  const o = 0.05 + width + 0.04;
-  const w = box.maxX - box.minX + 2 * o;
-  const d = box.maxZ - box.minZ + 2 * o;
+  const o = 0.62;
   const cx = (box.minX + box.maxX) / 2;
   const cz = (box.minZ + box.maxZ) / 2;
-  for (const z of [box.minZ - o, box.maxZ + o]) k.box(w, 0.08, 0.08, 0x5c3b22, cx, 0.05, z);
-  for (const x of [box.minX - o, box.maxX + o]) k.box(0.08, 0.08, d, 0x5c3b22, x, 0.05, cz);
-  for (let j = 0; j < (wide ? 6 : 4); j++)
+  const w = box.maxX - box.minX + 2 * o;
+  const d = box.maxZ - box.minZ + 2 * o;
+  k.log('x', cx - w / 2, cx - 0.75, 0.05, box.maxZ + o, 0.07, 0x6b4a2f);
+  k.log('x', cx + 0.75, cx + w / 2, 0.05, box.maxZ + o, 0.07, 0x7a5232);
+  k.log('x', cx - w / 2, cx + w / 2, 0.05, box.minZ - o, 0.07, 0x6b4a2f);
+  for (const x of [box.minX - o, box.maxX + o]) k.log('z', cz - d / 2, cz + d / 2, 0.05, x, 0.07, 0x86593a);
+  // Boards across two runners from the door to the yard's edge.
+  for (const x of [-0.42, 0.42]) k.box(0.08, 0.05, o + 0.5, 0x5c3b22, x, 0.03, box.maxZ + o / 2 + 0.1);
+  for (let j = 0; j < 6; j++)
     k.box(
-      wide ? 1.4 : 1.1,
-      0.05,
-      0.26,
-      shade(0xa8763f, 0.9 + j * 0.04),
-      0,
+      1.0,
       0.04,
-      box.maxZ + o + 0.15 + j * 0.28,
+      0.2,
+      shade(0xa8763f, 0.85 + hash2Unit(seed, j, 91) * 0.25),
+      0,
+      0.07,
+      box.maxZ + 0.05 + j * 0.24,
     );
+  return k.mesh();
+}
+
+/**
+ * Level III: the whole yard decked in planks on edge beams, posts at the
+ * corners and two steps down at the front.
+ */
+function plankDeck(box: FoundationBox, seed: number): Object3D {
+  const k = new Kit();
+  const grow = 0.6;
+  const minX = box.minX - grow;
+  const maxX = box.maxX + grow;
+  const minZ = box.minZ - grow;
+  const maxZ = box.maxZ + grow;
+  const plank = 0.26;
+  let i = 0;
+  for (let x = minX; x < maxX - 0.05; x += plank) {
+    // Boards in two lengths, butted at staggered joints.
+    const cut = minZ + (maxZ - minZ) * (0.35 + hash2Unit(seed, i, 89) * 0.3);
+    for (const [a, b] of [
+      [minZ, cut],
+      [cut, maxZ],
+    ] as const)
+      k.box(
+        plank - 0.025,
+        0.06,
+        b - a - 0.02,
+        shade(0xa8763f, 0.78 + hash2Unit(seed, i++, 85) * 0.32),
+        x + plank / 2,
+        0.06,
+        (a + b) / 2,
+      );
+  }
+  for (const z of [minZ, maxZ]) k.box(maxX - minX + 0.14, 0.12, 0.12, 0x5c3b22, (minX + maxX) / 2, 0.05, z);
+  for (const x of [minX, maxX]) k.box(0.12, 0.12, maxZ - minZ, 0x5c3b22, x, 0.05, (minZ + maxZ) / 2);
+  for (const x of [minX, maxX])
+    for (const z of [minZ, maxZ]) k.cyl(0.08, 0.32, 0x4f3622, x, 0.12, z, undefined, 6);
+  for (let s = 0; s < 2; s++)
+    k.box(1.4 - s * 0.2, 0.05, 0.3, shade(0xa8763f, 0.95 - s * 0.08), 0, 0.03, maxZ + 0.2 + s * 0.3);
+  return k.mesh();
+}
+
+/**
+ * Level V: a fully paved court of fitted flags in courses, a dressed kerb of
+ * squared blocks, a wide apron and steps at the door, two bollards and a
+ * stone drain along one side.
+ */
+function pavedCourt(box: FoundationBox, seed: number): Object3D {
+  const k = new Kit();
+  const grow = 0.62;
+  const minX = box.minX - grow;
+  const maxX = box.maxX + grow;
+  const minZ = box.minZ - grow;
+  const maxZ = box.maxZ + grow;
+  let i = 0;
+  // Courses along x; each course offset by half a flag (like brickwork).
+  for (let z = minZ, row = 0; z < maxZ - 0.05; z += 0.4, row++) {
+    const off = row % 2 ? 0.25 : 0;
+    for (let x = minX - off; x < maxX - 0.05; x += 0.5) {
+      const a = Math.max(minX, x);
+      const b = Math.min(maxX, x + 0.5);
+      if (b - a < 0.08) continue;
+      k.box(
+        b - a - 0.03,
+        0.06,
+        0.37,
+        shade(0xb8b0a2, 0.8 + hash2Unit(seed, i++, 93) * 0.28),
+        (a + b) / 2,
+        0.035,
+        z + 0.2,
+      );
+    }
+  }
+  band(box, grow - 0.08, grow + 0.1, 0.32, (x, z, along, len, j) => {
+    const c = shade(STONE, 0.72 + hash2Unit(seed, j, 97) * 0.3);
+    if (along === 'x') k.box(len * 0.96, 0.14, 0.18, c, x, 0.06, z);
+    else k.box(0.18, 0.14, len * 0.96, c, x, 0.06, z);
+  });
+  // The apron at the door: wide steps.
+  for (let s = 0; s < 3; s++)
+    k.box(2.2 - s * 0.3, 0.08, 0.34, shade(0xc4bcae, 0.92 - s * 0.05), 0, 0.04, maxZ + 0.25 + s * 0.34);
+  for (const x of [-1.25, 1.25]) {
+    k.cyl(0.11, 0.42, STONE, x, 0.21, maxZ + 0.35, undefined, 8);
+    k.cyl(0.13, 0.06, 0xc4bcae, x, 0.44, maxZ + 0.35, undefined, 8);
+  }
+  // A drain channel down the east side.
+  k.box(0.16, 0.03, maxZ - minZ - 0.3, 0x5e5a52, maxX - 0.25, 0.07, (minZ + maxZ) / 2);
   return k.mesh();
 }
 
 /**
  * A band of irregular flagstones, a kerb of stones, a flagged path out of
  * the door. Laid close (user: "the stones are too spaced out"): thin joints,
- * kerb stones touching. `fine` (level V): a dressed kerb of squared blocks
- * and a longer path.
+ * kerb stones touching (level IV).
  */
-function flagWalk(box: FoundationBox, seed: number, fine = false): Object3D {
+function flagWalk(box: FoundationBox, seed: number): Object3D {
   const k = new Kit();
   const width = 0.7;
   band(box, 0.05, 0.05 + width, 0.42, (x, z, along, len, i) => {
@@ -187,13 +284,10 @@ function flagWalk(box: FoundationBox, seed: number, fine = false): Object3D {
     else k.box(width * 0.98, 0.06, len * a, c, x, 0.04, z);
   });
   const o = 0.05 + width + 0.06;
-  band(box, o - 0.06, o + 0.06, fine ? 0.24 : 0.19, (x, z, along, len, i) => {
-    const c = shade(STONE, 0.75 + hash2Unit(seed, i, 97) * 0.35);
-    if (!fine) k.stone(0.11, x, 0.04, z, c);
-    else if (along === 'x') k.box(len * 0.97, 0.12, 0.16, c, x, 0.05, z);
-    else k.box(0.16, 0.12, len * 0.97, c, x, 0.05, z);
-  });
-  for (let j = 0; j < (fine ? 5 : 3); j++) {
+  band(box, o - 0.06, o + 0.06, 0.19, (x, z, _along, _len, i) =>
+    k.stone(0.11, x, 0.04, z, shade(STONE, 0.75 + hash2Unit(seed, i, 97) * 0.35)),
+  );
+  for (let j = 0; j < 3; j++) {
     for (const s of [-1, 1])
       k.box(
         0.6,
@@ -338,7 +432,7 @@ export const FOUNDATION_STYLES: readonly FoundationStyle[] = [
     id: 'packed-earth',
     name: 'Packed Earth',
     description:
-      'A yard of trodden, packed earth with a darker core and scattered pebbles. It improves with the building: a plank walkway at II, a wider deck at III, close-laid flagstones and a stone kerb at IV, a dressed kerb and a paved path at V.',
+      'A yard of trodden, packed earth with a darker core and scattered pebbles. It improves with the building, a clear step each level: a log edging and a boardwalk to the door at II, the whole yard decked in planks at III, gravel with a flagstone band and a rubble kerb at IV, a fully paved court with a dressed kerb, steps, bollards and a drain at V.',
     round: 1,
     levels: 5,
     margin: 0.7,

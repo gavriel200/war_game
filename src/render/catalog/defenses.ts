@@ -365,41 +365,121 @@ function levels(team: number, make: (k: Kit, level: number) => void, heights: re
 
 const TOWER_DECKS = [3, 3.6, 4.2, 4.8, 5.5];
 
-/** Four log legs and braces, the deck at the level's height; IV on stone footings; V a stone tower. */
+/** A ladder from the ground up to `top`, leaning a little, its foot at (x, z) and rails along x. */
+function ladder(k: Kit, x: number, z: number, top: number, lean = 0.1): void {
+  const len = top / Math.cos(lean);
+  const dz = Math.sin(lean) * len;
+  for (const s of [-1, 1]) k.box(0.06, len, 0.06, TIMBER, x + s * 0.2, top / 2, z - dz / 2, [-lean, 0, 0]);
+  for (let y = 0.3; y < top - 0.1; y += 0.3) k.box(0.4, 0.04, 0.05, TIMBER_DARK, x, y, z - (y / top) * dz);
+}
+
+/**
+ * A detailed lookout deck: plank boards, a rail of posts and balusters
+ * with a gap at the front where the ladder comes up, a team band, roof
+ * posts and a shingled pyramid roof with courses.
+ */
+function logDeck(k: Kit, team: number, y: number, half: number, roof: number): void {
+  const w = half * 2 + 0.3;
+  k.box(w + 0.1, 0.1, w + 0.1, TIMBER_DARK, 0, y - 0.1, 0);
+  for (let i = 0; i < 7; i++)
+    k.box(w / 7 - 0.02, 0.06, w, i % 2 ? TIMBER : 0x9a6e44, -w / 2 + (i + 0.5) * (w / 7), y - 0.02, 0);
+  const edge = half + 0.12;
+  for (const s of [-1, 1]) {
+    // Back and sides: a top rail, a mid rail and balusters.
+    k.box(w, 0.07, 0.08, TIMBER_DARK, 0, y + 0.6, -edge);
+    k.box(0.08, 0.07, w, TIMBER_DARK, s * edge, y + 0.6, 0);
+    k.box(0.06, 0.05, w, TIMBER, s * edge, y + 0.3, 0);
+    k.box(w, 0.05, 0.06, TIMBER, 0, y + 0.3, -edge);
+    // Front: rails either side of the ladder's gap.
+    k.box(w / 2 - 0.3, 0.07, 0.08, TIMBER_DARK, s * (w / 4 + 0.15), y + 0.6, edge);
+    k.box(w / 2 - 0.3, 0.05, 0.06, TIMBER, s * (w / 4 + 0.15), y + 0.3, edge);
+    k.box(w / 2 - 0.3, 0.1, 0.09, team, s * (w / 4 + 0.15), y + 0.48, edge + 0.01);
+  }
+  for (let t = -w / 2; t <= w / 2 + 0.01; t += w / 6)
+    for (const s of [-1, 1]) {
+      k.box(0.05, 0.6, 0.05, TIMBER, t, y + 0.3, -edge);
+      k.box(0.05, 0.6, 0.05, TIMBER, s * edge, y + 0.3, t);
+      if (Math.abs(t) > 0.3) k.box(0.05, 0.6, 0.05, TIMBER, t, y + 0.3, edge);
+    }
+  if (roof <= 0) return;
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) k.cyl(0.05, 1.3, TIMBER_DARK, sx * edge, y + 0.65, sz * edge, undefined, 6);
+  k.cone(half * 1.7, roof, SHINGLE, 0, y + 1.3 + roof / 2, 0);
+  // Shingle courses: stepped rings down the roof.
+  for (const t of [0.25, 0.5, 0.75])
+    k.cone(half * 1.7 * (1 - t) + 0.04, 0.05, 0x3a2d22, 0, y + 1.3 + roof * t, 0);
+  k.cyl(0.03, 0.5, TIMBER_DARK, 0, y + 1.3 + roof + 0.2, 0, undefined, 5);
+  k.box(0.3, 0.18, 0.02, team, 0.16, y + 1.3 + roof + 0.35, 0);
+}
+
+/** A log leg with bark bands and rope lashings, from y0 to y1 at (x, z). */
+function barkLeg(k: Kit, r: number, y0: number, y1: number, x: number, z: number, c: number): void {
+  k.cyl(r, y1 - y0, c, x, (y0 + y1) / 2, z);
+  for (let y = y0 + 0.5; y < y1 - 0.2; y += 0.7)
+    k.add(new CylinderGeometry(r * 1.08, r * 1.08, 0.05, 7), 0x3e2a1a, [x, y, z]);
+}
+
+/**
+ * Four log legs with X braces and rope lashings, a ladder up the front
+ * through a gap in the rail, a planked deck that rises each level (roof
+ * from II); IV on stone footings; V a coursed stone tower with a door.
+ */
 function logTower(team: number) {
   return levels(
     team,
     (k, level) => {
       const y = TOWER_DECKS[level - 1] ?? 3;
       const stone = level >= 5;
+      const leg = 0.62;
       if (stone) {
-        k.box(1.5, y, 1.5, STONE, 0, y / 2, 0);
-        for (let q = 0.5; q < y; q += 0.5) k.box(1.53, 0.03, 1.53, STONE_DARK, 0, q, 0);
-        k.box(0.08, 0.45, 0.04, GLOW, 0, y * 0.6, 0.76);
+        // Coursed blocks, offset each course, a plinth, a door and slits.
+        k.box(1.6, 0.3, 1.6, STONE_DARK, 0, 0.15, 0);
+        for (let q = 0, row = 0; q < y - 0.05; q += 0.36, row++) {
+          k.box(1.5, 0.34, 1.5, row % 2 ? STONE : STONE_LIGHT, 0, q + 0.17 + 0.3, 0);
+          for (let i = 0; i < 3; i++)
+            for (const s of [-1, 1]) {
+              const o = -0.5 + i * 0.5 + (row % 2 ? 0.25 : 0);
+              k.box(0.02, 0.32, 0.03, STONE_DARK, o, q + 0.47, s * 0.76);
+              k.box(0.03, 0.32, 0.02, STONE_DARK, s * 0.76, q + 0.47, o);
+            }
+        }
+        k.box(0.5, 0.95, 0.06, 0x3a2616, 0, 0.78, 0.77);
+        k.box(0.6, 0.08, 0.08, STONE_LIGHT, 0, 1.28, 0.78);
+        for (let i = 0; i < 3; i++) k.box(0.48, 0.03, 0.07, IRON, 0, 0.45 + i * 0.25, 0.79);
+        for (const sy of [0.45, 0.7]) k.box(0.08, 0.4, 0.04, GLOW, 0, y * sy + 0.6, 0.77);
+        k.box(0.08, 0.4, 0.04, GLOW, 0.77, y * 0.55, 0);
       } else {
         const foot = level >= 4 ? 0.8 : 0;
         for (const sx of [-1, 1])
           for (const sz of [-1, 1]) {
-            if (foot) k.box(0.4, foot, 0.4, STONE, sx * 0.62, foot / 2, sz * 0.62);
-            k.cyl(
-              0.1 + level * 0.01,
-              y - foot,
-              LOGS[(sx + sz + 2) % 3] ?? TIMBER,
-              sx * 0.62,
-              foot + (y - foot) / 2,
-              sz * 0.62,
-            );
+            if (foot) {
+              k.box(0.42, foot, 0.42, STONE, sx * leg, foot / 2, sz * leg);
+              k.box(0.46, 0.06, 0.46, STONE_LIGHT, sx * leg, foot, sz * leg);
+            } else k.stone(0.16, sx * leg, 0.05, sz * leg, STONE_DARK);
+            barkLeg(k, 0.1 + level * 0.01, foot, y, sx * leg, sz * leg, LOGS[(sx + sz + 2) % 3] ?? TIMBER);
           }
-        for (let b = 0; b < level; b++) {
-          const by = foot + 0.6 + b * ((y - foot - 0.8) / Math.max(1, level));
+        // X braces on the sides and back, one bay per level, lashed at the crossings.
+        const bays = Math.max(1, level);
+        const bay = (y - foot - 0.4) / bays;
+        for (let b = 0; b < bays; b++) {
+          const by = foot + 0.2 + b * bay + bay / 2;
+          const ang = Math.atan2(bay, leg * 2);
+          const len = Math.hypot(bay, leg * 2);
           for (const s of [-1, 1]) {
-            k.box(0.06, 1.5, 0.06, TIMBER_DARK, s * 0.62, by + 0.5, 0, [0.75, 0, 0]);
-            k.box(0.06, 1.5, 0.06, TIMBER_DARK, 0, by + 0.5, s * 0.62, [0, 0, 0.75]);
+            k.box(0.06, 0.06, len, TIMBER_DARK, s * leg, by, 0, [ang, 0, 0]);
+            k.box(0.06, 0.06, len, TIMBER_DARK, s * leg, by, 0, [-ang, 0, 0]);
+            k.box(len, 0.06, 0.06, TIMBER_DARK, 0, by, -leg, [0, 0, ang]);
+            k.box(len, 0.06, 0.06, TIMBER_DARK, 0, by, -leg, [0, 0, -ang]);
+            k.box(0.1, 0.1, 0.1, 0xc9b48a, s * leg, by, 0);
+            k.box(0.1, 0.1, 0.1, 0xc9b48a, 0, by, -leg);
           }
+          // A level tie beam round the legs at the top of each bay.
+          k.box(leg * 2 + 0.1, 0.07, 0.07, TIMBER, 0, foot + 0.2 + (b + 1) * bay, leg);
         }
-        for (let r = 0.4; r < y; r += 0.32) k.box(0.32, 0.03, 0.03, TIMBER, 0.2, r, 0.7);
+        ladder(k, 0, leg + 0.3, y, 0.1);
       }
-      deck(k, team, y, 0.75, level >= 2 ? 0.9 + level * 0.1 : 0, stone);
+      if (stone) deck(k, team, y, 0.75, 1.5, true);
+      else logDeck(k, team, y, 0.75, level >= 2 ? 0.9 + level * 0.1 : 0);
     },
     TOWER_DECKS,
   );
@@ -482,7 +562,7 @@ export const WATCHTOWER_VARIANTS: readonly WatchtowerVariant[] = [
     id: 'log-tower',
     name: 'Log Tower',
     description:
-      'Four log legs with braces and a railed deck that rises each level (a roof from II); IV on stone footings; V a stone tower.',
+      'Four bark-banded log legs with lashed X braces, a ladder up the front through a gap in the railed plank deck, which rises each level (a shingled roof from II); IV on stone footings; V a coursed stone tower with a door.',
     round: 1,
     levels: 5,
     build: logTower,

@@ -476,7 +476,7 @@ describe('building grounds', () => {
     }
   });
 
-  it('improves the packed earth yard with the building: more to it at each level', () => {
+  it('changes the packed earth yard at every level (user: wood and stone levels looked alike)', () => {
     const style = FOUNDATION_STYLES.find((f) => f.id === 'packed-earth')!;
     const box = { minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 };
     const count = (level: number): number => {
@@ -487,7 +487,9 @@ describe('building grounds', () => {
       });
       return n;
     };
-    expect(count(2)).toBeGreaterThan(count(1));
-    expect(count(3)).toBeGreaterThan(count(1));
+    const counts = [1, 2, 3, 4, 5].map(count);
+    expect(new Set(counts).size).toBe(5);
+    // From II on there is always something built on the yard, not just earth.
+    for (const n of counts.slice(1)) expect(n).toBeGreaterThan(counts[0]! / 2);
   });
 });
