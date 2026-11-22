@@ -3,10 +3,10 @@ import { worldChecksum } from './checksum';
 import { enqueueCommand } from './commands';
 import { RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
 import { createFrontierScenario } from './frontierScenario';
-import { createStartingScenario } from './scenario';
+import { createScenario, createStartingScenario } from './scenario';
 import { terrainHeight } from './terrain';
 import { runTicks, stockpile } from './testUtils';
-import type { World } from './world';
+import { spawnBuilding, spawnUnit, type World } from './world';
 
 /** A scripted playthrough: same seed + same commands at the same ticks. */
 function playScript(seed: number): World {
@@ -225,5 +225,24 @@ describe('frontier scenario (big map, kept for later)', () => {
 
   it('sets every stone deposit on level ground', () => {
     expectLevelDeposits(createFrontierScenario(1));
+  });
+});
+
+describe('determinism of the Wood Age systems', () => {
+  it('herds, a wrangler, breeding and a raid play out bit-identically', () => {
+    const play = (): number => {
+      const world = createScenario('starter', 3);
+      const hall = [...world.buildings.values()].find((b) => b.kind === 'townHall')!;
+      const ranch = spawnBuilding(world, 'ranch', 0, { x: hall.pos.x + 14, z: hall.pos.z + 10 });
+      ranch.horses = 2;
+      const worker = [...world.units.values()].find((u) => u.kind === 'worker')!;
+      enqueueCommand(world, { type: 'wrangle', playerId: 0, unitIds: [worker.id], buildingId: ranch.id });
+      for (let i = 0; i < 3; i++)
+        spawnUnit(world, 'slinger', 0, { x: hall.pos.x + 4 + i, z: hall.pos.z + 9 });
+      enqueueCommand(world, { type: 'devCheat', playerId: 0, cheat: 'spawnRaiders' });
+      runTicks(world, 20 * 60 * 3);
+      return worldChecksum(world);
+    };
+    expect(play()).toBe(play());
   });
 });

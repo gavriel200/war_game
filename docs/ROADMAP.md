@@ -163,7 +163,26 @@ Built feature by feature. Each milestone should be playable.
   Stone with an improving keeper's cottage, Timber to Stone towers; the
   Packed Earth yard improves with the building level; no woodpile by the hall
 
-## ⏭ M1.5: Next candidates
+## ✅ M2: The Wood Age (plan: docs/plans/M2-wood-age.md, checklist M2-wood-age-TODO.md)
+
+- Learners and upgrade builders are sent by hand; build straight at a researched level; dev Unlock all
+- Research by field at its own building; five wood-first levels everywhere; Builder's Yard
+- Gathering re-paced (carry 8, 1 s pick-up), sledges, People tab
+- Bigger starter map; the Wood Age bot plays the whole era; pacing windows (hall IV ~45 min for the bot, ~1 h for a person)
+- Militia: Training Yard, Throwing Range, combat with aim falling off with distance and reach growing downhill, drill, Ctrl reach rings, Raiders
+- Defenses: wall tiers (fence → stone wall), gates, watchtowers with garrisons
+- Horses: herds, ranch, wranglers, breeding, pack horses, riders
+- Jump-in scenarios (`?scenario=hall2|hall3|militia|woodEnd`)
+- Lab: five-level hall/store/yard, science scriptoria, Builder's Yard, sledges, militia, halls, walls, gates, towers, horses, ranch: all await picks
+
+## ⏭ M2.1: Next candidates
+
+- Level looks for the research halls, workshop and ranch (they look the same at every level now)
+- Rotatable buildings (gates in any wall), walls and towers that can be attacked
+- An AI player (M3) instead of dev raiders
+- A smarter rider seat (legs astride; the rider stands through the horse now)
+
+## ⏭ M1.5: Older candidates
 
 - Houses for population (instead of research only)
 - Builders fetch from piles on the ground; an order to clear a pile area

@@ -24,14 +24,14 @@ Tick items as they're merged to master. Plan and numbers:
 
 - [x] Build a building straight at a higher level once its level is researched
 - [x] Build menu changes for that (pick the level when placing; cost/time per level)
-- [ ] Better UI/UX overall for building
+- [~] Better UI/UX overall for building (level chips, upgrade site panel, + Builder, People tab; more to do once you've played it)
 - [x] Workforce view: a tab / panel showing all your people, what they do, idle, by kind
 
 ## D. Progression: wood first, many steps
 
 - [x] More than 3 levels per building (5), more steps along the way
 - [x] Wood levels first (I–III), then a little stone (IV), then more stone (V)
-- [ ] Upgrades build on top of what's there, in wood and stone as needed
+- [~] Upgrades build on top of what's there (hall, stores, scriptorium round 4, watchtowers, walls do; the research halls, workshop and ranch look the same at every level for now)
 - [x] Mining research and the mining workshop take longer / come later, so the game stays in wood
 - [x] Workers gather less if the simulation says so; a sledge upgrade carries more; a horse more again
 - [x] Gear upgrades: cost materials, the worker goes to the building to be fitted, comes back improved
@@ -65,7 +65,7 @@ Tick items as they're merged to master. Plan and numbers:
 
 ## H. Skills
 
-- [ ] Research ("skills") for all of the above: gathering, carrying, building, defenses, soldiers, ranged, horses
+- [x] Research ("skills") for all of the above: gathering, carrying, building, defenses, soldiers, ranged, horses
 
 ## J. Testing scenarios (user, mid-session)
 
@@ -73,6 +73,6 @@ Tick items as they're merged to master. Plan and numbers:
 
 ## I. Process
 
-- [ ] Options in the Design Lab for every new look (towers, walls, barracks, range, ranch, horses, soldiers, sledge, research halls)
-- [ ] Tests for each mechanic; determinism script extended; pacing test re-done for the Wood Age
-- [ ] Docs: GAME_DESIGN, ROADMAP, DECISIONS updated
+- [x] Options in the Design Lab for every new look (towers, walls, barracks, range, ranch, horses, soldiers, sledge, research halls)
+- [x] Tests for each mechanic; determinism script extended; pacing test re-done for the Wood Age
+- [x] Docs: GAME_DESIGN, ROADMAP, DECISIONS updated

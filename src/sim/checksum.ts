@@ -27,6 +27,8 @@ export function worldChecksum(world: World): number {
     mixFloat(unit.pos.x);
     mixFloat(unit.pos.z);
     mixFloat(unit.cargo?.amount ?? -1);
+    mixFloat(unit.hp);
+    mixInt(unit.gear === 'none' ? 0 : unit.gear === 'sledge' ? 1 : 2);
   }
   for (const b of world.buildings.values()) {
     mixInt(b.id);
@@ -37,7 +39,10 @@ export function worldChecksum(world: World): number {
     mixFloat(b.store.stone);
     mixFloat(b.store.gold);
     mixFloat(b.buildProgress);
-    for (const slot of b.research) mixInt(slot.progress + 1);
+    for (const slot of b.research) mixFloat(slot.progress + 1);
+    mixInt(b.level);
+    mixInt(b.horses);
+    mixInt(b.foals.length);
   }
   for (const node of world.nodes.values()) {
     mixInt(node.id);

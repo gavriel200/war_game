@@ -342,6 +342,42 @@ decision → consequences.
   another base later means new level options. The starting Wood Store moved
   to +7.4 m and the hall's woodpile to its west side.
 
+## 030: Learners and upgrade builders are sent by hand
+
+- **Context:** The user wanted research and building upgrades to need a worker sent manually.
+- **Decision:** Nobody studies by themselves. Learners share a building's topics in turn; more learners go faster with a table (1, 1.7, 2.2, 2.5×) and practice adds up to 50% (`Unit.studied`). An upgrade is a site on a finished building: `siteCost`/`buildTicks`/`siteProgress` give the next level's materials and work, so construction builds it unchanged.
+- **Consequences:** Upgrades aren't paid up front; cancel returns what was delivered. UI hints ("send learners", "send builders") replace the old auto-send.
+
+## 031: Research by field, at its own building; five wood-first levels
+
+- **Context:** "Buildings for research of each thing instead of a tree in the middle"; more than three levels, wood first.
+- **Decision:** `TechDef.branch` names a field and `BRANCHES` the building that studies it. Every building gets five levels from `woodFirstLevels`, unlocked for all buildings by Builder's Yard topics (Joinery … Stonecraft).
+- **Consequences:** The hall's levels still gate research tiers. Level looks exist for the hall, stores, scriptorium round 4 and watchtowers; other buildings look the same at every level for now.
+
+## 032: Pacing is measured by a bot that plays the whole era
+
+- **Context:** About an hour in the Wood Age, checked by simulation.
+- **Decision:** `sim/ai/woodAgeBot.ts` plays with Commands; `pacing.test.ts` holds its milestones to windows (hall IV ~45 min for the bot; a person ×1.3–1.5). The same bot builds the jump-in scenarios.
+- **Consequences:** The pacing test takes ~30 s (one seed; `PACING_FULL=1` plays three).
+
+## 033: Combat is deterministic: hits rolled on the world Rng, damage at once
+
+- **Context:** Militia with ranged aim and a downhill bonus, in a lockstep-friendly sim.
+- **Decision:** Ranged hit chance falls linearly from 95% (up to 40% of reach) to 35% at the end; reach × (1 + clamp(drop × 5%, −15%, +30%)); the roll uses `world.rng`. Damage applies on release; missiles are a SimEvent for the view only.
+- **Consequences:** Towers reuse the same rule with the tower's height. No projectile entities in the sim.
+
+## 034: Walls are line tiers; gates are a nav layer
+
+- **Context:** Fence levels up to a stone wall, wood first; gates.
+- **Decision:** Each wall tier is a line building with its own surface (`WALL_TIERS`); laying a better one over a lesser one is half price and replaces its segments. A gate writes `NavGrid.gates`, which makes `cellCost` ignore blockers there. Walls use a blocking band (`lineBand`) for every cell question, fixing narrow fences that covered no cells.
+- **Consequences:** Gates open walls to everyone until there are enemy paths; buildings can't rotate yet, so gates fit east–west walls.
+
+## 035: Horses are units of a Wild player and a count on ranches
+
+- **Context:** Herds walking around, caught by a ranch worker, breeding, spent as a resource.
+- **Decision:** Wild horses are units (kind 'horse', owner Wild) grazing with straight short steps; caught horses become `Building.horses` (+ `foals`), not units. Options can cost `horses` (fits, retrains).
+- **Consequences:** Combat ignores horses. Herds are added by `createScenario`/scenarios, not `createStartingScenario` (tests keep a plain world).
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.
