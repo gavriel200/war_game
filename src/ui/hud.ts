@@ -50,6 +50,18 @@ export interface HudState {
   groups: readonly { n: number; count: number }[];
 }
 
+/** An arrow on the screen edge pointing at a fight out of view. */
+export interface AlertArrow {
+  id: number;
+  x: number;
+  y: number;
+  /** Radians, 0 = right, clockwise (screen y down). */
+  angle: number;
+  /** Distance label, e.g. "42 m". */
+  label: string;
+  kind: string;
+}
+
 /** A Ctrl-highlight label at a screen position. */
 export interface MarkerLabel {
   x: number;
@@ -75,6 +87,8 @@ export interface HudEvents {
   onResearch: (tech: TechId) => void;
   onCancelResearch: (tech: TechId) => void;
   onRouteToggle: () => void;
+  /** An off-screen alert's edge arrow was clicked. */
+  onAlertJump: (alertId: number) => void;
   /** A speed button: a GAME_SPEEDS multiplier, or 0 to toggle pause. */
   onSpeed: (speed: number) => void;
 }
@@ -120,7 +134,7 @@ const HELP_HTML = `
     <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
     <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
-    <dt><kbd>H</kbd></dt><dd>Back to the town hall</dd>
+    <dt><kbd>H</kbd> · <kbd>Backspace</kbd></dt><dd>Back to the town hall · jump to the latest attack (red on the minimap, arrows at the screen edge)</dd>
     <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show your buildings and what each is doing, idle units, blueprints without builders, resource areas, and every thrower's reach (longer downhill)</dd>
     <dt>Soldiers</dt><dd>Right-click an enemy to fight · idle soldiers fight what comes near · right-click their hall to drill · Dev tab: Raiders to test</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
@@ -193,6 +207,7 @@ export class Hud {
       <div class="hud-select-box hidden" data-ref="box"></div>
       <div class="hud-floaters" data-ref="floaters"></div>
       <div class="hud-markers" data-ref="markers"></div>
+      <div class="hud-alerts" data-ref="alerts"></div>
       <div class="hud-groups" data-ref="groups"></div>
       <div class="hud-toasts" data-ref="toasts"></div>
     `;
@@ -245,6 +260,10 @@ export class Hud {
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
     this.routeBtn = this.ref('route');
     this.routeBtn.addEventListener('click', () => events.onRouteToggle());
+    this.ref('alerts').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('.hud-alert');
+      if (b) events.onAlertJump(Number(b.dataset['id']));
+    });
     this.speedLabel.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('.speed-btn');
       if (b) events.onSpeed(Number(b.dataset['speed']));
@@ -345,6 +364,33 @@ export class Hud {
       if (node.textContent !== label.text) node.textContent = label.text;
       if (node.dataset['kind'] !== label.kind) node.dataset['kind'] = label.kind;
       node.style.transform = `translate(${Math.round(label.x)}px, ${Math.round(label.y)}px) translate(-50%, -100%)`;
+    });
+  }
+
+  private readonly alertEls: HTMLElement[] = [];
+  private alertsBox: HTMLElement | null = null;
+
+  /** Places the edge arrows for off-screen fights (pooled elements, no rebuilds). */
+  setAlertArrows(arrows: readonly AlertArrow[]): void {
+    const box = (this.alertsBox ??= this.ref('alerts'));
+    while (this.alertEls.length < arrows.length) {
+      const node = el('button', 'hud-alert');
+      node.innerHTML =
+        '<i class="hud-alert-chevron"></i><span class="hud-alert-icon">⚔</span><small></small>';
+      box.appendChild(node);
+      this.alertEls.push(node);
+    }
+    this.alertEls.forEach((node, i) => {
+      const a = arrows[i];
+      node.classList.toggle('hidden', !a);
+      if (!a) return;
+      node.dataset['id'] = String(a.id);
+      node.dataset['kind'] = a.kind;
+      const small = node.querySelector('small');
+      if (small && small.textContent !== a.label) small.textContent = a.label;
+      node.style.transform = `translate(${Math.round(a.x)}px, ${Math.round(a.y)}px) translate(-50%, -50%)`;
+      const chevron = node.firstElementChild as HTMLElement | null;
+      if (chevron) chevron.style.transform = `rotate(${a.angle}rad) translateX(26px)`;
     });
   }
 

@@ -11,7 +11,8 @@ import { smoothstep } from '../sim/core/math';
 import type { Vec2 } from '../sim/core/vec2';
 import { BUILDING_DEFS, RESOURCE_NODE_DEFS } from '../sim/config';
 import { terrainHeight, waterDepthOver } from '../sim/terrain';
-import type { EntityId } from '../sim/types';
+import type { EntityId, PlayerId } from '../sim/types';
+import type { Alert } from './alerts';
 import { getPlayer, type World } from '../sim/world';
 
 const CSS_SIZE = 168;
@@ -31,6 +32,12 @@ export interface MinimapFrame {
   selectedUnits: ReadonlySet<EntityId>;
   /** Camera footprint on the ground (4 corners, world x/z). */
   view: readonly Vec2[];
+  /** Where you're under attack (pulsing red). */
+  alerts: readonly Alert[];
+  /** Game clock (s), for the pulse. */
+  time: number;
+  /** The local player: enemy units near an alert are drawn ringed in red. */
+  localPlayer: PlayerId;
 }
 
 export class Minimap {
@@ -140,6 +147,32 @@ export class Minimap {
       ctx.fill();
       ctx.lineWidth = f.selectedUnits.has(u.id) ? 2 : 1;
       ctx.strokeStyle = f.selectedUnits.has(u.id) ? '#ffffff' : 'rgba(0,0,0,0.6)';
+      ctx.stroke();
+    }
+
+    // Alerts: a red ring pulsing outward from each fight, with a solid core.
+    for (const a of f.alerts) {
+      const p = this.toMap(a.pos);
+      const phase = (f.time * 1.2 + a.id * 0.37) % 1;
+      const big = a.kind === 'attack' ? 1 : 1.4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, (6 + phase * 16) * big * (this.canvas.width / 336), 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = `rgba(235, 60, 40, ${(1 - phase) * 0.9})`;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4.5 * big, 0, Math.PI * 2);
+      ctx.fillStyle = a.kind === 'attack' ? 'rgba(235, 60, 40, 0.85)' : 'rgba(255, 120, 40, 0.95)';
+      ctx.fill();
+    }
+    // Enemy units get a red ring so a raid band stands out from your own people.
+    for (const u of f.world.units.values()) {
+      if (u.owner === f.localPlayer || u.kind === 'horse') continue;
+      const p = this.toMap(u.pos);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4.6, 0, Math.PI * 2);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(235, 60, 40, 0.95)';
       ctx.stroke();
     }
 
