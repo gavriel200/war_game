@@ -214,6 +214,7 @@ export function getPlayer(world: World, id: PlayerId): Player {
 }
 
 /** How many units the player's finished buildings can house. */
+/** All the room the player has, every kind of unit together (each kind's own room: sim/housing.ts). */
 export function populationCap(world: World, playerId: PlayerId): number {
   let total = 0;
   for (const b of world.buildings.values()) {

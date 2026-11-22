@@ -4,8 +4,10 @@
  * World, builds a view model.
  */
 import { BUILDING_DEFS } from '../sim/config';
-import type { PlayerId, Unit, UnitKind } from '../sim/types';
+import type { BuildingKind, PlayerId, Unit, UnitKind } from '../sim/types';
 import { isInside, populationCap, type World } from '../sim/world';
+import { HOUSING_KINDS, housingCap, housingUsed } from '../sim/housing';
+import { housingLabel } from './selectionInfo';
 import { buildingName, unitKindName } from './describe';
 
 /** What a unit is doing, as the People tab groups it. */
@@ -69,9 +71,19 @@ export interface WorkforceGroup {
   count: number;
 }
 
+/** Room for one kind of people at their kind of building. */
+export interface HousingRow {
+  building: BuildingKind;
+  label: string;
+  used: number;
+  cap: number;
+}
+
 export interface WorkforceView {
   total: number;
   cap: number;
+  /** Each kind's room (only kinds the player has room or people for). */
+  housing: HousingRow[];
   idle: number[];
   groups: WorkforceGroup[];
 }
@@ -138,9 +150,16 @@ export function workforceView(world: World, player: PlayerId): WorkforceView {
     row.ids.push(u.id);
     rows.set(key, row);
   }
+  const housing: HousingRow[] = HOUSING_KINDS.map((b) => ({
+    building: b,
+    label: housingLabel(b),
+    used: housingUsed(world, player, b),
+    cap: housingCap(world, player, b),
+  })).filter((h) => h.cap > 0 || h.used > 0);
   return {
     total,
     cap: populationCap(world, player),
+    housing,
     idle,
     groups: [...groups.entries()].map(([kind, rows]) => {
       const list = [...rows.values()].sort(

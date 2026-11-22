@@ -8,6 +8,7 @@ import { buildingHp, buildingMaxHp, buildFraction, siteCost } from '../sim/build
 import {
   BUILDING_DEFS,
   FOREST,
+  HOUSED_BY,
   type LevelDef,
   RESOURCE_TYPES,
   LOOSE_GOODS,
@@ -29,7 +30,8 @@ import type {
   UnitKind,
   Gear,
 } from '../sim/types';
-import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
+import { getPlayer, isInside, type World } from '../sim/world';
+import { hasRoomFor, housingCap, housingUsed } from '../sim/housing';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { carryCapacity, forestRest, isSeedTree } from '../sim/systems/gathering';
 import { treesInRange } from '../sim/systems/forestry';
@@ -88,6 +90,8 @@ export interface TrainOffer {
   seconds: number;
   affordable: boolean;
   queueFull: boolean;
+  /** No room left where this kind lives: what to build or upgrade for more (null if there's room). */
+  noRoom: string | null;
 }
 
 export interface QueueItem {
@@ -122,6 +126,8 @@ export interface RetrainOffer {
   seconds: number;
   /** Player's units of kind `from` that could be sent (not already on the way). */
   candidates: number;
+  /** No room left for more of kind `to`: what to build or upgrade (null if there's room). */
+  noRoom: string | null;
   /** Units walking here or training inside. */
   trainees: { id: EntityId; name: string; inside: boolean; progress: number }[];
 }
@@ -558,6 +564,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       seconds: t.seconds,
       affordable: canAfford(world, owner, t.cost),
       queueFull,
+      noRoom: roomHint(world, owner, t.unit),
     }));
   const queue: QueueItem[] = building.queue.map((unit, i) => {
     const option = def.trains.find((t) => t.unit === unit);
@@ -583,6 +590,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       cost: r.cost,
       seconds: r.seconds,
       candidates: units.filter((u) => u.kind === r.from && u.task.kind !== 'train').length,
+      noRoom: roomHint(world, owner, r.to),
       trainees,
     };
   });
@@ -660,11 +668,13 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       value: wranglers === 0 ? 'none: right-click with workers' : `${wranglers}`,
     });
   }
-  if (building.kind === 'townHall') {
+  // Room for the units this kind of building houses (workers at the hall, miners at the workshop…).
+  const housed = UNIT_KINDS_HOUSED_AT(building.kind);
+  if (housed.length > 0 && building.complete) {
     const busy = units.filter((u) => u.task.kind === 'gather').length;
     stats.push({
-      label: 'Villagers',
-      value: `${populationUsed(world, owner)} / ${populationCap(world, owner)} (${busy} gathering)`,
+      label: housingLabel(building.kind),
+      value: `${housingUsed(world, owner, building.kind)} / ${housingCap(world, owner, building.kind)}${building.kind === 'townHall' ? ` (${busy} gathering)` : ''}`,
     });
   }
 
@@ -786,4 +796,38 @@ function siteDetail(
   const stock = playerStock(world, building.owner);
   const starved = materials.some((m) => m.delivered < m.needed && stock[m.resource] <= 0);
   return { builders, materials, starved };
+}
+
+/** The unit kinds a kind of building houses. */
+function UNIT_KINDS_HOUSED_AT(kind: BuildingKind): UnitKind[] {
+  return (Object.keys(HOUSED_BY) as UnitKind[]).filter((u) => HOUSED_BY[u] === kind);
+}
+
+/** "Workers", "Miners", "Melee soldiers"…: who lives at a kind of building. */
+export function housingLabel(kind: BuildingKind): string {
+  switch (kind) {
+    case 'townHall':
+      return 'Workers';
+    case 'miningWorkshop':
+      return 'Miners';
+    case 'builderYard':
+      return 'Builders';
+    case 'trainingYard':
+      return 'Melee soldiers';
+    case 'throwingRange':
+      return 'Throwers';
+    case 'ranch':
+      return 'Riders';
+    default:
+      return 'People';
+  }
+}
+
+/** Why there's no room for another `unit` (what to build or upgrade), or null when there is. */
+export function roomHint(world: World, owner: PlayerId, unit: UnitKind): string | null {
+  if (hasRoomFor(world, owner, unit)) return null;
+  const home = HOUSED_BY[unit];
+  if (home === null) return null;
+  const name = buildingName(home);
+  return `No room for more ${housingLabel(home).toLowerCase()}: upgrade the ${name} or build another`;
 }

@@ -373,10 +373,18 @@ function filterRow(b: BuildingDetail): string {
 }
 
 function trainRow(buildingId: EntityId, t: TrainOffer): string {
-  const why = t.queueFull ? 'Queue full' : t.affordable ? `${t.seconds} s` : 'Not enough';
+  const why = t.noRoom
+    ? 'No room'
+    : t.queueFull
+      ? 'Queue full'
+      : t.affordable
+        ? `${t.seconds} s`
+        : 'Not enough';
+  const warn = t.noRoom ?? (t.queueFull ? 'Queue full' : t.affordable ? null : 'Not enough in storage');
+  const ok = t.affordable && !t.queueFull && t.noRoom === null;
   return `
     <div class="sel-actions">
-      <button class="sel-action" data-action="train" data-building="${buildingId}" data-unit="${t.unit}" ${t.affordable && !t.queueFull ? '' : 'disabled'} ${tipAttr({ title: `Train ${t.label}`, body: `Comes out of the door after ${t.seconds} s. Shift-click queues ${TRAIN_BATCH}.`, extra: costHtml(t.cost), ...(t.queueFull ? { warn: 'Queue full' } : t.affordable ? {} : { warn: 'Not enough in storage' }) })}>
+      <button class="sel-action" data-action="train" data-building="${buildingId}" data-unit="${t.unit}" ${ok ? '' : 'disabled'} ${tipAttr({ title: `Train ${t.label}`, body: `Comes out of the door after ${t.seconds} s. Shift-click queues ${TRAIN_BATCH}.`, extra: costHtml(t.cost), ...(warn ? { warn } : {}) })}>
         ${portrait(t.unit, '#c9b896')}<span>Train ${t.label}</span>${costHtml(t.cost)}
       </button>
       <span class="sel-action-note">${why}</span>
@@ -439,10 +447,10 @@ function retrainRow(buildingId: EntityId, r: RetrainOffer): string {
     .join('');
   return `
     <div class="sel-actions">
-      <button class="sel-action" data-action="retrain" data-building="${buildingId}" ${r.candidates > 0 ? '' : 'disabled'}>
+      <button class="sel-action" data-action="retrain" data-building="${buildingId}" ${r.candidates > 0 && r.noRoom === null ? '' : 'disabled'} ${r.noRoom ? tipAttr({ title: `Train a ${unitKindName(r.to).toLowerCase()}`, warn: r.noRoom }) : ''}>
         ${portrait(r.to, '#c9b896')}<span>Train a ${unitKindName(r.to).toLowerCase()}</span>${costHtml(r.cost)}
       </button>
-      <span class="sel-action-note">${r.candidates > 0 ? `${r.seconds} s · sends a worker` : 'No free workers'}</span>
+      <span class="sel-action-note">${r.noRoom ? 'No room' : r.candidates > 0 ? `${r.seconds} s · sends a ${unitKindName(r.from).toLowerCase()}` : `No free ${unitKindName(r.from).toLowerCase()}s`}</span>
     </div>
     ${trainees}`;
 }
