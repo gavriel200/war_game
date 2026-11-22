@@ -64,6 +64,9 @@ export interface TechCard {
   progress: number;
   /** Town hall level it needs. */
   hallLevel: number;
+  /** Level its own research building needs (1: any), and that building's name. */
+  buildingLevel: number;
+  building: string;
   /** Why it can't be started now even if available (no building of its field, or all busy); null if it can. */
   blocked: string | null;
 }
@@ -582,15 +585,19 @@ function techHtml(t: TechCard, r: ResearchView): string {
           ? `${LOCK_ICON}<span>${t.requires.join(', ')}</span>`
           : t.state === 'needsHall'
             ? `${LOCK_ICON}<span>Town Hall ${roman(t.hallLevel)}</span>`
-            : `${costHtml(t.cost)}<span class="muted">${t.seconds}s</span>`;
+            : t.state === 'needsBuilding'
+              ? `${LOCK_ICON}<span>${t.building} ${roman(t.buildingLevel)}</span>`
+              : `${costHtml(t.cost)}<span class="muted">${t.seconds}s</span>`;
   const warn =
     t.state === 'needsHall'
       ? `Upgrade the town hall to level ${roman(t.hallLevel)} first`
-      : t.state === 'available' && !t.affordable
-        ? 'Not enough in storage'
-        : t.state === 'available' && t.blocked !== null
-          ? t.blocked
-          : undefined;
+      : t.state === 'needsBuilding'
+        ? `Raise a ${t.building} to level ${roman(t.buildingLevel)} first`
+        : t.state === 'available' && !t.affordable
+          ? 'Not enough in storage'
+          : t.state === 'available' && t.blocked !== null
+            ? t.blocked
+            : undefined;
   const tip = tipAttr({
     title: t.name,
     body: t.description,

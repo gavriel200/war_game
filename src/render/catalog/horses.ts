@@ -6,8 +6,25 @@
  * footprint (5.2 x 4.4 m, `BUILDING_DEFS.ranch`) and show up to six of the
  * horses kept there (`setHorses`).
  */
-import { BoxGeometry, CylinderGeometry, Group, Mesh, type Object3D, TorusGeometry } from 'three';
-import { mergeParts, PAINTED_FLAT, painted, shadeVertical } from '../models/geometryKit';
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  type Object3D,
+  SphereGeometry,
+  TorusGeometry,
+} from 'three';
+import {
+  mergeParts,
+  PAINTED_FLAT,
+  PAINTED_SMOOTH,
+  painted,
+  shadeVertical,
+  type Vec3Tuple,
+} from '../models/geometryKit';
 import {
   banner,
   Dressing,
@@ -42,10 +59,13 @@ export interface HorseModel {
   readonly saddle: number;
   /** Shows packs on its back (a pack horse), or none. */
   setPacks(on: boolean): void;
+  /** Shows a pulling harness (collar and traces) for a sledge, where the look has one. */
+  setHarness?(on: boolean): void;
 }
 
 export interface HorseVariant extends VariantMeta {
-  build(teamColor: number): HorseModel;
+  /** `coat` picks one of the look's coats (herds mix them); looks with one coat ignore it. */
+  build(teamColor: number, coat?: number): HorseModel;
 }
 
 interface Coat {
@@ -158,6 +178,347 @@ function horse(coat: Coat, team: number): HorseModel {
   };
 }
 
+// ---------------------------------------------------------------- round 2: rounded horses
+
+/*
+ * Round 2 (user: "a bit less square, multiple colors not just one, people
+ * don't sit on it right, show horses with different sledges"): bodies of
+ * rounded parts (a barrel of a body, a tapered arched neck, a head with a
+ * muzzle, shaped legs with hooves, a flowing mane and tail), each look with
+ * a set of coats that a herd mixes (`build(team, coat)`), a proper saddle
+ * with stirrups for riders, and a harness collar for pulling a sledge.
+ */
+
+interface Shape {
+  /** Overall size (1 = a sturdy horse, 1.4 m at the shoulder). */
+  size: number;
+  /** Body girth and length. */
+  girth: number;
+  length: number;
+  /** Leg length (multiplies the base). */
+  leg: number;
+  /** Neck lift (radians from horizontal) and length. */
+  neckLift: number;
+  neckLength: number;
+  /** Shaggy hair at the hooves (feathering) and a heavy forelock. */
+  feathered?: boolean;
+}
+
+interface RoundCoat {
+  body: number;
+  mane: number;
+  legs: number;
+  /** White face blaze, white socks, or patches of a second color (piebald) or dapples. */
+  blaze?: boolean;
+  socks?: boolean;
+  patches?: number;
+  dapples?: number;
+}
+
+const HOOF = 0x2a2018;
+const MUZZLE_DARK = 0x3a2a22;
+const LEATHER = 0x5a3a22;
+
+function roundHorse(shape: Shape, coat: RoundCoat, team: number): HorseModel {
+  const s = shape.size;
+  const root = new Group();
+  const body = new Group();
+  root.add(body);
+  const legLen = 0.8 * shape.leg * s;
+  const backY = legLen + 0.32 * s;
+  const halfLen = 0.55 * shape.length * s;
+  const r = 0.24 * shape.girth * s;
+  const parts: BufferGeometry[] = [];
+  const add = (g: BufferGeometry, c: number, at: Vec3Tuple, rot?: Vec3Tuple): void => {
+    parts.push(painted(g, c, rot ? { at, rot } : { at }));
+  };
+  // The barrel: a cylinder along z with rounded chest and rump.
+  add(new CylinderGeometry(r, r * 0.95, halfLen * 1.4, 12), coat.body, [0, backY, 0], [Math.PI / 2, 0, 0]);
+  add(new SphereGeometry(r * 1.05, 12, 8), coat.body, [0, backY + 0.02 * s, halfLen * 0.7]);
+  add(new SphereGeometry(r * 1.1, 12, 8), coat.body, [0, backY + 0.03 * s, -halfLen * 0.7]);
+  // Neck: a tapered cylinder rising forward from the chest, arched.
+  const neckBase: Vec3Tuple = [0, backY + 0.12 * s, halfLen * 0.85];
+  const nl = shape.neckLength * s;
+  const nx = Math.cos(shape.neckLift);
+  const ny = Math.sin(shape.neckLift);
+  const neckMid: Vec3Tuple = [0, neckBase[1] + (ny * nl) / 2, neckBase[2] + (nx * nl) / 2];
+  add(new CylinderGeometry(0.1 * s, 0.17 * s, nl, 10), coat.body, neckMid, [
+    Math.PI / 2 - shape.neckLift,
+    0,
+    0,
+  ]);
+  // Head: a skull sphere and a tapered muzzle, angled down.
+  const poll: Vec3Tuple = [0, neckBase[1] + ny * nl, neckBase[2] + nx * nl];
+  add(new SphereGeometry(0.12 * s, 10, 8), coat.body, [0, poll[1], poll[2]], undefined);
+  const headDir = 0.9;
+  const muzzleAt: Vec3Tuple = [
+    0,
+    poll[1] - Math.sin(headDir) * 0.2 * s,
+    poll[2] + Math.cos(headDir) * 0.2 * s,
+  ];
+  add(new CylinderGeometry(0.075 * s, 0.11 * s, 0.34 * s, 9), coat.body, muzzleAt, [
+    Math.PI / 2 + headDir,
+    0,
+    0,
+  ]);
+  const noseAt: Vec3Tuple = [
+    0,
+    poll[1] - Math.sin(headDir) * 0.36 * s,
+    poll[2] + Math.cos(headDir) * 0.36 * s,
+  ];
+  add(new SphereGeometry(0.08 * s, 8, 6), MUZZLE_DARK, noseAt);
+  for (const side of [-1, 1]) {
+    add(
+      new ConeGeometry(0.03 * s, 0.11 * s, 5),
+      coat.mane,
+      [side * 0.06 * s, poll[1] + 0.12 * s, poll[2] - 0.03 * s],
+      [-0.2, 0, side * 0.2],
+    );
+    add(new SphereGeometry(0.018 * s, 6, 4), 0x141010, [
+      side * 0.085 * s,
+      poll[1] - 0.01 * s,
+      poll[2] + 0.04 * s,
+    ]);
+  }
+  if (coat.blaze)
+    add(
+      new BoxGeometry(0.05 * s, 0.03 * s, 0.32 * s),
+      0xf1ece0,
+      [0, (poll[1] + noseAt[1]) / 2 + 0.07 * s, (poll[2] + noseAt[2]) / 2 + 0.03 * s],
+      [-headDir - 0.15, 0, 0],
+    );
+  // Mane: tufts along the top of the neck, and a forelock.
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    add(
+      new BoxGeometry(0.05 * s, (shape.feathered ? 0.2 : 0.14) * s, 0.12 * s),
+      coat.mane,
+      [0, neckBase[1] + ny * nl * t + 0.12 * s, neckBase[2] + nx * nl * t - 0.04 * s],
+      [Math.PI / 2 - shape.neckLift - 0.4, 0, (i % 2 ? 1 : -1) * 0.12],
+    );
+  }
+  add(
+    new BoxGeometry(0.08 * s, (shape.feathered ? 0.16 : 0.1) * s, 0.05 * s),
+    coat.mane,
+    [0, poll[1] + 0.06 * s, poll[2] + 0.1 * s],
+    [0.6, 0, 0],
+  );
+  // Tail: a root and a tapering fall.
+  add(
+    new CylinderGeometry(0.04 * s, 0.07 * s, 0.25 * s, 6),
+    coat.mane,
+    [0, backY + 0.05 * s, -halfLen - 0.12 * s],
+    [-0.9, 0, 0],
+  );
+  add(
+    new ConeGeometry(0.1 * s, 0.6 * s, 7),
+    coat.mane,
+    [0, backY - 0.32 * s, -halfLen - 0.22 * s],
+    [Math.PI + 0.25, 0, 0],
+  );
+  // Coat markings.
+  if (coat.patches !== undefined)
+    for (const [x, y, z, k] of [
+      [1, 0.05, 0.25, 1.0],
+      [-1, -0.02, -0.3, 0.9],
+      [1, 0.0, -0.45, 0.7],
+    ] as const)
+      add(
+        new SphereGeometry(r * 0.55 * k, 8, 6),
+        coat.patches,
+        [x * r * 0.62, backY + y * s, z * halfLen],
+        undefined,
+      );
+  if (coat.dapples !== undefined)
+    for (let i = 0; i < 10; i++)
+      add(
+        new SphereGeometry(0.045 * s, 6, 4),
+        coat.dapples,
+        [
+          (i % 2 ? 1 : -1) * r * 0.96,
+          backY + ((i * 37) % 5) * 0.03 * s - 0.05 * s,
+          -halfLen * 0.8 + ((i * 53) % 9) * 0.1 * halfLen,
+        ],
+        undefined,
+      );
+  const mesh = new Mesh(
+    shadeVertical(mergeParts(parts), { bottom: 0.78, top: 1.06, underside: 0.72 }),
+    PAINTED_SMOOTH,
+  );
+  mesh.castShadow = true;
+  body.add(mesh);
+  // Legs: a shaped upper leg on the hip/shoulder pivot, the cannon and a hoof.
+  const legs: Object3D[] = [];
+  const legGeo = (front: boolean): BufferGeometry => {
+    const upper = legLen * 0.48;
+    const lower = legLen * 0.52;
+    const sock = coat.socks ? 0xf1ece0 : coat.legs;
+    const g = [
+      painted(new CylinderGeometry(0.075 * s, 0.05 * s, upper, 8), front ? coat.body : coat.body, {
+        at: [0, -upper / 2, 0],
+      }),
+      painted(new SphereGeometry(0.052 * s, 7, 5), coat.legs, { at: [0, -upper, 0] }),
+      painted(new CylinderGeometry(0.038 * s, 0.042 * s, lower * 0.8, 7), coat.legs, {
+        at: [0, -upper - lower * 0.4, 0],
+      }),
+      painted(new CylinderGeometry(0.044 * s, 0.05 * s, lower * 0.22, 7), sock, {
+        at: [0, -legLen + lower * 0.17, 0.005 * s],
+      }),
+      painted(new CylinderGeometry(0.05 * s, 0.06 * s, 0.07 * s, 8), HOOF, {
+        at: [0, -legLen + 0.035 * s, 0.01 * s],
+      }),
+    ];
+    if (shape.feathered)
+      g.push(
+        painted(new ConeGeometry(0.085 * s, 0.14 * s, 8), coat.mane, {
+          at: [0, -legLen + 0.11 * s, 0],
+          rot: [Math.PI, 0, 0],
+        }),
+      );
+    return mergeParts(g);
+  };
+  const front = legGeo(true);
+  const back = legGeo(false);
+  for (const [x, z] of [
+    [-0.13, 0.42],
+    [0.13, 0.42],
+    [-0.13, -0.42],
+    [0.13, -0.42],
+  ] as const) {
+    const hip = new Group();
+    hip.position.set(x * s * shape.girth, legLen + 0.02 * s, z * s * shape.length);
+    const leg = new Mesh(z > 0 ? front : back, PAINTED_SMOOTH);
+    leg.castShadow = true;
+    hip.add(leg);
+    body.add(hip);
+    legs.push(hip);
+  }
+  // Tack: a team saddle cloth, a leather saddle with pommel and cantle, stirrups; a bridle.
+  const tack = mergeParts([
+    painted(new CylinderGeometry(r * 1.06, r * 1.06, 0.42 * s, 12, 1, true, -1.2, 2.4), team, {
+      at: [0, backY, 0.05 * s],
+      rot: [Math.PI / 2, 0, 0],
+    }),
+    painted(new BoxGeometry(0.3 * s, 0.06 * s, 0.36 * s), LEATHER, {
+      at: [0, backY + r + 0.02 * s, 0.05 * s],
+    }),
+    painted(new BoxGeometry(0.2 * s, 0.1 * s, 0.05 * s), LEATHER, {
+      at: [0, backY + r + 0.06 * s, 0.22 * s],
+    }),
+    painted(new BoxGeometry(0.24 * s, 0.12 * s, 0.05 * s), LEATHER, {
+      at: [0, backY + r + 0.07 * s, -0.12 * s],
+    }),
+    ...[-1, 1].flatMap((side) => [
+      painted(new BoxGeometry(0.015 * s, 0.4 * s, 0.03 * s), LEATHER, {
+        at: [side * (r + 0.02 * s), backY - 0.05 * s, 0.08 * s],
+      }),
+      painted(new BoxGeometry(0.08 * s, 0.02 * s, 0.06 * s), IRON, {
+        at: [side * (r + 0.03 * s), backY - 0.26 * s, 0.08 * s],
+      }),
+    ]),
+    painted(new TorusGeometry(0.085 * s, 0.012 * s, 4, 10), LEATHER, { at: muzzleAt, rot: [headDir, 0, 0] }),
+  ]);
+  const tackMesh = new Mesh(tack, PAINTED_FLAT);
+  body.add(tackMesh);
+  // Packs: two bags slung over the back (a pack horse).
+  const packs = new Mesh(
+    mergeParts([
+      painted(new BoxGeometry(0.2 * s, 0.32 * s, 0.45 * s), 0x8a6a48, {
+        at: [-(r + 0.08 * s), backY, -0.05 * s],
+      }),
+      painted(new BoxGeometry(0.2 * s, 0.32 * s, 0.45 * s), 0x8a6a48, {
+        at: [r + 0.08 * s, backY, -0.05 * s],
+      }),
+      painted(new BoxGeometry(r * 2.4, 0.06 * s, 0.4 * s), 0x6a4428, {
+        at: [0, backY + r + 0.02 * s, -0.05 * s],
+      }),
+    ]),
+    PAINTED_FLAT,
+  );
+  packs.visible = false;
+  body.add(packs);
+  // A harness for pulling: a padded collar at the shoulders and traces back along the flanks.
+  const harness = new Mesh(
+    mergeParts([
+      painted(new TorusGeometry(0.17 * s, 0.045 * s, 6, 12), LEATHER, {
+        at: [0, neckBase[1] - 0.02 * s, neckBase[2] - 0.02 * s],
+        rot: [Math.PI / 2 - 0.5, 0, 0],
+      }),
+      ...[-1, 1].map((side) =>
+        painted(new BoxGeometry(0.02 * s, 0.03 * s, halfLen * 2 + 0.5 * s), LEATHER, {
+          at: [side * (r + 0.03 * s), backY - 0.1 * s, -0.25 * s],
+        }),
+      ),
+    ]),
+    PAINTED_FLAT,
+  );
+  harness.visible = false;
+  body.add(harness);
+  return {
+    root,
+    saddle: backY + r + 0.06 * s,
+    setPacks(on) {
+      packs.visible = on;
+      tackMesh.visible = !on;
+    },
+    setHarness(on) {
+      harness.visible = on;
+      tackMesh.visible = !on;
+    },
+    animate(phase, moving) {
+      // Walk: diagonal pairs swing in turn, the head nods; standing, a slow weight shift.
+      const t = phase * Math.PI * 2;
+      const swing = moving ? 0.42 : 0;
+      legs.forEach((leg, i) => {
+        const offset = i === 0 || i === 3 ? 0 : Math.PI;
+        leg.rotation.x = Math.sin(t + offset) * swing;
+      });
+      body.position.y = moving ? Math.abs(Math.sin(t)) * 0.035 * s : 0;
+      body.rotation.x = moving ? Math.sin(t * 2) * 0.015 : 0;
+    },
+  };
+}
+
+const COB: Shape = { size: 1, girth: 1.08, length: 1, leg: 0.95, neckLift: 0.75, neckLength: 0.5 };
+const COURSER: Shape = { size: 1.08, girth: 0.92, length: 1.06, leg: 1.1, neckLift: 0.95, neckLength: 0.56 };
+const HIGHLAND: Shape = {
+  size: 0.9,
+  girth: 1.15,
+  length: 0.92,
+  leg: 0.85,
+  neckLift: 0.6,
+  neckLength: 0.42,
+  feathered: true,
+};
+
+const COB_COATS: readonly RoundCoat[] = [
+  { body: 0x7a4a2a, mane: 0x1e1612, legs: 0x241a14 },
+  { body: 0x9a5a2e, mane: 0x6a3a1e, legs: 0x8a4e28, blaze: true },
+  { body: 0x2a2220, mane: 0x141010, legs: 0x1a1414, socks: true },
+  { body: 0x9e9a94, mane: 0x4a4644, legs: 0x5a5654, dapples: 0xc8c4be },
+  { body: 0xd8b878, mane: 0xf0e4c8, legs: 0xc8a868, blaze: true },
+  { body: 0xf0ece4, mane: 0x2a2220, legs: 0x3a3230, patches: 0x3a2a20 },
+];
+const COURSER_COATS: readonly RoundCoat[] = [
+  { body: 0x5a3220, mane: 0x141010, legs: 0x1e1612, blaze: true },
+  { body: 0xb8986a, mane: 0x3a2a1e, legs: 0x3a2a1e },
+  { body: 0xd8d4cc, mane: 0xb8b4ac, legs: 0x9a968e },
+  { body: 0x1e1816, mane: 0x0e0a0a, legs: 0x0e0a0a, blaze: true, socks: true },
+  { body: 0x8a3a1e, mane: 0x8a3a1e, legs: 0x6a2a14, socks: true },
+];
+const HIGHLAND_COATS: readonly RoundCoat[] = [
+  { body: 0xb89a6a, mane: 0x2a2018, legs: 0x3a2a1e },
+  { body: 0x6a6460, mane: 0x2a2624, legs: 0x3a3634, dapples: 0x8a8480 },
+  { body: 0x3a2a22, mane: 0x1a1210, legs: 0x1a1210 },
+  { body: 0x9a5a2e, mane: 0xe0c890, legs: 0x8a4e28, blaze: true },
+  { body: 0xe8e0d0, mane: 0xd0c8b8, legs: 0xa8a090, patches: 0x7a4a2a },
+];
+
+/** A coat from the set: `coat` picks one (a herd's horses differ); none given, the first. */
+function coatOf(coats: readonly RoundCoat[], coat = 0): RoundCoat {
+  return coats[Math.abs(Math.floor(coat)) % coats.length] ?? (coats[0] as RoundCoat);
+}
+
 export const HORSE_VARIANTS: readonly HorseVariant[] = [
   {
     id: 'bay-cob',
@@ -181,6 +542,30 @@ export const HORSE_VARIANTS: readonly HorseVariant[] = [
     description: 'A tall sandy dun with dark points, built for riding.',
     round: 1,
     build: (team) => horse({ body: 0xb8986a, mane: 0x3a2a1e, legs: 0x4a3626, size: 1.12, cloth: true }, team),
+  },
+  {
+    id: 'rounded-cob',
+    name: 'Rounded Cob',
+    description:
+      'A sturdy, rounded farm horse with a full mane and tail, a leather saddle with stirrups on a team cloth. Six coats mixed in a herd: bay, chestnut, black, dapple grey, palomino and piebald.',
+    round: 2,
+    build: (team, coat) => roundHorse(COB, coatOf(COB_COATS, coat), team),
+  },
+  {
+    id: 'sleek-courser',
+    name: 'Sleek Courser',
+    description:
+      'A taller, slimmer riding horse with long legs and a high, arched neck. Five coats: dark bay, dun, grey, black with socks, and red chestnut.',
+    round: 2,
+    build: (team, coat) => roundHorse(COURSER, coatOf(COURSER_COATS, coat), team),
+  },
+  {
+    id: 'shaggy-highland',
+    name: 'Shaggy Highland',
+    description:
+      'A small, stocky hill pony with a heavy mane and forelock and shaggy feathered hooves. Five coats: dun, dapple grey, black, flaxen chestnut and skewbald.',
+    round: 2,
+    build: (team, coat) => roundHorse(HIGHLAND, coatOf(HIGHLAND_COATS, coat), team),
   },
 ];
 
@@ -206,7 +591,7 @@ function paddockHorses(
   spots: readonly [number, number, number][],
 ): (n: number) => void {
   const herd = spots.map(([x, z, yaw], i) => {
-    const h = horse.build(team);
+    const h = horse.build(team, i);
     h.root.position.set(x, 0, z);
     h.root.rotation.y = yaw;
     h.root.scale.setScalar(0.8);

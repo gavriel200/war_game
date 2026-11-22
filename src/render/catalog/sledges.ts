@@ -5,15 +5,17 @@
  * rope up to the worker's hands, and shows what it carries: logs, stones
  * or gold ore.
  */
-import { CylinderGeometry, DodecahedronGeometry, type Group, type Object3D } from 'three';
+import { CylinderGeometry, DodecahedronGeometry, Group, type Object3D, TorusGeometry } from 'three';
 import type { ResourceType } from '../../sim/types';
-import { Kit, LOGS, STONE, STONE_DARK, TIMBER, TIMBER_DARK, TIMBER_FRESH } from './levelKit';
+import { IRON, Kit, LOGS, STONE, STONE_DARK, TIMBER, TIMBER_DARK, TIMBER_FRESH } from './levelKit';
 import type { VariantMeta } from './types';
 
 export interface SledgeModel {
   root: Group;
   /** Shows the load (or none when empty). */
   setLoad(load: ResourceType | null): void;
+  /** Sledges that improve with research: tier I–III (player stat `sledgeTier`). */
+  setTier?(tier: number): void;
 }
 
 export interface SledgeVariant extends VariantMeta {
@@ -22,6 +24,7 @@ export interface SledgeVariant extends VariantMeta {
 
 const ROPE = 0xc9b48a;
 const GOLD_ORE = 0xd9b04a;
+const PLANK = 0xb08a58;
 
 /** The loads, sitting on a bed `y` high, `len` long, centred at z. */
 function loads(y: number, z: number, len: number, width: number): Record<ResourceType, Object3D> {
@@ -133,6 +136,105 @@ function boxSledge(team: number): SledgeModel {
   return assemble(k, [0, 0.15, 0.2], { y: 0.14, z: -0.55, len: 0.8, width: 0.5 });
 }
 
+// ---------------------------------------------------------------- round 2: sledges that improve
+
+/*
+ * Round 2 (user: "the sledge should have evolution with research, starting
+ * with #2, then #3, then one with wheels"): one look per tier. I the
+ * travois (Sledges), II the box sledge (Box Sledges), III a wheeled cart
+ * (Wheeled Carts). The three options differ in the cart at III.
+ */
+
+type Wheels = 'handcart' | 'solid' | 'spoked';
+
+/** A wheel standing in the y/z plane at (x, y, z): a rim, a hub and spokes (or a plank disc). */
+function wheel(k: Kit, x: number, y: number, z: number, r: number, kind: Wheels): void {
+  if (kind === 'solid') {
+    k.add(new CylinderGeometry(r, r, 0.06, 12), TIMBER, [x, y, z], [0, 0, Math.PI / 2]);
+    for (const dz of [-r * 0.45, 0, r * 0.45]) k.box(0.065, r * 1.7, 0.02, TIMBER_DARK, x, y, z + dz);
+    k.add(new CylinderGeometry(r * 0.25, r * 0.25, 0.1, 8), TIMBER_DARK, [x, y, z], [0, 0, Math.PI / 2]);
+    return;
+  }
+  k.add(new TorusGeometry(r, 0.025, 5, 16), TIMBER_DARK, [x, y, z], [0, Math.PI / 2, 0]);
+  k.add(new TorusGeometry(r + 0.01, 0.012, 4, 16), IRON, [x, y, z], [0, Math.PI / 2, 0]);
+  k.add(new CylinderGeometry(0.05, 0.05, 0.1, 8), TIMBER_DARK, [x, y, z], [0, 0, Math.PI / 2]);
+  const n = kind === 'spoked' ? 8 : 6;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI;
+    k.box(0.025, r * 2, 0.025, TIMBER, x, y, z, [a, 0, 0]);
+  }
+}
+
+/** Tier III: a two-wheeled cart with shafts up to the hands, plank bed and sides. */
+function cart(team: number, kind: Wheels): SledgeModel {
+  const k = new Kit();
+  const r = kind === 'handcart' ? 0.24 : 0.28;
+  const axleY = r;
+  const bedY = axleY + 0.1;
+  for (const x of [-0.36, 0.36]) wheel(k, x, axleY, -0.6, r, kind);
+  k.box(0.78, 0.04, 0.05, IRON, 0, axleY, -0.6);
+  // The bed: planks on two beams, low sides with stakes.
+  for (const x of [-0.22, 0.22]) k.box(0.06, 0.06, 1.0, TIMBER_DARK, x, bedY - 0.04, -0.6);
+  for (let i = 0; i < 5; i++)
+    k.box(0.62, 0.035, 0.18, i % 2 ? TIMBER_FRESH : PLANK, 0, bedY, -0.18 - i * 0.2);
+  const side = kind === 'spoked' ? 0.22 : 0.14;
+  for (const s of [-1, 1]) {
+    k.box(0.04, side, 0.98, TIMBER, s * 0.3, bedY + side / 2, -0.6);
+    for (const z of [-0.2, -0.6, -1.0])
+      k.box(0.05, side + 0.08, 0.05, TIMBER_DARK, s * 0.3, bedY + side / 2, z);
+  }
+  k.box(0.62, side, 0.04, TIMBER, 0, bedY + side / 2, -1.08);
+  k.box(0.62, 0.08, 0.05, team, 0, bedY + side * 0.6, -0.1);
+  // Shafts forward to the worker's hands, a cross bar between them.
+  const len = 0.9;
+  const lift = Math.atan2(0.85 - bedY, len);
+  for (const s of [-1, 1])
+    k.box(0.04, 0.04, len + 0.1, TIMBER_DARK, s * 0.2, (bedY + 0.85) / 2, -0.12 + len / 2, [-lift, 0, 0]);
+  k.box(0.44, 0.035, 0.035, TIMBER_DARK, 0, 0.83, 0.7);
+  // A prop leg under the front, for standing.
+  k.box(0.04, bedY, 0.04, TIMBER_DARK, 0, bedY / 2, -0.15);
+  const root = k.mesh() as Group;
+  const byLoad = loads(bedY, -0.6, 0.8, 0.5);
+  for (const o of Object.values(byLoad)) {
+    o.visible = false;
+    root.add(o);
+  }
+  root.position.z = -0.75;
+  return {
+    root,
+    setLoad(load) {
+      for (const [res, o] of Object.entries(byLoad)) o.visible = res === load;
+    },
+  };
+}
+
+/** A sledge line: tier I travois, II box sledge, III a cart of the given kind. */
+function sledgeLine(team: number, kind: Wheels): SledgeModel {
+  const root = new Group();
+  const tiers = [travois(), boxSledge(team), cart(team, kind)];
+  // The tier models carry their own offset behind the back; hold them at the origin.
+  for (const t of tiers) root.add(t.root);
+  let tier = 1;
+  let load: ResourceType | null = null;
+  const show = (): void =>
+    tiers.forEach((t, i) => {
+      t.root.visible = i === tier - 1;
+      t.setLoad(load);
+    });
+  show();
+  return {
+    root,
+    setLoad(l) {
+      load = l;
+      show();
+    },
+    setTier(t) {
+      tier = Math.min(3, Math.max(1, Math.round(t)));
+      show();
+    },
+  };
+}
+
 export const SLEDGE_VARIANTS: readonly SledgeVariant[] = [
   {
     id: 'runner-sledge',
@@ -155,5 +257,32 @@ export const SLEDGE_VARIANTS: readonly SledgeVariant[] = [
     description: 'A low plank box on runners with a team-painted front board; loads ride inside the box.',
     round: 1,
     build: boxSledge,
+  },
+  {
+    id: 'sledges-to-handcart',
+    name: 'Travois → Box → Handcart',
+    description:
+      'Improves with research: I the travois (Sledges), II the box sledge (Box Sledges), III a light two-wheeled handcart with six-spoke wheels and shafts to the hands (Wheeled Carts).',
+    round: 2,
+    levels: 3,
+    build: (team) => sledgeLine(team, 'handcart'),
+  },
+  {
+    id: 'sledges-to-solid-cart',
+    name: 'Travois → Box → Plank-wheel Cart',
+    description:
+      'Improves with research: I the travois, II the box sledge, III a sturdy cart on solid plank wheels with a hub, low staked sides.',
+    round: 2,
+    levels: 3,
+    build: (team) => sledgeLine(team, 'solid'),
+  },
+  {
+    id: 'sledges-to-spoked-cart',
+    name: 'Travois → Box → Spoked Cart',
+    description:
+      'Improves with research: I the travois, II the box sledge, III a high-sided cart on iron-tyred eight-spoke wheels.',
+    round: 2,
+    levels: 3,
+    build: (team) => sledgeLine(team, 'spoked'),
   },
 ];

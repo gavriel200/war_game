@@ -11,18 +11,11 @@
  * store.
  */
 import { footprintOf } from '../buildings';
-import {
-  FOREST_RULES,
-  INTERACTION_MARGIN,
-  RESOURCE_NODE_DEFS,
-  secondsToTicks,
-  UNIT_DEFS,
-  GEAR_DEFS,
-} from '../config';
+import { FOREST_RULES, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
 import { areaOf, resourceArea } from '../areas';
 import { copyVec2, distanceSq, type Vec2 } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
-import { unitStat } from '../tech';
+import { gearDef, unitStat } from '../tech';
 import type { Building, ForestRules, GatherTask, PlayerId, ResourceNode, ResourceType, Unit } from '../types';
 import { removeResourceNode, type World } from '../world';
 import { dropGoods, fellSeconds, fellTree, isLoose, isStandingTree } from './looseGoods';
@@ -36,7 +29,7 @@ const REACH_SLACK = 0.15;
 
 /** How much this unit carries when gathering (whole units; research raises it). */
 export function carryCapacity(world: World, unit: Unit): number {
-  return Math.floor(unitStat(world, unit.owner, unit.kind, 'carryCapacity') * GEAR_DEFS[unit.gear].carry);
+  return Math.floor(unitStat(world, unit.owner, unit.kind, 'carryCapacity') * gearDef(world, unit).carry);
 }
 
 export function canGather(unit: Unit, node: ResourceNode): boolean {

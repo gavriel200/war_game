@@ -2,7 +2,7 @@
  * Builds a small 3D showcase scene for one catalog variant: the model on a
  * round stand of grass, lit like the game, with a camera framing it.
  */
-import { HORSE_VARIANTS, RANCH_VARIANTS } from '../render/catalog/horses';
+import { HORSE_VARIANTS, type HorseModel, RANCH_VARIANTS } from '../render/catalog/horses';
 import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from '../render/catalog/defenses';
 import { MILITIA_KINDS, MILITIA_VARIANTS } from '../render/catalog/militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from '../render/catalog/militaryHalls';
@@ -146,27 +146,50 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       });
     }
     case 'horse': {
+      // Front: a herd showing the coats (walking and standing). Back: a rider in
+      // the saddle, a pack horse, and horses pulling your sledge at each tier.
       const variant = resolveVariant(HORSE_VARIANTS, variantId);
       const group = new Group();
-      const walking = variant.build(s.teamColor);
-      walking.root.position.set(-1.4, 0, 0);
-      const standing = variant.build(s.teamColor);
-      standing.root.position.set(0, 0, 0.3);
-      standing.root.rotation.y = 0.8;
-      const pack = variant.build(s.teamColor);
-      pack.setPacks(true);
-      pack.root.position.set(1.4, 0, 0);
-      const mount = variant.build(s.teamColor);
-      mount.root.position.set(0, 0, -1.6);
+      const moving: { m: HorseModel; o: number }[] = [];
+      for (let i = 0; i < 6; i++) {
+        const h = variant.build(s.teamColor, i);
+        h.root.position.set((i - 2.5) * 1.15, 0, 1.6 + (i % 2) * 0.5);
+        h.root.rotation.y = i % 2 ? 0.5 : -0.3;
+        h.animate(0, false);
+        if (i % 3 === 0) moving.push({ m: h, o: i * 0.3 });
+        group.add(h.root);
+      }
+      const mount = variant.build(s.teamColor, 1);
+      mount.root.position.set(-3.0, 0, -0.6);
       const rider = s.design.militia.build(s.teamColor, 'spearman');
       animateHuman(rider, { action: 'idle', walkPhase: 0, swing: 0, time: 1, mounted: true });
-      rider.root.position.set(0, mount.saddle - 0.85, -1.6);
-      group.add(walking.root, standing.root, pack.root, mount.root, rider.root);
-      return withUpdate(showcase(s, group, 3.4), (_dt, time) => {
-        walking.animate(time * 0.8, true);
-        pack.animate(time * 0.8 + 0.3, true);
-        standing.animate(0, false);
-        mount.animate(time * 0.8, true);
+      rider.root.position.set(-3.0, mount.saddle - rider.hipHeight, -0.6);
+      const pack = variant.build(s.teamColor, 4);
+      pack.setPacks(true);
+      pack.root.position.set(-1.6, 0, -0.6);
+      group.add(mount.root, rider.root, pack.root);
+      moving.push({ m: mount, o: 0.5 }, { m: pack, o: 0.8 });
+      // Your sledge pick, or (until one that improves is picked) the first that does.
+      const sledgeLook = s.design.sledge.levels
+        ? s.design.sledge
+        : (SLEDGE_VARIANTS.find((v) => v.levels) ?? s.design.sledge);
+      const tiers = sledgeLook.levels ?? 1;
+      for (let t = 1; t <= tiers; t++) {
+        const holder = new Group();
+        const h = variant.build(s.teamColor, t + 1);
+        h.setHarness?.(true);
+        const sledge = sledgeLook.build(s.teamColor);
+        sledge.setTier?.(t);
+        sledge.setLoad('wood');
+        // The sledge's front sits a step behind the horse's rump.
+        sledge.root.position.z += -0.15;
+        holder.add(h.root, sledge.root);
+        holder.position.set(-0.2 + t * 1.3, 0, -0.9);
+        group.add(holder);
+        moving.push({ m: h, o: t * 0.2 });
+      }
+      return withUpdate(showcase(s, group, 4.4), (_dt, time) => {
+        for (const { m, o } of moving) m.animate(time * 0.8 + o, true);
       });
     }
     case 'ranch': {
@@ -275,8 +298,19 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return withUpdate(preview, (_dt, time) => drills.forEach((d, i) => d.update(3, time + i * 0.4)));
     }
     case 'sledge': {
-      // A worker pulling it, then the sledge with each load, side by side.
       const variant = resolveVariant(SLEDGE_VARIANTS, variantId);
+      // Sledges that improve: tier I–III in a row, each pulled by a worker with a load of logs.
+      if (variant.levels)
+        return levelRow(s, 2.6, variant.levels, () => {
+          const holder = new Group();
+          const sledge = variant.build(s.teamColor);
+          sledge.setLoad('wood');
+          const worker = s.design.worker.build(s.teamColor);
+          animateHuman(worker, { action: 'walk', walkPhase: 0.3, swing: 0, time: 1 });
+          holder.add(sledge.root, worker.root);
+          return { root: holder, setLevel: (l) => sledge.setTier?.(l) };
+        });
+      // A worker pulling it, then the sledge with each load, side by side.
       const group = new Group();
       const loads = [null, 'wood', 'stone', 'gold'] as const;
       loads.forEach((load, i) => {

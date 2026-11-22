@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from './commands';
-import { BUILDING_DEFS, GEAR_DEFS, UNIT_DEFS } from './config';
+import { BUILDING_DEFS, GEAR_DEFS, SLEDGE_TIERS, UNIT_DEFS } from './config';
 import { carryCapacity } from './systems/gathering';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
 import { isInside, spawnBuilding, spawnResourceNode, spawnUnit } from './world';
@@ -50,6 +50,21 @@ describe('sledges', () => {
     expect(carryCapacity(world, worker)).toBe(
       Math.floor(UNIT_DEFS.worker.carryCapacity * GEAR_DEFS.sledge.carry),
     );
+  });
+
+  it('get better with research: box sledges, then wheeled carts, carry more each time', () => {
+    const { world, worker } = setup();
+    worker.gear = 'sledge';
+    const loads = [carryCapacity(world, worker)];
+    world.players[0]!.techs.push('sledges', 'boxSledges');
+    loads.push(carryCapacity(world, worker));
+    world.players[0]!.techs.push('wheeledCarts');
+    loads.push(carryCapacity(world, worker));
+    expect(loads).toEqual(SLEDGE_TIERS.map((t) => Math.floor(UNIT_DEFS.worker.carryCapacity * t.carry)));
+    expect(loads[1]).toBeGreaterThan(loads[0]!);
+    expect(loads[2]).toBeGreaterThan(loads[1]!);
+    // Still less than a pack horse.
+    expect(loads[2]).toBeLessThan(Math.floor(UNIT_DEFS.worker.carryCapacity * GEAR_DEFS.horse.carry));
   });
 
   it('a unit that already has one is not fitted again (nothing paid)', () => {

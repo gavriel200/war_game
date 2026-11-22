@@ -1,5 +1,6 @@
 import { Box3, type Mesh, Scene, Vector3 } from 'three';
 import { HORSE_VARIANTS, RANCH_VARIANTS } from './horses';
+import { SLEDGE_VARIANTS } from './sledges';
 import { WATCHTOWER_VARIANTS, GATE_VARIANTS } from './defenses';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { lineCells, setSurface } from '../../sim/ground';
@@ -324,6 +325,35 @@ describe('catalog', () => {
         expect(reach, `${style.id} ${seed}`).toBeGreaterThan(0.6);
         expect(reach, `${style.id} ${seed}`).toBeLessThan(1.5);
       }
+    }
+  });
+
+  it('mixes coats in a herd, harnesses horses for pulling, and steps sledges up a look per tier', () => {
+    const colors = (root: Object3D): string => {
+      const out: number[] = [];
+      root.traverse((o) => {
+        const mesh = o as Mesh;
+        const c = mesh.isMesh ? mesh.geometry.getAttribute('color') : undefined;
+        if (c) out.push(c.getX(0), c.getY(0), c.getZ(0));
+      });
+      return out.map((n) => n.toFixed(3)).join(',');
+    };
+    for (const v of HORSE_VARIANTS.filter((h) => h.round >= 2)) {
+      expect(colors(v.build(0x3a6fd8, 0).root), v.id).not.toBe(colors(v.build(0x3a6fd8, 1).root));
+      const h = v.build(0x3a6fd8);
+      expect(h.setHarness, v.id).toBeDefined();
+      expect(h.saddle, v.id).toBeGreaterThan(0.9);
+      expect(h.saddle, v.id).toBeLessThan(1.6);
+    }
+    for (const v of SLEDGE_VARIANTS.filter((x) => x.levels)) {
+      const m = v.build(0x3a6fd8);
+      const shown = (): number => m.root.children.findIndex((c) => c.visible);
+      const seen = new Set<number>();
+      for (let t = 1; t <= (v.levels ?? 1); t++) {
+        m.setTier?.(t);
+        seen.add(shown());
+      }
+      expect(seen.size, v.id).toBe(v.levels);
     }
   });
 

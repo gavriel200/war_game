@@ -6,8 +6,8 @@
  * `isUnlocked`. Systems never read a researched number any other way, so a
  * new tech is config only.
  */
-import { BUILDING_DEFS, PLAYER_STATS, UNIT_DEFS } from './config';
-import type { BuildingKind, Cost, PlayerId, ResourceType, UnitKind } from './types';
+import { BUILDING_DEFS, GEAR_DEFS, PLAYER_STATS, SLEDGE_TIERS, UNIT_DEFS } from './config';
+import type { BuildingKind, Cost, Gear, PlayerId, ResourceType, Unit, UnitKind } from './types';
 import { hallLevel, type World } from './world';
 
 /** Unit numbers techs can change. Multipliers: >1 more (speed, capacity), <1 less (seconds). */
@@ -59,7 +59,7 @@ export type Unlock =
  * Per-player numbers techs can raise (base values in PLAYER_STATS). New
  * kinds of bonus are a new name here plus config, no new code paths.
  */
-export type PlayerStat = 'salvageShare' | 'trenchClimb' | 'ranchRoom';
+export type PlayerStat = 'salvageShare' | 'trenchClimb' | 'ranchRoom' | 'sledgeTier';
 
 export type TechEffect =
   | { kind: 'unitStat'; units: readonly UnitKind[]; stat: UnitStat; mul: number }
@@ -84,6 +84,11 @@ export interface TechDef {
   requires: readonly TechId[];
   /** Town hall level needed to research it (1 if not set). Higher ones stay hidden until the hall is one level short. */
   hallLevel?: number;
+  /**
+   * Level its own research building must reach first (user: the builder's
+   * yard's levels "unlock more skills to learn over time"). 1 if not set.
+   */
+  buildingLevel?: number;
   effects: readonly TechEffect[];
 }
 
@@ -99,6 +104,8 @@ export type TechId =
   | 'sharpAxes'
   | 'swiftFeet'
   | 'sledges'
+  | 'boxSledges'
+  | 'wheeledCarts'
   | 'fellingSaws'
   | 'carryingFrames'
   | 'builders'
@@ -109,6 +116,9 @@ export type TechId =
   | 'scaffolding'
   | 'handcarts'
   | 'masterBuilders'
+  | 'sawpits'
+  | 'timberLofts'
+  | 'guildTools'
   | 'fences'
   | 'trenches'
   | 'stakedTrenches'
@@ -304,6 +314,28 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: [],
     effects: [{ kind: 'unlock', what: 'sledges' }],
   },
+  boxSledges: {
+    name: 'Box Sledges',
+    description: 'Sledges become plank boxes on runners: a sledge carries a fifth more (17 instead of 14).',
+    branch: 'woodcraft',
+    cost: { wood: 160 },
+    seconds: 120,
+    requires: ['sledges'],
+    hallLevel: 2,
+    effects: [{ kind: 'playerStat', stat: 'sledgeTier', add: 1 }],
+  },
+  wheeledCarts: {
+    name: 'Wheeled Carts',
+    description:
+      'Sledges get wheels: a handcart carries nearly a fifth more again (20) and rolls at full pace. Needs the lodge at level II.',
+    branch: 'woodcraft',
+    cost: { wood: 280 },
+    seconds: 180,
+    requires: ['boxSledges'],
+    hallLevel: 3,
+    buildingLevel: 2,
+    effects: [{ kind: 'playerStat', stat: 'sledgeTier', add: 1 }],
+  },
   fellingSaws: {
     name: 'Felling Saws',
     description: 'Workers fell and pick up wood another 15% faster.',
@@ -410,6 +442,44 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: ['scaffolding'],
     hallLevel: 3,
     effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.3 }],
+  },
+  // Wood skills that open with the Builder's Yard's own levels.
+  sawpits: {
+    name: 'Sawpits',
+    description:
+      'Logs sawn into planks in a pit: workers and builders build 15% faster. Needs the yard at level II.',
+    branch: 'building',
+    cost: { wood: 180 },
+    seconds: 120,
+    requires: [],
+    buildingLevel: 2,
+    effects: [{ kind: 'unitStat', units: ['worker', 'builder'], stat: 'buildRate', mul: 1.15 }],
+  },
+  timberLofts: {
+    name: 'Timber Lofts',
+    description: 'A loft over every store: each storehouse holds 100 more wood. Needs the yard at level III.',
+    branch: 'building',
+    cost: { wood: 300 },
+    seconds: 180,
+    requires: ['sawpits'],
+    hallLevel: 2,
+    buildingLevel: 3,
+    effects: [{ kind: 'storage', building: 'storehouse', add: { wood: 100 } }],
+  },
+  guildTools: {
+    name: 'Guild Tools',
+    description:
+      'Fine tools from the carpenters’ guild: workers fell and pick up wood 10% faster, builders build 15% faster. Needs the yard at level IV.',
+    branch: 'building',
+    cost: { wood: 400, stone: 100 },
+    seconds: 240,
+    requires: ['timberLofts'],
+    hallLevel: 3,
+    buildingLevel: 4,
+    effects: [
+      { kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.9 },
+      { kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.15 },
+    ],
   },
   fences: {
     name: 'Fences',
@@ -669,6 +739,25 @@ export function unitStat(world: World, owner: PlayerId, kind: UnitKind, stat: Un
   return value;
 }
 
+/** What a unit's gear carries: its GEAR_DEFS entry, or the researched sledge (SLEDGE_TIERS). */
+export function gearDef(world: World, unit: Unit): { carry: number; carrySpeed: number } {
+  return gearFor(world, unit.owner, unit.gear);
+}
+
+export function gearFor(world: World, owner: PlayerId, gear: Gear): { carry: number; carrySpeed: number } {
+  if (gear !== 'sledge') return GEAR_DEFS[gear];
+  const tier = Math.min(SLEDGE_TIERS.length, Math.max(1, Math.round(playerStat(world, owner, 'sledgeTier'))));
+  return SLEDGE_TIERS[tier - 1] ?? GEAR_DEFS.sledge;
+}
+
+/** The highest level among the player's finished buildings of a kind (0 with none). */
+export function bestBuildingLevel(world: World, owner: PlayerId, kind: BuildingKind): number {
+  let best = 0;
+  for (const b of world.buildings.values())
+    if (b.owner === owner && b.kind === kind && b.complete) best = Math.max(best, b.level);
+  return best;
+}
+
 /** A per-player number: its base (PLAYER_STATS) plus what research added. */
 export function playerStat(world: World, owner: PlayerId, stat: PlayerStat): number {
   let value = PLAYER_STATS[stat];
@@ -725,9 +814,12 @@ export function canBuild(world: World, owner: PlayerId, kind: BuildingKind): boo
 
 /**
  * Where a tech stands for the player. `needsHall`: the town hall must be
- * upgraded first; `hidden`: two or more hall levels away (not shown yet).
+ * upgraded first; `needsBuilding`: its research building must be raised a
+ * level first (TechDef.buildingLevel); `hidden`: two or more hall levels
+ * away (not shown yet).
  */
-export type TechState = 'done' | 'researching' | 'available' | 'locked' | 'needsHall' | 'hidden';
+export type TechState =
+  'done' | 'researching' | 'available' | 'locked' | 'needsHall' | 'needsBuilding' | 'hidden';
 
 export function techState(world: World, owner: PlayerId, tech: TechId): TechState {
   if (hasTech(world, owner, tech)) return 'done';
@@ -738,5 +830,8 @@ export function techState(world: World, owner: PlayerId, tech: TechId): TechStat
   const needed = TECH_DEFS[tech].hallLevel ?? 1;
   if (needed > level + 1) return 'hidden';
   if (needed > level) return 'needsHall';
-  return TECH_DEFS[tech].requires.every((r) => hasTech(world, owner, r)) ? 'available' : 'locked';
+  if (!TECH_DEFS[tech].requires.every((r) => hasTech(world, owner, r))) return 'locked';
+  const atLevel = TECH_DEFS[tech].buildingLevel ?? 1;
+  if (atLevel > 1 && bestBuildingLevel(world, owner, researchedAt(tech)) < atLevel) return 'needsBuilding';
+  return 'available';
 }

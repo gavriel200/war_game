@@ -50,6 +50,18 @@ function playScript(seed: number): World {
   enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'worker' });
   runTicks(world, 300);
 
+  // Gear: a worker fitted with a sledge, box sledges researched, hauls bigger loads.
+  world.players[0]!.techs.push('sledges', 'boxSledges'); // setup: skip the research
+  stock.wood += 30;
+  enqueueCommand(world, {
+    type: 'fit',
+    playerId: 0,
+    unitIds: [workers[0]!],
+    buildingId: hall.id,
+    gear: 'sledge',
+  });
+  runTicks(world, 600);
+
   // Ground: a dirt road built by a worker, then a direct (shortest-way) move.
   world.players[0]!.techs.push('dirtRoads'); // setup: skip the research
   enqueueCommand(world, {
