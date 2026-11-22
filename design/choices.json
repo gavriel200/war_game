@@ -682,11 +682,9 @@
     },
     "horse": {
       "selected": "rounded-cob",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "rounded-cob": "just improve more the fighter sitting on horse still no legs or something"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:07.761Z",
@@ -703,9 +701,19 @@
             "rounded-cob": "do it even better looking connect the bones make sure animation is good"
           },
           "resolution": "Rigged again: legs bend at knee and hock and sink into shoulder and thigh muscles, the neck and head nod on their own pivot, the tail swings; a true four-beat walk; standing horses swish their tails, rest a hind leg and graze. Mane lies along the neck; a rounded saddle."
+        },
+        {
+          "at": "2026-11-22T17:00:19.656Z",
+          "selected": "rounded-cob",
+          "notes": "",
+          "variantNotes": {
+            "rounded-cob": "just improve more the fighter sitting on horse still no legs or something"
+          },
+          "resolution": "Riders now sit astride: thighs spread round the barrel, shins hang down the flanks (legs were hidden inside the horse)"
         }
       ],
-      "updatedAt": "2026-11-22T16:28:54.253Z"
+      "changeSummary": "Riders now sit astride: thighs spread round the barrel, shins hang down the flanks (legs were hidden inside the horse)",
+      "updatedAt": "2026-11-22T17:00:19.656Z"
     },
     "ranch": {
       "selected": "stable-paddock",
@@ -852,14 +860,23 @@
     },
     "warehouse": {
       "selected": "market-hall",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "market-hall": "love this but add more detail overall maybe some crane or something like for moving it or carts and stuff"
-      },
-      "history": [],
-      "updatedAt": "2026-11-22T16:27:28.251Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-11-22T17:00:20.305Z",
+          "selected": "market-hall",
+          "notes": "",
+          "variantNotes": {
+            "market-hall": "love this but add more detail overall maybe some crane or something like for moving it or carts and stuff"
+          },
+          "resolution": "Market hall dressed up: gable hoist with rope and crate (loft door from III), handcart, barrels and sacks, steelyard scale (II+), loaded wagon (IV+)"
+        }
+      ],
+      "updatedAt": "2026-11-22T17:00:20.305Z",
+      "changeSummary": "Market hall dressed up: gable hoist with rope and crate (loft door from III), handcart, barrels and sacks, steelyard scale (II+), loaded wagon (IV+)"
     }
   },
-  "updatedAt": "2026-11-22T16:29:21.748Z"
+  "updatedAt": "2026-11-22T17:00:20.306Z"
 }

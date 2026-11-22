@@ -693,15 +693,19 @@ function slingPose(p: Pose, t: number): number {
   return Math.PI * 4 + f * Math.PI;
 }
 
-/** Legs astride a saddle: thighs forward and apart, knees bent, toes down; the hips sit level. */
+/**
+ * Legs astride a saddle: the thighs spread wide and slope down around the
+ * horse's barrel (not forward into it, which hid them inside the body), the
+ * knees bend so the shins hang down the flanks, toes forward in the stirrups.
+ */
 function seatedLegs(p: Pose): void {
   set(p, 'hips', 0, 0, 0);
-  set(p, 'lHip', -1.35, 0, 0.42);
-  set(p, 'rHip', -1.35, 0, -0.42);
-  set(p, 'lKnee', 1.5, 0, 0);
-  set(p, 'rKnee', 1.5, 0, 0);
-  set(p, 'lAnkle', -0.25, 0, 0);
-  set(p, 'rAnkle', -0.25, 0, 0);
+  set(p, 'lHip', -0.75, 0, -0.66);
+  set(p, 'rHip', -0.75, 0, 0.66);
+  set(p, 'lKnee', 1.1, 0, 0.25);
+  set(p, 'rKnee', 1.1, 0, -0.25);
+  set(p, 'lAnkle', -0.35, 0, 0);
+  set(p, 'rAnkle', -0.35, 0, 0);
   p.lift = 0;
 }
 
