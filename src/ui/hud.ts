@@ -42,6 +42,7 @@ export interface HudState {
   research: ResearchView;
   route: RouteMode;
   devInstantBuild: boolean;
+  fogOn: boolean;
   devUnlockAll: boolean;
   workforce: WorkforceView;
   forestRules: ForestRules;

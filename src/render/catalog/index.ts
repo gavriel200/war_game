@@ -20,6 +20,7 @@ import { MOUNTAIN_STYLES } from './mountains';
 import { ROAD_STYLES } from './roads';
 import { ROCK_STYLES } from './rocks';
 import { WATER_STYLES } from './water';
+import { FOG_STYLES } from './fog';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
 import { WAREHOUSE_VARIANTS } from './warehouses';
@@ -251,6 +252,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Water',
     description: 'River water: color by depth, shore foam and ripples. Fords are the light shallow parts.',
     variants: WATER_STYLES,
+  },
+  {
+    id: 'fog',
+    label: 'Fog of War',
+    description:
+      'New: how land out of sight is veiled. Never-seen land is thickly covered; explored land out of sight is dimmed; around your units it is clear.',
+    variants: FOG_STYLES,
   },
   {
     id: 'rocks',

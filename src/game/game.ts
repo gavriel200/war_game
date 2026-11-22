@@ -21,6 +21,7 @@ import { TrenchesView } from '../render/trenchesView';
 import { RangeRing } from '../render/views/rangeRing';
 import { GroundChanges } from '../render/groundChanges';
 import { GroundOverlay } from '../render/groundOverlay';
+import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
 import { applyGroundDip } from '../render/terrainDip';
 import { terrainDipAt } from '../render/groundDip';
 import { PlacementGhost } from '../render/placementGhost';
@@ -313,6 +314,9 @@ export class Game {
   private fps = 60;
   /** Where the local player is under attack (minimap pulses, edge arrows). */
   private readonly alerts = new AlertTracker();
+  /** What the local player sees (render-side); the Dev tab or ?fog=0 turns it off. */
+  readonly fog: FogOfWar;
+  private readonly fogVeil: Mesh;
   /**
    * The HUD's heavier view models (research tree, workforce, rules, build
    * offers, selection) are rebuilt about 5 times a second, not every frame:
@@ -389,6 +393,10 @@ export class Game {
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
         onRaids: (on) => this.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on }),
         onDevCheat: (cheat) => {
+          if (cheat === 'fog') {
+            this.setFog(!this.fog.enabled);
+            return;
+          }
           const me = this.world.players[LOCAL_PLAYER];
           this.issue(
             cheat === 'researchAll' || cheat === 'spawnRaiders'
@@ -529,6 +537,10 @@ export class Game {
       menuOpen: () => this.hud.dock.open !== null,
     });
     this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads, design.trenches);
+    this.fog = new FogOfWar(this.world.terrain.playableHalfSize, LOCAL_PLAYER);
+    this.fog.update(this.world, 0, true);
+    this.fogVeil = createFogVeil(this.terrainMesh, this.fog, design.fog);
+    this.ctx.scene.add(this.fogVeil);
     this.fences = new FencesView(this.ctx.scene, design.fences, design.walls);
     this.trenches = new TrenchesView(this.ctx.scene, design.trenches);
 
@@ -643,6 +655,7 @@ export class Game {
       camera: this.ctx.camera,
       selection: this.selection,
       hover: this.input.hover,
+      fog: this.fog,
     });
     this.effects.update(dt);
     const groundChange = this.groundChanges.poll(this.world);
@@ -654,6 +667,8 @@ export class Game {
       hideOnSurfaces(this.decorations, this.world, groundChange);
     }
     this.water?.update(this.time);
+    this.fog.update(this.world, dt);
+    updateFogVeil(this.fogVeil, this.fog, this.time);
     this.handleEvents();
     // Keep the dev walkability map current (buildings, used-up deposits).
     this.navRefreshTimer -= dt;
@@ -677,6 +692,7 @@ export class Game {
       alerts: this.alerts.alerts,
       time: this.time,
       localPlayer: LOCAL_PLAYER,
+      fog: this.fog,
     });
     this.updateAlertArrows();
   }
@@ -1022,6 +1038,7 @@ export class Game {
       route: this.route,
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
+      fogOn: this.fog.enabled,
       devUnlockAll: this.world.players[LOCAL_PLAYER]?.devUnlockAll ?? false,
       workforce,
       forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
@@ -1044,6 +1061,12 @@ export class Game {
         ].join('\n'),
       );
     }
+  }
+
+  /** Shows or hides the fog of war (dev). */
+  setFog(on: boolean): void {
+    this.fog.enabled = on;
+    this.fog.update(this.world, 0, true);
   }
 
   /** Whether an attack hits the local player (unit or building) from someone else. */

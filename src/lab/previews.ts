@@ -62,6 +62,8 @@ import { lineCells, setSurface } from '../sim/ground';
 import { createWorld } from '../sim/world';
 import { ROCK_STYLES } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
+import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
+import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
 import { WaterView } from '../render/waterView';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { TOWN_HALL_VARIANTS } from '../render/catalog/townHalls';
@@ -659,6 +661,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return mountainPatch(resolveVariant(MOUNTAIN_STYLES, variantId), s);
     case 'water':
       return waterPatch(resolveVariant(WATER_STYLES, variantId), s);
+    case 'fog':
+      return fogPatch(resolveVariant(FOG_STYLES, variantId), s);
   }
 }
 
@@ -1000,6 +1004,8 @@ interface PatchOptions {
   size: number;
   /** Camera offset from the patch center (y is added to the ground height there). */
   camera: [number, number, number];
+  /** Adds to the patch once its terrain is built; may return a per-frame update. */
+  extra?: (terrain: Mesh, turntable: Group) => ((time: number) => void) | undefined;
 }
 
 /** A real piece of the game map (terrain, plants, rocks, water) in the given styles. */
@@ -1012,7 +1018,8 @@ function mapPatch(s: PreviewSettings, o: PatchOptions): PreviewScene {
   const half = size / 2;
 
   const turntable = new Group();
-  turntable.add(createTerrainMesh(spec, o.design, { centerX: center.x, centerZ: center.z, size }));
+  const terrain = createTerrainMesh(spec, o.design, { centerX: center.x, centerZ: center.z, size });
+  turntable.add(terrain);
   turntable.add(
     scatterGroundDetail({
       spec,
@@ -1026,6 +1033,7 @@ function mapPatch(s: PreviewSettings, o: PatchOptions): PreviewScene {
   );
   const water = new WaterView(spec, o.design.water, { minX: center.x - half, maxX: center.x + half });
   turntable.add(water.mesh);
+  const tick = o.extra?.(terrain, turntable);
   turntable.position.set(-center.x, 0, -center.z);
   const pivot = new Group();
   pivot.add(turntable);
@@ -1042,6 +1050,7 @@ function mapPatch(s: PreviewSettings, o: PatchOptions): PreviewScene {
     target,
     update(dt, time) {
       water.update(time);
+      tick?.(time);
       if (s.turntable) pivot.rotation.y += dt * 0.12;
     },
   };
@@ -1124,6 +1133,39 @@ function trenchPatch(style: TrenchStyle, s: PreviewSettings): PreviewScene {
   works.root.position.set(0, -y0, -oz);
   group.add(works.root);
   return preview;
+}
+
+/**
+ * A stretch of land under the fog: a clear ring round two lookouts (with a
+ * worker each), explored land dimmed round them, never-seen land beyond.
+ */
+function fogPatch(style: FogStyle, s: PreviewSettings): PreviewScene {
+  const center = { x: -26, z: 36 };
+  return mapPatch(s, {
+    design: s.design,
+    center,
+    size: 70,
+    camera: [-34, 30, -30],
+    extra: (terrain, turntable) => {
+      const fog = new FogOfWar(80, 0);
+      fog.reveal(center.x + 4, center.z, 24, false);
+      fog.reveal(center.x - 14, center.z - 12, 14, false);
+      fog.reveal(center.x + 4, center.z, 11, true);
+      fog.reveal(center.x - 14, center.z - 12, 8, true);
+      const spec = createTerrainSpec(1, 'frontier');
+      for (const at of [
+        { x: center.x + 4, z: center.z },
+        { x: center.x - 14, z: center.z - 12 },
+      ]) {
+        const w = s.design.worker.build(s.teamColor);
+        w.root.position.set(at.x, terrainHeight(spec, at.x, at.z), at.z);
+        turntable.add(w.root);
+      }
+      const veil = createFogVeil(terrain, fog, style);
+      turntable.add(veil);
+      return (time) => updateFogVeil(veil, fog, time);
+    },
+  });
 }
 
 /** A bend of the river including a ford (the light, shallow crossing). */

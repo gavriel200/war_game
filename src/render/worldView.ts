@@ -58,6 +58,15 @@ export interface FrameInfo {
   camera: Camera;
   selection: SelectionView;
   hover: Hover | null;
+  /** What the local player sees: enemies out of sight and unexplored land show nothing. */
+  fog?: FogQuery;
+}
+
+/** The fog of war as the views need it (render/fogOfWar.ts). */
+export interface FogQuery {
+  readonly player: number;
+  seen(x: number, z: number): boolean;
+  wasSeen(x: number, z: number): boolean;
 }
 
 export class WorldView {
@@ -237,6 +246,7 @@ export class WorldView {
       }
       const ring = ringState(f.selection.units.has(unit.id), isHovered('unit', unit.id));
       view.update(unit, world, f.alpha, f.dt, f.time, ring);
+      view.root.visible = !f.fog || unit.owner === f.fog.player || f.fog.seen(unit.pos.x, unit.pos.z);
     }
     for (const [id, view] of this.units) {
       if (!world.units.has(id)) {
@@ -256,6 +266,7 @@ export class WorldView {
       }
       const ring = ringState(f.selection.node === node.id, isHovered('node', node.id));
       view.update(node, f.dt, f.time, ring, f.camera.quaternion);
+      view.root.visible = !f.fog || f.fog.wasSeen(node.pos.x, node.pos.z);
     }
     for (const [id, view] of this.nodes) {
       if (!world.nodes.has(id)) {
@@ -282,6 +293,9 @@ export class WorldView {
       this.syncFoundation(building, view);
       const ring = ringState(f.selection.building === building.id, isHovered('building', building.id));
       view.update(building, world, { time: f.time, ring, cameraQuat: f.camera.quaternion });
+      // Enemy buildings show once you have seen where they stand (as last seen: they don't move).
+      view.root.visible =
+        !f.fog || building.owner === f.fog.player || f.fog.wasSeen(building.pos.x, building.pos.z);
       const forestry = BUILDING_DEFS[building.kind].forestry;
       if (forestry) {
         let range = this.rangeRings.get(building.id);

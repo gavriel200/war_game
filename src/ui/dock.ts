@@ -116,7 +116,7 @@ export interface DockEvents {
   onRaids: (on: boolean) => void;
 }
 
-export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll' | 'spawnRaiders';
+export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll' | 'spawnRaiders' | 'fog';
 
 export interface DockState {
   buildOffers: readonly BuildOffer[];
@@ -127,6 +127,8 @@ export interface DockState {
   research: ResearchView;
   /** Dev cheat: anything is placeable, and sites finish at once for free. */
   devInstantBuild: boolean;
+  /** Fog of war shown (a dev toggle, render-only). */
+  fogOn: boolean;
   /** Dev cheat: every topic, building and level open. */
   devUnlockAll: boolean;
   /** The player's forest rules (Rules tab). */
@@ -437,7 +439,8 @@ export class Dock {
       cheat === 'researchAll' ||
       cheat === 'instantBuild' ||
       cheat === 'unlockAll' ||
-      cheat === 'spawnRaiders'
+      cheat === 'spawnRaiders' ||
+      cheat === 'fog'
     ) {
       this.events.onDevCheat(cheat);
       return;
@@ -757,6 +760,7 @@ function devHtml(state: DockState): string {
   });
   const cheats = `
     <button class="dock-dev ${unlock ? 'on' : ''}" data-cheat="unlockAll" ${unlockTip}>🔓 Unlock all: ${unlock ? 'on' : 'off'}</button>
+    <button class="dock-dev ${state.fogOn ? 'on' : ''}" data-cheat="fog" ${tipAttr({ title: 'Fog of war', body: 'Land out of sight is veiled and enemies there are hidden. Off: see the whole map (also ?fog=0).' })}>🌫 Fog: ${state.fogOn ? 'on' : 'off'}</button>
     <button class="dock-dev" data-cheat="spawnRaiders" ${tipAttr({ title: 'Spawn raiders', body: 'A band of raiders (clubmen, a spearman, slingers) appears at the east edge and marches on your town hall.' })}>⚔ Raiders</button>
     <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>📜 Research all</button>
     <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>⚒ Instant build: ${instant ? 'on' : 'off'}</button>`;

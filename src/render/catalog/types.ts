@@ -38,7 +38,8 @@ export type CatalogCategory =
   | 'mountains'
   | 'water'
   | 'rocks'
-  | 'flora';
+  | 'flora'
+  | 'fog';
 
 export interface VariantMeta {
   /** Stable id stored in design/choices.json. Never rename once published. */
