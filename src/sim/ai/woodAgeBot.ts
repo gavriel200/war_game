@@ -11,7 +11,19 @@
  * briskly and never idles, so a person gets there later. It only reads the
  * World and issues Commands; deterministic (no randomness, insertion order).
  */
-import { checkPlacement } from '../buildingPlacement';
+import { checkLinePlacement, checkPlacement } from '../buildingPlacement';
+import { villageHall } from '../systems/raids';
+import {
+  lodgeSpot,
+  roadEnds,
+  roadLine,
+  spotNear,
+  storeSpot,
+  type TownWall,
+  townWall,
+  towerSpots,
+  trenchLines,
+} from './townPlanner';
 import type { Command } from '../commands';
 import { BUILDING_DEFS, TICK_RATE, UNIT_DEFS } from '../config';
 import type { Vec2 } from '../core/vec2';
@@ -41,6 +53,14 @@ export interface Milestones {
 
 export interface WoodAgeBot {
   readonly player: PlayerId;
+  /** Buildings it has laid (or tried to lay) a road to. */
+  roaded: number[];
+  /** The wall it planned round the town, once fences are researched (townPlanner.townWall). */
+  wall: TownWall | null;
+  /** Trenches dug outside the wall (once). */
+  trenched: boolean;
+  /** Guard posts set at the gates (militia bots, once). */
+  guarded: boolean;
   /** Also raises militia once the hall is at III: both halls, clubmen, spearmen, slingers. */
   readonly militia: boolean;
   readonly milestones: Milestones;
@@ -50,15 +70,16 @@ export interface WoodAgeBot {
 
 /** The topics it studies, in order of wish (each at its own building, when it's there). */
 const TOPICS: readonly TechId[] = [
-  'workersGuild',
   'sharpAxes',
   'buildersGuild',
+  'workersGuild',
   'joinery',
   'swiftFeet',
   'hallCellar',
   'builders',
   'sledges',
   'longhouse',
+  'dirtRoads',
   'quarrying',
   'carpentry',
   'fellingSaws',
@@ -69,13 +90,40 @@ const TOPICS: readonly TechId[] = [
   'masonry',
   'oreBaskets',
   'handcarts',
+  // Defenses and horses once the levels are under way (they only take free slots).
+  'fences',
+  'gates',
+  'watchtowers',
+  'trenches',
+  'wrangling',
+  'packHorses',
+];
+
+/** Roads, defenses and horses wait for the hall's second level (they'd starve the opening). */
+const LATER_TOPICS: readonly TechId[] = [
+  'dirtRoads',
+  'fences',
+  'gates',
+  'watchtowers',
+  'trenches',
+  'wrangling',
+  'packHorses',
 ];
 
 const TARGET_MINERS = 4;
 const TARGET_BUILDERS = 2;
 
 export function createWoodAgeBot(player: PlayerId, options: { militia?: boolean } = {}): WoodAgeBot {
-  return { player, militia: options.militia ?? false, milestones: {}, woodGathered: 0 };
+  return {
+    player,
+    militia: options.militia ?? false,
+    milestones: {},
+    woodGathered: 0,
+    roaded: [],
+    wall: null,
+    trenched: false,
+    guarded: false,
+  };
 }
 
 /** Militia topics, studied first once the hall is at III (militia bots only). */
@@ -104,8 +152,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   const has = (kind: BuildingKind) => mine.filter((b) => b.kind === kind);
 
   // ---- Buildings, in order: each goes down once it can be built; the nearest workers build it.
-  const place = (kind: BuildingKind, near: Vec2, builders: number, store?: ResourceType): void => {
-    const pos = findSpot(world, me, kind, near);
+  const place = (kind: BuildingKind, near: Vec2, builders: number, store?: ResourceType, at?: Vec2): void => {
+    const pos = at ?? findSpot(world, me, kind, near);
     if (!pos) return;
     const ids = nearest(workers(), pos, builders).map((u) => u.id);
     for (const id of ids) busy.add(id);
@@ -118,21 +166,25 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
       ...(store ? { store } : {}),
     });
   };
-  const sites = mine.filter((b) => !b.complete);
+  // Line sites (roads, walls) are built by builders on their own: they don't hold up the next building.
+  const sites = mine.filter((b) => !b.complete && !b.line);
   if (sites.length === 0) {
     const wood = storedTotal(world, me, 'wood');
     const want = (kind: BuildingKind): boolean =>
       has(kind).length === 0 && isBuildable(world, me, kind) && wood >= (BUILDING_DEFS[kind].cost.wood ?? 0);
     const stores = mine.filter((b) => b.kind === 'storehouse' && b.accepts?.includes('wood'));
-    if (units.length >= 4 && want('forester')) place('forester', hall.pos, 2);
+    // The lodge at the edge of the nearest forest, so its forester works the trees.
+    if (units.length >= 4 && want('forester'))
+      place('forester', hall.pos, 2, undefined, lodgeSpot(world, me, hall));
     else if (units.length >= 5 && want('guildHall')) place('guildHall', hall.pos, 2);
     else if (want('builderYard')) place('builderYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('trainingYard')) place('trainingYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('throwingRange')) place('throwingRange', hall.pos, 2);
     else if (units.length >= 8 && stores.length < 2 && wood >= 60) {
       // A second wood store by the nearest grove the first store doesn't serve.
+      // On the town's edge toward that grove (not out in the woods).
       const grove = findNearestNode(world, 'wood', { x: hall.pos.x - 20, z: hall.pos.z + 18 }, 60, true);
-      if (grove) place('storehouse', grove.pos, 2, 'wood');
+      if (grove) place('storehouse', grove.pos, 2, 'wood', storeSpot(world, me, hall, grove.pos));
     } else if (want('miningWorkshop')) place('miningWorkshop', hall.pos, 2);
     else if (storageFree(world, me, 'wood') < 60 && wood >= 60) {
       // Storage nearly full: another wood store by a grove.
@@ -143,14 +195,14 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
         70,
         true,
       );
-      if (grove) place('storehouse', grove.pos, 2, 'wood');
+      if (grove) place('storehouse', grove.pos, 2, 'wood', storeSpot(world, me, hall, grove.pos));
     } else if (
       has('miningWorkshop').length > 0 &&
       !mine.some((b) => b.accepts?.includes('stone')) &&
       wood >= 60
     ) {
       const rock = findNearestNode(world, 'stone', hall.pos, 80);
-      if (rock) place('storehouse', rock.pos, 2, 'stone');
+      if (rock) place('storehouse', rock.pos, 2, 'stone', storeSpot(world, me, hall, rock.pos));
     } else if (
       hall.level >= 3 &&
       mine.some((b) => b.accepts?.includes('stone')) &&
@@ -159,7 +211,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     ) {
       // Stores keep one resource: gold needs its own.
       const vein = findNearestNode(world, 'gold', hall.pos, 80);
-      if (vein) place('storehouse', vein.pos, 2, 'gold');
+      if (vein) place('storehouse', vein.pos, 2, 'gold', storeSpot(world, me, hall, vein.pos));
+    } else if (want('ranch') && hall.level >= 2) {
+      // The ranch on the town's edge toward the nearest herd.
+      const herd = nearestPasture(world, hall.pos);
+      place('ranch', herd, 2, undefined, spotToward(world, me, 'ranch', hall, herd));
     }
   }
 
@@ -169,6 +225,7 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     const topics = bot.militia && hall.level >= 3 ? [...MILITIA_TOPICS, ...TOPICS] : TOPICS;
     const tech = topics.find(
       (t) =>
+        (hall.level >= 2 || !LATER_TOPICS.includes(t)) &&
         researchedAt(t) === b.kind &&
         techState(world, me, t) === 'available' &&
         canAfford(world, me, TECH_DEFS[t].cost),
@@ -271,6 +328,51 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     }
   }
 
+  // ---- The town: roads to its buildings, then a wall with gates, trenches and towers.
+  townWorks(bot, world, hall, mine, units, out);
+
+  // ---- Horses: a wrangler at the ranch; pack horses for two workers; a rider for militia bots.
+  const ranch = has('ranch').find((b) => b.complete);
+  if (ranch) {
+    const wranglers = units.filter((u) => u.task.kind === 'wrangle').length;
+    if (wranglers === 0) {
+      const w = nearest(workers(), ranch.pos, 1)[0];
+      if (w) {
+        busy.add(w.id);
+        out.push({ type: 'wrangle', playerId: me, unitIds: [w.id], buildingId: ranch.id });
+      }
+    }
+    const pack = BUILDING_DEFS.ranch.fits?.find((f) => f.gear === 'horse');
+    const packed = units.filter(
+      (u) => u.gear === 'horse' || (u.task.kind === 'train' && u.task.gear === 'horse'),
+    );
+    if (
+      pack &&
+      isUnlocked(world, me, 'packHorses') &&
+      ranch.horses >= 2 &&
+      packed.length < 2 &&
+      canAfford(world, me, pack.cost)
+    ) {
+      const w = nearest(
+        workers().filter((u) => u.gear !== 'horse' && u.task.kind === 'gather'),
+        ranch.pos,
+        1,
+      )[0];
+      if (w) {
+        busy.add(w.id);
+        out.push({ type: 'fit', playerId: me, unitIds: [w.id], buildingId: ranch.id, gear: 'horse' });
+      }
+    }
+    const riders = units.filter(
+      (u) =>
+        u.kind === 'rider' ||
+        (u.task.kind === 'train' && u.task.buildingId === ranch.id && u.task.gear === null),
+    );
+    const club = units.find((u) => u.kind === 'clubman' && u.task.kind === 'idle');
+    if (bot.militia && club && ranch.horses >= 1 && riders.length < 2)
+      out.push({ type: 'retrain', playerId: me, unitIds: [club.id], buildingId: ranch.id });
+  }
+
   // ---- Idle hands: workers chop near the hall, miners cut stone (gold for one once masonry is done).
   if (storedTotal(world, me, 'gold') >= 150)
     for (const u of units)
@@ -319,6 +421,150 @@ function sendBuilders(
   for (const u of pick) busy.add(u.id);
   if (pick.length > 0)
     out.push({ type: 'build', playerId: me, unitIds: pick.map((u) => u.id), buildingId: site.id });
+}
+
+/** The middle of the wild herd nearest to `from` (or `from` itself with none). */
+function nearestPasture(world: World, from: Vec2): Vec2 {
+  let best = from;
+  let bestD = Infinity;
+  for (const p of world.pastures) {
+    const d = (p.center.x - from.x) ** 2 + (p.center.z - from.z) ** 2;
+    if (d < bestD) {
+      best = p.center;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+/** A spot for `kind` on the town's edge toward `target` (like a store's). */
+function spotToward(
+  world: World,
+  me: PlayerId,
+  kind: BuildingKind,
+  hall: Building,
+  target: Vec2,
+): Vec2 | undefined {
+  const d = Math.sqrt((target.x - hall.pos.x) ** 2 + (target.z - hall.pos.z) ** 2);
+  for (let t = Math.min(24, d - 5); t >= 9; t -= 2) {
+    const p = {
+      x: hall.pos.x + ((target.x - hall.pos.x) / d) * t,
+      z: hall.pos.z + ((target.z - hall.pos.z) / d) * t,
+    };
+    const spot = spotNear(world, me, kind, p, 0, 3);
+    if (spot) return spot;
+  }
+  return undefined;
+}
+
+/**
+ * Roads, then (from hall III, fences researched) a wall round the town with
+ * gates on its north and south sides, trenches outside it toward the enemy
+ * and watchtowers at its corners toward the enemy; militia bots post
+ * guards at the gates and throwers in the towers. One step a second, and
+ * only while no line is waiting to be built (builders do them by themselves).
+ */
+function townWorks(
+  bot: WoodAgeBot,
+  world: World,
+  hall: Building,
+  mine: readonly Building[],
+  units: readonly Unit[],
+  out: Command[],
+): void {
+  const me = bot.player;
+  const lineSites = mine.filter((b) => b.line && !b.complete).length;
+  // Roads: one at a time, from the hall's door to each building's door along the walked way.
+  // (Only once there are builders: they lay roads by themselves.)
+  const builders = units.some((u) => u.kind === 'builder');
+  if (isUnlocked(world, me, 'dirtRoads') && builders && lineSites === 0) {
+    const next = mine.find(
+      (b) =>
+        b.complete &&
+        !b.line &&
+        b !== hall &&
+        b.kind !== 'gate' &&
+        b.kind !== 'watchtower' &&
+        !bot.roaded.includes(b.id),
+    );
+    if (next) {
+      bot.roaded.push(next.id);
+      const [a, z] = roadEnds(world, hall, next);
+      const points = roadLine(world, a, z);
+      if (points) out.push({ type: 'placeLine', playerId: me, building: 'roadDirt', points });
+      return;
+    }
+  }
+  if (hall.level < 3) return;
+  const threat = villageHall(world)?.pos ?? world.terrain.camps[0] ?? { x: 60, z: -60 };
+  if (!bot.wall && builders && isUnlocked(world, me, 'fences') && lineSites === 0) {
+    const wall = townWall(world, me, hall);
+    if (wall) {
+      bot.wall = wall;
+      for (const side of wall.sides)
+        out.push({ type: 'placeLine', playerId: me, building: 'fence', points: side });
+    }
+    return;
+  }
+  const wall = bot.wall;
+  if (!wall) return;
+  // Gates once the wall stands where they go.
+  if (isUnlocked(world, me, 'gates')) {
+    for (const g of wall.gates) {
+      const there = mine.some(
+        (b) => b.kind === 'gate' && Math.abs(b.pos.x - g.x) < 2 && Math.abs(b.pos.z - g.z) < 2,
+      );
+      if (!there && checkPlacement(world, me, 'gate', g) === 'ok') {
+        out.push({ type: 'placeBuilding', playerId: me, building: 'gate', pos: g, unitIds: [] });
+        return;
+      }
+    }
+  }
+  if (!bot.trenched && isUnlocked(world, me, 'trenches') && lineSites === 0) {
+    bot.trenched = true;
+    for (const line of trenchLines(wall, threat))
+      if (checkLinePlacement(world, line, BUILDING_DEFS.trench.line?.width ?? 1.2, 'trench') === 'ok')
+        out.push({ type: 'placeLine', playerId: me, building: 'trench', points: line });
+    return;
+  }
+  const towers = mine.filter((b) => b.kind === 'watchtower');
+  if (isUnlocked(world, me, 'watchtowers') && towers.length < 2 && towers.every((t) => t.complete)) {
+    const spot = towerSpots(world, me, wall, threat)[0];
+    if (spot && storedTotal(world, me, 'wood') >= (BUILDING_DEFS.watchtower.cost.wood ?? 0))
+      out.push({ type: 'placeBuilding', playerId: me, building: 'watchtower', pos: spot, unitIds: [] });
+    return;
+  }
+  if (!bot.militia) return;
+  // Throwers up the towers, guards at the gates.
+  for (const t of towers) {
+    if (!t.complete) continue;
+    const posted = units.filter((u) => u.task.kind === 'garrison' && u.task.buildingId === t.id).length;
+    const thrower = units.find(
+      (u) => (u.kind === 'slinger' || u.kind === 'javelineer') && u.task.kind === 'idle',
+    );
+    if (posted < 1 && thrower)
+      out.push({ type: 'garrison', playerId: me, unitIds: [thrower.id], buildingId: t.id });
+  }
+  const gates = mine.filter((b) => b.kind === 'gate' && b.complete);
+  if (!bot.guarded && gates.length > 0) {
+    const melee = units.filter(
+      (u) => (u.kind === 'clubman' || u.kind === 'spearman') && u.task.kind === 'idle',
+    );
+    if (melee.length >= 2) {
+      bot.guarded = true;
+      gates.forEach((g, i) => {
+        const pair = melee.slice(i * 2, i * 2 + 2).map((u) => u.id);
+        if (pair.length > 0)
+          out.push({
+            type: 'setPost',
+            playerId: me,
+            unitIds: pair,
+            post: 'guard',
+            points: [{ x: g.pos.x, z: g.pos.z + (g.pos.z > hall.pos.z ? -2.5 : 2.5) }],
+          });
+      });
+    }
+  }
 }
 
 function isBuildable(world: World, me: PlayerId, kind: BuildingKind): boolean {

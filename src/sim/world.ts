@@ -19,7 +19,7 @@ import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
 import { blocksMovement, footprintOf } from './buildings';
-import { setGate } from './gates';
+import { setGate, setGateBlock } from './gates';
 import { createGround, type Ground } from './ground';
 import { emptyStockpile } from './storage';
 import { populationBonus } from './tech';
@@ -180,6 +180,7 @@ export function spawnBuilding(
 export function removeBuilding(world: World, building: Building): void {
   world.buildings.delete(building.id);
   if (building.kind === 'gate' && building.complete && !building.closed) setGate(world, building, -1);
+  if (building.kind === 'gate' && building.complete && building.closed) setGateBlock(world, building, -1);
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, -1);
 }
 
