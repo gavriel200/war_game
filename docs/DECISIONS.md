@@ -378,6 +378,12 @@ decision → consequences.
 - **Decision:** Wild horses are units (kind 'horse', owner Wild) grazing with straight short steps; caught horses become `Building.horses` (+ `foals`), not units. Options can cost `horses` (fits, retrains).
 - **Consequences:** Combat ignores horses. Herds are added by `createScenario`/scenarios, not `createStartingScenario` (tests keep a plain world).
 
+## 036: Sledge tiers are a player stat; research can need its building's level
+
+- **Context:** Sledges should improve with research (to a wheeled cart), and the Builder's Yard's levels should open more to study.
+- **Decision:** `PLAYER_STATS.sledgeTier` (raised by Box Sledges and Wheeled Carts) picks the row of `SLEDGE_TIERS`; `gearDef` reads it, so every sledge in use is refitted as the research lands and `Gear` stays `'sledge'`. `TechDef.buildingLevel` makes a topic wait for its own research building at that level (state `needsBuilding`, shown as "Builder's Yard II"). Only new topics use it; the existing level topics keep their place, so the Wood Age bot and pacing don't change.
+- **Consequences:** The look follows the stat (`SledgeModel.setTier`). The militia halls' drill show reads `traineesAt` (feedback only, not logic).
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.
