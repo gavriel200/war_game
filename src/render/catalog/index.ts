@@ -23,6 +23,7 @@ import { WATER_STYLES } from './water';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
 import { WAREHOUSE_VARIANTS } from './warehouses';
+import { GUILD_HALL_VARIANTS } from './guildHalls';
 import { STOREHOUSE_LEVEL_STYLES } from './storehouseLevels';
 import { TOWN_HALL_LEVEL_STYLES } from './townHallLevels';
 import { TOWN_HALL_VARIANTS } from './townHalls';
@@ -117,6 +118,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New: the horse used everywhere: wild herds, ranch paddocks, pack horses and under riders. Shown walking, standing, with packs, and with a rider.',
     variants: HORSE_VARIANTS,
+  },
+  {
+    id: 'guildHall',
+    label: "Workers' Guild",
+    description:
+      "New: the workers' own research hall (walking, carrying, sledges and carts, toughness). Left to right: levels I–V, with the tools of the trade out front.",
+    variants: GUILD_HALL_VARIANTS,
   },
   {
     id: 'warehouse',

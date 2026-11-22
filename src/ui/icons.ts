@@ -244,6 +244,9 @@ export const BRANCH_ICONS: Record<string, string> = {
   woodcraft: branchIcon(
     '<path d="M5 20L15 10" stroke="#c98d4a" stroke-width="2.4" stroke-linecap="round"/><path d="M13 5c4 0 7 3 7 7h-4l-3-3z" fill="#b8c0c6"/>',
   ),
+  workers: branchIcon(
+    '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#8a5e36" stroke-width="2"/><path d="M12 4.5v15M4.5 12h15M6.7 6.7l10.6 10.6M17.3 6.7L6.7 17.3" stroke="#c98d4a" stroke-width="1.3"/><circle cx="12" cy="12" r="2" fill="#b8c0c6"/>',
+  ),
   mining: branchIcon(
     '<path d="M6 20L16 8" stroke="#c98d4a" stroke-width="2.4" stroke-linecap="round"/><path d="M8 6c4-3 10-2 13 2-4-1-9-1-12 1z" fill="#b8c0c6"/>',
   ),

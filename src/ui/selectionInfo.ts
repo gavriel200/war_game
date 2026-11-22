@@ -480,6 +480,7 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   miningWorkshop: 'Train workers into miners here (they mine stone and gold). Researches mining.',
   storehouse: 'Storage for one resource (choose which below). General Stores keep everything.',
   warehouse: 'Keeps wood, stone and gold together.',
+  guildHall: "Learners here study the workers' crafts: walking, carrying, sledges and carts, toughness.",
   scriptorium:
     'A house of learning: learners here study topics alongside the town hall. Send them in yourself; more learners go faster. Upgrade it to study more topics at once.',
   trainingYard:

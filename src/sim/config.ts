@@ -899,6 +899,28 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     levels: roomLevels(woodFirstLevels(100, RESEARCH_LEVELS), [1, 1, 1, 1]),
   },
   /**
+   * The Workers' Guild (user: research "for workers"): learners here study
+   * the workers' crafts: walking, carrying, sledges and carts, toughness.
+   */
+  guildHall: {
+    radius: 2.4,
+    // Every Workers' Guild option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    hp: 500,
+    buildable: true,
+    cost: { wood: 90 },
+    buildSeconds: 60,
+    trains: [],
+    retrains: [],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'guildHall',
+    levels: woodFirstLevels(90, RESEARCH_LEVELS),
+  },
+  /**
    * A house of learning: learners here study the learning field. One topic
    * at a time at first, more with its levels.
    */

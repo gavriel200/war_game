@@ -23,6 +23,7 @@ export type CatalogCategory =
   | 'throwingRange'
   | 'foundations'
   | 'scriptorium'
+  | 'guildHall'
   | 'worker'
   | 'miner'
   | 'builder'

@@ -35,6 +35,7 @@ export type Unlock =
   | 'javelins'
   | 'miningWorkshop'
   | 'scriptorium'
+  | 'guildHall'
   | 'builder'
   | 'sledges'
   | 'dirtRoads'
@@ -74,7 +75,7 @@ export type TechEffect =
  * of a skill tree in the middle, buildings for research of each thing").
  */
 export type TechBranch =
-  'civic' | 'woodcraft' | 'building' | 'mining' | 'learning' | 'melee' | 'ranged' | 'horses';
+  'civic' | 'woodcraft' | 'workers' | 'building' | 'mining' | 'learning' | 'melee' | 'ranged' | 'horses';
 
 export interface TechDef {
   name: string;
@@ -100,6 +101,11 @@ export type TechId =
   | 'longhouse'
   | 'quarrying'
   | 'scriptorium'
+  | 'workersGuild'
+  | 'hardyFolk'
+  | 'stoutBoots'
+  | 'herbLore'
+  | 'almanacs'
   | 'carefulDismantling'
   | 'greatLonghouse'
   | 'sharpAxes'
@@ -108,6 +114,7 @@ export type TechId =
   | 'boxSledges'
   | 'wheeledCarts'
   | 'fellingSaws'
+  | 'loggersPaths'
   | 'carryingFrames'
   | 'builders'
   | 'joinery'
@@ -152,9 +159,10 @@ export type TechId =
 export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind }[] = [
   { id: 'civic', name: 'Town Hall', at: 'townHall' },
   { id: 'woodcraft', name: "Forester's Lodge", at: 'forester' },
+  { id: 'workers', name: "Workers' Guild", at: 'guildHall' },
   { id: 'building', name: "Builder's Yard", at: 'builderYard' },
   { id: 'mining', name: 'Mining Workshop', at: 'miningWorkshop' },
-  { id: 'learning', name: 'Scriptorium', at: 'scriptorium' },
+  { id: 'learning', name: 'Scriptorium (all)', at: 'scriptorium' },
   { id: 'melee', name: 'Training Yard', at: 'trainingYard' },
   { id: 'ranged', name: 'Throwing Range', at: 'throwingRange' },
   { id: 'horses', name: 'Horse Ranch', at: 'ranch' },
@@ -191,6 +199,16 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 60,
     requires: [],
     effects: [{ kind: 'unlock', what: 'builderYard' }],
+  },
+  workersGuild: {
+    name: "Workers' Guild",
+    description:
+      "Build a Workers' Guild: learners there study the workers' crafts (walking, carrying, sledges and carts, toughness).",
+    branch: 'civic',
+    cost: { wood: 50 },
+    seconds: 45,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'guildHall' }],
   },
   hallCellar: {
     name: 'Hall Cellar',
@@ -301,7 +319,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   swiftFeet: {
     name: 'Swift Feet',
     description: 'Workers walk 15% faster.',
-    branch: 'woodcraft',
+    branch: 'workers',
     cost: { wood: 60 },
     seconds: 60,
     requires: [],
@@ -310,7 +328,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   sledges: {
     name: 'Sledges',
     description: 'Workers can be fitted with a sledge at the town hall: it carries much more.',
-    branch: 'woodcraft',
+    branch: 'workers',
     cost: { wood: 100 },
     seconds: 90,
     requires: [],
@@ -319,7 +337,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   boxSledges: {
     name: 'Box Sledges',
     description: 'Sledges become plank boxes on runners: a sledge carries a fifth more (17 instead of 14).',
-    branch: 'woodcraft',
+    branch: 'workers',
     cost: { wood: 160 },
     seconds: 120,
     requires: ['sledges'],
@@ -329,14 +347,23 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   wheeledCarts: {
     name: 'Wheeled Carts',
     description:
-      'Sledges get wheels: a handcart carries nearly a fifth more again (20) and rolls at full pace. Needs the lodge at level II.',
-    branch: 'woodcraft',
+      'Sledges get wheels: a handcart carries nearly a fifth more again (20) and rolls at full pace. Needs the guild at level II.',
+    branch: 'workers',
     cost: { wood: 280 },
     seconds: 180,
     requires: ['boxSledges'],
     hallLevel: 3,
     buildingLevel: 2,
     effects: [{ kind: 'playerStat', stat: 'sledgeTier', add: 1 }],
+  },
+  loggersPaths: {
+    name: "Loggers' Paths",
+    description: 'Woodcutters know the way out of the trees: they walk 10% faster under a load.',
+    branch: 'woodcraft',
+    cost: { wood: 70 },
+    seconds: 60,
+    requires: [],
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'carrySpeed', mul: 1.1 }],
   },
   fellingSaws: {
     name: 'Felling Saws',
@@ -351,7 +378,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   carryingFrames: {
     name: 'Carrying Frames',
     description: 'Workers and miners carry a quarter more and walk faster under a load.',
-    branch: 'woodcraft',
+    branch: 'workers',
     cost: { wood: 180 },
     seconds: 120,
     requires: ['swiftFeet'],
@@ -360,6 +387,29 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
       { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carryCapacity', mul: 1.25 },
       { kind: 'unitStat', units: ['worker', 'miner'], stat: 'carrySpeed', mul: 1.12 },
     ],
+  },
+
+  // ---------------------------------------------------------------- workers (workers' guild)
+  hardyFolk: {
+    name: 'Hardy Folk',
+    description: 'Workers, miners and builders have a third more health: they live through a raid.',
+    branch: 'workers',
+    cost: { wood: 140 },
+    seconds: 100,
+    requires: ['swiftFeet'],
+    hallLevel: 2,
+    effects: [{ kind: 'unitStat', units: ['worker', 'miner', 'builder'], stat: 'hp', mul: 1.35 }],
+  },
+  stoutBoots: {
+    name: 'Stout Boots',
+    description: 'Miners and builders walk 12% faster. Needs the guild at level II.',
+    branch: 'workers',
+    cost: { wood: 180, stone: 40 },
+    seconds: 130,
+    requires: ['swiftFeet'],
+    hallLevel: 2,
+    buildingLevel: 2,
+    effects: [{ kind: 'unitStat', units: ['miner', 'builder'], stat: 'speed', mul: 1.12 }],
   },
 
   // ---------------------------------------------------------------- building (builder's yard)
@@ -711,7 +761,63 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     effects: [{ kind: 'playerStat', stat: 'ranchRoom', add: 4 }],
   },
 
-  // ---------------------------------------------------------------- learning (scriptorium)
+  // ---------------------------------------------------------------- learning (scriptorium): general
+  herbLore: {
+    name: 'Herb Lore',
+    description: 'Everyone, soldiers too, has a tenth more health: wounds are bound and healed.',
+    branch: 'learning',
+    cost: { wood: 200 },
+    seconds: 150,
+    requires: [],
+    effects: [
+      {
+        kind: 'unitStat',
+        units: [
+          'worker',
+          'miner',
+          'builder',
+          'clubman',
+          'spearman',
+          'slinger',
+          'javelineer',
+          'rider',
+          'horseSpearman',
+        ],
+        stat: 'hp',
+        mul: 1.1,
+      },
+    ],
+  },
+  almanacs: {
+    name: 'Almanacs',
+    description: 'Knowing the seasons: workers and miners gather 6% faster, and everyone walks 5% faster.',
+    branch: 'learning',
+    cost: { wood: 260, stone: 60 },
+    seconds: 200,
+    requires: ['studyHabits'],
+    hallLevel: 2,
+    buildingLevel: 2,
+    effects: [
+      { kind: 'unitStat', units: ['worker', 'miner'], stat: 'gatherSeconds', mul: 0.94 },
+      {
+        kind: 'unitStat',
+        units: [
+          'worker',
+          'miner',
+          'builder',
+          'clubman',
+          'spearman',
+          'slinger',
+          'javelineer',
+          'rider',
+          'horseSpearman',
+        ],
+        stat: 'speed',
+        mul: 1.05,
+      },
+    ],
+  },
+
   studyHabits: {
     name: 'Study Habits',
     description: 'Learners study 20% faster.',
