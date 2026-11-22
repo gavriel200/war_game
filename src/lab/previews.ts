@@ -50,6 +50,7 @@ import { BUILDER_VARIANTS } from '../render/catalog/builders';
 import { MINER_VARIANTS } from '../render/catalog/miners';
 import { WORKSHOP_VARIANTS } from '../render/catalog/workshops';
 import { STOREHOUSE_VARIANTS } from '../render/catalog/storehouses';
+import { WAREHOUSE_VARIANTS } from '../render/catalog/warehouses';
 import { GROUND_STYLES } from '../render/catalog/grounds';
 import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains';
 import { ROAD_STYLES } from '../render/catalog/roads';
@@ -429,6 +430,25 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       scale.root.rotation.y = -0.9;
       group.add(scale.root);
       return showcase(s, group, 4.2);
+    }
+    case 'warehouse': {
+      // Five levels, each fuller than the last (all three goods), so the piles show.
+      const variant = resolveVariant(WAREHOUSE_VARIANTS, variantId);
+      return levelRow(s, 6.0, 5, () => {
+        const m = variant.build(s.teamColor);
+        return {
+          root: m.root,
+          setLevel: (l, up) => {
+            m.setLevel(l, up);
+            const cap = 200 + ([0, 100, 250, 450, 750][l - 1] ?? 0);
+            const fill = cap * (0.35 + l * 0.12);
+            m.setStock(
+              { wood: fill, stone: fill * 0.8, gold: fill * 0.5 },
+              { wood: cap, stone: cap, gold: cap },
+            );
+          },
+        };
+      });
     }
     case 'storehouse': {
       const model = resolveVariant(STOREHOUSE_VARIANTS, variantId).build(s.teamColor);

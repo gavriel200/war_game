@@ -1,0 +1,402 @@
+/**
+ * General Store options (user: "later you will be able to build a special
+ * storage that can hold any type"): one store for wood, stone and gold
+ * together, so every look shows the three kinds of goods side by side
+ * (piles that fill as it fills: `stockPiles`). Five levels each, wood first
+ * (I–III timber, IV a stone footing, V stone). Everything stays inside the
+ * sim footprint (4.4 x 3.4 m, `BUILDING_DEFS.warehouse`); door on +z.
+ */
+import { type Group, SphereGeometry } from 'three';
+import {
+  banner,
+  Dressing,
+  GOLD,
+  IRON,
+  Kit,
+  LOGS,
+  PLASTER,
+  scaffold,
+  SHINGLE,
+  SLATE,
+  STONE,
+  STONE_DARK,
+  STONE_LIGHT,
+  TIMBER,
+  TIMBER_DARK,
+} from './levelKit';
+import { type PileSlot, stockPiles, type StorehouseModel } from './storehouses';
+import type { VariantMeta } from './types';
+
+export interface WarehouseModel extends StorehouseModel {
+  setLevel(level: number, upgrading: boolean): void;
+}
+
+export interface WarehouseVariant extends VariantMeta {
+  build(teamColor: number): WarehouseModel;
+}
+
+const PLANKS = 0x9a6e44;
+const THATCH = 0xc9a24e;
+const SAND = 0x9a8460;
+
+/** A painted sign board over a door at (x, y, z): a log, a block and a sack, so it reads "everything". */
+function goodsSign(k: Kit, team: number, x: number, y: number, z: number): void {
+  k.box(1.1, 0.42, 0.06, team, x, y, z);
+  k.box(1.18, 0.06, 0.08, TIMBER_DARK, x, y + 0.24, z);
+  k.box(1.18, 0.06, 0.08, TIMBER_DARK, x, y - 0.24, z);
+  k.cyl(0.07, 0.28, LOGS[0], x - 0.33, y, z + 0.05, [0, 0, Math.PI / 2], 6);
+  k.box(0.2, 0.16, 0.05, STONE_LIGHT, x, y, z + 0.05);
+  k.add(new SphereGeometry(0.09, 7, 5), GOLD, [x + 0.33, y, z + 0.05]);
+}
+
+/** Ground of the yard: packed earth, a little paler where the goods stand. */
+function yardGround(k: Kit): void {
+  k.box(4.3, 0.04, 3.3, SAND, 0, 0.02, 0);
+  k.box(3.9, 0.045, 1.5, 0xa89270, 0, 0.025, 0.75);
+}
+
+/** Piles out front, dealt among the three goods. */
+const FRONT_SLOTS: readonly PileSlot[] = [
+  [-1.55, 0.55, 0],
+  [-0.5, 0.55, 0],
+  [0.55, 0.55, 0],
+  [1.55, 0.55, 0],
+  [-1.55, 1.2, 0],
+  [-0.5, 1.2, 0],
+  [0.55, 1.2, 0],
+  [1.55, 1.2, 0],
+  [-1.05, 0.9, 0],
+];
+
+/** Finishes a look: dressing + piles. */
+function finish(d: Dressing, slots: readonly PileSlot[]): WarehouseModel {
+  const done = d.done();
+  const root = done.root as Group;
+  const setStock = stockPiles(root, slots);
+  return { root, setStock, setLevel: done.setLevel };
+}
+
+// ---------------------------------------------------------------- 1: great barn
+
+/** A long timber barn across the back with three bays open to the yard. */
+function greatBarn(team: number): WarehouseModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  yardGround(ground);
+  d.from(1, ground);
+  const W = 4.1;
+  const D = 1.5;
+  const cz = -0.9;
+  const walls = (stone: boolean, h: number): Kit => {
+    const k = new Kit();
+    if (stone) {
+      k.box(W, 0.7, D, STONE, 0, 0.35, cz);
+      for (let y = 0.23; y < 0.7; y += 0.23) k.box(W + 0.02, 0.025, D + 0.02, STONE_DARK, 0, y, cz);
+    }
+    const y0 = stone ? 0.7 : 0;
+    k.box(W, h - y0, D, PLANKS, 0, y0 + (h - y0) / 2, cz - 0.02);
+    for (let x = -W / 2; x <= W / 2 + 0.01; x += W / 3)
+      k.box(0.14, h + 0.05, 0.14, TIMBER_DARK, x, h / 2, cz + D / 2);
+    // Three open bays: dark doorways with a log, a block and a sack sign above each.
+    for (const [i, x] of [-1.37, 0, 1.37].entries()) {
+      k.box(
+        1.0,
+        Math.min(1.4, h - 0.2),
+        0.04,
+        0x2a1d12,
+        x,
+        Math.min(1.4, h - 0.2) / 2 + 0.02,
+        cz + D / 2 + 0.01,
+      );
+      const sy = Math.min(1.65, h - 0.1);
+      k.box(0.36, 0.22, 0.05, i === 1 ? STONE_LIGHT : i === 0 ? LOGS[2] : GOLD, x, sy, cz + D / 2 + 0.03);
+    }
+    return k;
+  };
+  const roof = (cover: number, h: number): Kit =>
+    new Kit().gable(D + 0.5, W + 0.4, h, 0.9, cover, 0, cz, 'x');
+  d.when((l) => l <= 3, walls(false, 2.0));
+  d.when((l) => l <= 2, roof(THATCH, 2.0));
+  d.from(4, walls(true, 2.1));
+  d.when((l) => l === 3 || l === 4, roof(SHINGLE, 2.05));
+  d.from(5, roof(SLATE, 2.1));
+  // II: a lean-to on the right with barrels; III a hoist beam at the loft.
+  const two = new Kit();
+  two.box(0.06, 1.2, 0.06, TIMBER_DARK, 2.0, 0.6, 0.15);
+  for (let i = 0; i < 3; i++)
+    two.cyl(0.16, 0.42, 0x7a5232, 1.55 + i * 0.0, 0.21, -0.05 + i * 0.0, undefined, 9);
+  d.from(2, two);
+  const three = new Kit();
+  three.box(0.12, 0.12, 0.9, TIMBER_DARK, 0, 2.15, cz + 0.85);
+  three.box(0.02, 0.8, 0.02, 0xc9b48a, 0, 1.75, cz + 1.25);
+  three.box(0.18, 0.12, 0.18, IRON, 0, 1.33, cz + 1.25);
+  d.from(3, three);
+  const sign = new Kit();
+  goodsSign(sign, team, -1.37, 2.35, cz + D / 2 + 0.05);
+  d.from(1, sign);
+  d.from(5, banner(new Kit(), team, 1.95, 1.4, cz + D / 2 + 0.05, 0.35, 0.9));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 2.1, cz - 0.8, cz + 0.85, 2.3));
+  return finish(d, FRONT_SLOTS);
+}
+
+// ---------------------------------------------------------------- 2: market hall store
+
+/** An open-sided hall on posts: the goods stand under its roof, in plain sight. */
+function marketHall(team: number): WarehouseModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  yardGround(ground);
+  ground.box(4.0, 0.12, 3.0, STONE_LIGHT, 0, 0.06, 0);
+  d.from(1, ground);
+  const posts = (stone: boolean, h: number): Kit => {
+    const k = new Kit();
+    for (const x of [-1.9, -0.63, 0.63, 1.9])
+      for (const z of [-1.4, 1.4]) {
+        if (stone) k.box(0.32, h, 0.32, STONE, x, h / 2 + 0.12, z);
+        else {
+          k.cyl(0.11, h, TIMBER, x, h / 2 + 0.12, z, undefined, 8);
+          k.box(0.5, 0.08, 0.12, TIMBER_DARK, x, h + 0.05, z, [0, 0, 0]);
+        }
+      }
+    k.box(4.1, 0.14, 0.16, TIMBER_DARK, 0, h + 0.15, -1.4);
+    k.box(4.1, 0.14, 0.16, TIMBER_DARK, 0, h + 0.15, 1.4);
+    return k;
+  };
+  d.when((l) => l <= 3, posts(false, 2.0));
+  d.from(4, posts(true, 2.1));
+  d.when((l) => l <= 2, new Kit().gable(3.3, 4.5, 2.2, 1.0, SHINGLE, 0, 0, 'x'));
+  // III: an upper floor (the loft for gold) with plastered, timbered walls.
+  const upper = new Kit();
+  upper.box(4.0, 0.9, 2.9, PLASTER, 0, 2.7, 0);
+  for (const x of [-1.9, -0.95, 0, 0.95, 1.9]) upper.box(0.08, 0.9, 0.04, TIMBER_DARK, x, 2.7, 1.47);
+  upper.box(4.06, 0.08, 0.06, TIMBER_DARK, 0, 3.12, 1.47);
+  upper.window(-0.5, 2.7, 1.47, 'z+', 0.4);
+  upper.window(0.5, 2.7, 1.47, 'z+', 0.4);
+  d.when((l) => l >= 3, upper);
+  d.when((l) => l === 3 || l === 4, new Kit().gable(3.3, 4.5, 3.15, 1.0, SHINGLE, 0, 0, 'x'));
+  d.from(5, new Kit().gable(3.3, 4.5, 3.15, 1.0, SLATE, 0, 0, 'x'));
+  const sign = new Kit();
+  goodsSign(sign, team, 0, 2.0, 1.5);
+  d.from(1, sign);
+  // A bell for market days at V, banners from IV.
+  d.from(4, banner(new Kit(), team, -1.9, 1.5, 1.6, 0.3, 0.8));
+  d.from(5, banner(new Kit(), team, 1.9, 1.5, 1.6, 0.3, 0.8));
+  for (let lv = 3; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 2.1, -1.55, 1.55, 3.2));
+  d.building(2, scaffold(new Kit(), -2.1, 2.1, -1.55, -0.9, 2.3));
+  // Goods under the roof, in rows.
+  return finish(d, [
+    [-1.3, -0.75, 0],
+    [0, -0.75, 0],
+    [1.3, -0.75, 0],
+    [-1.3, 0.05, 0],
+    [0, 0.05, 0],
+    [1.3, 0.05, 0],
+    [-1.3, 0.85, 0],
+    [0, 0.85, 0],
+    [1.3, 0.85, 0],
+  ]);
+}
+
+// ---------------------------------------------------------------- 3: stone granary
+
+/** A stout store with a timber loft and a hoist crane over the yard. */
+function granaryCrane(team: number): WarehouseModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  yardGround(ground);
+  d.from(1, ground);
+  const cx = -1.0;
+  const cz = -0.75;
+  const W = 2.2;
+  const D = 1.8;
+  const body = (level: number): Kit => {
+    const k = new Kit();
+    const stoneTo = level >= 5 ? 2.2 : level >= 4 ? 1.0 : 0.35;
+    k.box(W, stoneTo, D, STONE, cx, stoneTo / 2, cz);
+    for (let y = 0.3; y < stoneTo; y += 0.3) k.box(W + 0.02, 0.025, D + 0.02, STONE_DARK, cx, y, cz);
+    if (stoneTo < 2.2) {
+      for (let row = 0, y = stoneTo + 0.1; y < 2.2; y += 0.2, row++)
+        k.log('x', cx - W / 2, cx + W / 2, y, cz + D / 2, 0.1, LOGS[row % 3] ?? TIMBER);
+      k.box(W - 0.05, 2.2 - stoneTo, D - 0.05, PLANKS, cx, (2.2 + stoneTo) / 2, cz);
+    }
+    k.box(0.8, 1.3, 0.05, 0x2a1d12, cx, 0.65, cz + D / 2 + 0.02);
+    goodsSign(k, team, cx, 1.65, cz + D / 2 + 0.06);
+    // The loft: a timber storey, more of it with the levels.
+    const loft = level >= 3 ? 1.0 : 0.6;
+    k.box(W + 0.2, loft, D + 0.2, level >= 5 ? PLASTER : PLANKS, cx, 2.2 + loft / 2, cz);
+    for (const x of [cx - W / 2 - 0.1, cx + W / 2 + 0.1])
+      k.box(0.1, loft, 0.1, TIMBER_DARK, x, 2.2 + loft / 2, cz + D / 2 + 0.1);
+    k.box(0.6, 0.5, 0.05, 0x2a1d12, cx + 0.5, 2.2 + loft / 2, cz + D / 2 + 0.11);
+    k.gable(
+      D + 0.6,
+      W + 0.6,
+      2.2 + loft,
+      0.8,
+      level >= 5 ? SLATE : level >= 3 ? SHINGLE : THATCH,
+      cx,
+      cz,
+      'x',
+    );
+    return k;
+  };
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, body(lv));
+  // The crane: a post and jib swinging over the yard, a rope and a hanging net of goods; taller at III.
+  const crane = (h: number, stone: boolean): Kit => {
+    const k = new Kit();
+    if (stone) k.box(0.5, 0.4, 0.5, STONE, 1.2, 0.2, -1.0);
+    k.cyl(0.1, h, TIMBER_DARK, 1.2, h / 2, -1.0, undefined, 8);
+    k.box(0.12, 0.12, 1.6, TIMBER, 1.2, h - 0.15, -0.35);
+    k.box(0.05, 0.9, 0.05, TIMBER, 1.2, h - 0.5, -0.9, [0.7, 0, 0]);
+    k.box(0.02, h - 1.1, 0.02, 0xc9b48a, 1.2, (h + 0.6) / 2, 0.4);
+    k.box(0.3, 0.3, 0.3, 0x8a6a48, 1.2, 0.95, 0.4);
+    k.cyl(0.3, 0.12, TIMBER, 1.2, 0.06, -1.0, [Math.PI / 2, 0, 0], 10);
+    return k;
+  };
+  d.when((l) => l <= 2, crane(2.4, false));
+  d.when((l) => l >= 3, crane(3.0, true));
+  d.from(4, banner(new Kit(), team, cx + W / 2 + 0.12, 1.6, cz + D / 2 + 0.12, 0.28, 0.8));
+  for (let lv = 2; lv <= 5; lv++)
+    d.building(
+      lv,
+      scaffold(new Kit(), cx - W / 2 - 0.15, cx + W / 2 + 0.15, cz - D / 2 - 0.15, cz + D / 2 + 0.15, 3.0),
+    );
+  return finish(d, [
+    [0.4, 0.6, 0],
+    [1.5, 0.6, 0],
+    [-0.7, 0.85, 0],
+    [0.4, 1.25, 0],
+    [1.5, 1.25, 0],
+    [-1.7, 0.85, 0],
+    [0.4, -0.15, 0],
+    [1.75, -0.15, Math.PI / 2],
+    [-0.7, 1.4, 0],
+  ]);
+}
+
+// ---------------------------------------------------------------- 4: palisade depot
+
+/** A big palisaded yard with three roofed bays at the back, one per kind of goods, signed. */
+function palisadeDepot(team: number): WarehouseModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  yardGround(ground);
+  d.from(1, ground);
+  const fence = (stone: boolean, h: number): Kit => {
+    const k = new Kit();
+    const ring: [number, number][] = [
+      [-2.1, 1.6],
+      [-2.1, -1.6],
+      [2.1, -1.6],
+      [2.1, 1.6],
+    ];
+    for (let i = 1; i < ring.length; i++) {
+      const [x0, z0] = ring[i - 1] ?? [0, 0];
+      const [x1, z1] = ring[i] ?? [0, 0];
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const n = Math.round(len / 0.22);
+      for (let j = 0; j <= n; j++) {
+        const x = x0 + ((x1 - x0) * j) / n;
+        const z = z0 + ((z1 - z0) * j) / n;
+        if (stone) k.box(0.24, 0.5, 0.24, STONE, x, 0.25, z);
+        const y0 = stone ? 0.5 : 0;
+        k.cyl(0.1, h, LOGS[j % 3] ?? TIMBER, x, y0 + h / 2, z, undefined, 6);
+        k.cone(0.1, 0.2, LOGS[j % 3] ?? TIMBER, x, y0 + h + 0.1, z, 6);
+      }
+    }
+    // The front: two short runs either side of a wide gate.
+    for (const s of [-1, 1])
+      for (let x = 1.0; x <= 2.1; x += 0.22) {
+        if (stone) k.box(0.24, 0.5, 0.24, STONE, s * x, 0.25, 1.6);
+        k.cyl(
+          0.1,
+          h,
+          LOGS[Math.round(x * 5) % 3] ?? TIMBER,
+          s * x,
+          (stone ? 0.5 : 0) + h / 2,
+          1.6,
+          undefined,
+          6,
+        );
+      }
+    for (const s of [-1, 1]) k.box(0.2, h + 0.7, 0.2, TIMBER_DARK, s * 0.85, (h + 0.7) / 2, 1.6);
+    k.box(1.9, 0.18, 0.18, TIMBER_DARK, 0, h + 0.62, 1.6);
+    return k;
+  };
+  d.when((l) => l <= 3, fence(false, 1.5));
+  d.from(4, fence(true, 1.4));
+  // Three bays under one lean-to roof, each signed with its goods.
+  const bays = (cover: number): Kit => {
+    const k = new Kit();
+    for (const x of [-2.0, -0.67, 0.67, 2.0]) k.box(0.12, 1.7, 0.12, TIMBER_DARK, x, 0.85, -0.7);
+    k.box(4.1, 0.08, 1.0, cover, 0, 1.85, -1.15, [-0.18, 0, 0]);
+    for (const [i, x] of [-1.33, 0, 1.33].entries())
+      k.box(0.4, 0.26, 0.05, i === 0 ? LOGS[2] : i === 1 ? STONE_LIGHT : GOLD, x, 1.55, -0.66);
+    return k;
+  };
+  d.when((l) => l <= 2, bays(THATCH));
+  d.from(3, bays(SHINGLE));
+  const sign = new Kit();
+  goodsSign(sign, team, 0, 2.35, 1.66);
+  d.from(1, sign);
+  // IV and up: corner watch posts with team pennants.
+  const posts = new Kit();
+  for (const x of [-2.0, 2.0]) {
+    posts.box(0.5, 0.08, 0.5, TIMBER, x, 2.3, -1.5);
+    for (const s of [-1, 1]) posts.box(0.08, 2.3, 0.08, TIMBER_DARK, x + s * 0.2, 1.15, -1.5);
+  }
+  d.from(4, posts);
+  d.from(4, banner(new Kit(), team, -2.0, 2.4, -1.5, 0.25, 0.6));
+  d.from(5, banner(new Kit(), team, 2.0, 2.4, -1.5, 0.25, 0.6));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 2.1, -1.6, -0.6, 2.1));
+  // Goods in the bays and out in the yard.
+  return finish(d, [
+    [-1.33, -1.1, 0],
+    [0, -1.1, 0],
+    [1.33, -1.1, 0],
+    [-1.33, -0.1, 0],
+    [0, -0.1, 0],
+    [1.33, -0.1, 0],
+    [-1.4, 0.8, 0],
+    [0, 0.8, 0],
+    [1.4, 0.8, 0],
+  ]);
+}
+
+export const WAREHOUSE_VARIANTS: readonly WarehouseVariant[] = [
+  {
+    id: 'great-barn',
+    name: 'Great Barn',
+    description:
+      'A long timber barn with three open bays (logs, stone, gold), goods piled in the yard in front. II a lean-to with barrels, III a hoist beam and shingles, IV a stone footing, V a slate roof and a team banner.',
+    round: 1,
+    levels: 5,
+    build: greatBarn,
+  },
+  {
+    id: 'market-hall',
+    name: 'Market Hall Store',
+    description:
+      'An open-sided hall on posts with a flagged floor: the goods stand under its roof in rows, in plain sight. III a plastered upper floor, IV stone pillars and a banner, V a slate roof and two banners.',
+    round: 1,
+    levels: 5,
+    build: marketHall,
+  },
+  {
+    id: 'granary-crane',
+    name: 'Granary & Crane',
+    description:
+      'A stout log store with a loft and a timber crane hoisting goods over the yard. Stone climbs higher with the levels (footing, ground floor, all stone at V), the loft grows, the crane gets taller.',
+    round: 1,
+    levels: 5,
+    build: granaryCrane,
+  },
+  {
+    id: 'palisade-depot',
+    name: 'Palisade Depot',
+    description:
+      'A big palisaded yard with a wide gate and three roofed bays at the back, each signed with its goods. III shingles, IV a stone base under the stakes and corner watch posts, V team pennants on both posts.',
+    round: 1,
+    levels: 5,
+    build: palisadeDepot,
+  },
+];

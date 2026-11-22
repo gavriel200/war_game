@@ -46,6 +46,8 @@ export type BuildingKind =
   | 'townHall'
   | 'miningWorkshop'
   | 'storehouse'
+  /** A general store (researched): keeps any resource. */
+  | 'warehouse'
   | 'forester'
   | 'scriptorium'
   | 'builderYard'

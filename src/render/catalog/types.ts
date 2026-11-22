@@ -9,6 +9,7 @@ export type CatalogCategory =
   | 'workshop'
   | 'storehouse'
   | 'storehouseLevels'
+  | 'warehouse'
   | 'forester'
   | 'builderYard'
   | 'sledge'

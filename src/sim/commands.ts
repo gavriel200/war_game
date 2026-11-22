@@ -531,8 +531,10 @@ export function applyCommand(world: World, command: Command): void {
     case 'setStoreFilter': {
       const b = world.buildings.get(command.buildingId);
       if (!b || b.owner !== command.playerId || b.kind !== 'storehouse') return;
-      // Kept in the canonical resource order, so equal choices are equal data.
-      b.accepts = RESOURCE_TYPES.filter((r) => command.accepts.includes(r));
+      // A storehouse keeps exactly one resource (General Stores keep any).
+      const keep = RESOURCE_TYPES.filter((r) => command.accepts.includes(r));
+      if (keep.length !== 1) return;
+      b.accepts = keep;
       return;
     }
   }
@@ -837,7 +839,8 @@ function placeBuilding(world: World, c: PlaceBuildingCommand): void {
   if (level !== 1 && level > buildableLevel(world, c.playerId, c.building)) return;
   const building = spawnBuilding(world, c.building, c.playerId, c.pos, false);
   building.level = level;
-  if (c.store && BUILDING_DEFS[c.building].dropOff.includes(c.store)) building.accepts = [c.store];
+  if (c.building === 'storehouse')
+    building.accepts = [c.store && BUILDING_DEFS.storehouse.dropOff.includes(c.store) ? c.store : 'wood'];
   assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);
 }
 

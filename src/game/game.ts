@@ -42,7 +42,7 @@ import { terrainHeight } from '../sim/terrain';
 import type { Building, BuildingKind, PlayerId, ResourceType, RouteMode, SimEvent } from '../sim/types';
 import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
-import { accepts, canAfford, playerStock, storageCapacity } from '../sim/storage';
+import { canAfford, playerStock, storageCapacity } from '../sim/storage';
 import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/dock';
 import {
   BRANCHES,
@@ -93,7 +93,8 @@ function resourceReadings(world: World): Record<ResourceType, ResourceReading> {
 const BUILDING_BLURBS: Record<BuildingKind, string> = {
   townHall: 'The heart of your settlement.',
   miningWorkshop: 'Train workers into miners, who mine stone and gold.',
-  storehouse: 'Extra storage. Choose which resources it takes.',
+  storehouse: 'Extra storage for one resource.',
+  warehouse: 'A big store for wood, stone and gold together.',
   forester: 'Researches woodcraft (axes, sledges). A worker sent here plants and waters trees nearby.',
   builderYard: 'Researches building: levels II–V for every building, fences, roads. Trains builders.',
   trainingYard: 'Trains clubmen and spearmen (wood); researches melee; soldiers drill here to fight better.',
@@ -438,6 +439,8 @@ export class Game {
           group.add(range.root);
           return group;
         }
+        case 'warehouse':
+          return design.warehouse.build(team).root;
         case 'storehouse': {
           const model = design.storehouse.build(team);
           model.setFocus?.(store ? [store] : [...RESOURCE_TYPES]);
@@ -791,13 +794,15 @@ export class Game {
         this.issue({ type: 'cancelBuilding', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
         return;
       case 'toggleStore': {
+        // A store keeps one resource: picking another switches it (what's inside stays).
         const b = this.world.buildings.get(action.buildingId);
         if (!b) return;
-        const now = RESOURCE_TYPES.filter((r) => accepts(b, r));
-        const next = now.includes(action.resource)
-          ? now.filter((r) => r !== action.resource)
-          : [...now, action.resource];
-        this.issue({ type: 'setStoreFilter', playerId: LOCAL_PLAYER, buildingId: b.id, accepts: next });
+        this.issue({
+          type: 'setStoreFilter',
+          playerId: LOCAL_PLAYER,
+          buildingId: b.id,
+          accepts: [action.resource],
+        });
         return;
       }
       case 'fit': {
