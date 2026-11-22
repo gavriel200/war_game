@@ -1126,6 +1126,18 @@ export const HORSES = {
 } as const;
 
 /**
+ * Moving a building (user: "add option for moving buildings"): it is packed
+ * up and becomes a site at the new spot that needs only this share of its
+ * cost and of its build work; builders finish it like any site. It keeps
+ * its level, stock and horses.
+ */
+export const MOVE_BUILDING = {
+  share: 0.25,
+  /** Kinds that stay where they are: the hall (people live inside), gates (they sit in a wall), towers (garrisons). */
+  fixed: ['townHall', 'gate', 'watchtower'] as const,
+} as const;
+
+/**
  * Watchtowers: how high the throwers stand (m above the ground) at each
  * level (index 0 = level I), and how many it holds. Height adds reach as
  * throwing downhill does (COMBAT.downhillPerMeter).

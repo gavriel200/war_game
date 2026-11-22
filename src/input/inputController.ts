@@ -145,7 +145,17 @@ export class InputController {
     });
   }
 
+  /** Moving a building: its id while its new spot is being picked (placing its kind). */
+  private movingId: number | null = null;
+
+  /** Picks a new spot for building `id` of `kind` (one click places it; Esc cancels). */
+  startMove(id: number, kind: BuildingKind): void {
+    this.startPlacement(kind);
+    this.movingId = id;
+  }
+
   startPlacement(kind: BuildingKind, store: ResourceType | null = null, level = 1): void {
+    this.movingId = null;
     this.placingKind = kind;
     this.placingStore = store;
     this.placingLevel = level;
@@ -157,6 +167,7 @@ export class InputController {
 
   cancelPlacement(): void {
     this.placingKind = null;
+    this.movingId = null;
     this.placingSpot = null;
     this.linePoints = [];
     this.deps.ghost.hide();
@@ -255,6 +266,14 @@ export class InputController {
   private place(kind: BuildingKind): boolean {
     const { world, playerId } = this.deps;
     const spot = this.placingSpot;
+    if (this.movingId !== null) {
+      // The sim checks the spot without the building itself in the way (a short shift is fine).
+      if (!spot) return false;
+      this.deps.issue({ type: 'moveBuilding', playerId, buildingId: this.movingId, pos: spot });
+      this.deps.effects.movePing(spot);
+      this.exitPlacement();
+      return true;
+    }
     if (!spot || checkPlacement(world, playerId, kind, spot) !== 'ok') return false;
     // A blueprint: the player sends builders to it (right-click it, or + on its panel).
     this.deps.issue({

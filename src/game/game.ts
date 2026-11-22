@@ -22,6 +22,7 @@ import { RangeRing } from '../render/views/rangeRing';
 import { GroundChanges } from '../render/groundChanges';
 import { GroundOverlay } from '../render/groundOverlay';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
+import { moveBlocker } from '../sim/moveBuilding';
 import { applyGroundDip } from '../render/terrainDip';
 import { terrainDipAt } from '../render/groundDip';
 import { PlacementGhost } from '../render/placementGhost';
@@ -854,6 +855,11 @@ export class Game {
       case 'demolish':
         this.issue({ type: 'demolish', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
         return;
+      case 'move': {
+        const b = this.world.buildings.get(action.buildingId);
+        if (b) this.input.startMove(b.id, b.kind);
+        return;
+      }
       case 'cancelBuilding':
         this.issue({ type: 'cancelBuilding', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
         return;
@@ -1202,6 +1208,14 @@ export class Game {
       case 'KeyG':
         this.toggleRoute();
         break;
+      case 'KeyM': {
+        // Move the selected building (pick its new spot).
+        const b =
+          this.selection.building === null ? undefined : this.world.buildings.get(this.selection.building);
+        if (b && b.owner === LOCAL_PLAYER && moveBlocker(this.world, b) === null)
+          this.input.startMove(b.id, b.kind);
+        break;
+      }
       case 'KeyT': {
         this.input.cancelPlacement();
         // With a research building selected, open its topics; else the last ones shown.

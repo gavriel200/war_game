@@ -17,6 +17,7 @@ import {
   secondsToTicks,
   TICK_RATE,
   UNIT_DEFS,
+  MOVE_BUILDING,
 } from '../sim/config';
 import type {
   Building,
@@ -38,6 +39,7 @@ import { treesInRange } from '../sim/systems/forestry';
 import { canDemolish, researchSlots } from '../sim/buildings';
 import { investedCost } from '../sim/dismantle';
 import { scaleCost } from '../sim/cost';
+import { moveBlocker } from '../sim/moveBuilding';
 import {
   isUnlocked,
   playerStat,
@@ -190,6 +192,8 @@ export interface BuildingDetail {
   } | null;
   /** Finished buildings that can be torn down: what comes back (null: can't be demolished). */
   demolish: { salvage: Cost; share: number } | null;
+  /** Moving: what the builders bring, and why it can't move now (null: movable kinds only). */
+  move: { cost: Cost; share: number; blocked: string | null } | null;
   /** Research buildings: the topic under way and who studies it. */
   study: {
     /** Topics under way here (each moves only while learners are inside). */
@@ -566,6 +570,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       study: null,
       forestry: null,
       demolish: null,
+      move: null,
     };
   }
 
@@ -710,6 +715,13 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
           salvage: scaleCost(investedCost(building), playerStat(world, owner, 'salvageShare')),
         }
       : null,
+    move: (MOVE_BUILDING.fixed as readonly string[]).includes(building.kind)
+      ? null
+      : {
+          share: MOVE_BUILDING.share,
+          cost: scaleCost(siteCost(building), MOVE_BUILDING.share),
+          blocked: moveBlocker(world, building),
+        },
     trains,
     queue,
     retrains,
