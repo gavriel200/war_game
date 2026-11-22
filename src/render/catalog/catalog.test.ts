@@ -143,6 +143,7 @@ describe('building levels', () => {
       ...GATE_VARIANTS.map((v) => ({ v, kind: 'gate' as const, m: v.build(0x3a6fd8) })),
       ...TRAINING_YARD_VARIANTS.map((v) => ({ v, kind: 'trainingYard' as const, m: v.build(0x3a6fd8) })),
       ...THROWING_RANGE_VARIANTS.map((v) => ({ v, kind: 'throwingRange' as const, m: v.build(0x3a6fd8) })),
+      ...BUILDER_YARD_VARIANTS.map((v) => ({ v, kind: 'builderYard' as const, m: v.build(0x3a6fd8) })),
     ];
     for (const { v, kind, m } of leveled) {
       if (!m.setLevel) continue;

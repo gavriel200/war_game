@@ -8,13 +8,18 @@
 import { CylinderGeometry, type Group, TorusGeometry } from 'three';
 import {
   banner,
+  Dressing,
   GLOW,
   IRON,
   Kit,
   LOGS,
+  PLASTER,
+  scaffold,
   SHINGLE,
+  SLATE,
   STONE,
   STONE_DARK,
+  STONE_LIGHT,
   TIMBER,
   TIMBER_DARK,
   TIMBER_FRESH,
@@ -23,6 +28,8 @@ import type { VariantMeta } from './types';
 
 export interface BuilderYardModel {
   root: Group;
+  /** Yards that grow with their level (each level opens more to study). */
+  setLevel?(level: number, upgrading: boolean): void;
 }
 
 export interface BuilderYardVariant extends VariantMeta {
@@ -95,33 +102,155 @@ function pennant(k: Kit, team: number, x: number, z: number, h: number): void {
 
 // ---------------------------------------------------------------- styles
 
-/** An open timber shed over the workbench, plank stacks and logs, a hoist at the side. */
+/** A sawpit: a framed pit with a log across on trestles and a long two-man saw standing in it. */
+function sawpit(k: Kit, x: number, z: number, len: number): void {
+  k.box(len, 0.04, 0.7, 0x3d2c1c, x, 0.02, z);
+  for (const s of [-1, 1]) k.box(len + 0.1, 0.12, 0.1, TIMBER_DARK, x, 0.06, z + s * 0.38);
+  for (const dx of [-len / 2 + 0.15, len / 2 - 0.15]) k.box(0.12, 0.3, 0.8, TIMBER_DARK, x + dx, 0.15, z);
+  k.log('x', x - len / 2 - 0.1, x + len / 2 + 0.1, 0.4, z, 0.13, LOGS[0]);
+  // Half sawn: planks peeling off one end.
+  for (let i = 0; i < 3; i++)
+    k.box(len * 0.35, 0.03, 0.22, TIMBER_FRESH, x - len * 0.25, 0.32 - i * 0.04, z + 0.14 - i * 0.03);
+  k.box(0.03, 1.1, 0.16, 0xb8c0c6, x + 0.1, 0.55, z);
+  k.box(0.2, 0.04, 0.04, TIMBER, x + 0.1, 1.1, z);
+}
+
+/** A treadwheel crane: a big wheel on a frame beside a tall jib with a rope and a hanging beam. */
+function treadwheel(k: Kit, x: number, z: number): void {
+  k.add(new TorusGeometry(0.55, 0.05, 5, 18), TIMBER, [x, 0.65, z], [0, Math.PI / 2, 0]);
+  for (let i = 0; i < 6; i++) k.box(0.04, 1.1, 0.04, TIMBER_DARK, x, 0.65, z, [(i / 6) * Math.PI, 0, 0]);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    k.box(0.3, 0.03, 0.06, TIMBER_FRESH, x, 0.65 + Math.sin(a) * 0.55, z + Math.cos(a) * 0.55);
+  }
+  for (const s of [-1, 1]) k.box(0.08, 1.4, 0.08, TIMBER_DARK, x + s * 0.2, 0.7, z);
+  // The jib rising from the frame, a rope down to a beam.
+  k.box(0.1, 2.6, 0.1, TIMBER, x - 0.25, 1.3, z, [0, 0, 0.25]);
+  k.box(0.9, 0.08, 0.08, TIMBER_DARK, x - 0.75, 2.55, z);
+  k.box(0.015, 1.2, 0.015, ROPE, x - 1.1, 1.95, z);
+  k.log('z', z - 0.4, z + 0.4, 1.3, x - 1.1, 0.07, LOGS[2]);
+}
+
+/**
+ * The timber shed in five levels, each showing the wood skill it opens to
+ * study (user: "it needs evolution that unlocks more skills to learn over
+ * time for better wood work"): I an open shed, plank stacks, logs and a
+ * hoist; II a sawpit with a half-sawn log and a plank wall at the end
+ * (Sawpits); III a timber-framed loft over the shed full of seasoning
+ * boards (Timber Lofts); IV a stone footing, a guild sign of crossed tools
+ * and a treadwheel crane (Guild Tools); V a stone workshop with a slate
+ * roof and banners.
+ */
 function timberShed(team: number): BuilderYardModel {
-  const k = new Kit();
-  // The shed: six posts, a pent roof sloping back.
-  for (const x of [-1.8, -0.2, 1.4])
-    for (const z of [-1.4, 0.2]) k.cyl(0.08, z < 0 ? 2.0 : 2.3, TIMBER_DARK, x, z < 0 ? 1.0 : 1.15, z);
-  k.box(3.6, 0.1, 0.12, TIMBER, -0.2, 2.3, 0.2);
-  k.box(3.6, 0.1, 0.12, TIMBER, -0.2, 2.0, -1.4);
-  k.box(3.8, 0.08, 2.0, SHINGLE, -0.2, 2.2, -0.6, [-0.19, 0, 0]);
-  k.box(3.8, 0.12, 0.05, team, -0.2, 2.25, 0.36);
-  // Back wall of planks, the tool rack on it.
-  k.box(3.6, 1.9, 0.06, PLANK, -0.2, 0.95, -1.48);
-  for (let x = -1.9; x <= 1.5; x += 0.3) k.box(0.03, 1.9, 0.07, TIMBER_DARK, x, 0.95, -1.47);
-  toolRack(k, -1.0, 1.5, -1.43);
-  toolRack(k, 0.6, 1.5, -1.43);
-  // A workbench with a plane and a lantern.
-  k.box(1.4, 0.08, 0.5, TIMBER, -0.6, 0.75, -0.9);
+  const d = new Dressing();
+  // Shared: the workbench, tools on the back wall, planks, a sawhorse, the pennant.
+  const shared = new Kit();
+  shared.box(1.4, 0.08, 0.5, TIMBER, -0.6, 0.75, -0.9);
   for (const dx of [-0.6, 0.6])
-    for (const dz of [-0.2, 0.2]) k.box(0.07, 0.75, 0.07, TIMBER_DARK, -0.6 + dx, 0.37, -0.9 + dz);
-  k.box(0.25, 0.08, 0.08, TIMBER_FRESH, -0.4, 0.83, -0.9);
-  k.box(0.1, 0.14, 0.1, GLOW, -1.1, 0.86, -0.9);
-  sawhorse(k, 0.7, -0.6);
-  planks(k, -1.1, 1.05, 1.5, 4);
-  logPile(k, 0.6, 1.1, 1.4);
-  hoist(k, 1.3, 0.95, 1.9);
-  pennant(k, team, -1.85, 1.4, 2.2);
-  return { root: k.mesh() as Group };
+    for (const dz of [-0.2, 0.2]) shared.box(0.07, 0.75, 0.07, TIMBER_DARK, -0.6 + dx, 0.37, -0.9 + dz);
+  shared.box(0.25, 0.08, 0.08, TIMBER_FRESH, -0.4, 0.83, -0.9);
+  shared.box(0.1, 0.14, 0.1, GLOW, -1.1, 0.86, -0.9);
+  sawhorse(shared, 0.7, -0.6);
+  planks(shared, -1.25, 1.05, 1.2, 4);
+  pennant(shared, team, -1.85, 1.4, 2.2);
+  d.from(1, shared);
+  // The back wall: planks (I–III), stone below (IV), all stone (V).
+  const plankWall = (k: Kit, y0: number, h: number): void => {
+    k.box(3.6, h, 0.06, PLANK, -0.2, y0 + h / 2, -1.48);
+    for (let x = -1.9; x <= 1.5; x += 0.3) k.box(0.03, h, 0.07, TIMBER_DARK, x, y0 + h / 2, -1.47);
+  };
+  const stoneWall = (k: Kit, h: number): void => {
+    k.box(3.6, h, 0.2, STONE, -0.2, h / 2, -1.5);
+    for (let y = 0.3; y < h; y += 0.3) k.box(3.62, 0.025, 0.22, STONE_DARK, -0.2, y, -1.5);
+  };
+  const tools = (k: Kit): void => {
+    toolRack(k, -1.0, 1.5, -1.38);
+    toolRack(k, 0.6, 1.5, -1.38);
+  };
+  // I–II: the open shed with a pent roof; logs and the hoist in front.
+  const open = (k: Kit, endWall: boolean): Kit => {
+    for (const x of [-1.8, -0.2, 1.4])
+      for (const z of [-1.4, 0.2]) k.cyl(0.08, z < 0 ? 2.0 : 2.3, TIMBER_DARK, x, z < 0 ? 1.0 : 1.15, z);
+    k.box(3.6, 0.1, 0.12, TIMBER, -0.2, 2.3, 0.2);
+    k.box(3.6, 0.1, 0.12, TIMBER, -0.2, 2.0, -1.4);
+    k.box(3.8, 0.08, 2.0, SHINGLE, -0.2, 2.2, -0.6, [-0.19, 0, 0]);
+    for (const t of [-0.5, 0, 0.5])
+      k.box(3.82, 0.03, 0.05, 0x3a2d22, -0.2, 2.25 - t * 0.19, -0.6 + t, [-0.19, 0, 0]);
+    k.box(3.8, 0.12, 0.05, team, -0.2, 2.25, 0.36);
+    plankWall(k, 0, 1.9);
+    tools(k);
+    if (endWall) {
+      k.box(0.06, 1.9, 1.6, PLANK, -1.85, 0.95, -0.6);
+      for (let z = -1.3; z <= 0.1; z += 0.3) k.box(0.07, 1.9, 0.03, TIMBER_DARK, -1.84, 0.95, z);
+    }
+    return k;
+  };
+  const one = open(new Kit(), false);
+  logPile(one, 0.6, 1.1, 1.4);
+  hoist(one, 1.3, 0.95, 1.9);
+  d.only(1, one);
+  const two = open(new Kit(), true);
+  hoist(two, 1.3, 0.95, 1.9);
+  d.only(2, two);
+  // From II: the sawpit out front.
+  const pit = new Kit();
+  sawpit(pit, 0.25, 1.1, 1.3);
+  d.when((l) => l >= 2 && l <= 3, pit);
+  // III: a timber-framed loft over the shed, boards seasoning inside, a taller hoist.
+  const loft = (k: Kit, stone: boolean): Kit => {
+    for (const x of [-1.8, -0.2, 1.4]) for (const z of [-1.4, 0.2]) k.cyl(0.09, 2.1, TIMBER_DARK, x, 1.05, z);
+    if (stone) stoneWall(k, 1.1);
+    plankWall(k, stone ? 1.1 : 0, stone ? 0.95 : 2.05);
+    tools(k);
+    k.box(3.5, 0.12, 1.8, TIMBER_DARK, -0.2, 2.1, -0.6);
+    k.box(3.5, 0.9, 1.7, PLASTER, -0.2, 2.6, -0.65);
+    for (const x of [-1.85, -1.0, -0.2, 0.6, 1.45]) k.box(0.1, 0.92, 1.72, TIMBER_DARK, x, 2.6, -0.65);
+    for (const x of [-1.4, 1.0])
+      k.box(0.07, 0.95, 0.06, TIMBER_DARK, x, 2.6, 0.22, [0, 0, x > 0 ? 0.6 : -0.6]);
+    // The loft opening with boards stacked inside.
+    k.box(0.9, 0.6, 0.05, 0x2a1d12, -0.2, 2.6, 0.21);
+    for (let i = 0; i < 4; i++) k.box(0.8, 0.05, 0.1, TIMBER_FRESH, -0.2, 2.38 + i * 0.12, 0.2);
+    k.gable(2.2, 3.9, 3.05, 0.9, stone ? SLATE : SHINGLE, -0.2, -0.65, 'x');
+    k.box(3.9, 0.12, 0.06, team, -0.2, 2.1, 0.3);
+    return k;
+  };
+  const three = loft(new Kit(), false);
+  hoist(three, 1.3, 0.95, 2.4);
+  d.only(3, three);
+  // IV: on a stone footing, a guild sign, the treadwheel crane in place of the pit.
+  const four = loft(new Kit(), true);
+  d.only(4, four);
+  const guild = new Kit();
+  treadwheel(guild, 1.55, 0.6);
+  // The sign: a board with a crossed saw and axe, on an iron bracket.
+  guild.box(0.6, 0.04, 0.04, IRON, -1.6, 1.85, 0.5);
+  guild.box(0.5, 0.4, 0.04, TIMBER, -1.5, 1.6, 0.52);
+  guild.box(0.04, 0.38, 0.05, 0xb8c0c6, -1.5, 1.6, 0.55, [0, 0, 0.7]);
+  guild.box(0.04, 0.38, 0.05, TIMBER_DARK, -1.5, 1.6, 0.55, [0, 0, -0.7]);
+  guild.box(0.12, 0.08, 0.06, IRON, -1.42, 1.72, 0.56);
+  sawpit(guild, 0.0, 1.15, 1.1);
+  d.from(4, guild);
+  // V: a stone workshop under slate, banners at the door.
+  const five = new Kit();
+  stoneWall(five, 2.1);
+  for (const x of [-1.9, 1.5]) {
+    five.box(0.25, 2.1, 1.9, STONE, x, 1.05, -0.6);
+    for (let y = 0.3; y < 2.1; y += 0.3) five.box(0.27, 0.025, 1.92, STONE_DARK, x, y, -0.6);
+  }
+  tools(five);
+  five.box(3.6, 0.15, 0.2, STONE_LIGHT, -0.2, 2.15, 0.2);
+  for (const x of [-0.95, 0.55]) five.box(0.22, 2.1, 0.22, STONE, x, 1.05, 0.2);
+  five.box(3.5, 0.8, 1.7, STONE, -0.2, 2.6, -0.65);
+  for (let y = 2.4; y < 3.0; y += 0.3) five.box(3.52, 0.025, 1.72, STONE_DARK, -0.2, y, -0.65);
+  five.window(-0.95, 2.6, 0.21, 'z+', 0.4, STONE_DARK);
+  five.window(0.55, 2.6, 0.21, 'z+', 0.4, STONE_DARK);
+  five.gable(2.2, 3.9, 3.0, 0.9, SLATE, -0.2, -0.65, 'x');
+  banner(five, team, -1.55, 2.0, 0.32, 0.3, 0.8);
+  banner(five, team, 1.15, 2.0, 0.32, 0.3, 0.8);
+  d.from(5, five);
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.95, 1.55, -1.6, 0.35, 3.0));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
 }
 
 /** A small log workshop with a lean-to, a sawpit with a log over it, beams stacked by the door. */
@@ -206,8 +335,9 @@ export const BUILDER_YARD_VARIANTS: readonly BuilderYardVariant[] = [
     id: 'timber-shed',
     name: 'Timber Shed',
     description:
-      'An open shed with a pent roof over the workbench and tool racks, plank stacks and a log pile out front, an A-frame hoist at the side.',
+      'An open shed over the workbench and tool racks, plank stacks and a hoist; each level shows the wood skill it opens. II a sawpit with a half-sawn log (Sawpits); III a timber-framed loft of seasoning boards (Timber Lofts); IV a stone footing, a guild sign and a treadwheel crane (Guild Tools); V a stone workshop under slate.',
     round: 1,
+    levels: 5,
     build: timberShed,
   },
   {

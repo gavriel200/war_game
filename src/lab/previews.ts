@@ -141,6 +141,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         store.setFocus?.(['wood']);
         store.setStock({ wood: 220, stone: 0, gold: 0 }, { wood: 300, stone: 0, gold: 0 });
         const levels = style.build(s.teamColor);
+        levels.setFocus?.(['wood']);
         store.root.add(levels.root);
         return { root: store.root, setLevel: levels.setLevel };
       });
@@ -330,7 +331,13 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 4.2);
     }
     case 'builderYard': {
-      const model = resolveVariant(BUILDER_YARD_VARIANTS, variantId).build(s.teamColor);
+      const yard = resolveVariant(BUILDER_YARD_VARIANTS, variantId);
+      if (yard.levels)
+        return levelRow(s, 5.2, yard.levels, () => {
+          const m = yard.build(s.teamColor);
+          return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
+        });
+      const model = yard.build(s.teamColor);
       const group = new Group();
       group.add(model.root);
       const scale = s.design.builder.build(s.teamColor);

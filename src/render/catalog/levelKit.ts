@@ -17,6 +17,7 @@ import {
 } from 'three';
 import { mergeParts, PAINTED_FLAT, painted, shadeVertical, type Vec3Tuple } from '../models/geometryKit';
 import { gableRoof } from './townHalls';
+import type { ResourceType } from '../../sim/types';
 import type { VariantMeta } from './types';
 
 export const TIMBER = 0x8a5e36;
@@ -152,6 +153,8 @@ export interface LevelDressing {
    * shows the work on the next level under way (scaffolding, materials).
    */
   setLevel(level: number, upgrading: boolean): void;
+  /** What a store keeps, for dressings that show it (a sign). */
+  setFocus?(resources: readonly ResourceType[]): void;
 }
 
 export interface LevelStyle extends VariantMeta {

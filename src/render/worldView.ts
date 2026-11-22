@@ -135,8 +135,13 @@ export class WorldView {
         return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
       case 'forester':
         return new ConstructionView(building, world, this.design.forester.build(team).root, team);
-      case 'builderYard':
-        return new ConstructionView(building, world, this.design.builderYard.build(team).root, team);
+      case 'builderYard': {
+        const model = this.design.builderYard.build(team);
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel?.(b.level, b.upgrade !== null),
+        );
+      }
       case 'trainingYard':
       case 'throwingRange': {
         const look = building.kind === 'trainingYard' ? this.design.trainingYard : this.design.throwingRange;
@@ -163,8 +168,10 @@ export class WorldView {
         model.root.add(levels.root);
         const focus = (b: Building): readonly ResourceType[] => b.accepts ?? ['wood', 'stone', 'gold'];
         model.setFocus?.(focus(building));
+        levels.setFocus?.(focus(building));
         return new ConstructionView(building, world, model.root, team, (b) => {
           model.setFocus?.(focus(b));
+          levels.setFocus?.(focus(b));
           levels.setLevel(b.level, b.upgrade !== null);
           model.setStock(b.store, {
             wood: buildingCapacity(world, b, 'wood'),
