@@ -503,7 +503,7 @@
     },
     "scriptorium": {
       "selected": "science-alchemist",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -547,8 +547,7 @@
           "resolution": "Chimney smoke now rises, drifts and thins out on a loop (green puffs from every chimney at every level)."
         }
       ],
-      "changeSummary": "Chimney smoke now rises, drifts and thins out on a loop (green puffs from every chimney at every level).",
-      "updatedAt": "2026-11-22T11:42:50.388Z"
+      "updatedAt": "2026-11-22T16:29:03.907Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
@@ -588,7 +587,7 @@
     },
     "townHallLevels": {
       "selected": "hall-rising-manor",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -627,8 +626,7 @@
           "resolution": "A standard marks the base at every level: a tall team banner with a gold crown by the hall's front, carved pole from III, stone plinth and gilded finial at V; chimney stacks smoke."
         }
       ],
-      "changeSummary": "A standard marks the base at every level: a tall team banner with a gold crown by the hall's front, carved pole from III, stone plinth and gilded finial at V; chimney stacks smoke.",
-      "updatedAt": "2026-11-22T11:42:51.024Z"
+      "updatedAt": "2026-11-22T16:29:21.004Z"
     },
     "watchtower": {
       "selected": "log-tower",
@@ -684,9 +682,11 @@
     },
     "horse": {
       "selected": "rounded-cob",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "rounded-cob": "just improve more the fighter sitting on horse still no legs or something"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:07.761Z",
@@ -705,8 +705,7 @@
           "resolution": "Rigged again: legs bend at knee and hock and sink into shoulder and thigh muscles, the neck and head nod on their own pivot, the tail swings; a true four-beat walk; standing horses swish their tails, rest a hind leg and graze. Mane lies along the neck; a rounded saddle."
         }
       ],
-      "changeSummary": "Rigged again: legs bend at knee and hock and sink into shoulder and thigh muscles, the neck and head nod on their own pivot, the tail swings; a true four-beat walk; standing horses swish their tails, rest a hind leg and graze. Mane lies along the neck; a rounded saddle.",
-      "updatedAt": "2026-11-22T11:42:51.606Z"
+      "updatedAt": "2026-11-22T16:28:54.253Z"
     },
     "ranch": {
       "selected": "stable-paddock",
@@ -728,7 +727,7 @@
     },
     "walls": {
       "selected": "timber-walls",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -751,8 +750,7 @@
           "resolution": "Openings to shoot from at every tier: arrow slits and a firing step at II, an open breastwork with an embrasure every meter at III and IV, arrow slits in the stone merlons at V."
         }
       ],
-      "changeSummary": "Openings to shoot from at every tier: arrow slits and a firing step at II, an open breastwork with an embrasure every meter at III and IV, arrow slits in the stone merlons at V.",
-      "updatedAt": "2026-11-22T11:42:52.206Z"
+      "updatedAt": "2026-11-22T16:27:44.830Z"
     },
     "gate": {
       "selected": "post-gate",
@@ -774,7 +772,7 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -797,12 +795,11 @@
           "resolution": "Spearmen hold the spear in both hands (the left hand follows the shaft) and chamber back before a lunging thrust; javelin throw with follow-through, a reach for the next javelin and a long draw back; the sling whirls flat overhead twice before the whip. In the lab the stones and javelins fly at straw targets; in the game missiles are bigger and javelins have points."
         }
       ],
-      "changeSummary": "Spearmen hold the spear in both hands (the left hand follows the shaft) and chamber back before a lunging thrust; javelin throw with follow-through, a reach for the next javelin and a long draw back; the sling whirls flat overhead twice before the whip. In the lab the stones and javelins fly at straw targets; in the game missiles are bigger and javelins have points.",
-      "updatedAt": "2026-11-22T11:42:52.789Z"
+      "updatedAt": "2026-11-22T16:28:05.436Z"
     },
     "trainingYard": {
       "selected": "drill-square",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -825,8 +822,7 @@
           "resolution": "Wicker shields on the melee men's forearms once Wicker Shields is researched (the lab shows them from level IV). The drill shows whoever really trains there, as what they train as, recruits slow and drilled men quick (the lab shows recruits at I up to drilled men at V)."
         }
       ],
-      "updatedAt": "2026-11-22T11:42:53.372Z",
-      "changeSummary": "Wicker shields on the melee men's forearms once Wicker Shields is researched (the lab shows them from level IV). The drill shows whoever really trains there, as what they train as, recruits slow and drilled men quick (the lab shows recruits at I up to drilled men at V)."
+      "updatedAt": "2026-11-22T16:28:23.005Z"
     },
     "throwingRange": {
       "selected": "target-lane",
@@ -845,7 +841,25 @@
         }
       ],
       "updatedAt": "2026-11-22T11:10:15.295Z"
+    },
+    "guildHall": {
+      "selected": "guild-house",
+      "status": "closed",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-22T16:26:39.703Z"
+    },
+    "warehouse": {
+      "selected": "market-hall",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "market-hall": "love this but add more detail overall maybe some crane or something like for moving it or carts and stuff"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T16:27:28.251Z"
     }
   },
-  "updatedAt": "2026-11-22T11:42:53.373Z"
+  "updatedAt": "2026-11-22T16:29:21.748Z"
 }
