@@ -467,7 +467,7 @@
     },
     "foundations": {
       "selected": "packed-earth",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -499,14 +499,15 @@
           "resolution": "Every level of Packed Earth is now its own yard: II a log edging and a boardwalk, III the whole yard decked in planks, IV gravel with a flagstone band and rubble kerb, V a fully paved court with steps, bollards and a drain."
         }
       ],
-      "changeSummary": "Every level of Packed Earth is now its own yard: II a log edging and a boardwalk, III the whole yard decked in planks, IV gravel with a flagstone band and rubble kerb, V a fully paved court with steps, bollards and a drain.",
-      "updatedAt": "2026-11-22T09:36:03.428Z"
+      "updatedAt": "2026-11-22T11:05:46.878Z"
     },
     "scriptorium": {
       "selected": "science-alchemist",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "science-alchemist": "add animation for the chimny clouds"
+      },
       "history": [
         {
           "at": "2026-11-17T22:45:25.811Z",
@@ -539,12 +540,11 @@
           "resolution": "Alchemist's House: herbs drying under the eave, a hanging flask sign, a bubbling cauldron on a fire pit, green smoke and mortar courses on the chimneys, daub patches on the plaster, block joints in the stone, a woodpile, books and a mortar."
         }
       ],
-      "changeSummary": "Alchemist's House: herbs drying under the eave, a hanging flask sign, a bubbling cauldron on a fire pit, green smoke and mortar courses on the chimneys, daub patches on the plaster, block joints in the stone, a woodpile, books and a mortar.",
-      "updatedAt": "2026-11-22T09:36:04.045Z"
+      "updatedAt": "2026-11-22T11:05:32.818Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -576,14 +576,15 @@
           "resolution": "New round 3 next to your pick: Growing Barn (no lookouts; the store itself grows into a plank barn, a lofted barn with a lean-to, a stone-floored barn, a two-storey stone barn) and the same with one gate tower. Both have a storage sign (crate and barrel) over the gate with a plaque below for what it keeps, and a tidy apron. Stores also hold more each level."
         }
       ],
-      "changeSummary": "New round 3 next to your pick: Growing Barn (no lookouts; the store itself grows into a plank barn, a lofted barn with a lean-to, a stone-floored barn, a two-storey stone barn) and the same with one gate tower. Both have a storage sign (crate and barrel) over the gate with a plaque below for what it keeps, and a tidy apron. Stores also hold more each level.",
-      "updatedAt": "2026-11-22T09:36:04.655Z"
+      "updatedAt": "2026-11-22T11:05:02.886Z"
     },
     "townHallLevels": {
-      "selected": "hall-stone-watchtower",
-      "status": "review",
+      "selected": "hall-rising-manor",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hall-rising-manor": "but also lets have some sort of  symbole at the front so its easy to see that its the base"
+      },
       "history": [
         {
           "at": "2026-11-17T23:06:32.852Z",
@@ -611,12 +612,11 @@
           "resolution": "Researched how real halls evolved (roof thatch, shingle, tile, slate; smoke hole, louvre, chimney; shields, gable board, banner, arms panel). Round 3: three options that keep your wing and watchtower and change roof, smoke and heraldry at every level: Norse to Norman, English Manor, Hanseatic."
         }
       ],
-      "changeSummary": "Researched how real halls evolved (roof thatch, shingle, tile, slate; smoke hole, louvre, chimney; shields, gable board, banner, arms panel). Round 3: three options that keep your wing and watchtower and change roof, smoke and heraldry at every level: Norse to Norman, English Manor, Hanseatic.",
-      "updatedAt": "2026-11-22T09:36:05.278Z"
+      "updatedAt": "2026-11-22T11:04:27.255Z"
     },
     "watchtower": {
       "selected": "log-tower",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -630,12 +630,11 @@
           "resolution": "Log Tower: a real ladder up the front through a gap in the rail, bark-banded legs on footing stones, lashed X braces and tie beams, a planked deck with balusters, shingle courses and a pennant on the roof; V coursed stone with a door."
         }
       ],
-      "changeSummary": "Log Tower: a real ladder up the front through a gap in the rail, bark-banded legs on footing stones, lashed X braces and tie beams, a planked deck with balusters, shingle courses and a pennant on the roof; V coursed stone with a door.",
-      "updatedAt": "2026-11-22T09:36:05.882Z"
+      "updatedAt": "2026-11-22T11:08:12.736Z"
     },
     "builderYard": {
       "selected": "timber-shed",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -649,12 +648,11 @@
           "resolution": "Timber Shed now has five levels, each showing the wood skill it opens to study there: II a sawpit (Sawpits: build faster), III a timber loft (Timber Lofts: stores hold more wood), IV a guild sign and treadwheel crane (Guild Tools), V stone. The research menu shows them locked until the yard reaches that level."
         }
       ],
-      "changeSummary": "Timber Shed now has five levels, each showing the wood skill it opens to study there: II a sawpit (Sawpits: build faster), III a timber loft (Timber Lofts: stores hold more wood), IV a guild sign and treadwheel crane (Guild Tools), V stone. The research menu shows them locked until the yard reaches that level.",
-      "updatedAt": "2026-11-22T09:36:06.498Z"
+      "updatedAt": "2026-11-22T11:05:18.055Z"
     },
     "sledge": {
-      "selected": null,
-      "status": "review",
+      "selected": "sledges-to-handcart",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -666,14 +664,15 @@
           "resolution": "Sledges now improve with research: Sledges (I, the travois #2), Box Sledges (II, the box sledge #3, carries 17), Wheeled Carts (III, carries 20). Three new options for the wheeled cart: a handcart, a plank-wheel cart, a spoked cart. Pick one."
         }
       ],
-      "changeSummary": "Sledges now improve with research: Sledges (I, the travois #2), Box Sledges (II, the box sledge #3, carries 17), Wheeled Carts (III, carries 20). Three new options for the wheeled cart: a handcart, a plank-wheel cart, a spoked cart. Pick one.",
-      "updatedAt": "2026-11-22T09:36:07.129Z"
+      "updatedAt": "2026-11-22T11:06:18.156Z"
     },
     "horse": {
-      "selected": null,
-      "status": "review",
+      "selected": "rounded-cob",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "rounded-cob": "do it even better looking connect the bones make sure animation is good"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:07.761Z",
@@ -683,12 +682,11 @@
           "resolution": "Round 2: three rounded horses (Rounded Cob, Sleek Courser, Shaggy Highland), each with 5-6 coats that a herd mixes; a saddle with stirrups and riders sitting astride; a pulling harness, shown with horses pulling each sledge tier. Pick one."
         }
       ],
-      "changeSummary": "Round 2: three rounded horses (Rounded Cob, Sleek Courser, Shaggy Highland), each with 5-6 coats that a herd mixes; a saddle with stirrups and riders sitting astride; a pulling harness, shown with horses pulling each sledge tier. Pick one.",
-      "updatedAt": "2026-11-22T09:36:07.761Z"
+      "updatedAt": "2026-11-22T11:07:08.223Z"
     },
     "ranch": {
       "selected": "stable-paddock",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -702,14 +700,15 @@
           "resolution": "Stable & Paddock: more detail (tack, hay bales, saddle, bucket, pitchfork, horseshoe over the gate, stall dividers, mangers) and five levels: hayloft and tack shed, timber-framed loft with louvre and weathervane, stone ground floor and stone trough, stone stable with arched stalls, cupola and banners."
         }
       ],
-      "changeSummary": "Stable & Paddock: more detail (tack, hay bales, saddle, bucket, pitchfork, horseshoe over the gate, stall dividers, mangers) and five levels: hayloft and tack shed, timber-framed loft with louvre and weathervane, stone ground floor and stone trough, stone stable with arched stalls, cupola and banners.",
-      "updatedAt": "2026-11-22T09:36:08.361Z"
+      "updatedAt": "2026-11-22T11:07:20.903Z"
     },
     "walls": {
       "selected": "timber-walls",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "timber-walls": "but leave openings for reange fighters to shoot from the wall"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:08.962Z",
@@ -721,12 +720,11 @@
           "resolution": "Timber Walls: III a wide plank wall-walk on posts and braces behind a loopholed breastwork, with a handrail, a roof and ladders; IV people walk on a wide stone base behind a timber hoarding, with stone steps up; V a flagged walk between a crenellated parapet and a low inner wall, with stone stairs."
         }
       ],
-      "changeSummary": "Timber Walls: III a wide plank wall-walk on posts and braces behind a loopholed breastwork, with a handrail, a roof and ladders; IV people walk on a wide stone base behind a timber hoarding, with stone steps up; V a flagged walk between a crenellated parapet and a low inner wall, with stone stairs.",
-      "updatedAt": "2026-11-22T09:36:08.962Z"
+      "updatedAt": "2026-11-22T11:07:56.191Z"
     },
     "gate": {
       "selected": "post-gate",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -740,14 +738,15 @@
           "resolution": "Post Gate now has five levels matching the walls: I posts and a lintel, II squared posts and a gabled board, III a covered walk over the gate with ladders, IV stone piers with a timber gallery, V a stone gatehouse with crenellations, arms panel and portcullis."
         }
       ],
-      "changeSummary": "Post Gate now has five levels matching the walls: I posts and a lintel, II squared posts and a gabled board, III a covered walk over the gate with ladders, IV stone piers with a timber gallery, V a stone gatehouse with crenellations, arms panel and portcullis.",
-      "updatedAt": "2026-11-22T09:36:09.580Z"
+      "updatedAt": "2026-11-22T11:08:06.626Z"
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hide-warband": "the range attacks need better animations and also show me the projectile fly for this\n\nand for the spear make sure they hold it in two hands and attack better"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:10.178Z",
@@ -759,14 +758,15 @@
           "resolution": "Hide Warband: bracers, wrapped shins, fur collars and team shields on the back for melee men, a stone pouch for slingers, spare javelins for javelineers. New attack animations: club strike, spear lunge, javelin throw, sling whirl, used in battle."
         }
       ],
-      "changeSummary": "Hide Warband: bracers, wrapped shins, fur collars and team shields on the back for melee men, a stone pouch for slingers, spare javelins for javelineers. New attack animations: club strike, spear lunge, javelin throw, sling whirl, used in battle.",
-      "updatedAt": "2026-11-22T09:36:10.178Z"
+      "updatedAt": "2026-11-22T11:09:02.328Z"
     },
     "trainingYard": {
       "selected": "drill-square",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "drill-square": "love it, add shilds for later upgrade for fighters - make sure the animation for training is with the right fighter type and level dont just far"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:10.796Z",
@@ -778,12 +778,11 @@
           "resolution": "Drill Square: more detail (barrel, bench, shield rack, sparring ring, armour stand) and five levels (plank shed, framed barracks, stone footing and stakes, stone barracks and wall). While anyone trains or drills there, soldiers drill at the posts."
         }
       ],
-      "changeSummary": "Drill Square: more detail (barrel, bench, shield rack, sparring ring, armour stand) and five levels (plank shed, framed barracks, stone footing and stakes, stone barracks and wall). While anyone trains or drills there, soldiers drill at the posts.",
-      "updatedAt": "2026-11-22T09:36:10.796Z"
+      "updatedAt": "2026-11-22T11:09:49.625Z"
     },
     "throwingRange": {
       "selected": "target-lane",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -797,9 +796,8 @@
           "resolution": "Target Lane: javelins stuck in the targets, distance marks, a bench, and five levels (shelter over the line, swinging target and instructor stand, stone butts, crenellated backstop). While anyone trains there, throwers practise on the line."
         }
       ],
-      "updatedAt": "2026-11-22T09:36:11.396Z",
-      "changeSummary": "Target Lane: javelins stuck in the targets, distance marks, a bench, and five levels (shelter over the line, swinging target and instructor stand, stone butts, crenellated backstop). While anyone trains there, throwers practise on the line."
+      "updatedAt": "2026-11-22T11:10:15.295Z"
     }
   },
-  "updatedAt": "2026-11-22T09:36:11.397Z"
+  "updatedAt": "2026-11-22T11:10:15.862Z"
 }
