@@ -33,6 +33,7 @@ export function gateSystem(world: World): void {
     if (near === gate.closed) continue;
     gate.closed = near;
     setGate(world, gate, near ? -1 : 1);
+    setGateBlock(world, gate, near ? 1 : -1);
     world.events.push({ type: 'gateClosed', playerId: gate.owner, buildingId: gate.id, closed: near });
   }
 }
@@ -41,5 +42,16 @@ export function gateSystem(world: World): void {
 export function setGate(world: World, gate: Building, delta: 1 | -1): void {
   forEachFootprintCell(world.nav, footprintOf(gate), gate.pos, 0.2, (idx) => {
     if (idx >= 0) world.nav.gates[idx] = Math.max(0, (world.nav.gates[idx] ?? 0) + delta);
+  });
+}
+
+/**
+ * A shut gate blocks its own ground too (+1), so a gate standing in a gap
+ * left in a wall (the scripted town lays them that way) shuts the gap;
+ * opening takes it away (-1).
+ */
+export function setGateBlock(world: World, gate: Building, delta: 1 | -1): void {
+  forEachFootprintCell(world.nav, footprintOf(gate), gate.pos, 0.2, (idx) => {
+    if (idx >= 0) world.nav.blockers[idx] = Math.max(0, (world.nav.blockers[idx] ?? 0) + delta);
   });
 }

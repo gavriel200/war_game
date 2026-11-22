@@ -384,6 +384,36 @@ decision → consequences.
 - **Decision:** `PLAYER_STATS.sledgeTier` (raised by Box Sledges and Wheeled Carts) picks the row of `SLEDGE_TIERS`; `gearDef` reads it, so every sledge in use is refitted as the research lands and `Gear` stays `'sledge'`. `TechDef.buildingLevel` makes a topic wait for its own research building at that level (state `needsBuilding`, shown as "Builder's Yard II"). Only new topics use it; the existing level topics keep their place, so the Wood Age bot and pacing don't change.
 - **Consequences:** The look follows the stat (`SledgeModel.setTier`). The militia halls' drill show reads `traineesAt` (feedback only, not logic).
 
+## 037: Buildings store damage, not health; walls are breached, not killed
+
+- **Context:** "Each building and unit should have health"; raids need walls that matter.
+- **Decision:** `Building.damage` with health computed (`buildingMaxHp`: def hp, +40% a level, a share for sites), so levels and construction never need syncing. Walls stay ground: a `BreachTask` piles damage on a `Structure` segment and opens a 2.4 m hole (split segment, cleared cells). Gates shut (leave the nav grid) while enemy fighters are near, so walls keep raiders out without per-player pathing.
+- **Consequences:** Friendly units can't pass a shut gate during a fight. Repair is work only (no materials).
+
+## 038: Each unit kind has room at its own building
+
+- **Context:** "The max number of each type should be based on a specific building for that type."
+- **Decision:** `HOUSED_BY` maps kinds to buildings; room = def population + levels per building of the kind. A unit counts as what it will become while retraining.
+- **Consequences:** Specialists no longer take workers' housing; the town grows by building halls. The top bar shows the total.
+
+## 039: Standing orders are player data with their soldiers
+
+- **Context:** Guard and patrol rules, "and see all the rules and who they are for".
+- **Decision:** `Player.posts` holds each post (guard spot or patrol points, radius, unit ids); soldiers carry `guard`/`patrol` tasks pointing at it and return to it after fights (`resume`). Any other order takes a soldier off (pruned every second). Idle villagers going home is a player rule too (`idleHome`).
+- **Consequences:** The Rules tab is a view of player data, no UI-side state.
+
+## 040: The enemy is a village on the map; raids are world state
+
+- **Context:** "An option where attackers come every now and then"; "a bigger map with an enemy village".
+- **Decision:** The starter map has a flattened camp; `addEnemyVillage` (outside `createStartingScenario`, like herds) builds the raiders' village from ordinary buildings and units. `World.raids` (on, target, next tick, wave) drives `raidsSystem`; timings use `world.rng`. Outer forests are placed after the near map so its seeded layout didn't move.
+- **Consequences:** Raids end when the village hall falls. An AI player (M3) can replace the raid timer later.
+
+## 041: The scripted town is planned by pure helpers
+
+- **Context:** Stores far from town, a lodge away from the woods, no walls, roads or towers in the simulation.
+- **Decision:** `sim/ai/townPlanner.ts` returns spots and lines (stores on the town edge toward their grove, ≤24 m from the hall; the lodge at a forest's edge; roads along the path finder's route cut to corners; a wall rectangle with gates north and south; trenches and towers toward the enemy); the bot turns them into Commands. No trig in it (dot products), so it stays deterministic everywhere.
+- **Consequences:** Defenses only start from hall III so the economy pacing holds.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

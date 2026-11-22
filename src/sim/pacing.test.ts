@@ -62,6 +62,26 @@ describe('pacing', () => {
           `seed ${seed}:\n${lines.join('\n')}\n  wood gathered  ${bot.woodGathered}\n  people at end  ${people}`,
         );
       }
+      // The scripted town is a town: roads, a wall with gates, a lodge by the woods, stores near the hall.
+      const mine = [...world.buildings.values()].filter((b) => b.owner === 0);
+      const town = {
+        fences: world.structures.filter((st) => st.kind === 'fence' && st.owner === 0).length,
+        trenches: world.structures.filter((st) => st.kind === 'trench' && st.owner === 0).length,
+        gates: mine.filter((b) => b.kind === 'gate').length,
+        towers: mine.filter((b) => b.kind === 'watchtower').length,
+        ranch: mine.filter((b) => b.kind === 'ranch').length,
+        roads: world.ground.surface.filter((c) => c === 2).length,
+      };
+      if (import.meta.env['PACING_LOG']) console.warn(`town: ${JSON.stringify(town)}`);
+      expect(town.roads, 'roads laid').toBeGreaterThan(0);
+      expect(town.fences, 'a wall round the town').toBeGreaterThan(0);
+      expect(town.gates, 'gates in the wall').toBeGreaterThan(0);
+      const hallPos = mine.find((b) => b.kind === 'townHall')?.pos ?? { x: 0, z: 0 };
+      for (const b of mine.filter((x) => x.kind === 'storehouse'))
+        expect(
+          Math.sqrt((b.pos.x - hallPos.x) ** 2 + (b.pos.z - hallPos.z) ** 2),
+          'store near the hall',
+        ).toBeLessThan(26);
       for (const [key, [from, to]] of Object.entries(WINDOWS)) {
         const t = m[key as keyof Milestones];
         expect(t, `${key} reached`).toBeDefined();

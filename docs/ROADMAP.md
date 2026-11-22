@@ -182,6 +182,17 @@ Built feature by feature. Each milestone should be playable.
 - Level looks for the Builder's Yard, ranch, Training Yard, Throwing Range and gate; walkable timber wall levels
 - Lab: rounded horses with mixed coats, sledge-to-cart options, growing-barn stores, town hall roofs and heraldry (researched), all await picks
 
+## ✅ M2.2: Town, defense, rules (checklist: docs/plans/M2.2-town-defense-TODO.md)
+
+- Lab round 15: chimney smoke, a crowned standard at the hall, a re-rigged horse, shooting openings in the walls, two-handed spears and visible missiles, shields and real trainees in the drill
+- Buildings, gates and walls take damage; gates shut against enemies; breaches; builders repair
+- Room per unit kind at its own building; guard posts and patrols; a Rules tab listing every rule and who it's for; idle villagers go home
+- One resource per store; General Stores; stores show their fill as piles
+- Workers' Guild (workers' research) and a general Scriptorium; Loggers' Paths, Hardy Folk, Stout Boots, Herb Lore, Almanacs
+- Bigger map with an enemy village; raids every few minutes (option, `?raids=1`, scenario Under attack)
+- The scripted town places stores and the lodge sensibly and builds roads, walls with gates, trenches, towers and a ranch
+- Lab: Workers' Guild and General Store options await picks
+
 ## ⏭ M2.1: Next candidates
 
 - Level looks for the forester's lodge and mining workshop (they look the same at every level now)
@@ -229,7 +240,7 @@ Built feature by feature. Each milestone should be playable.
   around the trunk if it looks off.
 - Buildings can't be rotated (doors face +z); footprints are axis-aligned. So a gate only fits a
   wall running east–west; gates in other walls need rotation.
-- Gates open the wall for everyone (no enemy pathing yet); towers and walls can't be attacked yet.
+- A shut gate stops your own people too while enemies are near (no per-player pathing).
 - A body pushed out of one footprint rect into a touching one (the hall's walls and porch)
   can ping-pong between them for a tick; push out of the union instead if it shows.
 - Retraining has no capacity limit: any number of workers train at once.
