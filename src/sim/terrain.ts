@@ -7,7 +7,7 @@
  *
  * Only + - * / sqrt in here (no trig): results must be bit-identical everywhere.
  */
-import { DEFAULT_MAP_LAYOUT, MAP_LAYOUTS, type MapLayoutId } from './config';
+import { RAIDS, DEFAULT_MAP_LAYOUT, MAP_LAYOUTS, type MapLayoutId } from './config';
 import { clamp, lerp, smoothstep } from './core/math';
 import { fbm2, valueNoise2 } from './core/noise';
 import { createRng, rngRange } from './core/rng';
@@ -51,6 +51,8 @@ export interface TerrainSpec {
   readonly massifs: readonly Massif[];
   /** null on layouts without a river. */
   readonly river: RiverSpec | null;
+  /** Flat ground for enemy villages. */
+  readonly camps: readonly Vec2[];
 }
 
 /** Water deeper than this cannot be waded (see sim navigation). */
@@ -99,6 +101,7 @@ export function createTerrainSpec(seed: number, layoutId: MapLayoutId = DEFAULT_
     baseFlatRadius: layout.baseFlatRadius,
     massifs,
     river,
+    camps: layout.camps.map((c) => ({ x: c.x, z: c.z })),
   };
 }
 
@@ -221,9 +224,13 @@ export function terrainHeight(spec: TerrainSpec, x: number, z: number): number {
     }
   }
 
-  // Flatten the start area so buildings sit nicely.
+  // Flatten the start area so buildings sit nicely (and the enemy camps).
   const flatness = smoothstep(spec.baseFlatRadius, spec.baseFlatRadius + 12, distFromBase);
   height = lerp(land.detail * 0.25, height, flatness);
+  for (const c of spec.camps) {
+    const d = Math.sqrt((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z));
+    height = lerp(land.detail * 0.25, height, smoothstep(RAIDS.campFlatRadius, RAIDS.campFlatRadius + 10, d));
+  }
 
   // Raise a ridge around the map edge so the world doesn't end abruptly.
   const edge = Math.max(Math.abs(x), Math.abs(z));

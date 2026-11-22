@@ -112,6 +112,8 @@ export interface DockEvents {
   onIdleHome: (on: boolean) => void;
   /** Rules tab: cancel a guard post or patrol. */
   onRemovePost: (postId: number) => void;
+  /** Rules tab: raids from the enemy village every few minutes, or none. */
+  onRaids: (on: boolean) => void;
 }
 
 export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll' | 'spawnRaiders';
@@ -402,6 +404,11 @@ export class Dock {
       this.events.onRemovePost(Number(removePost.dataset['removePost']));
       return;
     }
+    const raids = target.closest<HTMLElement>('[data-raids]');
+    if (raids) {
+      this.events.onRaids(raids.dataset['raids'] === '1');
+      return;
+    }
     const idleHome = target.closest<HTMLElement>('[data-idle-home]');
     if (idleHome) {
       this.events.onIdleHome(idleHome.dataset['idleHome'] === '1');
@@ -513,7 +520,18 @@ function rulesHtml(state: DockState): string {
       </div>`,
           )
           .join('');
-  return `<div class="menu-group"><div class="menu-group-title">Soldiers: guard posts and patrols</div>${posts}</div>
+  const rd = v.raids;
+  const raidChip = (on: boolean, label: string): string =>
+    `<button class="menu-level ${rd.on === on ? 'on' : 'off'}" data-raids="${on ? 1 : 0}" ${rd.village ? '' : 'disabled'}>${label}</button>`;
+  const raidNote = !rd.village
+    ? 'The enemy village has fallen: no more raids.'
+    : rd.on
+      ? `Next band in ${Math.floor(rd.nextIn / 60)}:${String(rd.nextIn % 60).padStart(2, '0')}${rd.wave > 0 ? ` · ${rd.wave} so far, each one bigger` : ''}.`
+      : 'Peace: nobody comes. Switch on to be raided every few minutes from the village in the south-east.';
+  return `<div class="menu-group"><div class="menu-group-title">Raids</div>
+    <div class="rule-row"><span class="rule-label">Raiders from the enemy village<small>${raidNote} Burn their town hall to end the raids.</small></span><span class="rule-buttons">${raidChip(false, 'Off')}${raidChip(true, 'Every few minutes')}</span></div>
+  </div>
+  <div class="menu-group"><div class="menu-group-title">Soldiers: guard posts and patrols</div>${posts}</div>
   <div class="menu-group"><div class="menu-group-title">Idle villagers</div>
     <div class="rule-row"><span class="rule-label">When workers, miners and builders have nothing to do<small>They walk into the town hall and wait inside, out of the way (${v.resting} resting now). Call them out from the town hall's panel, or give them work.</small></span><span class="rule-buttons">${chip(true, 'Go home')}${chip(false, 'Stay put')}</span></div>
   </div>

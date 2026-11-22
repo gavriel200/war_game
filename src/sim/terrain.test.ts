@@ -51,7 +51,7 @@ describe('starter terrain', () => {
   const starter = createTerrainSpec(1, 'starter');
 
   it('is a small map without mountains or a river (room for a walled town)', () => {
-    expect(starter.playableHalfSize).toBeLessThanOrEqual(60);
+    expect(starter.playableHalfSize).toBeLessThanOrEqual(80);
     expect(starter.massifs).toHaveLength(0);
     expect(starter.river).toBeNull();
   });

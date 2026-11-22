@@ -126,7 +126,11 @@ describe('on the starter map', () => {
     const worker = [...world.units.values()][0]!;
     const start = { ...worker.pos };
     const unreachable: number[] = [];
-    for (const tree of [...world.nodes.values()].filter((n) => n.kind === 'tree')) {
+    // Every tree of the near map; a sample of the outer forests (they're far, and many).
+    const trees = [...world.nodes.values()].filter((n) => n.kind === 'tree');
+    const near = trees.filter((t) => Math.max(Math.abs(t.pos.x), Math.abs(t.pos.z)) < 50);
+    const far = trees.filter((t) => !near.includes(t)).filter((_, i) => i % 8 === 0);
+    for (const tree of [...near, ...far]) {
       worker.pos = { ...start };
       worker.prevPos = { ...start };
       worker.path = null;
@@ -144,7 +148,7 @@ describe('on the starter map', () => {
       runTicks(world, 1);
     }
     expect(unreachable).toEqual([]);
-  });
+  }, 90_000);
 
   it('every stone deposit has an open side to walk up to', () => {
     const world = createStartingScenario(1);

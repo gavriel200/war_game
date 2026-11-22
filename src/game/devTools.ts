@@ -15,6 +15,7 @@
  *   ?demo=forest   a Forester's Lodge by the forest with a forester at work
  *   ?demo=trench   a dug trench: one worker walks along inside it, one crosses it
  *   ?demo=battle   your militia (clubmen, a spearman, slingers) by the hall, raiders marching in
+ *   ?raids=1       raids switched on; the first band sets out 20 s in (then every few minutes)
  *   ?tab=research  open a tab of the command dock (build | research | people | rules | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
@@ -24,8 +25,9 @@
  *   ?map=frontier  play the big map (mountains, river) instead of the starter map
  *                  (read by main.ts, since the map is chosen before the game exists)
  */
+import { setRaids } from '../sim/systems/raids';
 import { enqueueCommand } from '../sim/commands';
-import { type MapLayoutId, type Surface, TICK_RATE } from '../sim/config';
+import { type MapLayoutId, secondsToTicks, type Surface, TICK_RATE } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { lineCells, setSurface } from '../sim/ground';
 import { refund } from '../sim/storage';
@@ -195,6 +197,10 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('demo') === 'forest') forestDemo(world);
   if (params.get('demo') === 'trench') trenchDemo(world);
   if (params.get('demo') === 'battle') battleDemo(world);
+  if (params.get('raids') === '1') {
+    setRaids(world, LOCAL_PLAYER, true);
+    world.raids.next = world.tick + secondsToTicks(20);
+  }
   if (params.get('highlight') === '1') game.showHighlights(true);
 
   if (params.get('demo') === 'gather') {

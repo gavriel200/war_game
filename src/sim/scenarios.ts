@@ -12,10 +12,11 @@ import { createWoodAgeBot, think, type WoodAgeBot } from './ai/woodAgeBot';
 import { enqueueCommand } from './commands';
 import { secondsToTicks } from './config';
 import { addHerds, createStartingScenario } from './scenario';
+import { addEnemyVillage, setRaids } from './systems/raids';
 import { stepWorld } from './simulation';
 import type { World } from './world';
 
-export type ScenarioId = 'start' | 'hall2' | 'hall3' | 'militia' | 'woodEnd';
+export type ScenarioId = 'start' | 'hall2' | 'hall3' | 'militia' | 'siege' | 'woodEnd';
 
 export interface ScenarioDef {
   id: ScenarioId;
@@ -25,6 +26,8 @@ export interface ScenarioDef {
   minutes: number;
   /** Plays the bot's militia goals too (Training Yard, Throwing Range, soldiers). */
   militia?: boolean;
+  /** Raids switched on when you take over (the first band a minute and a half later). */
+  raids?: boolean;
   done(bot: WoodAgeBot, world: World): boolean;
 }
 
@@ -69,6 +72,23 @@ export const SCENARIOS: readonly ScenarioDef[] = [
     },
   },
   {
+    id: 'siege',
+    name: 'Under attack',
+    description:
+      'The Militia town, with raids switched on: the first band sets out from the enemy village in the south-east 90 s after you take over, then more every few minutes, each one bigger.',
+    minutes: 36,
+    militia: true,
+    raids: true,
+    done: (bot, world) => {
+      if (bot.milestones.hallLevel3 === undefined) return false;
+      const soldiers = [...world.units.values()].filter((u) => u.owner === bot.player);
+      return (
+        soldiers.filter((u) => u.kind === 'slinger').length >= 2 &&
+        soldiers.filter((u) => u.kind === 'clubman' || u.kind === 'spearman').length >= 4
+      );
+    },
+  },
+  {
     id: 'woodEnd',
     name: 'End of the Wood Age',
     description: 'About 45 minutes in: Masonry done and the hall at level IV, ~26 people, stone flowing.',
@@ -98,6 +118,7 @@ const MAX_MINUTES = 90;
 export function createScenarioPlayer(def: ScenarioDef, seed = 1): ScenarioPlayer {
   const world = createStartingScenario(seed);
   addHerds(world);
+  addEnemyVillage(world);
   const bot = createWoodAgeBot(0, { militia: def.militia ?? false });
   let seconds = 0;
   let finished = def.done(bot, world);
@@ -117,6 +138,10 @@ export function createScenarioPlayer(def: ScenarioDef, seed = 1): ScenarioPlayer
         for (let t = 0; t < perSecond; t++) stepWorld(world);
         seconds++;
         finished = def.done(bot, world) || seconds >= MAX_MINUTES * 60;
+        if (finished && def.raids) {
+          setRaids(world, 0, true);
+          world.raids.next = world.tick + secondsToTicks(90);
+        }
       }
     },
   };

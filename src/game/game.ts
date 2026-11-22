@@ -360,6 +360,7 @@ export class Game {
         onForestRules: (rules) => this.issue({ type: 'setForestRules', playerId: LOCAL_PLAYER, ...rules }),
         onIdleHome: (on) => this.issue({ type: 'setIdleHome', playerId: LOCAL_PLAYER, on }),
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
+        onRaids: (on) => this.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on }),
         onDevCheat: (cheat) => {
           const me = this.world.players[LOCAL_PLAYER];
           this.issue(
@@ -864,6 +865,11 @@ export class Game {
           );
         } else this.effects.puff(event.at, 0.9, 0xc85a3a);
       }
+      if (event.type === 'raidLaunched' && event.target === LOCAL_PLAYER)
+        this.hud.notify(
+          `<b>Raiders!</b> A band of ${event.size} has set out from the village in the south-east (raid ${event.wave})`,
+          'warn',
+        );
       if (event.type === 'buildingDestroyed') {
         this.effects.puff(event.pos, 1.2, 0x8a7a62);
         this.effects.puff({ x: event.pos.x + 0.8, z: event.pos.z - 0.6 }, 0.6, 0x6a5a48);
