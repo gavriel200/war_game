@@ -233,7 +233,8 @@ function nearCovered(world: World, x: number, z: number): boolean {
   const k = cellIndex(nav, x, z);
   if (k < 0) return false;
   // The earth bank beside a trench (render/trenchesView.ts) covers the grass too.
-  if (world.structures.length > 0 && trenchDistance(world, x, z) < TRENCH_RIM + 1.6) return true;
+  // (2.3 m past the rim: as far as the widest, soft bank reaches.)
+  if (world.structures.length > 0 && trenchDistance(world, x, z) < TRENCH_RIM + 2.3) return true;
   const i = k % nav.size;
   const j = (k - i) / nav.size;
   for (let dj = -1; dj <= 1; dj++) {

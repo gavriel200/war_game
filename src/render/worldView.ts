@@ -145,7 +145,14 @@ export class WorldView {
         );
       }
       case 'townHall':
-        return new TownHallView(building, world, this.design.townHall, this.design.townHallLevels, team);
+        return new TownHallView(
+          building,
+          world,
+          this.design.townHall,
+          this.design.townHallLevels,
+          this.design.baseFlag,
+          team,
+        );
       case 'miningWorkshop':
         return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
       case 'forester':

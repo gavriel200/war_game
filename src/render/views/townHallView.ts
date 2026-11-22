@@ -5,6 +5,8 @@ import type { Building } from '../../sim/types';
 import type { World } from '../../sim/world';
 import type { LevelDressing, LevelStyle } from '../catalog/levelKit';
 import type { TownHallModel, TownHallVariant } from '../catalog/townHalls';
+import type { FlagModel, FlagVariant } from '../catalog/flags';
+import { HALL_FLAG_SPOT } from '../catalog/townHallLevels';
 import type { BuildingFrame, BuildingView } from './constructionView';
 import { SelectionRing } from './selectionRing';
 
@@ -16,17 +18,23 @@ export class TownHallView implements BuildingView {
   private readonly ring: SelectionRing;
   /** What the hall gains with its levels (a wing, a tower), switched by `building.level`. */
   private readonly levels: LevelDressing;
+  /** The base flag by the front (its own pick). */
+  private readonly flag: FlagModel;
 
   constructor(
     building: Building,
     world: World,
     variant: TownHallVariant,
     levels: LevelStyle,
+    flag: FlagVariant,
     teamColor: number,
   ) {
     this.model = variant.build(teamColor);
     this.levels = levels.build(teamColor);
     this.model.root.add(this.levels.root);
+    this.flag = flag.build(teamColor);
+    this.flag.root.position.set(HALL_FLAG_SPOT.x, 0, HALL_FLAG_SPOT.z);
+    this.model.root.add(this.flag.root);
     this.pickTarget = this.model.root;
     this.pickTarget.userData['entityId'] = building.id;
     this.pickTarget.userData['pickKind'] = 'building';
@@ -39,6 +47,8 @@ export class TownHallView implements BuildingView {
   update(building: Building, _world: World, f: BuildingFrame): void {
     this.model.setWoodStock(building.store.wood);
     this.levels.setLevel(building.level, building.upgrade !== null);
+    this.flag.setLevel(building.level);
+    this.flag.animate(f.time);
     this.ring.update(f.ring, f.time);
   }
 }

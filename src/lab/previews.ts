@@ -62,6 +62,8 @@ import { lineCells, setSurface } from '../sim/ground';
 import { createWorld } from '../sim/world';
 import { ROCK_STYLES } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
+import { FLAG_VARIANTS } from '../render/catalog/flags';
+import { HALL_FLAG_SPOT } from '../render/catalog/townHallLevels';
 import { SCOUT_VARIANTS } from '../render/catalog/scouts';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
@@ -138,8 +140,33 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         hall.setWoodStock(120);
         const levels = style.build(s.teamColor);
         hall.root.add(levels.root);
-        return { root: hall.root, setLevel: levels.setLevel };
+        const flag = s.design.baseFlag.build(s.teamColor);
+        flag.root.position.set(HALL_FLAG_SPOT.x, 0, HALL_FLAG_SPOT.z);
+        hall.root.add(flag.root);
+        return {
+          root: hall.root,
+          setLevel: (lv: number, up: boolean) => {
+            levels.setLevel(lv, up);
+            flag.setLevel(lv);
+          },
+        };
       });
+    }
+    case 'baseFlag': {
+      // The flag at its spot by your hall (in your chosen look, at level III), swaying.
+      const variant = resolveVariant(FLAG_VARIANTS, variantId);
+      const hall = s.design.townHall.build(s.teamColor);
+      hall.setWoodStock(120);
+      const levels = s.design.townHallLevels.build(s.teamColor);
+      levels.setLevel(3, false);
+      hall.root.add(levels.root);
+      const flag = variant.build(s.teamColor);
+      flag.setLevel(3);
+      flag.root.position.set(HALL_FLAG_SPOT.x, 0, HALL_FLAG_SPOT.z);
+      hall.root.add(flag.root);
+      const group = new Group();
+      group.add(hall.root);
+      return withUpdate(showcase(s, group, 9), (_dt, time) => flag.animate(time));
     }
     case 'storehouseLevels': {
       const style = resolveVariant(STOREHOUSE_LEVEL_STYLES, variantId);
