@@ -14,6 +14,7 @@
  */
 import { footprintOf } from '../buildings';
 import { HORSES, INTERACTION_MARGIN, secondsToTicks } from '../config';
+import { HEX_DIRS } from '../core/hex';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { rngFloat } from '../core/rng';
 import { isWalkable } from '../nav/navGrid';
@@ -37,8 +38,8 @@ export function spawnHerd(world: World, center: Vec2, count: number): void {
 
 function spawnWildHorse(world: World, home: Vec2, i: number): Unit {
   const owner = wildPlayer(world);
-  const a = (i / 6) * Math.PI * 2;
-  const at = { x: home.x + Math.cos(a) * 2, z: home.z + Math.sin(a) * 2 };
+  const dir = HEX_DIRS[i % 6] ?? { x: 1, z: 0 };
+  const at = { x: home.x + dir.x * 2, z: home.z + dir.z * 2 };
   const horse = spawnUnit(world, 'horse', owner, isWalkable(world.nav, at.x, at.z) ? at : home);
   horse.task = { kind: 'graze', home: { ...home }, spot: null, wait: secondsToTicks(1 + i), heldBy: null };
   return horse;

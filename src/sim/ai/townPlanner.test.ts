@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createStartingScenario } from '../scenario';
 import {
+  forestsNear,
+  insideWall,
   lodgeSpot,
-  nearestForest,
   roadEnds,
   roadLine,
   storeSpot,
+  towerSpots,
   townWall,
   trenchLines,
 } from './townPlanner';
@@ -27,17 +29,39 @@ describe('town planner', () => {
     expect(dist(spot, grove)).toBeLessThan(dist(hall.pos, grove));
   });
 
-  it("puts the Forester's Lodge at the edge of the nearest forest", () => {
+  it("puts the Forester's Lodge by the biggest forest near the town, its ring over the trees", () => {
     const spot = lodgeSpot(world, 0, hall)!;
-    const trees = nearestForest(world, hall.pos, 45);
-    const c = trees.reduce((a, t) => ({ x: a.x + t.pos.x / trees.length, z: a.z + t.pos.z / trees.length }), {
-      x: 0,
-      z: 0,
-    });
-    // Within its working ring (9 m) of the forest's middle, covering a good part of it.
-    expect(dist(spot, c)).toBeLessThanOrEqual(9);
-    const near = trees.filter((t) => dist(t.pos, spot) <= 9).length;
-    expect(near / trees.length).toBeGreaterThan(0.35);
+    expect(spot).toBeDefined();
+    const forest = forestsNear(world, hall.pos, 60)[0]!;
+    const near = forest.filter((t) => dist(t.pos, spot) <= 9).length;
+    expect(near).toBeGreaterThanOrEqual(4);
+  });
+
+  it('never falls back to a lodge spot away from trees', () => {
+    const bare = createStartingScenario(1);
+    for (const n of [...bare.nodes.values()]) if (n.kind === 'tree') removeResourceNode(bare, n);
+    expect(lodgeSpot(bare, 0, hall)).toBeUndefined();
+  });
+
+  it('spreads watchtowers beside the gates, apart from each other', () => {
+    const cleared = createStartingScenario(1);
+    for (const n of [...cleared.nodes.values()])
+      if (dist(n.pos, hall.pos) < 20) removeResourceNode(cleared, n);
+    const wall = townWall(cleared, 0, hall)!;
+    const threat = { x: 60, z: -60 };
+    const spots = towerSpots(cleared, 0, wall, threat);
+    expect(spots.length).toBeGreaterThanOrEqual(2);
+    // The first beside the gate toward the enemy (south).
+    const south = wall.gates.find((g) => g.z === wall.minZ)!;
+    expect(dist(spots[0]!, south)).toBeLessThan(5);
+    for (let i = 0; i < spots.length; i++)
+      for (let j = i + 1; j < spots.length; j++) expect(dist(spots[i]!, spots[j]!)).toBeGreaterThanOrEqual(8);
+    // A second call that knows the first tower doesn't pick its spot again.
+    const again = towerSpots(cleared, 0, wall, threat, [spots[0]!]);
+    expect(dist(again[0]!, spots[0]!)).toBeGreaterThanOrEqual(8);
+    // Room to grow: the wall leaves space round the buildings, and the test for inside works.
+    expect(insideWall(wall, 'storehouse', hall.pos)).toBe(true);
+    expect(insideWall(wall, 'storehouse', { x: wall.maxX + 1, z: hall.pos.z })).toBe(false);
   });
 
   it('lays a road from the hall to a building along the walking route, in a few corners', () => {

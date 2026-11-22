@@ -729,15 +729,28 @@ export function applyCommand(world: World, command: Command): void {
       const points = command.points
         .slice(0, command.post === 'guard' ? 1 : POSTS.maxPatrolPoints)
         .map((p) => clampToPlayableArea(world.terrain, { x: p.x, z: p.z }));
-      const post: Post = {
+      const radius = Math.max(3, Math.min(30, command.radius ?? POSTS.guardRadius));
+      // The same order again (same kind, points and radius) joins the post already
+      // there, so a guard reinforced one soldier at a time stays one rule.
+      const same = player.posts.find(
+        (p) =>
+          p.kind === command.post &&
+          p.radius === radius &&
+          p.points.length === points.length &&
+          p.points.every((q, i) => q.x === points[i]?.x && q.z === points[i]?.z),
+      );
+      const post: Post = same ?? {
         id: world.nextEntityId++,
         kind: command.post,
         points,
-        radius: Math.max(3, Math.min(30, command.radius ?? POSTS.guardRadius)),
-        unitIds: soldiers.map((u) => u.id),
+        radius,
+        unitIds: [],
       };
-      player.posts.push(post);
-      soldiers.forEach((u, i) => {
+      const first = post.unitIds.length;
+      post.unitIds.push(...soldiers.map((u) => u.id));
+      if (!same) player.posts.push(post);
+      soldiers.forEach((u, n) => {
+        const i = first + n;
         u.resume = null;
         u.path = null;
         // Patrols start spread over the round, so they don't all walk in a clump.
@@ -815,6 +828,8 @@ export function applyCommand(world: World, command: Command): void {
       const building = world.buildings.get(command.buildingId);
       if (!building || !building.complete || building.owner !== command.playerId) return;
       for (const unit of units) {
+        // Already on its way to be retrained: a second order would pay (and spend a horse) twice.
+        if (unit.task.kind === 'train') continue;
         const option = BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
         if (!option || (option.unlock && !isUnlocked(world, command.playerId, option.unlock))) continue;
         if ((option.horses ?? 0) > building.horses) continue;

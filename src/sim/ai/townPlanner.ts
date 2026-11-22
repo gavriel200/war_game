@@ -70,6 +70,7 @@ export function storeSpot(
   hall: Building,
   toward: Vec2,
   maxFromHall = 24,
+  ok: (p: Vec2) => boolean = () => true,
 ): Vec2 | undefined {
   const d = dist(hall.pos, toward);
   const ux = (toward.x - hall.pos.x) / Math.max(0.01, d);
@@ -78,24 +79,52 @@ export function storeSpot(
   const reach = Math.min(maxFromHall, d - 4);
   for (let t = reach; t >= 8; t -= 2) {
     const p = { x: hall.pos.x + ux * t, z: hall.pos.z + uz * t };
-    const spot = spotNear(world, me, 'storehouse', p, 0, 3, (q) => dist(q, hall.pos) <= maxFromHall);
+    const spot = spotNear(world, me, 'storehouse', p, 0, 3, (q) => dist(q, hall.pos) <= maxFromHall && ok(q));
     if (spot) return spot;
   }
-  return spotNear(world, me, 'storehouse', hall.pos, 6, maxFromHall);
+  // Nothing on the way: anywhere round the hall within reach, the side toward the grove first.
+  return (
+    spotNear(world, me, 'storehouse', hall.pos, 6, maxFromHall, (q) => ok(q) && dist(q, toward) <= d) ??
+    spotNear(world, me, 'storehouse', hall.pos, 6, maxFromHall, ok)
+  );
 }
 
 /**
- * A Forester's Lodge at the edge of the nearest forest: as close to the
- * trees' middle as it fits, so its working ring (ForestryDef.radius)
- * covers most of the forest.
+ * A Forester's Lodge by the biggest forest within `range` m of the hall
+ * (not simply the nearest grove: that one is the first to be cut bare),
+ * as close to the trees' middle as it fits, so its working ring
+ * (ForestryDef.radius) covers the forest. Undefined when no forest has room
+ * next to it: the caller skips the lodge rather than putting it anywhere
+ * (user: "the building that helps trees grow is not near trees").
  */
-export function lodgeSpot(world: World, me: PlayerId, hall: Building): Vec2 | undefined {
-  const trees = nearestForest(world, hall.pos, 45);
-  if (trees.length === 0) return spotNear(world, me, 'forester', hall.pos, 6, 30);
-  const c = centroid(trees);
+export function lodgeSpot(world: World, me: PlayerId, hall: Building, range = 60): Vec2 | undefined {
   const radius = BUILDING_DEFS.forester.forestry?.radius ?? 9;
-  // Prefer the side facing the town, within the working ring of the middle.
-  return spotNear(world, me, 'forester', c, 3, radius, (p) => dist(p, hall.pos) <= dist(c, hall.pos) + 2);
+  for (const trees of forestsNear(world, hall.pos, range)) {
+    if (trees.length < 6) break;
+    const c = centroid(trees);
+    const spot = spotNear(world, me, 'forester', c, 2, radius, (p) => treesWithin(trees, p, radius) >= 4);
+    if (spot) return spot;
+  }
+  return undefined;
+}
+
+/** The forests (standing trees, by area) with a tree within `range` m of `from`, biggest first. */
+export function forestsNear(world: World, from: Vec2, range: number): ResourceNode[][] {
+  const seen = new Set<number>();
+  const forests: ResourceNode[][] = [];
+  for (const n of world.nodes.values()) {
+    if (n.kind !== 'tree' || n.felled || seen.has(n.id) || dist(n.pos, from) > range) continue;
+    const area = areaOf(world, n).filter((t) => t.kind === 'tree' && !t.felled);
+    for (const t of area) seen.add(t.id);
+    forests.push(area);
+  }
+  return forests.sort((a, b) => b.length - a.length || (a[0]?.id ?? 0) - (b[0]?.id ?? 0));
+}
+
+function treesWithin(trees: readonly ResourceNode[], p: Vec2, r: number): number {
+  let n = 0;
+  for (const t of trees) if (dist(t.pos, p) <= r) n++;
+  return n;
 }
 
 /**
@@ -148,8 +177,14 @@ export function roadEnds(world: World, hall: Building, b: Building): [Vec2, Vec2
   return [out(doorSpot(world, hall)), out(doorSpot(world, b))];
 }
 
+/** Margin (m) between the town's buildings and its wall: room for the buildings to come. */
+const GROW = 7;
+
 /** The gap left in a wall for a gate: a hair under the gate's width, so the gate overlaps the wall ends. */
 const GATE_GAP = 2.4;
+
+/** Buildings that belong out by what they work (the forest, the pasture), not inside the wall. */
+export const OUTSIDERS: readonly BuildingKind[] = ['forester', 'ranch'];
 
 /** A rectangle round the town: its corners, the gates' spots (north and south sides), its sides. */
 export interface TownWall {
@@ -169,7 +204,7 @@ export interface TownWall {
  */
 export function townWall(world: World, me: PlayerId, hall: Building, reach = 26): TownWall | undefined {
   const core = [...world.buildings.values()].filter(
-    (b) => b.owner === me && !b.line && dist(b.pos, hall.pos) <= reach,
+    (b) => b.owner === me && !b.line && !OUTSIDERS.includes(b.kind) && dist(b.pos, hall.pos) <= reach,
   );
   let minX = Infinity;
   let maxX = -Infinity;
@@ -186,13 +221,14 @@ export function townWall(world: World, me: PlayerId, hall: Building, reach = 26)
   const gap = GATE_GAP / 2;
   // Each side's own margin (north, east, south, west): a side with something in the
   // way (trees, rocks) moves out on its own until every stretch can be laid.
-  const m = [4, 4, 4, 4];
-  const MAX = 14;
+  // Room to grow: later buildings must fit inside (user: buildings outside the walls make no sense).
+  const m = [GROW, GROW, GROW, GROW];
+  const MAX = GROW + 10;
   for (let tries = 0; tries < 48; tries++) {
-    const x0 = Math.round(minX - (m[3] ?? 4));
-    const x1 = Math.round(maxX + (m[1] ?? 4));
-    const z0 = Math.round(minZ - (m[2] ?? 4));
-    const z1 = Math.round(maxZ + (m[0] ?? 4));
+    const x0 = Math.round(minX - (m[3] ?? GROW));
+    const x1 = Math.round(maxX + (m[1] ?? GROW));
+    const z0 = Math.round(minZ - (m[2] ?? GROW));
+    const z1 = Math.round(maxZ + (m[0] ?? GROW));
     const gx = Math.round((x0 + x1) / 2);
     // North and south in two halves round a gate-wide gap (gates go in the gaps, so
     // nobody is ever walled in while the gates are built).
@@ -253,7 +289,7 @@ export function townWall(world: World, me: PlayerId, hall: Building, reach = 26)
           { x: gx, z: z0 },
         ],
       };
-    const next = (m[bad.side] ?? 4) + 1;
+    const next = (m[bad.side] ?? GROW) + 1;
     if (next > MAX) return undefined;
     m[bad.side] = next;
   }
@@ -295,19 +331,80 @@ export function trenchLines(wall: TownWall, threat: Vec2): Vec2[][] {
   return lines;
 }
 
-/** Watchtowers just inside the wall's corners, the ones toward the enemy first. */
-export function towerSpots(world: World, me: PlayerId, wall: TownWall, threat: Vec2): Vec2[] {
-  const inset = 2.2;
-  const corners: Vec2[] = [
-    { x: wall.minX + inset, z: wall.minZ + inset },
-    { x: wall.maxX - inset, z: wall.minZ + inset },
-    { x: wall.maxX - inset, z: wall.maxZ - inset },
-    { x: wall.minX + inset, z: wall.maxZ - inset },
-  ].sort((a, b) => dist(a, threat) - dist(b, threat));
+/**
+ * Watchtowers where they matter: beside the gates (the gate toward the
+ * enemy first), just inside the wall, where a thrower's reach covers the
+ * gate and the wall either side; then the corners toward the enemy. Never
+ * within `spacing` m of a tower already standing (two used to go up 3 m
+ * apart in one corner).
+ */
+export function towerSpots(
+  world: World,
+  me: PlayerId,
+  wall: TownWall,
+  threat: Vec2,
+  existing: readonly Vec2[] = [],
+  spacing = 8,
+): Vec2[] {
+  const inset = 2.4;
+  const byThreat = (a: Vec2, b: Vec2): number => dist(a, threat) - dist(b, threat);
+  const gates = [...wall.gates].sort(byThreat);
+  const wanted: Vec2[] = [];
+  for (const g of gates) {
+    const inZ = g.z >= (wall.minZ + wall.maxZ) / 2 ? g.z - inset : g.z + inset;
+    // Toward the threat's side of the gate first.
+    const side = threat.x >= g.x ? 1 : -1;
+    wanted.push({ x: g.x + side * 3.5, z: inZ }, { x: g.x - side * 3.5, z: inZ });
+  }
+  wanted.push(
+    ...[
+      { x: wall.minX + inset, z: wall.minZ + inset },
+      { x: wall.maxX - inset, z: wall.minZ + inset },
+      { x: wall.maxX - inset, z: wall.maxZ - inset },
+      { x: wall.minX + inset, z: wall.maxZ - inset },
+    ].sort(byThreat),
+  );
   const out: Vec2[] = [];
-  for (const c of corners) {
-    const p = spotNear(world, me, 'watchtower', c, 0, 3);
-    if (p) out.push(p);
+  const taken = [...existing];
+  for (const c of wanted) {
+    const p = spotNear(world, me, 'watchtower', c, 0, 2, (q) => taken.every((t) => dist(t, q) >= spacing));
+    if (p) {
+      out.push(p);
+      taken.push(p);
+    }
   }
   return out;
+}
+
+/** Whether a building of `kind` at `p` stands wholly inside the wall, `margin` m clear of it. */
+export function insideWall(wall: TownWall, kind: BuildingKind, p: Vec2, margin = 1.2): boolean {
+  const r = BUILDING_DEFS[kind].radius + margin;
+  return p.x - r >= wall.minX && p.x + r <= wall.maxX && p.z - r >= wall.minZ && p.z + r <= wall.maxZ;
+}
+
+/**
+ * Where the melee reserve waits: inside the gate toward the enemy, a few
+ * meters in toward the hall, so it meets a band at the gate or answers a
+ * breach anywhere on that side (its guard radius covers the side).
+ */
+export function reserveSpot(wall: TownWall, hall: Building, threat: Vec2): Vec2 {
+  const gate = [...wall.gates].sort((a, b) => dist(a, threat) - dist(b, threat))[0] ?? hall.pos;
+  const d = dist(gate, hall.pos);
+  const t = Math.min(5, d * 0.4) / Math.max(0.01, d);
+  return { x: gate.x + (hall.pos.x - gate.x) * t, z: gate.z + (hall.pos.z - gate.z) * t };
+}
+
+/** A riders' round outside the wall (`out` m beyond it), starting at the corner toward the enemy. */
+export function patrolRound(wall: TownWall, threat: Vec2, out = 6): Vec2[] {
+  const pts: Vec2[] = [
+    { x: wall.minX - out, z: wall.minZ - out },
+    { x: wall.maxX + out, z: wall.minZ - out },
+    { x: wall.maxX + out, z: wall.maxZ + out },
+    { x: wall.minX - out, z: wall.maxZ + out },
+  ];
+  let first = 0;
+  pts.forEach((p, i) => {
+    if (dist(p, threat) < dist(pts[first] as Vec2, threat)) first = i;
+  });
+  return [...pts.slice(first), ...pts.slice(0, first)];
 }

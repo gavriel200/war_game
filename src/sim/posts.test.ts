@@ -37,6 +37,22 @@ describe('guard posts and patrols', () => {
     expect(distance(a.pos, spot)).toBeLessThan(2.5);
   });
 
+  it('the same guard order again joins the post already there (one rule, spread out)', () => {
+    const world = setup();
+    const a = spawnUnit(world, 'clubman', 0, { x: 0, z: 0 });
+    const b = spawnUnit(world, 'clubman', 0, { x: 1, z: 0 });
+    const spot = { x: 8, z: 8 };
+    enqueueCommand(world, { type: 'setPost', playerId: 0, unitIds: [a.id], post: 'guard', points: [spot] });
+    runTicks(world, 2);
+    enqueueCommand(world, { type: 'setPost', playerId: 0, unitIds: [b.id], post: 'guard', points: [spot] });
+    runTicks(world, 20 * 8);
+    const posts = world.players[0]!.posts;
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.unitIds).toEqual([a.id, b.id]);
+    // The second stands round the spot, not on top of the first.
+    expect(distance(a.pos, b.pos)).toBeGreaterThan(0.8);
+  });
+
   it('a patrol walks its points in a loop', () => {
     const world = setup();
     const s = spawnUnit(world, 'slinger', 0, { x: 0, z: 0 });

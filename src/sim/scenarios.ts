@@ -10,10 +10,11 @@
  */
 import { createWoodAgeBot, think, type WoodAgeBot } from './ai/woodAgeBot';
 import { enqueueCommand } from './commands';
-import { secondsToTicks } from './config';
+import { secondsToTicks, UNIT_DEFS } from './config';
 import { addHerds, createStartingScenario } from './scenario';
 import { addEnemyVillage, setRaids } from './systems/raids';
 import { stepWorld } from './simulation';
+import type { Unit } from './types';
 import type { World } from './world';
 
 export type ScenarioId = 'start' | 'hall2' | 'hall3' | 'militia' | 'siege' | 'woodEnd';
@@ -65,10 +66,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
     done: (bot, world) => {
       if (bot.milestones.hallLevel3 === undefined) return false;
       const soldiers = [...world.units.values()].filter((u) => u.owner === bot.player);
-      return (
-        soldiers.filter((u) => u.kind === 'slinger').length >= 2 &&
-        soldiers.filter((u) => u.kind === 'clubman' || u.kind === 'spearman').length >= 4
-      );
+      return militiaReady(soldiers);
     },
   },
   {
@@ -82,10 +80,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
     done: (bot, world) => {
       if (bot.milestones.hallLevel3 === undefined) return false;
       const soldiers = [...world.units.values()].filter((u) => u.owner === bot.player);
-      return (
-        soldiers.filter((u) => u.kind === 'slinger').length >= 2 &&
-        soldiers.filter((u) => u.kind === 'clubman' || u.kind === 'spearman').length >= 4
-      );
+      return militiaReady(soldiers);
     },
   },
   {
@@ -96,6 +91,20 @@ export const SCENARIOS: readonly ScenarioDef[] = [
     done: (bot) => bot.milestones.hallLevel4 !== undefined,
   },
 ];
+
+/**
+ * The militia is ready: 2 slingers and 4 melee, and every soldier on a post
+ * (guarding, patrolling, in a tower), so the town you take over is defended
+ * the way the bot planned it, not soldiers standing about.
+ */
+function militiaReady(units: readonly Unit[]): boolean {
+  const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
+  return (
+    units.filter((u) => u.kind === 'slinger').length >= 2 &&
+    units.filter((u) => u.kind === 'clubman' || u.kind === 'spearman').length >= 4 &&
+    soldiers.every((u) => u.task.kind === 'guard' || u.task.kind === 'patrol' || u.task.kind === 'garrison')
+  );
+}
 
 export function scenarioDef(id: string): ScenarioDef | undefined {
   return SCENARIOS.find((s) => s.id === id);
