@@ -36,6 +36,7 @@ import { MOUNTAIN_STYLES, type MountainStyle } from '../render/catalog/mountains
 import { ROAD_STYLES, type RoadStyle } from '../render/catalog/roads';
 import { ROCK_STYLES, type RockStyle } from '../render/catalog/rocks';
 import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
+import { SCOUT_VARIANTS, type ScoutVariant } from '../render/catalog/scouts';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
@@ -87,6 +88,7 @@ export interface ActiveDesign {
   rocks: RockStyle;
   flora: FloraStyle;
   fog: FogStyle;
+  scout: ScoutVariant;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -128,5 +130,6 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     rocks: resolveVariant(ROCK_STYLES, pick('rocks')),
     flora: resolveVariant(FLORA_STYLES, pick('flora')),
     fog: resolveVariant(FOG_STYLES, pick('fog')),
+    scout: resolveVariant(SCOUT_VARIANTS, pick('scout')),
   };
 }

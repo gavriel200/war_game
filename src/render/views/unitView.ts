@@ -19,6 +19,7 @@ import type { Unit, UnitKind } from '../../sim/types';
 import { isInside, type World } from '../../sim/world';
 import { hasTech, playerStat } from '../../sim/tech';
 import type { BuilderVariant } from '../catalog/builders';
+import type { ScoutVariant } from '../catalog/scouts';
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
 import type { WorkerVariant } from '../catalog/workers';
@@ -38,6 +39,7 @@ export interface UnitLooks {
   worker: WorkerVariant;
   miner: MinerVariant;
   builder: BuilderVariant;
+  scout: ScoutVariant;
   sledge: SledgeVariant;
   militia: MilitiaVariant;
   horse: HorseVariant;
@@ -49,6 +51,7 @@ export function buildUnitModel(looks: UnitLooks, kind: UnitKind, team: number): 
     case 'worker':
     case 'miner':
     case 'builder':
+    case 'scout':
       return looks[kind].build(team);
     case 'rider':
       return looks.militia.build(team, 'clubman');

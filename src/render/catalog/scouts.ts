@@ -1,0 +1,131 @@
+/**
+ * Scout options (user: "add scout unit"): a light, fast lookout trained at
+ * the town hall who sees far. Same rig as the workers, slim build, travel
+ * clothes and a light weapon to show they range out alone; the team color
+ * stays prominent so a lone scout far from town still reads as yours.
+ */
+import { DEFAULT_PROPORTIONS, type HumanModel } from '../models/humanRig';
+import type { VariantMeta } from './types';
+import { person } from './workers';
+
+export interface ScoutVariant extends VariantMeta {
+  build(teamColor: number): HumanModel;
+}
+
+const SKIN = 0xe2b48c;
+const SKIN_TAN = 0xc99670;
+const LEATHER = 0x6a4428;
+const LEATHER_DARK = 0x4a3020;
+const BOOT = 0x3b2a1e;
+const GREEN_CLOTH = 0x4f5f3a;
+const BROWN_CLOTH = 0x6b5034;
+
+/** Lean and long-legged: built for distance. */
+const SLIM = { ...DEFAULT_PROPORTIONS };
+
+export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
+  {
+    id: 'hooded-ranger',
+    name: 'Hooded Ranger',
+    description:
+      'A woodland ranger: team hood and capelet over a green tunic, leg wraps and a light javelin.',
+    round: 1,
+    build: person(
+      (team) => ({
+        build: 'slim',
+        skin: SKIN_TAN,
+        hair: 0x3a2a1e,
+        hairStyle: 'short',
+        shirt: GREEN_CLOTH,
+        sleeves: 'long',
+        tunicSkirt: GREEN_CLOTH,
+        capelet: team,
+        hood: team,
+        trousers: 0x3e3a34,
+        boots: BOOT,
+        belt: LEATHER_DARK,
+        legWraps: 0xb8a888,
+        pouch: LEATHER,
+      }),
+      SLIM,
+      'javelin',
+    ),
+  },
+  {
+    id: 'outrider',
+    name: 'Outrider',
+    description:
+      'Team tunic and leather bracers, bare head, long hair tied back, a sling at the hip for hunting.',
+    round: 1,
+    build: person(
+      (team) => ({
+        build: 'slim',
+        skin: SKIN,
+        hair: 0x8a5a2e,
+        hairStyle: 'long',
+        shirt: team,
+        sleeves: 'rolled',
+        tunicSkirt: team,
+        trousers: BROWN_CLOTH,
+        boots: BOOT,
+        belt: LEATHER,
+        bracers: LEATHER_DARK,
+        pouch: LEATHER,
+      }),
+      SLIM,
+      'sling',
+    ),
+  },
+  {
+    id: 'pathfinder',
+    name: 'Pathfinder',
+    description:
+      'A trail-worn pathfinder in a brown travel cloak with a team capelet and a knit cap; carries a hand axe.',
+    round: 1,
+    build: person(
+      (team) => ({
+        build: 'slim',
+        skin: SKIN_TAN,
+        hair: 0x2e241c,
+        hairStyle: 'short',
+        beard: 0x2e241c,
+        shirt: BROWN_CLOTH,
+        sleeves: 'long',
+        vest: LEATHER,
+        capelet: team,
+        hat: { kind: 'knitCap', color: team },
+        trousers: 0x4a4038,
+        boots: BOOT,
+        belt: LEATHER_DARK,
+        legWraps: 0x8a7a60,
+      }),
+      SLIM,
+      'axe',
+    ),
+  },
+  {
+    id: 'quilted-lookout',
+    name: 'Quilted Lookout',
+    description:
+      'A padded team gambeson and a coif: a little sturdier looking, with a light spear for the road.',
+    round: 1,
+    build: person(
+      (team) => ({
+        build: 'slim',
+        skin: SKIN,
+        hair: 0x4a3020,
+        hairStyle: 'short',
+        shirt: team,
+        sleeves: 'long',
+        quilted: true,
+        hat: { kind: 'coif', color: 0xd9cdb0 },
+        trousers: 0x3e3a34,
+        boots: BOOT,
+        belt: LEATHER,
+        pouch: LEATHER_DARK,
+      }),
+      SLIM,
+      'spear',
+    ),
+  },
+];

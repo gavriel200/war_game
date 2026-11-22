@@ -27,6 +27,7 @@ export type CatalogCategory =
   | 'worker'
   | 'miner'
   | 'builder'
+  | 'scout'
   | 'trees'
   | 'fallenTrees'
   | 'stone'

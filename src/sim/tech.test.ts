@@ -154,6 +154,26 @@ describe('tech tree', () => {
   });
 });
 
+describe('scouts', () => {
+  it('are trained at the town hall once Scouting is researched; fastest on foot, they see furthest', () => {
+    const { world, at } = setup();
+    const hall = at('scouting');
+    expect(hall.kind).toBe('townHall');
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'scout' });
+    runTicks(world, 1);
+    expect(hall.queue).toEqual([]);
+    research(world, hall, 'scouting');
+    enqueueCommand(world, { type: 'train', playerId: 0, buildingId: hall.id, unit: 'scout' });
+    runUntil(world, () => [...world.units.values()].some((u) => u.kind === 'scout'), 1000);
+    const others = (['worker', 'clubman', 'slinger'] as const).map((k) => UNIT_DEFS[k]);
+    for (const d of others) {
+      expect(UNIT_DEFS.scout.sight).toBeGreaterThan(d.sight);
+      expect(UNIT_DEFS.scout.speed).toBeGreaterThan(d.speed);
+    }
+    expect(UNIT_DEFS.scout.damage).toBe(0);
+  });
+});
+
 describe('builders', () => {
   it("are trained at the Builder's Yard once researched, and build four times as fast as a worker", () => {
     const { world, at } = setup();

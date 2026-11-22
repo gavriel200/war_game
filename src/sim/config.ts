@@ -244,6 +244,33 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     sight: 6,
     armor: 0,
   },
+  /**
+   * A scout (user: "add scout unit"): the fastest on foot and sees furthest,
+   * so it pushes back the fog of war; it doesn't gather, build or fight.
+   */
+  scout: {
+    speed: 4.6,
+    radius: 0.33,
+    carryCapacity: 0,
+    gatherSeconds: 1,
+    pickupSeconds: 1,
+    gathers: [],
+    builds: false,
+    haulCapacity: 0,
+    carrySpeed: 1,
+    buildRate: 0,
+    autoBuildDefault: false,
+    studies: false,
+    studyRate: 0,
+    tends: false,
+    hp: 30,
+    damage: 0,
+    attackSeconds: 1,
+    range: 0.5,
+    ranged: false,
+    sight: 16,
+    armor: 0,
+  },
   /** Wooden club: quick, cheap, hits hard up close. */
   clubman: soldier({
     speed: 3.3,
@@ -439,6 +466,7 @@ export const HOUSED_BY: Record<UnitKind, BuildingKind | null> = {
   worker: 'townHall',
   miner: 'miningWorkshop',
   builder: 'builderYard',
+  scout: 'townHall',
   clubman: 'trainingYard',
   spearman: 'trainingYard',
   slinger: 'throwingRange',
@@ -731,7 +759,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     cost: {},
     buildSeconds: 0,
     // Workers cost wood: the Wood Age runs on timber (gold and stone come later).
-    trains: [{ unit: 'worker', cost: { wood: 40 }, seconds: 20 }],
+    trains: [
+      { unit: 'worker', cost: { wood: 40 }, seconds: 20 },
+      { unit: 'scout', cost: { wood: 50 }, seconds: 20, unlock: 'scouts' },
+    ],
     retrains: [],
     // Sledges: the worker walks in, and drags one out (carries 14 instead of 8).
     fits: [
