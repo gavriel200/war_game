@@ -142,6 +142,95 @@ function greatBarn(team: number): WarehouseModel {
 // ---------------------------------------------------------------- 2: market hall store
 
 /** An open-sided hall on posts: the goods stand under its roof, in plain sight. */
+const ROPE = 0xc9b48a;
+const SACK = 0xcdb98e;
+const BARREL = 0x7a5232;
+
+/** A cart wheel: a rim (flat cylinder on its side) with a hub. */
+function wheel(k: Kit, x: number, y: number, z: number, r: number): void {
+  k.cyl(r, 0.06, TIMBER_DARK, x, y, z, [Math.PI / 2, 0, 0], 10);
+  k.cyl(r * 0.25, 0.12, IRON, x, y, z, [Math.PI / 2, 0, 0], 6);
+}
+
+/** A barrel standing up, with two iron hoops. */
+function barrel(k: Kit, x: number, z: number, h = 0.5): void {
+  k.cyl(0.19, h, BARREL, x, h / 2 + 0.12, z, undefined, 9);
+  for (const y of [0.2, h - 0.08]) k.cyl(0.2, 0.03, IRON, x, y + 0.12, z, undefined, 9);
+}
+
+/** A tied grain sack. */
+function sack(k: Kit, x: number, z: number, lean = 0): void {
+  k.add(new SphereGeometry(0.17, 7, 5).scale(1, 1.25, 0.85), SACK, [x, 0.32, z], [0, 0, lean]);
+}
+
+/**
+ * Market-hall dressing (user: "add more detail overall, maybe some crane or
+ * something for moving it, or carts and stuff"): a handcart and barrels from
+ * I, a hoist jib on the east gable with a rope and a hanging crate (moved up
+ * to the loft door from III), a steelyard scale under the front beam, and a
+ * loaded wagon at IV. Kept inside the 4.4 x 3.4 m footprint.
+ */
+function marketDressing(d: Dressing): void {
+  // A handcart parked in the front-west bay (between the posts), shafts down.
+  const cart = new Kit();
+  const cx = -1.3;
+  cart.box(0.85, 0.08, 0.5, PLANKS, cx, 0.5, 1.42);
+  cart.box(0.85, 0.18, 0.04, PLANKS, cx, 0.62, 1.65);
+  cart.box(0.85, 0.18, 0.04, PLANKS, cx, 0.62, 1.19);
+  wheel(cart, cx, 0.32, 1.67, 0.3);
+  wheel(cart, cx, 0.32, 1.17, 0.3);
+  for (const z of [1.27, 1.57]) cart.box(0.75, 0.05, 0.05, TIMBER, cx + 0.68, 0.3, z, [0, 0, 0.42]);
+  cart.box(0.3, 0.22, 0.25, 0x8a6a48, cx - 0.15, 0.66, 1.42);
+  sack(cart, cx + 0.2, 1.42, 0.3);
+  d.from(1, cart);
+  // Barrels and sacks in the back bays.
+  const stock = new Kit();
+  barrel(stock, 1.05, -1.2);
+  barrel(stock, 1.45, -1.22, 0.42);
+  barrel(stock, -1.45, -1.2);
+  sack(stock, -1.05, -1.22, -0.2);
+  sack(stock, 2.0, 0.85, 0.15);
+  d.from(1, stock);
+  // A steelyard scale hanging from the middle front beam: arm, counterweight, pan.
+  const scale = new Kit();
+  scale.box(0.02, 0.3, 0.02, ROPE, 0, 2.0, 1.4);
+  scale.box(0.6, 0.04, 0.04, TIMBER_DARK, 0, 1.84, 1.4, [0, 0, 0.08]);
+  scale.box(0.1, 0.12, 0.1, IRON, -0.25, 1.76, 1.4);
+  for (const dx of [-0.08, 0.08]) scale.box(0.01, 0.35, 0.01, ROPE, 0.25 + dx, 1.64, 1.4);
+  scale.cyl(0.14, 0.03, IRON, 0.25, 1.46, 1.4, undefined, 9);
+  d.from(2, scale);
+  // The hoist: a jib out of the east gable, a pulley, rope and a hanging crate.
+  const hoist = (y: number): Kit => {
+    const k = new Kit();
+    k.box(0.6, 0.12, 0.12, TIMBER_DARK, 2.05, y, 0);
+    k.box(0.06, 0.5, 0.06, TIMBER, 1.95, y - 0.25, 0, [0, 0, -0.6]);
+    k.cyl(0.07, 0.05, IRON, 2.25, y - 0.08, 0, [Math.PI / 2, 0, 0], 8);
+    const drop = y - 1.15;
+    k.box(0.02, drop, 0.02, ROPE, 2.25, y - 0.1 - drop / 2, 0);
+    k.box(0.32, 0.28, 0.32, 0x8a6a48, 2.1, y - drop - 0.25, 0);
+    k.box(0.34, 0.03, 0.34, TIMBER_DARK, 2.1, y - drop - 0.12, 0);
+    return k;
+  };
+  d.when((l) => l <= 2, hoist(2.05));
+  const loftHoist = hoist(3.35);
+  loftHoist.box(0.05, 0.6, 0.55, 0x2a1d12, 2.02, 2.7, 0);
+  d.from(3, loftHoist);
+  // From IV, a four-wheeled wagon loaded with crates and a barrel in the front-east bay.
+  const wagon = new Kit();
+  const wx = 1.27;
+  wagon.box(1.05, 0.08, 0.5, PLANKS, wx, 0.62, 1.42);
+  wagon.box(1.05, 0.18, 0.04, PLANKS, wx, 0.74, 1.65);
+  wagon.box(1.05, 0.18, 0.04, PLANKS, wx, 0.74, 1.19);
+  for (const x of [wx - 0.35, wx + 0.35]) {
+    wheel(wagon, x, 0.3, 1.67, 0.28);
+    wheel(wagon, x, 0.3, 1.17, 0.28);
+  }
+  wagon.box(0.36, 0.3, 0.36, 0x8a6a48, wx - 0.28, 0.81, 1.42);
+  wagon.box(0.3, 0.26, 0.3, 0x7a5a3a, wx - 0.26, 1.09, 1.42);
+  wagon.cyl(0.15, 0.38, BARREL, wx + 0.25, 0.85, 1.42, undefined, 9);
+  d.from(4, wagon);
+}
+
 function marketHall(team: number): WarehouseModel {
   const d = new Dressing();
   const ground = new Kit();
@@ -181,6 +270,7 @@ function marketHall(team: number): WarehouseModel {
   // A bell for market days at V, banners from IV.
   d.from(4, banner(new Kit(), team, -1.9, 1.5, 1.6, 0.3, 0.8));
   d.from(5, banner(new Kit(), team, 1.9, 1.5, 1.6, 0.3, 0.8));
+  marketDressing(d);
   for (let lv = 3; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 2.1, -1.55, 1.55, 3.2));
   d.building(2, scaffold(new Kit(), -2.1, 2.1, -1.55, -0.9, 2.3));
   // Goods under the roof, in rows.

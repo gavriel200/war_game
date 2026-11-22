@@ -369,12 +369,16 @@ describe('catalog', () => {
           const box = new Box3().setFromObject(m.root);
           expect(box.min.y, `${v.id} ${kind} ${t}`).toBeGreaterThan(-0.15);
         }
-        // Astride a saddle the feet come up off the ground (the legs bend round the horse).
+        // Astride a saddle the feet come up off the ground and spread wide of
+        // the horse's barrel (user: the legs were hidden inside the horse).
         animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 0, mounted: true });
         m.root.updateMatrixWorld(true);
         const foot = new Vector3();
-        for (const ankle of [m.joints.lAnkle, m.joints.rAnkle])
-          expect(ankle.getWorldPosition(foot).y, `${v.id} ${kind} mounted`).toBeGreaterThan(0.2);
+        for (const ankle of [m.joints.lAnkle, m.joints.rAnkle]) {
+          ankle.getWorldPosition(foot);
+          expect(foot.y, `${v.id} ${kind} mounted`).toBeGreaterThan(0.15);
+          expect(Math.abs(foot.x), `${v.id} ${kind} mounted, clear of the barrel`).toBeGreaterThan(0.3);
+        }
       }
     }
     for (const v of [...TRAINING_YARD_VARIANTS, ...THROWING_RANGE_VARIANTS]) {

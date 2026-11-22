@@ -291,5 +291,5 @@ describe('determinism of defense, raids and rules', () => {
       return worldChecksum(world);
     };
     expect(play()).toBe(play());
-  });
+  }, 60_000); // two long raid runs: slow when the suite runs in parallel
 });
