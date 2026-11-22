@@ -4,7 +4,7 @@
  * Also runs building placement: a preview follows the cursor until the
  * player clicks a valid spot (or cancels).
  */
-import { isSite } from '../sim/buildings';
+import { isSite, needsRepair } from '../sim/buildings';
 import type { Effects } from '../render/effects';
 import type { PlacementGhost } from '../render/placementGhost';
 import type { Hover } from '../render/worldView';
@@ -339,7 +339,8 @@ export class InputController {
   /**
    * Right-click with units selected, by what is under the cursor:
    * - a resource some of them can gather → gather (workers wood, miners stone and gold);
-   * - your construction site, or a building being upgraded → build it;
+   * - an enemy unit or building → soldiers attack it;
+   * - your construction site, or a building being upgraded → build it; damaged → repair it;
    * - your building with research under way → go in and study (learners);
    * - your store that takes what some of them carry → put it away there;
    * - your building that retrains some of them → go train there (workers at a workshop);
@@ -361,9 +362,24 @@ export class InputController {
 
     const buildingId = picker.building(x, y);
     const building = buildingId === null ? undefined : world.buildings.get(buildingId);
+    // An enemy building: soldiers attack it.
+    if (building && building.owner !== playerId) {
+      const soldiers = unitIds.some((id) => {
+        const u = world.units.get(id);
+        return u !== undefined && UNIT_DEFS[u.kind].damage > 0;
+      });
+      if (soldiers) {
+        this.deps.issue({ type: 'attack', playerId, unitIds, targetId: building.id });
+        effects.gatherPing(building.pos);
+        return;
+      }
+    }
     if (building && building.owner === playerId) {
       const units = unitIds.map((id) => world.units.get(id));
-      if (isSite(building) && units.some((u) => u !== undefined && UNIT_DEFS[u.kind].builds)) {
+      if (
+        (isSite(building) || needsRepair(building)) &&
+        units.some((u) => u !== undefined && UNIT_DEFS[u.kind].builds)
+      ) {
         this.deps.issue({ type: 'build', playerId, unitIds, buildingId: building.id });
         effects.gatherPing(building.pos);
         return;

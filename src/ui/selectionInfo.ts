@@ -4,7 +4,7 @@
  */
 import { ranchRoom } from '../sim/systems/horses';
 import { fellSeconds, isLoose, isStandingTree } from '../sim/systems/looseGoods';
-import { buildFraction, siteCost } from '../sim/buildings';
+import { buildingHp, buildingMaxHp, buildFraction, siteCost } from '../sim/buildings';
 import {
   BUILDING_DEFS,
   FOREST,
@@ -341,11 +341,18 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
     }
     case 'attack': {
       const foe = world.units.get(task.targetId);
+      const target = foe ? undefined : world.buildings.get(task.targetId);
       return {
         activity: 'fighting',
-        label: foe ? `Fighting a ${unitKindName(foe.kind).toLowerCase()}` : 'Fighting',
+        label: foe
+          ? `Fighting a ${unitKindName(foe.kind).toLowerCase()}`
+          : target
+            ? `Attacking the ${buildingName(target.kind)}`
+            : 'Fighting',
       };
     }
+    case 'breach':
+      return { activity: 'fighting', label: 'Breaking through a wall' };
     case 'attackMove':
       return { activity: 'moving', label: 'Marching, ready to fight' };
     case 'wrangle':
@@ -488,6 +495,20 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   const units = [...world.units.values()].filter((u) => u.owner === owner);
 
   const stats: Stat[] = [];
+  if (!building.line) {
+    const max = Math.round(buildingMaxHp(building));
+    const hp = Math.round(buildingHp(building));
+    const repairing = [...world.units.values()].some(
+      (u) => u.task.kind === 'build' && u.task.buildingId === building.id,
+    );
+    stats.push({
+      label: 'Health',
+      value:
+        building.damage > 0 && building.complete
+          ? `${hp} / ${max}${repairing ? ' (repairing)' : ' (right-click with builders to repair)'}`
+          : `${hp} / ${max}`,
+    });
+  }
   for (const r of ['wood', 'stone', 'gold'] as const) {
     if (buildingCapacity(world, building, r) > 0 || building.store[r] > 0)
       stats.push({

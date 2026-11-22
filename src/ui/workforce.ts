@@ -97,6 +97,7 @@ export function jobOf(unit: Unit): Job {
       return 'idle';
     case 'attack':
     case 'attackMove':
+    case 'breach':
       return 'fighting';
     case 'drill':
       return 'training';

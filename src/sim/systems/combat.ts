@@ -13,16 +13,33 @@
  * Drill: a soldier sent into its hall (UnitDef.drillsAt) practises inside
  * until fully drilled, then comes out: melee hits harder, ranged aims
  * better (COMBAT.drill).
+ *
+ * Buildings fight back with nothing but take blows (BUILDING_COMBAT): a
+ * soldier with no enemy in sight attacks enemy buildings it sees; one
+ * marching on a town that finds the way shut by a wall breaks down the gate
+ * or knocks a hole in the wall (sim/walls.ts). A building whose health runs
+ * out is destroyed (what it held spills out, as when demolished for nothing).
  */
-import { doorSpot, footprintOf } from '../buildings';
-import { COMBAT, INTERACTION_MARGIN, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
-import { distance, distanceSq } from '../core/vec2';
+import { buildingArmor, buildingHp, doorSpot, footprintOf } from '../buildings';
+import {
+  BUILDING_COMBAT,
+  COMBAT,
+  INTERACTION_MARGIN,
+  secondsToTicks,
+  UNIT_DEFS,
+  WATCHTOWER,
+  WALLS,
+} from '../config';
+import { distance, distanceSq, type Vec2 } from '../core/vec2';
 import { rngFloat } from '../core/rng';
+import { dismantleBuilding } from '../dismantle';
+import { footprintDistance } from '../footprint';
 import { unitStat } from '../tech';
 import { terrainHeight } from '../terrain';
-import type { AttackTask, Building, DrillTask, GarrisonTask, Unit } from '../types';
+import type { AttackTask, BreachTask, Building, DrillTask, GarrisonTask, Unit } from '../types';
+import { breachAt, damageWall, enemyWallNear, nearestOnSegment, wallArmor, wallTier } from '../walls';
 import { isInside, resumeWork, type World } from '../world';
-import { approach, moveAlong } from './movement';
+import { approach, moveAlong, withinReach } from './movement';
 
 /** Soldiers fight; workers, miners and builders don't. */
 export function fights(unit: Unit): boolean {
@@ -101,8 +118,15 @@ export function combatSystem(world: World): void {
     }
     if (!fights(unit) || isInside(unit)) continue;
     const task = unit.task;
-    if ((task.kind === 'idle' || task.kind === 'attackMove') && (world.tick + unit.id) % scan === 0) {
-      const foe = nearestEnemy(world, unit, UNIT_DEFS[unit.kind].sight);
+    if (
+      (task.kind === 'idle' || task.kind === 'attackMove' || task.kind === 'breach') &&
+      (world.tick + unit.id) % scan === 0
+    ) {
+      const sight = UNIT_DEFS[unit.kind].sight;
+      // People first; with nobody about, enemy buildings in sight (not while breaking through a wall).
+      const foe =
+        nearestEnemy(world, unit, sight) ??
+        (task.kind === 'breach' ? undefined : nearestEnemyBuilding(world, unit, sight));
       if (foe) {
         // Marching on afterwards (or standing again).
         unit.resume = task.kind === 'attackMove' ? task : null;
@@ -111,11 +135,19 @@ export function combatSystem(world: World): void {
       }
     }
     if (unit.task.kind === 'attackMove') {
-      if (moveAlong(world, unit, unit.task.target, 0.6) !== 'moving') {
+      const result = moveAlong(world, unit, unit.task.target, 0.6);
+      if (result === 'stuck') breakThrough(world, unit, unit.task.target);
+      else if (result === 'arrived') {
         unit.task = { kind: 'idle' };
         unit.path = null;
       }
     } else if (unit.task.kind === 'attack') updateAttack(world, unit, unit.task);
+    else if (unit.task.kind === 'breach') updateBreach(world, unit, unit.task);
+  }
+  // Buildings with no health left fall (after everyone has struck).
+  for (const b of [...world.buildings.values()]) {
+    if (b.damage <= 0 || buildingHp(b) > 0) continue;
+    destroyBuilding(world, b);
   }
   // The dead fall after everyone has struck this tick.
   for (const unit of [...world.units.values()]) {
@@ -132,6 +164,11 @@ export function combatSystem(world: World): void {
 }
 
 function updateAttack(world: World, unit: Unit, task: AttackTask): void {
+  const building = world.buildings.get(task.targetId);
+  if (building) {
+    updateSiege(world, unit, building);
+    return;
+  }
   const target = world.units.get(task.targetId);
   if (!target || target.hp <= 0 || isInside(target)) {
     resumeWork(unit);
@@ -176,6 +213,161 @@ function strike(world: World, unit: Unit, target: Unit, d: number, reach: number
     target.task = { kind: 'attack', targetId: unit.id };
     target.path = null;
   }
+}
+
+/** Closes in on an enemy building and strikes it when in reach. */
+function updateSiege(world: World, unit: Unit, b: Building): void {
+  if (b.owner === unit.owner || buildingHp(b) <= 0) {
+    resumeWork(unit);
+    return;
+  }
+  const def = UNIT_DEFS[unit.kind];
+  const reach = unitStat(world, unit.owner, unit.kind, 'range');
+  const footprint = footprintOf(b);
+  const slack = def.ranged ? 0 : COMBAT.meleeSlack;
+  if (!withinReach(unit, footprint, b.pos, reach + slack)) {
+    const result = approach(world, unit, footprint, b.pos, def.ranged ? reach * 0.85 : INTERACTION_MARGIN);
+    if (result === 'stuck') {
+      // Can't get at it (behind a wall): break through on the way.
+      unit.path = null;
+      breakThrough(world, unit, b.pos);
+    }
+    return;
+  }
+  unit.path = null;
+  if (unit.cooldown > 0) return;
+  unit.cooldown = secondsToTicks(def.attackSeconds);
+  const d = footprintDistance(footprint, b.pos, unit.pos) - def.radius;
+  // A building is a big target: easy to hit.
+  const hit = def.ranged ? rngFloat(world.rng) < Math.min(1, hitChance(unit, d, reach) + 0.3) : true;
+  const at = nearestPointOf(b, unit.pos);
+  if (hit) b.damage += buildingDamage(world, unit, buildingArmor(b));
+  world.events.push({
+    type: 'attack',
+    attackerId: unit.id,
+    targetId: b.id,
+    ranged: def.ranged,
+    hit,
+    from: { ...unit.pos },
+    at,
+    flight: def.ranged ? distance(unit.pos, at) / COMBAT.missileSpeed : 0,
+  });
+}
+
+/** Damage a blow does to a building or wall with `armor` (thrown missiles do a share). */
+function buildingDamage(world: World, unit: Unit, armor: number): number {
+  const def = UNIT_DEFS[unit.kind];
+  const share = def.ranged ? BUILDING_COMBAT.rangedShare : 1 + COMBAT.drill.damageBonus * drillShare(unit);
+  return Math.max(1, unitStat(world, unit.owner, unit.kind, 'damage') * share - armor);
+}
+
+/** Roughly where on a building a blow from `from` lands (its edge toward the attacker). */
+function nearestPointOf(b: Building, from: Vec2): Vec2 {
+  const d = Math.max(0.01, distance(from, b.pos));
+  const edge = Math.max(0, d - footprintDistance(footprintOf(b), b.pos, from));
+  return { x: b.pos.x + ((from.x - b.pos.x) / d) * edge, z: b.pos.z + ((from.z - b.pos.z) / d) * edge };
+}
+
+/**
+ * The way to `goal` is shut: go for the nearest enemy gate within reach of
+ * where it stopped, else knock a hole in the nearest enemy wall; with
+ * neither about, stand.
+ */
+function breakThrough(world: World, unit: Unit, goal: Vec2): void {
+  const gate = nearestEnemyGate(world, unit, 6);
+  if (gate) {
+    unit.resume = unit.task.kind === 'attackMove' ? unit.task : { kind: 'attackMove', target: { ...goal } };
+    unit.task = { kind: 'attack', targetId: gate.id };
+    unit.path = null;
+    return;
+  }
+  const wall = enemyWallNear(world, unit.owner, unit.pos, 3.5);
+  if (wall) {
+    unit.resume = unit.task.kind === 'attackMove' ? unit.task : { kind: 'attackMove', target: { ...goal } };
+    unit.task = { kind: 'breach', at: wall.point };
+    unit.path = null;
+    return;
+  }
+  unit.task = { kind: 'idle' };
+  unit.path = null;
+}
+
+function nearestEnemyGate(world: World, unit: Unit, range: number): Building | undefined {
+  let best: Building | undefined;
+  let bestSq = range * range;
+  for (const b of world.buildings.values()) {
+    if (b.kind !== 'gate' || b.owner === unit.owner || !b.complete) continue;
+    const d = distanceSq(unit.pos, b.pos);
+    if (d < bestSq) {
+      best = b;
+      bestSq = d;
+    }
+  }
+  return best;
+}
+
+/** Strikes the wall at `task.at` until it gives way, then marches on. */
+function updateBreach(world: World, unit: Unit, task: BreachTask): void {
+  const wall = enemyWallNear(world, unit.owner, task.at, 0.8);
+  if (!wall) {
+    resumeWork(unit);
+    return;
+  }
+  const def = UNIT_DEFS[unit.kind];
+  const reach = unitStat(world, unit.owner, unit.kind, 'range');
+  const d = nearestOnSegment(wall.segment, unit.pos).distance - def.radius;
+  if (d > reach + (def.ranged ? 0 : COMBAT.meleeSlack) + 0.4) {
+    if (moveAlong(world, unit, task.at, def.radius + Math.min(reach, 1.2) + 0.3) === 'stuck')
+      unit.path = null;
+    return;
+  }
+  unit.path = null;
+  if (unit.cooldown > 0) return;
+  unit.cooldown = secondsToTicks(def.attackSeconds);
+  const broke = damageWall(
+    world,
+    wall.segment,
+    task.at,
+    buildingDamage(world, unit, wallArmor(wallTier(wall.segment))),
+  );
+  world.events.push({
+    type: 'attack',
+    attackerId: unit.id,
+    targetId: unit.id,
+    ranged: def.ranged,
+    hit: true,
+    from: { ...unit.pos },
+    at: { ...task.at },
+    flight: def.ranged ? distance(unit.pos, task.at) / COMBAT.missileSpeed : 0,
+  });
+  if (broke) resumeWork(unit);
+}
+
+/** The nearest enemy building (not a road or line site) within `range` m, or undefined. */
+export function nearestEnemyBuilding(world: World, unit: Unit, range: number): Building | undefined {
+  let best: Building | undefined;
+  let bestSq = range * range;
+  for (const b of world.buildings.values()) {
+    if (b.owner === unit.owner || b.line) continue;
+    const d = footprintDistance(footprintOf(b), b.pos, unit.pos);
+    if (d * d < bestSq) {
+      best = b;
+      bestSq = d * d;
+    }
+  }
+  return best;
+}
+
+/**
+ * A building destroyed in battle: everything it held spills out (into its
+ * owner's other stores or onto the ground), nothing of its cost comes back;
+ * a gate leaves a hole in its wall.
+ */
+export function destroyBuilding(world: World, b: Building): void {
+  const pos = { ...b.pos };
+  dismantleBuilding(world, b, 0);
+  if (b.kind === 'gate') breachAt(world, pos, WALLS.breachWidth / 2);
+  world.events.push({ type: 'buildingDestroyed', playerId: b.owner, buildingId: b.id, kind: b.kind, pos });
 }
 
 /** Where a miss lands: a little past or short of the target (shown only). */

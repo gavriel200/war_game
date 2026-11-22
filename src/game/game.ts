@@ -841,6 +841,19 @@ export class Game {
           );
         } else this.effects.puff(event.at, 0.9, 0xc85a3a);
       }
+      if (event.type === 'buildingDestroyed') {
+        this.effects.puff(event.pos, 1.2, 0x8a7a62);
+        this.effects.puff({ x: event.pos.x + 0.8, z: event.pos.z - 0.6 }, 0.6, 0x6a5a48);
+        if (event.playerId === LOCAL_PLAYER)
+          this.hud.notify(`Your <b>${buildingName(event.kind)}</b> was destroyed`, 'warn');
+      }
+      if (event.type === 'wallBreached') {
+        this.effects.puff(event.pos, 0.8, 0x8a7a62);
+        if (event.playerId === LOCAL_PLAYER)
+          this.hud.notify('The enemy has broken through a <b>wall</b>!', 'warn');
+      }
+      if (event.type === 'gateClosed' && event.playerId === LOCAL_PLAYER && event.closed)
+        this.hud.notify('Enemies near: a <b>gate</b> is shut', 'warn');
       if (event.type === 'unitDied' && event.playerId === LOCAL_PLAYER) {
         this.hud.notify(
           `${unitKindName(event.kind)} <b>${villagerName(event.unitId, this.world.seed)}</b> has fallen`,

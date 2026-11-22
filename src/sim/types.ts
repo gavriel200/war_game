@@ -78,6 +78,8 @@ export interface Structure {
   owner: PlayerId;
   from: Vec2;
   to: Vec2;
+  /** Walls: damage taken toward the next breach (WALLS.hp). */
+  damage?: number;
 }
 
 /** How a unit chooses its way: the quickest (roads, avoiding slow ground) or the shortest. */
@@ -210,10 +212,16 @@ export interface TendTask {
   progress: number;
 }
 
-/** Fight one enemy: close in to reach (melee) or range (ranged), then strike when ready. */
+/** Fight one enemy, a unit or a building: close in to reach (melee) or range (ranged), then strike when ready. */
 export interface AttackTask {
   kind: 'attack';
   targetId: EntityId;
+}
+
+/** Knock a hole in an enemy wall at `at` (a point on it): strike it until it gives way. */
+export interface BreachTask {
+  kind: 'breach';
+  at: Vec2;
 }
 
 /** Walk somewhere, fighting any enemy met on the way, then carry on. */
@@ -272,6 +280,7 @@ export type UnitTask =
   | TendTask
   | AttackTask
   | AttackMoveTask
+  | BreachTask
   | DrillTask
   | GarrisonTask
   | WrangleTask
@@ -375,7 +384,7 @@ export interface Building {
   research: ResearchSlot[];
   /** 1 when built; upgrades raise it (BuildingDef.levels). */
   level: number;
-  /** An upgrade under way (paid), and ticks done. */
+  /** An upgrade under way (builders bring its materials, as for a new site), and ticks done. */
   upgrade: { progress: number } | null;
   /** Which resources a storehouse takes (player's choice); null = whatever its kind takes. */
   accepts: ResourceType[] | null;
@@ -387,6 +396,10 @@ export interface Building {
   foals: number[];
   /** Ranches: ticks toward the next foal (while two or more horses are kept and there's room). */
   breeding: number;
+  /** Damage taken (health = buildingMaxHp − damage); at full health 0. Builders repair it. */
+  damage: number;
+  /** Gates: shut against enemies nearby (their opening is taken out of the nav grid). */
+  closed: boolean;
 }
 
 /** One topic under research at a building. */
@@ -435,6 +448,9 @@ export type SimEvent =
       flight: number;
     }
   | { type: 'unitDied'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; pos: Vec2 }
+  | { type: 'buildingDestroyed'; playerId: PlayerId; buildingId: EntityId; kind: BuildingKind; pos: Vec2 }
+  | { type: 'wallBreached'; playerId: PlayerId; pos: Vec2 }
+  | { type: 'gateClosed'; playerId: PlayerId; buildingId: EntityId; closed: boolean }
   | { type: 'upgradeComplete'; playerId: PlayerId; buildingId: EntityId; level: number }
   /** A new unit came out of a building (bought), or an existing one finished retraining. */
   | { type: 'unitReady'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; retrained: boolean }

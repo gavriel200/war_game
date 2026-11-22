@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { buildingHp, buildingMaxHp } from './buildings';
+import { enqueueCommand } from './commands';
+import { BUILDING_DEFS } from './config';
+import { isWalkable } from './nav/navGrid';
+import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
+import { addPlayer, spawnBuilding, spawnUnit } from './world';
+
+function setup() {
+  const world = createTestWorld();
+  addPlayer(world, 'Raiders', 0xb83a2e);
+  return world;
+}
+
+describe('buildings under attack', () => {
+  it('every building has health, more at higher levels; a site only for the share built', () => {
+    const world = setup();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 10, z: 0 });
+    expect(buildingHp(store)).toBe(BUILDING_DEFS.storehouse.hp);
+    store.level = 3;
+    expect(buildingMaxHp(store)).toBeGreaterThan(BUILDING_DEFS.storehouse.hp * 1.5);
+    const site = spawnBuilding(world, 'storehouse', 0, { x: -10, z: 0 }, false);
+    expect(buildingMaxHp(site)).toBeLessThan(BUILDING_DEFS.storehouse.hp * 0.2);
+  });
+
+  it('soldiers ordered at an enemy building strike it down; what it held spills out', () => {
+    const world = setup();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    store.accepts = ['wood'];
+    store.store.wood = 100;
+    const clubs = [0, 1, 2].map((i) => spawnUnit(world, 'clubman', 1, { x: 6 + i, z: 0 }));
+    enqueueCommand(world, {
+      type: 'attack',
+      playerId: 1,
+      unitIds: clubs.map((c) => c.id),
+      targetId: store.id,
+    });
+    runTicks(world, 60);
+    expect(store.damage).toBeGreaterThan(0);
+    runUntil(world, () => !world.buildings.has(store.id), 20 * 400);
+    expect(world.buildings.has(store.id)).toBe(false);
+    // Its wood lies on the ground (nowhere else to keep it).
+    const piles = [...world.nodes.values()].filter((n) => n.kind === 'woodPile');
+    expect(piles.reduce((n, p) => n + p.amount, 0)).toBe(100);
+  });
+
+  it('idle soldiers attack enemy buildings they see when nobody is about', () => {
+    const world = setup();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    const club = spawnUnit(world, 'clubman', 1, { x: 5, z: 0 });
+    runTicks(world, 30);
+    expect(club.task.kind).toBe('attack');
+    expect(club.task.kind === 'attack' && club.task.targetId).toBe(store.id);
+  });
+
+  it('builders repair a damaged building', () => {
+    const world = setup();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    store.damage = 100;
+    const w = spawnUnit(world, 'worker', 0, { x: 4, z: 0 });
+    enqueueCommand(world, { type: 'build', playerId: 0, unitIds: [w.id], buildingId: store.id });
+    runUntil(world, () => store.damage === 0, 20 * 200);
+    expect(store.damage).toBe(0);
+    runTicks(world, 2);
+    expect(w.task.kind).toBe('idle');
+  });
+});
+
+describe('walls and gates under attack', () => {
+  function walled() {
+    const world = setup();
+    world.players[0]!.devInstantBuild = true;
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    stockpile(world, 0).wood = 500;
+    // A closed square of wall round the hall.
+    enqueueCommand(world, {
+      type: 'placeLine',
+      playerId: 0,
+      building: 'fence',
+      points: [
+        { x: -12, z: 12 },
+        { x: 12, z: 12 },
+        { x: 12, z: -12 },
+        { x: -12, z: -12 },
+        { x: -12, z: 12 },
+      ],
+    });
+    runTicks(world, 2);
+    return world;
+  }
+
+  it('raiders who find the way shut knock a hole in the wall and march on', () => {
+    const world = walled();
+    expect(isWalkable(world.nav, 0, 12)).toBe(false);
+    const raiders = [0, 1, 2].map((i) => spawnUnit(world, 'clubman', 1, { x: -1 + i, z: 20 }));
+    for (const r of raiders) r.task = { kind: 'attackMove', target: { x: 0, z: 4 } };
+    runUntil(world, () => world.events.some((e) => e.type === 'wallBreached'), 20 * 120);
+    // The north side is split in two either side of the hole.
+    expect(world.structures.filter((s) => s.kind === 'fence').length).toBe(5);
+    expect(raiders.some((r) => r.pos.z < 11)).toBe(false);
+    runUntil(world, () => raiders.some((r) => r.pos.z < 10), 20 * 30);
+    expect(raiders.some((r) => r.pos.z < 10)).toBe(true);
+  });
+
+  it('a gate shuts when enemies come near and opens when they have gone', () => {
+    const world = walled();
+    world.players[0]!.techs.push('gates');
+    enqueueCommand(world, {
+      type: 'placeBuilding',
+      playerId: 0,
+      building: 'gate',
+      pos: { x: 0, z: 12 },
+      unitIds: [],
+    });
+    runTicks(world, 2);
+    const gate = [...world.buildings.values()].find((b) => b.kind === 'gate')!;
+    expect(gate.complete).toBe(true);
+    expect(isWalkable(world.nav, 0, 12)).toBe(true);
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: 22 });
+    runTicks(world, 12);
+    expect(gate.closed).toBe(true);
+    expect(isWalkable(world.nav, 0, 12)).toBe(false);
+    world.units.delete(raider.id);
+    runTicks(world, 12);
+    expect(gate.closed).toBe(false);
+  });
+});

@@ -154,6 +154,8 @@ export function spawnBuilding(
     horses: 0,
     foals: [],
     breeding: 0,
+    damage: 0,
+    closed: false,
   };
   world.buildings.set(building.id, building);
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, 1);
@@ -163,7 +165,7 @@ export function spawnBuilding(
 /** Removes a building (e.g. a cancelled construction site), freeing its ground. */
 export function removeBuilding(world: World, building: Building): void {
   world.buildings.delete(building.id);
-  if (building.kind === 'gate' && building.complete) setGate(world, building, -1);
+  if (building.kind === 'gate' && building.complete && !building.closed) setGate(world, building, -1);
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, -1);
 }
 

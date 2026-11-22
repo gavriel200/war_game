@@ -11,11 +11,16 @@
  * Upgrades are built the same way: a finished building with an upgrade
  * ordered is a site for the next level (its materials and work), and keeps
  * working meanwhile. Nothing moves without builders.
+ *
+ * Builders sent to a damaged building repair it (no materials, just work:
+ * BUILDING_COMBAT.repairPerBuildRate); auto-builders repair by themselves
+ * when there's no site to build.
  */
 import {
   buildTicks,
   footprintOf,
   isSite,
+  needsRepair,
   lineBand,
   setSiteProgress,
   siteCost,
@@ -24,10 +29,12 @@ import {
 import { polylineCells, setSurface } from '../ground';
 import {
   AUTO_BUILD_SECONDS,
+  BUILDING_COMBAT,
   BUILDING_DEFS,
   INTERACTION_MARGIN,
   RESOURCE_TYPES,
   secondsToTicks,
+  TICK_SECONDS,
   UNIT_DEFS,
   WALL_TIERS,
 } from '../config';
@@ -70,13 +77,17 @@ function autoBuild(world: World): void {
     if (!UNIT_DEFS[unit.kind].builds) continue;
     let best: Building | undefined;
     let bestSq = Infinity;
-    for (const site of world.buildings.values()) {
-      if (!isSite(site) || site.owner !== unit.owner) continue;
-      const d = distanceSq(site.pos, unit.pos);
-      if (d < bestSq) {
-        best = site;
-        bestSq = d;
+    // Sites first; with none, damaged buildings to repair.
+    for (const repairs of [false, true]) {
+      for (const site of world.buildings.values()) {
+        if (site.owner !== unit.owner || !(repairs ? needsRepair(site) : isSite(site))) continue;
+        const d = distanceSq(site.pos, unit.pos);
+        if (d < bestSq) {
+          best = site;
+          bestSq = d;
+        }
       }
+      if (best) break;
     }
     if (!best) continue;
     unit.resume = null;
@@ -108,6 +119,10 @@ function workAllowed(site: Building): number {
 
 function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
   const site = world.buildings.get(task.buildingId);
+  if (site && !isSite(site) && needsRepair(site)) {
+    repair(world, unit, site);
+    return;
+  }
   if (!site || !isSite(site)) {
     resumeWork(unit);
     return;
@@ -197,6 +212,16 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
       if (approach(world, unit, footprint, site.pos, WAIT_MARGIN) === 'stuck') unit.path = null;
       return;
   }
+}
+
+/** Walks up to a damaged building and works the damage off; done, back to what it was doing. */
+function repair(world: World, unit: Unit, b: Building): void {
+  const result = approach(world, unit, footprintOf(b), b.pos, INTERACTION_MARGIN);
+  if (result === 'stuck') unit.path = null;
+  if (result !== 'arrived') return;
+  const perTick = BUILDING_COMBAT.repairPerBuildRate * TICK_SECONDS;
+  b.damage = Math.max(0, b.damage - unitStat(world, unit.owner, unit.kind, 'buildRate') * perTick);
+  if (b.damage <= 0) resumeWork(unit);
 }
 
 /**
