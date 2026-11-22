@@ -467,9 +467,11 @@
     },
     "foundations": {
       "selected": "packed-earth",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "packed-earth": "the wood and stone ones dont realy change between each version change please have them do update"
+      },
       "history": [
         {
           "at": "2026-11-17T23:06:34.744Z",
@@ -490,14 +492,15 @@
           "resolution": "Packed Earth: flagstones and kerb laid close (no wide gaps); the yard now has five steps: earth, planks, wider deck, flagstones + kerb, dressed kerb + paved path"
         }
       ],
-      "changeSummary": "Packed Earth: flagstones and kerb laid close (no wide gaps); the yard now has five steps: earth, planks, wider deck, flagstones + kerb, dressed kerb + paved path",
-      "updatedAt": "2026-11-21T18:38:09.577Z"
+      "updatedAt": "2026-11-22T08:40:07.145Z"
     },
     "scriptorium": {
-      "selected": null,
-      "status": "review",
+      "selected": "science-alchemist",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "science-alchemist": "love this add more detail and texture"
+      },
       "history": [
         {
           "at": "2026-11-17T22:45:25.811Z",
@@ -521,14 +524,15 @@
           "resolution": "Round 4, houses of science in five levels (timber I-III, stone IV-V), each adding instruments: Stargazer's Tower (from your #12: armillary terrace + telescope), Alchemist's House (still, flasks, orrery), Observatory Hall (quadrant, dome, globe). Pick one."
         }
       ],
-      "changeSummary": "Round 4, houses of science in five levels (timber I-III, stone IV-V), each adding instruments: Stargazer's Tower (from your #12: armillary terrace + telescope), Alchemist's House (still, flasks, orrery), Observatory Hall (quadrant, dome, globe). Pick one.",
-      "updatedAt": "2026-11-21T18:38:10.182Z"
+      "updatedAt": "2026-11-22T08:39:29.033Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "store-watch-corners-stone": "i like it but also in time the small shed should be bigger and store more not just change in type and not sure about the small watch tower on top\nand in the front of it have the sign tha would easily be understood as strage and also bellow somehow clean and nice which one it will be"
+      },
       "history": [
         {
           "at": "2026-11-17T23:06:33.494Z",
@@ -549,8 +553,7 @@
           "resolution": "Level boards removed. Now five levels, wood first: II timber lookout + nicer cottage, III timber gate tower + second lookout, IV stone plinth, V your stone version"
         }
       ],
-      "changeSummary": "Level boards removed. Now five levels, wood first: II timber lookout + nicer cottage, III timber gate tower + second lookout, IV stone plinth, V your stone version",
-      "updatedAt": "2026-11-21T18:38:10.802Z"
+      "updatedAt": "2026-11-22T08:38:28.139Z"
     },
     "townHallLevels": {
       "selected": "hall-stone-watchtower",
@@ -578,7 +581,103 @@
         }
       ],
       "updatedAt": "2026-11-21T18:40:29.205Z"
+    },
+    "watchtower": {
+      "selected": "log-tower",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "log-tower": "but it needs abit more texture and detail where is the way to get up where is the ladder"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T08:36:55.140Z"
+    },
+    "builderYard": {
+      "selected": "timber-shed",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "timber-shed": "but it also needs evolution that unlocks more skills to learn over time for better wood related stuff"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T08:39:03.915Z"
+    },
+    "sledge": {
+      "selected": null,
+      "status": "open",
+      "notes": "ok the sledg should have evolutoin as well with reasurch starting with #2 and then #3 and then one with weeles",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-22T08:40:43.948Z"
+    },
+    "horse": {
+      "selected": null,
+      "status": "open",
+      "notes": "please make the horse abit less squeare and have multiple colors not just one and also the people dont sit on it right and also should show horst with different sledges",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-22T08:41:31.216Z"
+    },
+    "ranch": {
+      "selected": "stable-paddock",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "stable-paddock": "but improve it make more detail and also evolution updates and more texture"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T08:42:01.964Z"
+    },
+    "walls": {
+      "selected": "timber-walls",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "timber-walls": "love this but make the evolution from 3 to 5 to have good walkable place for people"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T08:42:48.164Z"
+    },
+    "gate": {
+      "selected": "post-gate",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "post-gate": "needs evolution levels too same as the wall"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T08:43:03.162Z"
+    },
+    "militia": {
+      "selected": "hide-warband",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "hide-warband": "each one needs abit more detail and also animations for thier attack shown"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T08:43:37.079Z"
+    },
+    "trainingYard": {
+      "selected": "drill-square",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "drill-square": "more detail and also show more evolutions\nand need to show animation of training while its training someone"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T08:44:23.713Z"
+    },
+    "throwingRange": {
+      "selected": "target-lane",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "target-lane": "more detail and also show more evolutions\nand need to show animation of training while its training someone"
+      },
+      "history": [],
+      "updatedAt": "2026-11-22T08:44:19.569Z"
     }
   },
-  "updatedAt": "2026-11-21T18:40:29.713Z"
+  "updatedAt": "2026-11-22T08:44:24.228Z"
 }
