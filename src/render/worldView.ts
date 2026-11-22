@@ -8,7 +8,10 @@ import { type Camera, Group, Mesh, type Object3D, type Scene, type Vector3 } fro
 import type { ActiveDesign } from '../design/design';
 import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
-import { traineesAt } from '../sim/buildings';
+import { type TraineeInfo, traineesAt } from '../sim/buildings';
+import { hasTech } from '../sim/tech';
+import { MILITIA_KINDS, type MilitiaKind } from './catalog/militia';
+import type { Trainee } from './views/hallDrill';
 import { HallDrill } from './views/hallDrill';
 import { getPlayer, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
@@ -152,7 +155,7 @@ export class WorldView {
         model.root.add(drill.root);
         return new ConstructionView(building, world, model.root, team, (b, w, time) => {
           model.setLevel?.(b.level, b.upgrade !== null);
-          drill.update(traineesAt(w, b), time);
+          drill.update(drillers(traineesAt(w, b)), time, hasTech(w, b.owner, 'shields'));
         });
       }
       case 'scriptorium': {
@@ -358,4 +361,21 @@ export class WorldView {
   unitIds(): IterableIterator<EntityId> {
     return this.units.keys();
   }
+}
+
+/** What the hall's trainees drill as (riders drill on foot, with their own weapon). */
+function drillers(trainees: readonly TraineeInfo[]): Trainee[] {
+  const out: Trainee[] = [];
+  for (const t of trainees) {
+    const kind: MilitiaKind | null =
+      t.kind === 'rider'
+        ? 'clubman'
+        : t.kind === 'horseSpearman'
+          ? 'spearman'
+          : (MILITIA_KINDS as readonly string[]).includes(t.kind)
+            ? (t.kind as MilitiaKind)
+            : null;
+    if (kind) out.push({ kind, skill: t.skill });
+  }
+  return out;
 }

@@ -1,6 +1,7 @@
 /** Building helpers shared by the construction, production and retraining systems. */
 import {
   BUILDING_DEFS,
+  COMBAT,
   type LineDef,
   NAV,
   RESOURCE_TYPES,
@@ -16,7 +17,7 @@ import { type Footprint, footprintBoundingRadius, type FootprintPart } from './f
 import { cellCenter, isWalkable } from './nav/navGrid';
 import { nearestWalkableCell } from './nav/pathfinding';
 import { addCosts } from './cost';
-import type { Building, Cost } from './types';
+import type { Building, Cost, UnitKind } from './types';
 import type { World } from './world';
 
 /** The ground a building or site occupies: its kind's footprint, or its line's shape. */
@@ -191,18 +192,32 @@ export function doorSpot(world: World, building: Building): Vec2 {
   return cell >= 0 ? cellCenter(world.nav, cell) : spot;
 }
 
+/** Someone training at a building: what they come out as, and how well drilled already (0–1). */
+export interface TraineeInfo {
+  kind: UnitKind;
+  skill: number;
+}
+
 /**
- * How many people are training at a building right now: units ordered
- * there (the first is being trained), units inside retraining or being
- * fitted, and soldiers inside drilling. Read-only, for feedback (the
- * militia halls show that many drilling).
+ * Who is training at a building right now: the unit being trained from
+ * its queue, units inside retraining (as what they'll become) or being
+ * fitted, and soldiers inside drilling (with how far their drill has
+ * got). Read-only, for feedback (the militia halls show them drilling).
  */
-export function traineesAt(world: World, building: Building): number {
-  let n = building.queue.length > 0 ? 1 : 0;
+export function traineesAt(world: World, building: Building): TraineeInfo[] {
+  const out: TraineeInfo[] = [];
+  const first = building.queue[0];
+  if (first !== undefined) out.push({ kind: first, skill: 0 });
+  const full = secondsToTicks(COMBAT.drill.seconds);
   for (const unit of world.units.values()) {
     const t = unit.task;
-    if (t.kind === 'train' && t.phase === 'training' && t.buildingId === building.id) n++;
-    else if (t.kind === 'drill' && t.phase === 'drilling' && t.buildingId === building.id) n++;
+    if (t.kind === 'train' && t.phase === 'training' && t.buildingId === building.id) {
+      const to = t.gear
+        ? unit.kind
+        : BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind)?.to;
+      out.push({ kind: to ?? unit.kind, skill: Math.min(1, unit.drilled / full) });
+    } else if (t.kind === 'drill' && t.phase === 'drilling' && t.buildingId === building.id)
+      out.push({ kind: unit.kind, skill: Math.min(1, unit.drilled / full) });
   }
-  return n;
+  return out;
 }

@@ -503,11 +503,9 @@
     },
     "scriptorium": {
       "selected": "science-alchemist",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "science-alchemist": "add animation for the chimny clouds"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-17T22:45:25.811Z",
@@ -538,9 +536,19 @@
             "science-alchemist": "love this add more detail and texture"
           },
           "resolution": "Alchemist's House: herbs drying under the eave, a hanging flask sign, a bubbling cauldron on a fire pit, green smoke and mortar courses on the chimneys, daub patches on the plaster, block joints in the stone, a woodpile, books and a mortar."
+        },
+        {
+          "at": "2026-11-22T11:42:50.388Z",
+          "selected": "science-alchemist",
+          "notes": "",
+          "variantNotes": {
+            "science-alchemist": "add animation for the chimny clouds"
+          },
+          "resolution": "Chimney smoke now rises, drifts and thins out on a loop (green puffs from every chimney at every level)."
         }
       ],
-      "updatedAt": "2026-11-22T11:05:32.818Z"
+      "changeSummary": "Chimney smoke now rises, drifts and thins out on a loop (green puffs from every chimney at every level).",
+      "updatedAt": "2026-11-22T11:42:50.388Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
@@ -580,11 +588,9 @@
     },
     "townHallLevels": {
       "selected": "hall-rising-manor",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hall-rising-manor": "but also lets have some sort of  symbole at the front so its easy to see that its the base"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-17T23:06:32.852Z",
@@ -610,9 +616,19 @@
             "hall-stone-watchtower": "i do love this one but i would love some more changes with the roof or something the shilds and stuff please have another ai think and lookup other example and stuff of how it should evolve also look at real life exampe of evolution ofhouses and changes over the years"
           },
           "resolution": "Researched how real halls evolved (roof thatch, shingle, tile, slate; smoke hole, louvre, chimney; shields, gable board, banner, arms panel). Round 3: three options that keep your wing and watchtower and change roof, smoke and heraldry at every level: Norse to Norman, English Manor, Hanseatic."
+        },
+        {
+          "at": "2026-11-22T11:42:51.024Z",
+          "selected": "hall-rising-manor",
+          "notes": "",
+          "variantNotes": {
+            "hall-rising-manor": "but also lets have some sort of  symbole at the front so its easy to see that its the base"
+          },
+          "resolution": "A standard marks the base at every level: a tall team banner with a gold crown by the hall's front, carved pole from III, stone plinth and gilded finial at V; chimney stacks smoke."
         }
       ],
-      "updatedAt": "2026-11-22T11:04:27.255Z"
+      "changeSummary": "A standard marks the base at every level: a tall team banner with a gold crown by the hall's front, carved pole from III, stone plinth and gilded finial at V; chimney stacks smoke.",
+      "updatedAt": "2026-11-22T11:42:51.024Z"
     },
     "watchtower": {
       "selected": "log-tower",
@@ -668,11 +684,9 @@
     },
     "horse": {
       "selected": "rounded-cob",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "rounded-cob": "do it even better looking connect the bones make sure animation is good"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:07.761Z",
@@ -680,9 +694,19 @@
           "notes": "please make the horse abit less squeare and have multiple colors not just one and also the people dont sit on it right and also should show horst with different sledges",
           "variantNotes": {},
           "resolution": "Round 2: three rounded horses (Rounded Cob, Sleek Courser, Shaggy Highland), each with 5-6 coats that a herd mixes; a saddle with stirrups and riders sitting astride; a pulling harness, shown with horses pulling each sledge tier. Pick one."
+        },
+        {
+          "at": "2026-11-22T11:42:51.606Z",
+          "selected": "rounded-cob",
+          "notes": "",
+          "variantNotes": {
+            "rounded-cob": "do it even better looking connect the bones make sure animation is good"
+          },
+          "resolution": "Rigged again: legs bend at knee and hock and sink into shoulder and thigh muscles, the neck and head nod on their own pivot, the tail swings; a true four-beat walk; standing horses swish their tails, rest a hind leg and graze. Mane lies along the neck; a rounded saddle."
         }
       ],
-      "updatedAt": "2026-11-22T11:07:08.223Z"
+      "changeSummary": "Rigged again: legs bend at knee and hock and sink into shoulder and thigh muscles, the neck and head nod on their own pivot, the tail swings; a true four-beat walk; standing horses swish their tails, rest a hind leg and graze. Mane lies along the neck; a rounded saddle.",
+      "updatedAt": "2026-11-22T11:42:51.606Z"
     },
     "ranch": {
       "selected": "stable-paddock",
@@ -704,11 +728,9 @@
     },
     "walls": {
       "selected": "timber-walls",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "timber-walls": "but leave openings for reange fighters to shoot from the wall"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:08.962Z",
@@ -718,9 +740,19 @@
             "timber-walls": "love this but make the evolution from 3 to 5 to have good walkable place for people"
           },
           "resolution": "Timber Walls: III a wide plank wall-walk on posts and braces behind a loopholed breastwork, with a handrail, a roof and ladders; IV people walk on a wide stone base behind a timber hoarding, with stone steps up; V a flagged walk between a crenellated parapet and a low inner wall, with stone stairs."
+        },
+        {
+          "at": "2026-11-22T11:42:52.206Z",
+          "selected": "timber-walls",
+          "notes": "",
+          "variantNotes": {
+            "timber-walls": "but leave openings for reange fighters to shoot from the wall"
+          },
+          "resolution": "Openings to shoot from at every tier: arrow slits and a firing step at II, an open breastwork with an embrasure every meter at III and IV, arrow slits in the stone merlons at V."
         }
       ],
-      "updatedAt": "2026-11-22T11:07:56.191Z"
+      "changeSummary": "Openings to shoot from at every tier: arrow slits and a firing step at II, an open breastwork with an embrasure every meter at III and IV, arrow slits in the stone merlons at V.",
+      "updatedAt": "2026-11-22T11:42:52.206Z"
     },
     "gate": {
       "selected": "post-gate",
@@ -742,11 +774,9 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hide-warband": "the range attacks need better animations and also show me the projectile fly for this\n\nand for the spear make sure they hold it in two hands and attack better"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:10.178Z",
@@ -756,17 +786,25 @@
             "hide-warband": "each one needs abit more detail and also animations for thier attack shown"
           },
           "resolution": "Hide Warband: bracers, wrapped shins, fur collars and team shields on the back for melee men, a stone pouch for slingers, spare javelins for javelineers. New attack animations: club strike, spear lunge, javelin throw, sling whirl, used in battle."
+        },
+        {
+          "at": "2026-11-22T11:42:52.789Z",
+          "selected": "hide-warband",
+          "notes": "",
+          "variantNotes": {
+            "hide-warband": "the range attacks need better animations and also show me the projectile fly for this\n\nand for the spear make sure they hold it in two hands and attack better"
+          },
+          "resolution": "Spearmen hold the spear in both hands (the left hand follows the shaft) and chamber back before a lunging thrust; javelin throw with follow-through, a reach for the next javelin and a long draw back; the sling whirls flat overhead twice before the whip. In the lab the stones and javelins fly at straw targets; in the game missiles are bigger and javelins have points."
         }
       ],
-      "updatedAt": "2026-11-22T11:09:02.328Z"
+      "changeSummary": "Spearmen hold the spear in both hands (the left hand follows the shaft) and chamber back before a lunging thrust; javelin throw with follow-through, a reach for the next javelin and a long draw back; the sling whirls flat overhead twice before the whip. In the lab the stones and javelins fly at straw targets; in the game missiles are bigger and javelins have points.",
+      "updatedAt": "2026-11-22T11:42:52.789Z"
     },
     "trainingYard": {
       "selected": "drill-square",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "drill-square": "love it, add shilds for later upgrade for fighters - make sure the animation for training is with the right fighter type and level dont just far"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:10.796Z",
@@ -776,9 +814,19 @@
             "drill-square": "more detail and also show more evolutions\nand need to show animation of training while its training someone"
           },
           "resolution": "Drill Square: more detail (barrel, bench, shield rack, sparring ring, armour stand) and five levels (plank shed, framed barracks, stone footing and stakes, stone barracks and wall). While anyone trains or drills there, soldiers drill at the posts."
+        },
+        {
+          "at": "2026-11-22T11:42:53.372Z",
+          "selected": "drill-square",
+          "notes": "",
+          "variantNotes": {
+            "drill-square": "love it, add shilds for later upgrade for fighters - make sure the animation for training is with the right fighter type and level dont just far"
+          },
+          "resolution": "Wicker shields on the melee men's forearms once Wicker Shields is researched (the lab shows them from level IV). The drill shows whoever really trains there, as what they train as, recruits slow and drilled men quick (the lab shows recruits at I up to drilled men at V)."
         }
       ],
-      "updatedAt": "2026-11-22T11:09:49.625Z"
+      "updatedAt": "2026-11-22T11:42:53.372Z",
+      "changeSummary": "Wicker shields on the melee men's forearms once Wicker Shields is researched (the lab shows them from level IV). The drill shows whoever really trains there, as what they train as, recruits slow and drilled men quick (the lab shows recruits at I up to drilled men at V)."
     },
     "throwingRange": {
       "selected": "target-lane",
@@ -799,5 +847,5 @@
       "updatedAt": "2026-11-22T11:10:15.295Z"
     }
   },
-  "updatedAt": "2026-11-22T11:10:15.862Z"
+  "updatedAt": "2026-11-22T11:42:53.373Z"
 }

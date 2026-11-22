@@ -10,7 +10,7 @@ import { TrenchesView } from '../trenchesView';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { describe, expect, it } from 'vitest';
 import { createTerrainSpec } from '../../sim/terrain';
-import { animateHuman, attackAction } from '../models/humanAnimation';
+import { animateHuman, attackAction, SPEAR_GRIP } from '../models/humanAnimation';
 import { MILITIA_KINDS, MILITIA_VARIANTS } from './militia';
 import { createMountainRock } from '../mountainRock';
 import { FLORA_STYLES } from './flora';
@@ -386,6 +386,42 @@ describe('catalog', () => {
         expect(spot.z, v.id).toBeGreaterThan(fp.minZ);
         expect(spot.z, v.id).toBeLessThan(fp.maxZ);
       }
+    }
+  });
+
+  it('holds the spear in both hands through the whole thrust', () => {
+    for (const v of MILITIA_VARIANTS) {
+      const m = v.build(0x3a6fd8, 'spearman');
+      const hand = new Vector3();
+      const grip = new Vector3();
+      for (let t = 0; t < 1; t += 0.1) {
+        animateHuman(m, { action: 'thrust', walkPhase: 0, swing: t, time: t });
+        m.root.updateMatrixWorld(true);
+        m.lHand.getWorldPosition(hand);
+        // The left hand is on the shaft: close to the spear's line, between the grip limits.
+        const a = m.handTool.localToWorld(grip.set(0, -SPEAR_GRIP.near, 0)).clone();
+        const b = m.handTool.localToWorld(grip.set(0, -SPEAR_GRIP.far, 0)).clone();
+        const ab = b.clone().sub(a);
+        const f = Math.min(1, Math.max(0, hand.clone().sub(a).dot(ab) / ab.lengthSq()));
+        const onShaft = a.clone().addScaledVector(ab, f);
+        expect(hand.distanceTo(onShaft), `${v.id} t=${t.toFixed(1)}`).toBeLessThan(0.06);
+      }
+    }
+  });
+
+  it('walks a horse on jointed legs: knees bend in the stride, hooves stay near the ground', () => {
+    for (const v of HORSE_VARIANTS.filter((h) => h.round >= 2)) {
+      const h = v.build(0x3a6fd8, 1);
+      let lowest = Infinity;
+      let highest = -Infinity;
+      for (let t = 0; t < 1; t += 0.05) {
+        h.animate(t, true);
+        const box = new Box3().setFromObject(h.root);
+        lowest = Math.min(lowest, box.min.y);
+        highest = Math.max(highest, box.min.y);
+      }
+      expect(lowest, v.id).toBeGreaterThan(-0.12);
+      expect(highest, v.id).toBeLessThan(0.1);
     }
   });
 

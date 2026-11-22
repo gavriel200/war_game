@@ -83,6 +83,8 @@ export interface HumanModel {
   loads: Record<ResourceType, Group>;
   /** Chest height, used for picking and popups. */
   centerHeight: number;
+  /** A shield on the left forearm (melee militia), shown once Wicker Shields is researched. */
+  shield?: Object3D;
 }
 
 const HANDLE = new CylinderGeometry(0.016, 0.02, 0.72, 6);

@@ -14,6 +14,7 @@
  * the body's center.
  */
 import type { ResourceType } from '../../sim/types';
+import { gripLeftHandOnShaft } from './handGrip';
 import { type HumanModel, type HumanTool, JOINTS, type JointName } from './humanRig';
 
 type Angles = readonly [number, number, number];
@@ -477,31 +478,75 @@ const THRUST_LAND: PoseInput = {
   lift: -0.1,
 };
 
-/** A spear drawn back at the hip and driven forward in a lunge. */
+/**
+ * The spear in both hands (user: "make sure they hold it in two hands and
+ * attack better"): chambered back at the hip, the weight on the back foot,
+ * then driven forward in a lunge, the arms extending along the shaft. Only
+ * the right arm is keyed: the left hand is put on the shaft afterwards
+ * (`gripLeftHand`), wherever the spear goes.
+ */
 const THRUST_KEYS: readonly Key[] = [
-  key(0, THRUST_LAND),
-  key(0.35, {
+  key(0, { ...THRUST_LAND, rShoulder: [-0.5, 0, -0.6], rElbow: [-0.85, 0, 0] }),
+  key(0.2, {
     ...THRUST_LAND,
-    ...spine(0.15, -0.1),
-    rShoulder: [-0.9, 0, 0.1],
-    rElbow: [-0.9, 0, 0],
+    ...spine(0.25, -0.25),
+    rShoulder: [-0.4, 0, -0.7],
+    rElbow: [-0.95, 0, 0],
+    lift: -0.08,
+  }),
+  key(0.45, {
+    ...spine(0.1, 0.1),
+    neck: [-0.1, 0, 0],
+    rShoulder: [0.0, 0, -0.7],
+    rElbow: [-1.45, 0, 0],
+    lHip: [-0.4, 0, 0],
+    lKnee: [0.35, 0, 0],
+    rHip: [0.2, 0, 0],
+    rKnee: [0.25, 0, 0],
     lift: -0.05,
   }),
-  key(0.75, {
-    ...spine(-0.05, 0.5),
-    neck: [0, -0.4, 0],
-    rShoulder: [0.35, 0, 0.1],
-    rElbow: [-1.9, 0, 0],
-    lShoulder: [-1.1, 0, 0.3],
-    lElbow: [-0.7, 0, 0],
-    lHip: [-0.35, 0, 0],
-    lKnee: [0.3, 0, 0],
+  // Chambered: drawn back past the hip, the body coiled and leaning back.
+  key(0.8, {
+    ...spine(-0.08, 0.55),
+    neck: [0.02, -0.5, 0],
+    rShoulder: [0.35, 0, -0.3],
+    rElbow: [-1.75, 0, 0],
+    lHip: [-0.4, 0, 0],
+    lKnee: [0.25, 0, 0],
     rHip: [0.15, 0, 0],
-    rKnee: [0.2, 0, 0],
-    lift: -0.04,
+    rKnee: [0.35, 0, 0],
+    lift: -0.06,
   }),
-  key(1, THRUST_LAND, 'in'),
+  key(1, { ...THRUST_LAND, rShoulder: [-0.5, 0, -0.6], rElbow: [-0.85, 0, 0] }, 'in'),
 ];
+
+/** The left hand holds the spear this far along the shaft ahead of the right hand (sliding as it thrusts). */
+export const SPEAR_GRIP = { near: 0.14, far: 0.36 } as const;
+
+/**
+ * The right wrist through the thrust (pitch, yaw), so the shaft stays level
+ * and points at the foe while the arm moves: [swing, pitch, yaw].
+ */
+const THRUST_WRIST: readonly (readonly [number, number, number])[] = [
+  [0, -0.5, 0],
+  [0.2, -0.5, 0],
+  [0.45, -0.1, -0.1],
+  [0.8, 0.1, -0.5],
+  [1, -0.5, 0],
+];
+
+function thrustWrist(t: number, out: { pitch: number; yaw: number }): void {
+  for (let i = 1; i < THRUST_WRIST.length; i++) {
+    const b = THRUST_WRIST[i] ?? [1, 0, 0];
+    if (t > b[0] && i < THRUST_WRIST.length - 1) continue;
+    const a = THRUST_WRIST[i - 1] ?? b;
+    const f = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0] || 1)));
+    out.pitch = a[1] + (b[1] - a[1]) * f;
+    out.yaw = a[2] + (b[2] - a[2]) * f;
+    return;
+  }
+}
+const wrist = { pitch: 0, yaw: 0 };
 
 const THROW_RELEASE: PoseInput = {
   ...spine(0.35, -0.4),
@@ -517,65 +562,136 @@ const THROW_RELEASE: PoseInput = {
   lift: -0.05,
 };
 
-/** A javelin drawn back above the shoulder, the left arm aiming, then hurled overarm. */
+/**
+ * The javelin (user: "the range attacks need better animations"): let go at
+ * 0/1, the body follows through bent forward, the empty hand reaches over
+ * the shoulder for the next javelin, brings it up by the ear, then draws it
+ * far back with the left arm pointing at the target and the weight on the
+ * back leg, and hurls it overarm with a step.
+ */
 const THROW_KEYS: readonly Key[] = [
   key(0, THROW_RELEASE),
-  key(0.3, { ...THROW_RELEASE, ...spine(0.1, 0), rShoulder: [-1.0, 0, 0.1], rElbow: [-0.8, 0, 0] }),
-  key(0.75, {
-    ...spine(-0.15, 0.55),
-    neck: [0, -0.45, 0],
-    rShoulder: [-2.4, 0, -0.45],
+  key(0.18, {
+    ...spine(0.5, -0.55),
+    neck: [-0.25, 0.4, 0],
+    rShoulder: [-0.7, 0, 0.55],
+    rElbow: [-0.2, 0, 0],
+    lShoulder: [0.2, 0, 0.1],
+    lElbow: [-0.7, 0, 0],
+    lHip: [-0.5, 0, 0],
+    lKnee: [0.45, 0, 0],
+    rHip: [0.35, 0, 0],
+    rKnee: [0.3, 0, 0],
+    rAnkle: [-0.25, 0, 0],
+    lift: -0.08,
+  }),
+  // Reaching back over the shoulder for another javelin.
+  key(0.4, {
+    ...spine(0.05, 0.1),
+    neck: [-0.05, 0, 0],
+    rShoulder: [-2.6, 0, -0.1],
+    rElbow: [-2.1, 0, 0],
+    lShoulder: [-0.3, 0, 0.15],
+    lElbow: [-0.5, 0, 0],
+    lHip: [-0.3, 0, 0],
+    lKnee: [0.2, 0, 0],
+    rHip: [0.15, 0, 0],
+    rKnee: [0.15, 0, 0],
+    lift: -0.02,
+  }),
+  key(0.55, {
+    ...spine(0.0, 0.25),
+    neck: [-0.05, -0.2, 0],
+    rShoulder: [-1.9, 0, -0.35],
     rElbow: [-1.9, 0, 0],
-    lShoulder: [-1.45, 0, 0.25],
-    lElbow: [-0.1, 0, 0],
+    lShoulder: [-1.2, 0, 0.2],
+    lElbow: [-0.3, 0, 0],
     lHip: [-0.35, 0, 0],
     lKnee: [0.2, 0, 0],
     rHip: [0.15, 0, 0],
-    rKnee: [0.25, 0, 0],
+    rKnee: [0.2, 0, 0],
     lift: -0.03,
+  }),
+  // Drawn far back: arm straight behind, the left arm aimed, leaning back on the right leg.
+  key(0.85, {
+    ...spine(-0.22, 0.65),
+    neck: [0.05, -0.55, 0],
+    rShoulder: [-1.75, 0, -1.2],
+    rElbow: [-0.35, 0, 0],
+    lShoulder: [-1.55, 0, 0.2],
+    lElbow: [-0.1, 0, 0],
+    lHip: [-0.5, 0, 0],
+    lKnee: [0.15, 0, 0],
+    rHip: [0.1, 0, 0],
+    rKnee: [0.4, 0, 0],
+    lift: -0.06,
   }),
   key(1, THROW_RELEASE, 'in'),
 ];
 
-/** A sling whirled round overhead, swung back, then let go forward at shoulder height. */
-const SLING_KEYS: readonly Key[] = [
-  key(0, { ...THROW_RELEASE, rShoulder: [-1.5, 0, 0.2], rElbow: [-0.05, 0, 0] }),
-  key(0.2, {
-    ...spine(0.05, 0.1),
-    lHip: [-0.3, 0, 0],
-    lKnee: [0.2, 0, 0],
-    rShoulder: [-2.9, 0, -0.1],
-    rElbow: [-0.3, 0, 0],
-    lShoulder: [-0.5, 0, 0.2],
-  }),
-  key(0.4, {
-    ...spine(0.05, 0.2),
-    lHip: [-0.3, 0, 0],
-    lKnee: [0.2, 0, 0],
-    rShoulder: [-2.7, 0, -0.9],
-    rElbow: [-0.3, 0, 0],
-    lShoulder: [-0.5, 0, 0.2],
-  }),
-  key(0.6, {
-    ...spine(0.05, 0.1),
-    lHip: [-0.3, 0, 0],
-    lKnee: [0.2, 0, 0],
-    rShoulder: [-3.1, 0, -0.2],
-    rElbow: [-0.3, 0, 0],
-    lShoulder: [-0.5, 0, 0.2],
-  }),
-  key(0.8, {
-    ...spine(-0.1, 0.5),
-    neck: [0, -0.45, 0],
-    lHip: [-0.35, 0, 0],
-    lKnee: [0.25, 0, 0],
-    rHip: [0.15, 0, 0],
-    rShoulder: [0.7, 0, -0.1],
-    rElbow: [-0.2, 0, 0],
-    lShoulder: [-1.4, 0, 0.25],
-  }),
-  key(1, { ...THROW_RELEASE, rShoulder: [-1.5, 0, 0.2], rElbow: [-0.05, 0, 0] }, 'in'),
-];
+/** Throws: the missile has left the hand for this much of the cycle after 0/1 (it's in the air). */
+export const THROWN_UNTIL = 0.33;
+
+/** Sets the waist and chest from a total spine bend and twist. */
+function spineInPlace(p: Pose, x: number, y: number): void {
+  set(p, 'torso', x * 0.5, y * 0.42, 0);
+  set(p, 'chest', x * 0.5, y * 0.58, 0);
+}
+
+/**
+ * The sling, procedural: after the release (0/1) the arm follows through
+ * forward and down; it comes up overhead and whirls the sling round twice
+ * (the pouch circling flat above the head); then whips down and forward and
+ * lets go at shoulder height. Returns the sling's spin (radians) for the
+ * hand tool.
+ */
+function slingPose(p: Pose, t: number): number {
+  set(p, 'hips', 0, 0, 0);
+  // Feet: left foot forward, knees soft, all through.
+  set(p, 'lHip', -0.35, 0, 0);
+  set(p, 'lKnee', 0.25, 0, 0);
+  set(p, 'rHip', 0.18, 0, 0);
+  set(p, 'rKnee', 0.15, 0, 0);
+  set(p, 'lAnkle', 0.05, 0, 0);
+  set(p, 'rAnkle', 0, 0, 0);
+  set(p, 'lShoulder', -0.9, 0, 0.25);
+  set(p, 'lElbow', -0.4, 0, 0);
+  p.lift = -0.04;
+  if (t < 0.2) {
+    // Follow-through: the arm swings on down past the left knee.
+    const f = t / 0.2;
+    spineInPlace(p, 0.3 + 0.1 * f, -0.45);
+    set(p, 'neck', -0.15, 0.4, 0);
+    set(p, 'rShoulder', -1.5 + 1.1 * f, 0, 0.2 + 0.3 * f);
+    set(p, 'rElbow', -0.1, 0, 0);
+    return 0;
+  }
+  if (t < 0.32) {
+    // Up overhead.
+    const f = ease((t - 0.2) / 0.12, 'inOut');
+    spineInPlace(p, 0.4 - 0.35 * f, -0.45 + 0.5 * f);
+    set(p, 'neck', -0.15 + 0.1 * f, 0.4 - 0.4 * f, 0);
+    set(p, 'rShoulder', -0.4 - 2.4 * f, 0, 0.5 - 0.65 * f);
+    set(p, 'rElbow', -0.1 - 0.25 * f, 0, 0);
+    return 0;
+  }
+  if (t < 0.8) {
+    // The whirl: two turns, the hand circling a little over the head.
+    const w = ((t - 0.32) / 0.48) * Math.PI * 4;
+    spineInPlace(p, 0.05, 0.05 + Math.sin(w) * 0.06);
+    set(p, 'neck', -0.05, -0.05, 0);
+    set(p, 'rShoulder', -2.8 + Math.sin(w) * 0.18, 0, -0.15 + Math.cos(w) * 0.2);
+    set(p, 'rElbow', -0.35 - Math.cos(w) * 0.1, 0, 0);
+    return w;
+  }
+  // The whip: down and forward hard, the body turning into it; let go at 1.
+  const f = ease((t - 0.8) / 0.2, 'in');
+  spineInPlace(p, 0.05 + 0.3 * f, 0.05 - 0.5 * f);
+  set(p, 'neck', -0.05 - 0.1 * f, 0.35 * f, 0);
+  set(p, 'rShoulder', -2.8 + 1.3 * f, 0, -0.15 + 0.35 * f);
+  set(p, 'rElbow', -0.35 + 0.3 * f, 0, 0);
+  return Math.PI * 4 + f * Math.PI;
+}
 
 /** Legs astride a saddle: thighs forward and apart, knees bent, toes down; the hips sit level. */
 function seatedLegs(p: Pose): void {
@@ -645,6 +761,7 @@ const scratch = pose({});
 
 export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   const p = scratch;
+  let spin = 0;
   if (s.action === 'walk' || s.action === 'carry') {
     const phase = s.walkPhase - Math.floor(s.walkPhase);
     if (phase < 0.5) sample(WALK_KEYS, phase * 2, p);
@@ -683,7 +800,7 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   } else if (s.action === 'throw') {
     sample(THROW_KEYS, s.swing, p);
   } else if (s.action === 'sling') {
-    sample(SLING_KEYS, s.swing, p);
+    spin = slingPose(p, s.swing);
   } else {
     if (s.action === 'climb') climbPose(p, s.walkPhase);
     else idlePose(p, s.time);
@@ -713,13 +830,26 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
     s.action === 'hammer' ||
     s.action === 'chopLow' ||
     s.action === 'strike' ||
-    s.action === 'thrust' ||
-    s.action === 'sling'
+    (s.action === 'thrust' && m.tool !== 'spear')
   )
     m.handTool.rotation.set(0, 0, 0);
-  // The javelin lies along the throw, across the forearm.
-  else if (s.action === 'throw') m.handTool.rotation.set(-Math.PI / 2, 0, 0);
-  else m.handTool.rotation.set(-1.35, 0, 0);
+  else if (s.action === 'thrust') {
+    thrustWrist(s.swing, wrist);
+    m.handTool.rotation.set(wrist.pitch, 0, wrist.yaw);
+  }
+  // The javelin lies along the throw, across the forearm; it's gone from the hand while in the air.
+  else if (s.action === 'throw') {
+    m.handTool.rotation.set(-Math.PI / 2, 0, 0);
+    m.handTool.visible = s.swing >= THROWN_UNTIL;
+  }
+  // The sling: whirled flat round the hand (cords thrown out), hanging slack otherwise.
+  else if (s.action === 'sling') {
+    m.handTool.rotation.order = 'YXZ';
+    const out = s.swing >= 0.36 && s.swing < 0.99 ? 1.35 : 0.2;
+    m.handTool.rotation.set(out, spin, 0);
+  } else m.handTool.rotation.set(-1.35, 0, 0);
+  // Both hands on the spear in the thrust: the left hand follows the shaft.
+  if (m.tool === 'spear' && s.action === 'thrust') gripLeftHandOnShaft(m, SPEAR_GRIP.near, SPEAR_GRIP.far);
 }
 
 const LOAD_TYPES: readonly ResourceType[] = ['wood', 'stone', 'gold'];

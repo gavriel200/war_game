@@ -4,7 +4,7 @@
  */
 import { HORSE_VARIANTS, type HorseModel, RANCH_VARIANTS } from '../render/catalog/horses';
 import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from '../render/catalog/defenses';
-import { MILITIA_KINDS, MILITIA_VARIANTS } from '../render/catalog/militia';
+import { MILITIA_KINDS, MILITIA_VARIANTS, type MilitiaKind } from '../render/catalog/militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from '../render/catalog/militaryHalls';
 import {
   Box3,
@@ -39,6 +39,8 @@ import { TreeView } from '../render/views/treeView';
 import { TrenchesView } from '../render/trenchesView';
 import { spawnResourceNode } from '../sim/world';
 import { FOREST } from '../sim/config';
+import { createMissileMesh, placeMissile } from '../render/effects';
+import { flatMaterial } from '../render/models/modelKit';
 import { TRENCH_STYLES, type TrenchStyle } from '../render/catalog/trenches';
 import { applyGroundDip } from '../render/terrainDip';
 import { terrainDipAt, TRENCH_DEPTH } from '../render/groundDip';
@@ -263,23 +265,41 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'militia': {
       // Each kind in its attack (club, spear, javelin, sling), offset so they don't move in step.
+      // The throwers' stones and javelins fly at straw targets (user: "show me the projectile fly").
       const variant = resolveVariant(MILITIA_VARIANTS, variantId);
       const group = new Group();
+      const TARGET_Z = 4.2;
       const soldiers = MILITIA_KINDS.map((kind, i) => {
         const m = variant.build(s.teamColor, kind);
-        m.root.position.set((i - 1.5) * 0.9, 0, 0);
+        const x = (i - 1.5) * 0.9;
+        m.root.position.set(x, 0, -1.2);
         group.add(m.root);
-        return m;
+        const ranged = kind === 'slinger' || kind === 'javelineer';
+        let missile: Mesh | null = null;
+        if (ranged) {
+          missile = createMissileMesh(kind === 'javelineer');
+          group.add(missile);
+          group.add(strawTarget(x, TARGET_Z));
+        }
+        return { m, x, missile, rate: ranged ? 0.45 : 0.7 };
       });
-      return withUpdate(showcase(s, group, 2.6), (_dt, time) =>
-        soldiers.forEach((m, i) =>
-          animateHuman(m, {
-            action: attackAction(m.tool),
-            walkPhase: 0,
-            swing: (time * 0.7 + i * 0.27) % 1,
-            time: time + i,
-          }),
-        ),
+      return withUpdate(showcase(s, group, 4.6), (_dt, time) =>
+        soldiers.forEach(({ m, x, missile, rate }, i) => {
+          const swing = (time * rate + i * 0.27) % 1;
+          animateHuman(m, { action: attackAction(m.tool), walkPhase: 0, swing, time: time + i });
+          if (!missile) return;
+          // Let go at 0/1; in the air for the first part of the cycle.
+          const flight = 0.22;
+          missile.visible = swing < flight;
+          if (missile.visible)
+            placeMissile(
+              missile,
+              { x: x + 0.15, y: 1.6, z: -0.9 },
+              { x, y: 0.9, z: TARGET_Z - 0.2 },
+              0.6,
+              swing / flight,
+            );
+        }),
       );
     }
     case 'trainingYard':
@@ -296,7 +316,20 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         return { root: model.root, setLevel: (l, up) => model.setLevel?.(l, up) };
       };
       const preview = variant.levels ? levelRow(s, 5.4, variant.levels, make) : showcase(s, make().root, 4.6);
-      return withUpdate(preview, (_dt, time) => drills.forEach((d, i) => d.update(3, time + i * 0.4)));
+      // Each level shows its trainees further along: recruits at I, drilled men by V, shields from IV.
+      const kinds: readonly MilitiaKind[] =
+        category === 'trainingYard'
+          ? ['clubman', 'spearman', 'clubman']
+          : ['slinger', 'javelineer', 'slinger'];
+      return withUpdate(preview, (_dt, time) =>
+        drills.forEach((d, i) =>
+          d.update(
+            kinds.map((kind) => ({ kind, skill: Math.min(1, i / 4) })),
+            time + i * 0.4,
+            i >= 3,
+          ),
+        ),
+      );
     }
     case 'sledge': {
       const variant = resolveVariant(SLEDGE_VARIANTS, variantId);
@@ -1078,4 +1111,32 @@ function waterPatch(style: WaterStyle, s: PreviewSettings): PreviewScene {
     size: 34,
     camera: [16, 14, 18],
   });
+}
+
+/** A straw butt on a stand: what the lab's throwers aim at. */
+function strawTarget(x: number, z: number): Group {
+  const g = new Group();
+  g.position.set(x, 0, z);
+  const butt = new Mesh(new CylinderGeometry(0.42, 0.42, 0.3, 14), flatMaterial(0xd9b765));
+  butt.rotation.x = Math.PI / 2;
+  butt.position.y = 0.95;
+  g.add(butt);
+  for (const [r, c] of [
+    [0.3, 0xf1ece0],
+    [0.18, 0xb83a2e],
+    [0.07, 0xf1ece0],
+  ] as const) {
+    // Painted rings on the face toward the throwers, each a hair proud of the last.
+    const ring = new Mesh(new CylinderGeometry(r, r, 0.01, 14), flatMaterial(c));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(0, 0.95, -0.155 - (0.3 - r) * 0.03);
+    g.add(ring);
+  }
+  for (const sx of [-0.3, 0.3]) {
+    const leg = new Mesh(new BoxGeometry(0.06, 1.3, 0.06), flatMaterial(0x6b4a2f));
+    leg.position.set(sx, 0.62, 0.12);
+    leg.rotation.x = -0.15;
+    g.add(leg);
+  }
+  return g;
 }

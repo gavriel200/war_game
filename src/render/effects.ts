@@ -15,10 +15,45 @@ import { PALETTE } from './palette';
 
 const PING_GEO = new RingGeometry(0.5, 0.65, 32).rotateX(-Math.PI / 2);
 const PING_SECONDS = 0.55;
-const STONE_GEO = new DodecahedronGeometry(0.06, 0);
-const JAVELIN_GEO = new CylinderGeometry(0.015, 0.015, 1.0, 5).rotateX(Math.PI / 2);
-const MISSILE_MATERIAL = new MeshLambertMaterial({ color: 0x8a7a62 });
+// Big enough to follow in flight from the game camera (user: "show me the projectile fly").
+const STONE_GEO = new DodecahedronGeometry(0.085, 0);
+const JAVELIN_GEO = new CylinderGeometry(0.02, 0.02, 1.1, 5).rotateX(Math.PI / 2);
+const JAVELIN_TIP = new CylinderGeometry(0, 0.03, 0.14, 5).rotateX(Math.PI / 2).translate(0, 0, 0.62);
+const MISSILE_MATERIAL = new MeshLambertMaterial({ color: 0x9a8a72 });
 const JAVELIN_MATERIAL = new MeshLambertMaterial({ color: 0x9a7a4a });
+const TIP_MATERIAL = new MeshLambertMaterial({ color: 0x4a4440 });
+
+/** A sling stone or a javelin (with its point), pointing along +z. Shared geometry and materials. */
+export function createMissileMesh(javelin: boolean): Mesh {
+  const mesh = new Mesh(javelin ? JAVELIN_GEO : STONE_GEO, javelin ? JAVELIN_MATERIAL : MISSILE_MATERIAL);
+  if (javelin) mesh.add(new Mesh(JAVELIN_TIP, TIP_MATERIAL));
+  mesh.castShadow = true;
+  return mesh;
+}
+
+/**
+ * Places a missile `t` (0–1) of the way along its arc from `from` to `to`,
+ * `arc` m high at the middle, pointing along its flight.
+ */
+export function placeMissile(
+  mesh: Mesh,
+  from: { x: number; y: number; z: number },
+  to: { x: number; y: number; z: number },
+  arc: number,
+  t: number,
+): void {
+  const x = from.x + (to.x - from.x) * t;
+  const z = from.z + (to.z - from.z) * t;
+  const y = from.y + (to.y - from.y) * t + arc * 4 * t * (1 - t);
+  mesh.position.set(x, y, z);
+  mesh.lookAt(
+    x + (to.x - from.x) * 0.01,
+    y + (to.y - from.y) * 0.01 + arc * 4 * (1 - 2 * t) * 0.01,
+    z + (to.z - from.z) * 0.01,
+  );
+  // A sling stone tumbles.
+  if (mesh.children.length === 0) mesh.rotateX(t * 20);
+}
 const PUFF_GEO = new SphereGeometry(0.18, 8, 6);
 const PUFF_SECONDS = 0.45;
 
@@ -68,7 +103,7 @@ export class Effects {
 
   /** A thrown stone (`javelin`: a javelin) flying for `flight` s; a puff where it lands. */
   missile(from: Vec2, to: Vec2, flight: number, javelin: boolean, hit: boolean): void {
-    const mesh = new Mesh(javelin ? JAVELIN_GEO : STONE_GEO, javelin ? JAVELIN_MATERIAL : MISSILE_MATERIAL);
+    const mesh = createMissileMesh(javelin);
     const y0 = terrainHeight(this.terrain, from.x, from.z) + 1.5;
     const y1 = terrainHeight(this.terrain, to.x, to.z) + (hit ? 1.0 : 0.05);
     const d = Math.hypot(to.x - from.x, to.z - from.z);
@@ -121,16 +156,7 @@ export class Effects {
         this.puff({ x: m.to.x, z: m.to.z }, m.hit ? 1.0 : 0.1, m.hit ? 0xc85a3a : 0xb8a888);
         continue;
       }
-      const x = m.from.x + (m.to.x - m.from.x) * t;
-      const z = m.from.z + (m.to.z - m.from.z) * t;
-      const y = m.from.y + (m.to.y - m.from.y) * t + m.arc * 4 * t * (1 - t);
-      // Point along the flight (javelins show it).
-      m.mesh.lookAt(
-        x + (m.to.x - m.from.x) * 0.01,
-        y + (m.to.y - m.from.y) * 0.01 + m.arc * 4 * (1 - 2 * t) * 0.01,
-        z + (m.to.z - m.from.z) * 0.01,
-      );
-      m.mesh.position.set(x, y, z);
+      placeMissile(m.mesh, m.from, m.to, m.arc, t);
       this.missiles[alive++] = m;
     }
     this.missiles.length = alive;
