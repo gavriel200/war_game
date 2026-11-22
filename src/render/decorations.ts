@@ -4,6 +4,7 @@
  * Everything is instanced: one draw call per geometry.
  */
 import { type BufferGeometry, Color, Group, InstancedMesh, type Material, Matrix4, Object3D } from 'three';
+import type { GroundChange } from './groundChanges';
 import { BUILDING_DEFS, MAP_LAYOUTS } from '../sim/config';
 import { createRng, rngFloat, rngInt, rngRange, type Rng } from '../sim/core/rng';
 import { distanceSq } from '../sim/core/vec2';
@@ -253,7 +254,16 @@ const scratchMatrix = new Matrix4();
  * paths, trenches, fences) and shows them again when the ground goes back
  * to grass. Call when `world.ground.version` changes.
  */
-export function hideOnSurfaces(group: Group, world: World): void {
+export function hideOnSurfaces(group: Group, world: World, change?: GroundChange): void {
+  // Only instances near the changed cells can flip (unless trenches moved:
+  // their earth banks reach past the cells, so then everything is checked).
+  const { origin, cellSize } = world.nav;
+  const margin = 2 * cellSize;
+  const limit = change && !change.dug && change.minI <= change.maxI;
+  const x0 = limit ? origin + change.minI * cellSize - margin : -Infinity;
+  const x1 = limit ? origin + (change.maxI + 1) * cellSize + margin : Infinity;
+  const z0 = limit ? origin + change.minJ * cellSize - margin : -Infinity;
+  const z1 = limit ? origin + (change.maxJ + 1) * cellSize + margin : Infinity;
   group.traverse((o) => {
     if (!(o instanceof InstancedMesh)) return;
     let original = originalMatrices.get(o);
@@ -265,6 +275,7 @@ export function hideOnSurfaces(group: Group, world: World): void {
     for (let i = 0; i < o.count; i++) {
       const x = original[i * 16 + 12] ?? 0;
       const z = original[i * 16 + 14] ?? 0;
+      if (x < x0 || x > x1 || z < z0 || z > z1) continue;
       const covered = nearCovered(world, x, z);
       o.getMatrixAt(i, scratchMatrix);
       const hidden = scratchMatrix.elements[0] === 0 && scratchMatrix.elements[5] === 0;

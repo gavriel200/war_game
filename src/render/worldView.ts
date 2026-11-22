@@ -241,6 +241,7 @@ export class WorldView {
     for (const [id, view] of this.units) {
       if (!world.units.has(id)) {
         this.root.remove(view.root);
+        disposeGeometries(view.root);
         this.units.delete(id);
       }
     }
@@ -308,6 +309,7 @@ export class WorldView {
     for (const [id, view] of this.buildings) {
       if (!world.buildings.has(id)) {
         this.root.remove(view.root);
+        disposeGeometries(view.root);
         this.buildings.delete(id);
         this.foundations.delete(id);
       }
@@ -430,4 +432,16 @@ function drillers(trainees: readonly TraineeInfo[]): Trainee[] {
     if (kind) out.push({ kind, skill: t.skill });
   }
   return out;
+}
+
+/**
+ * Frees the GPU buffers of a removed view's meshes. Each unit and building
+ * builds its own geometry, and without this every dead raider or demolished
+ * building leaked it for the rest of the session. (A geometry still shared
+ * elsewhere is simply uploaded again on its next draw.)
+ */
+function disposeGeometries(root: Object3D): void {
+  root.traverse((o) => {
+    if (o instanceof Mesh) o.geometry.dispose();
+  });
 }

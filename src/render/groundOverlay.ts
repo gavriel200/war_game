@@ -18,6 +18,7 @@ import {
   type Scene,
 } from 'three';
 import { SURFACES } from '../sim/config';
+import type { GroundChange } from './groundChanges';
 import { hash2Unit } from '../sim/core/noise';
 import { cellCenter } from '../sim/nav/navGrid';
 import { terrainHeight } from '../sim/terrain';
@@ -43,6 +44,14 @@ const WEAR_LOOK = { from: 6, packed: 420, trodden: 0x9a9150 } as const;
 const NONE = SURFACES.indexOf('none');
 const WORN = SURFACES.indexOf('worn');
 const TRENCH = SURFACES.indexOf('trench');
+/** The first paint: everything is new. */
+const FULL_CHANGE: GroundChange = {
+  dug: true,
+  minI: 0,
+  maxI: Number.MAX_SAFE_INTEGER,
+  minJ: 0,
+  maxJ: Number.MAX_SAFE_INTEGER,
+};
 
 /** Whether a trench is within two cells of `k` (its walls and the earth bank lie there). */
 function besideTrench(surface: Uint8Array, k: number, size: number): boolean {
@@ -148,7 +157,7 @@ export class GroundOverlay {
     this.mesh.receiveShadow = true;
     this.mesh.raycast = () => undefined;
     scene.add(this.mesh);
-    this.update();
+    this.update(FULL_CHANGE);
   }
 
   /** Fills aDip / aDipDir from the current trenches (only near them; zero elsewhere). */
@@ -204,14 +213,17 @@ export class GroundOverlay {
     }
   }
 
-  /** Redraws the texture if the ground (or its wear) changed since last time. */
-  update(): void {
+  /**
+   * Redraws the texture if the ground (or its wear) changed since last time;
+   * re-sinks the mesh and trench mask only when trenches changed (`change.dug`).
+   */
+  update(change: GroundChange | null): void {
     const ground = this.world.ground;
     const reshaped = ground.version !== this.version;
     if (!reshaped && ground.wearVersion === this.wearVersion) return;
     this.version = ground.version;
     this.wearVersion = ground.wearVersion;
-    if (reshaped) {
+    if (change?.dug) {
       applyGroundDip(this.mesh, this.world);
       this.updateDipAttributes();
       this.updateTrenchMask();

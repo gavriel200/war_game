@@ -244,13 +244,55 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-.hud-speed:empty {
-  display: none;
+/* Speed: a segmented brass control (pause, x1 … x16). */
+.hud-speed {
+  pointer-events: auto;
+  position: relative;
+  display: inline-flex;
+  padding: 0 3px;
+  gap: 1px;
+  align-items: center;
 }
 
-.hud-speed.paused {
-  color: var(--accent);
+.speed-btn {
+  height: 20px;
+  min-width: 26px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font:
+    700 11px/20px 'Segoe UI',
+    sans-serif;
+  cursor: pointer;
+}
+
+.speed-btn:hover {
+  color: var(--brass-hi);
+  background: rgba(240, 212, 138, 0.1);
+}
+
+.speed-btn.on {
+  color: #2a1e15;
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+}
+
+.hud-speed.paused .speed-btn.on {
   animation: pulse-text 1.2s ease-in-out infinite;
+}
+
+/* The sim can't keep up with the chosen speed: show what it reaches. */
+.hud-speed.behind::after {
+  content: attr(data-behind);
+  position: absolute;
+  top: 28px;
+  right: 4px;
+  color: var(--bad);
+  font:
+    600 11px 'Segoe UI',
+    sans-serif;
+  text-shadow: 0 1px 2px #000;
 }
 
 .hud-btn {

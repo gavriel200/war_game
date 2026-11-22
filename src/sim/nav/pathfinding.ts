@@ -36,7 +36,11 @@ interface Scratch {
   size: number;
   g: Float64Array;
   parent: Int32Array;
-  closed: Uint8Array;
+  /** Cells whose g/parent were set in search number `epoch`. */
+  seen: Uint32Array;
+  /** Cells closed in search number `epoch`. */
+  done: Uint32Array;
+  epoch: number;
   heapIdx: Int32Array;
   heapF: Float64Array;
 }
@@ -48,7 +52,9 @@ function getScratch(cells: number): Scratch {
       size: cells,
       g: new Float64Array(cells),
       parent: new Int32Array(cells),
-      closed: new Uint8Array(cells),
+      seen: new Uint32Array(cells),
+      done: new Uint32Array(cells),
+      epoch: 0,
       heapIdx: new Int32Array(cells * 8),
       heapF: new Float64Array(cells * 8),
     };
@@ -160,9 +166,16 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 
   if (start === goal) return { waypoints: [goalWalkable ? to : cellCenter(grid, goal)], complete: true };
 
   const s = getScratch(cells);
-  s.g.fill(Infinity);
-  s.parent.fill(-1);
-  s.closed.fill(0);
+  // Generation stamps instead of clearing ~1.3 MB of arrays per search: a
+  // cell's g and parent count only if it was seen in this search (`epoch`).
+  s.epoch = (s.epoch + 1) >>> 0;
+  if (s.epoch === 0) {
+    s.seen.fill(0);
+    s.done.fill(0);
+    s.epoch = 1;
+  }
+  const epoch = s.epoch;
+  const gOf = (k: number): number => (s.seen[k] === epoch ? (s.g[k] ?? Infinity) : Infinity);
   const gi = goal % grid.size;
   const gj = (goal - gi) / grid.size;
   const heuristic = (k: number): number => {
@@ -216,6 +229,8 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 
   };
 
   s.g[start] = 0;
+  s.parent[start] = -1;
+  s.seen[start] = epoch;
   push(start, heuristic(start));
   let best = start;
   let bestH = heuristic(start);
@@ -223,8 +238,8 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 
 
   while (heapSize > 0) {
     const cur = pop();
-    if (s.closed[cur]) continue;
-    s.closed[cur] = 1;
+    if (s.done[cur] === epoch) continue;
+    s.done[cur] = epoch;
     if (cur === goal) {
       reached = true;
       break;
@@ -243,7 +258,7 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 
       const nj = cj + dj;
       if (ni < 0 || nj < 0 || ni >= grid.size || nj >= grid.size) continue;
       const nk = nj * grid.size + ni;
-      if (s.closed[nk]) continue;
+      if (s.done[nk] === epoch) continue;
       const nCost = cost(nk);
       if (nCost <= 0) continue;
       // No squeezing diagonally between two blocked cells.
@@ -251,9 +266,10 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 
         if (cellCost(grid, cj * grid.size + ni) <= 0 || cellCost(grid, nj * grid.size + ci) <= 0) continue;
       }
       const tentative = (s.g[cur] ?? 0) + dist * (curCost + nCost) * 0.5;
-      if (tentative < (s.g[nk] ?? Infinity)) {
+      if (tentative < gOf(nk)) {
         s.g[nk] = tentative;
         s.parent[nk] = cur;
+        s.seen[nk] = epoch;
         push(nk, tentative + heuristic(nk));
       }
     }

@@ -21,6 +21,13 @@ const WAYPOINT_REACHED = 0.3;
 /** Goals closer than this to the planned goal reuse the current path. */
 const SAME_GOAL_SQ = 0.01;
 /**
+ * A moving goal (a chased enemy) may drift this share of the remaining
+ * distance from the planned one before the path is replanned. Without it a
+ * chaser ran A* every tick (its target moves more than 0.1 m per tick),
+ * which made fights stall the game.
+ */
+const DRIFT_SHARE = 0.25;
+/**
  * After the grid path, a unit may walk the last stretch to its stand point
  * straight (the stand point's own cell can be blocked: it hugs an obstacle).
  * Only this close, and only for this long; otherwise it's stuck.
@@ -74,7 +81,7 @@ export function moveAlong(
     return 'arrived';
   }
   const path =
-    unit.path && !unit.path.approaching && distanceSq(unit.path.goal, goal) <= SAME_GOAL_SQ
+    unit.path && !unit.path.approaching && sameGoal(unit, unit.path.goal, goal)
       ? unit.path
       : planPath(world, unit, goal, null, route);
   const step = terrainStep(world, unit);
@@ -90,7 +97,8 @@ export function moveAlong(
   const waypoint = path.waypoints[path.index] as Vec2;
   const isLast = path.index === last;
   if (isLast && path.complete) {
-    if (stepToward(unit.pos, waypoint, step, stopDistance)) {
+    // The last leg heads for the goal itself, which may have drifted a little from the plan.
+    if (stepToward(unit.pos, goal, step, stopDistance)) {
       unit.path = null;
       return 'arrived';
     }
@@ -98,6 +106,13 @@ export function moveAlong(
   }
   if (stepToward(unit.pos, waypoint, step, isLast ? 0.05 : WAYPOINT_REACHED)) path.index++;
   return 'moving';
+}
+
+/** Whether a path planned to `planned` still serves `goal` (see DRIFT_SHARE). */
+function sameGoal(unit: Unit, planned: Vec2, goal: Vec2): boolean {
+  const drift = distanceSq(planned, goal);
+  if (drift <= SAME_GOAL_SQ) return true;
+  return drift <= DRIFT_SHARE * DRIFT_SHARE * distanceSq(unit.pos, goal);
 }
 
 /** True when `unit`'s body is within `margin` of the footprint's nearest edge. */

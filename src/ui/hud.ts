@@ -27,6 +27,8 @@ export interface HudState {
   resources: Record<ResourceType, ResourceReading>;
   gameSeconds: number;
   speed: number;
+  /** Game seconds per real second actually reached (lower when the sim can't keep up). */
+  effectiveSpeed: number;
   paused: boolean;
   selection: SelectionInfo;
   buildOffers: readonly BuildOffer[];
@@ -73,6 +75,8 @@ export interface HudEvents {
   onResearch: (tech: TechId) => void;
   onCancelResearch: (tech: TechId) => void;
   onRouteToggle: () => void;
+  /** A speed button: a GAME_SPEEDS multiplier, or 0 to toggle pause. */
+  onSpeed: (speed: number) => void;
 }
 
 /** What a toast is about: sets its icon and accent color. */
@@ -85,6 +89,21 @@ const NOTICE_ICONS: Record<NoticeKind, string> = {
   unit: '☺',
   warn: '!',
 };
+
+/** Speed buttons (0 = pause) shown in the top bar. */
+const SPEEDS_SHOWN = [0, 1, 2, 4, 8, 16] as const;
+const SPEED_BUTTONS = SPEEDS_SHOWN.map(
+  (v) =>
+    `<button class="speed-btn" data-speed="${v}" ${tipAttr(
+      v === 0
+        ? { title: 'Pause', body: 'Stop the clock; orders can still be given.', hotkey: 'Space' }
+        : {
+            title: `Speed ×${v}`,
+            body: v === 1 ? 'Normal speed.' : `Play ${v} times faster.`,
+            hotkey: '+ / −',
+          },
+    )}>${v === 0 ? '❚❚' : `×${v}`}</button>`,
+).join('');
 
 const HELP_HTML = `
   <div class="panel-title"><h3>Controls</h3><span class="muted">F1 to close</span></div>
@@ -107,7 +126,7 @@ const HELP_HTML = `
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
-    <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed</dd>
+    <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed ×½ to ×16 (or the buttons top right)</dd>
     <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
   </dl>`;
 
@@ -161,7 +180,7 @@ export class Hud {
         <div class="hud-spacer"></div>
         <div class="hud-cluster">
           <button class="hud-btn hud-route" data-ref="route"></button>
-          <div class="hud-speed" data-ref="speed"></div>
+          <div class="hud-speed" data-ref="speed">${SPEED_BUTTONS}</div>
           <div class="hud-clock" data-ref="clock">0:00</div>
           <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>✎</a>
           <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
@@ -226,6 +245,10 @@ export class Hud {
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
     this.routeBtn = this.ref('route');
     this.routeBtn.addEventListener('click', () => events.onRouteToggle());
+    this.speedLabel.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('.speed-btn');
+      if (b) events.onSpeed(Number(b.dataset['speed']));
+    });
   }
 
   update(state: HudState): void {
@@ -261,8 +284,7 @@ export class Hud {
       ...(used >= cap ? { warn: 'Full: research Longhouse for more room.' } : {}),
     });
     setText(this.clock, formatGameTime(state.gameSeconds));
-    setText(this.speedLabel, state.paused ? 'Paused' : state.speed === 1 ? '' : `×${state.speed}`);
-    this.speedLabel.classList.toggle('paused', state.paused);
+    this.renderSpeed(state);
     this.selectionPanel.render(state.selection);
     this.dock.render(state);
     this.renderGroups(state.groups);
@@ -324,6 +346,23 @@ export class Hud {
       if (node.dataset['kind'] !== label.kind) node.dataset['kind'] = label.kind;
       node.style.transform = `translate(${Math.round(label.x)}px, ${Math.round(label.y)}px) translate(-50%, -100%)`;
     });
+  }
+
+  private speedShown = '';
+
+  /** Highlights the active speed; flags when the sim falls behind the chosen speed. */
+  private renderSpeed(state: HudState): void {
+    const behind = !state.paused && state.effectiveSpeed < state.speed * 0.8 && state.speed > 1;
+    const key = `${state.paused}|${state.speed}|${behind ? state.effectiveSpeed.toFixed(1) : ''}`;
+    if (key === this.speedShown) return;
+    this.speedShown = key;
+    for (const b of this.speedLabel.querySelectorAll<HTMLElement>('.speed-btn')) {
+      const v = Number(b.dataset['speed']);
+      b.classList.toggle('on', v === 0 ? state.paused : !state.paused && v === state.speed);
+    }
+    this.speedLabel.classList.toggle('paused', state.paused);
+    this.speedLabel.classList.toggle('behind', behind);
+    this.speedLabel.dataset['behind'] = behind ? `≈×${state.effectiveSpeed.toFixed(1)}` : '';
   }
 
   private renderGroups(groups: readonly { n: number; count: number }[]): void {
