@@ -16,6 +16,7 @@
  */
 import { doorSpot, footprintOf } from '../buildings';
 import { INTERACTION_MARGIN, POSTS, secondsToTicks, UNIT_DEFS } from '../config';
+import { HEX_DIRS, HEX_DIRS_TURNED } from '../core/hex';
 import { distance, distanceSq, type Vec2 } from '../core/vec2';
 import type { Building, GuardTask, PatrolTask, Player, Post, RestTask, Unit } from '../types';
 import type { World } from '../world';
@@ -50,10 +51,10 @@ export function guardSpot(post: Post, unit: Unit): Vec2 {
   const at = post.points[0] ?? { x: 0, z: 0 };
   const i = Math.max(0, post.unitIds.indexOf(unit.id));
   if (i === 0) return at;
-  // Rings of six round the spot, 1.3 m apart.
+  // Rings of six round the spot, 1.3 m apart, every other ring turned by 30° (table, no trig).
   const ring = Math.ceil(i / 6);
-  const a = ((i - 1) % 6) * (Math.PI / 3) + ring * 0.5;
-  return { x: at.x + Math.cos(a) * 1.3 * ring, z: at.z + Math.sin(a) * 1.3 * ring };
+  const dir = (ring % 2 === 0 ? HEX_DIRS : HEX_DIRS_TURNED)[(i - 1) % 6] ?? { x: 1, z: 0 };
+  return { x: at.x + dir.x * 1.3 * ring, z: at.z + dir.z * 1.3 * ring };
 }
 
 function updateGuard(world: World, unit: Unit, task: GuardTask, scan: number): void {
