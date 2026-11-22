@@ -31,6 +31,7 @@ import type {
   UnitKind,
 } from './types';
 import { pay, refund } from './storage';
+import { hasRoomFor } from './housing';
 import { canDemolish, doorSpot, isSite, needsRepair, researchSlots } from './buildings';
 import { emptyStockpile } from './storage';
 import { dismantleBuilding } from './dismantle';
@@ -47,15 +48,7 @@ import {
   type TechId,
   techState,
 } from './tech';
-import {
-  addPlayer,
-  populationCap,
-  populationUsed,
-  removeBuilding,
-  spawnBuilding,
-  spawnUnit,
-  type World,
-} from './world';
+import { addPlayer, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
 
 export interface MoveCommand {
   type: 'move';
@@ -704,6 +697,8 @@ export function applyCommand(world: World, command: Command): void {
         const option = BUILDING_DEFS[building.kind].retrains.find((r) => r.from === unit.kind);
         if (!option || (option.unlock && !isUnlocked(world, command.playerId, option.unlock))) continue;
         if ((option.horses ?? 0) > building.horses) continue;
+        // Room where it will live as what it becomes.
+        if (!hasRoomFor(world, command.playerId, option.to)) continue;
         if (!pay(world, command.playerId, option.cost, building)) continue;
         building.horses -= option.horses ?? 0;
         unit.task = { kind: 'train', buildingId: building.id, phase: 'toBuilding', progress: 0, gear: null };
@@ -764,7 +759,8 @@ function train(world: World, c: TrainCommand): void {
   const option = BUILDING_DEFS[building.kind].trains.find((t) => t.unit === c.unit);
   if (!option || building.queue.length >= MAX_TRAIN_QUEUE) return;
   if (option.unlock && !isUnlocked(world, c.playerId, option.unlock)) return;
-  if (populationUsed(world, c.playerId) >= populationCap(world, c.playerId)) return;
+  // Room at the unit's own kind of building (sim/housing.ts).
+  if (!hasRoomFor(world, c.playerId, c.unit)) return;
   if (!pay(world, c.playerId, option.cost, building)) return;
   building.queue.push(c.unit);
 }

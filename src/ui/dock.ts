@@ -13,7 +13,7 @@ import { PEOPLE_ICON } from './icons';
 import type { TechBranch, TechId, TechState } from '../sim/tech';
 import { FOREST_RULES } from '../sim/config';
 import type { BuildingKind, Cost, ForestRules, ResourceType } from '../sim/types';
-import { costParts, resourceName } from './describe';
+import { buildingName, costParts, resourceName } from './describe';
 import {
   BOOK_ICON,
   BRANCH_ICONS,
@@ -464,7 +464,14 @@ function peopleHtml(w: WorkforceView): string {
       </div>`,
     )
     .join('');
-  return `<div class="menu-status"><span class="sel-level">${w.total} / ${w.cap} people</span>${idle}</div>${groups}`;
+  // Each kind's room at its own building (more room: upgrade it or build another).
+  const rooms = w.housing
+    .map(
+      (h) =>
+        `<span class="people-room ${h.used >= h.cap ? 'full' : ''}" ${tipAttr({ title: h.label, body: `Room for ${h.cap} at your ${buildingName(h.building)}${h.cap === 0 ? '' : 's'}. Upgrade it or build another for more.` })}>${h.label} <b>${h.used}/${h.cap}</b></span>`,
+    )
+    .join('');
+  return `<div class="menu-status"><span class="sel-level">${w.total} / ${w.cap} people</span>${idle}</div><div class="people-rooms">${rooms}</div>${groups}`;
 }
 
 function rulesHtml(state: DockState): string {

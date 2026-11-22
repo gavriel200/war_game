@@ -411,6 +411,29 @@ export interface RetrainOption {
 /** Most units one building can have ordered at once. */
 export const MAX_TRAIN_QUEUE = 10;
 
+/**
+ * Where each kind of unit lives (sim/housing.ts): its maximum is the room
+ * at that kind of building (BuildingDef.population plus its levels'). The
+ * wild horse lives nowhere.
+ */
+export const HOUSED_BY: Record<UnitKind, BuildingKind | null> = {
+  worker: 'townHall',
+  miner: 'miningWorkshop',
+  builder: 'builderYard',
+  clubman: 'trainingYard',
+  spearman: 'trainingYard',
+  slinger: 'throwingRange',
+  javelineer: 'throwingRange',
+  rider: 'ranch',
+  horseSpearman: 'ranch',
+  horse: null,
+};
+
+/** Room each level adds at the buildings that house specialists (levels II–V). */
+function roomLevels(levels: LevelDef[], room: readonly number[]): LevelDef[] {
+  return levels.map((l, i) => ({ ...l, population: room[i] ?? 0 }));
+}
+
 export interface BuildingDef {
   /** Overall size (m): selection ring, keeping scenery and resources clear. */
   radius: number;
@@ -420,7 +443,10 @@ export interface BuildingDef {
   dropOff: readonly ResourceType[];
   /** How much of each resource this building adds to the owner's storage cap. */
   storage: Partial<Record<ResourceType, number>>;
-  /** How many units this building houses (the population cap is the sum). */
+  /**
+   * Room for the units it houses (HOUSED_BY: workers at the town hall,
+   * miners at the workshop…); every building of the kind adds its room.
+   */
   population: number;
   /** Offered in the build menu. */
   buildable: boolean;
@@ -717,7 +743,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     // Trains miners; their stone and gold go to the stone and gold stores.
     dropOff: [],
     storage: {},
-    population: 0,
+    population: 4,
     hp: 600,
     buildable: true,
     cost: { wood: 200 },
@@ -727,7 +753,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: true,
     researchSlots: 1,
     unlock: 'miningWorkshop',
-    levels: woodFirstLevels(200, RESEARCH_LEVELS),
+    levels: roomLevels(woodFirstLevels(200, RESEARCH_LEVELS), [2, 2, 2, 2]),
   },
   /**
    * Storage. Placed as a Wood, Stone or Gold Store (the player's choice sets
@@ -780,7 +806,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     footprint: [{ shape: 'rect', minX: -2.1, maxX: 2.1, minZ: -1.8, maxZ: 1.8 }],
     dropOff: [],
     storage: {},
-    population: 0,
+    population: 6,
     hp: 600,
     buildable: true,
     cost: { wood: 140 },
@@ -793,7 +819,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: true,
     researchSlots: 1,
     unlock: 'trainingYard',
-    levels: woodFirstLevels(140, RESEARCH_LEVELS),
+    levels: roomLevels(woodFirstLevels(140, RESEARCH_LEVELS), [2, 2, 3, 3]),
   },
   /** Ranged militia: militia walk in and come out slingers or javelineers; researches ranged. */
   throwingRange: {
@@ -802,7 +828,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     footprint: [{ shape: 'rect', minX: -2.1, maxX: 2.1, minZ: -1.8, maxZ: 1.8 }],
     dropOff: [],
     storage: {},
-    population: 0,
+    population: 4,
     hp: 550,
     buildable: true,
     cost: { wood: 140 },
@@ -815,7 +841,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: true,
     researchSlots: 1,
     unlock: 'throwingRange',
-    levels: woodFirstLevels(140, RESEARCH_LEVELS),
+    levels: roomLevels(woodFirstLevels(140, RESEARCH_LEVELS), [2, 2, 2, 2]),
   },
   /** The building hall: researches levels, fences and roads; trains builders. */
   builderYard: {
@@ -824,7 +850,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     footprint: [{ shape: 'rect', minX: -2.0, maxX: 2.0, minZ: -1.7, maxZ: 1.7 }],
     dropOff: [],
     storage: {},
-    population: 0,
+    population: 2,
     hp: 550,
     buildable: true,
     cost: { wood: 100 },
@@ -834,7 +860,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: true,
     researchSlots: 1,
     unlock: 'builderYard',
-    levels: woodFirstLevels(100, RESEARCH_LEVELS),
+    levels: roomLevels(woodFirstLevels(100, RESEARCH_LEVELS), [1, 1, 1, 1]),
   },
   /**
    * A house of learning: learners here study the learning field. One topic
@@ -932,7 +958,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     footprint: [{ shape: 'rect', minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: 2.2 }],
     dropOff: [],
     storage: {},
-    population: 0,
+    population: 2,
     hp: 550,
     buildable: true,
     cost: { wood: 150 },
@@ -957,7 +983,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: true,
     researchSlots: 1,
     unlock: 'ranch',
-    levels: woodFirstLevels(150, RESEARCH_LEVELS),
+    levels: roomLevels(woodFirstLevels(150, RESEARCH_LEVELS), [2, 2, 2, 2]),
   },
   /** A watchtower: throwers posted inside (up to its garrison) shoot from its height. */
   watchtower: {
