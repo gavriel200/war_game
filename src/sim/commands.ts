@@ -31,7 +31,7 @@ import type {
   UnitKind,
 } from './types';
 import { pay, refund } from './storage';
-import { canDemolish, doorSpot, isSite, researchSlots } from './buildings';
+import { canDemolish, doorSpot, isSite, needsRepair, researchSlots } from './buildings';
 import { emptyStockpile } from './storage';
 import { dismantleBuilding } from './dismantle';
 import { garrisonOf, garrisonRoom } from './systems/combat';
@@ -586,7 +586,9 @@ export function applyCommand(world: World, command: Command): void {
 
     case 'build': {
       const building = world.buildings.get(command.buildingId);
-      if (!building || !isSite(building) || building.owner !== command.playerId) return;
+      // A site, an upgrade, or a damaged building to repair.
+      if (!building || building.owner !== command.playerId) return;
+      if (!isSite(building) && !needsRepair(building)) return;
       assignBuilders(units, building.id);
       return;
     }
@@ -605,7 +607,8 @@ export function applyCommand(world: World, command: Command): void {
     }
 
     case 'attack': {
-      const target = world.units.get(command.targetId);
+      // A unit or a building of someone else.
+      const target = world.units.get(command.targetId) ?? world.buildings.get(command.targetId);
       if (!target || target.owner === command.playerId) return;
       for (const unit of units) {
         if (UNIT_DEFS[unit.kind].damage <= 0) continue;

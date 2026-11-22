@@ -8,7 +8,8 @@ import { type Camera, Group, Mesh, type Object3D, type Scene, type Vector3 } fro
 import type { ActiveDesign } from '../design/design';
 import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
-import { type TraineeInfo, traineesAt } from '../sim/buildings';
+import { buildingHp, buildingMaxHp, type TraineeInfo, traineesAt } from '../sim/buildings';
+import { AmountBar } from './views/amountBar';
 import { hasTech } from '../sim/tech';
 import { MILITIA_KINDS, type MilitiaKind } from './catalog/militia';
 import type { Trainee } from './views/hallDrill';
@@ -69,6 +70,8 @@ export class WorldView {
   private readonly foundations = new Map<EntityId, { level: number; root: Object3D }>();
   /** Working ranges (Forester's Lodge), shown when selected or hovered. */
   private readonly rangeRings = new Map<EntityId, RangeRing>();
+  /** Health bars over damaged buildings (made when first hurt). */
+  private readonly healthBars = new Map<EntityId, AmountBar>();
   /** Stumps and the like: they sink away after a while. */
   private readonly remains: { object: Object3D; age: number }[] = [];
 
@@ -282,12 +285,42 @@ export class WorldView {
         this.rangeRings.delete(id);
       }
     }
+    this.syncHealthBars(world, f);
     for (const [id, view] of this.buildings) {
       if (!world.buildings.has(id)) {
         this.root.remove(view.root);
         this.buildings.delete(id);
         this.foundations.delete(id);
       }
+    }
+  }
+
+  /**
+   * A health bar over every finished building that has taken damage (and
+   * over a selected one that has), high above the roof; gone once repaired.
+   */
+  private syncHealthBars(world: World, f: FrameInfo): void {
+    for (const b of world.buildings.values()) {
+      if (!b.complete || b.damage <= 0) continue;
+      let bar = this.healthBars.get(b.id);
+      if (!bar) {
+        bar = new AmountBar(2.2, 0.2);
+        const r = BUILDING_DEFS[b.kind].radius;
+        bar.root.position.set(
+          b.pos.x,
+          terrainHeight(world.terrain, b.pos.x, b.pos.z) + 2.4 + r * 1.2,
+          b.pos.z,
+        );
+        this.healthBars.set(b.id, bar);
+        this.root.add(bar.root);
+      }
+      bar.update(buildingHp(b) / buildingMaxHp(b), 1, f.camera.quaternion);
+    }
+    for (const [id, bar] of this.healthBars) {
+      const b = world.buildings.get(id);
+      if (b && b.complete && b.damage > 0) continue;
+      this.root.remove(bar.root);
+      this.healthBars.delete(id);
     }
   }
 

@@ -1,5 +1,6 @@
 /** Building helpers shared by the construction, production and retraining systems. */
 import {
+  BUILDING_COMBAT,
   BUILDING_DEFS,
   COMBAT,
   type LineDef,
@@ -220,4 +221,30 @@ export function traineesAt(world: World, building: Building): TraineeInfo[] {
       out.push({ kind: unit.kind, skill: Math.min(1, unit.drilled / full) });
   }
   return out;
+}
+
+/**
+ * Full health of a building as it stands: its def's health, more for every
+ * level; a site only for the share built so far (BUILDING_COMBAT).
+ */
+export function buildingMaxHp(building: Building): number {
+  const def = BUILDING_DEFS[building.kind];
+  const full = def.hp * (1 + BUILDING_COMBAT.levelHp * (building.level - 1));
+  if (building.complete) return full;
+  return full * Math.max(BUILDING_COMBAT.siteShare, buildFraction(building));
+}
+
+/** Health left (0 when destroyed). */
+export function buildingHp(building: Building): number {
+  return Math.max(0, buildingMaxHp(building) - building.damage);
+}
+
+/** Taken off every blow at its level (stone levels are tougher). */
+export function buildingArmor(building: Building): number {
+  return BUILDING_COMBAT.armor[Math.min(building.level, BUILDING_COMBAT.armor.length) - 1] ?? 0;
+}
+
+/** A finished building that has taken damage: builders can repair it. */
+export function needsRepair(building: Building): boolean {
+  return building.complete && building.damage > 0 && building.line === null;
 }

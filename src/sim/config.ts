@@ -443,6 +443,8 @@ export interface BuildingDef {
   levels?: readonly LevelDef[];
   /** Tends the forest around it (the Forester's Lodge; see systems/forest.ts). */
   forestry?: ForestryDef;
+  /** Health at level I when finished (BUILDING_COMBAT: levels add more; a site has a share). */
+  hp: number;
 }
 
 /** A Forester's Lodge: what its forester does (see systems/forestry.ts). */
@@ -679,6 +681,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: ['wood'],
     storage: { wood: 60 },
     population: 8,
+    hp: 1600,
     buildable: false,
     cost: {},
     buildSeconds: 0,
@@ -715,6 +718,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 600,
     buildable: true,
     cost: { wood: 200 },
     buildSeconds: 100,
@@ -736,6 +740,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: ['wood', 'stone', 'gold'],
     storage: { wood: 300, stone: 300, gold: 300 },
     population: 0,
+    hp: 450,
     buildable: true,
     cost: { wood: 60 },
     buildSeconds: 45,
@@ -757,6 +762,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 450,
     buildable: true,
     cost: { wood: 80 },
     buildSeconds: 55,
@@ -775,6 +781,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 600,
     buildable: true,
     cost: { wood: 140 },
     buildSeconds: 80,
@@ -796,6 +803,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 550,
     buildable: true,
     cost: { wood: 140 },
     buildSeconds: 80,
@@ -817,6 +825,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 550,
     buildable: true,
     cost: { wood: 100 },
     buildSeconds: 60,
@@ -838,6 +847,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 600,
     buildable: true,
     cost: { wood: 180 },
     buildSeconds: 110,
@@ -905,6 +915,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 700,
     buildable: true,
     cost: { wood: 60 },
     buildSeconds: 40,
@@ -922,6 +933,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 550,
     buildable: true,
     cost: { wood: 150 },
     buildSeconds: 80,
@@ -954,6 +966,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     dropOff: [],
     storage: {},
     population: 0,
+    hp: 500,
     buildable: true,
     cost: { wood: 90 },
     buildSeconds: 50,
@@ -995,6 +1008,36 @@ export const WATCHTOWER = {
   garrison: [2, 3, 4, 5, 6],
 } as const;
 
+/**
+ * Buildings under attack (systems/combat.ts). A building's health is its
+ * def's `hp`, plus `levelHp` of it for every level above I; a site has
+ * health for the share built (at least `siteShare`). Stone levels shrug off
+ * blows: `armor` is taken off every hit at each level (IV and V). Thrown
+ * stones and javelins do `rangedShare` of their damage to buildings. A
+ * builder repairs `repairPerBuildRate` health a second at build rate 1.
+ */
+export const BUILDING_COMBAT = {
+  levelHp: 0.4,
+  siteShare: 0.15,
+  armor: [0, 0, 1, 3, 5],
+  rangedShare: 0.35,
+  repairPerBuildRate: 6,
+} as const;
+
+/**
+ * Walls under attack: each tier's health per breach (a stretch of wall is
+ * knocked through `breachWidth` m wide when its health runs out). Gates
+ * close while enemies are within `gateAlarm` m and open `gateCalm` s after
+ * the last one has gone.
+ */
+export const WALLS = {
+  hp: [120, 260, 420, 650, 1000],
+  armor: [0, 1, 2, 3, 5],
+  breachWidth: 2.4,
+  gateAlarm: 14,
+  gateCalm: 4,
+} as const;
+
 /** Def for a line structure: no footprint of its own, never blocks, unlocked by research. */
 function lineBuilding(line: LineDef, unlock: Unlock): BuildingDef {
   return {
@@ -1011,6 +1054,7 @@ function lineBuilding(line: LineDef, unlock: Unlock): BuildingDef {
     researches: false,
     unlock,
     line,
+    hp: 60,
   };
 }
 

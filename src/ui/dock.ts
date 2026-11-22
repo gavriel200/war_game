@@ -527,7 +527,7 @@ function hallStrip(r: ResearchView): string {
     u.progress !== null && u.next
       ? `<span class="menu-upgrading">Upgrading to ${roman(u.next.level)} · ${Math.round(u.progress * 100)}%<span class="menu-upgrading-fill" style="width:${Math.round(u.progress * 100)}%"></span></span>`
       : u.next
-        ? `<button class="menu-upgrade" data-upgrade-hall ${u.next.affordable ? '' : 'disabled'} ${tipAttr({ title: `Upgrade to Town Hall ${roman(u.next.level)}`, body: `Opens the next row of research and houses more villagers. Takes ${u.next.seconds} s.`, extra: costTip(u.next.cost), ...(u.next.affordable ? {} : { warn: 'Not enough in storage' }) })}>⬆ Upgrade to ${roman(u.next.level)} ${costHtml(u.next.cost)}</button>`
+        ? `<button class="menu-upgrade ${u.next.affordable ? '' : 'short'}" data-upgrade-hall ${tipAttr({ title: `Upgrade to Town Hall ${roman(u.next.level)}`, body: `Opens the next row of research and houses more villagers. Builders bring the materials and build it: ${u.next.seconds} s with one.`, extra: costTip(u.next.cost), ...(u.next.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }) })}>⬆ Upgrade to ${roman(u.next.level)} ${costHtml(u.next.cost)}</button>`
         : '<span class="muted">Fully upgraded</span>';
   return `<div class="menu-strip">${level}${action}</div>`;
 }
