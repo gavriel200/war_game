@@ -104,6 +104,20 @@ export interface Player {
   devUnlockAll: boolean;
   /** How woodcutters treat forests (the Rules tab). */
   forestRules: ForestRules;
+  /** Standing orders: guard posts and patrols, each with its soldiers (systems/posts.ts). */
+  posts: Post[];
+  /** Idle workers, miners and builders go and wait in the town hall (the Rules tab). */
+  idleHome: boolean;
+}
+
+/** A standing order: guard a spot (`points[0]`) or patrol a round of points, and who is on it. */
+export interface Post {
+  readonly id: number;
+  kind: 'guard' | 'patrol';
+  points: Vec2[];
+  /** Guards go for enemies within this many meters of their spot. */
+  radius: number;
+  unitIds: EntityId[];
 }
 
 /**
@@ -262,6 +276,27 @@ export interface GarrisonTask {
   phase: 'toBuilding' | 'inside';
 }
 
+/** On guard at a post (Player.posts): stands near its spot, fights whoever comes close, comes back. */
+export interface GuardTask {
+  kind: 'guard';
+  postId: number;
+}
+
+/** On a patrol (Player.posts): walks the round of points, fighting whoever it meets. */
+export interface PatrolTask {
+  kind: 'patrol';
+  postId: number;
+  /** The point it is walking to. */
+  index: number;
+}
+
+/** An idle villager gone home: walking to the town hall, then waiting inside (hidden). */
+export interface RestTask {
+  kind: 'rest';
+  buildingId: EntityId;
+  phase: 'toBuilding' | 'inside';
+}
+
 /** A soldier drilling inside its hall (hidden): practice makes it fight better (Unit.drilled). */
 export interface DrillTask {
   kind: 'drill';
@@ -281,6 +316,9 @@ export type UnitTask =
   | AttackTask
   | AttackMoveTask
   | BreachTask
+  | GuardTask
+  | PatrolTask
+  | RestTask
   | DrillTask
   | GarrisonTask
   | WrangleTask
@@ -332,6 +370,8 @@ export interface Unit {
   cooldown: number;
   /** Ticks of drill: practice makes soldiers fight better (COMBAT.drill). */
   drilled: number;
+  /** Ticks spent idle (villagers go home after a while: systems/posts.ts). */
+  idleTicks: number;
 }
 
 /** Growth stages of a tree; other resources are always 'mature'. */

@@ -3,7 +3,7 @@
  * grid for groups, a detail sheet for one unit, building or resource, with
  * the building's actions (train a worker, send a worker to become a miner).
  */
-import { RESEARCH } from '../sim/config';
+import { RESEARCH, UNIT_DEFS } from '../sim/config';
 import type { Cost, EntityId, ResourceType, UnitKind, Gear } from '../sim/types';
 import { costParts, formatGameTime, unitKindName } from './describe';
 import { tipAttr } from './tooltip';
@@ -63,7 +63,11 @@ export type PanelAction =
   /** Tear down a finished building (the panel asks for a second click first). */
   | { kind: 'demolish'; buildingId: EntityId }
   /** Storehouse: take / stop taking a resource. */
-  | { kind: 'toggleStore'; buildingId: EntityId; resource: ResourceType };
+  | { kind: 'toggleStore'; buildingId: EntityId; resource: ResourceType }
+  /** Soldiers: set a guard post or a patrol (then click the spot / points). */
+  | { kind: 'post'; post: 'guard' | 'patrol'; unitIds: EntityId[] }
+  /** Town hall: call the villagers resting inside out (and to work). */
+  | { kind: 'callOut'; buildingId: EntityId; gather: boolean };
 
 export interface SelectionPanelEvents {
   /** A unit card was clicked. Shift = remove from selection. */
@@ -150,6 +154,16 @@ export class SelectionPanel {
             this.render(this.lastInfo);
           }
           break;
+        case 'post':
+          events.onAction({
+            kind: 'post',
+            post: button.dataset['post'] === 'patrol' ? 'patrol' : 'guard',
+            unitIds: (button.dataset['units'] ?? '').split(',').map(Number),
+          });
+          break;
+        case 'callOut':
+          events.onAction({ kind: 'callOut', buildingId, gather: button.dataset['gather'] === '1' });
+          break;
         case 'store':
           events.onAction({
             kind: 'toggleStore',
@@ -180,7 +194,8 @@ function renderInfo(info: SelectionInfo, armed: EntityId | null): string {
       return `
         <div class="sel-head"><h3>${info.title}</h3><span class="sel-hint">Click one to pick it · Shift-click to drop</span></div>
         <div class="sel-grid">${info.units.map(card).join('')}</div>
-        ${cargoActions(info.units.filter((u) => u.cargo > 0))}`;
+        ${cargoActions(info.units.filter((u) => u.cargo > 0))}
+        ${postActions(info.units)}`;
     case 'unit':
       return unitSheet(info.unit);
     case 'building':
@@ -221,6 +236,7 @@ function unitSheet(u: UnitDetail): string {
         ${u.workplace ? `<div class="sel-line">At <b>${u.workplace}</b></div>` : ''}
         ${stats(u.stats)}
         ${autoBuildRow(u)}
+        ${postActions([u])}
         <div class="sel-line muted small">${u.hint}</div>
       </div>
     </div>`;
@@ -238,6 +254,26 @@ function cargoActions(carrying: readonly UnitCard[]): string {
   const down = `<button class="sel-action" data-action="putDown" data-units="${ids}" ${tipAttr({ title: 'Put down', body: `${many ? 'They put their loads' : 'Puts the load'} on the ground right here, as a pile, and stop. Anyone can pick it up later.` })}>⬇ Put down</button>`;
   const note = many ? `<span class="sel-action-note">${carrying.length} carrying</span>` : '';
   return `<div class="sel-actions">${store}${down}${note}</div>`;
+}
+
+/** Guard / Patrol for the soldiers among the units in hand. */
+function postActions(units: readonly { id: EntityId; kind: UnitKind }[]): string {
+  const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
+  if (soldiers.length === 0) return '';
+  const ids = soldiers.map((u) => u.id).join(',');
+  return `<div class="sel-actions">
+    <button class="sel-action" data-action="post" data-post="guard" data-units="${ids}" ${tipAttr({ title: 'Guard', body: 'Click a spot: they stand guard there and go for any enemy who comes near, then come back. Listed in the Rules tab.', hotkey: 'K' })}>🛡 Guard</button>
+    <button class="sel-action" data-action="post" data-post="patrol" data-units="${ids}" ${tipAttr({ title: 'Patrol', body: 'Click the points of a round, right-click to finish: they walk it over and over, fighting whoever they meet. Listed in the Rules tab.', hotkey: 'J' })}>🔁 Patrol</button>
+  </div>`;
+}
+
+/** Town hall: villagers resting inside, and the buttons to call them out. */
+function restingRow(b: BuildingDetail): string {
+  if (b.resting === null || b.resting === 0) return '';
+  return `<div class="sel-actions"><span class="sel-bar-label">${b.resting} resting inside</span>
+    <button class="sel-action" data-action="callOut" data-building="${b.id}" data-gather="1" ${tipAttr({ title: 'Call out to work', body: 'They come out and go cutting wood at the nearest trees.' })}>🪓 To work</button>
+    <button class="sel-action" data-action="callOut" data-building="${b.id}" data-gather="0" ${tipAttr({ title: 'Call out', body: 'They come out and wait by the door for orders.' })}>Call out</button>
+  </div>`;
 }
 
 function autoBuildRow(u: UnitDetail): string {
@@ -263,7 +299,7 @@ function buildingSheet(b: BuildingDetail, armed: boolean): string {
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
          <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
-    : `${stats(b.stats)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${b.fits.map((f) => fitRow(b.id, f)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
+    : `${stats(b.stats)}${restingRow(b)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${b.fits.map((f) => fitRow(b.id, f)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${icon}</div>

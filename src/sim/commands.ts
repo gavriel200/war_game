@@ -9,6 +9,7 @@ import { polylineLength } from './ground';
 import {
   BUILDING_DEFS,
   FOREST_RULES,
+  POSTS,
   FORMATION_SPACING,
   MAX_TRAIN_QUEUE,
   RESOURCE_NODE_DEFS,
@@ -25,6 +26,7 @@ import type {
   EntityId,
   Gear,
   PlayerId,
+  Post,
   ResourceType,
   RouteMode,
   Unit,
@@ -32,6 +34,7 @@ import type {
 } from './types';
 import { pay, refund } from './storage';
 import { hasRoomFor } from './housing';
+import { callOut, onPost } from './systems/posts';
 import { canDemolish, doorSpot, isSite, needsRepair, researchSlots } from './buildings';
 import { emptyStockpile } from './storage';
 import { dismantleBuilding } from './dismantle';
@@ -48,7 +51,7 @@ import {
   type TechId,
   techState,
 } from './tech';
-import { addPlayer, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
+import { addPlayer, findNearestNode, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
 
 export interface MoveCommand {
   type: 'move';
@@ -200,6 +203,42 @@ export interface SetForestRulesCommand {
   resumeAt: number;
 }
 
+/**
+ * A standing order for soldiers (systems/posts.ts): guard the first point,
+ * or patrol the points in a loop. The soldiers leave any post they were on.
+ */
+export interface SetPostCommand {
+  type: 'setPost';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  post: 'guard' | 'patrol';
+  points: readonly Vec2[];
+  /** Guards: how far from the spot they go for enemies (default POSTS.guardRadius). */
+  radius?: number;
+}
+
+/** Cancels a standing order: its soldiers stand where they are. */
+export interface RemovePostCommand {
+  type: 'removePost';
+  playerId: PlayerId;
+  postId: number;
+}
+
+/** The rule for idle villagers: go home to the town hall and wait inside, or stay put. */
+export interface SetIdleHomeCommand {
+  type: 'setIdleHome';
+  playerId: PlayerId;
+  on: boolean;
+}
+
+/** Calls the villagers resting in a town hall out; `gather`: send them to cut wood straight away. */
+export interface CallOutCommand {
+  type: 'callOut';
+  playerId: PlayerId;
+  buildingId: EntityId;
+  gather: boolean;
+}
+
 /** Developer cheat (dev builds only): add resources, ignoring storage caps. */
 export interface DevGiveCommand {
   type: 'devGive';
@@ -336,6 +375,10 @@ export type Command =
   | PutAwayCommand
   | PutDownCommand
   | SetForestRulesCommand
+  | SetPostCommand
+  | RemovePostCommand
+  | SetIdleHomeCommand
+  | CallOutCommand
   | TendCommand
   | ResearchCommand
   | CancelResearchCommand
@@ -363,6 +406,35 @@ export function applyCommand(world: World, command: Command): void {
     case 'cancelTrain':
       cancelTrain(world, command);
       return;
+    case 'removePost': {
+      const player = world.players[command.playerId];
+      const post = player?.posts.find((p) => p.id === command.postId);
+      if (!player || !post) return;
+      for (const u of onPost(world, post)) {
+        if (u.task.kind === 'attack') u.resume = null;
+        else u.task = { kind: 'idle' };
+        u.path = null;
+      }
+      player.posts = player.posts.filter((p) => p !== post);
+      return;
+    }
+    case 'setIdleHome': {
+      const player = world.players[command.playerId];
+      if (player) player.idleHome = command.on;
+      return;
+    }
+    case 'callOut': {
+      const hall = world.buildings.get(command.buildingId);
+      if (!hall || hall.owner !== command.playerId) return;
+      for (const u of world.units.values()) {
+        if (u.owner !== command.playerId || u.task.kind !== 'rest' || u.task.buildingId !== hall.id) continue;
+        callOut(world, u);
+        if (!command.gather || !UNIT_DEFS[u.kind].gathers.includes('wood')) continue;
+        const tree = findNearestNode(world, 'wood', u.pos, 60, true);
+        if (tree) u.task = createGatherTask(world, u, tree);
+      }
+      return;
+    }
     case 'setForestRules': {
       const player = world.players[command.playerId];
       if (!player) return;
@@ -624,6 +696,37 @@ export function applyCommand(world: World, command: Command): void {
             ? { kind: 'attackMove', target }
             : { kind: 'move', target, route: 'fastest' };
         unit.path = null;
+      });
+      return;
+    }
+
+    case 'setPost': {
+      const player = world.players[command.playerId];
+      const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
+      if (!player || soldiers.length === 0 || command.points.length === 0) return;
+      const ids = new Set(soldiers.map((u) => u.id));
+      // Off any post they were on (rules left with nobody go away).
+      for (const p of player.posts) p.unitIds = p.unitIds.filter((id) => !ids.has(id));
+      player.posts = player.posts.filter((p) => p.unitIds.length > 0);
+      const points = command.points
+        .slice(0, command.post === 'guard' ? 1 : POSTS.maxPatrolPoints)
+        .map((p) => clampToPlayableArea(world.terrain, { x: p.x, z: p.z }));
+      const post: Post = {
+        id: world.nextEntityId++,
+        kind: command.post,
+        points,
+        radius: Math.max(3, Math.min(30, command.radius ?? POSTS.guardRadius)),
+        unitIds: soldiers.map((u) => u.id),
+      };
+      player.posts.push(post);
+      soldiers.forEach((u, i) => {
+        u.resume = null;
+        u.path = null;
+        // Patrols start spread over the round, so they don't all walk in a clump.
+        u.task =
+          post.kind === 'guard'
+            ? { kind: 'guard', postId: post.id }
+            : { kind: 'patrol', postId: post.id, index: i % points.length };
       });
       return;
     }

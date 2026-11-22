@@ -154,6 +154,8 @@ export interface BuildingDetail {
   fits: FitOffer[];
   /** Storehouses: which resources it takes (toggles); null for other buildings. */
   filter: { resource: ResourceType; on: boolean }[] | null;
+  /** Town halls: villagers resting inside (they can be called out); null for other buildings. */
+  resting: number | null;
   /** Upgradable buildings: the level now and the next one (null at the top). */
   upgrade: {
     level: number;
@@ -359,6 +361,14 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
     }
     case 'breach':
       return { activity: 'fighting', label: 'Breaking through a wall' };
+    case 'guard':
+      return { activity: 'idle', label: 'On guard' };
+    case 'patrol':
+      return { activity: 'moving', label: 'On patrol' };
+    case 'rest':
+      return task.phase === 'inside'
+        ? { activity: 'idle', label: 'Resting in the town hall' }
+        : { activity: 'moving', label: 'Going home to rest' };
     case 'attackMove':
       return { activity: 'moving', label: 'Marching, ready to fight' };
     case 'wrangle':
@@ -547,6 +557,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       retrains: [],
       fits: [],
       filter: null,
+      resting: null,
       upgrade: null,
       study: null,
       forestry: null,
@@ -702,6 +713,10 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     filter:
       building.kind === 'storehouse'
         ? (['wood', 'stone', 'gold'] as const).map((r) => ({ resource: r, on: accepts(building, r) }))
+        : null,
+    resting:
+      building.kind === 'townHall'
+        ? units.filter((u) => u.task.kind === 'rest' && u.task.buildingId === building.id).length
         : null,
   };
 }

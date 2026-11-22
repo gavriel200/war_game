@@ -1,0 +1,56 @@
+/**
+ * The Rules tab's view model: every standing rule the player has and who
+ * it is for (user: "you could see all the rules and who they are for"):
+ * the forest rules (all woodcutters), the go-home rule for idle villagers,
+ * and each guard post and patrol with the soldiers on it.
+ */
+import { villagerName } from './names';
+import { unitKindName } from './describe';
+import { onPost } from '../sim/systems/posts';
+import type { PlayerId } from '../sim/types';
+import type { World } from '../sim/world';
+
+export interface PostRow {
+  id: number;
+  kind: 'guard' | 'patrol';
+  /** "Guard near the town hall", "Patrol of 3 points". */
+  title: string;
+  /** Who is on it: "Spearman Aldric, Clubman Wat". */
+  who: string;
+  unitIds: number[];
+}
+
+export interface RulesView {
+  idleHome: boolean;
+  /** Villagers resting in a town hall now. */
+  resting: number;
+  posts: PostRow[];
+}
+
+export function rulesView(world: World, player: PlayerId): RulesView {
+  const p = world.players[player];
+  if (!p) return { idleHome: false, resting: 0, posts: [] };
+  let resting = 0;
+  for (const u of world.units.values())
+    if (u.owner === player && u.task.kind === 'rest' && u.task.phase === 'inside') resting++;
+  const hall = [...world.buildings.values()].find((b) => b.owner === player && b.kind === 'townHall');
+  const posts = p.posts.map((post) => {
+    const units = onPost(world, post);
+    const at = post.points[0] ?? { x: 0, z: 0 };
+    const near =
+      hall && Math.hypot(at.x - hall.pos.x, at.z - hall.pos.z) < 18
+        ? 'near the town hall'
+        : `${Math.round(Math.hypot(at.x - (hall?.pos.x ?? 0), at.z - (hall?.pos.z ?? 0)))} m out`;
+    return {
+      id: post.id,
+      kind: post.kind,
+      title:
+        post.kind === 'guard'
+          ? `Guard ${near} · ${post.radius} m round`
+          : `Patrol of ${post.points.length} points, from ${near}`,
+      who: units.map((u) => `${unitKindName(u.kind)} ${villagerName(u.id, world.seed)}`).join(', '),
+      unitIds: units.map((u) => u.id),
+    };
+  });
+  return { idleHome: p.idleHome, resting, posts };
+}

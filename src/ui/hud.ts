@@ -6,6 +6,7 @@
  * "+10 wood" popups. Reads state, never mutates the World.
  */
 import type { WorkforceView } from './workforce';
+import type { RulesView } from './rules';
 import type { ScreenRect } from '../input/picking';
 import { RESOURCE_TYPES } from '../sim/config';
 import type { TechId } from '../sim/tech';
@@ -42,6 +43,7 @@ export interface HudState {
   devUnlockAll: boolean;
   workforce: WorkforceView;
   forestRules: ForestRules;
+  rules: RulesView;
   /** Control groups that have units (number and size). */
   groups: readonly { n: number; count: number }[];
 }
@@ -62,6 +64,8 @@ export interface HudEvents {
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
   onForestRules: (rules: ForestRules) => void;
+  onIdleHome: (on: boolean) => void;
+  onRemovePost: (postId: number) => void;
   onUpgradeHall: () => void;
   /** A control group chip was clicked. */
   onGroupPick: (n: number) => void;
@@ -101,6 +105,7 @@ const HELP_HTML = `
     <dt>Soldiers</dt><dd>Right-click an enemy to fight · idle soldiers fight what comes near · right-click their hall to drill · Dev tab: Raiders to test</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
+    <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed</dd>
     <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
   </dl>`;
@@ -179,6 +184,8 @@ export class Hud {
         onDevGive: events.onDevGive,
         onDevCheat: events.onDevCheat,
         onForestRules: events.onForestRules,
+        onIdleHome: events.onIdleHome,
+        onRemovePost: events.onRemovePost,
         onUpgradeHall: events.onUpgradeHall,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,
