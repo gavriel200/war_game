@@ -62,6 +62,8 @@ export type PanelAction =
   | { kind: 'putDown'; unitIds: EntityId[] }
   /** Tear down a finished building (the panel asks for a second click first). */
   | { kind: 'demolish'; buildingId: EntityId }
+  /** Pick a new spot for the building (then click it on the map). */
+  | { kind: 'move'; buildingId: EntityId }
   /** Storehouse: take / stop taking a resource. */
   | { kind: 'toggleStore'; buildingId: EntityId; resource: ResourceType }
   /** Soldiers: set a guard post or a patrol (then click the spot / points). */
@@ -144,6 +146,9 @@ export class SelectionPanel {
             kind: button.dataset['action'],
             unitIds: (button.dataset['units'] ?? '').split(',').map(Number),
           });
+          break;
+        case 'move':
+          events.onAction({ kind: 'move', buildingId });
           break;
         case 'demolish':
           if (this.armed === buildingId) {
@@ -325,6 +330,16 @@ function forestryRow(b: BuildingDetail): string {
 function demolishRow(b: BuildingDetail, armed: boolean): string {
   const d = b.demolish;
   if (!d) return '';
+  const move = b.move
+    ? `<button class="sel-action" data-action="move" data-building="${b.id}" ${tipAttr({
+        title: 'Move',
+        body: b.move.blocked
+          ? `Can't move now: ${b.move.blocked}.`
+          : `Pick a new spot: it is packed up and rebuilt there. Builders bring ${Math.round(b.move.share * 100)}% of its cost and do ${Math.round(b.move.share * 100)}% of the work; it keeps its level and what it holds.`,
+        ...(b.move.blocked ? { warn: b.move.blocked } : {}),
+        hotkey: 'M',
+      })} ${b.move.blocked ? 'disabled' : ''}><span>⇄ Move</span>${costHtml(b.move.cost)}</button>`
+    : '';
   const pct = Math.round(d.share * 100);
   const tip = tipAttr({
     title: 'Demolish',
@@ -332,7 +347,7 @@ function demolishRow(b: BuildingDetail, armed: boolean): string {
     extra: costHtml(d.salvage),
   });
   return `
-    <div class="sel-actions">
+    <div class="sel-actions">${move}
       <button class="sel-action danger ${armed ? 'armed' : ''}" data-action="demolish" data-building="${b.id}" ${tip}>
         <span>${armed ? 'Click again to demolish' : '⚒ Demolish'}</span>${costHtml(d.salvage)}
       </button>

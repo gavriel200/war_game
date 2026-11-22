@@ -132,6 +132,7 @@ const HELP_HTML = `
     <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line · a better road over an old one costs half</dd>
     <dt>Trees</dt><dd>Felled first, then carried off · woodcutters leave seed trees and young trees standing</dd>
     <dt>Demolish</dt><dd>In a building's panel: half its cost comes back</dd>
+    <dt><kbd>M</kbd> Move</dt><dd>Move the selected building: click its new spot · builders bring a quarter of its cost and rebuild it there; it keeps its level and stock</dd>
     <dt><kbd>T</kbd> Research</dt><dd>Start a topic, then send learners in (right-click the building with workers, or + Learner): nobody goes by themselves; more learners go faster</dd>
     <dt>Upgrades</dt><dd>Order it in the building's panel, then send builders: they bring the materials and build it · researched levels can be built straight away (Build menu)</dd>
     <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>

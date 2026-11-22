@@ -53,6 +53,7 @@ import {
   techState,
 } from './tech';
 import { findNearestNode, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
+import { moveBuilding } from './moveBuilding';
 
 export interface MoveCommand {
   type: 'move';
@@ -186,6 +187,14 @@ export interface DemolishCommand {
   type: 'demolish';
   playerId: PlayerId;
   buildingId: EntityId;
+}
+
+/** Packs a finished building up and moves it to `pos` (a site needing MOVE_BUILDING.share of it). */
+export interface MoveBuildingCommand {
+  type: 'moveBuilding';
+  playerId: PlayerId;
+  buildingId: EntityId;
+  pos: Vec2;
 }
 
 /** Choose which resources a storehouse takes (what's already inside stays). */
@@ -380,6 +389,7 @@ export type Command =
   | SetStoreFilterCommand
   | CancelBuildingCommand
   | DemolishCommand
+  | MoveBuildingCommand
   | PutAwayCommand
   | PutDownCommand
   | SetForestRulesCommand
@@ -542,6 +552,11 @@ export function applyCommand(world: World, command: Command): void {
         buildingId: b.id,
         pos: { ...b.pos },
       });
+      return;
+    }
+    case 'moveBuilding': {
+      const b = world.buildings.get(command.buildingId);
+      if (b && b.owner === command.playerId) moveBuilding(world, b, command.pos);
       return;
     }
     case 'setStoreFilter': {
