@@ -359,13 +359,13 @@ export function nearestEnemyBuilding(world: World, unit: Unit, range: number): B
 }
 
 /**
- * A building destroyed in battle: everything it held spills out (into its
- * owner's other stores or onto the ground), nothing of its cost comes back;
- * a gate leaves a hole in its wall.
+ * A building destroyed in battle breaks into rubble: a share of its cost
+ * and everything it held lie on the ground round the ruin, for anyone to
+ * carry off; a gate leaves a hole in its wall.
  */
 export function destroyBuilding(world: World, b: Building): void {
   const pos = { ...b.pos };
-  dismantleBuilding(world, b, 0);
+  dismantleBuilding(world, b, BUILDING_COMBAT.salvageShare, true);
   if (b.kind === 'gate') breachAt(world, pos, WALLS.breachWidth / 2);
   world.events.push({ type: 'buildingDestroyed', playerId: b.owner, buildingId: b.id, kind: b.kind, pos });
 }

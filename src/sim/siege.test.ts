@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildingHp, buildingMaxHp } from './buildings';
 import { enqueueCommand } from './commands';
-import { BUILDING_DEFS } from './config';
+import { BUILDING_COMBAT, BUILDING_DEFS, LOOSE_GOODS } from './config';
+import { destroyBuilding } from './systems/combat';
 import { isWalkable } from './nav/navGrid';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
 import { addPlayer, spawnBuilding, spawnUnit } from './world';
@@ -39,9 +40,33 @@ describe('buildings under attack', () => {
     expect(store.damage).toBeGreaterThan(0);
     runUntil(world, () => !world.buildings.has(store.id), 20 * 400);
     expect(world.buildings.has(store.id)).toBe(false);
-    // Its wood lies on the ground (nowhere else to keep it).
+    // Rubble: its stock and a share of what it cost lie spread over the ruin as piles.
     const piles = [...world.nodes.values()].filter((n) => n.kind === 'woodPile');
-    expect(piles.reduce((n, p) => n + p.amount, 0)).toBe(100);
+    const salvage = Math.floor((BUILDING_DEFS.storehouse.cost.wood ?? 0) * BUILDING_COMBAT.salvageShare);
+    expect(piles.reduce((n, p) => n + p.amount, 0)).toBe(100 + salvage);
+    expect(piles.length).toBeGreaterThan(1);
+    for (const p of piles) expect(p.amount).toBeLessThanOrEqual(BUILDING_COMBAT.rubblePile * 2);
+  });
+
+  it("a destroyed store's goods go to the ground, not into its owner's other stores", () => {
+    const world = setup();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    store.accepts = ['wood'];
+    store.store.wood = 60;
+    const other = spawnBuilding(world, 'storehouse', 0, { x: 20, z: 0 });
+    other.accepts = ['wood'];
+    destroyBuilding(world, store);
+    expect(other.store.wood).toBe(0);
+    const onGround = [...world.nodes.values()]
+      .filter((n) => n.kind === 'woodPile')
+      .reduce((n, p) => n + p.amount, 0);
+    expect(onGround).toBeGreaterThanOrEqual(60);
+    // Rubble lingers longer than a dropped load before it rots.
+    runTicks(world, 20 * (LOOSE_GOODS.lingerSeconds.pile + 30));
+    const later = [...world.nodes.values()]
+      .filter((n) => n.kind === 'woodPile')
+      .reduce((n, p) => n + p.amount, 0);
+    expect(later).toBe(onGround);
   });
 
   it('idle soldiers attack enemy buildings they see when nobody is about', () => {
