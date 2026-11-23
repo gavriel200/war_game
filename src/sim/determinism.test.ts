@@ -285,6 +285,8 @@ describe('determinism of defense, raids and rules', () => {
         points: [{ x: hall.pos.x + 6, z: hall.pos.z - 8 }],
       });
       enqueueCommand(world, { type: 'setRaids', playerId: 0, on: true });
+      // The bell listens far out: villagers shelter and come back during the raid.
+      enqueueCommand(world, { type: 'setAlarm', playerId: 0, mode: 'far' });
       runTicks(world, 2);
       world.raids.next = world.tick + 20;
       runTicks(world, 20 * 60 * 4);

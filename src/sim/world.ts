@@ -111,6 +111,9 @@ export function addPlayer(world: World, name: string, color: number): Player {
     forestRules: { ...FOREST_RULES.default },
     posts: [],
     idleHome: true,
+    alarm: 'near',
+    sheltered: [],
+    alarmQuiet: -1,
   };
   world.players.push(player);
   return player;

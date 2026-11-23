@@ -114,7 +114,16 @@ export interface Player {
   posts: Post[];
   /** Idle workers, miners and builders go and wait in the town hall (the Rules tab). */
   idleHome: boolean;
+  /** The alarm bell rule (systems/alarm.ts): when it rings and how far out it listens. */
+  alarm: AlarmMode;
+  /** Ringing now: villagers sent in by the bell, with the job each goes back to at the all-clear. */
+  sheltered: { unitId: EntityId; task: UnitTask }[];
+  /** Ticks without an enemy near since the bell rang (it clears at ALARM.clearSeconds); -1: not ringing. */
+  alarmQuiet: number;
 }
+
+/** The alarm bell: off, ringing for enemies close to the town, or listening further out. */
+export type AlarmMode = 'off' | 'near' | 'far';
 
 /** A standing order: guard a spot (`points[0]`) or patrol a round of points, and who is on it. */
 export interface Post {
@@ -504,6 +513,7 @@ export type SimEvent =
   | { type: 'buildingDestroyed'; playerId: PlayerId; buildingId: EntityId; kind: BuildingKind; pos: Vec2 }
   | { type: 'wallBreached'; playerId: PlayerId; pos: Vec2 }
   | { type: 'gateClosed'; playerId: PlayerId; buildingId: EntityId; closed: boolean }
+  | { type: 'alarm'; playerId: PlayerId; ringing: boolean; sheltered: number }
   /** A raid band set out from the enemy village toward `target`'s town. */
   | { type: 'raidLaunched'; target: PlayerId; wave: number; size: number; from: Vec2 }
   | { type: 'upgradeComplete'; playerId: PlayerId; buildingId: EntityId; level: number }
