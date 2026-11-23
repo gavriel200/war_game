@@ -374,9 +374,11 @@
     },
     "roads": {
       "selected": "country-tracks",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "gravel-and-cobble": "wood still doesnt look very good the planks should go with the direction of the road nicer"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:56.325Z",
@@ -409,8 +411,7 @@
           "resolution": "New round 3: calm edges, steady width, and worn footpaths pale and faint so only real roads read as roads"
         }
       ],
-      "updatedAt": "2026-11-22T19:49:42.575Z",
-      "changeSummary": "New round 3: calm edges, steady width, and worn footpaths pale and faint so only real roads read as roads"
+      "updatedAt": "2026-11-23T20:21:08.042Z"
     },
     "fallenTrees": {
       "selected": "stacked-logs",
@@ -449,10 +450,12 @@
       "updatedAt": "2026-11-17T17:51:37.671Z"
     },
     "trenches": {
-      "selected": "staked-earthwork",
-      "status": "review",
+      "selected": "wattle-soft",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "wattle-soft": "very pixely needs improving"
+      },
       "history": [
         {
           "at": "2026-11-17T17:36:38.754Z",
@@ -478,8 +481,7 @@
           "resolution": "New round 3: soft, lumpy banks that green over toward the meadow (no slab banks); grass kept off the banks"
         }
       ],
-      "changeSummary": "New round 3: soft, lumpy banks that green over toward the meadow (no slab banks); grass kept off the banks",
-      "updatedAt": "2026-11-22T19:49:41.921Z"
+      "updatedAt": "2026-11-23T20:21:51.862Z"
     },
     "foundations": {
       "selected": "packed-earth",
@@ -698,7 +700,7 @@
     },
     "horse": {
       "selected": "rounded-cob",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -728,8 +730,7 @@
           "resolution": "Riders now sit astride: thighs spread round the barrel, shins hang down the flanks (legs were hidden inside the horse)"
         }
       ],
-      "changeSummary": "Riders now sit astride: thighs spread round the barrel, shins hang down the flanks (legs were hidden inside the horse)",
-      "updatedAt": "2026-11-22T17:00:19.656Z"
+      "updatedAt": "2026-11-23T20:18:58.649Z"
     },
     "ranch": {
       "selected": "stable-paddock",
@@ -876,9 +877,11 @@
     },
     "warehouse": {
       "selected": "market-hall",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "market-hall": "more like that but please improve even more"
+      },
       "history": [
         {
           "at": "2026-11-22T17:00:20.305Z",
@@ -890,9 +893,32 @@
           "resolution": "Market hall dressed up: gable hoist with rope and crate (loft door from III), handcart, barrels and sacks, steelyard scale (II+), loaded wagon (IV+)"
         }
       ],
-      "changeSummary": "Market hall dressed up: gable hoist with rope and crate (loft door from III), handcart, barrels and sacks, steelyard scale (II+), loaded wagon (IV+)",
-      "updatedAt": "2026-11-22T17:00:20.305Z"
+      "updatedAt": "2026-11-23T20:19:29.916Z"
+    },
+    "scout": {
+      "selected": null,
+      "status": "open",
+      "notes": "they should be with no wepon just have better more range for visability and maybe have like an upgrade with hawk where you can activate for event bigger range of scout and the hawk will fly around the scount but the scount would need to stay in place ",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-23T20:20:34.572Z"
+    },
+    "fog": {
+      "selected": "dark-veil",
+      "status": "closed",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-23T20:22:03.077Z"
+    },
+    "baseFlag": {
+      "selected": null,
+      "status": "open",
+      "notes": "make several options and the player can choose",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-23T20:22:20.703Z"
     }
   },
-  "updatedAt": "2026-11-22T19:49:42.575Z"
+  "updatedAt": "2026-11-23T20:22:21.215Z"
 }
