@@ -497,7 +497,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   handcarts: {
     name: 'Handcarts',
     description: 'Builders haul half again as much and walk faster under a load.',
-    branch: 'building',
+    branch: 'workers',
     cost: { wood: 200 },
     seconds: 120,
     requires: ['builders'],
@@ -517,12 +517,12 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     hallLevel: 3,
     effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.3 }],
   },
-  // Wood skills that open with the Builder's Yard's own levels.
+  // Sawing timber: the forester's craft (it opens with the lodge's own levels).
   sawpits: {
     name: 'Sawpits',
     description:
-      'Logs sawn into planks in a pit: workers and builders build 15% faster. Needs the yard at level II.',
-    branch: 'building',
+      'Logs sawn into planks in a pit: workers and builders build 15% faster. Needs the lodge at level II.',
+    branch: 'woodcraft',
     cost: { wood: 180 },
     seconds: 120,
     requires: [],
@@ -555,8 +555,8 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   guildTools: {
     name: 'Guild Tools',
     description:
-      'Fine tools from the carpenters’ guild: workers fell and pick up wood 10% faster, builders build 15% faster. Needs the yard at level IV.',
-    branch: 'building',
+      'Fine tools from the carpenters’ guild: workers fell and pick up wood 10% faster, builders build 15% faster. Needs the guild at level IV.',
+    branch: 'workers',
     cost: { wood: 400, stone: 100 },
     seconds: 240,
     requires: ['timberLofts'],
@@ -640,7 +640,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   plankRoads: {
     name: 'Plank Roads',
     description: 'Lay plank roads (2 wood per meter): 43% faster walking.',
-    branch: 'building',
+    branch: 'workers',
     cost: { wood: 180 },
     seconds: 120,
     requires: ['dirtRoads'],
@@ -650,7 +650,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   pavedRoads: {
     name: 'Paved Roads',
     description: 'Lay stone roads (3 stone per meter): 67% faster walking.',
-    branch: 'building',
+    branch: 'mining',
     cost: { wood: 150, stone: 200 },
     seconds: 200,
     requires: ['plankRoads'],
