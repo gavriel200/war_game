@@ -30,7 +30,12 @@ export interface NavGrid {
   readonly climbFactor: Float32Array;
   /** Gates covering each cell: a gate opens a wall's cells to walking (blockers are ignored there). */
   readonly gates: Uint8Array;
+  /** Whose gate covers each cell (-1: none): only that player's people walk through it. */
+  readonly gateOwner: Int8Array;
 }
+
+/** "Whoever": a cost query not made for one player's unit (gates count as open). */
+export const ANYONE = -1;
 
 /** Terrain costs depend only on seed + layout: compute once, copy per world. */
 const terrainCostCache = new Map<string, Float32Array>();
@@ -54,6 +59,7 @@ export function buildNavGrid(spec: TerrainSpec): NavGrid {
     surfaceFactor: new Float32Array(size * size).fill(1),
     climbFactor: new Float32Array(size * size).fill(1),
     gates: new Uint8Array(size * size),
+    gateOwner: new Int8Array(size * size).fill(-1),
   };
 }
 
@@ -112,28 +118,36 @@ export function cellCenter(grid: NavGrid, index: number): Vec2 {
   return { x: grid.origin + (i + 0.5) * grid.cellSize, z: grid.origin + (j + 0.5) * grid.cellSize };
 }
 
-/** Movement cost of a cell: 0 if impassable (terrain, building, solid resource or off-map). */
-export function cellCost(grid: NavGrid, index: number): number {
+/**
+ * Movement cost of a cell for `who`'s units: 0 if impassable (terrain,
+ * building, solid resource or off-map). A gate (user: "the gate should open
+ * for my people and not let other enemies") is open ground to its owner's
+ * people and wall to everyone else; ANYONE sees it open.
+ */
+export function cellCost(grid: NavGrid, index: number, who: number = ANYONE): number {
   if (index < 0) return 0;
-  if ((grid.blockers[index] ?? 0) > 0 && (grid.gates[index] ?? 0) === 0) return 0;
-  // Through a gate: walls don't slow, only the terrain (a wall cell's surface would).
-  if ((grid.gates[index] ?? 0) > 0) return grid.terrainCost[index] ?? 0;
+  if ((grid.gates[index] ?? 0) > 0) {
+    if (who !== ANYONE && grid.gateOwner[index] !== who) return 0;
+    // Through a gate: walls don't slow, only the terrain (a wall cell's surface would).
+    return grid.terrainCost[index] ?? 0;
+  }
+  if ((grid.blockers[index] ?? 0) > 0) return 0;
   return (grid.terrainCost[index] ?? 0) * (grid.surfaceFactor[index] ?? 1) * (grid.climbFactor[index] ?? 1);
 }
 
 /** Cost for planning in a route mode: 'direct' sees every open cell as the same (shortest way). */
-export function routeCost(grid: NavGrid, index: number, mode: RouteMode): number {
-  const cost = cellCost(grid, index);
+export function routeCost(grid: NavGrid, index: number, mode: RouteMode, who: number = ANYONE): number {
+  const cost = cellCost(grid, index, who);
   return mode === 'direct' && cost > 0 ? 1 : cost;
 }
 
-export function isWalkable(grid: NavGrid, x: number, z: number): boolean {
-  return cellCost(grid, cellIndex(grid, x, z)) > 0;
+export function isWalkable(grid: NavGrid, x: number, z: number, who: number = ANYONE): boolean {
+  return cellCost(grid, cellIndex(grid, x, z), who) > 0;
 }
 
-/** Speed multiplier at a position (1 normal, 0.5 wading, 0 blocked). */
-export function speedFactor(grid: NavGrid, x: number, z: number): number {
-  const cost = cellCost(grid, cellIndex(grid, x, z));
+/** Speed multiplier at a position for `who`'s units (1 normal, 0.5 wading, 0 blocked). */
+export function speedFactor(grid: NavGrid, x: number, z: number, who: number = ANYONE): number {
+  const cost = cellCost(grid, cellIndex(grid, x, z), who);
   return cost > 0 ? 1 / cost : 0;
 }
 

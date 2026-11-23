@@ -165,7 +165,7 @@ function planPath(
   approaching: Vec2 | null,
   route: RouteMode = 'fastest',
 ): UnitPath {
-  const result = findPath(world.nav, unit.pos, goal, route);
+  const result = findPath(world.nav, unit.pos, goal, route, unit.owner);
   const path: UnitPath = {
     goal: { x: goal.x, z: goal.z },
     waypoints: result.waypoints,
@@ -180,7 +180,7 @@ function planPath(
 
 /** How far `unit` moves this tick at the terrain speed under it. */
 function terrainStep(world: World, unit: Unit): number {
-  const terrain = speedFactor(world.nav, unit.pos.x, unit.pos.z);
+  const terrain = speedFactor(world.nav, unit.pos.x, unit.pos.z, unit.owner);
   return unitStepDistance(world, unit) * (terrain > 0 ? terrain : 1);
 }
 

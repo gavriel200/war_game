@@ -140,13 +140,39 @@ describe('walls and gates under attack', () => {
     runTicks(world, 2);
     const gate = [...world.buildings.values()].find((b) => b.kind === 'gate')!;
     expect(gate.complete).toBe(true);
-    expect(isWalkable(world.nav, 0, 12)).toBe(true);
+    // Open to its owner's people, wall to everyone else, shut or not.
+    expect(isWalkable(world.nav, 0, 12, 0)).toBe(true);
+    expect(isWalkable(world.nav, 0, 12, 1)).toBe(false);
     const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: 22 });
     runTicks(world, 12);
     expect(gate.closed).toBe(true);
-    expect(isWalkable(world.nav, 0, 12)).toBe(false);
+    expect(isWalkable(world.nav, 0, 12, 0)).toBe(true);
+    expect(isWalkable(world.nav, 0, 12, 1)).toBe(false);
     world.units.delete(raider.id);
     runTicks(world, 12);
     expect(gate.closed).toBe(false);
+  });
+
+  it("the owner's people walk through their gate even while it is shut; raiders can't", () => {
+    const world = walled();
+    world.players[0]!.techs.push('gates');
+    enqueueCommand(world, {
+      type: 'placeBuilding',
+      playerId: 0,
+      building: 'gate',
+      pos: { x: 0, z: 12 },
+      unitIds: [],
+    });
+    runTicks(world, 2);
+    // A raider waits outside (it keeps the gate shut); a worker outside walks home through it.
+    const raider = spawnUnit(world, 'clubman', 1, { x: 6, z: 24 });
+    raider.task = { kind: 'move', target: { x: 0, z: 4 }, route: 'direct' };
+    const worker = spawnUnit(world, 'worker', 0, { x: -2, z: 18 });
+    enqueueCommand(world, { type: 'move', playerId: 0, unitIds: [worker.id], target: { x: 0, z: 4 } });
+    runUntil(world, () => worker.pos.z < 6, 20 * 30);
+    expect(worker.pos.z).toBeLessThan(6);
+    // The raider never got inside by the gate.
+    runTicks(world, 20 * 10);
+    expect(raider.pos.z).toBeGreaterThan(11);
   });
 });
