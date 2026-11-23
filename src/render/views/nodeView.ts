@@ -10,6 +10,11 @@ export interface NodeView {
   /** Display name ("Pine", "Stone deposit"…). */
   readonly displayName: string;
   update(node: ResourceNode, dt: number, time: number, ring: RingState, cameraQuat: Quaternion): void;
+  /**
+   * Nothing on it moves until the node changes (a standing tree no one is
+   * chopping): the world view stops three.js recomputing its matrices.
+   */
+  readonly settled?: boolean;
   /** What stays behind when the node is used up (stump, rubble), if anything. */
   createRemains(): Object3D | null;
 }

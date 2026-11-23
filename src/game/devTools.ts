@@ -17,6 +17,7 @@
  *   ?demo=battle   your militia (clubmen, a spearman, slingers) by the hall, raiders marching in
  *   ?raids=1       raids switched on; the first band sets out 20 s in (then every few minutes)
  *   ?raids=0       no raids (a new game has them on by default)
+ *   ?batch=0       draw every model part on its own (no merging; to compare performance)
  *   ?tab=research  open a tab of the command dock (build | research | people | rules | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
@@ -27,6 +28,7 @@
  *                  (read by main.ts, since the map is chosen before the game exists)
  */
 import { setRaids } from '../sim/systems/raids';
+import { autoBatchStats, setAutoBatching } from '../render/batching/autoBatch';
 import { enqueueCommand } from '../sim/commands';
 import { type MapLayoutId, secondsToTicks, type Surface, TICK_RATE } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
@@ -51,6 +53,7 @@ export function mapLayoutFromUrl(search: string): MapLayoutId | undefined {
 
 export function installDevTools(game: Game): void {
   window.game = game;
+  (window as Window & { autoBatchStats?: typeof autoBatchStats }).autoBatchStats = autoBatchStats;
   console.warn('[dev] `game` is available in the console (world, issue, loop, selection).');
   applyUrlOptions(game, new URLSearchParams(window.location.search));
 }
@@ -204,6 +207,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   }
   if (params.get('highlight') === '1') game.showHighlights(true);
   if (params.get('fog') === '0') game.setFog(false);
+  if (params.get('batch') === '0') setAutoBatching(false);
 
   if (params.get('demo') === 'gather') {
     const workers = [...world.units.values()].filter((u) => u.owner === LOCAL_PLAYER);

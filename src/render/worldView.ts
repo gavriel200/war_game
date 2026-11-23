@@ -33,6 +33,8 @@ import { TownHallView } from './views/townHallView';
 import type { FlagVariant } from './catalog/flags';
 import { TreeView } from './views/treeView';
 import { UnitView } from './views/unitView';
+import { AutoBatch } from './batching/autoBatch';
+import { refreshMatrices, setMatricesFrozen } from './batching/freeze';
 
 export type PickKind = 'unit' | 'building' | 'node';
 
@@ -84,6 +86,12 @@ export class WorldView {
   private readonly healthBars = new Map<EntityId, AmountBar>();
   /** Stumps and the like: they sink away after a while. */
   private readonly remains: { object: Object3D; age: number }[] = [];
+  /**
+   * Static meshes merged per unit and building (render/batching): a unit's
+   * batch is rebuilt when its model is swapped (a worker turned miner).
+   */
+  private readonly unitBatches = new Map<EntityId, { model: UnitView['model']; batch: AutoBatch }>();
+  private readonly buildingBatches = new Map<EntityId, AutoBatch>();
   /** Each player's banner, where it isn't the design's base flag (the player chose another). */
   private readonly flags = new Map<number, FlagVariant>();
 
@@ -227,6 +235,24 @@ export class WorldView {
     }
   }
 
+  /** Merges the unit's still parts per joint (a new batch when the model was swapped). */
+  private batchUnit(id: EntityId, view: UnitView): void {
+    let entry = this.unitBatches.get(id);
+    if (entry?.model !== view.model) {
+      entry?.batch.dispose();
+      const m = view.model;
+      entry = {
+        model: m,
+        batch: new AutoBatch(view.root, {
+          scopes: [m.root, m.lHand, m.rHand, ...Object.values(m.joints)],
+          checkEvery: 3,
+        }),
+      };
+      this.unitBatches.set(id, entry);
+    }
+    entry.batch.update();
+  }
+
   /** The yard under a building, rebuilt when its level changes (yards improve with the building). */
   private syncFoundation(building: Building, view: BuildingView): void {
     if (building.line) return;
@@ -265,10 +291,13 @@ export class WorldView {
       }
       const ring = ringState(f.selection.units.has(unit.id), isHovered('unit', unit.id));
       view.update(unit, world, f.alpha, f.dt, f.time, ring);
+      if (view.root.visible) this.batchUnit(unit.id, view);
       view.root.visible = !f.fog || unit.owner === f.fog.player || f.fog.seen(unit.pos.x, unit.pos.z);
     }
     for (const [id, view] of this.units) {
       if (!world.units.has(id)) {
+        this.unitBatches.get(id)?.batch.dispose();
+        this.unitBatches.delete(id);
         this.root.remove(view.root);
         disposeGeometries(view.root);
         this.units.delete(id);
@@ -285,6 +314,8 @@ export class WorldView {
       }
       const ring = ringState(f.selection.node === node.id, isHovered('node', node.id));
       view.update(node, f.dt, f.time, ring, f.camera.quaternion);
+      // A settled node keeps last frame's matrices (most trees, most of the time).
+      setMatricesFrozen(view.root, view.settled === true);
       view.root.visible = !f.fog || f.fog.wasSeen(node.pos.x, node.pos.z);
     }
     for (const [id, view] of this.nodes) {
@@ -312,6 +343,15 @@ export class WorldView {
       this.syncFoundation(building, view);
       const ring = ringState(f.selection.building === building.id, isHovered('building', building.id));
       view.update(building, world, { time: f.time, ring, cameraQuat: f.camera.quaternion });
+      let batch = this.buildingBatches.get(building.id);
+      if (!batch) {
+        batch = new AutoBatch(view.root, { scopes: [view.pickTarget], checkEvery: 8 });
+        this.buildingBatches.set(building.id, batch);
+      }
+      batch.update();
+      // A finished building nobody is pointing at, with nothing moving on it, keeps its matrices.
+      setMatricesFrozen(view.root, building.complete && ring === 'none' && !batch.hasMovingParts);
+      if (batch.changed) refreshMatrices(view.root);
       // Enemy buildings show once you have seen where they stand (as last seen: they don't move).
       view.root.visible =
         !f.fog || building.owner === f.fog.player || f.fog.wasSeen(building.pos.x, building.pos.z);
@@ -341,6 +381,8 @@ export class WorldView {
     this.syncHealthBars(world, f);
     for (const [id, view] of this.buildings) {
       if (!world.buildings.has(id)) {
+        this.buildingBatches.get(id)?.dispose();
+        this.buildingBatches.delete(id);
         this.root.remove(view.root);
         disposeGeometries(view.root);
         this.buildings.delete(id);
