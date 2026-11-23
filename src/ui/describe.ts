@@ -13,6 +13,9 @@ const UNIT_NAMES: Record<UnitKind, [singular: string, plural: string]> = {
   javelineer: ['Javelineer', 'Javelineers'],
   rider: ['Rider', 'Riders'],
   horseSpearman: ['Mounted Spearman', 'Mounted Spearmen'],
+  horseSlinger: ['Mounted Slinger', 'Mounted Slingers'],
+  horseJavelineer: ['Mounted Javelineer', 'Mounted Javelineers'],
+  mountedScout: ['Mounted Scout', 'Mounted Scouts'],
   horse: ['Wild Horse', 'Wild Horses'],
 };
 

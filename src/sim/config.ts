@@ -367,6 +367,54 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     armor: 0,
     drillsAt: 'throwingRange',
   }),
+  /** A slinger on horseback: harries from range and is gone before the foe closes in. */
+  horseSlinger: soldier({
+    speed: 5.2,
+    hp: 60,
+    damage: 5,
+    attackSeconds: 2,
+    range: 12,
+    ranged: true,
+    sight: 15,
+    armor: 1,
+    drillsAt: 'throwingRange',
+  }),
+  /** A javelineer on horseback: rides in, throws hard, rides off. */
+  horseJavelineer: soldier({
+    speed: 5.0,
+    hp: 70,
+    damage: 11,
+    attackSeconds: 2.6,
+    range: 9,
+    ranged: true,
+    sight: 13,
+    armor: 1,
+    drillsAt: 'throwingRange',
+  }),
+  /** A scout on a horse: the fastest thing on the map, sees a little further still; doesn't fight. */
+  mountedScout: {
+    speed: 6.4,
+    radius: 0.45,
+    carryCapacity: 0,
+    gatherSeconds: 1,
+    pickupSeconds: 1,
+    gathers: [],
+    builds: false,
+    haulCapacity: 0,
+    carrySpeed: 1,
+    buildRate: 0,
+    autoBuildDefault: false,
+    studies: false,
+    studyRate: 0,
+    tends: false,
+    hp: 50,
+    damage: 0,
+    attackSeconds: 1,
+    range: 0.5,
+    ranged: false,
+    sight: 19,
+    armor: 0,
+  },
 };
 
 /** A soldier's def: fights, gathers and builds nothing. */
@@ -473,6 +521,9 @@ export const HOUSED_BY: Record<UnitKind, BuildingKind | null> = {
   javelineer: 'throwingRange',
   rider: 'ranch',
   horseSpearman: 'ranch',
+  horseSlinger: 'ranch',
+  horseJavelineer: 'ranch',
+  mountedScout: 'ranch',
   horse: null,
 };
 
@@ -1065,16 +1116,26 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     cost: { wood: 150 },
     buildSeconds: 80,
     trains: [],
-    // Mounted soldiers: a clubman or spearman walks in and rides out.
+    // On horseback (user: "all of them as needed on horse"): any soldier or a scout walks in and rides out.
     retrains: [
       { from: 'clubman', to: 'rider', cost: { wood: 40 }, horses: 1, seconds: 25 },
       { from: 'spearman', to: 'horseSpearman', cost: { wood: 60 }, horses: 1, seconds: 30, unlock: 'riding' },
+      { from: 'slinger', to: 'horseSlinger', cost: { wood: 50 }, horses: 1, seconds: 25, unlock: 'riding' },
+      {
+        from: 'javelineer',
+        to: 'horseJavelineer',
+        cost: { wood: 60 },
+        horses: 1,
+        seconds: 30,
+        unlock: 'riding',
+      },
+      { from: 'scout', to: 'mountedScout', cost: { wood: 30 }, horses: 1, seconds: 15 },
     ],
-    // Pack horses: workers and miners carry three times a load by hand.
+    // Pack horses: workers, miners and builders carry (and haul) three times a load by hand.
     fits: [
       {
         gear: 'horse',
-        units: ['worker', 'miner'],
+        units: ['worker', 'miner', 'builder'],
         cost: { wood: 40 },
         horses: 1,
         seconds: 20,

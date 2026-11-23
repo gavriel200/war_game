@@ -14,7 +14,7 @@ export function unitSight(unit: Unit): number {
 
 /** Why `unit` can't release a hawk now (null: it can). */
 export function hawkBlocker(world: World, unit: Unit): string | null {
-  if (unit.kind !== 'scout') return 'only scouts carry hawks';
+  if (unit.kind !== 'scout' && unit.kind !== 'mountedScout') return 'only scouts carry hawks';
   if (!hasTech(world, unit.owner, 'falconry')) return 'research Falconry first';
   if (unit.task.kind === 'hawk') return 'the hawk is up';
   if (unit.cooldown > 0) return 'the hawk is resting';

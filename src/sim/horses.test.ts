@@ -82,6 +82,37 @@ describe('horses', () => {
     expect(UNIT_DEFS.rider.speed).toBeGreaterThan(UNIT_DEFS.clubman.speed);
   });
 
+  it('everyone can ride: slingers (after Riding) and scouts mount up at the ranch, faster on horseback', () => {
+    const { world, ranch } = setup();
+    ranch.horses = 3;
+    const sling = spawnUnit(world, 'slinger', 0, { x: 10, z: 5 });
+    const scout = spawnUnit(world, 'scout', 0, { x: 11, z: 5 });
+    // Slingers need Riding first; scouts don't.
+    enqueueCommand(world, {
+      type: 'retrain',
+      playerId: 0,
+      unitIds: [sling.id, scout.id],
+      buildingId: ranch.id,
+    });
+    runUntil(world, () => scout.kind === 'mountedScout', 2000);
+    expect(sling.kind).toBe('slinger');
+    // The new rider rides off from the door.
+    enqueueCommand(world, { type: 'move', playerId: 0, unitIds: [scout.id], target: { x: 20, z: 12 } });
+    world.players[0]!.techs.push('riding');
+    enqueueCommand(world, { type: 'retrain', playerId: 0, unitIds: [sling.id], buildingId: ranch.id });
+    runUntil(world, () => sling.kind === 'horseSlinger', 2000);
+    expect(ranch.horses).toBe(1);
+    for (const [foot, horse] of [
+      ['slinger', 'horseSlinger'],
+      ['javelineer', 'horseJavelineer'],
+      ['scout', 'mountedScout'],
+    ] as const) {
+      expect(UNIT_DEFS[horse].speed).toBeGreaterThan(UNIT_DEFS[foot].speed);
+      expect(UNIT_DEFS[horse].hp).toBeGreaterThan(UNIT_DEFS[foot].hp);
+    }
+    expect(UNIT_DEFS.horseJavelineer.damage).toBeGreaterThan(UNIT_DEFS.javelineer.damage);
+  });
+
   it('soldiers leave wild horses alone', () => {
     const { world } = setup();
     spawnHerd(world, { x: 4, z: 8 }, 2);
