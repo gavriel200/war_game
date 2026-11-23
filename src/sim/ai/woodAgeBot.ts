@@ -22,8 +22,12 @@
 import { checkLinePlacement, checkPlacement } from '../buildingPlacement';
 import { villageHall } from '../systems/raids';
 import {
+  covered,
   insideWall,
   lodgeSpot,
+  OUTPOST_COVER,
+  outposts,
+  outpostTowerSpot,
   OUTSIDERS,
   patrolRound,
   reserveSpot,
@@ -259,7 +263,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
           rock.pos,
           2,
           'stone',
-          storeSpot(world, me, hall, rock.pos, 24, inTown('storehouse')),
+          // At the quarry, even outside the wall: an outpost tower covers it.
+          storeSpot(world, me, hall, rock.pos, 30),
           true,
         );
     } else if (
@@ -270,15 +275,7 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     ) {
       // Stores keep one resource: gold needs its own.
       const vein = findNearestNode(world, 'gold', hall.pos, 80);
-      if (vein)
-        place(
-          'storehouse',
-          vein.pos,
-          2,
-          'gold',
-          storeSpot(world, me, hall, vein.pos, 24, inTown('storehouse')),
-          true,
-        );
+      if (vein) place('storehouse', vein.pos, 2, 'gold', storeSpot(world, me, hall, vein.pos, 30), true);
     } else if (want('ranch') && hall.level >= 2) {
       // The ranch on the town's edge toward the nearest herd.
       const herd = nearestPasture(world, hall.pos);
@@ -344,7 +341,7 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     const mounted = units.filter((u) => u.kind === 'rider' || u.kind === 'horseSpearman').length;
     const ranchUp = has('ranch').some((b) => b.complete);
     const toConvert =
-      Math.max(0, MILITIA.ranged - ranged) + (ranchUp ? Math.max(0, MILITIA.mounted - mounted) : 0);
+      Math.max(0, rangedWanted(bot, mine) - ranged) + (ranchUp ? Math.max(0, MILITIA.mounted - mounted) : 0);
     const spears = isUnlocked(world, me, 'spears') && units.filter((u) => u.kind === 'spearman').length < 2;
     const kind = spears ? 'spearman' : 'clubman';
     if (melee < MILITIA.melee + toConvert && hasRoomFor(world, me, kind))
@@ -355,7 +352,7 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
       (u) => u.kind === 'slinger' || (u.task.kind === 'train' && u.task.buildingId === rangeM.id),
     ).length;
     const club = freeClubman(units, busy);
-    if (slingers < MILITIA.ranged && club) {
+    if (slingers < rangedWanted(bot, mine) && club) {
       busy.add(club.id);
       out.push({ type: 'retrain', playerId: me, unitIds: [club.id], buildingId: rangeM.id });
     }
@@ -649,6 +646,37 @@ function townWorks(
       out.push({ type: 'placeBuilding', playerId: me, building: 'watchtower', pos: spot, unitIds: [] });
     return;
   }
+  // Then a tower beside each building outside the wall (a few at most), one at a time.
+  if (
+    isUnlocked(world, me, 'watchtowers') &&
+    towers.every((t) => t.complete) &&
+    outpostTowers(bot, mine) < MAX_OUTPOST_TOWERS &&
+    storedTotal(world, me, 'wood') >= (BUILDING_DEFS.watchtower.cost.wood ?? 0)
+  ) {
+    for (const b of outposts(wall, mine)) {
+      if (covered(b, mine)) continue;
+      const spot = outpostTowerSpot(world, me, b, threat);
+      if (spot) {
+        out.push({ type: 'placeBuilding', playerId: me, building: 'watchtower', pos: spot, unitIds: [] });
+        return;
+      }
+    }
+  }
+}
+
+/** Towers out by the buildings beyond the wall, at most. */
+const MAX_OUTPOST_TOWERS = 2;
+
+/** Watchtowers standing outside the wall (covering outlying buildings). */
+function outpostTowers(bot: WoodAgeBot, mine: readonly Building[]): number {
+  const wall = bot.wall;
+  if (!wall) return 0;
+  return mine.filter((b) => b.kind === 'watchtower' && !insideWall(wall, 'watchtower', b.pos, 0)).length;
+}
+
+/** Throwers wanted: the militia's, plus one for each outpost tower (they man it). */
+function rangedWanted(bot: WoodAgeBot, mine: readonly Building[]): number {
+  return MILITIA.ranged + outpostTowers(bot, mine);
 }
 
 /**
@@ -708,8 +736,9 @@ function defend(
   const mounted = units.filter((u) => u.kind === 'rider' || u.kind === 'horseSpearman').length;
   const hasDone = (kind: BuildingKind): boolean => mine.some((b) => b.kind === kind && b.complete);
   let hold =
-    (hasDone('throwingRange') ? Math.max(0, MILITIA.ranged - ranged - becoming('throwingRange')) : 0) +
-    (hasDone('ranch') ? Math.max(0, MILITIA.mounted - mounted - becoming('ranch')) : 0);
+    (hasDone('throwingRange')
+      ? Math.max(0, rangedWanted(bot, mine) - ranged - becoming('throwingRange'))
+      : 0) + (hasDone('ranch') ? Math.max(0, MILITIA.mounted - mounted - becoming('ranch')) : 0);
   const keep = melee.filter((u) => {
     if (u.kind === 'clubman' && hold > 0) {
       hold--;
@@ -728,6 +757,32 @@ function defend(
       points: [wall ? reserveSpot(wall, hall, threat) : toward(hall.pos, threat, 8)],
       radius: wall ? Math.max(12, (wall.maxX - wall.minX) / 2) : 14,
     });
+  }
+  // An outlying building with no tower yet: one soldier from the reserve guards it.
+  if (wall) {
+    for (const b of outposts(wall, mine)) {
+      if (covered(b, mine)) continue;
+      const guarded = (world.players[me]?.posts ?? []).some(
+        (p) => p.kind === 'guard' && p.points.some((q) => Math.hypot(q.x - b.pos.x, q.z - b.pos.z) < 4),
+      );
+      if (guarded) continue;
+      const soldier = units.find(
+        (u) =>
+          (u.kind === 'clubman' || u.kind === 'spearman') &&
+          !busy.has(u.id) &&
+          (u.task.kind === 'idle' || u.task.kind === 'guard'),
+      );
+      if (!soldier) break;
+      busy.add(soldier.id);
+      out.push({
+        type: 'setPost',
+        playerId: me,
+        unitIds: [soldier.id],
+        post: 'guard',
+        points: [toward(b.pos, threat, BUILDING_DEFS[b.kind].radius + 2)],
+        radius: OUTPOST_COVER,
+      });
+    }
   }
   // Riders: a round outside the wall, starting toward the enemy: they see a band
   // coming (most sight, fastest) and fight what they meet.

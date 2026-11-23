@@ -186,6 +186,57 @@ const GATE_GAP = 2.4;
 /** Buildings that belong out by what they work (the forest, the pasture), not inside the wall. */
 export const OUTSIDERS: readonly BuildingKind[] = ['forester', 'ranch'];
 
+/** A tower this close to an outlying building covers it (m). */
+export const OUTPOST_COVER = 11;
+
+/**
+ * Buildings standing outside the wall (user: "everything may be outside
+ * the walls but it doesn't make sense to have it unprotected"): finished
+ * ones, not gates, towers or lines; each wants a watchtower beside it.
+ */
+export function outposts(wall: TownWall, mine: readonly Building[]): Building[] {
+  return mine.filter(
+    (b) =>
+      b.complete &&
+      !b.line &&
+      b.kind !== 'gate' &&
+      b.kind !== 'watchtower' &&
+      b.kind !== 'townHall' &&
+      !insideWall(wall, b.kind, b.pos, 0),
+  );
+}
+
+/** Whether a watchtower (built or going up) stands within OUTPOST_COVER of `b`. */
+export function covered(b: Building, mine: readonly Building[]): boolean {
+  return mine.some((t) => t.kind === 'watchtower' && dist(t.pos, b.pos) <= OUTPOST_COVER);
+}
+
+/**
+ * Where an outlying building's tower goes: beside it, on the side facing
+ * the enemy (it sees a band coming and shoots over the building), the
+ * nearest free spot to that.
+ */
+export function outpostTowerSpot(world: World, me: PlayerId, b: Building, threat: Vec2): Vec2 | undefined {
+  const d = Math.max(0.01, dist(b.pos, threat));
+  const ux = (threat.x - b.pos.x) / d;
+  const uz = (threat.z - b.pos.z) / d;
+  const r = BUILDING_DEFS[b.kind].radius + BUILDING_DEFS.watchtower.radius + 1.5;
+  const ideal = { x: b.pos.x + ux * r, z: b.pos.z + uz * r };
+  let best: Vec2 | undefined;
+  let bestD = Infinity;
+  for (let dz = -6; dz <= 6; dz++)
+    for (let dx = -6; dx <= 6; dx++) {
+      const p = { x: ideal.x + dx, z: ideal.z + dz };
+      if (dist(p, b.pos) > OUTPOST_COVER - 1) continue;
+      const e = dist(p, ideal);
+      if (e < bestD && checkPlacement(world, me, 'watchtower', p) === 'ok') {
+        best = p;
+        bestD = e;
+      }
+    }
+  return best;
+}
+
 /** A rectangle round the town: its corners, the gates' spots (north and south sides), its sides. */
 export interface TownWall {
   minX: number;
