@@ -398,6 +398,7 @@ export class Game {
         onIdleHome: (on) => this.issue({ type: 'setIdleHome', playerId: LOCAL_PLAYER, on }),
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
         onRaids: (on) => this.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on }),
+        onAlarm: (mode) => this.issue({ type: 'setAlarm', playerId: LOCAL_PLAYER, mode }),
         onDevCheat: (cheat) => {
           if (cheat === 'fog') {
             this.setFog(!this.fog.enabled);
@@ -967,6 +968,13 @@ export class Game {
         if (event.playerId === LOCAL_PLAYER)
           this.hud.notify('The enemy has broken through a <b>wall</b>!', 'warn');
       }
+      if (event.type === 'alarm' && event.playerId === LOCAL_PLAYER)
+        this.hud.notify(
+          event.ringing
+            ? `<b>The alarm bell rings!</b> ${event.sheltered} villagers run inside`
+            : `<b>All clear:</b> ${event.sheltered} villagers go back to work`,
+          event.ringing ? 'warn' : 'info',
+        );
       if (event.type === 'gateClosed' && event.playerId === LOCAL_PLAYER && event.closed)
         this.hud.notify('Enemies near: a <b>gate</b> is shut', 'warn');
       if (event.type === 'unitDied' && event.playerId === LOCAL_PLAYER) {

@@ -1126,6 +1126,21 @@ export const HORSES = {
 } as const;
 
 /**
+ * The alarm bell (user: villagers running inside when raiders come, "make
+ * this a rule configured as needed"): with the rule on, enemy fighters
+ * within `radius[mode]` m of any of the player's buildings ring it; the
+ * workers, miners and builders out of doors drop what they're doing and
+ * run into the nearest town hall. Once no enemy has been within that (plus
+ * `clearMargin`) for `clearSeconds`, the all-clear sends them back to the
+ * jobs they left.
+ */
+export const ALARM = {
+  radius: { near: 18, far: 36 },
+  clearMargin: 8,
+  clearSeconds: 6,
+} as const;
+
+/**
  * The scout's hawk (user: "an upgrade with hawk where you can activate for
  * even bigger range ... the hawk will fly around the scout but the scout
  * would need to stay in place"): after Falconry, a scout can release its

@@ -7,6 +7,8 @@
  * state comes in through `render`; clicks go out through DockEvents. Rich
  * hover cards come from `data-tip` (see tooltip.ts).
  */
+import { ALARM } from '../sim/config';
+import type { AlarmMode } from '../sim/types';
 import { SCENARIOS } from '../sim/scenarios';
 import type { WorkforceView } from './workforce';
 import type { RulesView } from './rules';
@@ -110,6 +112,8 @@ export interface DockEvents {
   onSelectUnits: (ids: readonly number[]) => void;
   /** Rules tab: idle villagers go home to the town hall, or stay put. */
   onIdleHome: (on: boolean) => void;
+  /** Rules tab: the alarm bell rule. */
+  onAlarm: (mode: AlarmMode) => void;
   /** Rules tab: cancel a guard post or patrol. */
   onRemovePost: (postId: number) => void;
   /** Rules tab: raids from the enemy village every few minutes, or none. */
@@ -443,6 +447,12 @@ export class Dock {
       this.events.onRaids(raids.dataset['raids'] === '1');
       return;
     }
+    const alarm = target.closest<HTMLElement>('[data-alarm]');
+    if (alarm) {
+      const mode = alarm.dataset['alarm'];
+      if (mode === 'off' || mode === 'near' || mode === 'far') this.events.onAlarm(mode);
+      return;
+    }
     const idleHome = target.closest<HTMLElement>('[data-idle-home]');
     if (idleHome) {
       this.events.onIdleHome(idleHome.dataset['idleHome'] === '1');
@@ -535,6 +545,21 @@ function peopleHtml(w: WorkforceView): string {
   return `<div class="menu-status"><span class="sel-level">${w.total} / ${w.cap} people</span>${idle}</div><div class="people-rooms">${rooms}</div>${groups}`;
 }
 
+/** The alarm bell rule: Off / Near the town / Far out, and whether it rings now. */
+function alarmHtml(v: RulesView): string {
+  const a = v.alarm;
+  const chip = (mode: AlarmMode, label: string): string =>
+    `<button class="menu-level ${a.mode === mode ? 'on' : 'off'}" data-alarm="${mode}">${label}</button>`;
+  const note = a.ringing
+    ? `<b>Ringing now:</b> ${a.sheltered} sent inside; they go back to work at the all-clear.`
+    : a.mode === 'off'
+      ? 'No bell: villagers keep working whatever comes.'
+      : `Rings when enemy fighters come within ${ALARM.radius[a.mode]} m of your buildings. Workers, miners and builders run into the town hall and go back to their jobs ${ALARM.clearSeconds} s after the last enemy has gone.`;
+  return `<div class="menu-group"><div class="menu-group-title">Alarm bell</div>
+    <div class="rule-row"><span class="rule-label">When raiders come near<small>${note}</small></span><span class="rule-buttons">${chip('off', 'Off')}${chip('near', 'Near the town')}${chip('far', 'Far out')}</span></div>
+  </div>`;
+}
+
 function rulesHtml(state: DockState): string {
   const r = state.forestRules;
   const v = state.rules;
@@ -567,6 +592,7 @@ function rulesHtml(state: DockState): string {
     <div class="rule-row"><span class="rule-label">Raiders from the enemy village<small>${raidNote} Burn their town hall to end the raids.</small></span><span class="rule-buttons">${raidChip(false, 'Off')}${raidChip(true, 'Every few minutes')}</span></div>
   </div>
   <div class="menu-group"><div class="menu-group-title">Soldiers: guard posts and patrols</div>${posts}</div>
+  ${alarmHtml(v)}
   <div class="menu-group"><div class="menu-group-title">Idle villagers</div>
     <div class="rule-row"><span class="rule-label">When workers, miners and builders have nothing to do<small>They walk into the town hall and wait inside, out of the way (${v.resting} resting now). Call them out from the town hall's panel, or give them work.</small></span><span class="rule-buttons">${chip(true, 'Go home')}${chip(false, 'Stay put')}</span></div>
   </div>

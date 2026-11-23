@@ -21,6 +21,7 @@ import type { Vec2 } from './core/vec2';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
 import type {
+  AlarmMode,
   BuildingKind,
   Cost,
   EntityId,
@@ -249,6 +250,13 @@ export interface SetIdleHomeCommand {
   on: boolean;
 }
 
+/** The alarm bell rule (Player.alarm). */
+export interface SetAlarmCommand {
+  type: 'setAlarm';
+  playerId: PlayerId;
+  mode: AlarmMode;
+}
+
 /** Calls the villagers resting in a town hall out; `gather`: send them to cut wood straight away. */
 export interface CallOutCommand {
   type: 'callOut';
@@ -405,6 +413,7 @@ export type Command =
   | SetPostCommand
   | RemovePostCommand
   | SetIdleHomeCommand
+  | SetAlarmCommand
   | SetRaidsCommand
   | CallOutCommand
   | TendCommand
@@ -449,6 +458,11 @@ export function applyCommand(world: World, command: Command): void {
     case 'setRaids':
       setRaids(world, command.playerId, command.on);
       return;
+    case 'setAlarm': {
+      const player = world.players[command.playerId];
+      if (player) player.alarm = command.mode;
+      return;
+    }
     case 'setIdleHome': {
       const player = world.players[command.playerId];
       if (player) player.idleHome = command.on;

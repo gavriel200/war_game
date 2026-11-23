@@ -5,6 +5,7 @@
  * the bottom, framed toasts, hover cards (tooltip.ts) and floating
  * "+10 wood" popups. Reads state, never mutates the World.
  */
+import type { AlarmMode } from '../sim/types';
 import type { WorkforceView } from './workforce';
 import type { RulesView } from './rules';
 import type { ScreenRect } from '../input/picking';
@@ -82,6 +83,7 @@ export interface HudEvents {
   onIdleHome: (on: boolean) => void;
   onRemovePost: (postId: number) => void;
   onRaids: (on: boolean) => void;
+  onAlarm: (mode: AlarmMode) => void;
   onUpgradeHall: () => void;
   /** A control group chip was clicked. */
   onGroupPick: (n: number) => void;
@@ -228,6 +230,7 @@ export class Hud {
         onIdleHome: events.onIdleHome,
         onRemovePost: events.onRemovePost,
         onRaids: events.onRaids,
+        onAlarm: events.onAlarm,
         onUpgradeHall: events.onUpgradeHall,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,

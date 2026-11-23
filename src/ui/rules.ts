@@ -4,6 +4,7 @@
  * the forest rules (all woodcutters), the go-home rule for idle villagers,
  * and each guard post and patrol with the soldiers on it.
  */
+import type { AlarmMode } from '../sim/types';
 import { villagerName } from './names';
 import { unitKindName } from './describe';
 import { onPost } from '../sim/systems/posts';
@@ -26,6 +27,8 @@ export interface RulesView {
   /** Raids from the enemy village: on, seconds to the next band, bands so far; village standing. */
   raids: { on: boolean; nextIn: number; wave: number; village: boolean };
   idleHome: boolean;
+  /** The alarm bell: the rule, whether it rings now and how many it sent in. */
+  alarm: { mode: AlarmMode; ringing: boolean; sheltered: number };
   /** Villagers resting in a town hall now. */
   resting: number;
   posts: PostRow[];
@@ -40,7 +43,14 @@ export function rulesView(world: World, player: PlayerId): RulesView {
     wave: r.wave,
     village: villageHall(world) !== undefined,
   };
-  if (!p) return { raids, idleHome: false, resting: 0, posts: [] };
+  if (!p)
+    return {
+      raids,
+      idleHome: false,
+      alarm: { mode: 'off', ringing: false, sheltered: 0 },
+      resting: 0,
+      posts: [],
+    };
   let resting = 0;
   for (const u of world.units.values())
     if (u.owner === player && u.task.kind === 'rest' && u.task.phase === 'inside') resting++;
@@ -63,5 +73,6 @@ export function rulesView(world: World, player: PlayerId): RulesView {
       unitIds: units.map((u) => u.id),
     };
   });
-  return { raids, idleHome: p.idleHome, resting, posts };
+  const alarm = { mode: p.alarm, ringing: p.alarmQuiet >= 0, sheltered: p.sheltered.length };
+  return { raids, idleHome: p.idleHome, alarm, resting, posts };
 }
