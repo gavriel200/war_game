@@ -14,10 +14,11 @@ import {
   ShaderMaterial,
   Color,
 } from 'three';
-import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
+import { BUILDING_DEFS } from '../sim/config';
 import type { PlayerId } from '../sim/types';
 import { isInside, type World } from '../sim/world';
 import type { FogStyle } from './catalog/fog';
+import { unitSight } from '../sim/hawks';
 
 /** Fog grid cell (m). */
 export const FOG_CELL = 2;
@@ -64,7 +65,7 @@ export class FogOfWar {
     this.visible.fill(0);
     for (const u of world.units.values()) {
       if (u.owner !== this.player || isInside(u)) continue;
-      this.stamp(u.pos.x, u.pos.z, UNIT_DEFS[u.kind].sight + 2);
+      this.stamp(u.pos.x, u.pos.z, unitSight(u) + 2);
     }
     for (const b of world.buildings.values()) {
       if (b.owner !== this.player || b.line) continue;

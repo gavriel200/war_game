@@ -2,6 +2,8 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
+import { hawkBlocker } from '../sim/hawks';
+import { hasTech } from '../sim/tech';
 import { ranchRoom } from '../sim/systems/horses';
 import { fellSeconds, isLoose, isStandingTree } from '../sim/systems/looseGoods';
 import { buildingHp, buildingMaxHp, buildFraction, siteCost } from '../sim/buildings';
@@ -82,6 +84,8 @@ export interface UnitDetail extends UnitCard {
   hint: string;
   /** Builders: whether they go to sites by themselves (null for other kinds). */
   autoBuild: boolean | null;
+  /** Scouts after Falconry: whether the hawk can go up now, and why not (null: no hawk). */
+  hawk: { blocked: string | null } | null;
 }
 
 /** A unit the building can produce, e.g. "Worker for 50 gold". */
@@ -158,6 +162,8 @@ export interface BuildingDetail {
   filter: { resource: ResourceType; on: boolean }[] | null;
   /** Town halls: villagers resting inside (they can be called out); null for other buildings. */
   resting: number | null;
+  /** Your own town hall: the banners you can fly over it and the one flying (null elsewhere). */
+  banner: BannerChoice | null;
   /** Upgradable buildings: the level now and the next one (null at the top). */
   upgrade: {
     level: number;
@@ -242,9 +248,17 @@ export interface SelectionInput {
   node: EntityId | null;
 }
 
+/** The banner picker's options (the flag looks, from the renderer) and the current one. */
+export interface BannerChoice {
+  options: readonly { id: string; name: string }[];
+  current: string;
+}
+
 export interface InfoContext {
   /** Display name for a resource node ("Pine", "Stone deposit"), from the renderer. */
   nodeName: (id: EntityId) => string | undefined;
+  /** The banner picker for `building` (the local player's town hall), if it has one. */
+  banner?: (building: Building) => BannerChoice | null;
   /** Whose rules apply (the local player; 0 if not given). */
   player?: PlayerId;
 }
@@ -262,7 +276,11 @@ export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoC
   }
 
   const building = sel.building === null ? undefined : world.buildings.get(sel.building);
-  if (building) return { kind: 'building', building: buildingDetail(world, building) };
+  if (building) {
+    const detail = buildingDetail(world, building);
+    detail.banner = ctx.banner?.(building) ?? null;
+    return { kind: 'building', building: detail };
+  }
 
   const node = sel.node === null ? undefined : world.nodes.get(sel.node);
   if (node) return { kind: 'node', node: nodeDetail(world, node, ctx) };
@@ -397,6 +415,8 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
       return task.phase === 'drilling'
         ? { activity: 'training', label: 'Drilling (fights better with practice)' }
         : { activity: 'toWork', label: 'Going to drill' };
+    case 'hawk':
+      return { activity: 'fighting', label: 'On watch while the hawk circles' };
   }
 }
 
@@ -473,6 +493,10 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
     workplace,
     hint: UNIT_HINTS[unit.kind],
     autoBuild: unit.kind === 'builder' ? unit.autoBuild : null,
+    hawk:
+      unit.kind === 'scout' && hasTech(world, unit.owner, 'falconry')
+        ? { blocked: hawkBlocker(world, unit) }
+        : null,
   };
 }
 
@@ -566,6 +590,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       fits: [],
       filter: null,
       resting: null,
+      banner: null,
       upgrade: null,
       study: null,
       forestry: null,
@@ -734,6 +759,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       building.kind === 'townHall'
         ? units.filter((u) => u.task.kind === 'rest' && u.task.buildingId === building.id).length
         : null,
+    banner: null,
   };
 }
 

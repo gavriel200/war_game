@@ -130,6 +130,8 @@ export function jobOf(unit: Unit): Job {
       return 'wrangling';
     case 'graze':
       return 'idle';
+    case 'hawk':
+      return 'guarding';
   }
 }
 

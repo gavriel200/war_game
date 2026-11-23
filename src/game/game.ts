@@ -77,10 +77,14 @@ import { villagerName } from '../ui/names';
 import type { PanelAction } from '../ui/selectionPanel';
 import { Minimap } from '../ui/minimap';
 import type { Vec2 } from '../sim/core/vec2';
-import { buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
+import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
+import { FLAG_VARIANTS, type FlagVariant } from '../render/catalog/flags';
 import { AlertTracker, edgeArrow } from '../ui/alerts';
 import type { ActiveDesign } from '../design/design';
 import { GAME_SPEEDS, GameLoop } from './gameLoop';
+
+/** Where the player's banner choice is remembered (this browser). */
+const BANNER_KEY = 'war-game.banner';
 
 /** The human player's id. */
 export const LOCAL_PLAYER: PlayerId = 0;
@@ -373,6 +377,7 @@ export class Game {
     this.ctx.scene.add(terrainMesh, this.decorations);
     if (this.water) this.ctx.scene.add(this.water.mesh);
     this.view = new WorldView(this.ctx.scene, this.world, design);
+    this.initBanners(design.baseFlag);
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
     const team = getPlayer(this.world, LOCAL_PLAYER).color;
     this.teamHex = `#${team.toString(16).padStart(6, '0')}`;
@@ -852,6 +857,12 @@ export class Game {
       case 'putDown':
         this.issue({ type: 'putDown', playerId: LOCAL_PLAYER, unitIds: action.unitIds });
         return;
+      case 'banner':
+        this.setBanner(action.id);
+        return;
+      case 'releaseHawk':
+        this.issue({ type: 'releaseHawk', playerId: LOCAL_PLAYER, unitIds: action.unitIds });
+        return;
       case 'demolish':
         this.issue({ type: 'demolish', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
         return;
@@ -1016,7 +1027,7 @@ export class Game {
         selection: buildSelectionInfo(
           this.world,
           { units, building: this.selection.building, node: this.selection.node },
-          { nodeName: (id) => this.view.nodeName(id) },
+          { nodeName: (id) => this.view.nodeName(id), banner: (b) => this.bannerChoice(b) },
         ),
         buildOffers: buildOffers(this.world),
         research: researchView(this.world),
@@ -1068,6 +1079,48 @@ export class Game {
         ].join('\n'),
       );
     }
+  }
+
+  /** The banner over the local player's halls (a FLAG_VARIANTS id). */
+  private banner = '';
+
+  /**
+   * Banners (user: "make several options and the player can choose"): yours
+   * is the one picked on your hall's panel (remembered in this browser), at
+   * first the lab's Base Flag pick; every other player flies a different one.
+   */
+  private initBanners(fallback: FlagVariant): void {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(BANNER_KEY);
+    } catch {
+      saved = null;
+    }
+    const mine = FLAG_VARIANTS.find((f) => f.id === saved) ?? fallback;
+    this.banner = mine.id;
+    const others = FLAG_VARIANTS.filter((f) => f.id !== mine.id);
+    this.world.players.forEach((p, i) => {
+      const flag = p.id === LOCAL_PLAYER ? mine : others[i % Math.max(1, others.length)];
+      if (flag) this.view.setFlag(this.world, p.id, flag);
+    });
+  }
+
+  private setBanner(id: string): void {
+    const flag = FLAG_VARIANTS.find((f) => f.id === id);
+    if (!flag) return;
+    this.banner = id;
+    this.view.setFlag(this.world, LOCAL_PLAYER, flag);
+    try {
+      localStorage.setItem(BANNER_KEY, id);
+    } catch {
+      // Private window or blocked storage: the choice lasts this session.
+    }
+    this.hudModels = null;
+  }
+
+  private bannerChoice(b: Building): BannerChoice | null {
+    if (b.kind !== 'townHall' || b.owner !== LOCAL_PLAYER || !b.complete) return null;
+    return { options: FLAG_VARIANTS.map((f) => ({ id: f.id, name: f.name })), current: this.banner };
   }
 
   /** Where the camera was before research flew it to a building (restored when the panel closes). */
@@ -1205,6 +1258,12 @@ export class Game {
       case 'KeyN':
         this.toggleNavOverlay();
         break;
+      case 'KeyL': {
+        // Selected scouts release their hawks.
+        const scouts = [...this.selection.units].filter((id) => this.world.units.get(id)?.kind === 'scout');
+        if (scouts.length > 0) this.issue({ type: 'releaseHawk', playerId: LOCAL_PLAYER, unitIds: scouts });
+        break;
+      }
       case 'KeyG':
         this.toggleRoute();
         break;

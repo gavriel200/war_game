@@ -13,6 +13,7 @@
  * (+x) side backward. Positive z on the left shoulder swings that arm toward
  * the body's center.
  */
+import { Quaternion } from 'three';
 import type { ResourceType } from '../../sim/types';
 import { gripLeftHandOnShaft } from './handGrip';
 import { type HumanModel, type HumanTool, JOINTS, type JointName } from './humanRig';
@@ -854,6 +855,19 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   } else m.handTool.rotation.set(-1.35, 0, 0);
   // Both hands on the spear in the thrust: the left hand follows the shaft.
   if (m.tool === 'spear' && s.action === 'thrust') gripLeftHandOnShaft(m, SPEAR_GRIP.near, SPEAR_GRIP.far);
+  // A walking staff stands upright whatever the arm does (held like a spear it read as a weapon).
+  if (m.tool === 'staff') holdUpright(m);
+}
+
+const handQ = new Quaternion();
+const rootQ = new Quaternion();
+
+/** Turns the hand tool so it stands straight up in the model's frame (hand-relative rotation undone). */
+function holdUpright(m: HumanModel): void {
+  m.root.updateWorldMatrix(true, true);
+  m.rHand.getWorldQuaternion(handQ);
+  m.root.getWorldQuaternion(rootQ);
+  m.handTool.quaternion.copy(handQ.invert().multiply(rootQ));
 }
 
 const LOAD_TYPES: readonly ResourceType[] = ['wood', 'stone', 'gold'];

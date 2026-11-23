@@ -6,7 +6,7 @@
  * `isUnlocked`. Systems never read a researched number any other way, so a
  * new tech is config only.
  */
-import { BUILDING_DEFS, GEAR_DEFS, PLAYER_STATS, SLEDGE_TIERS, UNIT_DEFS } from './config';
+import { BUILDING_DEFS, GEAR_DEFS, HAWK, PLAYER_STATS, SLEDGE_TIERS, UNIT_DEFS } from './config';
 import type { BuildingKind, Cost, Gear, PlayerId, ResourceType, Unit, UnitKind } from './types';
 import { hallLevel, type World } from './world';
 
@@ -38,6 +38,7 @@ export type Unlock =
   | 'guildHall'
   | 'builder'
   | 'scouts'
+  | 'hawks'
   | 'sledges'
   | 'dirtRoads'
   | 'plankRoads'
@@ -98,6 +99,7 @@ export interface TechDef {
 export type TechId =
   | 'dirtRoads'
   | 'scouting'
+  | 'falconry'
   | 'buildersGuild'
   | 'hallCellar'
   | 'longhouse'
@@ -191,6 +193,15 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 40,
     requires: [],
     effects: [{ kind: 'unlock', what: 'scouts' }],
+  },
+  falconry: {
+    name: 'Falconry',
+    description: `Scouts carry a hawk: release it and it circles overhead while the scout stands still, seeing out to ${HAWK.sight} m for half a minute.`,
+    branch: 'civic',
+    cost: { wood: 90 },
+    seconds: 60,
+    requires: ['scouting'],
+    effects: [{ kind: 'unlock', what: 'hawks' }],
   },
   dirtRoads: {
     name: 'Dirt Roads',

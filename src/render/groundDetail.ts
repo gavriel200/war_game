@@ -14,6 +14,9 @@
 import type { Color, DataTexture, MeshLambertMaterial } from 'three';
 import { SURFACES } from '../sim/config';
 
+/** Road directions are kept in this many steps over half a turn (GroundOverlay writes them, the shader turns the boards by them). */
+export const ROAD_DIRECTIONS = 16;
+
 const CODE = (s: (typeof SURFACES)[number]): string => SURFACES.indexOf(s).toFixed(1);
 
 const FRAGMENT_HELPERS = /* glsl */ `
@@ -23,6 +26,7 @@ const FRAGMENT_HELPERS = /* glsl */ `
   uniform float uContrast;
   uniform float uTexel;
   uniform float uPlankAngle;
+  uniform float uPlankAlong;
   uniform float uTidy;
   uniform vec3 uTrenchFloor;
   uniform vec3 uTrenchWall;
@@ -65,7 +69,10 @@ const FRAGMENT_DETAIL = /* glsl */ `
     vec2 wob = (vec2(gNoise(wp * 0.55), gNoise(wp * 0.55 + 7.3)) - 0.5) * 2.0 * uWobble * uTexel;
     vec2 uvw = vMapUv + wob;
     diffuseColor *= texture2D(map, uvw);
-    float code = floor(texture2D(uCodes, uvw).r * 255.0 + 0.5);
+    vec2 codeTex = texture2D(uCodes, uvw).rg;
+    float code = floor(codeTex.r * 255.0 + 0.5);
+    // The road's direction here (steps of half a turn, see GroundOverlay.roadDirection).
+    float roadAngle = floor(codeTex.g * 255.0 + 0.5) * 3.14159265 / ${ROAD_DIRECTIONS.toFixed(1)};
     float rawAlpha = diffuseColor.a;
     // Meters per screen pixel here: patterns finer than a few pixels fade out
     // and lines widen, so nothing shimmers or shifts as the camera turns.
@@ -75,11 +82,12 @@ const FRAGMENT_DETAIL = /* glsl */ `
     float detail = 1.0;
     float trenchAlpha = -1.0;
     if (code == ${CODE('woodRoad')}) {
-      // Boards 0.33 m wide, of uneven lengths, turned by uPlankAngle (0 = across x).
+      // Boards 0.33 m wide, of uneven lengths, laid across the road (or along it,
+      // uPlankAlong), turned a further uPlankAngle. pp.x runs across the boards.
       // Tidy boards: hand-laid seams (a slight wander, never ruler-straight), even tones, fine grain.
-      float ca = cos(uPlankAngle);
-      float sa = sin(uPlankAngle);
-      vec2 pp = vec2(ca * wp.x - sa * wp.y, sa * wp.x + ca * wp.y);
+      float a = roadAngle + uPlankAngle + uPlankAlong * 1.5707963;
+      vec2 u = vec2(cos(a), sin(a));
+      vec2 pp = vec2(dot(wp, u), dot(wp, vec2(-u.y, u.x)));
       pp.x += (gNoise(pp * vec2(0.6, 0.9)) - 0.5) * 0.12 * uTidy;
       float board = floor(pp.x * 3.0);
       float fx = fract(pp.x * 3.0);
@@ -98,7 +106,8 @@ const FRAGMENT_DETAIL = /* glsl */ `
       float edge = mix(1.0, smoothstep(0.02, 0.02 + ew, c.y - c.x), 1.0 - smoothstep(0.04, 0.12, px) * 0.7);
       float dome = 1.0 - 0.25 * c.x;
       detail = mix(0.45, (0.85 + 0.3 * c.z) * dome, edge) * (0.94 + 0.1 * grain);
-    } else if (code == ${CODE('trench')}) {
+    } else if (code == ${CODE('trench')} || vDip > 0.03) {
+      // (Any dug ground is trench, whatever its cell says: no square patches where ramps run out.)
       // Walls vs floor from the dig depth (0 at the rim, 1 on the floor); patterns
       // run along the wall (across the dig direction) and in courses by depth.
       float wall = 1.0 - smoothstep(0.8, 0.95, vDip);
@@ -144,13 +153,21 @@ const FRAGMENT_DETAIL = /* glsl */ `
         float roots = smoothstep(0.93, 1.0, gNoise(vec2(along * 3.0, hy * 1.5)) + 0.25 * gNoise(vec2(along * 25.0, hy * 25.0)));
         wallD = (0.8 + 0.3 * gNoise(vec2(along * 7.0, hy * 16.0))) * (1.0 - 0.35 * roots);
       }
+      // Wall courses finer than a couple of pixels blur to their average
+      // instead of stair-stepping (they ran ~10 rows down a 1 m wall).
+      float rowsPerPx = max(fwidth(hy) * 14.0, fwidth(along) * 1.5);
+      wallD = mix(0.8, wallD, 1.0 - smoothstep(0.18, 0.45, rowsPerPx));
+      floorD = mix(0.85, floorD, fine);
       diffuseColor.rgb = mix(uTrenchFloor, uTrenchWall, wall);
       detail = mix(floorD, wallD, wall);
       // The bank (rim and just outside): loose dug earth with clods.
       float onBank = 1.0 - smoothstep(0.0, 0.08, vDip);
       vec3 spoil = mix(uTrenchWall, vec3(0.32, 0.22, 0.13), 0.55);
       diffuseColor.rgb = mix(diffuseColor.rgb, spoil, onBank);
-      detail = mix(detail, (0.78 + 0.4 * grain) * (1.0 - 0.2 * step(0.8, gHash(floor(wp * 9.0)))), onBank);
+      // Round clods (not square cells), fading out when too small to see.
+      vec2 clodCell = floor(wp * 7.0);
+      float clod = step(0.78, gHash(clodCell)) * smoothstep(0.32, 0.12, length(fract(wp * 7.0) - 0.5)) * fine;
+      detail = mix(detail, (0.78 + 0.4 * grain) * (1.0 - 0.2 * clod), onBank);
     } else {
       // Dirt and worn paths (also the soft fringe around any surface).
       detail = 0.8 + 0.35 * grain;
@@ -187,8 +204,10 @@ export interface GroundDetailLook {
   edging: number;
   /** How strongly the texture shows (1 = as designed). */
   contrast: number;
-  /** Plank direction (radians; 0 = boards across x). */
+  /** Plank turn off the road's own direction (radians; 0 = boards straight across the road). */
   plankAngle: number;
+  /** Boards run along the road instead of across it. */
+  plankAlong: boolean;
   /** 0–1: rough boards → tidy hand-laid ones. */
   tidy: number;
   /** Trench floor and wall colors and pattern (TRENCH_PATTERNS index). */
@@ -208,6 +227,7 @@ export function applyGroundDetail(
     shader.uniforms['uContrast'] = { value: look.contrast };
     shader.uniforms['uTexel'] = { value: 1 / cells };
     shader.uniforms['uPlankAngle'] = { value: look.plankAngle };
+    shader.uniforms['uPlankAlong'] = { value: look.plankAlong ? 1 : 0 };
     shader.uniforms['uTidy'] = { value: look.tidy };
     shader.uniforms['uTrenchFloor'] = { value: look.trench.floor };
     shader.uniforms['uTrenchWall'] = { value: look.trench.wall };

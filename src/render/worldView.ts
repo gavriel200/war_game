@@ -30,6 +30,7 @@ export const RANGE_COLOR = 0x8fd65a;
 import { ringState } from './views/selectionRing';
 import { StoneView } from './views/stoneView';
 import { TownHallView } from './views/townHallView';
+import type { FlagVariant } from './catalog/flags';
 import { TreeView } from './views/treeView';
 import { UnitView } from './views/unitView';
 
@@ -83,6 +84,8 @@ export class WorldView {
   private readonly healthBars = new Map<EntityId, AmountBar>();
   /** Stumps and the like: they sink away after a while. */
   private readonly remains: { object: Object3D; age: number }[] = [];
+  /** Each player's banner, where it isn't the design's base flag (the player chose another). */
+  private readonly flags = new Map<number, FlagVariant>();
 
   constructor(
     scene: Scene,
@@ -150,7 +153,7 @@ export class WorldView {
           world,
           this.design.townHall,
           this.design.townHallLevels,
-          this.design.baseFlag,
+          this.flags.get(building.owner) ?? this.design.baseFlag,
           team,
         );
       case 'miningWorkshop':
@@ -238,6 +241,15 @@ export class WorldView {
     const root = buildFoundation(this.design.foundations, building);
     view.root.add(root);
     this.foundations.set(building.id, { level: building.level, root });
+  }
+
+  /** Flies `flag` over `player`'s town halls from now on (the banner picker). */
+  setFlag(world: World, player: number, flag: FlagVariant): void {
+    this.flags.set(player, flag);
+    for (const [id, view] of this.buildings) {
+      const b = world.buildings.get(id);
+      if (b?.owner === player && view instanceof TownHallView) view.setFlag(flag);
+    }
   }
 
   sync(world: World, f: FrameInfo): void {

@@ -217,6 +217,17 @@ function towerEmblem(color: number, x: number, y: number): Mesh[] {
   return [body, ...merlons];
 }
 
+/** A crown (emblem): a band with three points, flat. */
+function crownEmblem(color: number, x: number, y: number): Mesh[] {
+  const band = emblem(new PlaneGeometry(0.44, 0.12), color, x, y);
+  const points = [-0.16, 0, 0.16].map((dx, i) => {
+    const g = new CircleGeometry(i === 1 ? 0.14 : 0.11, 3);
+    g.rotateZ(Math.PI / 2);
+    return emblem(g, color, x + dx, y + (i === 1 ? 0.13 : 0.11));
+  });
+  return [band, ...points];
+}
+
 export const FLAG_VARIANTS: readonly FlagVariant[] = [
   {
     id: 'classic-standard',
@@ -313,6 +324,69 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
           emblem(new PlaneGeometry(0.65, 0.65), PALE, -0.975, -0.975),
           emblem(star(0.18), GOLD, -0.65, -0.65, 0.02),
         ],
+      }),
+  },
+  // Round 5 (user: "make several options and the player can choose"): more
+  // arms to pick from; in the game your own hall's panel switches between
+  // all of these (the lab pick is the default).
+  {
+    id: 'chevron-banner',
+    name: 'Chevron Banner',
+    description: 'A team banner with a broad pale chevron and a gold roundel above it: simple, strong arms.',
+    round: 5,
+    build: (team) =>
+      clothFlag(team, {
+        height: 7.2,
+        w: 1.4,
+        h: 1.2,
+        amp: 0.1,
+        trim: GOLD,
+        emblems: () => {
+          const chevron = (dx: number): Mesh => {
+            const g = new PlaneGeometry(0.85, 0.2);
+            // Arms rise to an apex in the middle: a ^ (the fly end is toward -x).
+            g.rotateZ(dx < 0 ? 0.62 : -0.62);
+            return emblem(g, PALE, -0.7 + dx, -0.75);
+          };
+          return [chevron(-0.3), chevron(0.3), emblem(new CircleGeometry(0.15, 12), GOLD, -0.7, -0.32)];
+        },
+      }),
+  },
+  {
+    id: 'cross-banner',
+    name: 'Cross Banner',
+    description:
+      'A team cloth with a pale cross running edge to edge: reads at any distance, flies long and wide.',
+    round: 5,
+    build: (team) =>
+      clothFlag(team, {
+        height: 7.4,
+        w: 1.8,
+        h: 1.1,
+        amp: 0.13,
+        emblems: () => [
+          emblem(new PlaneGeometry(1.8, 0.22), PALE, -0.9, -0.55),
+          emblem(new PlaneGeometry(0.22, 1.1), PALE, -0.65, -0.55, 0.014),
+        ],
+      }),
+  },
+  {
+    id: 'crowned-gonfalon',
+    name: 'Crowned Gonfalon',
+    description:
+      'A long gonfalon from a cross bar with a gold crown and a pointed foot, a pale hem along the top.',
+    round: 5,
+    build: (team) =>
+      clothFlag(team, {
+        height: 7.0,
+        w: 1.1,
+        h: 1.8,
+        amp: 0.07,
+        bar: true,
+        trim: PALE,
+        // One point at the bottom.
+        shape: (u, v) => v < 0.75 || Math.abs(u - 0.5) < (1 - v) * 2,
+        emblems: () => crownEmblem(GOLD, -0.55, -0.7),
       }),
   },
 ];

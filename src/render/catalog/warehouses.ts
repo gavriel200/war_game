@@ -170,7 +170,7 @@ function sack(k: Kit, x: number, z: number, lean = 0): void {
  * to the loft door from III), a steelyard scale under the front beam, and a
  * loaded wagon at IV. Kept inside the 4.4 x 3.4 m footprint.
  */
-function marketDressing(d: Dressing): void {
+function marketDressing(d: Dressing, team: number): void {
   // A handcart parked in the front-west bay (between the posts), shafts down.
   const cart = new Kit();
   const cx = -1.3;
@@ -229,6 +229,86 @@ function marketDressing(d: Dressing): void {
   wagon.box(0.3, 0.26, 0.3, 0x7a5a3a, wx - 0.26, 1.09, 1.42);
   wagon.cyl(0.15, 0.38, BARREL, wx + 0.25, 0.85, 1.42, undefined, 9);
   d.from(4, wagon);
+  marketDetail(d, team);
+}
+
+/**
+ * Second pass on the market hall (user: "more like that but please improve
+ * even more"): joinery and life. Knee braces at every post, flagstone
+ * joints on the floor, rafter tails under the eaves; II a striped awning and
+ * a trestle stall out front (the wagon takes its place at IV); III joist ends
+ * under the jettied upper floor; IV lanterns on the front corners; V an open
+ * bell turret on the ridge for market days.
+ */
+function marketDetail(d: Dressing, team: number): void {
+  // Knee braces: from each post up to the beam, both ways along the front and back.
+  const braces = (h: number): Kit => {
+    const k = new Kit();
+    for (const x of [-1.9, -0.63, 0.63, 1.9])
+      for (const z of [-1.4, 1.4])
+        for (const dir of [-1, 1]) {
+          if ((x === -1.9 && dir < 0) || (x === 1.9 && dir > 0)) continue;
+          k.box(0.42, 0.07, 0.07, TIMBER_DARK, x + dir * 0.16, h - 0.1, z, [0, 0, dir * 0.75]);
+        }
+    return k;
+  };
+  d.when((l) => l <= 3, braces(2.0));
+  // Flagstones: joints in a staggered grid on the floor.
+  const floor = new Kit();
+  for (let i = 0; i < 5; i++) floor.box(3.96, 0.012, 0.025, STONE_DARK, 0, 0.125, -1.2 + i * 0.6);
+  for (let row = 0; row < 5; row++)
+    for (let x = -1.6 + (row % 2) * 0.35; x < 1.9; x += 0.7)
+      floor.box(0.025, 0.012, 0.58, STONE_DARK, x, 0.125, -1.2 + row * 0.6 + 0.3);
+  d.from(1, floor);
+  // Rafter tails along both eaves, under the roof edge.
+  const tails = (y: number): Kit => {
+    const k = new Kit();
+    for (let x = -2.05; x <= 2.06; x += 0.41)
+      for (const z of [-1.58, 1.58])
+        k.box(0.07, 0.07, 0.24, TIMBER_DARK, x, y, z, [Math.sign(z) * 0.5, 0, 0]);
+    return k;
+  };
+  d.when((l) => l <= 2, tails(2.17));
+  d.from(3, tails(3.12));
+  // II–III: a striped awning over the front and a trestle stall with wares.
+  const stall = new Kit();
+  for (let i = 0; i < 6; i++)
+    stall.box(0.62, 0.025, 0.42, i % 2 ? team : SACK, -1.55 + i * 0.62, 1.78, 1.62, [0.42, 0, 0]);
+  stall.box(3.75, 0.05, 0.05, TIMBER_DARK, 0, 1.7, 1.8);
+  const tx = 1.25;
+  stall.box(1.0, 0.05, 0.42, PLANKS, tx, 0.62, 1.45);
+  for (const dx of [-0.4, 0.4]) stall.box(0.05, 0.5, 0.36, TIMBER_DARK, tx + dx, 0.37, 1.45, [0, 0, 0.12]);
+  stall.cyl(0.11, 0.07, 0xe0c060, tx - 0.3, 0.69, 1.42, undefined, 9); // cheese
+  stall.cyl(0.11, 0.07, 0xe0c060, tx - 0.3, 0.76, 1.42, undefined, 9);
+  stall.cyl(0.08, 0.16, 0xa0603a, tx, 0.73, 1.48, undefined, 8); // pots
+  stall.cyl(0.06, 0.12, 0x8a4e30, tx + 0.15, 0.71, 1.38, undefined, 8);
+  stall.add(new SphereGeometry(0.06, 6, 4), 0xb8402e, [tx + 0.32, 0.7, 1.5]); // apples
+  stall.add(new SphereGeometry(0.06, 6, 4), 0xc85030, [tx + 0.38, 0.7, 1.4]);
+  stall.add(new SphereGeometry(0.06, 6, 4), 0xa83a28, [tx + 0.3, 0.75, 1.44]);
+  d.when((l) => l === 2 || l === 3, stall);
+  // III+: the upper floor juts out a little at the front, on joist ends.
+  const jetty = new Kit();
+  for (let x = -1.85; x <= 1.86; x += 0.37) jetty.box(0.08, 0.08, 0.2, TIMBER_DARK, x, 2.22, 1.5);
+  jetty.box(4.06, 0.06, 0.06, TIMBER_DARK, 0, 2.28, 1.58);
+  d.from(3, jetty);
+  // IV+: lanterns hung from the front corner posts.
+  const lanterns = new Kit();
+  for (const x of [-1.9, 1.9]) {
+    lanterns.box(0.04, 0.04, 0.3, IRON, x, 1.85, 1.6);
+    lanterns.box(0.13, 0.17, 0.13, 0xffd27a, x, 1.68, 1.72);
+    lanterns.cone(0.1, 0.08, IRON, x, 1.8, 1.72);
+  }
+  d.from(4, lanterns);
+  // V: an open bell turret on the ridge.
+  const turret = new Kit();
+  const ry = 4.15;
+  for (const dx of [-0.2, 0.2])
+    for (const dz of [-0.2, 0.2]) turret.box(0.06, 0.48, 0.06, TIMBER_DARK, dx, ry + 0.2, dz);
+  turret.box(0.5, 0.06, 0.5, TIMBER_DARK, 0, ry + 0.44, 0);
+  turret.cone(0.42, 0.42, SLATE, 0, ry + 0.68, 0);
+  turret.cone(0.12, 0.2, 0xb88a3a, 0, ry + 0.24, 0, 10);
+  turret.box(0.03, 0.22, 0.03, GOLD, 0, ry + 1.0, 0);
+  d.from(5, turret);
 }
 
 function marketHall(team: number): WarehouseModel {
@@ -270,7 +350,7 @@ function marketHall(team: number): WarehouseModel {
   // A bell for market days at V, banners from IV.
   d.from(4, banner(new Kit(), team, -1.9, 1.5, 1.6, 0.3, 0.8));
   d.from(5, banner(new Kit(), team, 1.9, 1.5, 1.6, 0.3, 0.8));
-  marketDressing(d);
+  marketDressing(d, team);
   for (let lv = 3; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 2.1, -1.55, 1.55, 3.2));
   d.building(2, scaffold(new Kit(), -2.1, 2.1, -1.55, -0.9, 2.3));
   // Goods under the roof, in rows.
@@ -466,7 +546,7 @@ export const WAREHOUSE_VARIANTS: readonly WarehouseVariant[] = [
     id: 'market-hall',
     name: 'Market Hall Store',
     description:
-      'An open-sided hall on posts with a flagged floor: the goods stand under its roof in rows, in plain sight. III a plastered upper floor, IV stone pillars and a banner, V a slate roof and two banners.',
+      'An open-sided hall on braced posts with a flagged floor: the goods stand under its roof in rows, a handcart and a hoist from I. II a striped awning and a market stall, III a jettied plastered upper floor, IV stone pillars, lanterns, a loaded wagon and a banner, V a slate roof, a bell turret and two banners.',
     round: 1,
     levels: 5,
     build: marketHall,

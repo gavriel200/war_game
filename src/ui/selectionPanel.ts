@@ -3,6 +3,7 @@
  * grid for groups, a detail sheet for one unit, building or resource, with
  * the building's actions (train a worker, send a worker to become a miner).
  */
+import { HAWK } from '../sim/config';
 import { RESEARCH, UNIT_DEFS } from '../sim/config';
 import type { Cost, EntityId, ResourceType, UnitKind, Gear } from '../sim/types';
 import { costParts, formatGameTime, unitKindName } from './describe';
@@ -60,6 +61,10 @@ export type PanelAction =
   | { kind: 'putAway'; unitIds: EntityId[] }
   /** …or put them down on the ground where they stand. */
   | { kind: 'putDown'; unitIds: EntityId[] }
+  /** Fly another banner over your town hall. */
+  | { kind: 'banner'; id: string }
+  /** Scouts release their hawks. */
+  | { kind: 'releaseHawk'; unitIds: EntityId[] }
   /** Tear down a finished building (the panel asks for a second click first). */
   | { kind: 'demolish'; buildingId: EntityId }
   /** Pick a new spot for the building (then click it on the map). */
@@ -142,6 +147,7 @@ export class SelectionPanel {
           break;
         case 'putAway':
         case 'putDown':
+        case 'releaseHawk':
           events.onAction({
             kind: button.dataset['action'],
             unitIds: (button.dataset['units'] ?? '').split(',').map(Number),
@@ -168,6 +174,9 @@ export class SelectionPanel {
           break;
         case 'callOut':
           events.onAction({ kind: 'callOut', buildingId, gather: button.dataset['gather'] === '1' });
+          break;
+        case 'banner':
+          events.onAction({ kind: 'banner', id: button.dataset['banner'] ?? '' });
           break;
         case 'store':
           events.onAction({
@@ -241,6 +250,7 @@ function unitSheet(u: UnitDetail): string {
         ${u.workplace ? `<div class="sel-line">At <b>${u.workplace}</b></div>` : ''}
         ${stats(u.stats)}
         ${autoBuildRow(u)}
+        ${hawkRow(u)}
         ${postActions([u])}
         <div class="sel-line muted small">${u.hint}</div>
       </div>
@@ -261,6 +271,20 @@ function cargoActions(carrying: readonly UnitCard[]): string {
   return `<div class="sel-actions">${store}${down}${note}</div>`;
 }
 
+/** Scouts after Falconry: release the hawk. */
+function hawkRow(u: UnitDetail): string {
+  if (u.hawk === null) return '';
+  const blocked = u.hawk.blocked;
+  return `<div class="sel-actions"><button class="sel-action" data-action="releaseHawk" data-units="${u.id}" ${tipAttr(
+    {
+      title: 'Release the hawk',
+      body: `It circles overhead for ${HAWK.seconds} s while the scout stands still, seeing out to ${HAWK.sight} m. Moving the scout calls it back; then it rests ${HAWK.recharge} s.`,
+      ...(blocked ? { warn: blocked } : {}),
+      hotkey: 'L',
+    },
+  )} ${blocked ? 'disabled' : ''}>🦅 Release hawk</button></div>`;
+}
+
 /** Guard / Patrol for the soldiers among the units in hand. */
 function postActions(units: readonly { id: EntityId; kind: UnitKind }[]): string {
   const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
@@ -269,6 +293,28 @@ function postActions(units: readonly { id: EntityId; kind: UnitKind }[]): string
   return `<div class="sel-actions">
     <button class="sel-action" data-action="post" data-post="guard" data-units="${ids}" ${tipAttr({ title: 'Guard', body: 'Click a spot: they stand guard there and go for any enemy who comes near, then come back. Listed in the Rules tab.', hotkey: 'K' })}>🛡 Guard</button>
     <button class="sel-action" data-action="post" data-post="patrol" data-units="${ids}" ${tipAttr({ title: 'Patrol', body: 'Click the points of a round, right-click to finish: they walk it over and over, fighting whoever they meet. Listed in the Rules tab.', hotkey: 'J' })}>🔁 Patrol</button>
+  </div>`;
+}
+
+/** Your town hall: pick the banner flying over it (◀ name ▶ steps through the looks). */
+function bannerRow(b: BuildingDetail): string {
+  const c = b.banner;
+  if (!c || c.options.length === 0) return '';
+  const at = Math.max(
+    0,
+    c.options.findIndex((o) => o.id === c.current),
+  );
+  const step = (d: number): string =>
+    c.options[(at + d + c.options.length) % c.options.length]?.id ?? c.current;
+  const name = c.options[at]?.name ?? '';
+  const tip = tipAttr({
+    title: 'Banner',
+    body: 'The flag flying over your town hall. Step through the looks.',
+  });
+  return `<div class="sel-actions"><span class="sel-bar-label">Banner</span>
+    <button class="sel-chip" data-action="banner" data-building="${b.id}" data-banner="${step(-1)}" ${tip}>◀</button>
+    <span class="sel-banner-name">${name}</span>
+    <button class="sel-chip" data-action="banner" data-building="${b.id}" data-banner="${step(1)}" ${tip}>▶</button>
   </div>`;
 }
 
@@ -304,7 +350,7 @@ function buildingSheet(b: BuildingDetail, armed: boolean): string {
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
          <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
-    : `${stats(b.stats)}${restingRow(b)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${b.fits.map((f) => fitRow(b.id, f)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
+    : `${stats(b.stats)}${restingRow(b)}${bannerRow(b)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${b.fits.map((f) => fitRow(b.id, f)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${icon}</div>

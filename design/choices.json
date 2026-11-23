@@ -374,11 +374,9 @@
     },
     "roads": {
       "selected": "country-tracks",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "gravel-and-cobble": "wood still doesnt look very good the planks should go with the direction of the road nicer"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:56.325Z",
@@ -409,9 +407,19 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New round 3: calm edges, steady width, and worn footpaths pale and faint so only real roads read as roads"
+        },
+        {
+          "at": "2026-11-23T20:51:38.243Z",
+          "selected": "country-tracks",
+          "notes": "",
+          "variantNotes": {
+            "gravel-and-cobble": "wood still doesnt look very good the planks should go with the direction of the road nicer"
+          },
+          "resolution": "Plank boards now follow each road's own direction (every style); round 4: Gravel & Laid Planks (across) and Gravel & Boardwalk (along); the lab preview has a plank road with a bend"
         }
       ],
-      "updatedAt": "2026-11-23T20:21:08.042Z"
+      "changeSummary": "Plank boards now follow each road's own direction (every style); round 4: Gravel & Laid Planks (across) and Gravel & Boardwalk (along); the lab preview has a plank road with a bend",
+      "updatedAt": "2026-11-23T20:51:38.243Z"
     },
     "fallenTrees": {
       "selected": "stacked-logs",
@@ -451,11 +459,9 @@
     },
     "trenches": {
       "selected": "wattle-soft",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "wattle-soft": "very pixely needs improving"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-17T17:36:38.754Z",
@@ -479,9 +485,19 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New round 3: soft, lumpy banks that green over toward the meadow (no slab banks); grass kept off the banks"
+        },
+        {
+          "at": "2026-11-23T20:51:39.160Z",
+          "selected": "wattle-soft",
+          "notes": "",
+          "variantNotes": {
+            "wattle-soft": "very pixely needs improving"
+          },
+          "resolution": "Wattle & Soft Bank smoothed: one smooth-shaded mound with round ends and soft lumps, color fading from earth to grass per vertex, foot tucked under the turf; no square patches at ramps, round clods, wall courses blur instead of stair-stepping"
         }
       ],
-      "updatedAt": "2026-11-23T20:21:51.862Z"
+      "changeSummary": "Wattle & Soft Bank smoothed: one smooth-shaded mound with round ends and soft lumps, color fading from earth to grass per vertex, foot tucked under the turf; no square patches at ramps, round clods, wall courses blur instead of stair-stepping",
+      "updatedAt": "2026-11-23T20:51:39.160Z"
     },
     "foundations": {
       "selected": "packed-earth",
@@ -877,11 +893,9 @@
     },
     "warehouse": {
       "selected": "market-hall",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "market-hall": "more like that but please improve even more"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T17:00:20.305Z",
@@ -891,17 +905,36 @@
             "market-hall": "love this but add more detail overall maybe some crane or something like for moving it or carts and stuff"
           },
           "resolution": "Market hall dressed up: gable hoist with rope and crate (loft door from III), handcart, barrels and sacks, steelyard scale (II+), loaded wagon (IV+)"
+        },
+        {
+          "at": "2026-11-23T20:51:40.089Z",
+          "selected": "market-hall",
+          "notes": "",
+          "variantNotes": {
+            "market-hall": "more like that but please improve even more"
+          },
+          "resolution": "Market hall, more of it: knee braces, flagstone floor, rafter tails; II striped awning and a market stall; III jettied upper floor on joists; IV lanterns; V a bell turret on the ridge"
         }
       ],
-      "updatedAt": "2026-11-23T20:19:29.916Z"
+      "changeSummary": "Market hall, more of it: knee braces, flagstone floor, rafter tails; II striped awning and a market stall; III jettied upper floor on joists; IV lanterns; V a bell turret on the ridge",
+      "updatedAt": "2026-11-23T20:51:40.089Z"
     },
     "scout": {
       "selected": null,
-      "status": "open",
-      "notes": "they should be with no wepon just have better more range for visability and maybe have like an upgrade with hawk where you can activate for event bigger range of scout and the hawk will fly around the scount but the scount would need to stay in place ",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-11-23T20:20:34.572Z"
+      "history": [
+        {
+          "at": "2026-11-23T20:51:41.077Z",
+          "selected": null,
+          "notes": "they should be with no wepon just have better more range for visability and maybe have like an upgrade with hawk where you can activate for event bigger range of scout and the hawk will fly around the scount but the scount would need to stay in place ",
+          "variantNotes": {},
+          "resolution": "No weapons: walking staff (held upright) or empty hands. Falconry research: release the hawk (L or panel button), the scout stands still and sees 40 m for 30 s; hawk looks in the new Scout Hawk category"
+        }
+      ],
+      "changeSummary": "No weapons: walking staff (held upright) or empty hands. Falconry research: release the hawk (L or panel button), the scout stands still and sees 40 m for 30 s; hawk looks in the new Scout Hawk category",
+      "updatedAt": "2026-11-23T20:51:41.077Z"
     },
     "fog": {
       "selected": "dark-veil",
@@ -913,12 +946,21 @@
     },
     "baseFlag": {
       "selected": null,
-      "status": "open",
-      "notes": "make several options and the player can choose",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-11-23T20:22:20.703Z"
+      "history": [
+        {
+          "at": "2026-11-23T20:51:41.994Z",
+          "selected": null,
+          "notes": "make several options and the player can choose",
+          "variantNotes": {},
+          "resolution": "Three more banners (Chevron, Cross, Crowned Gonfalon), 8 in all; in the game your town hall's panel has a Banner picker (remembered); your lab pick is the default, other villages fly a different one"
+        }
+      ],
+      "updatedAt": "2026-11-23T20:51:41.994Z",
+      "changeSummary": "Three more banners (Chevron, Cross, Crowned Gonfalon), 8 in all; in the game your town hall's panel has a Banner picker (remembered); your lab pick is the default, other villages fly a different one"
     }
   },
-  "updatedAt": "2026-11-23T20:22:21.215Z"
+  "updatedAt": "2026-11-23T20:51:41.995Z"
 }

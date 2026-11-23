@@ -65,6 +65,7 @@ import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { FLAG_VARIANTS } from '../render/catalog/flags';
 import { HALL_FLAG_SPOT } from '../render/catalog/townHallLevels';
 import { SCOUT_VARIANTS } from '../render/catalog/scouts';
+import { animateHawk, HAWK_VARIANTS } from '../render/catalog/hawks';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
 import { WaterView } from '../render/waterView';
@@ -551,6 +552,30 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         }),
       );
     }
+    case 'hawk': {
+      // The hawk circling low over a scout standing on watch (lower than in
+      // the game, so it fills the preview), plus a close one gliding still.
+      const hawk = resolveVariant(HAWK_VARIANTS, variantId);
+      const group = new Group();
+      const scout = s.design.scout.build(s.teamColor);
+      animateHuman(scout, { action: 'idle', walkPhase: 0, swing: 0, time: 0 });
+      group.add(scout.root);
+      const flier = hawk.build();
+      group.add(flier.root);
+      const still = hawk.build();
+      still.root.position.set(2.3, 2.0, -0.9);
+      still.root.rotation.set(0.15, 0.8, 0.25);
+      group.add(still.root);
+      const preview = showcase(s, group, 3.6, 0.6, 1, 1.4);
+      return withUpdate(preview, (_dt, time) => {
+        const angle = time * 0.7;
+        flier.root.position.set(Math.cos(angle) * 2.4, 2.6 + Math.sin(time) * 0.2, Math.sin(angle) * 2.4);
+        flier.root.rotation.set(0, -angle, 0);
+        flier.root.rotateZ(0.35);
+        animateHawk(flier, time, 1);
+        animateHawk(still, time * 0.5, 3);
+      });
+    }
     case 'gold': {
       // A small gold patch (three deposits) next to a stone deposit and a miner for scale.
       const style = resolveVariant(GOLD_DEPOSIT_STYLES, variantId);
@@ -684,9 +709,11 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       };
       lay('worn', { x: -5, z: -4 }, { x: -2, z: 4 });
       lay('dirtRoad', { x: -2.5, z: -4 }, { x: 0.5, z: 4 });
-      lay('woodRoad', { x: 0, z: -4 }, { x: 2.5, z: 4 });
-      lay('stoneRoad', { x: 2.6, z: -4 }, { x: 3.6, z: 0 });
-      lay('stoneRoad', { x: 3.6, z: 0 }, { x: 5.4, z: 4 });
+      // A plank road with a bend, so you can see the boards follow it.
+      lay('woodRoad', { x: 0, z: -4 }, { x: 1, z: 0.5 });
+      lay('woodRoad', { x: 1, z: 0.5 }, { x: 4.8, z: 3.6 });
+      lay('stoneRoad', { x: 2.6, z: -4 }, { x: 3.6, z: -1.4 });
+      lay('stoneRoad', { x: 3.6, z: -1.4 }, { x: 5.6, z: 0.6 });
       const overlay = new GroundOverlay(new Scene(), world, style, s.design.trenches);
       overlay.mesh.position.y = -terrainHeight(world.terrain, 0, 0);
       const scale = s.design.worker.build(s.teamColor);

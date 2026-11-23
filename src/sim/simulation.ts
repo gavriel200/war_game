@@ -10,6 +10,7 @@ import { constructionSystem } from './systems/construction';
 import { forestSystem } from './systems/forest';
 import { forestrySystem } from './systems/forestry';
 import { gateSystem } from './gates';
+import { hawksSystem } from './hawks';
 import { gatheringSystem } from './systems/gathering';
 import { groundWearSystem } from './systems/groundWear';
 import { looseGoodsSystem } from './systems/looseGoods';
@@ -45,6 +46,7 @@ export function stepWorld(world: World): void {
   researchSystem(world);
   raidsSystem(world);
   postsSystem(world);
+  hawksSystem(world);
   gateSystem(world);
   combatSystem(world);
   horsesSystem(world);

@@ -40,6 +40,7 @@ import type { AttackTask, BreachTask, Building, DrillTask, GarrisonTask, Unit } 
 import { breachAt, damageWall, enemyWallNear, nearestOnSegment, wallArmor, wallTier } from '../walls';
 import { isInside, resumeWork, type World } from '../world';
 import { approach, moveAlong, withinReach } from './movement';
+import { unitSight } from '../hawks';
 
 /** Soldiers fight; workers, miners and builders don't. */
 export function fights(unit: Unit): boolean {
@@ -122,7 +123,7 @@ export function combatSystem(world: World): void {
       (task.kind === 'idle' || task.kind === 'attackMove' || task.kind === 'breach') &&
       (world.tick + unit.id) % scan === 0
     ) {
-      const sight = UNIT_DEFS[unit.kind].sight;
+      const sight = unitSight(unit);
       // People first; with nobody about, enemy buildings in sight (not while breaking through a wall).
       const foe =
         nearestEnemy(world, unit, sight) ??
