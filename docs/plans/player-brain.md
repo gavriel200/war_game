@@ -287,3 +287,11 @@ win condition.
   (Pacing note, M1.2) and the lodge "80 wood + 20 stone", but `config.ts` has
   workers at `{wood: 40}` and the lodge at `{wood: 80}`. The `UNIT_DEFS.worker`
   doc comment also says "for gold, wood and stone".
+
+## 2026-11-23: outposts (user: outside the walls is fine, "but it doesn't make sense to have it unprotected")
+
+- Stone and gold stores may stand at their quarries outside the wall.
+- Every finished building outside the wall is an outpost: after the two gate
+  towers the bot puts a watchtower beside each uncovered one (toward the
+  enemy, up to 2 such towers), trains one more slinger per outpost tower to
+  man it, and until the tower stands posts a melee guard at the building.
