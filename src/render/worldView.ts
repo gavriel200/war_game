@@ -459,9 +459,13 @@ function drillers(trainees: readonly TraineeInfo[]): Trainee[] {
         ? 'clubman'
         : t.kind === 'horseSpearman'
           ? 'spearman'
-          : (MILITIA_KINDS as readonly string[]).includes(t.kind)
-            ? (t.kind as MilitiaKind)
-            : null;
+          : t.kind === 'horseSlinger'
+            ? 'slinger'
+            : t.kind === 'horseJavelineer'
+              ? 'javelineer'
+              : (MILITIA_KINDS as readonly string[]).includes(t.kind)
+                ? (t.kind as MilitiaKind)
+                : null;
     if (kind) out.push({ kind, skill: t.skill });
   }
   return out;

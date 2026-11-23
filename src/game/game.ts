@@ -1268,7 +1268,10 @@ export class Game {
         break;
       case 'KeyL': {
         // Selected scouts release their hawks.
-        const scouts = [...this.selection.units].filter((id) => this.world.units.get(id)?.kind === 'scout');
+        const scouts = [...this.selection.units].filter((id) => {
+          const k = this.world.units.get(id)?.kind;
+          return k === 'scout' || k === 'mountedScout';
+        });
         if (scouts.length > 0) this.issue({ type: 'releaseHawk', playerId: LOCAL_PLAYER, unitIds: scouts });
         break;
       }

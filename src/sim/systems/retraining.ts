@@ -9,6 +9,7 @@ import { BUILDING_DEFS, INTERACTION_MARGIN, secondsToTicks } from '../config';
 import type { TrainTask, Unit } from '../types';
 import { resumeWork, type World } from '../world';
 import { approach } from './movement';
+import { refund } from '../storage';
 
 export function retrainingSystem(world: World): void {
   for (const unit of world.units.values()) {
@@ -33,7 +34,12 @@ function updateTrainee(world: World, unit: Unit, task: TrainTask): void {
     const footprint = footprintOf(building);
     const result = approach(world, unit, footprint, building.pos, INTERACTION_MARGIN);
     if (result === 'arrived') task.phase = 'training';
-    else if (result === 'stuck') unit.task = { kind: 'idle' };
+    else if (result === 'stuck') {
+      // Never got in (the door blocked): what was paid, and the horse, go back.
+      refund(world, unit.owner, option.cost, building);
+      building.horses += option.horses ?? 0;
+      unit.task = { kind: 'idle' };
+    }
     return;
   }
 

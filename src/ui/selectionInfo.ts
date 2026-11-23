@@ -455,6 +455,11 @@ const UNIT_HINTS: Record<UnitKind, string> = {
   javelineer: 'Right-click an enemy to throw at it · hard hits, shorter reach · hold Ctrl to see the reach',
   rider: 'Right-click an enemy to charge it · fast on horseback · drills at the Training Yard',
   horseSpearman: 'Right-click an enemy to charge it · a long reach on horseback',
+  horseSlinger:
+    'Right-click an enemy to sling at it · fast on horseback: strike and ride off before they close in',
+  horseJavelineer: 'Right-click an enemy to throw at it · rides in, throws hard, rides off',
+  mountedScout:
+    'Right-click the map to send it out: the fastest rider, sees furthest · it does not fight · after Falconry, L releases its hawk',
   horse: 'A wild horse. Send a worker to a Horse Ranch to catch it.',
 };
 
@@ -494,7 +499,7 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
     hint: UNIT_HINTS[unit.kind],
     autoBuild: unit.kind === 'builder' ? unit.autoBuild : null,
     hawk:
-      unit.kind === 'scout' && hasTech(world, unit.owner, 'falconry')
+      (unit.kind === 'scout' || unit.kind === 'mountedScout') && hasTech(world, unit.owner, 'falconry')
         ? { blocked: hawkBlocker(world, unit) }
         : null,
   };
@@ -530,9 +535,9 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   wallWalk: 'A palisade with a wall-walk behind it.',
   stoneFootWall: 'A palisade on a stone footing.',
   stoneWall: 'A stone wall.',
-  gate: 'A gate: your people walk through the wall here.',
+  gate: 'A gate: your people walk through the wall here, even while it is shut; to enemies it is wall to break.',
   ranch:
-    'A worker sent here (right-click it) catches wild horses from the herds and leads them home. Two or more horses breed a foal every two minutes while there is room. Horses are spent on pack horses (workers carry three times as much) and riders.',
+    'A worker sent here (right-click it) catches wild horses from the herds and leads them home. Two or more horses breed a foal every two minutes while there is room. Horses are spent on pack horses (workers, miners and builders carry three times as much) and on riders: any soldier or a scout sent here rides out faster and tougher (clubmen and scouts from the start, the others after Riding).',
   watchtower:
     'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
 };

@@ -59,6 +59,12 @@ export function buildUnitModel(looks: UnitLooks, kind: UnitKind, team: number): 
       return looks.militia.build(team, 'clubman');
     case 'horseSpearman':
       return looks.militia.build(team, 'spearman');
+    case 'horseSlinger':
+      return looks.militia.build(team, 'slinger');
+    case 'horseJavelineer':
+      return looks.militia.build(team, 'javelineer');
+    case 'mountedScout':
+      return looks.scout.build(team);
     case 'horse':
       // A wild horse has no rider: the human model is built but never shown (see UnitView.horse).
       return looks.worker.build(team);
@@ -69,7 +75,14 @@ export function buildUnitModel(looks: UnitLooks, kind: UnitKind, team: number): 
 
 /** Kinds that sit on a horse (or are one). */
 function mounted(kind: UnitKind): boolean {
-  return kind === 'rider' || kind === 'horseSpearman' || kind === 'horse';
+  return (
+    kind === 'rider' ||
+    kind === 'horseSpearman' ||
+    kind === 'horseSlinger' ||
+    kind === 'horseJavelineer' ||
+    kind === 'mountedScout' ||
+    kind === 'horse'
+  );
 }
 
 const surface: SurfaceInfo = { distance: 0, nx: 0, nz: 0 };

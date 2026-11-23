@@ -765,7 +765,8 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   },
   riding: {
     name: 'Riding',
-    description: 'Spearmen sent to the ranch ride out as mounted spearmen (clubmen ride from the start).',
+    description:
+      'Spearmen, slingers and javelineers sent to the ranch ride out mounted: faster, tougher, harder hitting (clubmen and scouts ride from the start).',
     branch: 'horses',
     cost: { wood: 220 },
     seconds: 150,
@@ -804,6 +805,8 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
           'javelineer',
           'rider',
           'horseSpearman',
+          'horseSlinger',
+          'horseJavelineer',
         ],
         stat: 'hp',
         mul: 1.1,
@@ -833,6 +836,8 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
           'javelineer',
           'rider',
           'horseSpearman',
+          'horseSlinger',
+          'horseJavelineer',
         ],
         stat: 'speed',
         mul: 1.05,

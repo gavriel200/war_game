@@ -32,9 +32,15 @@ export type UnitKind =
   /** Militia retrained at the Throwing Range: slings and javelins (ranged). */
   | 'slinger'
   | 'javelineer'
-  /** Mounted: a clubman or spearman fitted with a horse at the ranch. */
+  /**
+   * Mounted (user: "all of them as needed on horse"): a clubman, spearman,
+   * slinger, javelineer or scout who rode out of the ranch on a horse.
+   */
   | 'rider'
   | 'horseSpearman'
+  | 'horseSlinger'
+  | 'horseJavelineer'
+  | 'mountedScout'
   /** A wild horse of a herd (owned by the Wild player); caught ones go into a ranch. */
   | 'horse';
 
