@@ -36,9 +36,18 @@ describe('the enemy village and its raids', () => {
     const marching = [...world.units.values()].filter(
       (u) => u.owner === raiders && u.task.kind === 'attackMove',
     );
-    expect(marching.length).toBe(RAIDS.band.base);
+    // Gentle first: a couple of clubmen; later bands bigger and mixed.
+    expect(marching.length).toBe(RAIDS.bands[0]);
+    expect(raidBand(world, 1).every((k) => k === 'clubman')).toBe(true);
     expect(raidBand(world, 5).length).toBeGreaterThan(raidBand(world, 1).length);
     expect(raidBand(world, 4).some((k) => k === 'slinger' || k === 'javelineer')).toBe(true);
+    // And they come more often as the waves go on.
+    const gap = (): number => world.raids.next - world.tick;
+    expect(gap()).toBeGreaterThanOrEqual(20 * RAIDS.everySeconds.first[0] - 1);
+    world.raids.wave = 8;
+    world.raids.next = world.tick + 1;
+    runTicks(world, 2);
+    expect(gap()).toBeLessThanOrEqual(20 * RAIDS.everySeconds.last[1] + 1);
   });
 
   it('raids are deterministic', () => {

@@ -1,7 +1,7 @@
 import './ui/hud.css';
 import { loadActiveDesign } from './design/activeDesign';
 import { installDevTools, mapLayoutFromUrl } from './game/devTools';
-import { Game } from './game/game';
+import { Game, LOCAL_PLAYER } from './game/game';
 import { playScenarioFromUrl } from './game/scenarioLoader';
 
 const container = document.getElementById('app');
@@ -15,6 +15,11 @@ const game = new Game(container, await loadActiveDesign(), {
   ...(world ? { world } : {}),
 });
 game.start();
+// Raids are on in a new game (gentle first, growing; the Rules tab turns them off): not in
+// jump-in scenarios or demos, which set their own, nor with ?raids= (0: off; 1: dev tools, sooner).
+const params = new URLSearchParams(window.location.search);
+if (!world && !params.has('demo') && !params.has('raids'))
+  game.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on: true });
 
 if (import.meta.env.DEV) {
   installDevTools(game);
