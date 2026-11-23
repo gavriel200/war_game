@@ -144,6 +144,7 @@ const HELP_HTML = `
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
+    <dt><kbd>L</kbd></dt><dd>Scouts (after Falconry): release the hawk: the scout stands still and sees much further for a while</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed ×½ to ×16 (or the buttons top right)</dd>
     <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
   </dl>`;

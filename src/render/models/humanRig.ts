@@ -103,8 +103,12 @@ const SPEAR_POINT = new CylinderGeometry(0, 0.022, 0.16, 6);
 const JAVELIN_SHAFT = new CylinderGeometry(0.013, 0.014, 1.1, 6);
 const SLING_CORD = new CylinderGeometry(0.004, 0.004, 0.42, 3);
 const SLING_POUCH = new SphereGeometry(0.04, 6, 4);
+const STAFF = new CylinderGeometry(0.018, 0.022, 1.3, 6);
+const STAFF_KNOB = new SphereGeometry(0.03, 6, 4);
 
-export type HumanTool = 'axe' | 'pickaxe' | 'hammer' | 'club' | 'spear' | 'sling' | 'javelin';
+/** What a human holds in the right hand ('staff' and 'none' are not weapons: scouts). */
+export type HumanTool =
+  'axe' | 'pickaxe' | 'hammer' | 'club' | 'spear' | 'sling' | 'javelin' | 'staff' | 'none';
 
 function buildAxe(parent: Group): Group {
   // Handle continues along the arm (-y); the blade's edge leads the swing (+z).
@@ -160,6 +164,20 @@ function buildSling(parent: Group): Group {
   return sling;
 }
 
+/** A walking staff, held upright: a traveller's, not a weapon. */
+function buildStaff(parent: Group): Group {
+  const staff = pivot(parent, 0, 0, 0);
+  // Gripped near the top, so most of it reaches down to the ground.
+  part(STAFF, 0x8a6a42, 0, -0.47, 0, staff);
+  part(STAFF_KNOB, 0x6b4a2f, 0, 0.19, 0, staff);
+  return staff;
+}
+
+/** Empty hands. */
+function buildNothing(parent: Group): Group {
+  return pivot(parent, 0, 0, 0);
+}
+
 function buildHammer(parent: Group): Group {
   const hammer = pivot(parent, 0, 0, 0);
   part(HAMMER_HANDLE, 0x6b4a2f, 0, -0.17, 0, hammer);
@@ -191,6 +209,8 @@ const TOOL_BUILDERS: Record<HumanTool, (parent: Group) => Group> = {
   spear: buildSpear,
   sling: buildSling,
   javelin: buildJavelin,
+  staff: buildStaff,
+  none: buildNothing,
 };
 
 export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS, tool: HumanTool = 'axe'): HumanModel {

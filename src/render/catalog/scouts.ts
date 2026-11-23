@@ -1,8 +1,10 @@
 /**
- * Scout options (user: "add scout unit"): a light, fast lookout trained at
- * the town hall who sees far. Same rig as the workers, slim build, travel
- * clothes and a light weapon to show they range out alone; the team color
- * stays prominent so a lone scout far from town still reads as yours.
+ * Scout options (user: "add scout unit"; then "they should be with no
+ * weapon, just have better range for visibility"): a light, fast lookout
+ * trained at the town hall who sees far. Same rig as the workers, slim
+ * build, travel clothes, a walking staff or empty hands, never a weapon;
+ * the team color stays prominent so a lone scout far from town still reads
+ * as yours. After Falconry their hawk circles overhead (catalog/hawks.ts).
  */
 import { DEFAULT_PROPORTIONS, type HumanModel } from '../models/humanRig';
 import type { VariantMeta } from './types';
@@ -28,8 +30,8 @@ export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
     id: 'hooded-ranger',
     name: 'Hooded Ranger',
     description:
-      'A woodland ranger: team hood and capelet over a green tunic, leg wraps and a light javelin.',
-    round: 1,
+      'A woodland ranger: team hood and capelet over a green tunic, leg wraps and a tall walking staff.',
+    round: 2,
     build: person(
       (team) => ({
         build: 'slim',
@@ -48,15 +50,15 @@ export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
         pouch: LEATHER,
       }),
       SLIM,
-      'javelin',
+      'staff',
     ),
   },
   {
     id: 'outrider',
     name: 'Outrider',
     description:
-      'Team tunic and leather bracers, bare head, long hair tied back, a sling at the hip for hunting.',
-    round: 1,
+      'Team tunic and leather bracers, bare head, long hair tied back, hands free and travelling light.',
+    round: 2,
     build: person(
       (team) => ({
         build: 'slim',
@@ -73,15 +75,15 @@ export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
         pouch: LEATHER,
       }),
       SLIM,
-      'sling',
+      'none',
     ),
   },
   {
     id: 'pathfinder',
     name: 'Pathfinder',
     description:
-      'A trail-worn pathfinder in a brown travel cloak with a team capelet and a knit cap; carries a hand axe.',
-    round: 1,
+      'A trail-worn pathfinder in a brown travel cloak with a team capelet and a knit cap, leaning on a staff.',
+    round: 2,
     build: person(
       (team) => ({
         build: 'slim',
@@ -100,15 +102,15 @@ export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
         legWraps: 0x8a7a60,
       }),
       SLIM,
-      'axe',
+      'staff',
     ),
   },
   {
     id: 'quilted-lookout',
     name: 'Quilted Lookout',
     description:
-      'A padded team gambeson and a coif: a little sturdier looking, with a light spear for the road.',
-    round: 1,
+      'A padded team gambeson and a coif: a little sturdier looking, hands free with a pouch for messages.',
+    round: 2,
     build: person(
       (team) => ({
         build: 'slim',
@@ -125,7 +127,7 @@ export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
         pouch: LEATHER_DARK,
       }),
       SLIM,
-      'spear',
+      'none',
     ),
   },
 ];

@@ -54,6 +54,7 @@ import {
 } from './tech';
 import { findNearestNode, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
 import { moveBuilding } from './moveBuilding';
+import { releaseHawk } from './hawks';
 
 export interface MoveCommand {
   type: 'move';
@@ -307,6 +308,13 @@ export interface PutDownCommand {
   unitIds: readonly EntityId[];
 }
 
+/** Scouts release their hawks (after Falconry): they stand still and see far for a while (HAWK). */
+export interface ReleaseHawkCommand {
+  type: 'releaseHawk';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+}
+
 /**
  * Send units to a building to be fitted with gear (a sledge at the town
  * hall): paid now; they walk in, come out with it and go back to their job.
@@ -392,6 +400,7 @@ export type Command =
   | MoveBuildingCommand
   | PutAwayCommand
   | PutDownCommand
+  | ReleaseHawkCommand
   | SetForestRulesCommand
   | SetPostCommand
   | RemovePostCommand
@@ -552,6 +561,13 @@ export function applyCommand(world: World, command: Command): void {
         buildingId: b.id,
         pos: { ...b.pos },
       });
+      return;
+    }
+    case 'releaseHawk': {
+      for (const id of command.unitIds) {
+        const u = world.units.get(id);
+        if (u && u.owner === command.playerId) releaseHawk(world, u);
+      }
       return;
     }
     case 'moveBuilding': {

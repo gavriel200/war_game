@@ -1126,6 +1126,15 @@ export const HORSES = {
 } as const;
 
 /**
+ * The scout's hawk (user: "an upgrade with hawk where you can activate for
+ * even bigger range ... the hawk will fly around the scout but the scout
+ * would need to stay in place"): after Falconry, a scout can release its
+ * hawk. While it circles (`seconds`) the scout stands still and sees out to
+ * `sight` m; moving it calls the hawk back. Then `recharge` s of rest.
+ */
+export const HAWK = { seconds: 30, recharge: 45, sight: 40 } as const;
+
+/**
  * Moving a building (user: "add option for moving buildings"): it is packed
  * up and becomes a site at the new spot that needs only this share of its
  * cost and of its build work; builders finish it like any site. It keeps

@@ -303,6 +303,12 @@ export interface RestTask {
   phase: 'toBuilding' | 'inside';
 }
 
+/** A scout standing still while its hawk circles overhead (sees HAWK.sight): `ticks` left. */
+export interface HawkTask {
+  kind: 'hawk';
+  ticks: number;
+}
+
 /** A soldier drilling inside its hall (hidden): practice makes it fight better (Unit.drilled). */
 export interface DrillTask {
   kind: 'drill';
@@ -328,7 +334,8 @@ export type UnitTask =
   | DrillTask
   | GarrisonTask
   | WrangleTask
-  | GrazeTask;
+  | GrazeTask
+  | HawkTask;
 
 // ---------------------------------------------------------------- entities
 

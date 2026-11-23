@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { Group, Mesh } from 'three';
 import { BUILDING_DEFS } from '../../sim/config';
 import { terrainHeight } from '../../sim/terrain';
 import type { Building } from '../../sim/types';
@@ -18,8 +18,9 @@ export class TownHallView implements BuildingView {
   private readonly ring: SelectionRing;
   /** What the hall gains with its levels (a wing, a tower), switched by `building.level`. */
   private readonly levels: LevelDressing;
-  /** The base flag by the front (its own pick). */
-  private readonly flag: FlagModel;
+  /** The base flag by the front (its own pick; the player can switch it: setFlag). */
+  private flag: FlagModel;
+  private readonly teamColor: number;
 
   constructor(
     building: Building,
@@ -29,6 +30,7 @@ export class TownHallView implements BuildingView {
     flag: FlagVariant,
     teamColor: number,
   ) {
+    this.teamColor = teamColor;
     this.model = variant.build(teamColor);
     this.levels = levels.build(teamColor);
     this.model.root.add(this.levels.root);
@@ -42,6 +44,17 @@ export class TownHallView implements BuildingView {
     this.root.add(this.model.root, this.ring.root);
     const { x, z } = building.pos;
     this.root.position.set(x, terrainHeight(world.terrain, x, z), z);
+  }
+
+  /** Swaps the base flag for another look (the player's banner choice). */
+  setFlag(flag: FlagVariant): void {
+    this.model.root.remove(this.flag.root);
+    this.flag.root.traverse((o) => {
+      if (o instanceof Mesh) o.geometry.dispose();
+    });
+    this.flag = flag.build(this.teamColor);
+    this.flag.root.position.set(HALL_FLAG_SPOT.x, 0, HALL_FLAG_SPOT.z);
+    this.model.root.add(this.flag.root);
   }
 
   update(building: Building, _world: World, f: BuildingFrame): void {

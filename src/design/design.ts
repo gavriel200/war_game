@@ -39,6 +39,7 @@ import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { FLAG_VARIANTS, type FlagVariant } from '../render/catalog/flags';
 import { SCOUT_VARIANTS, type ScoutVariant } from '../render/catalog/scouts';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
+import { HAWK_VARIANTS, type HawkVariant } from '../render/catalog/hawks';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
 import { WAREHOUSE_VARIANTS, type WarehouseVariant } from '../render/catalog/warehouses';
@@ -89,6 +90,7 @@ export interface ActiveDesign {
   rocks: RockStyle;
   flora: FloraStyle;
   fog: FogStyle;
+  hawk: HawkVariant;
   scout: ScoutVariant;
   baseFlag: FlagVariant;
 }
@@ -132,6 +134,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     rocks: resolveVariant(ROCK_STYLES, pick('rocks')),
     flora: resolveVariant(FLORA_STYLES, pick('flora')),
     fog: resolveVariant(FOG_STYLES, pick('fog')),
+    hawk: resolveVariant(HAWK_VARIANTS, pick('hawk')),
     scout: resolveVariant(SCOUT_VARIANTS, pick('scout')),
     baseFlag: resolveVariant(FLAG_VARIANTS, pick('baseFlag')),
   };

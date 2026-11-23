@@ -26,8 +26,10 @@ export interface RoadStyle extends VariantMeta {
   edging?: number;
   /** Texture strength (default 1). */
   contrast?: number;
-  /** Plank road boards' direction in radians (default 0: across x). */
+  /** Plank road boards' turn off the road's direction in radians (default 0: straight across the road). */
   plankAngle?: number;
+  /** Boards run along the road (a boardwalk of long planks) instead of across it. */
+  plankAlong?: boolean;
   /** 0–1: rough boards → tidy, evenly toned, hand-laid ones (default 0). */
   tidy?: number;
 }
@@ -285,6 +287,61 @@ export const ROAD_STYLES: readonly RoadStyle[] = [
       dirtRoad: { color: 0x6e4c2c, alpha: 1 },
       woodRoad: { color: 0xa87442, alpha: 1 },
       stoneRoad: { color: 0x9e998e, alpha: 1 },
+      trench: { color: 0x3e3020, alpha: 1 },
+      fence: { color: 0x000000, alpha: 0 },
+      palisade: { color: 0x000000, alpha: 0 },
+      wallWalk: { color: 0x000000, alpha: 0 },
+      stoneFootWall: { color: 0x000000, alpha: 0 },
+      stoneWall: { color: 0x000000, alpha: 0 },
+    },
+  },
+  // Round 4 (your note on Gravel & Cobble: "the planks should go with the
+  // direction of the road"): boards now follow each road's own direction in
+  // every style. These two refine Gravel & Cobble's planks: laid straight
+  // across like a corduroy road, or as long boardwalk planks along it.
+  {
+    id: 'gravel-laid-planks',
+    name: 'Gravel & Laid Planks',
+    description:
+      'Gravel & Cobble with tidy boards laid straight across the road, an edge board each side, even golden tones.',
+    round: 4,
+    speckle: 0.12,
+    soft: true,
+    wobble: 0.4,
+    edging: 1,
+    contrast: 1.15,
+    tidy: 1,
+    surfaces: {
+      worn: { color: 0x8c7650, alpha: 0.36 },
+      dirtRoad: { color: 0xa89574, alpha: 1 },
+      woodRoad: { color: 0xc89452, alpha: 1 },
+      stoneRoad: { color: 0x7e7a72, alpha: 1 },
+      trench: { color: 0x3e3020, alpha: 1 },
+      fence: { color: 0x000000, alpha: 0 },
+      palisade: { color: 0x000000, alpha: 0 },
+      wallWalk: { color: 0x000000, alpha: 0 },
+      stoneFootWall: { color: 0x000000, alpha: 0 },
+      stoneWall: { color: 0x000000, alpha: 0 },
+    },
+  },
+  {
+    id: 'gravel-boardwalk',
+    name: 'Gravel & Boardwalk',
+    description:
+      'Gravel & Cobble with long planks running along the road like a boardwalk, staggered joints, warm darker wood.',
+    round: 4,
+    speckle: 0.12,
+    soft: true,
+    wobble: 0.4,
+    edging: 0.9,
+    contrast: 1.15,
+    tidy: 0.85,
+    plankAlong: true,
+    surfaces: {
+      worn: { color: 0x8c7650, alpha: 0.36 },
+      dirtRoad: { color: 0xa89574, alpha: 1 },
+      woodRoad: { color: 0xb07c42, alpha: 1 },
+      stoneRoad: { color: 0x7e7a72, alpha: 1 },
       trench: { color: 0x3e3020, alpha: 1 },
       fence: { color: 0x000000, alpha: 0 },
       palisade: { color: 0x000000, alpha: 0 },

@@ -13,7 +13,7 @@ import {
   MeshLambertMaterial,
   NearestFilter,
   PlaneGeometry,
-  RedFormat,
+  RGFormat,
   RGBAFormat,
   type Scene,
 } from 'three';
@@ -25,7 +25,7 @@ import { terrainHeight } from '../sim/terrain';
 import type { World } from '../sim/world';
 import type { RoadStyle } from './catalog/roads';
 import { TRENCH_PATTERNS, type TrenchStyle } from './catalog/trenches';
-import { applyGroundDetail } from './groundDetail';
+import { applyGroundDetail, ROAD_DIRECTIONS } from './groundDetail';
 import { applyGroundDip } from './terrainDip';
 import { groundDip, terrainDipAt, TRENCH_DEPTH, trenchBank } from './groundDip';
 
@@ -44,6 +44,9 @@ const WEAR_LOOK = { from: 6, packed: 420, trodden: 0x9a9150 } as const;
 const NONE = SURFACES.indexOf('none');
 const WORN = SURFACES.indexOf('worn');
 const TRENCH = SURFACES.indexOf('trench');
+const WOOD_ROAD = SURFACES.indexOf('woodRoad');
+/** How far round a cell the road's run is measured (cells). */
+const DIRECTION_REACH = 5;
 /** The first paint: everything is new. */
 const FULL_CHANGE: GroundChange = {
   dug: true,
@@ -106,8 +109,10 @@ export class GroundOverlay {
     this.texture.magFilter = filter;
     this.texture.minFilter = filter;
     this.texture.flipY = true;
-    this.codeData = new Uint8Array(size * size);
-    this.codes = new DataTexture(this.codeData, size, size, RedFormat);
+    // R: the surface code; G: the road's direction step (see roadDirection), so plank boards follow the road.
+    this.codeData = new Uint8Array(size * size * 2);
+    this.codes = new DataTexture(this.codeData, size, size, RGFormat);
+    this.codes.unpackAlignment = 1;
     this.codes.magFilter = NearestFilter;
     this.codes.minFilter = NearestFilter;
     this.codes.flipY = true;
@@ -137,6 +142,7 @@ export class GroundOverlay {
         edging: style.edging ?? 0,
         contrast: style.contrast ?? 1,
         plankAngle: style.plankAngle ?? 0,
+        plankAlong: style.plankAlong ?? false,
         tidy: style.tidy ?? 0,
         trench: {
           floor: new Color(trench.floor),
@@ -248,10 +254,56 @@ export class GroundOverlay {
       // Trench pixels get their alpha from the dig (shader), so trench cells add none here:
       // filtered into the grass next to them it would draw a ragged fringe.
       this.data[o + 3] = surface === TRENCH ? 0 : c.a;
-      this.codeData[k] = surface;
+      this.codeData[k * 2] = surface;
+      this.codeData[k * 2 + 1] = surface === WOOD_ROAD ? this.roadDirection(k) : 0;
     }
     this.texture.needsUpdate = true;
     this.codes.needsUpdate = true;
+  }
+
+  /**
+   * Which way the road through cell `k` runs, as a step of half a turn
+   * (0..ROAD_DIRECTIONS-1, 0 = along x): the main axis of the plank cells
+   * around it (their spread's principal direction). Steps rather than a
+   * smooth angle, so boards stay continuous along a straight stretch and
+   * only break at bends, like plank roads laid in sections.
+   */
+  private roadDirection(k: number): number {
+    const { surface } = this.world.ground;
+    const size = this.world.nav.size;
+    const i = k % size;
+    const j = (k - i) / size;
+    // Spread about the road cells' own centre (not this cell), so cells at the
+    // road's edge find the same axis as those in the middle.
+    let n = 0;
+    let sx = 0;
+    let sz = 0;
+    let sxx = 0;
+    let szz = 0;
+    let sxz = 0;
+    const reach2 = DIRECTION_REACH * DIRECTION_REACH;
+    for (let dj = -DIRECTION_REACH; dj <= DIRECTION_REACH; dj++) {
+      for (let di = -DIRECTION_REACH; di <= DIRECTION_REACH; di++) {
+        const x = i + di;
+        const y = j + dj;
+        if (x < 0 || y < 0 || x >= size || y >= size || di * di + dj * dj > reach2) continue;
+        if (surface[y * size + x] !== WOOD_ROAD) continue;
+        n++;
+        sx += di;
+        sz += dj;
+        sxx += di * di;
+        szz += dj * dj;
+        sxz += di * dj;
+      }
+    }
+    if (n > 0) {
+      sxx -= (sx * sx) / n;
+      szz -= (sz * sz) / n;
+      sxz -= (sx * sz) / n;
+    }
+    let angle = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+    if (angle < 0) angle += Math.PI;
+    return Math.round((angle / Math.PI) * ROAD_DIRECTIONS) % ROAD_DIRECTIONS;
   }
 
   /**
@@ -269,7 +321,7 @@ export class GroundOverlay {
   ): void {
     if (wear < WEAR_LOOK.from) {
       this.data[o + 3] = 0;
-      this.codeData[k] = NONE;
+      this.codeData[k * 2] = NONE;
       return;
     }
     const t = Math.sqrt(Math.min(1, (wear - WEAR_LOOK.from) / (WEAR_LOOK.packed - WEAR_LOOK.from)));
@@ -279,6 +331,6 @@ export class GroundOverlay {
     this.data[o + 1] = Math.min(255, (this.trodden.g + (worn.g - this.trodden.g) * tint) * dark * v);
     this.data[o + 2] = Math.min(255, (this.trodden.b + (worn.b - this.trodden.b) * tint) * dark * v);
     this.data[o + 3] = worn.a * (0.22 + 0.78 * t);
-    this.codeData[k] = WORN;
+    this.codeData[k * 2] = WORN;
   }
 }

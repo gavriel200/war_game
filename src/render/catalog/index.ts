@@ -23,6 +23,7 @@ import { WATER_STYLES } from './water';
 import { FLAG_VARIANTS } from './flags';
 import { SCOUT_VARIANTS } from './scouts';
 import { FOG_STYLES } from './fog';
+import { HAWK_VARIANTS } from './hawks';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
 import { WAREHOUSE_VARIANTS } from './warehouses';
@@ -199,6 +200,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Scouts',
     description: 'New: light, fast lookouts from the town hall who see far and push back the fog of war.',
     variants: SCOUT_VARIANTS,
+  },
+  {
+    id: 'hawk',
+    label: 'Scout Hawk',
+    description:
+      'New: after Falconry a scout can release its hawk. It circles overhead while the scout stands still and sees much further.',
+    variants: HAWK_VARIANTS,
   },
   {
     id: 'trees',

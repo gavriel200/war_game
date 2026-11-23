@@ -9,7 +9,7 @@ import type { MilitiaVariant } from '../catalog/militia';
 import type { SledgeModel, SledgeVariant } from '../catalog/sledges';
 import { footprintOf } from '../../sim/buildings';
 import { Group, Mesh, MeshBasicMaterial, TetrahedronGeometry } from 'three';
-import { INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
+import { HAWK, INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
 import { lerp } from '../../sim/core/math';
 import { isLoose } from '../../sim/systems/looseGoods';
 import { harvestSeconds } from '../../sim/systems/gathering';
@@ -20,6 +20,7 @@ import { isInside, type World } from '../../sim/world';
 import { hasTech, playerStat } from '../../sim/tech';
 import type { BuilderVariant } from '../catalog/builders';
 import type { ScoutVariant } from '../catalog/scouts';
+import { animateHawk, type HawkModel, type HawkVariant } from '../catalog/hawks';
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
 import type { WorkerVariant } from '../catalog/workers';
@@ -40,6 +41,7 @@ export interface UnitLooks {
   miner: MinerVariant;
   builder: BuilderVariant;
   scout: ScoutVariant;
+  hawk: HawkVariant;
   sledge: SledgeVariant;
   militia: MilitiaVariant;
   horse: HorseVariant;
@@ -95,6 +97,8 @@ export class UnitView {
   private readonly sledgeHolder = new Group();
   /** Which of the horse look's coats this unit's horse wears (herds mix them). */
   private readonly coat: number;
+  /** A scout's hawk, circling while it is up (built on first release). */
+  private hawk: HawkModel | null = null;
 
   constructor(
     unit: Unit,
@@ -117,6 +121,38 @@ export class UnitView {
     this.root.add(this.drops);
   }
 
+  /**
+   * The hawk circles high over a scout whose hawk is up (sim/hawks.ts),
+   * banking into the turn; it climbs away and drops in at the ends.
+   */
+  private updateHawk(unit: Unit, time: number): void {
+    const up = unit.task.kind === 'hawk';
+    if (!up) {
+      if (this.hawk) this.hawk.root.visible = false;
+      return;
+    }
+    if (!this.hawk) {
+      this.hawk = this.looks.hawk.build();
+      this.root.add(this.hawk.root);
+    }
+    const h = this.hawk;
+    h.root.visible = true;
+    const left = unit.task.kind === 'hawk' ? unit.task.ticks * TICK_SECONDS : 0;
+    // Rises over the first seconds and comes down over the last ones.
+    const height = 2 + 8 * Math.min(1, left / 2.5, (HAWK.seconds - left) / 2.5);
+    const radius = 7 + 1.5 * Math.sin(time * 0.3 + unit.id);
+    const angle = time * 0.55 + unit.id * 1.3;
+    h.root.position.set(
+      Math.cos(angle) * radius,
+      height + Math.sin(time * 0.9) * 0.4,
+      Math.sin(angle) * radius,
+    );
+    // Fly along the circle (counter-clockwise seen from above), banked inward.
+    h.root.rotation.set(0, -angle, 0);
+    h.root.rotateZ(0.35);
+    animateHawk(h, time, unit.id);
+  }
+
   /** False while the unit is inside a building. */
   get visible(): boolean {
     return this.root.visible;
@@ -135,6 +171,7 @@ export class UnitView {
     const z = lerp(unit.prevPos.z, unit.pos.z, alpha);
     const dip = groundDip(world, x, z);
     this.root.position.set(x, terrainHeight(world.terrain, x, z) - dip, z);
+    this.updateHawk(unit, time);
     // Going down into or up out of a trench: clamber instead of walking.
     const climbing = dt > 0 && Math.abs(dip - this.lastDip) / dt > CLIMB_RATE;
     this.lastDip = dip;

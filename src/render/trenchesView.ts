@@ -18,16 +18,17 @@ import {
   Float32BufferAttribute,
   Group,
   Mesh,
+  type Object3D,
   type Scene,
 } from 'three';
-import { hash2Unit } from '../sim/core/noise';
+import { hash2Unit, valueNoise2 } from '../sim/core/noise';
 import { terrainHeight } from '../sim/terrain';
 import type { Structure } from '../sim/types';
 import { hasTech } from '../sim/tech';
 import type { World } from '../sim/world';
 import type { TrenchStyle } from './catalog/trenches';
 import { groundDip, TRENCH_HALF_WIDTH, TRENCH_RIM, trenchDistance } from './groundDip';
-import { mergeParts, PAINTED_FLAT, painted } from './models/geometryKit';
+import { mergeParts, PAINTED_FLAT, PAINTED_SMOOTH, painted } from './models/geometryKit';
 
 const BOX = new BoxGeometry(1, 1, 1);
 const POST = new CylinderGeometry(0.5, 0.5, 1, 6);
@@ -55,19 +56,25 @@ const PROFILE: readonly [number, number][] = [
   [1.7, -0.35],
 ];
 
-/** The soft bank's profile: more points, a rounder crest and a long, low foot. */
+/**
+ * The soft bank's profile: a rounded crest and a low foot that slips under
+ * the grass (no visible edge). Smooth-shaded (see softBank), so the many
+ * points read as one heaped mound rather than facets.
+ */
 const SOFT_PROFILE: readonly [number, number][] = [
   [-0.02, 0],
-  [0.1, 0.35],
-  [0.24, 0.72],
-  [0.4, 0.95],
-  [0.56, 1],
-  [0.74, 0.86],
-  [0.94, 0.6],
-  [1.16, 0.34],
-  [1.42, 0.14],
-  [1.72, 0.03],
-  [2.0, -0.35],
+  [0.08, 0.3],
+  [0.18, 0.62],
+  [0.3, 0.86],
+  [0.44, 0.98],
+  [0.58, 1],
+  [0.72, 0.9],
+  [0.88, 0.7],
+  [1.04, 0.46],
+  [1.2, 0.25],
+  [1.36, 0.1],
+  [1.5, 0.0],
+  [1.66, -0.3],
 ];
 
 /** A segment's frame: start, unit direction along it, unit right side, length. */
@@ -89,8 +96,8 @@ const byResearch: StakesRule = (world, s) => hasTech(world, s.owner, 'stakedTren
 
 export class TrenchesView {
   readonly root = new Group();
-  /** Per structure index: the built mesh and whether it has stakes. */
-  private readonly built = new Map<number, { mesh: Mesh; stakes: boolean }>();
+  /** Per structure index: the built earthwork and whether it has stakes. */
+  private readonly built = new Map<number, { mesh: Object3D; stakes: boolean }>();
 
   constructor(
     scene: Scene,
@@ -110,7 +117,9 @@ export class TrenchesView {
       if (have?.stakes === stakes) return;
       if (have) {
         this.root.remove(have.mesh);
-        have.mesh.geometry.dispose();
+        have.mesh.traverse((o) => {
+          if (o instanceof Mesh) o.geometry.dispose();
+        });
       }
       const mesh = this.buildSegment(world, s, i, stakes);
       this.root.add(mesh);
@@ -118,7 +127,7 @@ export class TrenchesView {
     });
   }
 
-  private buildSegment(world: World, s: Structure, seed: number, stakes: boolean): Mesh {
+  private buildSegment(world: World, s: Structure, seed: number, stakes: boolean): Object3D {
     const dx = s.to.x - s.from.x;
     const dz = s.to.z - s.from.z;
     const length = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
@@ -135,21 +144,97 @@ export class TrenchesView {
     const parts: BufferGeometry[] = [];
     // Dug-out soil, whatever lines the walls: earth tinted a little toward the style.
     const earth = new Color(EARTH).lerp(new Color(this.style.wall), 0.25).getHex();
-    for (const side of [-1, 1]) parts.push(this.bank(world, f, side, earth, seed));
+    const soft = this.style.softBank;
+    const group = new Group();
+    if (soft) {
+      // Smooth-shaded mounds, so they read as heaped earth, not folded card.
+      const banks = mergeParts([-1, 1].map((side) => this.softBank(world, f, side, earth, soft.foot)));
+      const mesh = new Mesh(banks, PAINTED_SMOOTH);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    } else {
+      for (const side of [-1, 1]) parts.push(this.bank(world, f, side, earth, seed));
+    }
     this.dress(world, f, seed, parts);
     if (stakes) this.stakes(world, f, seed, parts);
-    const mesh = new Mesh(mergeParts(parts), PAINTED_FLAT);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    return mesh;
+    if (parts.length > 0) {
+      const mesh = new Mesh(mergeParts(parts), PAINTED_FLAT);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    return group;
+  }
+
+  /**
+   * A soft spoil bank on one side: an indexed grid (shared vertices, so
+   * normals are smooth), lumps from smooth noise along and across rather
+   * than a random height per step, and colors per vertex from dug earth at
+   * the crest to `foot` where it slips under the grass.
+   */
+  private softBank(world: World, f: Frame, side: number, earth: number, foot: number): BufferGeometry {
+    const profile = SOFT_PROFILE;
+    const n = profile.length;
+    const height = 0.24 * this.style.bank;
+    // Runs a little past both ends and tapers to nothing there: round ends,
+    // and where segments meet their banks overlap into one mound.
+    const reach = 0.7;
+    const span = f.length + 2 * reach;
+    const steps = Math.max(2, Math.ceil(span / 0.2));
+    const crest = new Color(earth);
+    const grass = new Color(foot);
+    const c = new Color();
+    const pos: number[] = [];
+    const col: number[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * span - reach;
+      const e = Math.min(1, Math.max(0, (Math.min(t, f.length - t) + reach) / (reach * 1.6)));
+      const taper = e * e * (3 - 2 * e);
+      for (let j = 0; j < n; j++) {
+        const [d, share] = profile[j] ?? [0, 0];
+        // Toward the round ends the bank also hugs the rim more narrowly.
+        const off = side * (TRENCH_RIM + d * (0.55 + 0.45 * taper));
+        const x = f.ox + f.ax * t + f.rx * off;
+        const z = f.oz + f.az * t + f.rz * off;
+        // Lumps in world space, so neighbouring segments' banks agree where they meet.
+        const lump =
+          0.55 + 0.6 * valueNoise2(x * 1.1, z * 1.1, 41) + 0.25 * valueNoise2(x * 3.7, z * 3.7, 43);
+        const inside = trenchDistance(world, x, z) < TRENCH_RIM - 0.03;
+        const h = inside ? -0.12 : height * share * lump * taper;
+        pos.push(x, terrainHeight(world.terrain, x, z) - groundDip(world, x, z) + h + 0.015, z);
+        // Earth on the inner slope, greening toward the foot; a soft mottle, never per-face.
+        const k = Math.min(1, Math.max(0, (j / (n - 1) - 0.4) / 0.45));
+        const mottle = 0.9 + 0.2 * valueNoise2(x * 3.1, z * 3.1, 77);
+        c.copy(crest)
+          .lerp(grass, k * k * (3 - 2 * k))
+          .multiplyScalar(mottle);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    const index: number[] = [];
+    for (let i = 0; i < steps; i++) {
+      for (let j = 0; j < n - 1; j++) {
+        const a = i * n + j;
+        const b = (i + 1) * n + j;
+        // Wind so faces point up on either side.
+        if (side > 0) index.push(a, b, b + 1, a, b + 1, a + 1);
+        else index.push(a, a + 1, b + 1, a, b + 1, b);
+      }
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+    geo.setIndex(index);
+    geo.computeVertexNormals();
+    return geo;
   }
 
   /** The spoil bank on one side: a lumpy ridge following the ground, sunk where another trench runs. */
   private bank(world: World, f: Frame, side: number, color: number, seed: number): BufferGeometry {
-    const soft = this.style.softBank;
-    const profile = soft ? SOFT_PROFILE : PROFILE;
+    const profile = PROFILE;
     const height = 0.34 * this.style.bank;
-    const steps = Math.max(2, Math.ceil(f.length / (soft ? 0.18 : 0.3)));
+    const steps = Math.max(2, Math.ceil(f.length / 0.3));
     const rows: number[][] = [];
     for (let i = 0; i <= steps; i++) {
       const t = (i / steps) * f.length;
@@ -163,9 +248,7 @@ export class TrenchesView {
         const x = f.ox + f.ax * t + f.rx * off;
         const z = f.oz + f.az * t + f.rz * off;
         const inside = trenchDistance(world, x, z) < TRENCH_RIM - 0.03;
-        // Soft banks are lumpy across as well as along (clods, not a ruled ridge).
-        const across = soft ? 0.85 + 0.3 * hash2Unit(seed * 13 + i, j + side * 31, 59) : 1;
-        const h = inside ? -0.12 : height * share * lump * across * taper;
+        const h = inside ? -0.12 : height * share * lump * taper;
         row.push(x, terrainHeight(world.terrain, x, z) - groundDip(world, x, z) + h + 0.015, z);
       }
       rows.push(row);
@@ -186,9 +269,7 @@ export class TrenchesView {
     const geo = new BufferGeometry();
     geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
     geo.computeVertexNormals();
-    const out = painted(geo, color, { jitter: soft ? 0.06 : 0.1, seed });
-    if (soft) shadeToFoot(out, color, soft.foot, steps, n);
-    return out;
+    return painted(geo, color, { jitter: 0.1, seed });
   }
 
   /**
@@ -391,36 +472,4 @@ export class TrenchesView {
         break;
     }
   }
-}
-
-/**
- * Recolors a soft bank from dug earth (`crest`, near the trench) to `foot`
- * (grassy earth) across its profile, per vertex, so it fades into the
- * meadow. The bank's triangles come in rows: per step, per profile band, two
- * triangles (six vertices) whose band index tells how far out they lie.
- */
-function shadeToFoot(geo: BufferGeometry, crest: number, foot: number, steps: number, n: number): void {
-  const colors = geo.getAttribute('color');
-  if (!colors) return;
-  const a = new Color(crest);
-  const b = new Color(foot);
-  const c = new Color();
-  const bands = n - 1;
-  for (let i = 0; i < steps; i++) {
-    for (let j = 0; j < bands; j++) {
-      // Earth on the inner half, greening over the outer bands.
-      const t = Math.min(1, Math.max(0, (j / Math.max(1, bands - 1) - 0.35) / 0.55));
-      const k = t * t * (3 - 2 * t);
-      for (let v = 0; v < 6; v++) {
-        const idx = (i * bands + j) * 6 + v;
-        if (idx >= colors.count) continue;
-        const shade = colors.getX(idx) / Math.max(1e-3, a.r);
-        c.copy(a)
-          .lerp(b, k)
-          .multiplyScalar(Math.min(1.2, Math.max(0.8, shade)));
-        colors.setXYZ(idx, c.r, c.g, c.b);
-      }
-    }
-  }
-  colors.needsUpdate = true;
 }

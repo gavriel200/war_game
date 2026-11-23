@@ -1600,6 +1600,13 @@ h3 {
   gap: 8px;
 }
 
+/* The banner picker: ◀ name ▶. */
+.sel-banner-name {
+  min-width: 9em;
+  text-align: center;
+  font-weight: 600;
+}
+
 .sel-action {
   display: flex;
   align-items: center;
