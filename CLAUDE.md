@@ -53,7 +53,7 @@ npm run build      # production build
 Pages: `/` = game, `/lab.html` = Design Lab.
 
 Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
-`?scenario=hall2|hall3|militia|siege|woodEnd` (start from a town the scripted player built; `siege` = raids on), `?raids=1` (raids from the enemy village, first band at 20 s), `?demo=gather|mine|site|roads|battle`, `?give=300`, `?tab=build|research|dev`, `?skip=40` (seconds), `?highlight=1` (Ctrl highlights), `?cam=x,z,zoom`,
+`?scenario=hall2|hall3|militia|siege|woodEnd` (start from a town the scripted player built; `siege` = raids on), `?raids=1` (raids from the enemy village, first band at 20 s; a new game has them on, first band at 10 min), `?raids=0` (no raids), `?demo=gather|mine|site|roads|battle`, `?give=300`, `?tab=build|research|dev`, `?skip=40` (seconds), `?highlight=1` (Ctrl highlights), `?cam=x,z,zoom`,
 `?select=hall|workshop|tree|worker`.
 In dev, `window.game` exposes the game. Lab deep links: `/lab.html#trees`;
 `/lab.html?spin=0&pose=walk&inspect=<variant id>&zoom=0.6&orbit=-0.8#worker`

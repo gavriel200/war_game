@@ -39,7 +39,7 @@ gathering is automated so the player thinks about empire, not micro.
 | UI                  | Resource ribbon; dock menus Build (level chips) / Research (a column per building) / People (P: everyone by job, each kind's room, click to select, idle count) / Rules (U: raids, guard posts and patrols with who is on them, the go-home rule, forest rules) / Dev (Jump in scenarios, Raiders, Unlock all). Hold Ctrl: what every building is doing, idle units, paused research, every thrower's reach. Soldiers: K guard a spot, J patrol (click points, right-click to finish). Control groups; selection panel with + Learner, + Builder, Fit a sledge, Guard/Patrol, the hall's To work / Call out                                                                                                                                                  | `src/ui/`                                                             |
 
 | Combat | Soldiers fight any other player's units and buildings (not wild horses): idle ones engage what they see (people first, then buildings), the hit fight back. Every building has health (more per level, a share for a site; stone levels shrug off blows; thrown missiles do a third); destroyed ones break into rubble: 40% of their cost plus everything they held lie on the ground round the ruin as piles anyone can carry off (they linger 8 min before rotting). Builders repair damaged buildings (right-click). Guard posts and patrols go back to their post after a fight. Ranged aim 95% up to 40% of reach, 35% at the end; +5% reach per meter of drop (max +30%), uphill -15% at most. Drill in their hall: +30% damage (melee), +15% aim (ranged). Dev: Raiders, `?demo=battle` | `COMBAT`, `systems/combat.ts` |
-| Raids | Off unless switched on (Rules tab, `?raids=1`, scenario Under attack): a band sets out from the raiders' village every 5–8 minutes (first after 10), three fighters plus two a wave, slingers from wave 2, spearmen from 3, and marches on the town hall. Burn the village hall to end the raids | `RAIDS`, `systems/raids.ts` |
+| Raids | On in a new game (Rules tab turns them off; `?raids=0`): gentle first, growing with time. The first band (2 clubmen) sets out from the raiders' village after 10 minutes; bands grow 2, 3, 4, 5, 7, 9 … 18 and come every 7–10 minutes at first, 45 s sooner each wave, down to 4–5½; slingers from wave 3, spearmen from 4. They march on the town hall. Burn the village hall to end the raids | `RAIDS`, `systems/raids.ts` |
 | Horses | Herds graze and grow back (1 per 4 min). A worker at a ranch catches one in 30 s and leads it home. Two or more breed a foal every 2 min while there's room (6–24 by level); foals grow in 90 s. Horses are spent on pack horses and riders | `HORSES`, `systems/horses.ts` |
 
 ## Pacing
@@ -78,8 +78,9 @@ stone (a storehouse and a half, for 200 of each instead of 300 of one),
 fences 1 wood/m (the bot's wall round the town costs ~120 wood), gates
 60, towers 90. Roads and defenses wait for hall II so the opening keeps
 its pace; hall IV still lands inside its window with all of it built.
-Raids are off by default: the first band comes 10 minutes after they're
-switched on, then every 5–8 minutes, so a town has time to wall itself.
+Raids are on in a new game but start gentle: two clubmen after 10
+minutes, then slowly bigger and more often, so a town has time to wall
+itself before the bands get serious.
 
 ## Open questions
 

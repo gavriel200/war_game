@@ -4,7 +4,7 @@
  * village"). The village stands at the map's camp: a hall, a Training
  * Yard, a Throwing Range, two watchtowers with slingers in them and a
  * guard round the hall. With raids on, a band sets out from it every few
- * minutes (RAIDS), each wave bigger, and marches on the target's town hall
+ * minutes (RAIDS): small at first, then bigger and more often; it marches on the target's town hall
  * fighting whatever it meets; walls in the way are broken through (see
  * systems/combat.ts). Burn the village's hall and the raids stop.
  *
@@ -87,7 +87,7 @@ export function setRaids(world: World, target: PlayerId, on: boolean): void {
 
 /** What a band of this wave is made of. */
 export function raidBand(world: World, wave: number): UnitKind[] {
-  const size = Math.min(RAIDS.band.max, RAIDS.band.base + RAIDS.band.perWave * (wave - 1));
+  const size = RAIDS.bands[Math.min(wave, RAIDS.bands.length) - 1] ?? 2;
   const band: UnitKind[] = [];
   for (let i = 0; i < size; i++) {
     if (wave >= RAIDS.throwersFrom && i % 3 === 2)
@@ -134,6 +134,12 @@ export function raidsSystem(world: World): void {
     return;
   }
   launchRaid(world);
-  const [lo, hi] = RAIDS.everySeconds;
-  r.next = world.tick + secondsToTicks(rngRange(world.rng, lo, hi));
+  r.next = world.tick + secondsToTicks(raidGap(world, r.wave));
+}
+
+/** Seconds until the band after wave `wave` (shorter as the waves go on). */
+function raidGap(world: World, wave: number): number {
+  const { first, last, shrink } = RAIDS.everySeconds;
+  const cut = shrink * Math.max(0, wave - 1);
+  return rngRange(world.rng, Math.max(last[0], first[0] - cut), Math.max(last[1], first[1] - cut));
 }

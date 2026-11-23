@@ -1319,20 +1319,23 @@ export const STARTER_MAP = {
 
 /**
  * The enemy and its raids (systems/raids.ts). The village stands at the
- * map's camp; with raids on, the first band sets out after `firstSeconds`
- * and then every `everySeconds` (a random time in the range), each wave
- * bigger: `band.base` fighters plus `band.perWave` a wave, up to `band.max`.
- * From wave `throwersFrom` on, a third of them are slingers; spearmen join
- * from wave `spearsFrom`. Burn their town hall and the raids stop.
+ * map's camp; with raids on, the first band sets out after `firstSeconds`.
+ * Gentle first, growing with time (user: "start with more gentle waves and
+ * make them more with time"): band sizes follow `bands` by wave, and the
+ * gap before the next band starts in the `first` range (s) and shrinks by
+ * `shrink` a wave down to the `last` range. From wave `throwersFrom` on, a
+ * third of them are slingers; spearmen join from wave `spearsFrom`. Burn
+ * their town hall and the raids stop.
  */
 export const RAIDS = {
   name: 'Raiders',
   color: 0xb83a2e,
   firstSeconds: 600,
-  everySeconds: [300, 480] as const,
-  band: { base: 3, perWave: 2, max: 18 },
-  throwersFrom: 2,
-  spearsFrom: 3,
+  everySeconds: { first: [420, 600], last: [240, 330], shrink: 45 },
+  /** Band size by wave (the last one repeats). */
+  bands: [2, 3, 4, 5, 7, 9, 11, 13, 15, 18],
+  throwersFrom: 3,
+  spearsFrom: 4,
   /** Their village's flattened ground (m around the camp). */
   campFlatRadius: 11,
 } as const;

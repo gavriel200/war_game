@@ -16,6 +16,7 @@
  *   ?demo=trench   a dug trench: one worker walks along inside it, one crosses it
  *   ?demo=battle   your militia (clubmen, a spearman, slingers) by the hall, raiders marching in
  *   ?raids=1       raids switched on; the first band sets out 20 s in (then every few minutes)
+ *   ?raids=0       no raids (a new game has them on by default)
  *   ?tab=research  open a tab of the command dock (build | research | people | rules | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
