@@ -266,19 +266,22 @@ describe('town hall levels', () => {
     expect(hall.research).toEqual([]);
   });
 
-  it("the Builder's Yard's own levels open more wood skills to study there", () => {
+  it("a building's own levels open more skills to study there (the lodge's sawpits, the yard's lofts)", () => {
     const { world, at } = setup();
-    const yard = at('sawpits');
-    expect(yard.level).toBe(1);
+    const lodge = at('sawpits');
+    expect(lodge.kind).toBe('forester');
+    expect(lodge.level).toBe(1);
     expect(techState(world, 0, 'sawpits')).toBe('needsBuilding');
-    startResearch(world, yard, 'sawpits');
-    expect(yard.research).toEqual([]);
-    yard.level = 2;
+    startResearch(world, lodge, 'sawpits');
+    expect(lodge.research).toEqual([]);
+    lodge.level = 2;
     expect(techState(world, 0, 'sawpits')).toBe('available');
     const rate = unitStat(world, 0, 'builder', 'buildRate');
-    research(world, yard, 'sawpits');
+    research(world, lodge, 'sawpits');
     expect(unitStat(world, 0, 'builder', 'buildRate')).toBeCloseTo(rate * 1.15);
-    // The next needs the yard at III.
+    // The next is the yard's, and needs the yard at III.
+    const yard = at('timberLofts');
+    expect(yard.kind).toBe('builderYard');
     expect(techState(world, 0, 'timberLofts')).toBe('needsBuilding');
     yard.level = 3;
     expect(techState(world, 0, 'timberLofts')).toBe('available');
