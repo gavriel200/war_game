@@ -373,8 +373,8 @@
       "updatedAt": "2026-11-16T21:45:58.664Z"
     },
     "roads": {
-      "selected": "country-tracks",
-      "status": "review",
+      "selected": "gravel-laid-planks",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -418,8 +418,7 @@
           "resolution": "Plank boards now follow each road's own direction (every style); round 4: Gravel & Laid Planks (across) and Gravel & Boardwalk (along); the lab preview has a plank road with a bend"
         }
       ],
-      "changeSummary": "Plank boards now follow each road's own direction (every style); round 4: Gravel & Laid Planks (across) and Gravel & Boardwalk (along); the lab preview has a plank road with a bend",
-      "updatedAt": "2026-11-23T20:51:38.243Z"
+      "updatedAt": "2026-11-23T21:54:40.330Z"
     },
     "fallenTrees": {
       "selected": "stacked-logs",
@@ -459,7 +458,7 @@
     },
     "trenches": {
       "selected": "wattle-soft",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -496,8 +495,7 @@
           "resolution": "Wattle & Soft Bank smoothed: one smooth-shaded mound with round ends and soft lumps, color fading from earth to grass per vertex, foot tucked under the turf; no square patches at ramps, round clods, wall courses blur instead of stair-stepping"
         }
       ],
-      "changeSummary": "Wattle & Soft Bank smoothed: one smooth-shaded mound with round ends and soft lumps, color fading from earth to grass per vertex, foot tucked under the turf; no square patches at ramps, round clods, wall courses blur instead of stair-stepping",
-      "updatedAt": "2026-11-23T20:51:39.160Z"
+      "updatedAt": "2026-11-23T21:54:58.366Z"
     },
     "foundations": {
       "selected": "packed-earth",
@@ -893,7 +891,7 @@
     },
     "warehouse": {
       "selected": "market-hall",
-      "status": "review",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -916,12 +914,11 @@
           "resolution": "Market hall, more of it: knee braces, flagstone floor, rafter tails; II striped awning and a market stall; III jettied upper floor on joists; IV lanterns; V a bell turret on the ridge"
         }
       ],
-      "changeSummary": "Market hall, more of it: knee braces, flagstone floor, rafter tails; II striped awning and a market stall; III jettied upper floor on joists; IV lanterns; V a bell turret on the ridge",
-      "updatedAt": "2026-11-23T20:51:40.089Z"
+      "updatedAt": "2026-11-23T21:53:25.674Z"
     },
     "scout": {
-      "selected": null,
-      "status": "review",
+      "selected": "hooded-ranger",
+      "status": "closed",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -933,8 +930,7 @@
           "resolution": "No weapons: walking staff (held upright) or empty hands. Falconry research: release the hawk (L or panel button), the scout stands still and sees 40 m for 30 s; hawk looks in the new Scout Hawk category"
         }
       ],
-      "changeSummary": "No weapons: walking staff (held upright) or empty hands. Falconry research: release the hawk (L or panel button), the scout stands still and sees 40 m for 30 s; hawk looks in the new Scout Hawk category",
-      "updatedAt": "2026-11-23T20:51:41.077Z"
+      "updatedAt": "2026-11-23T21:53:36.716Z"
     },
     "fog": {
       "selected": "dark-veil",
@@ -945,10 +941,12 @@
       "updatedAt": "2026-11-23T20:22:03.077Z"
     },
     "baseFlag": {
-      "selected": null,
-      "status": "review",
+      "selected": "crowned-gonfalon",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "crowned-gonfalon": "it clops throught the poll"
+      },
       "history": [
         {
           "at": "2026-11-23T20:51:41.994Z",
@@ -958,9 +956,16 @@
           "resolution": "Three more banners (Chevron, Cross, Crowned Gonfalon), 8 in all; in the game your town hall's panel has a Banner picker (remembered); your lab pick is the default, other villages fly a different one"
         }
       ],
-      "updatedAt": "2026-11-23T20:51:41.994Z",
-      "changeSummary": "Three more banners (Chevron, Cross, Crowned Gonfalon), 8 in all; in the game your town hall's panel has a Banner picker (remembered); your lab pick is the default, other villages fly a different one"
+      "updatedAt": "2026-11-23T21:55:16.821Z"
+    },
+    "hawk": {
+      "selected": null,
+      "status": "open",
+      "notes": "each one would have diff color but and while it doesnt fly it sits on the arm but also improve the model of the bird it looks like shit now",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-11-23T21:54:17.206Z"
     }
   },
-  "updatedAt": "2026-11-23T20:51:41.995Z"
+  "updatedAt": "2026-11-23T21:55:17.344Z"
 }
