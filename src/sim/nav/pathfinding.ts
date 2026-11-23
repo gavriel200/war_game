@@ -13,7 +13,7 @@
 import type { Vec2 } from '../core/vec2';
 import { MIN_SURFACE_COST } from '../config';
 import type { RouteMode } from '../types';
-import { cellCenter, cellCost, cellIndex, type NavGrid, routeCost } from './navGrid';
+import { ANYONE, cellCenter, cellCost, cellIndex, type NavGrid, routeCost } from './navGrid';
 
 const SQRT2 = Math.SQRT2;
 const NEIGHBORS: readonly (readonly [number, number, number])[] = [
@@ -67,7 +67,13 @@ function getScratch(cells: number): Scratch {
  * Among equally near cells, prefers the one closest to `prefer` (e.g. the
  * unit's position, so it approaches a building from its own side).
  */
-export function nearestWalkableCell(grid: NavGrid, p: Vec2, maxRadius = 10, prefer?: Vec2): number {
+export function nearestWalkableCell(
+  grid: NavGrid,
+  p: Vec2,
+  maxRadius = 10,
+  prefer?: Vec2,
+  who: number = ANYONE,
+): number {
   const ci = Math.floor((p.x - grid.origin) / grid.cellSize);
   const cj = Math.floor((p.z - grid.origin) / grid.cellSize);
   let best = -1;
@@ -78,7 +84,7 @@ export function nearestWalkableCell(grid: NavGrid, p: Vec2, maxRadius = 10, pref
         if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
         if (i < 0 || j < 0 || i >= grid.size || j >= grid.size) continue;
         const k = j * grid.size + i;
-        if (cellCost(grid, k) <= 0) continue;
+        if (cellCost(grid, k, who) <= 0) continue;
         const c = cellCenter(grid, k);
         const ref = prefer ?? p;
         const d = (c.x - ref.x) ** 2 + (c.z - ref.z) ** 2;
@@ -97,7 +103,7 @@ export function nearestWalkableCell(grid: NavGrid, p: Vec2, maxRadius = 10, pref
  * True if a unit can walk straight from a to b: every grid cell the segment
  * passes through is walkable (exact grid traversal, so corners aren't skipped).
  */
-export function lineOfSight(grid: NavGrid, a: Vec2, b: Vec2): boolean {
+export function lineOfSight(grid: NavGrid, a: Vec2, b: Vec2, who: number = ANYONE): boolean {
   const s = grid.cellSize;
   const ax = (a.x - grid.origin) / s;
   const az = (a.z - grid.origin) / s;
@@ -117,7 +123,7 @@ export function lineOfSight(grid: NavGrid, a: Vec2, b: Vec2): boolean {
   let tMaxJ = dz !== 0 ? (dz > 0 ? j + 1 - az : az - j) * tDeltaJ : Infinity;
 
   const walkable = (ci: number, cj: number): boolean =>
-    ci >= 0 && cj >= 0 && ci < grid.size && cj < grid.size && cellCost(grid, cj * grid.size + ci) > 0;
+    ci >= 0 && cj >= 0 && ci < grid.size && cj < grid.size && cellCost(grid, cj * grid.size + ci, who) > 0;
 
   // The start cell may be blocked (unit nudged into an edge); only later cells count.
   for (let guard = 0; guard < grid.size * 4; guard++) {
@@ -152,16 +158,24 @@ export interface PathResult {
  * Path from `from` to `to`. If `to` is inside an obstacle, aims for the
  * nearest walkable spot; if it's cut off entirely, goes as close as it can.
  */
-export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 'fastest'): PathResult {
-  const cost = (k: number): number => routeCost(grid, k, mode);
+/** A path for `who`'s unit (their own gates are open to them, others' are wall; see cellCost). */
+export function findPath(
+  grid: NavGrid,
+  from: Vec2,
+  to: Vec2,
+  mode: RouteMode = 'fastest',
+  who: number = ANYONE,
+): PathResult {
+  const cost = (k: number): number => routeCost(grid, k, mode, who);
   const minCost = mode === 'fastest' ? MIN_SURFACE_COST : 1;
   const cells = grid.size * grid.size;
   let start = cellIndex(grid, from.x, from.z);
-  if (start < 0) start = nearestWalkableCell(grid, from, Math.ceil(START_SEARCH_METERS / grid.cellSize));
+  if (start < 0)
+    start = nearestWalkableCell(grid, from, Math.ceil(START_SEARCH_METERS / grid.cellSize), undefined, who);
   let goal = cellIndex(grid, to.x, to.z);
-  const goalWalkable = cellCost(grid, goal) > 0;
+  const goalWalkable = cellCost(grid, goal, who) > 0;
   if (!goalWalkable)
-    goal = nearestWalkableCell(grid, to, Math.ceil(GOAL_SEARCH_METERS / grid.cellSize), from);
+    goal = nearestWalkableCell(grid, to, Math.ceil(GOAL_SEARCH_METERS / grid.cellSize), from, who);
   if (start < 0 || goal < 0) return { waypoints: [], complete: false };
   if (start === goal) return { waypoints: [goalWalkable ? to : cellCenter(grid, goal)], complete: true };
 
@@ -263,7 +277,8 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 
       if (nCost <= 0) continue;
       // No squeezing diagonally between two blocked cells.
       if (di !== 0 && dj !== 0) {
-        if (cellCost(grid, cj * grid.size + ni) <= 0 || cellCost(grid, nj * grid.size + ci) <= 0) continue;
+        if (cellCost(grid, cj * grid.size + ni, who) <= 0 || cellCost(grid, nj * grid.size + ci, who) <= 0)
+          continue;
       }
       const tentative = (s.g[cur] ?? 0) + dist * (curCost + nCost) * 0.5;
       if (tentative < gOf(nk)) {
@@ -284,7 +299,8 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2, mode: RouteMode = 
   const gs = cellsPath.slice(1).map((k) => s.g[k] ?? 0);
   const complete = reached && goalWalkable;
   if (reached && goalWalkable && points.length > 0) points[points.length - 1] = { x: to.x, z: to.z };
-  const waypoints = mode === 'direct' ? smooth(grid, from, points) : smoothByCost(grid, from, points, gs);
+  const waypoints =
+    mode === 'direct' ? smooth(grid, from, points, who) : smoothByCost(grid, from, points, gs, who);
   return { waypoints, complete };
 }
 
@@ -294,13 +310,13 @@ const SMOOTH_WINDOW = 48;
 const SHORTCUT_SLACK = 1.02;
 
 /** Cost (in cell units, like A*'s g) of walking straight from a to b; Infinity if blocked. */
-function straightCost(grid: NavGrid, a: Vec2, b: Vec2): number {
+function straightCost(grid: NavGrid, a: Vec2, b: Vec2, who: number): number {
   const dist = Math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2) / grid.cellSize;
   const steps = Math.max(1, Math.ceil(dist * 4));
   let total = 0;
   for (let i = 0; i < steps; i++) {
     const t = (i + 0.5) / steps;
-    const c = cellCost(grid, cellIndex(grid, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t));
+    const c = cellCost(grid, cellIndex(grid, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t), who);
     if (c <= 0) return Infinity;
     total += c;
   }
@@ -312,7 +328,7 @@ function straightCost(grid: NavGrid, a: Vec2, b: Vec2): number {
  * it's in sight and the straight walk costs no more than following the path
  * (so units stay on roads instead of cutting across grass).
  */
-function smoothByCost(grid: NavGrid, from: Vec2, points: Vec2[], gs: number[]): Vec2[] {
+function smoothByCost(grid: NavGrid, from: Vec2, points: Vec2[], gs: number[], who: number): Vec2[] {
   if (points.length <= 1) return points;
   const out: Vec2[] = [];
   let anchor = from;
@@ -322,8 +338,8 @@ function smoothByCost(grid: NavGrid, from: Vec2, points: Vec2[], gs: number[]): 
     let far = i;
     for (let j = Math.min(points.length - 1, i + SMOOTH_WINDOW); j > i; j--) {
       const p = points[j] as Vec2;
-      if (!lineOfSight(grid, anchor, p)) continue;
-      if (straightCost(grid, anchor, p) <= ((gs[j] ?? 0) - anchorG) * SHORTCUT_SLACK + 1e-6) {
+      if (!lineOfSight(grid, anchor, p, who)) continue;
+      if (straightCost(grid, anchor, p, who) <= ((gs[j] ?? 0) - anchorG) * SHORTCUT_SLACK + 1e-6) {
         far = j;
         break;
       }
@@ -338,7 +354,7 @@ function smoothByCost(grid: NavGrid, from: Vec2, points: Vec2[], gs: number[]): 
 }
 
 /** String-pulling: skip waypoints that are in straight line of sight. */
-function smooth(grid: NavGrid, from: Vec2, points: Vec2[]): Vec2[] {
+function smooth(grid: NavGrid, from: Vec2, points: Vec2[], who: number): Vec2[] {
   if (points.length <= 1) return points;
   const out: Vec2[] = [];
   let anchor = from;
@@ -346,7 +362,7 @@ function smooth(grid: NavGrid, from: Vec2, points: Vec2[]): Vec2[] {
   while (i < points.length) {
     let far = i;
     for (let j = points.length - 1; j > i; j--) {
-      if (lineOfSight(grid, anchor, points[j] as Vec2)) {
+      if (lineOfSight(grid, anchor, points[j] as Vec2, who)) {
         far = j;
         break;
       }

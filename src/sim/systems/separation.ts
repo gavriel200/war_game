@@ -43,7 +43,8 @@ export function separationSystem(world: World): void {
 function nudge(world: World, unit: Unit, dx: number, dz: number): void {
   const x = unit.pos.x + dx;
   const z = unit.pos.z + dz;
-  if (!isWalkable(world.nav, x, z)) return;
+  // Never shoved into someone else's gate (it is wall to them).
+  if (!isWalkable(world.nav, x, z, unit.owner)) return;
   unit.pos.x = x;
   unit.pos.z = z;
 }
