@@ -744,6 +744,8 @@ export interface HumanAnimState {
   load?: ResourceType;
   /** Sitting a horse: legs astride the saddle whatever the arms do. */
   mounted?: boolean;
+  /** A hawk on the left fist: the forearm held forward and steady (standing or walking). */
+  falconer?: boolean;
 }
 
 /** The attack animation for what a soldier holds (riders strike and thrust from the saddle too). */
@@ -812,6 +814,10 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   }
 
   if (s.mounted) seatedLegs(p);
+  if (s.falconer && (s.action === 'idle' || s.action === 'walk')) {
+    set(p, 'lShoulder', -0.42, 0, 0.1);
+    set(p, 'lElbow', -1.3, 0, 0);
+  }
 
   for (const j of JOINTS) {
     const [x, y, z] = p.angles[j];

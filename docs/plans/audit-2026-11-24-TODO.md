@@ -14,9 +14,9 @@ file lists what was **missed, half done or still open**, ticked as it merges.
 
 ## Found unhandled
 
-- [ ] Lab notes never handled: **Base Flag** (crowned-gonfalon: "the cloth clips through the
-      pole") and **Hawk** (no pick: each hawk a different color, sits on the scout's arm when not
-      flying, a better bird model)
+- [x] Lab notes never handled: **Base Flag** (gonfalons now hang in front of the pole) and
+      **Hawk** (round 2: 4 detailed birds, a plumage per scout, perched on the fist after Falconry;
+      awaits a pick)
 - [ ] Level looks for the **Forester's Lodge** and **Mining Workshop**: asked on 11-17 ("designs for
       leveling up the existing buildings"); every other building has them, these two look the same
       at every level (options first)

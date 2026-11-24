@@ -33,6 +33,8 @@ export interface FlagVariant extends VariantMeta {
 }
 
 const PALE = 0xf1ece0;
+/** How far in front of the pole's axis a gonfalon's bar sits: clear of the shaft (r 0.055 at the top). */
+const BAR_FRONT = 0.09;
 
 /** The pole's footing by hall level: stones at I–II, a plinth from III, a stepped one at V. */
 function footing(level: number): Object3D {
@@ -74,6 +76,8 @@ class Cloth {
     color: number,
     private readonly amp: number,
     shape: (u: number, v: number) => boolean = () => true,
+    /** Hung from a bar in front of the pole: sways most at the foot and only billows forward (never back into the pole). */
+    private readonly hanging = false,
   ) {
     const geo = new PlaneGeometry(w, h, 14, 8);
     geo.translate(-w / 2, -h / 2, 0);
@@ -105,6 +109,13 @@ class Cloth {
       for (let i = 0; i < pos.count; i++) {
         const x = base[i * 3] ?? 0;
         const y = base[i * 3 + 1] ?? 0;
+        if (this.hanging) {
+          // Down from the bar, pushed forward by the breeze: 0 at the bar, never negative.
+          const drop = Math.min(1, -y / 1.4);
+          const sway = Math.sin(y * 2.6 + time * 2.4) * 0.6 + Math.sin(x * 4.1 - y * 1.9 + time * 3.7) * 0.4;
+          pos.setZ(i, (base[i * 3 + 2] ?? 0) + (sway + 1) * 0.5 * this.amp * drop);
+          continue;
+        }
         const reach = Math.min(1, -x / 1.2);
         const z =
           Math.sin(x * 3.2 + time * 3.1) * this.amp * reach +
@@ -163,9 +174,11 @@ function clothFlag(
   const mast = new Group();
   root.add(mast);
   mast.add(pole(o.height, GOLD));
-  const cloth = new Cloth(o.w, o.h, team, o.amp, o.shape);
+  const cloth = new Cloth(o.w, o.h, team, o.amp, o.shape, o.bar);
   const holder = new Group();
-  holder.position.set(o.bar ? o.w / 2 : -0.06, o.height - 0.12, 0);
+  // A gonfalon hangs from its bar just in front of the pole (it used to hang
+  // through the pole's middle, and the wave pushed the cloth through it).
+  holder.position.set(o.bar ? o.w / 2 : -0.06, o.height - 0.12, o.bar ? BAR_FRONT : 0);
   holder.add(cloth.mesh);
   const marks = o.emblems(team);
   holder.add(...marks);
@@ -183,7 +196,7 @@ function clothFlag(
       new MeshStandardMaterial({ color: TIMBER_DARK }),
     );
     bar.rotation.z = Math.PI / 2;
-    bar.position.set(0, o.height - 0.1, 0);
+    bar.position.set(0, o.height - 0.1, BAR_FRONT);
     mast.add(bar);
   }
   mast.add(holder);

@@ -942,11 +942,9 @@
     },
     "baseFlag": {
       "selected": "crowned-gonfalon",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "crowned-gonfalon": "it clops throught the poll"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-23T20:51:41.994Z",
@@ -954,18 +952,37 @@
           "notes": "make several options and the player can choose",
           "variantNotes": {},
           "resolution": "Three more banners (Chevron, Cross, Crowned Gonfalon), 8 in all; in the game your town hall's panel has a Banner picker (remembered); your lab pick is the default, other villages fly a different one"
+        },
+        {
+          "at": "2026-11-24T21:10:24.165Z",
+          "selected": "crowned-gonfalon",
+          "notes": "",
+          "variantNotes": {
+            "crowned-gonfalon": "it clops throught the poll"
+          },
+          "resolution": "Gonfalons (this one and Tower Gonfalon) now hang from a bar in front of the pole and billow forward only: no more cloth through the pole"
         }
       ],
-      "updatedAt": "2026-11-23T21:55:16.821Z"
+      "changeSummary": "Gonfalons (this one and Tower Gonfalon) now hang from a bar in front of the pole and billow forward only: no more cloth through the pole",
+      "updatedAt": "2026-11-24T21:10:24.165Z"
     },
     "hawk": {
       "selected": null,
-      "status": "open",
-      "notes": "each one would have diff color but and while it doesnt fly it sits on the arm but also improve the model of the bird it looks like shit now",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-11-23T21:54:17.206Z"
+      "history": [
+        {
+          "at": "2026-11-24T21:10:24.829Z",
+          "selected": null,
+          "notes": "each one would have diff color but and while it doesnt fly it sits on the arm but also improve the model of the bird it looks like shit now",
+          "variantNotes": {},
+          "resolution": "Round 2: 4 new detailed birds (Falcon, Harris's Hawk, Gyrfalcon, Red-tailed Buzzard): hooked beak, eyes, feathered wings and tail, legs with talons and a team jess. Each scout's hawk wears its own plumage (3-4 coats per look), and after Falconry it sits on the scout's left fist when not flying"
+        }
+      ],
+      "updatedAt": "2026-11-24T21:10:24.829Z",
+      "changeSummary": "Round 2: 4 new detailed birds (Falcon, Harris's Hawk, Gyrfalcon, Red-tailed Buzzard): hooked beak, eyes, feathered wings and tail, legs with talons and a team jess. Each scout's hawk wears its own plumage (3-4 coats per look), and after Falconry it sits on the scout's left fist when not flying"
     }
   },
-  "updatedAt": "2026-11-23T21:55:17.344Z"
+  "updatedAt": "2026-11-24T21:10:24.830Z"
 }
