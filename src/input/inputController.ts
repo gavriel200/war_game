@@ -18,7 +18,7 @@ import { canGather } from '../sim/systems/gathering';
 import { accepts } from '../sim/storage';
 import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, RouteMode } from '../sim/types';
 import type { World } from '../sim/world';
-import type { Picker, ScreenRect } from './picking';
+import type { PickSource, ScreenRect } from './picking';
 import type { Selection } from './selection';
 
 /** What the placement preview currently shows. */
@@ -44,7 +44,7 @@ export interface InputDeps {
   canvas: HTMLCanvasElement;
   world: World;
   playerId: PlayerId;
-  picker: Picker;
+  picker: PickSource;
   selection: Selection;
   effects: Effects;
   issue: (command: Command) => void;
@@ -84,6 +84,11 @@ export class InputController {
     cost: null,
     upgradeShare: 0,
   };
+
+  /** Answers "what's under the cursor" from another view from now on (the strategic map, or back to 3D). */
+  usePicker(picker: PickSource): void {
+    this.deps.picker = picker;
+  }
 
   constructor(private readonly deps: InputDeps) {
     const { canvas } = deps;

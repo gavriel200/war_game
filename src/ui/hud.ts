@@ -143,6 +143,7 @@ const HELP_HTML = `
     <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>
     <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
     <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
+    <dt><kbd>Tab</kbd> · zoom all the way out</dt><dd>Strategic map: the whole land flat from above, the fastest view. Select, box-select and give orders as usual · wheel zooms, middle-drag or <kbd>WASD</kbd> pans · zoom in past its closest to go back to 3D there (or <kbd>Tab</kbd>)</dd>
     <dt><kbd>H</kbd> · <kbd>Backspace</kbd></dt><dd>Back to the town hall · jump to the latest attack (red on the minimap, arrows at the screen edge)</dd>
     <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show your buildings and what each is doing, idle units, blueprints without builders, resource areas, and every thrower's reach (longer downhill)</dd>
     <dt>Soldiers</dt><dd>Right-click an enemy to fight · idle soldiers fight what comes near · right-click their hall to drill · Dev tab: Raiders to test</dd>

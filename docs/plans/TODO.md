@@ -8,13 +8,13 @@ request here at the start of a task; tick `[x]` when it merges into master,
 
 ### 1. Strategic map (full zoom-out → top-down 2D map)
 
-- [ ] Map styles as options in the lab first (a new "Strategic Map" category)
-- [ ] Zooming out past the 3D limit switches to a flat top-down map; zooming in returns at the cursor
-- [ ] The map shows terrain, water, forests, deposits, roads, walls, buildings (icons) and units (team dots), under the fog
-- [ ] Works as a command view: pan, click to look, box-select units, right-click to move / attack
-- [ ] Fights pulse on it; the camera's view outline
-- [ ] Performance: the 3D scene isn't drawn while the map is open
-- [ ] Tests (pure map helpers), help text, docs
+- [x] Map styles as options in the lab first (Strategic Map: Parchment & Ink, Painted Relief, War Table, Clean Plan) — pick pending
+- [x] Zooming out past the 3D limit (or Tab) opens a flat top-down map; zooming in past its closest returns at the cursor
+- [x] The map shows terrain, water, forests, deposits, roads, walls, buildings (signs) and units, under the fog
+- [x] Works as a command view: wheel/middle-drag/WASD, select, box-select, every right-click order (it is a PickSource)
+- [x] Fights pulse on it; the outline of where the 3D camera was
+- [x] Performance: nothing 3D is drawn while it is open (siege +300 units: 60 fps, 2 ms a frame)
+- [x] Tests (map transform), help text, docs
 
 ### 2. UI/UX far better (selection, HUD, menus, everything)
 

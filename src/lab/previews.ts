@@ -16,7 +16,11 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  CanvasTexture,
   Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
   MeshStandardMaterial,
   type Object3D,
   PerspectiveCamera,
@@ -66,6 +70,10 @@ import { FLAG_VARIANTS } from '../render/catalog/flags';
 import { HALL_FLAG_SPOT } from '../render/catalog/townHallLevels';
 import { SCOUT_VARIANTS } from '../render/catalog/scouts';
 import { FAR_FIGURE_STYLES, FAR_ROLES } from '../render/catalog/farFigures';
+import { MAP_STYLES } from '../render/catalog/mapStyles';
+import { MapPainter } from '../ui/mapPainter';
+import { addHerds, createStartingScenario } from '../sim/scenario';
+import { addEnemyVillage } from '../sim/systems/raids';
 import { animateHawk, HAWK_VARIANTS } from '../render/catalog/hawks';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
@@ -585,6 +593,84 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       full.root.position.set(((FAR_ROLES.length + 1) / 2) * 1.05, 0, 0);
       group.add(full.root);
       return showcase(s, group, 9, 0.75, 1, 0.35);
+    }
+    case 'strategicMap': {
+      // A real starting map (your town, the forests, the enemy village)
+      // painted in the style, seen flat from above.
+      const style = resolveVariant(MAP_STYLES, variantId);
+      const world = createStartingScenario(1);
+      addHerds(world);
+      addEnemyVillage(world);
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const painter = new MapPainter(world, s.design, style);
+      const half = world.terrain.playableHalfSize;
+      const hall = [...world.buildings.values()].find((b) => b.owner === 0 && b.kind === 'townHall');
+      const view = { cx: 0, cz: 0, scale: size / (half * 2), width: size, height: size };
+      const scene = new Scene();
+      scene.background = new Color(0x1b1611);
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      const plane = new Mesh(new PlaneGeometry(10, 10), new MeshBasicMaterial({ map: texture }));
+      plane.rotation.x = -Math.PI / 2;
+      scene.add(plane);
+      const camera = new PerspectiveCamera(40, 1, 0.1, 100);
+      camera.position.set(0, 13.5, 0.001);
+      const target = new Vector3(0, 0, 0);
+      camera.lookAt(target);
+      let since = Infinity;
+      const paint = (time: number): void => {
+        if (!ctx) return;
+        const selected = new Set(
+          [...world.units.values()]
+            .filter((u) => u.owner === 0)
+            .slice(0, 2)
+            .map((u) => u.id),
+        );
+        painter.paint(ctx, view, {
+          world,
+          localPlayer: 0,
+          selected,
+          hover: null,
+          view: hall
+            ? [
+                { x: hall.pos.x - 14, z: hall.pos.z - 10 },
+                { x: hall.pos.x + 14, z: hall.pos.z - 10 },
+                { x: hall.pos.x + 20, z: hall.pos.z + 12 },
+                { x: hall.pos.x - 20, z: hall.pos.z + 12 },
+              ]
+            : [],
+          alerts: hall
+            ? [
+                {
+                  id: 1,
+                  pos: { x: hall.pos.x + 30, z: hall.pos.z - 20 },
+                  kind: 'attack',
+                  hits: 3,
+                  since: 0,
+                  last: time,
+                },
+              ]
+            : [],
+          time,
+        });
+        texture.needsUpdate = true;
+      };
+      paint(0);
+      return {
+        scene,
+        camera,
+        target,
+        update(dt, time) {
+          since += dt;
+          if (since < 0.1) return;
+          since = 0;
+          paint(time);
+        },
+      };
     }
     case 'hawk': {
       // The hawk on a scout's fist (Falconry, not flying), the same look

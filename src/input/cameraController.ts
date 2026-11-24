@@ -49,6 +49,10 @@ export class CameraController {
   private readonly abort = new AbortController();
   /** Zoom-out limit for this map (MAX_DISTANCE on big maps). */
   private readonly maxDistance: number;
+  /** Off while the strategic map is open: no panning, zooming or turning. */
+  enabled = true;
+  /** Called when the wheel zooms out further at the zoom-out limit (opens the strategic map). */
+  onZoomOutPastLimit: (() => void) | null = null;
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -86,7 +90,12 @@ export class CameraController {
     }
   }
 
+  get atZoomOutLimit(): boolean {
+    return this.targetDistance >= this.maxDistance - 1e-3;
+  }
+
   update(dt: number): void {
+    if (!this.enabled) return;
     // Keyboard + edge panning, relative to the view direction.
     let forward = 0;
     let right = 0;
@@ -164,6 +173,11 @@ export class CameraController {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
+    if (!this.enabled) return;
+    if (e.deltaY > 0 && this.atZoomOutLimit && this.distance >= this.maxDistance * 0.98) {
+      this.onZoomOutPastLimit?.();
+      return;
+    }
     // User preference: wheel up (deltaY < 0) zooms in, wheel down zooms out.
     this.targetDistance = clamp(
       this.targetDistance * Math.exp(e.deltaY * ZOOM_SENSITIVITY),
@@ -173,7 +187,7 @@ export class CameraController {
   }
 
   private onPointerDown(e: PointerEvent): void {
-    if (e.button !== 1) return;
+    if (e.button !== 1 || !this.enabled) return;
     e.preventDefault(); // no browser auto-scroll
     this.drag = { x: e.clientX, y: e.clientY };
   }
