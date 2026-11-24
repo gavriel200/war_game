@@ -20,6 +20,7 @@
  *   ?stress=300    300 extra units (workers gathering, your soldiers, raiders marching in) to measure performance
  *   ?far=pawns     far units as this far-figure look (lab Far-away People; ?far=0 off)
  *   ?gfx=low       graphics preset (high | medium | low; also in the Dev tab)
+ *   ?hud=iron-slate a HUD theme (lab HUD Theme) before it is picked
  *   ?map=1         open the strategic map (Tab)
  *   ?fps=1         the FPS meter in the top bar
  *   ?batch=0       draw every model part on its own (no merging; to compare performance)
@@ -217,6 +218,8 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('fog') === '0') game.setFog(false);
   if (params.get('fps') === '1') game.setFpsMeter(true);
   if (params.get('map') === '1') game.openMap();
+  const hud = params.get('hud');
+  if (hud) game.setHudTheme(hud);
   const gfx = params.get('gfx');
   if (isGraphicsQuality(gfx)) game.setGraphicsQuality(gfx);
   const far = params.get('far');

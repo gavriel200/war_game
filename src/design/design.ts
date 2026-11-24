@@ -41,6 +41,7 @@ import { SCOUT_VARIANTS, type ScoutVariant } from '../render/catalog/scouts';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { FAR_FIGURE_STYLES, type FarFigureStyle } from '../render/catalog/farFigures';
 import { MAP_STYLES, type MapStyle } from '../render/catalog/mapStyles';
+import { HUD_THEMES, type HudTheme } from '../render/catalog/hudThemes';
 import { HAWK_VARIANTS, type HawkVariant } from '../render/catalog/hawks';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
@@ -102,6 +103,8 @@ export interface ActiveDesign {
   farFigures: FarFigureStyle | null;
   /** The strategic map's look (catalog/mapStyles.ts); the first until one is picked. */
   strategicMap: MapStyle;
+  /** The HUD's colors and panels (catalog/hudThemes.ts); Dark Oak until picked. */
+  hudTheme: HudTheme;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -148,5 +151,6 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     baseFlag: resolveVariant(FLAG_VARIANTS, pick('baseFlag')),
     farFigures: pick('farFigures') ? resolveVariant(FAR_FIGURE_STYLES, pick('farFigures')) : null,
     strategicMap: resolveVariant(MAP_STYLES, pick('strategicMap')),
+    hudTheme: resolveVariant(HUD_THEMES, pick('hudTheme')),
   };
 }

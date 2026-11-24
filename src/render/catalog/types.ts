@@ -44,7 +44,8 @@ export type CatalogCategory =
   | 'fog'
   | 'baseFlag'
   | 'farFigures'
-  | 'strategicMap';
+  | 'strategicMap'
+  | 'hudTheme';
 
 export interface VariantMeta {
   /** Stable id stored in design/choices.json. Never rename once published. */

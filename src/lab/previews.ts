@@ -594,6 +594,12 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       group.add(full.root);
       return showcase(s, group, 9, 0.75, 1, 0.35);
     }
+    case 'hudTheme': {
+      // HTML, not 3D: the lab shows these with hudPreview.ts. An empty stage keeps the switch whole.
+      const scene = new Scene();
+      const camera = new PerspectiveCamera(40, 1, 0.1, 10);
+      return { scene, camera, target: new Vector3(), update() {} };
+    }
     case 'strategicMap': {
       // A real starting map (your town, the forests, the enemy village)
       // painted in the style, seen flat from above.
