@@ -57,15 +57,6 @@ export type PickKind = 'unit' | 'building' | 'node';
  */
 const UNIT_CULL_MARGIN = 3;
 
-/**
- * Units farther than this from the camera (m) are drawn as far figures
- * (catalog/farFigures.ts) once a look is picked; back to the full model
- * nearer than FAR_LEAVE (the gap keeps a unit at the edge from flickering).
- * At FAR_ENTER a person is ~25 px tall on a 1080p screen.
- */
-const FAR_ENTER = 55;
-const FAR_LEAVE = 50;
-
 /** Seconds a stump stays, then seconds it takes to sink away. */
 const REMAINS_LINGER = 60;
 const REMAINS_FADE = 15;
@@ -127,6 +118,20 @@ export class WorldView {
   private readonly flags = new Map<number, FlagVariant>();
   /** Far-away units, drawn together (null until a far look is picked). */
   private crowd: FarCrowd | null = null;
+  /**
+   * Units farther than this from the camera (m) are drawn as far figures;
+   * back to the full model nearer than `farLeave` (the gap keeps a unit at
+   * the edge from flickering). Set by the graphics quality; at 55 m a person
+   * is ~25 px tall on a 1080p screen.
+   */
+  private farEnter = 55;
+  private farLeave = 50;
+
+  /** Where units turn into far figures and back (m from the camera). */
+  setFarDistance(enter: number, leave: number): void {
+    this.farEnter = enter;
+    this.farLeave = Math.min(leave, enter);
+  }
 
   constructor(
     scene: Scene,
@@ -357,7 +362,7 @@ export class WorldView {
         const dx = unit.pos.x - cam.x;
         const dy = view.root.position.y - cam.y;
         const dz = unit.pos.z - cam.z;
-        const limit = view.isFar ? FAR_LEAVE : FAR_ENTER;
+        const limit = view.isFar ? this.farLeave : this.farEnter;
         view.setFar(dx * dx + dy * dy + dz * dz > limit * limit);
       } else view.setFar(false);
       if (view.isFar && this.crowd) {

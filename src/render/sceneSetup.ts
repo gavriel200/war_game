@@ -30,7 +30,10 @@ export interface SceneContext {
 const SUN_OFFSET = { x: -50, y: 75, z: 18 };
 
 export function createSceneContext(container: HTMLElement): SceneContext {
-  const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // No antialiasing on the canvas itself: the game draws into the
+  // highlighter's multisampled buffer (render/highlight.ts) and the canvas
+  // only ever gets one full-screen quad, so its MSAA was pure cost.
+  const renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;

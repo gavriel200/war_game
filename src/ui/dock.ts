@@ -106,6 +106,8 @@ export interface DockEvents {
   onDevGive: (resources: Cost) => void;
   /** Dev tab: research everything, or toggle instant free building. */
   onDevCheat: (cheat: DevCheat) => void;
+  /** Dev tab: a graphics preset (one of DockState.graphics.options). */
+  onGraphics: (id: string) => void;
   /** Rules tab: how woodcutters treat forests. */
   onForestRules: (rules: ForestRules) => void;
   /** People tab: select these units (closes the menu). */
@@ -141,6 +143,8 @@ export interface DockState {
   fogOn: boolean;
   /** The FPS meter shown in the top bar (a dev toggle, render-only). */
   fpsOn: boolean;
+  /** Graphics presets and the one in use. */
+  graphics: { current: string; options: readonly { id: string; label: string }[] };
   /** Dev cheat: every topic, building and level open. */
   devUnlockAll: boolean;
   /** The player's forest rules (Rules tab). */
@@ -484,9 +488,15 @@ export class Dock {
       cheat === 'instantBuild' ||
       cheat === 'unlockAll' ||
       cheat === 'spawnRaiders' ||
-      cheat === 'fog'
+      cheat === 'fog' ||
+      cheat === 'fps'
     ) {
       this.events.onDevCheat(cheat);
+      return;
+    }
+    const gfx = target.closest<HTMLElement>('[data-gfx]')?.dataset['gfx'];
+    if (gfx) {
+      this.events.onGraphics(gfx);
       return;
     }
     const gift = target.closest<HTMLElement>('[data-gift]');
@@ -806,6 +816,13 @@ function levelChip(o: BuildOffer, l: BuildOffer['levels'][number]): string {
   return `<button class="menu-level ${l.affordable ? '' : 'short'}" data-kind="${o.kind}" data-store="${o.store ?? ''}" data-level="${l.level}" ${tip}>${roman(l.level)}</button>`;
 }
 
+const GFX_TIPS: Record<string, string> = {
+  high: 'The full look: smooth edges (4× antialiasing), people in full detail out to 55 m.',
+  medium:
+    'Lighter edge smoothing (2×) and people turn into far figures from 42 m. Much faster zoomed out on a laptop.',
+  low: 'No edge smoothing, the 3D view drawn slightly softer, far figures from 32 m. The fastest.',
+};
+
 function devHtml(state: DockState): string {
   const gifts = DEV_GIFTS.map((g, i) => {
     const parts = costParts(g.resources);
@@ -829,5 +846,11 @@ function devHtml(state: DockState): string {
     (sc) =>
       `<a class="dock-dev" href="?scenario=${sc.id}" ${tipAttr({ title: sc.name, body: `${sc.description} The scripted player plays there for real first (a few seconds).` })}>${sc.name}</a>`,
   ).join('');
-  return `<div class="menu-group"><div class="menu-group-title">Jump in (a real game played up to a point)</div><div class="dock-dev-row">${jumps}</div></div><div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
+  const gfx = state.graphics.options
+    .map(
+      (o) =>
+        `<button class="dock-dev ${o.id === state.graphics.current ? 'on' : ''}" data-gfx="${o.id}" ${tipAttr({ title: `Graphics: ${o.label}`, body: GFX_TIPS[o.id] ?? '' })}>${o.label}</button>`,
+    )
+    .join('');
+  return `<div class="menu-group"><div class="menu-group-title">Jump in (a real game played up to a point)</div><div class="dock-dev-row">${jumps}</div></div><div class="menu-group"><div class="menu-group-title">Graphics (for weaker computers; remembered)</div><div class="dock-dev-row">${gfx}</div></div><div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
 }

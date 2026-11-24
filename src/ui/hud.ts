@@ -45,6 +45,7 @@ export interface HudState {
   devInstantBuild: boolean;
   fogOn: boolean;
   fpsOn: boolean;
+  graphics: { current: string; options: readonly { id: string; label: string }[] };
   devUnlockAll: boolean;
   workforce: WorkforceView;
   forestRules: ForestRules;
@@ -80,6 +81,7 @@ export interface HudEvents {
   onSelectUnits: (ids: readonly number[]) => void;
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
+  onGraphics: (id: string) => void;
   onForestRules: (rules: ForestRules) => void;
   onIdleHome: (on: boolean) => void;
   onRemovePost: (postId: number) => void;
@@ -229,6 +231,7 @@ export class Hud {
         onResearchFocus: events.onResearchFocus,
         onDevGive: events.onDevGive,
         onDevCheat: events.onDevCheat,
+        onGraphics: events.onGraphics,
         onForestRules: events.onForestRules,
         onIdleHome: events.onIdleHome,
         onRemovePost: events.onRemovePost,

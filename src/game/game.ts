@@ -84,10 +84,18 @@ import type { ActiveDesign } from '../design/design';
 import { GAME_SPEEDS, GameLoop } from './gameLoop';
 import { FrameStats, formatFrameReport } from '../ui/frameStats';
 import type { FarFigureStyle } from '../render/catalog/farFigures';
+import {
+  type GraphicsQuality,
+  GRAPHICS_QUALITIES,
+  isGraphicsQuality,
+  QUALITY_LABELS,
+  QUALITY_SETTINGS,
+} from './graphicsQuality';
 
 /** Where the player's banner choice is remembered (this browser). */
 const BANNER_KEY = 'war-game.banner';
 const FPS_KEY = 'war-game.fps';
+const GFX_KEY = 'war-game.graphics';
 
 /** The human player's id. */
 export const LOCAL_PLAYER: PlayerId = 0;
@@ -321,6 +329,7 @@ export class Game {
   private readonly tmp = new Vector3();
   private fps = 60;
   private fpsMeter = false;
+  private graphics: GraphicsQuality = 'high';
   private frameStats = new FrameStats();
   /** Where the local player is under attack (minimap pulses, edge arrows). */
   private readonly alerts = new AlertTracker();
@@ -359,7 +368,7 @@ export class Game {
   private route: RouteMode = 'fastest';
 
   constructor(
-    container: HTMLElement,
+    private readonly container: HTMLElement,
     design: ActiveDesign,
     options: { seed?: number; layout?: MapLayoutId; world?: World } = {},
   ) {
@@ -404,6 +413,9 @@ export class Game {
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
         onRaids: (on) => this.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on }),
         onAlarm: (mode) => this.issue({ type: 'setAlarm', playerId: LOCAL_PLAYER, mode }),
+        onGraphics: (id) => {
+          if (isGraphicsQuality(id)) this.setGraphicsQuality(id);
+        },
         onDevCheat: (cheat) => {
           if (cheat === 'fog') {
             this.setFog(!this.fog.enabled);
@@ -479,6 +491,13 @@ export class Game {
       // Storage blocked: start with the meter off.
     }
     if (fpsSaved) this.setFpsMeter(true);
+    let gfxSaved: string | null = null;
+    try {
+      gfxSaved = localStorage.getItem(GFX_KEY);
+    } catch {
+      // Storage blocked: high quality.
+    }
+    if (isGraphicsQuality(gfxSaved) && gfxSaved !== 'high') this.setGraphicsQuality(gfxSaved);
     const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind, store) => {
       switch (kind) {
         case 'townHall': {
@@ -1082,6 +1101,10 @@ export class Game {
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
       fogOn: this.fog.enabled,
       fpsOn: this.fpsMeter,
+      graphics: {
+        current: this.graphics,
+        options: GRAPHICS_QUALITIES.map((id) => ({ id, label: QUALITY_LABELS[id] })),
+      },
       devUnlockAll: this.world.players[LOCAL_PLAYER]?.devUnlockAll ?? false,
       workforce,
       forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
@@ -1183,6 +1206,23 @@ export class Game {
   }
 
   /** Shows or hides the fog of war (dev). */
+  /** The graphics preset (game/graphicsQuality.ts); remembered in this browser. */
+  setGraphicsQuality(quality: GraphicsQuality): void {
+    this.graphics = quality;
+    const q = QUALITY_SETTINGS[quality];
+    const ratio = Math.min(window.devicePixelRatio, 2) * q.resolution;
+    this.ctx.renderer.setPixelRatio(ratio);
+    this.ctx.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+    this.highlighter.setQuality(q.samples, q.halfFloat, ratio, this.container);
+    this.view.setFarDistance(q.farEnter, q.farLeave);
+    try {
+      if (quality === 'high') localStorage.removeItem(GFX_KEY);
+      else localStorage.setItem(GFX_KEY, quality);
+    } catch {
+      // Storage blocked: the choice just won't be remembered.
+    }
+  }
+
   /** Dev: draw far units in this look (`?far=<id>`) before one is picked in the lab. */
   setFarFigures(style: FarFigureStyle | null): void {
     this.view.setFarFigures(style);
