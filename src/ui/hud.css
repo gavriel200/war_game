@@ -21,6 +21,9 @@
   --frame-shadow:
     inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 230, 180, 0.14),
     0 8px 26px rgba(0, 0, 0, 0.45);
+  /* Buttons and cards (themes override these: render/catalog/hudThemes.ts). */
+  --btn-bg: linear-gradient(180deg, #5a4130, #2e2117);
+  --card-bg: var(--grain), linear-gradient(180deg, rgba(255, 240, 210, 0.08), rgba(0, 0, 0, 0.25));
 }
 
 html,
@@ -193,6 +196,15 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* Income: loads delivered in the last minute (ui/income.ts). */
+.res-rate {
+  margin-left: 5px;
+  color: var(--good);
+  font: normal 600 10px var(--serif);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
 /* Thin bar under each resource: how full its storage is. */
 .res-bar {
   position: absolute;
@@ -238,7 +250,7 @@ h3 {
   padding: 0 10px;
   border: 1px solid var(--brass);
   border-radius: 13px;
-  background: linear-gradient(180deg, #4a3624, #2a1e15);
+  background: var(--btn-bg);
   box-shadow:
     inset 0 1px 0 rgba(255, 230, 180, 0.18),
     0 3px 10px rgba(0, 0, 0, 0.4);
@@ -667,7 +679,7 @@ h3 {
   padding: 0;
   border: 1px solid var(--brass);
   border-radius: 9px;
-  background: var(--grain), radial-gradient(circle at 50% 30%, #5a4130, #2a1e15 75%);
+  background: var(--btn-bg);
   box-shadow:
     inset 0 1px 0 rgba(255, 230, 180, 0.18),
     inset 0 -3px 0 rgba(0, 0, 0, 0.35),
@@ -826,7 +838,7 @@ h3 {
 .menu-tab.on {
   margin-bottom: -1px;
   border-color: var(--brass-dim);
-  background: var(--grain), linear-gradient(180deg, #4a3626, #3a2a1d);
+  background: var(--btn-bg);
   color: var(--brass-hi);
 }
 
@@ -938,7 +950,7 @@ h3 {
   padding: 11px 12px;
   border: 1px solid var(--brass-dim);
   border-radius: 10px;
-  background: var(--grain), linear-gradient(180deg, rgba(255, 240, 210, 0.08), rgba(0, 0, 0, 0.25));
+  background: var(--card-bg);
   color: var(--text);
   font-family: inherit;
   text-align: left;
@@ -1269,7 +1281,7 @@ h3 {
   overflow: hidden;
   border: 1px solid var(--brass-dim);
   border-radius: 8px;
-  background: linear-gradient(180deg, #3b2b1f, #241a12);
+  background: var(--btn-bg);
   color: var(--text);
   font-family: inherit;
   text-align: left;
@@ -1356,6 +1368,12 @@ h3 {
   padding: 9px 12px 10px;
   transform: translateX(-50%);
   pointer-events: auto;
+}
+
+/* With one building's research open on the right, the panel centers in the space left of it. */
+.hud:has(.menu.side:not(.hidden)) .sel {
+  left: calc((100vw - min(600px, 48vw) - 24px) / 2);
+  max-width: min(540px, calc(100vw - min(600px, 48vw) - 220px));
 }
 
 .sel h3 {
@@ -1483,7 +1501,31 @@ h3 {
   align-items: flex-start;
 }
 
-/* Portrait medallion. */
+/* Portrait medallion: the SVG sign, or the live 3D portrait (render/portrait.ts) once drawn. */
+.sel-big-portrait {
+  position: relative;
+  flex: none;
+}
+
+.sel-big-portrait canvas.portrait-live {
+  display: none;
+}
+
+.sel-big-portrait.live canvas.portrait-live {
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--brass),
+    0 0 0 4px rgba(0, 0, 0, 0.5),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.sel-big-portrait.live svg {
+  display: none;
+}
+
 .sel-big-portrait svg {
   display: block;
   width: 50px;
@@ -1636,7 +1678,7 @@ h3 {
   padding: 3px 10px 3px 4px;
   border: 1px solid var(--brass);
   border-radius: 8px;
-  background: linear-gradient(180deg, #5a4130, #2e2117);
+  background: var(--btn-bg);
   box-shadow:
     inset 0 1px 0 rgba(255, 230, 180, 0.18),
     0 2px 6px rgba(0, 0, 0, 0.35);
@@ -1926,18 +1968,27 @@ h3 {
 .menu-card-wrap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .menu-card-wrap > .menu-card {
   flex: 1;
 }
 
+/* Researched levels sit in the card's footer, one piece with it. */
+.menu-card-wrap:has(.menu-levels) > .menu-card {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 .menu-levels {
   display: flex;
   gap: 5px;
   align-items: center;
-  padding-left: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--brass-dim);
+  border-top: 1px dashed rgba(180, 138, 72, 0.3);
+  border-radius: 0 0 10px 10px;
+  background: rgba(0, 0, 0, 0.3);
   font-size: 11.5px;
 }
 
@@ -2143,4 +2194,100 @@ h3 {
 
 .menu.side .tech-tree {
   overflow-x: hidden;
+}
+
+/* Health: a bar under the name in the sheet, a thin strip on a hurt unit's card. */
+.sel-health {
+  position: relative;
+  height: 16px;
+  margin: 4px 0 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.sel-health-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--hp) * 100%);
+  background: linear-gradient(180deg, #8fd16a, #4e9a34);
+  transition: width 0.25s ease-out;
+}
+
+.sel-health.warn .sel-health-fill {
+  background: linear-gradient(180deg, #f0c45a, #c08a24);
+}
+
+.sel-health.bad .sel-health-fill {
+  background: linear-gradient(180deg, #f07a5a, #b8402a);
+}
+
+.sel-health-text {
+  position: relative;
+  display: block;
+  padding: 0 8px;
+  font: 600 11px/16px var(--serif);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.sel-hp {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #6ac24a calc(var(--hp) * 100%), rgba(0, 0, 0, 0.55) 0);
+}
+
+/* A group's make-up: one chip per kind, click to keep only that kind. */
+.sel-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 2px 0 7px;
+}
+
+.sel-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 3px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 13px;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--text);
+  font: 12px var(--serif);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sel-kind:hover {
+  border-color: var(--brass-hi);
+  background: rgba(255, 211, 107, 0.12);
+}
+
+.sel-kind b {
+  color: var(--accent);
+}
+
+.sel-kind-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+/* Hotkey badge inside an order button. */
+.sel-action kbd {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid rgba(240, 212, 138, 0.35);
+  border-radius: 3px;
+  color: var(--muted);
+  font:
+    600 9.5px/14px 'Segoe UI',
+    system-ui,
+    sans-serif;
 }

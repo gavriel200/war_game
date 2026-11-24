@@ -450,6 +450,12 @@ decision → consequences.
 - **Decision:** `ui/strategicMap.ts` paints the world on a 2D canvas over the 3D one (`ui/mapPainter.ts`, look picked in the lab: `catalog/mapStyles.ts`). It implements `PickSource` (what is under a screen point), and the input controller swaps to it while the map is open, so selection, box-select and every right-click order are the same code in both views. The 3D scene is neither posed nor drawn meanwhile.
 - **Consequences:** Placing buildings still wants the 3D view (no ghost on the map). The map is also the cheapest view (2 ms a frame with 640 units).
 
+## 048: The selection panel draws the real model; outlines draw only their targets
+
+- **Context:** "Make sure everything from selected character to UI and UX and menus is far better." Portraits were three hand-drawn SVGs (soldiers wore the worker's). Measuring showed selecting anything halved the frame rate: three.js's OutlinePass redraws the whole scene twice.
+- **Decision:** `render/portrait.ts` renders the selected unit/building again (its objects on a portrait layer) into the canvas patch under the panel and copies it, same frame, into the panel's portrait canvas. `render/selectionOutline.ts` draws only the targets (outline layer) into a half-size mask and traces its edge in one quad. HUD colors are variables; themes (`catalog/hudThemes.ts`) are lab options.
+- **Consequences:** The outline no longer tints occluded parts in team color (it shows through everything). Portrait framing uses known sizes (units ~1.8 m, buildings by radius and level), not mesh bounds (merged meshes store parts per joint).
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

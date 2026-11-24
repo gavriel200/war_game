@@ -18,13 +18,18 @@ request here at the start of a task; tick `[x]` when it merges into master,
 
 ### 2. UI/UX far better (selection, HUD, menus, everything)
 
-- [ ] Audit every screen: top bar, dock tabs (build, research, people, rules, dev), selection panel
-      (one unit, a group, a building), tooltips, alerts, help, minimap, placement readouts
-- [ ] HUD themes as options in the lab first (2–3 themes + one icon set)
-- [ ] Selected character / building: clearer portrait card, health, task, orders as buttons with hotkeys
-- [ ] Menus: consistent layout, fewer clicks, search/filter where lists are long
-- [ ] Feedback: hover states, disabled reasons, sounds-ready events, readable numbers
-- [ ] Screenshots before/after; check at 1080p and smaller windows
+- [x] Audit every screen (screenshots of top bar, dock tabs, selection panel: unit, group, building)
+- [x] HUD themes as options in the lab first (Dark Oak, Parchment & Leather, Iron & Slate, Royal Banner;
+      previews use the real hud.css; `?hud=` tries one in the game) — pick pending
+- [x] Selected character / building: a live 3D portrait of the real model, a health bar, Stop/Guard/Patrol
+      buttons with hotkey badges, a portrait per unit kind
+- [x] Groups: chips per kind ("4 Clubmen") that keep only that kind; health strips on hurt units' cards
+- [x] Top bar: income per minute per resource (+ tooltip)
+- [x] Menus: build-at-level row joined to its card; the research side panel no longer covers the selection
+- [x] `.` selects the next idle villager and looks at it
+- [x] Performance: the selection outline drew the whole scene twice (53 → 26 fps on select); a mask of
+      the targets only now (≈ 40 fps), portrait ≈ 1–2 ms
+- [ ] Later: an icon set as options, sounds
 
 ### 3. AI: smarter simulation player and enemies (build, guard, attack)
 

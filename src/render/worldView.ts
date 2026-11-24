@@ -575,6 +575,20 @@ export class WorldView {
     return out.copy(view.root.position).setY(view.root.position.y + view.model.centerHeight);
   }
 
+  /** The view root to draw in the selection portrait (render/portrait.ts), and its facing. */
+  portraitTarget(kind: PickKind, id: EntityId): { root: Object3D; facing: number } | null {
+    if (kind === 'unit') {
+      const v = this.units.get(id);
+      return v && v.visible && !v.isFar ? { root: v.model.root.parent ?? v.root, facing: v.facing } : null;
+    }
+    if (kind === 'building') {
+      const v = this.buildings.get(id);
+      return v ? { root: v.root, facing: 0 } : null;
+    }
+    const n = this.nodes.get(id);
+    return n ? { root: n.root, facing: 0 } : null;
+  }
+
   unitIds(): IterableIterator<EntityId> {
     return this.units.keys();
   }

@@ -24,6 +24,8 @@ import { CATALOG, type CategoryInfo, categoryInfo } from '../render/catalog/inde
 import type { CatalogCategory, VariantMeta } from '../render/catalog/types';
 import { ChoicesClient, type SaveStatus } from './choicesClient';
 import { MultiViewRenderer, type View } from './multiViewRenderer';
+import { mountHudPreview } from './hudPreview';
+import { HUD_THEMES } from '../render/catalog/hudThemes';
 import {
   buildPreview,
   FLORA_PREVIEW_DENSITY_BOOST,
@@ -534,6 +536,11 @@ export class LabApp {
   private buildCardViews(): void {
     for (const el of this.content.querySelectorAll<HTMLElement>('[data-view]')) {
       const id = el.dataset['view'] ?? '';
+      // HUD themes are HTML, not 3D: a mock of the game's HUD in the theme.
+      if (this.category === 'hudTheme') {
+        mountHudPreview(el, resolveVariant(HUD_THEMES, id), 0.62);
+        continue;
+      }
       const view: View = { element: el, preview: buildPreview(this.category, id, this.settings) };
       this.renderer.add(view);
       this.cardViews.push(view);
@@ -658,6 +665,19 @@ export class LabApp {
 
     const element = root.querySelector<HTMLElement>('[data-ref="view"]');
     if (!element) return;
+    if (this.category === 'hudTheme') {
+      mountHudPreview(element, resolveVariant(HUD_THEMES, id), 1.25);
+      const side = root.querySelector('.inspector-side p.tool-hint');
+      if (side)
+        side.innerHTML = `<a class="chip" href="/?hud=${id}&scenario=hall3&select=hall" target="_blank">▶ Try it in the game</a>`;
+      root.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        if (t.closest('[data-close]')) this.closeInspector();
+        if (t.closest('[data-choose]')) this.toggleChoose(id);
+      });
+      this.hudInspector = root;
+      return;
+    }
     const preview = buildPreview(this.category, id, this.settings);
     preview.camera.position
       .sub(preview.target)
@@ -680,7 +700,12 @@ export class LabApp {
     });
   }
 
+  /** The open HUD theme inspector (HTML, no 3D view). */
+  private hudInspector: HTMLElement | null = null;
+
   private closeInspector(): void {
+    this.hudInspector?.remove();
+    this.hudInspector = null;
     if (!this.inspector) return;
     this.renderer.remove(this.inspector.view);
     this.renderer.setExclusive(null);

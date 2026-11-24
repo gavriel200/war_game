@@ -282,3 +282,46 @@ export function storeIcon(resource: ResourceType): string {
 /** People tab: two villagers. */
 export const PEOPLE_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3" fill="#d6b070"/><circle cx="16" cy="7" r="3" fill="#c9a24a"/><path d="M2 20c0-4 3-7 6-7s6 3 6 7z" fill="#a8763f"/><path d="M10 20c0-4 3-7 6-7s6 3 6 7z" fill="#8a5e36"/></svg>';
+
+/** What a soldier or scout holds in its portrait (drawn over the bust's right shoulder). */
+type PortraitProp = 'club' | 'spear' | 'sling' | 'javelin' | 'staff' | null;
+
+/**
+ * A fighter's or scout's bust: bare head with a cap or helmet, a team tunic,
+ * the weapon over the shoulder, and a horse's head beside riders, so a group
+ * reads at a glance (user: the selection UI should be far better).
+ */
+export function fighterPortrait(
+  teamColor: string,
+  prop: PortraitProp,
+  mounted: boolean,
+  helmet: boolean,
+): string {
+  const weapon =
+    prop === 'club'
+      ? '<path d="M34 10l3 1-5 22-3-1z" fill="#7a5532"/><ellipse cx="35.5" cy="10.5" rx="3" ry="4.5" fill="#8a6038"/>'
+      : prop === 'spear'
+        ? '<path d="M35 4l1.6 0.4-5 34-1.6-0.4z" fill="#8a6a45"/><path d="M35.8 1l2.2 6-3.4-0.6z" fill="#b8bcc0"/>'
+        : prop === 'javelin'
+          ? '<path d="M38 6l1.4 0.8-9 26-1.4-0.8z" fill="#8a6a45"/><path d="M39.6 3l1.2 5-3-1.2z" fill="#b8bcc0"/>'
+          : prop === 'sling'
+            ? '<path d="M33 12c3 6 3 12 0 18" stroke="#4a3020" stroke-width="1.6" fill="none"/><circle cx="33" cy="31" r="2.4" fill="#8e8a82"/>'
+            : prop === 'staff'
+              ? '<path d="M35 6l1.6 0.3-3 36-1.6-0.3z" fill="#8a6a45"/>'
+              : '';
+  const horse = mounted
+    ? '<path d="M4 44c0-10 3-18 8-22l3-6 3 4c2 3 2 8 0 12l-4 12z" fill="#7a5233"/><path d="M8 24l-2-5 4 1z" fill="#4a3220"/><circle cx="9.5" cy="27" r="1" fill="#1a1410"/>'
+    : '';
+  const head = helmet
+    ? `<path d="M15 22c0-7 4-11 9-11s9 4 9 11z" fill="#8a8e92"/><path d="M14 22h20v2H14z" fill="#5e6266"/>`
+    : `<path d="M15 21c1-6 4-9 9-9s8 3 9 9c-3-2-6-3-9-3s-6 1-9 3z" fill="#5a3e28"/>`;
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="23" fill="#3a2f24"/>
+    ${horse}
+    <path d="M10 46c1-9 6-14 14-14s13 5 14 14z" fill="${teamColor}"/>
+    <path d="M18 34l6 4 6-4" stroke="rgba(0,0,0,.35)" stroke-width="1.4" fill="none"/>
+    <ellipse cx="24" cy="25" rx="7" ry="8" fill="#c99670"/>
+    ${head}
+    ${weapon}
+  </svg>`;
+}

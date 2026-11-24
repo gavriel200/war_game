@@ -77,6 +77,9 @@ import { villagerName } from '../ui/names';
 import type { PanelAction } from '../ui/selectionPanel';
 import { Minimap } from '../ui/minimap';
 import { StrategicMap } from '../ui/strategicMap';
+import { PortraitRenderer } from '../render/portrait';
+import { IncomeTracker } from '../ui/income';
+import { applyHudTheme, HUD_THEMES } from '../render/catalog/hudThemes';
 import type { Vec2 } from '../sim/core/vec2';
 import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
 import { FLAG_VARIANTS, type FlagVariant } from '../render/catalog/flags';
@@ -109,11 +112,15 @@ const FOOTPRINT_CORNERS: readonly (readonly [number, number])[] = [
   [-1, 1],
 ];
 
-function resourceReadings(world: World): Record<ResourceType, ResourceReading> {
+function resourceReadings(
+  world: World,
+  rates: Record<ResourceType, number>,
+): Record<ResourceType, ResourceReading> {
   const stockpile = playerStock(world, LOCAL_PLAYER);
   const read = (r: ResourceType): ResourceReading => ({
     amount: stockpile[r],
     capacity: storageCapacity(world, LOCAL_PLAYER, r),
+    perMinute: rates[r],
   });
   return { wood: read('wood'), stone: read('stone'), gold: read('gold') };
 }
@@ -321,6 +328,12 @@ export class Game {
   private readonly minimap: Minimap;
   /** The flat command map (Tab, or zoom all the way out). */
   private readonly map: StrategicMap;
+  /** Draws the selected unit or building live in the selection panel. */
+  private readonly portrait: PortraitRenderer;
+  private readonly portraitCenter = new Vector3();
+  private readonly income = new IncomeTracker();
+  /** Which idle villager `.` selects next. */
+  private idleCursor = -1;
   /** The 3D camera's footprint when the map opened (drawn on it as "where you were"). */
   private mapView: Vec2[] = [];
   private readonly footprintRay = new Raycaster();
@@ -489,6 +502,7 @@ export class Game {
       },
       import.meta.env.DEV,
     );
+    applyHudTheme(document.documentElement, design.hudTheme);
     let fpsSaved = false;
     try {
       fpsSaved = localStorage.getItem(FPS_KEY) === '1';
@@ -572,6 +586,7 @@ export class Game {
       onExit: (at) => this.closeMap(at),
     });
     this.camera.onZoomOutPastLimit = () => this.openMap();
+    this.portrait = new PortraitRenderer(this.ctx.renderer, this.ctx.scene);
     this.picker = new Picker(this.ctx.camera, canvas, this.view, terrainMesh);
     this.input = new InputController({
       canvas,
@@ -737,6 +752,7 @@ export class Game {
     this.ctx.sky.position.copy(this.ctx.camera.position);
     this.highlighter.setTargets(this.view.highlightTargets(this.selection, this.input.hover));
     this.highlighter.render();
+    this.renderPortrait();
 
     this.updateHighlights(dt);
     this.updateReach();
@@ -772,6 +788,52 @@ export class Game {
       time: this.time,
     });
     this.updateHud(dt);
+  }
+
+  /** The selected unit, building or resource, live in the panel's portrait circle. */
+  private renderPortrait(): void {
+    const el = this.hud.portraitElement();
+    if (!el) return;
+    const s = this.selection;
+    const subject =
+      s.unitCount === 1
+        ? ({ kind: 'unit', id: s.unitIds()[0] ?? -1 } as const)
+        : s.building !== null
+          ? ({ kind: 'building', id: s.building } as const)
+          : s.node !== null
+            ? ({ kind: 'node', id: s.node } as const)
+            : null;
+    const target = subject ? this.view.portraitTarget(subject.kind, subject.id) : null;
+    el.classList.toggle('live', target !== null);
+    if (!target || !subject) return;
+    let live = el.querySelector<HTMLCanvasElement>('canvas.portrait-live');
+    if (!live) {
+      live = document.createElement('canvas');
+      live.className = 'portrait-live';
+      el.appendChild(live);
+    }
+    // Frame it by what it is: a person's middle, a building's footprint.
+    const center = this.portraitCenter.copy(target.root.position);
+    let radius: number;
+    if (subject.kind === 'unit') {
+      const u = this.world.units.get(subject.id);
+      const mounted =
+        u !== undefined &&
+        ['rider', 'horseSpearman', 'horseSlinger', 'horseJavelineer', 'mountedScout', 'horse'].includes(
+          u.kind,
+        );
+      center.y += mounted ? 1.5 : 1.05;
+      radius = mounted ? 1.3 : 0.75;
+    } else if (subject.kind === 'building') {
+      const b = this.world.buildings.get(subject.id);
+      // Models outgrow their footprint radius as they level up (annexes, towers).
+      radius = b ? BUILDING_DEFS[b.kind].radius * (1.4 + b.level * 0.2) : 3;
+      center.y += radius * 0.55;
+    } else {
+      radius = 1.8;
+      center.y += 1.6;
+    }
+    this.portrait.render(target.root, subject.kind, live, target.facing, this.time, { center, radius });
   }
 
   /** Opens the strategic map (Tab, or zooming out past the 3D limit). */
@@ -862,6 +924,12 @@ export class Game {
   /** Buttons in the selection panel (train, cancel, send a worker to retrain). */
   private onPanelAction(action: PanelAction): void {
     switch (action.kind) {
+      case 'selectOnly':
+        this.selection.selectUnits(action.unitIds);
+        break;
+      case 'stop':
+        this.issue({ type: 'stop', playerId: LOCAL_PLAYER, unitIds: action.unitIds });
+        break;
       case 'train':
         // Each one is paid as it's queued; the sim stops at a full queue or empty purse.
         for (let i = 0; i < action.count; i++)
@@ -1081,6 +1149,7 @@ export class Game {
         );
       }
       if (event.type === 'resourceDeposited' && event.playerId === LOCAL_PLAYER) {
+        this.income.add(this.world.tick * TICK_SECONDS, event.resource, event.amount);
         const y = terrainHeight(this.world.terrain, event.pos.x, event.pos.z) + 2;
         const screen = this.picker.worldToScreen(this.tmp.set(event.pos.x, y, event.pos.z));
         if (screen) this.hud.resourcePopup(screen.x, screen.y, event.resource, event.amount);
@@ -1143,7 +1212,7 @@ export class Game {
     const { selection, research, workforce, rules } = this.hudModels;
 
     this.hud.update({
-      resources: resourceReadings(this.world),
+      resources: resourceReadings(this.world, this.income.perMinute(this.world.tick * TICK_SECONDS)),
       gameSeconds: this.world.tick * TICK_SECONDS,
       speed: this.loop.speed,
       effectiveSpeed: this.loop.effectiveSpeed,
@@ -1290,6 +1359,12 @@ export class Game {
     this.view.setFarFigures(style);
   }
 
+  /** Dev: try a HUD theme (`?hud=<id>`) before it is picked in the lab. */
+  setHudTheme(id: string): void {
+    const theme = HUD_THEMES.find((t) => t.id === id);
+    if (theme) applyHudTheme(document.documentElement, theme);
+  }
+
   /** Dev FPS meter in the top bar; remembered in this browser. */
   setFpsMeter(on: boolean): void {
     this.fpsMeter = on;
@@ -1376,6 +1451,24 @@ export class Game {
       return;
     }
     switch (e.code) {
+      case 'Period': {
+        // Next idle villager: select it and look at it (classic RTS).
+        const idle = [...this.world.units.values()].filter(
+          (u) =>
+            u.owner === LOCAL_PLAYER &&
+            u.task.kind === 'idle' &&
+            UNIT_DEFS[u.kind].damage === 0 &&
+            !isInside(u),
+        );
+        if (idle.length === 0) break;
+        this.idleCursor = (this.idleCursor + 1) % idle.length;
+        const u = idle[this.idleCursor];
+        if (!u) break;
+        this.selection.selectUnits([u.id]);
+        if (this.map.open) this.closeMap(u.pos);
+        else this.camera.flyTo(u.pos);
+        break;
+      }
       case 'Tab':
         e.preventDefault();
         if (this.map.open) this.closeMap();

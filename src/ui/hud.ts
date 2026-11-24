@@ -22,6 +22,8 @@ import { installTooltips, setTip, tipAttr } from './tooltip';
 export interface ResourceReading {
   amount: number;
   capacity: number;
+  /** Delivered in the last minute (ui/income.ts). */
+  perMinute: number;
 }
 
 export interface HudState {
@@ -148,6 +150,7 @@ const HELP_HTML = `
     <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show your buildings and what each is doing, idle units, blueprints without builders, resource areas, and every thrower's reach (longer downhill)</dd>
     <dt>Soldiers</dt><dd>Right-click an enemy to fight · idle soldiers fight what comes near · right-click their hall to drill · Dev tab: Raiders to test</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
+    <dt><kbd>.</kbd> Idle</dt><dd>Select the next idle villager and look at it</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
     <dt><kbd>L</kbd></dt><dd>Scouts (after Falconry): release the hawk: the scout stands still and sees much further for a while</dd>
@@ -159,7 +162,7 @@ export class Hud {
   private readonly root: HTMLElement;
   private readonly resourceEls = new Map<
     ResourceType,
-    { box: HTMLElement; value: HTMLElement; cap: HTMLElement; fill: HTMLElement }
+    { box: HTMLElement; value: HTMLElement; cap: HTMLElement; rate: HTMLElement; fill: HTMLElement }
   >();
   private readonly popBox: HTMLElement;
   private readonly popValue: HTMLElement;
@@ -193,7 +196,7 @@ export class Hud {
             (r) => `
             <div class="res" data-ref="${r}Box">
               <span class="res-icon">${RESOURCE_ICONS[r]}</span>
-              <span class="res-text"><b data-ref="${r}">0</b><small data-ref="${r}Cap"></small></span>
+              <span class="res-text"><b data-ref="${r}">0</b><small data-ref="${r}Cap"></small><em class="res-rate" data-ref="${r}Rate"></em></span>
               <i class="res-bar"><i data-ref="${r}Fill"></i></i>
             </div>`,
           ).join('')}
@@ -253,6 +256,7 @@ export class Hud {
         box: this.ref(`${r}Box`),
         value: this.ref(r),
         cap: this.ref(`${r}Cap`),
+        rate: this.ref(`${r}Rate`),
         fill: this.ref(`${r}Fill`),
       });
     this.popBox = this.ref('popBox');
@@ -289,9 +293,10 @@ export class Hud {
 
   update(state: HudState): void {
     for (const [r, els] of this.resourceEls) {
-      const { amount, capacity } = state.resources[r];
+      const { amount, capacity, perMinute } = state.resources[r];
       setText(els.value, String(amount));
       setText(els.cap, capacity > 0 ? `/${capacity}` : '');
+      setText(els.rate, perMinute > 0 ? `+${perMinute}/min` : '');
       const pct = capacity > 0 ? Math.min(100, (amount / capacity) * 100) : 0;
       els.fill.style.width = `${pct}%`;
       const full = capacity > 0 && amount >= capacity;
@@ -302,7 +307,7 @@ export class Hud {
         body:
           capacity === 0
             ? `Nowhere to keep ${r} yet: build a Storehouse for it.`
-            : `${amount} stored, room for ${capacity}.`,
+            : `${amount} stored, room for ${capacity}. ${perMinute > 0 ? `Coming in: ${perMinute} a minute (loads delivered over the last minute).` : 'Nothing delivered in the last minute.'}`,
         ...(full
           ? {
               warn: 'Storage full: gatherers leave their loads by the store and stop. Build a storehouse or research bigger stores.',
@@ -478,6 +483,11 @@ export class Hud {
 
   setDebugText(text: string): void {
     setText(this.debug, text);
+  }
+
+  /** The selection panel's portrait circle (drawn live by render/portrait.ts), if shown. */
+  portraitElement(): HTMLElement | null {
+    return this.root.querySelector<HTMLElement>('.sel-big-portrait');
   }
 
   /** The top-bar FPS meter: `null` hides it. */

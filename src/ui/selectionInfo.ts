@@ -73,6 +73,17 @@ export interface UnitCard {
   /** What the unit carries (for the icon), if anything. */
   cargoResource: ResourceType | null;
   capacity: number;
+  /** Health left and whole (a bar on the card and the sheet). */
+  hp: number;
+  maxHp: number;
+}
+
+/** A health bar's numbers and what to say under it. */
+export interface Health {
+  hp: number;
+  max: number;
+  /** e.g. "repairing" or "right-click with builders to repair" ('' for none). */
+  note: string;
 }
 
 export interface UnitDetail extends UnitCard {
@@ -144,6 +155,8 @@ export interface BuildingDetail {
   name: string;
   teamColor: string;
   description: string;
+  /** Null for roads and walls laid as lines. */
+  health: Health | null;
   stats: Stat[];
   /** Set while under construction. */
   construction: {
@@ -436,6 +449,8 @@ function unitCard(world: World, unit: Unit): UnitCard {
     cargo: unit.cargo?.amount ?? 0,
     cargoResource: unit.cargo?.resource ?? null,
     capacity: carryCapacity(world, unit),
+    hp: Math.max(0, Math.round(unit.hp)),
+    maxHp: UNIT_DEFS[unit.kind].hp,
   };
 }
 
@@ -548,19 +563,23 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   const units = [...world.units.values()].filter((u) => u.owner === owner);
 
   const stats: Stat[] = [];
+  let health: Health | null = null;
   if (!building.line) {
     const max = Math.round(buildingMaxHp(building));
     const hp = Math.round(buildingHp(building));
     const repairing = [...world.units.values()].some(
       (u) => u.task.kind === 'build' && u.task.buildingId === building.id,
     );
-    stats.push({
-      label: 'Health',
-      value:
+    health = {
+      hp,
+      max,
+      note:
         building.damage > 0 && building.complete
-          ? `${hp} / ${max}${repairing ? ' (repairing)' : ' (right-click with builders to repair)'}`
-          : `${hp} / ${max}`,
-    });
+          ? repairing
+            ? 'repairing'
+            : 'right-click with builders to repair'
+          : '',
+    };
   }
   for (const r of ['wood', 'stone', 'gold'] as const) {
     if (buildingCapacity(world, building, r) > 0 || building.store[r] > 0)
@@ -587,6 +606,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
           : starved
             ? 'Waiting for materials: none in storage.'
             : 'Under construction: builders bring materials from storage, then build.',
+      health,
       stats: [],
       construction: { progress: buildFraction(building), builders, materials, starved },
       trains: [],
@@ -734,6 +754,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     name: siteName(building.kind, building.accepts),
     teamColor: teamHex(world, owner),
     description: BUILDING_DESCRIPTIONS[building.kind],
+    health,
     stats,
     construction: null,
     upgrade,

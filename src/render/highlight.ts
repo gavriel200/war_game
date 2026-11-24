@@ -1,14 +1,10 @@
 /**
  * Post-processing for highlights: renders the scene through an EffectComposer
- * with one OutlinePass. Hovered and selected objects get a soft warm-white
- * edge; where they're hidden behind something (a worker behind a tree), the
- * outline shows through in the team color so units are never lost.
- *
- * One pass for everything: each OutlinePass re-renders the scene's depth, so
- * a second pass would double that cost.
+ * with one cheap outline pass (render/selectionOutline.ts): hovered and
+ * selected objects get a soft warm-white edge that shows through whatever
+ * stands in front, so units are never lost.
  */
 import {
-  Color,
   HalfFloatType,
   type Object3D,
   type PerspectiveCamera,
@@ -19,7 +15,7 @@ import {
   UnsignedByteType,
 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
+import { SelectionOutlinePass } from './selectionOutline';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 
@@ -27,7 +23,7 @@ const EDGE_COLOR = 0xfff1d0;
 
 export class Highlighter {
   private readonly composer: EffectComposer;
-  private readonly outline: OutlinePass;
+  private readonly outline: SelectionOutlinePass;
   private readonly onResize: () => void;
 
   constructor(
@@ -35,7 +31,8 @@ export class Highlighter {
     scene: Scene,
     camera: PerspectiveCamera,
     container: HTMLElement,
-    teamColor: number,
+    /** Kept for callers; the outline no longer tints hidden parts in the team color. */
+    _teamColor: number,
   ) {
     const size = renderer.getDrawingBufferSize(new Vector2());
     // MSAA render target keeps edges smooth (the canvas' own antialiasing
@@ -46,12 +43,7 @@ export class Highlighter {
     this.composer.setSize(container.clientWidth, container.clientHeight);
     this.composer.addPass(new RenderPass(scene, camera));
 
-    this.outline = new OutlinePass(new Vector2(container.clientWidth, container.clientHeight), scene, camera);
-    this.outline.edgeStrength = 3.2;
-    this.outline.edgeGlow = 0.35;
-    this.outline.edgeThickness = 1.3;
-    this.outline.visibleEdgeColor.set(EDGE_COLOR);
-    this.outline.hiddenEdgeColor.copy(new Color(teamColor).lerp(new Color(0xffffff), 0.35));
+    this.outline = new SelectionOutlinePass(scene, camera, size, EDGE_COLOR);
     this.outline.enabled = false;
     this.composer.addPass(this.outline);
     this.composer.addPass(new OutputPass());
@@ -76,8 +68,7 @@ export class Highlighter {
 
   /** Objects to outline this frame (hovered + selected). */
   setTargets(objects: Object3D[]): void {
-    this.outline.selectedObjects = objects;
-    this.outline.enabled = objects.length > 0;
+    this.outline.setTargets(objects);
   }
 
   render(): void {

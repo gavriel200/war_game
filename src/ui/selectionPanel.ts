@@ -21,6 +21,7 @@ import {
   townHallIcon,
   workerPortrait,
   workshopIcon,
+  fighterPortrait,
 } from './icons';
 import type {
   BuildingDetail,
@@ -32,6 +33,7 @@ import type {
   TrainOffer,
   UnitCard,
   UnitDetail,
+  Health,
 } from './selectionInfo';
 
 /** Shift-click on a train button queues this many. */
@@ -74,7 +76,11 @@ export type PanelAction =
   /** Soldiers: set a guard post or a patrol (then click the spot / points). */
   | { kind: 'post'; post: 'guard' | 'patrol'; unitIds: EntityId[] }
   /** Town hall: call the villagers resting inside out (and to work). */
-  | { kind: 'callOut'; buildingId: EntityId; gather: boolean };
+  | { kind: 'callOut'; buildingId: EntityId; gather: boolean }
+  /** Keep only these of the group selected (a kind chip). */
+  | { kind: 'selectOnly'; unitIds: EntityId[] }
+  /** Stop whatever they are doing (X). */
+  | { kind: 'stop'; unitIds: EntityId[] };
 
 export interface SelectionPanelEvents {
   /** A unit card was clicked. Shift = remove from selection. */
@@ -102,6 +108,19 @@ export class SelectionPanel {
       const button = target.closest<HTMLButtonElement>('[data-action]');
       if (!button || button.disabled) return;
       const buildingId = Number(button.dataset['building']);
+      if (button.dataset['action'] === 'stop') {
+        const ids = (button.dataset['units'] ?? '').split(',').filter(Boolean).map(Number);
+        events.onAction({ kind: 'stop', unitIds: ids });
+        return;
+      }
+      if (button.dataset['action'] === 'onlyKind' && this.lastInfo.kind === 'group') {
+        const kind = button.dataset['kind'];
+        events.onAction({
+          kind: 'selectOnly',
+          unitIds: this.lastInfo.units.filter((u) => u.kind === kind).map((u) => u.id),
+        });
+        return;
+      }
       switch (button.dataset['action']) {
         case 'train':
           events.onAction({
@@ -207,9 +226,10 @@ function renderInfo(info: SelectionInfo, armed: EntityId | null): string {
     case 'group':
       return `
         <div class="sel-head"><h3>${info.title}</h3><span class="sel-hint">Click one to pick it · Shift-click to drop</span></div>
+        ${kindChips(info.units)}
         <div class="sel-grid">${info.units.map(card).join('')}</div>
         ${cargoActions(info.units.filter((u) => u.cargo > 0))}
-        ${postActions(info.units)}`;
+        ${postActions(info.units, stopButton(info.units.map((u) => u.id)))}`;
     case 'unit':
       return unitSheet(info.unit);
     case 'building':
@@ -220,11 +240,73 @@ function renderInfo(info: SelectionInfo, armed: EntityId | null): string {
 }
 
 function portrait(kind: UnitKind, teamColor: string): string {
-  return kind === 'miner'
-    ? minerPortrait(teamColor)
-    : kind === 'builder'
-      ? builderPortrait(teamColor)
-      : workerPortrait(teamColor);
+  switch (kind) {
+    case 'miner':
+      return minerPortrait(teamColor);
+    case 'builder':
+      return builderPortrait(teamColor);
+    case 'worker':
+    case 'horse':
+      return workerPortrait(teamColor);
+    case 'scout':
+      return fighterPortrait(teamColor, 'staff', false, false);
+    case 'mountedScout':
+      return fighterPortrait(teamColor, 'staff', true, false);
+    case 'clubman':
+      return fighterPortrait(teamColor, 'club', false, false);
+    case 'rider':
+      return fighterPortrait(teamColor, 'club', true, false);
+    case 'spearman':
+      return fighterPortrait(teamColor, 'spear', false, true);
+    case 'horseSpearman':
+      return fighterPortrait(teamColor, 'spear', true, true);
+    case 'slinger':
+      return fighterPortrait(teamColor, 'sling', false, false);
+    case 'horseSlinger':
+      return fighterPortrait(teamColor, 'sling', true, false);
+    case 'javelineer':
+      return fighterPortrait(teamColor, 'javelin', false, true);
+    case 'horseJavelineer':
+      return fighterPortrait(teamColor, 'javelin', true, true);
+  }
+}
+
+/**
+ * The group's make-up as chips ("4 Clubmen"): click one to keep only that
+ * kind selected (user: a better selection UI; classic RTS sub-selection).
+ */
+function kindChips(units: readonly UnitCard[]): string {
+  const counts = new Map<UnitKind, number>();
+  for (const u of units) counts.set(u.kind, (counts.get(u.kind) ?? 0) + 1);
+  if (counts.size < 2) return '';
+  return `<div class="sel-kinds">${[...counts]
+    .sort((a, b) => b[1] - a[1])
+    .map(
+      ([kind, n]) =>
+        `<button class="sel-kind" data-action="onlyKind" data-kind="${kind}" ${tipAttr({ title: `Only the ${kindPlural(kind, n)}`, body: 'Keep just these selected.' })}><span class="sel-kind-icon">${portrait(kind, units.find((u) => u.kind === kind)?.teamColor ?? '#888')}</span><b>${n}</b> ${kindPlural(kind, n)}</button>`,
+    )
+    .join('')}</div>`;
+}
+
+const KIND_NAMES: Record<UnitKind, [string, string]> = {
+  worker: ['Worker', 'Workers'],
+  miner: ['Miner', 'Miners'],
+  builder: ['Builder', 'Builders'],
+  scout: ['Scout', 'Scouts'],
+  clubman: ['Clubman', 'Clubmen'],
+  spearman: ['Spearman', 'Spearmen'],
+  slinger: ['Slinger', 'Slingers'],
+  javelineer: ['Javelineer', 'Javelineers'],
+  rider: ['Rider', 'Riders'],
+  horseSpearman: ['Lancer', 'Lancers'],
+  horseSlinger: ['Horse slinger', 'Horse slingers'],
+  horseJavelineer: ['Horse javelineer', 'Horse javelineers'],
+  mountedScout: ['Mounted scout', 'Mounted scouts'],
+  horse: ['Horse', 'Horses'],
+};
+
+function kindPlural(kind: UnitKind, n: number): string {
+  return KIND_NAMES[kind][n === 1 ? 0 : 1];
 }
 
 function card(u: UnitCard): string {
@@ -233,6 +315,7 @@ function card(u: UnitCard): string {
       <span class="sel-portrait">${portrait(u.kind, u.teamColor)}</span>
       <span class="sel-badge">${activityIcon(u.activity)}</span>
       <span class="sel-name">${u.name}</span>
+      ${u.hp < u.maxHp ? `<span class="sel-hp" style="--hp:${(u.hp / u.maxHp).toFixed(3)}"></span>` : ''}
       ${miniBar(u.cargo, u.capacity)}
     </button>`;
 }
@@ -244,6 +327,7 @@ function unitSheet(u: UnitDetail): string {
       <div class="sel-big-portrait">${portrait(u.kind, u.teamColor)}</div>
       <div class="sel-body">
         <div class="sel-title"><h3>${u.name}</h3><span class="sel-role">${u.role}</span></div>
+        ${healthBar({ hp: u.hp, max: u.maxHp, note: '' })}
         <div class="sel-activity act-${u.activity}">${activityIcon(u.activity)}<span>${u.activityLabel}</span></div>
         ${bar('Carrying', u.cargo, u.capacity, icon)}
         ${u.cargo > 0 ? cargoActions([u]) : ''}
@@ -251,7 +335,7 @@ function unitSheet(u: UnitDetail): string {
         ${stats(u.stats)}
         ${autoBuildRow(u)}
         ${hawkRow(u)}
-        ${postActions([u])}
+        ${postActions([u], stopButton([u.id]))}
         <div class="sel-line muted small">${u.hint}</div>
       </div>
     </div>`;
@@ -282,18 +366,23 @@ function hawkRow(u: UnitDetail): string {
       ...(blocked ? { warn: blocked } : {}),
       hotkey: 'L',
     },
-  )} ${blocked ? 'disabled' : ''}>🦅 Release hawk</button></div>`;
+  )} ${blocked ? 'disabled' : ''}>🦅 Release hawk<kbd>L</kbd></button></div>`;
 }
 
 /** Guard / Patrol for the soldiers among the units in hand. */
-function postActions(units: readonly { id: EntityId; kind: UnitKind }[]): string {
+function postActions(units: readonly { id: EntityId; kind: UnitKind }[], stop: string): string {
   const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
-  if (soldiers.length === 0) return '';
+  if (soldiers.length === 0) return `<div class="sel-actions">${stop}</div>`;
   const ids = soldiers.map((u) => u.id).join(',');
-  return `<div class="sel-actions">
-    <button class="sel-action" data-action="post" data-post="guard" data-units="${ids}" ${tipAttr({ title: 'Guard', body: 'Click a spot: they stand guard there and go for any enemy who comes near, then come back. Listed in the Rules tab.', hotkey: 'K' })}>🛡 Guard</button>
-    <button class="sel-action" data-action="post" data-post="patrol" data-units="${ids}" ${tipAttr({ title: 'Patrol', body: 'Click the points of a round, right-click to finish: they walk it over and over, fighting whoever they meet. Listed in the Rules tab.', hotkey: 'J' })}>🔁 Patrol</button>
+  return `<div class="sel-actions">${stop}
+    <button class="sel-action" data-action="post" data-post="guard" data-units="${ids}" ${tipAttr({ title: 'Guard', body: 'Click a spot: they stand guard there and go for any enemy who comes near, then come back. Listed in the Rules tab.', hotkey: 'K' })}>🛡 Guard<kbd>K</kbd></button>
+    <button class="sel-action" data-action="post" data-post="patrol" data-units="${ids}" ${tipAttr({ title: 'Patrol', body: 'Click the points of a round, right-click to finish: they walk it over and over, fighting whoever they meet. Listed in the Rules tab.', hotkey: 'J' })}>🔁 Patrol<kbd>J</kbd></button>
   </div>`;
+}
+
+/** Stop (X): drop the current job and stand. */
+function stopButton(ids: readonly EntityId[]): string {
+  return `<button class="sel-action" data-action="stop" data-units="${ids.join(',')}" ${tipAttr({ title: 'Stop', body: 'Drop what they are doing and stand where they are.', hotkey: 'X' })}>✋ Stop<kbd>X</kbd></button>`;
 }
 
 /** Your town hall: pick the banner flying over it (◀ name ▶ steps through the looks). */
@@ -356,6 +445,7 @@ function buildingSheet(b: BuildingDetail, armed: boolean): string {
       <div class="sel-big-portrait">${icon}</div>
       <div class="sel-body">
         <div class="sel-title"><h3>${b.name}</h3>${b.construction ? '<span class="sel-role">Building</span>' : ''}</div>
+        ${b.health && !b.construction ? healthBar(b.health) : ''}
         <div class="sel-line muted">${b.description}</div>
         ${body}
       </div>
@@ -607,6 +697,13 @@ function bar(label: string, value: number, max: number, icon: string): string {
       <span class="sel-bar-track"><span class="sel-bar-fill" style="width:${pct}%"></span></span>
       <span class="sel-bar-value">${value} / ${max}</span>
     </div>`;
+}
+
+/** Health as a bar that turns from green to red as it drops, numbers on it. */
+function healthBar(h: Health): string {
+  const share = h.max > 0 ? Math.max(0, Math.min(1, h.hp / h.max)) : 0;
+  const tone = share > 0.6 ? 'good' : share > 0.3 ? 'warn' : 'bad';
+  return `<div class="sel-health ${tone}" style="--hp:${share.toFixed(3)}"><span class="sel-health-fill"></span><span class="sel-health-text">${h.hp} / ${h.max}${h.note ? ` · ${h.note}` : ''}</span></div>`;
 }
 
 function miniBar(value: number, max: number): string {

@@ -25,6 +25,7 @@ import { SCOUT_VARIANTS } from './scouts';
 import { FOG_STYLES } from './fog';
 import { FAR_FIGURE_STYLES } from './farFigures';
 import { MAP_STYLES } from './mapStyles';
+import { HUD_THEMES } from './hudThemes';
 import { HAWK_VARIANTS } from './hawks';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
@@ -298,6 +299,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       "New: zoom all the way out (or press Tab) and the land becomes a flat map you can command from: pan, select, right-click orders. This is how that map is painted. The 3D scene isn't drawn while it is open, so it is also the fastest view.",
     variants: MAP_STYLES,
+  },
+  {
+    id: 'hudTheme',
+    label: 'HUD Theme',
+    description:
+      'New: the colors and panels of the whole game interface (top bar, selection panel, menus, tooltips). The layout and the new selection panel (live portrait, health bar, orders with hotkeys, group chips) are the same in all. Inspect one to try it in the game.',
+    variants: HUD_THEMES,
   },
   {
     id: 'rocks',
