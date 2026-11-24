@@ -386,6 +386,12 @@ export interface Unit {
   resume: UnitTask | null;
   cargo: Cargo | null;
   path: UnitPath | null;
+  /**
+   * Where its last path search failed (the goal was cut off) and when. It
+   * doesn't search for that spot again for a while (systems/movement.ts): a
+   * failed search floods everything reachable, the most costly kind.
+   */
+  unreachable: { at: Vec2; tick: number } | null;
   /** Builders: go to any site that needs building by themselves when idle (else wait to be sent). */
   autoBuild: boolean;
   /** Ticks spent studying: practice makes a learner faster (RESEARCH.experienceBonus). */

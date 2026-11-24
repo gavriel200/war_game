@@ -34,6 +34,14 @@ const DRIFT_SHARE = 0.25;
  */
 const FINAL_APPROACH_RANGE = 1.5;
 const FINAL_APPROACH_SECONDS = 1.5;
+/**
+ * A spot a search just failed to reach (walled in, across deep water) isn't
+ * searched again from the same unit for this long, nor any spot this close
+ * to it. A failed search visits every reachable cell; raiders chasing people
+ * behind a wall ran two a tick and dropped a siege to 6 fps.
+ */
+const UNREACHABLE_SECONDS = 3;
+const UNREACHABLE_RADIUS_SQ = 4 * 4;
 
 export type MoveResult = 'moving' | 'arrived' | 'stuck';
 
@@ -80,10 +88,16 @@ export function moveAlong(
     unit.path = null;
     return 'arrived';
   }
-  const path =
-    unit.path && !unit.path.approaching && sameGoal(unit, unit.path.goal, goal)
-      ? unit.path
-      : planPath(world, unit, goal, null, route);
+  const cutOff = knownUnreachable(world, unit, goal);
+  const current = unit.path && !unit.path.approaching ? unit.path : null;
+  // A path that stops short keeps being walked while its goal is still known
+  // to be cut off, however the goal drifts (a chased enemy behind a wall).
+  const keep = current && (sameGoal(unit, current.goal, goal) || (!current.complete && cutOff));
+  if (!keep && cutOff) {
+    unit.path = null;
+    return 'stuck';
+  }
+  const path = keep && current ? current : planPath(world, unit, goal, null, route);
   const step = terrainStep(world, unit);
   const last = path.waypoints.length - 1;
 
@@ -106,6 +120,16 @@ export function moveAlong(
   }
   if (stepToward(unit.pos, waypoint, step, isLast ? 0.05 : WAYPOINT_REACHED)) path.index++;
   return 'moving';
+}
+
+/** Whether a search for `goal` failed lately (see UNREACHABLE_SECONDS). */
+function knownUnreachable(world: World, unit: Unit, goal: Vec2): boolean {
+  const u = unit.unreachable;
+  return (
+    u !== null &&
+    world.tick - u.tick < UNREACHABLE_SECONDS / TICK_SECONDS &&
+    distanceSq(u.at, goal) <= UNREACHABLE_RADIUS_SQ
+  );
 }
 
 /** Whether a path planned to `planned` still serves `goal` (see DRIFT_SHARE). */
@@ -166,6 +190,7 @@ function planPath(
   route: RouteMode = 'fastest',
 ): UnitPath {
   const result = findPath(world.nav, unit.pos, goal, route, unit.owner);
+  unit.unreachable = result.complete ? null : { at: { x: goal.x, z: goal.z }, tick: world.tick };
   const path: UnitPath = {
     goal: { x: goal.x, z: goal.z },
     waypoints: result.waypoints,

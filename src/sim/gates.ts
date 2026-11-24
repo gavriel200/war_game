@@ -11,7 +11,7 @@
 import { footprintOf } from './buildings';
 import { UNIT_DEFS, WALLS } from './config';
 import { distanceSq } from './core/vec2';
-import { forEachFootprintCell } from './nav/navGrid';
+import { forEachFootprintCell, setGateCell } from './nav/navGrid';
 import type { Building } from './types';
 import type { World } from './world';
 
@@ -47,8 +47,6 @@ export function gateSystem(world: World): void {
 export function setGate(world: World, gate: Building, delta: 1 | -1): void {
   forEachFootprintCell(world.nav, footprintOf(gate), gate.pos, 0.2, (idx) => {
     if (idx < 0) return;
-    const n = Math.max(0, (world.nav.gates[idx] ?? 0) + delta);
-    world.nav.gates[idx] = n;
-    world.nav.gateOwner[idx] = n > 0 ? gate.owner : -1;
+    setGateCell(world.nav, idx, Math.max(0, (world.nav.gates[idx] ?? 0) + delta), gate.owner);
   });
 }

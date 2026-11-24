@@ -32,6 +32,12 @@ export interface NavGrid {
   readonly gates: Uint8Array;
   /** Whose gate covers each cell (-1: none): only that player's people walk through it. */
   readonly gateOwner: Int8Array;
+  /**
+   * Bumped whenever a cell opens or closes (blockers, gates), so what's
+   * derived from walkability (nav/regions.ts) knows to redo itself. Write
+   * blockers and gates only through `addBlocker` / `setGateCell`.
+   */
+  version: number;
 }
 
 /** "Whoever": a cost query not made for one player's unit (gates count as open). */
@@ -60,6 +66,7 @@ export function buildNavGrid(spec: TerrainSpec): NavGrid {
     climbFactor: new Float32Array(size * size).fill(1),
     gates: new Uint8Array(size * size),
     gateOwner: new Int8Array(size * size).fill(-1),
+    version: 0,
   };
 }
 
@@ -188,6 +195,19 @@ export function forEachFootprintCell(
  */
 export function markFootprint(grid: NavGrid, footprint: Footprint, at: Vec2, delta: 1 | -1): void {
   forEachFootprintCell(grid, footprint, at, NAV.clearance, (idx) => {
-    if (idx >= 0) grid.blockers[idx] = Math.max(0, (grid.blockers[idx] ?? 0) + delta);
+    if (idx >= 0) addBlocker(grid, idx, delta);
   });
+}
+
+/** One more (+1) or one less (-1) thing blocking cell `idx` (never below zero). */
+export function addBlocker(grid: NavGrid, idx: number, delta: 1 | -1): void {
+  grid.blockers[idx] = Math.max(0, (grid.blockers[idx] ?? 0) + delta);
+  grid.version++;
+}
+
+/** Sets how many gates cover cell `idx` and whose they are (`count` 0: no gate). */
+export function setGateCell(grid: NavGrid, idx: number, count: number, owner: number): void {
+  grid.gates[idx] = count;
+  grid.gateOwner[idx] = count > 0 ? owner : -1;
+  grid.version++;
 }

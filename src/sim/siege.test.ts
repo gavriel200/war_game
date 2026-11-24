@@ -127,6 +127,44 @@ describe('walls and gates under attack', () => {
     expect(raiders.some((r) => r.pos.z < 10)).toBe(true);
   });
 
+  it('a raider chasing someone behind the wall breaks in instead of circling outside', () => {
+    const world = walled();
+    const inside = spawnUnit(world, 'spearman', 0, { x: 0, z: 4 });
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: 18 });
+    raider.task = { kind: 'attack', targetId: inside.id };
+    runUntil(world, () => raider.task.kind === 'breach', 20 * 30);
+    expect(raider.task.kind).toBe('breach');
+    // It comes back for its man once the wall is open.
+    expect(raider.resume?.kind).toBe('attackMove');
+  });
+
+  it("a cut-off spot isn't searched again for a while (a failed search costs the whole map)", () => {
+    const world = walled();
+    const walker = spawnUnit(world, 'worker', 1, { x: 0, z: 13.6 });
+    enqueueCommand(world, {
+      type: 'move',
+      playerId: 1,
+      unitIds: [walker.id],
+      target: { x: 0, z: 0 },
+      route: 'direct',
+    });
+    runTicks(world, 2);
+    const failed = walker.unreachable;
+    expect(failed).not.toBeNull();
+    // Walks the partial path to the wall, then stops; a new order nearby doesn't search again.
+    runUntil(world, () => walker.task.kind === 'idle', 20 * 20);
+    enqueueCommand(world, {
+      type: 'move',
+      playerId: 1,
+      unitIds: [walker.id],
+      target: { x: 1, z: 1 },
+      route: 'direct',
+    });
+    runTicks(world, 2);
+    expect(walker.task.kind).toBe('idle');
+    expect(walker.unreachable?.tick).toBe(failed?.tick);
+  });
+
   it('a gate shuts when enemies come near and opens when they have gone', () => {
     const world = walled();
     world.players[0]!.techs.push('gates');

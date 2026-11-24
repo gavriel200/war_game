@@ -14,6 +14,7 @@ import type { Vec2 } from '../core/vec2';
 import { MIN_SURFACE_COST } from '../config';
 import type { RouteMode } from '../types';
 import { ANYONE, cellCenter, cellCost, cellIndex, type NavGrid } from './navGrid';
+import { nearestInRegion, regionLabels, startRegion } from './regions';
 
 const SQRT2 = Math.SQRT2;
 /** The 8 neighbors (step in i, step in j, distance), as flat arrays for the hot loop. */
@@ -172,6 +173,17 @@ export function findPath(
   if (start < 0 || goal < 0) return { waypoints: [], complete: false };
   if (start === goal) return { waypoints: [goalWalkable ? to : cellCenter(grid, goal)], complete: true };
 
+  // A goal cut off from here (behind a wall, across deep water): aim straight
+  // for the nearest cell that can be reached instead of searching everything
+  // reachable to find that out (the costliest search there is).
+  const labels = regionLabels(grid, who);
+  const region = startRegion(grid, labels, start);
+  const cutOff = region !== 0 && labels[goal] !== region;
+  if (cutOff) {
+    goal = nearestInRegion(grid, labels, region, goal, start);
+    if (goal < 0) return { waypoints: [], complete: false };
+  }
+
   const s = getScratch(cells);
   // Generation stamps instead of clearing ~1.3 MB of arrays per search: a
   // cell's g and parent count only if it was seen in this search (`epoch`).
@@ -311,8 +323,8 @@ export function findPath(
 
   const points = cellsPath.slice(1).map((k) => cellCenter(grid, k));
   const gs = cellsPath.slice(1).map((k) => s.g[k] ?? 0);
-  const complete = reached && goalWalkable;
-  if (reached && goalWalkable && points.length > 0) points[points.length - 1] = { x: to.x, z: to.z };
+  const complete = reached && goalWalkable && !cutOff;
+  if (complete && points.length > 0) points[points.length - 1] = { x: to.x, z: to.z };
   const waypoints =
     mode === 'direct' ? smooth(grid, from, points, who) : smoothByCost(grid, from, points, gs, who);
   return { waypoints, complete };
