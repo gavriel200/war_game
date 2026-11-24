@@ -40,6 +40,20 @@ with "Needs your review". Full loop: [docs/DESIGN_WORKFLOW.md](docs/DESIGN_WORKF
   every suite fails with "Cannot read properties of undefined (reading
   'config')". Git itself is fine in either shell.
 
+## ⚠ Working rules: one to-do list, smart work, speed and UX
+
+- **[docs/plans/TODO.md](docs/plans/TODO.md) is the master to-do list.** Every request
+  goes in at the start of a task (split into checkable items); tick `[x]` when it
+  merges, `[~]` + a note when partly done. Detail checklists may live beside it, linked.
+  Keep it current: it's how nothing gets lost between sessions.
+- **Graphify first** for code-structure questions: `graphify query "<question>"`
+  (graph in `graphify-out/`, gitignored); `graphify update .` after merging (free).
+- **Token-smart:** read only the lines needed, patch many files with one script,
+  don't re-read what you just edited, measure instead of guessing.
+- **Every feature: performance and UI/UX.** Check its frame cost (Dev tab FPS meter,
+  `?stress=N`, `npm run perf`) on the target laptop, and that its UI is clear, compact
+  and consistent with the HUD, before calling it done.
+
 ## Commands
 
 ```
