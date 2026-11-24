@@ -13,19 +13,13 @@
 import type { Vec2 } from '../core/vec2';
 import { MIN_SURFACE_COST } from '../config';
 import type { RouteMode } from '../types';
-import { ANYONE, cellCenter, cellCost, cellIndex, type NavGrid, routeCost } from './navGrid';
+import { ANYONE, cellCenter, cellCost, cellIndex, type NavGrid } from './navGrid';
 
 const SQRT2 = Math.SQRT2;
-const NEIGHBORS: readonly (readonly [number, number, number])[] = [
-  [1, 0, 1],
-  [-1, 0, 1],
-  [0, 1, 1],
-  [0, -1, 1],
-  [1, 1, SQRT2],
-  [1, -1, SQRT2],
-  [-1, 1, SQRT2],
-  [-1, -1, SQRT2],
-];
+/** The 8 neighbors (step in i, step in j, distance), as flat arrays for the hot loop. */
+const NEIGHBOR_DI = [1, -1, 0, 0, 1, 1, -1, -1] as const;
+const NEIGHBOR_DJ = [0, 0, 1, -1, 1, -1, 1, -1] as const;
+const NEIGHBOR_DIST = [1, 1, 1, 1, SQRT2, SQRT2, SQRT2, SQRT2] as const;
 
 /** How far (m) to look for open ground when the start is off the grid. */
 const START_SEARCH_METERS = 4;
@@ -166,7 +160,6 @@ export function findPath(
   mode: RouteMode = 'fastest',
   who: number = ANYONE,
 ): PathResult {
-  const cost = (k: number): number => routeCost(grid, k, mode, who);
   const minCost = mode === 'fastest' ? MIN_SURFACE_COST : 1;
   const cells = grid.size * grid.size;
   let start = cellIndex(grid, from.x, from.z);
@@ -189,7 +182,6 @@ export function findPath(
     s.epoch = 1;
   }
   const epoch = s.epoch;
-  const gOf = (k: number): number => (s.seen[k] === epoch ? (s.g[k] ?? Infinity) : Infinity);
   const gi = goal % grid.size;
   const gj = (goal - gi) / grid.size;
   const heuristic = (k: number): number => {
@@ -242,9 +234,26 @@ export function findPath(
     return top;
   };
 
-  s.g[start] = 0;
-  s.parent[start] = -1;
-  s.seen[start] = epoch;
+  // The hot loop. Same search as a plain A* over routeCost (same costs, same
+  // float operation order, same heap tie-breaks, so the very same paths) with
+  // the cell cost read straight from the grid's arrays, once per cell.
+  const { gates, gateOwner, blockers, terrainCost, surfaceFactor, climbFactor } = grid;
+  const size = grid.size;
+  const direct = mode === 'direct';
+  /** cellCost(grid, k, who), inlined. */
+  const openCost = (k: number): number => {
+    if ((gates[k] as number) > 0) {
+      if (who !== ANYONE && gateOwner[k] !== who) return 0;
+      return terrainCost[k] as number;
+    }
+    if ((blockers[k] as number) > 0) return 0;
+    return (terrainCost[k] as number) * (surfaceFactor[k] as number) * (climbFactor[k] as number);
+  };
+  const { g, parent, seen, done } = s;
+
+  g[start] = 0;
+  parent[start] = -1;
+  seen[start] = epoch;
   push(start, heuristic(start));
   let best = start;
   let bestH = heuristic(start);
@@ -252,8 +261,8 @@ export function findPath(
 
   while (heapSize > 0) {
     const cur = pop();
-    if (s.done[cur] === epoch) continue;
-    s.done[cur] = epoch;
+    if (done[cur] === epoch) continue;
+    done[cur] = epoch;
     if (cur === goal) {
       reached = true;
       break;
@@ -263,28 +272,33 @@ export function findPath(
       bestH = h;
       best = cur;
     }
-    const ci = cur % grid.size;
-    const cj = (cur - ci) / grid.size;
+    const ci = cur % size;
+    const cj = (cur - ci) / size;
     // The start cell may be blocked (a unit pressed against a wall): price it as plain ground.
-    const curCost = cost(cur) > 0 ? cost(cur) : 1;
-    for (const [di, dj, dist] of NEIGHBORS) {
+    const rawCur = openCost(cur);
+    const curRoute = direct && rawCur > 0 ? 1 : rawCur;
+    const curCost = curRoute > 0 ? curRoute : 1;
+    const gCur = g[cur] as number;
+    for (let n = 0; n < 8; n++) {
+      const di = NEIGHBOR_DI[n] as number;
+      const dj = NEIGHBOR_DJ[n] as number;
       const ni = ci + di;
       const nj = cj + dj;
-      if (ni < 0 || nj < 0 || ni >= grid.size || nj >= grid.size) continue;
-      const nk = nj * grid.size + ni;
-      if (s.done[nk] === epoch) continue;
-      const nCost = cost(nk);
-      if (nCost <= 0) continue;
+      if (ni < 0 || nj < 0 || ni >= size || nj >= size) continue;
+      const nk = nj * size + ni;
+      if (done[nk] === epoch) continue;
+      const rawN = openCost(nk);
+      if (rawN <= 0) continue;
+      const nCost = direct ? 1 : rawN;
       // No squeezing diagonally between two blocked cells.
       if (di !== 0 && dj !== 0) {
-        if (cellCost(grid, cj * grid.size + ni, who) <= 0 || cellCost(grid, nj * grid.size + ci, who) <= 0)
-          continue;
+        if (openCost(cj * size + ni) <= 0 || openCost(nj * size + ci) <= 0) continue;
       }
-      const tentative = (s.g[cur] ?? 0) + dist * (curCost + nCost) * 0.5;
-      if (tentative < gOf(nk)) {
-        s.g[nk] = tentative;
-        s.parent[nk] = cur;
-        s.seen[nk] = epoch;
+      const tentative = gCur + (NEIGHBOR_DIST[n] as number) * (curCost + nCost) * 0.5;
+      if (seen[nk] !== epoch || tentative < (g[nk] as number)) {
+        g[nk] = tentative;
+        parent[nk] = cur;
+        seen[nk] = epoch;
         push(nk, tentative + heuristic(nk));
       }
     }

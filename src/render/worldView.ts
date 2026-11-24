@@ -4,7 +4,17 @@
  * Each frame it reconciles: creates views for new entities, updates existing
  * ones, removes views whose entity is gone. Views never mutate the World.
  */
-import { type Camera, Group, Mesh, type Object3D, type Scene, type Vector3 } from 'three';
+import {
+  type Camera,
+  Frustum,
+  Group,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  type Scene,
+  Sphere,
+  type Vector3,
+} from 'three';
 import type { ActiveDesign } from '../design/design';
 import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
@@ -37,6 +47,13 @@ import { AutoBatch } from './batching/autoBatch';
 import { refreshMatrices, setMatricesFrozen } from './batching/freeze';
 
 export type PickKind = 'unit' | 'building' | 'node';
+
+/**
+ * A unit farther than this (m) outside the view isn't posed or drawn: no
+ * animation, matrices or draw for what no one can see. The margin keeps
+ * shadows falling into view and long spears at the edge right.
+ */
+const UNIT_CULL_MARGIN = 3;
 
 /** Seconds a stump stays, then seconds it takes to sink away. */
 const REMAINS_LINGER = 60;
@@ -75,6 +92,9 @@ export interface FogQuery {
 export class WorldView {
   private readonly root = new Group();
   private readonly units = new Map<EntityId, UnitView>();
+  private readonly frustum = new Frustum();
+  private readonly viewProjection = new Matrix4();
+  private readonly cullSphere = new Sphere();
   private readonly nodes = new Map<EntityId, NodeView>();
   private readonly highlightScratch: Object3D[] = [];
   private readonly buildings = new Map<EntityId, BuildingView>();
@@ -283,14 +303,29 @@ export class WorldView {
     const isHovered = (kind: PickKind, id: EntityId): boolean => f.hover?.kind === kind && f.hover.id === id;
 
     // Units
+    f.camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(
+      this.viewProjection.multiplyMatrices(f.camera.projectionMatrix, f.camera.matrixWorldInverse),
+    );
     for (const unit of world.units.values()) {
       let view = this.units.get(unit.id);
+      const fresh = !view;
       if (!view) {
         view = new UnitView(unit, this.design, getPlayer(world, unit.owner).color);
         this.units.set(unit.id, view);
         this.root.add(view.root);
       }
       const ring = ringState(f.selection.units.has(unit.id), isHovered('unit', unit.id));
+      // Off screen (and not selected): left as it was, hidden, until it comes back into view.
+      this.cullSphere.center.set(unit.pos.x, view.root.position.y + 0.8, unit.pos.z);
+      this.cullSphere.radius = UNIT_CULL_MARGIN;
+      const hawkUp = unit.task.kind === 'hawk'; // it circles metres away, maybe in view
+      if (!fresh && ring === 'none' && !hawkUp && !this.frustum.intersectsSphere(this.cullSphere)) {
+        view.root.visible = false;
+        setMatricesFrozen(view.root, true);
+        continue;
+      }
+      setMatricesFrozen(view.root, false);
       view.update(unit, world, f.alpha, f.dt, f.time, ring);
       if (view.root.visible) this.batchUnit(unit.id, view);
       view.root.visible = !f.fog || unit.owner === f.fog.player || f.fog.seen(unit.pos.x, unit.pos.z);

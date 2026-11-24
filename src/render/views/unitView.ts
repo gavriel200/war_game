@@ -98,8 +98,11 @@ export class UnitView {
   private yaw = 0;
   private walkPhase = 0;
   private lastDip = 0;
-  /** Water drops falling from a forester's hands (shown only while watering). */
-  private readonly drops = new Group();
+  /**
+   * Water drops falling from a forester's hands (shown only while watering),
+   * built on first need: every unit carrying 8 hidden objects cost matrix work.
+   */
+  private drops: Group | null = null;
   /** The horse under a rider, or the horse itself for a wild horse. */
   private horse: HorseModel | null = null;
   /** A pack horse led beside a worker fitted with one. */
@@ -124,14 +127,6 @@ export class UnitView {
     this.ring = new SelectionRing(0.55, teamColor);
     this.root.add(this.model.root, this.ring.root);
     this.setMount(unit.kind);
-    for (let i = 0; i < 7; i++) {
-      const drop = new Mesh(DROP, DROP_MATERIAL);
-      drop.position.set((i % 3) * 0.05 - 0.05, 0, 0);
-      this.drops.add(drop);
-    }
-    this.drops.position.set(0, 0, 0.55);
-    this.drops.visible = false;
-    this.root.add(this.drops);
   }
 
   /**
@@ -166,6 +161,20 @@ export class UnitView {
     h.root.rotation.set(0, -angle, 0);
     h.root.rotateZ(0.35);
     animateHawk(h, time, unit.id);
+  }
+
+  private waterDrops(): Group {
+    if (this.drops) return this.drops;
+    const drops = new Group();
+    for (let i = 0; i < 7; i++) {
+      const drop = new Mesh(DROP, DROP_MATERIAL);
+      drop.position.set((i % 3) * 0.05 - 0.05, 0, 0);
+      drops.add(drop);
+    }
+    drops.position.set(0, 0, 0.55);
+    this.root.add(drops);
+    this.drops = drops;
+    return drops;
   }
 
   /** False while the unit is inside a building. */
@@ -235,7 +244,7 @@ export class UnitView {
       action = 'tend';
       if (task.job === 'water') {
         // A thin stream of drops from the hands to the roots.
-        this.drops.children.forEach((d, i) => {
+        this.waterDrops().children.forEach((d, i) => {
           d.position.y = 0.55 - ((time * 1.6 + i / 7) % 1) * 0.55;
         });
       }
@@ -261,8 +270,10 @@ export class UnitView {
     if (this.model.shield) this.model.shield.visible = hasTech(world, unit.owner, 'shields');
     this.updateSledge(unit, world, carrying);
     this.updateHorses(unit, moving);
-    this.drops.visible = action === 'tend' && task.kind === 'tend' && task.job === 'water';
-    this.drops.rotation.y = this.yaw;
+    if (this.drops) {
+      this.drops.visible = action === 'tend' && task.kind === 'tend' && task.job === 'water';
+      this.drops.rotation.y = this.yaw;
+    }
     animateHuman(this.model, {
       action,
       walkPhase: this.walkPhase,
