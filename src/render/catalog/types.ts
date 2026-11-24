@@ -42,7 +42,8 @@ export type CatalogCategory =
   | 'rocks'
   | 'flora'
   | 'fog'
-  | 'baseFlag';
+  | 'baseFlag'
+  | 'farFigures';
 
 export interface VariantMeta {
   /** Stable id stored in design/choices.json. Never rename once published. */

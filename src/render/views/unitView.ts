@@ -182,6 +182,53 @@ export class UnitView {
     return this.root.visible;
   }
 
+  /** Facing (radians, 0 = +z): where a far figure turns too. */
+  get facing(): number {
+    return this.yaw;
+  }
+
+  /** Drawn as a far figure (render/farCrowd.ts): the full model is hidden. */
+  private far = false;
+
+  get isFar(): boolean {
+    return this.far;
+  }
+
+  /**
+   * Switches between the full model and a far figure drawn elsewhere. Far,
+   * everything this view draws hides (the root stays, for picking and
+   * position); near again, `update` shows what the unit needs.
+   */
+  setFar(on: boolean): void {
+    if (on === this.far) return;
+    this.far = on;
+    this.model.root.visible = !on && this.kind !== 'horse';
+    if (this.horse) this.horse.root.visible = !on;
+    if (on) {
+      if (this.packHorse) this.packHorse.root.visible = false;
+      if (this.sledge) this.sledge.root.visible = false;
+      if (this.drops) this.drops.visible = false;
+    }
+  }
+
+  /**
+   * The far-figure update: only where it stands and which way it faces (no
+   * pose, no gear), what a few pixels can show.
+   */
+  updateFar(unit: Unit, world: World, alpha: number, dt: number): void {
+    if (unit.kind !== this.kind) this.swapModel(unit.kind);
+    this.root.visible = !isInside(unit);
+    if (!this.root.visible) return;
+    const x = lerp(unit.prevPos.x, unit.pos.x, alpha);
+    const z = lerp(unit.prevPos.z, unit.pos.z, alpha);
+    const dip = groundDip(world, x, z);
+    this.root.position.set(x, terrainHeight(world.terrain, x, z) - dip, z);
+    this.lastDip = dip;
+    const dx = unit.pos.x - unit.prevPos.x;
+    const dz = unit.pos.z - unit.prevPos.z;
+    if (dx * dx + dz * dz > 1e-8) this.yaw = turnToward(this.yaw, Math.atan2(dx, dz), TURN_RATE * dt);
+  }
+
   /**
    * @param alpha  interpolation factor between the previous and current tick
    * @param dt     real seconds since the last frame (for smoothing only)
@@ -352,6 +399,11 @@ export class UnitView {
     this.model.root.rotation.y = this.yaw;
     this.root.add(this.model.root);
     this.setMount(kind);
+    if (this.far) {
+      // Retrained while drawn far: the new model stays hidden too.
+      this.model.root.visible = false;
+      if (this.horse) this.horse.root.visible = false;
+    }
   }
 }
 

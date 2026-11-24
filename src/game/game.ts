@@ -83,6 +83,7 @@ import { AlertTracker, edgeArrow } from '../ui/alerts';
 import type { ActiveDesign } from '../design/design';
 import { GAME_SPEEDS, GameLoop } from './gameLoop';
 import { FrameStats, formatFrameReport } from '../ui/frameStats';
+import type { FarFigureStyle } from '../render/catalog/farFigures';
 
 /** Where the player's banner choice is remembered (this browser). */
 const BANNER_KEY = 'war-game.banner';
@@ -1182,6 +1183,11 @@ export class Game {
   }
 
   /** Shows or hides the fog of war (dev). */
+  /** Dev: draw far units in this look (`?far=<id>`) before one is picked in the lab. */
+  setFarFigures(style: FarFigureStyle | null): void {
+    this.view.setFarFigures(style);
+  }
+
   /** Dev FPS meter in the top bar; remembered in this browser. */
   setFpsMeter(on: boolean): void {
     this.fpsMeter = on;

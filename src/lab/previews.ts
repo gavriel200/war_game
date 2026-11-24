@@ -65,6 +65,7 @@ import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { FLAG_VARIANTS } from '../render/catalog/flags';
 import { HALL_FLAG_SPOT } from '../render/catalog/townHallLevels';
 import { SCOUT_VARIANTS } from '../render/catalog/scouts';
+import { FAR_FIGURE_STYLES, FAR_ROLES } from '../render/catalog/farFigures';
 import { animateHawk, HAWK_VARIANTS } from '../render/catalog/hawks';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
@@ -551,6 +552,39 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
           time,
         }),
       );
+    }
+    case 'farFigures': {
+      // Every role in a row, yours in front and an enemy's behind, with a
+      // full worker at the end of the row for scale and comparison.
+      const style = resolveVariant(FAR_FIGURE_STYLES, variantId);
+      const group = new Group();
+      const rows: [number, number][] = [
+        [s.teamColor, 0],
+        [0xb83a2e, -2.6],
+      ];
+      for (const [team, z] of rows) {
+        const teamMaterial = PAINTED_FLAT.clone();
+        teamMaterial.color.setHex(team);
+        FAR_ROLES.forEach((role, i) => {
+          const figure = style.build(role);
+          const x = (i - (FAR_ROLES.length - 1) / 2) * 1.05;
+          for (const [geometry, material] of [
+            [figure.plain, PAINTED_FLAT],
+            [figure.team, teamMaterial],
+          ] as const) {
+            const mesh = new Mesh(geometry, material);
+            mesh.position.set(x, 0, z);
+            mesh.rotation.y = Math.PI; // facing the camera
+            mesh.castShadow = true;
+            group.add(mesh);
+          }
+        });
+      }
+      const full = s.design.worker.build(s.teamColor);
+      animateHuman(full, { action: 'idle', walkPhase: 0, swing: 0, time: 0 });
+      full.root.position.set(((FAR_ROLES.length + 1) / 2) * 1.05, 0, 0);
+      group.add(full.root);
+      return showcase(s, group, 9, 0.75, 1, 0.35);
     }
     case 'hawk': {
       // The hawk circling low over a scout standing on watch (lower than in

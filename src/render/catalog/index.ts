@@ -23,6 +23,7 @@ import { WATER_STYLES } from './water';
 import { FLAG_VARIANTS } from './flags';
 import { SCOUT_VARIANTS } from './scouts';
 import { FOG_STYLES } from './fog';
+import { FAR_FIGURE_STYLES } from './farFigures';
 import { HAWK_VARIANTS } from './hawks';
 import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
@@ -282,6 +283,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'The standard by the town hall that marks your base. #1 is the one the hall had; the new ones are cloth that sways, tall enough to clear the roof.',
     variants: FLAG_VARIANTS,
+  },
+  {
+    id: 'farFigures',
+    label: 'Far-away People',
+    description:
+      'New (for speed): what people turn into when the camera is far from them (past ~55 m, about 25 px tall). Each is one tiny shape drawn for a whole crowd at once, so hundreds of units cost a few draws. The full models stay up close; until you pick one, they are used at every distance.',
+    variants: FAR_FIGURE_STYLES,
   },
   {
     id: 'rocks',

@@ -43,6 +43,8 @@ import { TownHallView } from './views/townHallView';
 import type { FlagVariant } from './catalog/flags';
 import { TreeView } from './views/treeView';
 import { UnitView } from './views/unitView';
+import { FarCrowd } from './farCrowd';
+import type { FarFigureStyle } from './catalog/farFigures';
 import { AutoBatch } from './batching/autoBatch';
 import { refreshMatrices, setMatricesFrozen } from './batching/freeze';
 
@@ -54,6 +56,15 @@ export type PickKind = 'unit' | 'building' | 'node';
  * shadows falling into view and long spears at the edge right.
  */
 const UNIT_CULL_MARGIN = 3;
+
+/**
+ * Units farther than this from the camera (m) are drawn as far figures
+ * (catalog/farFigures.ts) once a look is picked; back to the full model
+ * nearer than FAR_LEAVE (the gap keeps a unit at the edge from flickering).
+ * At FAR_ENTER a person is ~25 px tall on a 1080p screen.
+ */
+const FAR_ENTER = 55;
+const FAR_LEAVE = 50;
 
 /** Seconds a stump stays, then seconds it takes to sink away. */
 const REMAINS_LINGER = 60;
@@ -114,6 +125,8 @@ export class WorldView {
   private readonly buildingBatches = new Map<EntityId, AutoBatch>();
   /** Each player's banner, where it isn't the design's base flag (the player chose another). */
   private readonly flags = new Map<number, FlagVariant>();
+  /** Far-away units, drawn together (null until a far look is picked). */
+  private crowd: FarCrowd | null = null;
 
   constructor(
     scene: Scene,
@@ -122,6 +135,18 @@ export class WorldView {
   ) {
     this.root.name = 'world';
     scene.add(this.root);
+    this.setFarFigures(design.farFigures);
+  }
+
+  /** Draws far units in `style` from now on; null: always the full models. */
+  setFarFigures(style: FarFigureStyle | null): void {
+    if (this.crowd) {
+      this.root.remove(this.crowd.root);
+      this.crowd.dispose();
+    }
+    this.crowd = style ? new FarCrowd(style) : null;
+    if (this.crowd) this.root.add(this.crowd.root);
+    if (!this.crowd) for (const view of this.units.values()) view.setFar(false);
   }
 
   private createNodeView(node: ResourceNode, world: World): NodeView {
@@ -307,6 +332,8 @@ export class WorldView {
     this.frustum.setFromProjectionMatrix(
       this.viewProjection.multiplyMatrices(f.camera.projectionMatrix, f.camera.matrixWorldInverse),
     );
+    const cam = f.camera.position;
+    this.crowd?.begin();
     for (const unit of world.units.values()) {
       let view = this.units.get(unit.id);
       const fresh = !view;
@@ -325,11 +352,31 @@ export class WorldView {
         setMatricesFrozen(view.root, true);
         continue;
       }
+      const seen = !f.fog || unit.owner === f.fog.player || f.fog.seen(unit.pos.x, unit.pos.z);
+      if (this.crowd && ring === 'none' && !hawkUp && !fresh) {
+        const dx = unit.pos.x - cam.x;
+        const dy = view.root.position.y - cam.y;
+        const dz = unit.pos.z - cam.z;
+        const limit = view.isFar ? FAR_LEAVE : FAR_ENTER;
+        view.setFar(dx * dx + dy * dy + dz * dz > limit * limit);
+      } else view.setFar(false);
+      if (view.isFar && this.crowd) {
+        // A few pixels tall: no pose, no matrices, one instance in the crowd.
+        setMatricesFrozen(view.root, true);
+        view.updateFar(unit, world, f.alpha, f.dt);
+        if (view.root.visible && seen) {
+          const p = view.root.position;
+          this.crowd.add(unit.kind, p.x, p.y, p.z, view.facing, getPlayer(world, unit.owner).color);
+        }
+        view.root.visible = view.root.visible && seen;
+        continue;
+      }
       setMatricesFrozen(view.root, false);
       view.update(unit, world, f.alpha, f.dt, f.time, ring);
       if (view.root.visible) this.batchUnit(unit.id, view);
-      view.root.visible = !f.fog || unit.owner === f.fog.player || f.fog.seen(unit.pos.x, unit.pos.z);
+      view.root.visible = seen;
     }
+    this.crowd?.end();
     for (const [id, view] of this.units) {
       if (!world.units.has(id)) {
         this.unitBatches.get(id)?.batch.dispose();
