@@ -85,7 +85,9 @@ plan, introduced incrementally:
    model (settlement produces X wood/min, army of N moves along a road).
    Switching tiers is seamless when the camera jumps.
 2. **Sim in a Web Worker.** `sim/` already has no DOM/three dependencies, so
-   it can move to a worker: Commands in, snapshots/deltas out.
+   it can move to a worker: Commands in, snapshots/deltas out. Not yet worth
+   it (measured 2026-11: ~5 ms a tick at ~800 units, while render reads the
+   World directly in many places).
 3. **Data-oriented hot paths.** When unit counts demand it, move hot
    components to typed arrays (struct-of-arrays) and add a spatial hash for
    neighbor queries; port the heaviest systems (pathfinding) to WASM if needed.
