@@ -14,7 +14,21 @@ export interface ScreenRect {
   bottom: number;
 }
 
-export class Picker {
+/**
+ * What the input controller asks of a view: the 3D scene (Picker) or the
+ * strategic map (ui/strategicMap.ts), so every order works on both.
+ */
+export interface PickSource {
+  ground(clientX: number, clientY: number): Vec2 | null;
+  node(clientX: number, clientY: number): EntityId | null;
+  building(clientX: number, clientY: number): EntityId | null;
+  pick(clientX: number, clientY: number): Hover | null;
+  unit(clientX: number, clientY: number): EntityId | null;
+  unitsInRect(rect: ScreenRect): EntityId[];
+  unitsOnScreen(): EntityId[];
+}
+
+export class Picker implements PickSource {
   private readonly raycaster = new Raycaster();
   private readonly ndc = new Vector2();
   private readonly tmp = new Vector3();

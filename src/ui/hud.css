@@ -43,6 +43,17 @@ body {
   outline: none;
 }
 
+/* The strategic map lies over the 3D canvas, under the HUD (ui/strategicMap.ts). */
+#app canvas.strategic-map {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+#app canvas.strategic-map.hidden {
+  display: none;
+}
+
 .hud {
   position: absolute;
   inset: 0;

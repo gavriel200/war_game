@@ -40,6 +40,7 @@ import { FLAG_VARIANTS, type FlagVariant } from '../render/catalog/flags';
 import { SCOUT_VARIANTS, type ScoutVariant } from '../render/catalog/scouts';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { FAR_FIGURE_STYLES, type FarFigureStyle } from '../render/catalog/farFigures';
+import { MAP_STYLES, type MapStyle } from '../render/catalog/mapStyles';
 import { HAWK_VARIANTS, type HawkVariant } from '../render/catalog/hawks';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
@@ -99,6 +100,8 @@ export interface ActiveDesign {
    * picks one in the lab: until then every unit keeps its full model.
    */
   farFigures: FarFigureStyle | null;
+  /** The strategic map's look (catalog/mapStyles.ts); the first until one is picked. */
+  strategicMap: MapStyle;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -144,5 +147,6 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     scout: resolveVariant(SCOUT_VARIANTS, pick('scout')),
     baseFlag: resolveVariant(FLAG_VARIANTS, pick('baseFlag')),
     farFigures: pick('farFigures') ? resolveVariant(FAR_FIGURE_STYLES, pick('farFigures')) : null,
+    strategicMap: resolveVariant(MAP_STYLES, pick('strategicMap')),
   };
 }

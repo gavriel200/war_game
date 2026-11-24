@@ -76,6 +76,7 @@ import { ControlGroups } from '../input/controlGroups';
 import { villagerName } from '../ui/names';
 import type { PanelAction } from '../ui/selectionPanel';
 import { Minimap } from '../ui/minimap';
+import { StrategicMap } from '../ui/strategicMap';
 import type { Vec2 } from '../sim/core/vec2';
 import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
 import { FLAG_VARIANTS, type FlagVariant } from '../render/catalog/flags';
@@ -318,6 +319,10 @@ export class Game {
   private marks: Highlight[] | null = null;
   private marksTimer = 0;
   private readonly minimap: Minimap;
+  /** The flat command map (Tab, or zoom all the way out). */
+  private readonly map: StrategicMap;
+  /** The 3D camera's footprint when the map opened (drawn on it as "where you were"). */
+  private mapView: Vec2[] = [];
   private readonly footprintRay = new Raycaster();
   private readonly footprintPlane = new Plane();
   private readonly footprintNdc = new Vector2();
@@ -563,6 +568,10 @@ export class Game {
       },
     });
 
+    this.map = new StrategicMap(canvas, this.world, design, LOCAL_PLAYER, () => this.fog, {
+      onExit: (at) => this.closeMap(at),
+    });
+    this.camera.onZoomOutPastLimit = () => this.openMap();
     this.picker = new Picker(this.ctx.camera, canvas, this.view, terrainMesh);
     this.input = new InputController({
       canvas,
@@ -687,6 +696,10 @@ export class Game {
 
   private frame(alpha: number, dt: number): void {
     this.time += dt;
+    if (this.map.open) {
+      this.mapFrame(dt);
+      return;
+    }
     this.camera.update(dt);
     this.input.update();
     this.selection.prune(this.world);
@@ -738,6 +751,55 @@ export class Game {
       fog: this.fog,
     });
     this.updateAlertArrows();
+  }
+
+  /**
+   * A frame with the strategic map open: the sim, input, fog and HUD run;
+   * nothing 3D is posed or drawn (the map covers it), the cheapest view.
+   */
+  private mapFrame(dt: number): void {
+    this.input.update();
+    this.selection.prune(this.world);
+    this.fog.update(this.world, dt);
+    this.handleEvents();
+    this.alerts.update(this.world.tick * TICK_SECONDS);
+    this.map.update(dt, {
+      localPlayer: LOCAL_PLAYER,
+      selected: this.selection.units,
+      hover: this.input.hover,
+      view: this.mapView,
+      alerts: this.alerts.alerts,
+      time: this.time,
+    });
+    this.updateHud(dt);
+  }
+
+  /** Opens the strategic map (Tab, or zooming out past the 3D limit). */
+  openMap(): void {
+    if (this.map.open) return;
+    // Corners past the horizon reach far off the land: hold the outline to the map.
+    const h = this.world.terrain.playableHalfSize;
+    this.mapView = this.viewFootprint().map((p) => ({
+      x: Math.max(-h, Math.min(h, p.x)),
+      z: Math.max(-h, Math.min(h, p.z)),
+    }));
+    this.map.show();
+    this.input.usePicker(this.map);
+    this.camera.enabled = false;
+    this.minimap.root.classList.add('hidden');
+    this.hud.setAlertArrows([]);
+    this.hud.setMarkers(null);
+    this.reachRings.hide();
+  }
+
+  /** Back to 3D, looking at `at` from far out (or where the camera was). */
+  closeMap(at?: Vec2): void {
+    if (!this.map.open) return;
+    this.map.hide();
+    this.input.usePicker(this.picker);
+    this.camera.enabled = true;
+    if (at) this.camera.jumpTo(at, 60);
+    this.minimap.root.classList.remove('hidden');
   }
 
   /** Throwers' reach on the ground: all of yours while Ctrl is held, else the selected ones. */
@@ -1314,6 +1376,11 @@ export class Game {
       return;
     }
     switch (e.code) {
+      case 'Tab':
+        e.preventDefault();
+        if (this.map.open) this.closeMap();
+        else this.openMap();
+        break;
       case 'Space':
         this.loop.paused = !this.loop.paused;
         e.preventDefault();

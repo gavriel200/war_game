@@ -444,6 +444,12 @@ decision → consequences.
 - **Decision:** Canvas antialiasing off. Presets in `game/graphicsQuality.ts` (Dev tab, remembered, `?gfx=`): High (the picked look, default), Medium (2×, 8-bit buffer, far figures from 42 m), Low (no MSAA, 85 % resolution, far figures from 32 m).
 - **Consequences:** High is unchanged to the eye. The presets live in the Dev tab until there's a settings menu.
 
+## 047: The strategic map is a second view the input controller can ask
+
+- **Context:** "Allow a full zoomout for topdown view with simple 2d showing the map."
+- **Decision:** `ui/strategicMap.ts` paints the world on a 2D canvas over the 3D one (`ui/mapPainter.ts`, look picked in the lab: `catalog/mapStyles.ts`). It implements `PickSource` (what is under a screen point), and the input controller swaps to it while the map is open, so selection, box-select and every right-click order are the same code in both views. The 3D scene is neither posed nor drawn meanwhile.
+- **Consequences:** Placing buildings still wants the 3D view (no ghost on the map). The map is also the cheapest view (2 ms a frame with 640 units).
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.
