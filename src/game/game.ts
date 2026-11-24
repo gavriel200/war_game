@@ -82,9 +82,11 @@ import { FLAG_VARIANTS, type FlagVariant } from '../render/catalog/flags';
 import { AlertTracker, edgeArrow } from '../ui/alerts';
 import type { ActiveDesign } from '../design/design';
 import { GAME_SPEEDS, GameLoop } from './gameLoop';
+import { FrameStats, formatFrameReport } from '../ui/frameStats';
 
 /** Where the player's banner choice is remembered (this browser). */
 const BANNER_KEY = 'war-game.banner';
+const FPS_KEY = 'war-game.fps';
 
 /** The human player's id. */
 export const LOCAL_PLAYER: PlayerId = 0;
@@ -317,6 +319,8 @@ export class Game {
   private readonly pendingEvents: SimEvent[] = [];
   private readonly tmp = new Vector3();
   private fps = 60;
+  private fpsMeter = false;
+  private frameStats = new FrameStats();
   /** Where the local player is under attack (minimap pulses, edge arrows). */
   private readonly alerts = new AlertTracker();
   /** What the local player sees (render-side); the Dev tab or ?fog=0 turns it off. */
@@ -404,6 +408,10 @@ export class Game {
             this.setFog(!this.fog.enabled);
             return;
           }
+          if (cheat === 'fps') {
+            this.setFpsMeter(!this.fpsMeter);
+            return;
+          }
           const me = this.world.players[LOCAL_PLAYER];
           this.issue(
             cheat === 'researchAll' || cheat === 'spawnRaiders'
@@ -463,6 +471,13 @@ export class Game {
       },
       import.meta.env.DEV,
     );
+    let fpsSaved = false;
+    try {
+      fpsSaved = localStorage.getItem(FPS_KEY) === '1';
+    } catch {
+      // Storage blocked: start with the meter off.
+    }
+    if (fpsSaved) this.setFpsMeter(true);
     const ghost = new PlacementGhost(this.ctx.scene, this.world.terrain, (kind, store) => {
       switch (kind) {
         case 'townHall': {
@@ -1065,6 +1080,7 @@ export class Game {
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,
       fogOn: this.fog.enabled,
+      fpsOn: this.fpsMeter,
       devUnlockAll: this.world.players[LOCAL_PLAYER]?.devUnlockAll ?? false,
       workforce,
       forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
@@ -1072,6 +1088,10 @@ export class Game {
       groups: this.groups.summary(this.world),
     });
 
+    if (this.fpsMeter) {
+      const report = this.frameStats.add(dt);
+      if (report) this.hud.setFps(formatFrameReport(report));
+    }
     if (this.hud.debugVisible) {
       this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * 0.05;
       const info = this.ctx.renderer.info.render;
@@ -1162,6 +1182,19 @@ export class Game {
   }
 
   /** Shows or hides the fog of war (dev). */
+  /** Dev FPS meter in the top bar; remembered in this browser. */
+  setFpsMeter(on: boolean): void {
+    this.fpsMeter = on;
+    this.frameStats = new FrameStats();
+    this.hud.setFps(on ? '…' : null);
+    try {
+      if (on) localStorage.setItem(FPS_KEY, '1');
+      else localStorage.removeItem(FPS_KEY);
+    } catch {
+      // Storage blocked: the meter just won't be remembered.
+    }
+  }
+
   setFog(on: boolean): void {
     this.fog.enabled = on;
     this.fog.update(this.world, 0, true);

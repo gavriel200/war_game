@@ -209,6 +209,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   }
   if (params.get('highlight') === '1') game.showHighlights(true);
   if (params.get('fog') === '0') game.setFog(false);
+  if (params.get('fps') === '1') game.setFpsMeter(true);
   if (params.get('batch') === '0') setAutoBatching(false);
   const stress = Number(params.get('stress') ?? 0);
   if (stress > 0) addStressLoad(world, stress, LOCAL_PLAYER);

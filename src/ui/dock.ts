@@ -126,7 +126,7 @@ export interface DockEvents {
   onResearchFocus: (branch: string | null) => void;
 }
 
-export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll' | 'spawnRaiders' | 'fog';
+export type DevCheat = 'researchAll' | 'instantBuild' | 'unlockAll' | 'spawnRaiders' | 'fog' | 'fps';
 
 export interface DockState {
   buildOffers: readonly BuildOffer[];
@@ -139,6 +139,8 @@ export interface DockState {
   devInstantBuild: boolean;
   /** Fog of war shown (a dev toggle, render-only). */
   fogOn: boolean;
+  /** The FPS meter shown in the top bar (a dev toggle, render-only). */
+  fpsOn: boolean;
   /** Dev cheat: every topic, building and level open. */
   devUnlockAll: boolean;
   /** The player's forest rules (Rules tab). */
@@ -819,6 +821,7 @@ function devHtml(state: DockState): string {
   const cheats = `
     <button class="dock-dev ${unlock ? 'on' : ''}" data-cheat="unlockAll" ${unlockTip}>🔓 Unlock all: ${unlock ? 'on' : 'off'}</button>
     <button class="dock-dev ${state.fogOn ? 'on' : ''}" data-cheat="fog" ${tipAttr({ title: 'Fog of war', body: 'Land out of sight is veiled and enemies there are hidden. Off: see the whole map (also ?fog=0).' })}>🌫 Fog: ${state.fogOn ? 'on' : 'off'}</button>
+    <button class="dock-dev ${state.fpsOn ? 'on' : ''}" data-cheat="fps" ${tipAttr({ title: 'FPS meter', body: 'Frames per second, frame time and the slowest frame of the last half second, in the top bar. Remembered in this browser (also ?fps=1). The backquote key shows the full debug readout.' })}>⏱ FPS: ${state.fpsOn ? 'on' : 'off'}</button>
     <button class="dock-dev" data-cheat="spawnRaiders" ${tipAttr({ title: 'Spawn raiders', body: 'A band of raiders (clubmen, a spearman, slingers) appears at the east edge and marches on your town hall.' })}>⚔ Raiders</button>
     <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>📜 Research all</button>
     <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>⚒ Instant build: ${instant ? 'on' : 'off'}</button>`;

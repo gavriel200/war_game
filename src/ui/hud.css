@@ -244,6 +244,17 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* Dev FPS meter: fixed width so the bar doesn't jitter as digits change. */
+.hud-fps {
+  min-width: 20ch;
+  color: var(--text-dim, var(--text));
+  font:
+    12px/24px Consolas,
+    monospace;
+  text-align: right;
+  white-space: nowrap;
+}
+
 /* Speed: a segmented brass control (pause, x1 … x16). */
 .hud-speed {
   pointer-events: auto;

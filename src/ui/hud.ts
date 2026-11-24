@@ -44,6 +44,7 @@ export interface HudState {
   route: RouteMode;
   devInstantBuild: boolean;
   fogOn: boolean;
+  fpsOn: boolean;
   devUnlockAll: boolean;
   workforce: WorkforceView;
   forestRules: ForestRules;
@@ -165,6 +166,7 @@ export class Hud {
   private readonly speedLabel: HTMLElement;
   private readonly help: HTMLElement;
   private readonly debug: HTMLElement;
+  private readonly fps: HTMLElement;
   private readonly legend: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly selectBox: HTMLElement;
@@ -202,6 +204,7 @@ export class Hud {
         <div class="hud-cluster">
           <button class="hud-btn hud-route" data-ref="route"></button>
           <div class="hud-speed" data-ref="speed">${SPEED_BUTTONS}</div>
+          <div class="hud-fps hidden" data-ref="fps"></div>
           <div class="hud-clock" data-ref="clock">0:00</div>
           <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>✎</a>
           <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
@@ -256,6 +259,7 @@ export class Hud {
     this.speedLabel = this.ref('speed');
     this.help = this.ref('help');
     this.debug = this.ref('debug');
+    this.fps = this.ref('fps');
     this.legend = this.ref('legend');
     this.hint = this.ref('hint');
     this.selectBox = this.ref('box');
@@ -470,6 +474,12 @@ export class Hud {
 
   setDebugText(text: string): void {
     setText(this.debug, text);
+  }
+
+  /** The top-bar FPS meter: `null` hides it. */
+  setFps(text: string | null): void {
+    this.fps.classList.toggle('hidden', text === null);
+    if (text !== null) setText(this.fps, text);
   }
 
   private ref(name: string): HTMLElement {
