@@ -587,27 +587,40 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 9, 0.75, 1, 0.35);
     }
     case 'hawk': {
-      // The hawk circling low over a scout standing on watch (lower than in
-      // the game, so it fills the preview), plus a close one gliding still.
+      // The hawk on a scout's fist (Falconry, not flying), the same look
+      // circling low overhead in another plumage, and a row of perched birds
+      // showing the coats each scout's hawk can wear.
       const hawk = resolveVariant(HAWK_VARIANTS, variantId);
       const group = new Group();
       const scout = s.design.scout.build(s.teamColor);
-      animateHuman(scout, { action: 'idle', walkPhase: 0, swing: 0, time: 0 });
+      const onFist = hawk.build(0);
+      onFist.perch(true);
+      onFist.root.rotation.x = Math.PI / 2;
+      onFist.root.position.set(0, -0.04, onFist.feet + 0.02);
+      scout.lHand.add(onFist.root);
+      animateHuman(scout, { action: 'idle', walkPhase: 0, swing: 0, time: 0, falconer: true });
       group.add(scout.root);
-      const flier = hawk.build();
+      const flier = hawk.build(1);
       group.add(flier.root);
-      const still = hawk.build();
-      still.root.position.set(2.3, 2.0, -0.9);
-      still.root.rotation.set(0.15, 0.8, 0.25);
-      group.add(still.root);
-      const preview = showcase(s, group, 3.6, 0.6, 1, 1.4);
+      for (let coat = 0; coat < 4; coat++) {
+        const bird = hawk.build(coat);
+        bird.perch(true);
+        const post = new Mesh(
+          new CylinderGeometry(0.04, 0.05, 1.1, 6),
+          new MeshStandardMaterial({ color: 0x6a4a30 }),
+        );
+        post.position.set(-0.9 + coat * 0.6, 0.55, 1.2);
+        bird.root.position.set(-0.9 + coat * 0.6, 1.1 + bird.feet, 1.2);
+        bird.root.rotation.y = 0.4;
+        group.add(post, bird.root);
+      }
+      const preview = showcase(s, group, 2.6, 0.3, 1.5, 0.25);
       return withUpdate(preview, (_dt, time) => {
         const angle = time * 0.7;
-        flier.root.position.set(Math.cos(angle) * 2.4, 2.6 + Math.sin(time) * 0.2, Math.sin(angle) * 2.4);
+        flier.root.position.set(Math.cos(angle) * 1.8, 2.3 + Math.sin(time) * 0.2, Math.sin(angle) * 1.8);
         flier.root.rotation.set(0, -angle, 0);
         flier.root.rotateZ(0.35);
         animateHawk(flier, time, 1);
-        animateHawk(still, time * 0.5, 3);
       });
     }
     case 'gold': {

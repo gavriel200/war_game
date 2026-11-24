@@ -115,6 +115,8 @@ export class UnitView {
   private readonly coat: number;
   /** A scout's hawk, circling while it is up (built on first release). */
   private hawk: HawkModel | null = null;
+  /** The same bird on the scout's left fist while it isn't flying (after Falconry). */
+  private perched: HawkModel | null = null;
 
   constructor(
     unit: Unit,
@@ -133,14 +135,15 @@ export class UnitView {
    * The hawk circles high over a scout whose hawk is up (sim/hawks.ts),
    * banking into the turn; it climbs away and drops in at the ends.
    */
-  private updateHawk(unit: Unit, time: number): void {
+  private updateHawk(unit: Unit, world: World, time: number): void {
     const up = unit.task.kind === 'hawk';
+    this.updatePerch(unit, world, up);
     if (!up) {
       if (this.hawk) this.hawk.root.visible = false;
       return;
     }
     if (!this.hawk) {
-      this.hawk = this.looks.hawk.build();
+      this.hawk = this.looks.hawk.build(this.coat);
       // It circles metres away: drawn on its own, outside the unit's merged figure.
       this.hawk.root.userData['noBatch'] = true;
       this.root.add(this.hawk.root);
@@ -161,6 +164,26 @@ export class UnitView {
     h.root.rotation.set(0, -angle, 0);
     h.root.rotateZ(0.35);
     animateHawk(h, time, unit.id);
+  }
+
+  /**
+   * A scout with Falconry carries its hawk on the left fist (user: "while
+   * it doesn't fly it sits on the arm"); released, the fist is empty.
+   */
+  private updatePerch(unit: Unit, world: World, up: boolean): void {
+    const falconer =
+      (unit.kind === 'scout' || unit.kind === 'mountedScout') && hasTech(world, unit.owner, 'falconry');
+    const show = falconer && !up;
+    if (show && !this.perched) {
+      const bird = this.looks.hawk.build(this.coat);
+      bird.perch(true);
+      // The fist's frame with the forearm held forward: its +z is up, -y is ahead.
+      bird.root.rotation.x = Math.PI / 2;
+      bird.root.position.set(0, -0.04, bird.feet + 0.02);
+      this.model.lHand.add(bird.root);
+      this.perched = bird;
+    }
+    if (this.perched) this.perched.root.visible = show;
   }
 
   private waterDrops(): Group {
@@ -242,7 +265,7 @@ export class UnitView {
     const z = lerp(unit.prevPos.z, unit.pos.z, alpha);
     const dip = groundDip(world, x, z);
     this.root.position.set(x, terrainHeight(world.terrain, x, z) - dip, z);
-    this.updateHawk(unit, time);
+    this.updateHawk(unit, world, time);
     // Going down into or up out of a trench: clamber instead of walking.
     const climbing = dt > 0 && Math.abs(dip - this.lastDip) / dt > CLIMB_RATE;
     this.lastDip = dip;
@@ -329,6 +352,7 @@ export class UnitView {
       time: time + unit.id * 3.7,
       load: unit.cargo?.resource ?? 'wood',
       mounted: this.horse !== null,
+      falconer: this.perched?.root.visible === true,
     });
 
     this.ring.update(ring, time);
@@ -394,6 +418,8 @@ export class UnitView {
 
   private swapModel(kind: UnitKind): void {
     this.root.remove(this.model.root);
+    // The perched hawk sat on the old model's fist.
+    this.perched = null;
     this.kind = kind;
     this.model = buildUnitModel(this.looks, kind, this.teamColor);
     this.model.root.rotation.y = this.yaw;

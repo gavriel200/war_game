@@ -16,6 +16,7 @@ import { createMountainRock } from '../mountainRock';
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
 import { CATALOG } from './index';
+import { HAWK_VARIANTS } from './hawks';
 import { FAR_FIGURE_STYLES, FAR_ROLES } from './farFigures';
 import { MOUNTAIN_STYLES } from './mountains';
 import { ROCK_STYLES } from './rocks';
@@ -636,5 +637,35 @@ describe('far-away people', () => {
         // The team color shows on every person (a wild horse has none).
         if (role !== 'horse') expect(figure.team.getAttribute('position').count).toBeGreaterThan(0);
       }
+  });
+});
+
+describe('hawks', () => {
+  it('every look builds in each coat, perches (feet down, wings folded) and flies again', () => {
+    for (const v of HAWK_VARIANTS)
+      for (let coat = 0; coat < 4; coat++) {
+        const hawk = v.build(coat);
+        const span = (): number => new Box3().setFromObject(hawk.root).getSize(new Vector3()).x;
+        const open = span();
+        hawk.perch(true);
+        expect(span(), `${v.id} folds its wings`).toBeLessThan(open * 0.6);
+        expect(hawk.feet).toBeGreaterThan(0);
+        hawk.perch(false);
+        expect(span()).toBeCloseTo(open, 5);
+      }
+  });
+
+  it('round 2 looks give different scouts differently colored birds', () => {
+    for (const v of HAWK_VARIANTS.filter((h) => h.round >= 2)) {
+      const colors = (coat: number): string => {
+        const out: number[] = [];
+        v.build(coat).root.traverse((o) => {
+          const m = (o as Mesh).material as { color?: { getHex(): number } } | undefined;
+          if (m?.color) out.push(m.color.getHex());
+        });
+        return out.join(',');
+      };
+      expect(colors(0), v.id).not.toBe(colors(1));
+    }
   });
 });
