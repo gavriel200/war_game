@@ -181,7 +181,12 @@ function updateAttack(world: World, unit: Unit, task: AttackTask): void {
   if (d > reach + slack) {
     // Close in until the target is within reach (a little inside it).
     const stop = reach * 0.9 + UNIT_DEFS[unit.kind].radius + UNIT_DEFS[target.kind].radius;
-    moveAlong(world, unit, target.pos, stop);
+    if (moveAlong(world, unit, target.pos, stop) === 'stuck') {
+      // Out of reach (behind a wall, across the river): break in if there's
+      // a wall or gate at hand, else let it go and carry on.
+      unit.path = null;
+      if (!breakThrough(world, unit, target.pos, false)) resumeWork(unit);
+    }
     return;
   }
   unit.path = null;
@@ -272,25 +277,29 @@ function nearestPointOf(b: Building, from: Vec2): Vec2 {
 /**
  * The way to `goal` is shut: go for the nearest enemy gate within reach of
  * where it stopped, else knock a hole in the nearest enemy wall; with
- * neither about, stand.
+ * neither about, stand (`idleIfNone`) or carry on as it was. True when it
+ * found something to break.
  */
-function breakThrough(world: World, unit: Unit, goal: Vec2): void {
+function breakThrough(world: World, unit: Unit, goal: Vec2, idleIfNone = true): boolean {
   const gate = nearestEnemyGate(world, unit, 6);
   if (gate) {
     unit.resume = unit.task.kind === 'attackMove' ? unit.task : { kind: 'attackMove', target: { ...goal } };
     unit.task = { kind: 'attack', targetId: gate.id };
     unit.path = null;
-    return;
+    return true;
   }
   const wall = enemyWallNear(world, unit.owner, unit.pos, 3.5);
   if (wall) {
     unit.resume = unit.task.kind === 'attackMove' ? unit.task : { kind: 'attackMove', target: { ...goal } };
     unit.task = { kind: 'breach', at: wall.point };
     unit.path = null;
-    return;
+    return true;
   }
-  unit.task = { kind: 'idle' };
-  unit.path = null;
+  if (idleIfNone) {
+    unit.task = { kind: 'idle' };
+    unit.path = null;
+  }
+  return false;
 }
 
 function nearestEnemyGate(world: World, unit: Unit, range: number): Building | undefined {

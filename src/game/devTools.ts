@@ -18,6 +18,9 @@
  *   ?raids=1       raids switched on; the first band sets out 20 s in (then every few minutes)
  *   ?raids=0       no raids (a new game has them on by default)
  *   ?stress=300    300 extra units (workers gathering, your soldiers, raiders marching in) to measure performance
+ *   ?far=pawns     far units as this far-figure look (lab Far-away People; ?far=0 off)
+ *   ?gfx=low       graphics preset (high | medium | low; also in the Dev tab)
+ *   ?fps=1         the FPS meter in the top bar
  *   ?batch=0       draw every model part on its own (no merging; to compare performance)
  *   ?tab=research  open a tab of the command dock (build | research | people | rules | dev)
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
@@ -28,6 +31,8 @@
  *   ?map=frontier  play the big map (mountains, river) instead of the starter map
  *                  (read by main.ts, since the map is chosen before the game exists)
  */
+import { isGraphicsQuality } from './graphicsQuality';
+import { FAR_FIGURE_STYLES } from '../render/catalog/farFigures';
 import { setRaids } from '../sim/systems/raids';
 import { addStressLoad } from '../sim/stress';
 import { autoBatchStats, setAutoBatching } from '../render/batching/autoBatch';
@@ -209,6 +214,14 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   }
   if (params.get('highlight') === '1') game.showHighlights(true);
   if (params.get('fog') === '0') game.setFog(false);
+  if (params.get('fps') === '1') game.setFpsMeter(true);
+  const gfx = params.get('gfx');
+  if (isGraphicsQuality(gfx)) game.setGraphicsQuality(gfx);
+  const far = params.get('far');
+  if (far)
+    game.setFarFigures(
+      far === '0' ? null : (FAR_FIGURE_STYLES.find((s) => s.id === far) ?? FAR_FIGURE_STYLES[0] ?? null),
+    );
   if (params.get('batch') === '0') setAutoBatching(false);
   const stress = Number(params.get('stress') ?? 0);
   if (stress > 0) addStressLoad(world, stress, LOCAL_PLAYER);

@@ -42,6 +42,7 @@ import { costTotal } from '../cost';
 import { applyTrenchCosts } from '../trenches';
 import { distanceSq } from '../core/vec2';
 import { setGate } from '../gates';
+import { addBlocker } from '../nav/navGrid';
 import { emptyStockpile, findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceType, Unit } from '../types';
@@ -290,7 +291,7 @@ function finishSite(world: World, site: Building): void {
   if (line.blocks) {
     // A band wide enough that unit bodies (not just centers) stay clear, with no gaps on diagonals.
     for (const idx of polylineCells(world.nav, points, lineBand(line))) {
-      world.nav.blockers[idx] = (world.nav.blockers[idx] ?? 0) + 1;
+      addBlocker(world.nav, idx, 1);
     }
   }
   // Fences and trenches keep their segments (drawn as panels / the dug shape).

@@ -39,6 +39,7 @@ import { WATER_STYLES, type WaterStyle } from '../render/catalog/water';
 import { FLAG_VARIANTS, type FlagVariant } from '../render/catalog/flags';
 import { SCOUT_VARIANTS, type ScoutVariant } from '../render/catalog/scouts';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
+import { FAR_FIGURE_STYLES, type FarFigureStyle } from '../render/catalog/farFigures';
 import { HAWK_VARIANTS, type HawkVariant } from '../render/catalog/hawks';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
@@ -93,6 +94,11 @@ export interface ActiveDesign {
   hawk: HawkVariant;
   scout: ScoutVariant;
   baseFlag: FlagVariant;
+  /**
+   * How units look from far (catalog/farFigures.ts). Null until the user
+   * picks one in the lab: until then every unit keeps its full model.
+   */
+  farFigures: FarFigureStyle | null;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -137,5 +143,6 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     hawk: resolveVariant(HAWK_VARIANTS, pick('hawk')),
     scout: resolveVariant(SCOUT_VARIANTS, pick('scout')),
     baseFlag: resolveVariant(FLAG_VARIANTS, pick('baseFlag')),
+    farFigures: pick('farFigures') ? resolveVariant(FAR_FIGURE_STYLES, pick('farFigures')) : null,
   };
 }

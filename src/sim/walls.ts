@@ -10,6 +10,7 @@ import { BUILDING_DEFS, SURFACES, WALL_TIERS, WALLS } from './config';
 import type { Vec2 } from './core/vec2';
 import { polylineCells, setSurface } from './ground';
 import { lineBand } from './buildings';
+import { addBlocker } from './nav/navGrid';
 import type { PlayerId, Structure } from './types';
 import type { World } from './world';
 
@@ -94,7 +95,7 @@ function breach(world: World, segment: Structure, at: Vec2): void {
     for (const idx of polylineCells(world.nav, [p0, p1], lineBand(line))) {
       const surface = SURFACES[world.ground.surface[idx] ?? 0] ?? 'none';
       if (!WALL_TIERS.includes(surface)) continue;
-      world.nav.blockers[idx] = Math.max(0, (world.nav.blockers[idx] ?? 0) - 1);
+      addBlocker(world.nav, idx, -1);
       setSurface(world, idx, 'none');
     }
   const pieces: Structure[] = [];

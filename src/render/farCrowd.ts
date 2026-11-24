@@ -1,0 +1,116 @@
+/**
+ * Draws every far-away unit (catalog/farFigures.ts) as instances: per role
+ * one instanced mesh for the painted part and one for the team-tinted part,
+ * whatever the number of units. Refilled every frame by WorldView (units
+ * walk); nothing here reads the World.
+ */
+import { Color, Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
+import type { FarFigure, FarFigureStyle, FarRole } from './catalog/farFigures';
+import { PAINTED_FLAT } from './models/geometryKit';
+
+interface RoleBatch {
+  figure: FarFigure;
+  plain: InstancedMesh;
+  team: InstancedMesh;
+  count: number;
+}
+
+const FIRST_CAPACITY = 32;
+const UP = new Vector3(0, 1, 0);
+const tmpMatrix = new Matrix4();
+const tmpQuat = new Quaternion();
+const tmpPos = new Vector3();
+const ONE = new Vector3(1, 1, 1);
+const tmpColor = new Color();
+
+export class FarCrowd {
+  readonly root = new Group();
+  private readonly batches = new Map<FarRole, RoleBatch>();
+
+  constructor(private readonly style: FarFigureStyle) {
+    this.root.name = 'far-crowd';
+  }
+
+  /** Starts a frame: no one is drawn until added again. */
+  begin(): void {
+    for (const b of this.batches.values()) b.count = 0;
+  }
+
+  /** One far unit this frame: standing at (x, y, z), facing `yaw` (0 = +z), in `teamColor`. */
+  add(role: FarRole, x: number, y: number, z: number, yaw: number, teamColor: number): void {
+    let batch = this.batch(role);
+    if (batch.count >= batch.plain.instanceMatrix.count) batch = this.grow(role, batch);
+    tmpMatrix.compose(tmpPos.set(x, y, z), tmpQuat.setFromAxisAngle(UP, yaw), ONE);
+    batch.plain.setMatrixAt(batch.count, tmpMatrix);
+    batch.team.setMatrixAt(batch.count, tmpMatrix);
+    batch.team.setColorAt(batch.count, tmpColor.setHex(teamColor));
+    batch.count++;
+  }
+
+  /** Ends a frame: uploads what was added. */
+  end(): void {
+    for (const b of this.batches.values()) {
+      for (const mesh of [b.plain, b.team]) {
+        mesh.count = b.count;
+        mesh.visible = b.count > 0;
+        if (b.count > 0) mesh.instanceMatrix.needsUpdate = true;
+      }
+      if (b.count > 0 && b.team.instanceColor) b.team.instanceColor.needsUpdate = true;
+    }
+  }
+
+  dispose(): void {
+    for (const b of this.batches.values()) {
+      b.plain.dispose();
+      b.team.dispose();
+      b.figure.plain.dispose();
+      b.figure.team.dispose();
+    }
+    this.batches.clear();
+    this.root.clear();
+  }
+
+  private batch(role: FarRole): RoleBatch {
+    let b = this.batches.get(role);
+    if (b) return b;
+    const figure = this.style.build(role);
+    b = { figure, ...this.meshes(figure, FIRST_CAPACITY), count: 0 };
+    this.batches.set(role, b);
+    return b;
+  }
+
+  /** Twice the room, keeping what this frame already added. */
+  private grow(role: FarRole, b: RoleBatch): RoleBatch {
+    const bigger = this.meshes(b.figure, b.plain.instanceMatrix.count * 2);
+    for (let i = 0; i < b.count; i++) {
+      b.plain.getMatrixAt(i, tmpMatrix);
+      bigger.plain.setMatrixAt(i, tmpMatrix);
+      bigger.team.setMatrixAt(i, tmpMatrix);
+      b.team.getColorAt(i, tmpColor);
+      bigger.team.setColorAt(i, tmpColor);
+    }
+    this.root.remove(b.plain, b.team);
+    b.plain.dispose();
+    b.team.dispose();
+    const grown = { figure: b.figure, ...bigger, count: b.count };
+    this.batches.set(role, grown);
+    return grown;
+  }
+
+  private meshes(figure: FarFigure, capacity: number): { plain: InstancedMesh; team: InstancedMesh } {
+    const make = (geometry: FarFigure['plain']): InstancedMesh => {
+      const mesh = new InstancedMesh(geometry, PAINTED_FLAT, capacity);
+      mesh.count = 0;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      // Instances are spread over the map; WorldView only adds units in view.
+      mesh.frustumCulled = false;
+      this.root.add(mesh);
+      return mesh;
+    };
+    const plain = make(figure.plain);
+    const team = make(figure.team);
+    team.setColorAt(0, tmpColor.setHex(0xffffff));
+    return { plain, team };
+  }
+}

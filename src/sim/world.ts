@@ -130,6 +130,7 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     resume: null,
     cargo: null,
     path: null,
+    unreachable: null,
     autoBuild: UNIT_DEFS[kind].autoBuildDefault,
     studied: 0,
     gear: 'none',

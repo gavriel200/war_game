@@ -16,6 +16,7 @@ import {
   Vector2,
   WebGLRenderTarget,
   type WebGLRenderer,
+  UnsignedByteType,
 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
@@ -57,6 +58,20 @@ export class Highlighter {
 
     this.onResize = () => this.composer.setSize(container.clientWidth, container.clientHeight);
     window.addEventListener('resize', this.onResize);
+  }
+
+  /**
+   * Frame buffer quality: MSAA `samples` (0: none) and a half-float or an
+   * 8-bit buffer (game/graphicsQuality.ts); `pixelRatio` renders sharper or softer.
+   */
+  setQuality(samples: number, halfFloat: boolean, pixelRatio: number, container: HTMLElement): void {
+    for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
+      target.samples = samples;
+      target.texture.type = halfFloat ? HalfFloatType : UnsignedByteType;
+      target.dispose();
+    }
+    this.composer.setPixelRatio(pixelRatio);
+    this.composer.setSize(container.clientWidth, container.clientHeight);
   }
 
   /** Objects to outline this frame (hovered + selected). */

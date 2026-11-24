@@ -426,6 +426,24 @@ decision → consequences.
 - **Decision:** `sim/core/spatialGrid.ts`: a bucket grid rebuilt from the World every tick (never stored in it), queries return candidates in index order so results match the old full scans exactly (checked by checksum).
 - **Consequences:** Determinism untouched; 831 units: 14 ms per tick, pathfinding now the main cost.
 
+## 044: Path search knows cut-off goals from nav regions
+
+- **Context:** A siege with 300 extra units ran at 6 fps: 78% of the frame was A* from raiders chasing people behind walls and marching on a hall inside them. A search whose goal is cut off visits every reachable cell before giving up (~10 ms each).
+- **Decision:** `sim/nav/regions.ts` labels connected regions per player (gates open only to their owner), derived from the grid and rebuilt lazily when the new `NavGrid.version` moves (blockers and gates are written only through `addBlocker` / `setGateCell`). A cut-off goal is known up front; the search aims at the nearest reachable cell, with the walker's own distance weighed in at half (near side of a wall). Reachable goals search exactly as before. Units also remember a failed spot for 3 s, and a chase that can't reach breaks through the nearest enemy gate or wall, else drops the target.
+- **Consequences:** Siege break-in 36 → 2.9 ms per tick. The version counter is also what flow fields need later.
+
+## 045: Far units are drawn as an instanced crowd, in a picked look
+
+- **Context:** "Use more simple models when zooming out." At max zoom people were 690k triangles (drawn twice with shadows) and ~600 draws for figures ~10 px tall.
+- **Decision:** Past a distance from the camera (55 m on High) a unit's full view hides (kept for picking, matrices frozen) and the unit becomes an instance of a tiny per-role figure (`render/farCrowd.ts`, `catalog/farFigures.ts`): two instanced meshes per role, painted and team-tinted. Selected, hovered and hawk-up units stay full. The look is a lab pick; until it's made the game keeps full models.
+- **Consequences:** Max zoom 21 → 36 fps. Far figures don't animate (they turn and slide); fine at that size.
+
+## 046: Graphics presets, measured; the canvas has no MSAA
+
+- **Context:** On the laptop, zoomed out, the GPU's limit was the 4× MSAA half-float frame buffer of the highlighter's composer (off: 36 → 60 fps); shadow map size didn't matter. The canvas had MSAA too, though it only ever shows one full-screen quad.
+- **Decision:** Canvas antialiasing off. Presets in `game/graphicsQuality.ts` (Dev tab, remembered, `?gfx=`): High (the picked look, default), Medium (2×, 8-bit buffer, far figures from 42 m), Low (no MSAA, 85 % resolution, far figures from 32 m).
+- **Consequences:** High is unchanged to the eye. The presets live in the Dev tab until there's a settings menu.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

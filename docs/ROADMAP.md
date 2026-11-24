@@ -201,7 +201,9 @@ Built feature by feature. Each milestone should be playable.
 - Collision and separation use a spatial grid; `?stress=N` and `npm run perf` to measure
 - Path search 3.2× faster (same paths); off-screen units aren't posed or drawn
 - Siege scene 18.5 → 36 fps; 300 extra units 10 → 29.5 fps (play zoom); ~830-unit sim tick 41 → 5.6 ms
-- Open: a graphics quality setting (shadows, antialiasing) for weak GPUs — needs your pick of looks
+- Round 2: sieges no longer stall (cut-off goals: nav regions, 6 → 27 fps with 300 extra units)
+- Far-away people as one instanced crowd (max zoom 21 → 36 fps); 4 looks in the lab await a pick
+- Graphics presets High/Medium/Low and an FPS meter in the Dev tab
 
 ## ⏭ M2.1: Next candidates
 
@@ -215,7 +217,7 @@ Built feature by feature. Each milestone should be playable.
 - Houses for population (instead of research only)
 - Builders fetch from piles on the ground; an order to clear a pile area
 - Hauling for purchases too (training and research pay instantly from storage now)
-- Orient plank boards along the road; road junction blending
+- Road junction blending
 - Construction look options; sapling look options
 - Food (berries, farms)
 

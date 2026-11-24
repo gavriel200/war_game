@@ -16,6 +16,7 @@ import { createMountainRock } from '../mountainRock';
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
 import { CATALOG } from './index';
+import { FAR_FIGURE_STYLES, FAR_ROLES } from './farFigures';
 import { MOUNTAIN_STYLES } from './mountains';
 import { ROCK_STYLES } from './rocks';
 import { TOWN_HALL_VARIANTS } from './townHalls';
@@ -615,5 +616,25 @@ describe('building grounds', () => {
     expect(new Set(counts).size).toBe(5);
     // From II on there is always something built on the yard, not just earth.
     for (const n of counts.slice(1)) expect(n).toBeGreaterThan(counts[0]! / 2);
+  });
+});
+
+describe('far-away people', () => {
+  it('every look builds every role: small, standing on the ground, people-sized', () => {
+    for (const style of FAR_FIGURE_STYLES)
+      for (const role of FAR_ROLES) {
+        const figure = style.build(role);
+        const tris =
+          (figure.plain.getAttribute('position').count + figure.team.getAttribute('position').count) / 3;
+        expect(tris, `${style.id} ${role}`).toBeGreaterThan(10);
+        expect(tris, `${style.id} ${role}`).toBeLessThan(500);
+        figure.plain.computeBoundingBox();
+        const box = figure.plain.boundingBox;
+        expect(box?.min.y ?? -1, `${style.id} ${role}`).toBeGreaterThanOrEqual(-0.01);
+        expect(box?.max.y ?? 0, `${style.id} ${role}`).toBeGreaterThan(1.4);
+        expect(box?.max.y ?? 9, `${style.id} ${role}`).toBeLessThan(3.4);
+        // The team color shows on every person (a wild horse has none).
+        if (role !== 'horse') expect(figure.team.getAttribute('position').count).toBeGreaterThan(0);
+      }
   });
 });
