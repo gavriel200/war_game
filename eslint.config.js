@@ -17,8 +17,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['vite.config.ts', 'tools/**/*.ts', 'eslint.config.js'],
+    files: ['vite.config.ts', 'vitest.perf.config.ts', 'tools/**/*.ts', 'eslint.config.js'],
     languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // Performance runs report their numbers on the console.
+    files: ['**/*.perf.ts'],
+    rules: { 'no-console': 'off' },
   },
   {
     files: ['**/*.test.ts', 'src/sim/testUtils.ts'],

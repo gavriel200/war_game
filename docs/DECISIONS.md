@@ -414,6 +414,18 @@ decision → consequences.
 - **Decision:** `sim/ai/townPlanner.ts` returns spots and lines (stores on the town edge toward their grove, ≤24 m from the hall; the lodge at a forest's edge; roads along the path finder's route cut to corners; a wall rectangle with gates north and south; trenches and towers toward the enemy); the bot turns them into Commands. No trig in it (dot products), so it stays deterministic everywhere.
 - **Consequences:** Defenses only start from hall III so the economy pacing holds.
 
+## 042: Models stay many-part; the renderer merges them
+
+- **Context:** "Work on performance… many units and buildings and animations." On the target laptop the siege town ran at 18 fps with 6,200 draw calls while the sim took 2 ms: a storehouse was 546 meshes, a worker 80.
+- **Decision:** The catalog keeps building models from small parts (easy to make options, animate and toggle). `render/batching/AutoBatch` watches each unit and building view and merges still parts into one mesh per material kind (colors into vertex colors), discovering what moves by itself; units use skin mode (one skinned mesh, joints as bones). Merged geometry is cached by content so identical models share buffers. `?batch=0` compares.
+- **Consequences:** Nothing in the catalog or the lab changes. A part that moves without being a joint becomes live after two moves (one extra draw). Next for big armies: one instanced draw per unit type, animation LOD.
+
+## 043: Sim neighbor queries use a per-tick spatial grid
+
+- **Context:** Collision (units × obstacles) and separation (all pairs) took 28 of 41 ms per tick at ~800 units.
+- **Decision:** `sim/core/spatialGrid.ts`: a bucket grid rebuilt from the World every tick (never stored in it), queries return candidates in index order so results match the old full scans exactly (checked by checksum).
+- **Consequences:** Determinism untouched; 831 units: 14 ms per tick, pathfinding now the main cost.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

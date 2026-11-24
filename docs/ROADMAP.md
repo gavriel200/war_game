@@ -193,6 +193,16 @@ Built feature by feature. Each milestone should be playable.
 - The scripted town places stores and the lodge sensibly and builds roads, walls with gates, trenches, towers and a ranch
 - Lab: Workers' Guild and General Store options await picks
 
+## ✅ Performance pass (checklist: docs/plans/performance.md)
+
+- Measured on the target laptop (Ryzen 5 4500U, Vega 6 iGPU): render was the wall, not the sim
+- Still model parts merge automatically (render/batching/autoBatch.ts); units draw as one skinned mesh each
+- Settled trees and idle buildings freeze their matrices
+- Collision and separation use a spatial grid; `?stress=N` and `npm run perf` to measure
+- Path search 3.2× faster (same paths); off-screen units aren't posed or drawn
+- Siege scene 18.5 → 36 fps; 300 extra units 10 → 29.5 fps (play zoom); ~830-unit sim tick 41 → 5.6 ms
+- Open: a graphics quality setting (shadows, antialiasing) for weak GPUs — needs your pick of looks
+
 ## ⏭ M2.1: Next candidates
 
 - Level looks for the forester's lodge and mining workshop (they look the same at every level now)
@@ -230,10 +240,9 @@ Built feature by feature. Each milestone should be playable.
 
 ## Known shortcuts (pay down when relevant)
 
-- Pathfinding is per-unit A* on a 1 m grid (fine for dozens of units; move to
-  flow fields / hierarchical paths when armies get big).
-- Unit separation is O(n²) and obstacle collision O(units × obstacles); replace
-  both with a spatial hash grid as counts grow.
+- Pathfinding is per-unit A* on a 1 m grid (tuned; ~3 ms a tick for an
+  800-unit battle). Armies of thousands want flow fields per goal, which need a
+  version counter on the nav grid first (six files write it directly).
 - One nav clearance (the largest unit radius); bigger units (carts, siege) will
   need their own clearance layer.
 - Workers sent to the same tree crowd one side of it; spread stand points

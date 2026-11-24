@@ -92,6 +92,8 @@ export class TreeView implements NodeView {
   /** Leaves breaking off as the tree lands (null when not playing). */
   private burst: LeafBurst | null = null;
   private readonly seed: number;
+  /** Ring or wood bar showing (last update): they animate. */
+  private shown = false;
 
   constructor(
     node: ResourceNode,
@@ -160,6 +162,11 @@ export class TreeView implements NodeView {
     const linger = Math.max(0, 1 - Math.max(0, this.sinceChop - BAR_LINGER + 0.5) / 0.5);
     const opacity = ring !== 'none' ? 1 : linger;
     this.bar.update(node.amount / full, opacity, cameraQuat);
+    this.shown = ring !== 'none' || this.bar.root.visible;
+  }
+
+  get settled(): boolean {
+    return !this.shown && this.wobble === 0 && this.fall !== 'falling' && this.burst === null;
   }
 
   /** Static stump left behind once the tree is gone. */

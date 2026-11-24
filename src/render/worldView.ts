@@ -4,7 +4,17 @@
  * Each frame it reconciles: creates views for new entities, updates existing
  * ones, removes views whose entity is gone. Views never mutate the World.
  */
-import { type Camera, Group, Mesh, type Object3D, type Scene, type Vector3 } from 'three';
+import {
+  type Camera,
+  Frustum,
+  Group,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  type Scene,
+  Sphere,
+  type Vector3,
+} from 'three';
 import type { ActiveDesign } from '../design/design';
 import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
@@ -33,8 +43,17 @@ import { TownHallView } from './views/townHallView';
 import type { FlagVariant } from './catalog/flags';
 import { TreeView } from './views/treeView';
 import { UnitView } from './views/unitView';
+import { AutoBatch } from './batching/autoBatch';
+import { refreshMatrices, setMatricesFrozen } from './batching/freeze';
 
 export type PickKind = 'unit' | 'building' | 'node';
+
+/**
+ * A unit farther than this (m) outside the view isn't posed or drawn: no
+ * animation, matrices or draw for what no one can see. The margin keeps
+ * shadows falling into view and long spears at the edge right.
+ */
+const UNIT_CULL_MARGIN = 3;
 
 /** Seconds a stump stays, then seconds it takes to sink away. */
 const REMAINS_LINGER = 60;
@@ -73,6 +92,9 @@ export interface FogQuery {
 export class WorldView {
   private readonly root = new Group();
   private readonly units = new Map<EntityId, UnitView>();
+  private readonly frustum = new Frustum();
+  private readonly viewProjection = new Matrix4();
+  private readonly cullSphere = new Sphere();
   private readonly nodes = new Map<EntityId, NodeView>();
   private readonly highlightScratch: Object3D[] = [];
   private readonly buildings = new Map<EntityId, BuildingView>();
@@ -84,6 +106,12 @@ export class WorldView {
   private readonly healthBars = new Map<EntityId, AmountBar>();
   /** Stumps and the like: they sink away after a while. */
   private readonly remains: { object: Object3D; age: number }[] = [];
+  /**
+   * Static meshes merged per unit and building (render/batching): a unit's
+   * batch is rebuilt when its model is swapped (a worker turned miner).
+   */
+  private readonly unitBatches = new Map<EntityId, { model: UnitView['model']; batch: AutoBatch }>();
+  private readonly buildingBatches = new Map<EntityId, AutoBatch>();
   /** Each player's banner, where it isn't the design's base flag (the player chose another). */
   private readonly flags = new Map<number, FlagVariant>();
 
@@ -227,6 +255,25 @@ export class WorldView {
     }
   }
 
+  /** Merges the unit's still parts per joint (a new batch when the model was swapped). */
+  private batchUnit(id: EntityId, view: UnitView): void {
+    let entry = this.unitBatches.get(id);
+    if (entry?.model !== view.model) {
+      entry?.batch.dispose();
+      const m = view.model;
+      entry = {
+        model: m,
+        batch: new AutoBatch(view.root, {
+          scopes: [m.root, m.lHand, m.rHand, ...Object.values(m.joints)],
+          checkEvery: 3,
+          skin: m.root,
+        }),
+      };
+      this.unitBatches.set(id, entry);
+    }
+    entry.batch.update();
+  }
+
   /** The yard under a building, rebuilt when its level changes (yards improve with the building). */
   private syncFoundation(building: Building, view: BuildingView): void {
     if (building.line) return;
@@ -256,19 +303,37 @@ export class WorldView {
     const isHovered = (kind: PickKind, id: EntityId): boolean => f.hover?.kind === kind && f.hover.id === id;
 
     // Units
+    f.camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(
+      this.viewProjection.multiplyMatrices(f.camera.projectionMatrix, f.camera.matrixWorldInverse),
+    );
     for (const unit of world.units.values()) {
       let view = this.units.get(unit.id);
+      const fresh = !view;
       if (!view) {
         view = new UnitView(unit, this.design, getPlayer(world, unit.owner).color);
         this.units.set(unit.id, view);
         this.root.add(view.root);
       }
       const ring = ringState(f.selection.units.has(unit.id), isHovered('unit', unit.id));
+      // Off screen (and not selected): left as it was, hidden, until it comes back into view.
+      this.cullSphere.center.set(unit.pos.x, view.root.position.y + 0.8, unit.pos.z);
+      this.cullSphere.radius = UNIT_CULL_MARGIN;
+      const hawkUp = unit.task.kind === 'hawk'; // it circles metres away, maybe in view
+      if (!fresh && ring === 'none' && !hawkUp && !this.frustum.intersectsSphere(this.cullSphere)) {
+        view.root.visible = false;
+        setMatricesFrozen(view.root, true);
+        continue;
+      }
+      setMatricesFrozen(view.root, false);
       view.update(unit, world, f.alpha, f.dt, f.time, ring);
+      if (view.root.visible) this.batchUnit(unit.id, view);
       view.root.visible = !f.fog || unit.owner === f.fog.player || f.fog.seen(unit.pos.x, unit.pos.z);
     }
     for (const [id, view] of this.units) {
       if (!world.units.has(id)) {
+        this.unitBatches.get(id)?.batch.dispose();
+        this.unitBatches.delete(id);
         this.root.remove(view.root);
         disposeGeometries(view.root);
         this.units.delete(id);
@@ -285,6 +350,8 @@ export class WorldView {
       }
       const ring = ringState(f.selection.node === node.id, isHovered('node', node.id));
       view.update(node, f.dt, f.time, ring, f.camera.quaternion);
+      // A settled node keeps last frame's matrices (most trees, most of the time).
+      setMatricesFrozen(view.root, view.settled === true);
       view.root.visible = !f.fog || f.fog.wasSeen(node.pos.x, node.pos.z);
     }
     for (const [id, view] of this.nodes) {
@@ -312,6 +379,15 @@ export class WorldView {
       this.syncFoundation(building, view);
       const ring = ringState(f.selection.building === building.id, isHovered('building', building.id));
       view.update(building, world, { time: f.time, ring, cameraQuat: f.camera.quaternion });
+      let batch = this.buildingBatches.get(building.id);
+      if (!batch) {
+        batch = new AutoBatch(view.root, { scopes: [view.pickTarget], checkEvery: 8 });
+        this.buildingBatches.set(building.id, batch);
+      }
+      batch.update();
+      // A finished building nobody is pointing at, with nothing moving on it, keeps its matrices.
+      setMatricesFrozen(view.root, building.complete && ring === 'none' && !batch.hasMovingParts);
+      if (batch.changed) refreshMatrices(view.root);
       // Enemy buildings show once you have seen where they stand (as last seen: they don't move).
       view.root.visible =
         !f.fog || building.owner === f.fog.player || f.fog.wasSeen(building.pos.x, building.pos.z);
@@ -341,6 +417,8 @@ export class WorldView {
     this.syncHealthBars(world, f);
     for (const [id, view] of this.buildings) {
       if (!world.buildings.has(id)) {
+        this.buildingBatches.get(id)?.dispose();
+        this.buildingBatches.delete(id);
         this.root.remove(view.root);
         disposeGeometries(view.root);
         this.buildings.delete(id);
