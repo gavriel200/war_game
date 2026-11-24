@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, type Object3D } from 'three';
+import { BoxGeometry, Group, Mesh, type Object3D, SkinnedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { flatMaterial } from '../models/modelKit';
 import { AutoBatch, mergedGeometryCount } from './autoBatch';
@@ -142,6 +142,46 @@ describe('AutoBatch', () => {
     const cross = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx] as const;
     const dot = cross[0] * n.getX(0) + cross[1] * n.getY(0) + cross[2] * n.getZ(0);
     expect(dot).toBeGreaterThan(0);
+  });
+});
+
+describe('AutoBatch skin mode', () => {
+  function figure(): { root: Group; body: Group; arm: Group } {
+    const root = new Group();
+    const body = new Group();
+    const arm = new Group();
+    root.add(body);
+    body.add(arm);
+    box(body, 0);
+    box(body, 0.5, 0x223344);
+    box(arm, 1);
+    return { root, body, arm };
+  }
+
+  it('draws a whole figure as one skinned mesh, each part following its joint', () => {
+    const { root, body, arm } = figure();
+    const batch = new AutoBatch(root, { scopes: [body, arm], skin: body });
+    run(batch, 6);
+    const meshes = drawn(root);
+    expect(meshes).toHaveLength(1);
+    const skinned = meshes[0];
+    expect(skinned).toBeInstanceOf(SkinnedMesh);
+    expect(corners(meshes)).toBe(3 * 36);
+    const bones = new Set<number>();
+    const index = skinned?.geometry.attributes['skinIndex'];
+    for (let k = 0; k < (index?.count ?? 0); k++) bones.add(index?.getX(k) ?? -1);
+    expect(bones.size).toBe(2);
+    batch.dispose();
+  });
+
+  it('leaves out the parts of a hidden joint', () => {
+    const { root, body, arm } = figure();
+    const batch = new AutoBatch(root, { scopes: [body, arm], skin: body });
+    run(batch, 6);
+    arm.visible = false;
+    run(batch, 1);
+    expect(corners(drawn(root))).toBe(2 * 36);
+    batch.dispose();
   });
 });
 

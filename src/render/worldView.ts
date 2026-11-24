@@ -246,6 +246,7 @@ export class WorldView {
         batch: new AutoBatch(view.root, {
           scopes: [m.root, m.lHand, m.rHand, ...Object.values(m.joints)],
           checkEvery: 3,
+          skin: m.root,
         }),
       };
       this.unitBatches.set(id, entry);

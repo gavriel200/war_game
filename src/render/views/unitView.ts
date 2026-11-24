@@ -146,6 +146,8 @@ export class UnitView {
     }
     if (!this.hawk) {
       this.hawk = this.looks.hawk.build();
+      // It circles metres away: drawn on its own, outside the unit's merged figure.
+      this.hawk.root.userData['noBatch'] = true;
       this.root.add(this.hawk.root);
     }
     const h = this.hawk;

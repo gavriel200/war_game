@@ -36,11 +36,22 @@ import {
   MeshStandardMaterial,
   NormalBlending,
   Object3D,
+  type Bone,
+  Skeleton,
+  SkinnedMesh,
+  Sphere,
+  Uint16BufferAttribute,
   Vector3,
 } from 'three';
 
 /** Updates spent only watching before the first merge (joints show they move). */
 const WARMUP_UPDATES = 4;
+/**
+ * Every this many checks, a full one (transforms, vertices, colors); the
+ * others only look at visibility. Shown/hidden must show at once (a tool,
+ * a carried log); a still part moving is rare and may show a few frames late.
+ */
+const FULL_EVERY = 4;
 /** Two changes this many updates apart (or closer) make a node live. */
 const LIVE_WINDOW = 45;
 
@@ -79,6 +90,8 @@ interface Tracked {
   scope: number;
   /** Merged meshes we hung under this node (not counted as its children). */
   mergedHere: number;
+  /** Has children we don't track (`noBatch`): it must stay in the scene graph. */
+  opaque: boolean;
 }
 
 /** Per node: position xyz, quaternion xyzw, scale xyz, visible, child count, extra (see snapshot). */
@@ -88,6 +101,23 @@ interface Merged {
   mesh: Mesh;
   key: string;
 }
+
+/** One mesh going into a merge: where it sits in its scope and which bone (skin mode) it follows. */
+interface MergePart {
+  index: number;
+  matrix: Matrix4;
+  slot: number;
+}
+
+/** Meshes of one material kind on their way into a merge, with their cache-key entries. */
+interface Group {
+  entries: string[];
+  meshes: MergePart[];
+}
+
+const IDENTITY = new Matrix4();
+/** Extra bounding radius (m) for a skinned figure's swinging limbs and tools. */
+const SKIN_SLACK = 0.6;
 
 interface CacheEntry {
   geometry: BufferGeometry;
@@ -161,6 +191,12 @@ export interface AutoBatchOptions {
    * item or a tool showing a few frames late can't be seen.
    */
   checkEvery?: number;
+  /**
+   * Skin mode: everything merges into one GPU-skinned mesh (per material
+   * kind) hung under `skin`, each part following its scope as a bone. One
+   * draw per model instead of one per joint. For animated figures.
+   */
+  skin?: Object3D;
 }
 
 /** Spreads the batches' check frames out so they don't all land on one frame. */
@@ -181,6 +217,7 @@ export class AutoBatch {
   private readonly forcedScopes: Set<Object3D>;
   private readonly checkEvery: number;
   private phase: number;
+  private readonly skinParent: Object3D | null;
 
   constructor(
     readonly root: Object3D,
@@ -188,6 +225,7 @@ export class AutoBatch {
   ) {
     this.forcedScopes = new Set(options.scopes ?? []);
     this.checkEvery = Math.max(1, Math.floor(options.checkEvery ?? 1));
+    this.skinParent = options.skin ?? null;
     this.phase = nextPhase++ % this.checkEvery;
     this.track();
   }
@@ -223,7 +261,9 @@ export class AutoBatch {
       for (const t of this.tracked) if (this.isScope(t)) this.dirty.add(t.index);
     }
     if (this.dirty.size > 0) this.changed = true;
-    for (const s of this.dirty) this.bakeScope(s);
+    if (this.skinParent) {
+      if (this.dirty.size > 0) this.bakeSkinned();
+    } else for (const s of this.dirty) this.bakeScope(s);
     this.dirty.clear();
   }
 
@@ -267,8 +307,16 @@ export class AutoBatch {
         home: null,
         scope: -1,
         mergedHere: 0,
+        opaque: false,
       });
-      for (const child of node.children) visit(child, index);
+      let kids = 0;
+      for (const child of node.children) {
+        const known = this.tracked.length;
+        visit(child, index);
+        if (this.tracked.length > known) kids++;
+      }
+      const t = this.tracked[index];
+      if (t && kids < node.children.length) t.opaque = true;
     };
     visit(this.root, -1);
     this.snap = new Float64Array(this.tracked.length * STRIDE);
@@ -318,6 +366,8 @@ export class AutoBatch {
   private compare(): boolean {
     const s = this.snap;
     const now = this.updates;
+    // Visibility every check; transforms, geometry and colors only on every FULL_EVERY-th.
+    const full = now % FULL_EVERY === 0 || !this.baked;
     for (let i = 0; i < this.tracked.length; i++) {
       const t = this.tracked[i];
       if (!t) continue;
@@ -328,7 +378,21 @@ export class AutoBatch {
       if (parent && !t.home && o.parent !== parent.node) return false;
       if (!t.home && s[b + 11] !== this.childCount(t)) return false;
       // A scope moving or hiding takes its merged meshes along: nothing to compare.
-      if (t.parent === -1 || t.forced || t.live) continue;
+      if (t.parent === -1 || t.forced || t.live) {
+        // Skinned, a hidden scope's parts sit in the one mesh: hiding it means re-merging.
+        if (this.skinParent && s[b + 10] !== (o.visible ? 1 : 0)) {
+          s[b + 10] = o.visible ? 1 : 0;
+          if (this.baked) this.dirty.add(i);
+        }
+        continue;
+      }
+      if (!full) {
+        if (s[b + 10] !== (o.visible ? 1 : 0)) {
+          s[b + 10] = o.visible ? 1 : 0;
+          if (this.baked) this.dirty.add(this.scopeOf(i));
+        }
+        continue;
+      }
       const moved =
         s[b] !== o.position.x ||
         s[b + 1] !== o.position.y ||
@@ -393,12 +457,15 @@ export class AutoBatch {
   private partition(): void {
     for (let i = this.tracked.length - 1; i >= 0; i--) {
       const t = this.tracked[i];
-      if (t) t.detachable = t.mergeable && !t.live && !t.forced;
+      if (!t) continue;
+      // Meshes that merge, and plain groups (not scopes) holding only such meshes:
+      // out of the graph, three.js doesn't recompose their matrices every frame.
+      t.detachable = t.mesh ? t.mergeable && !t.live && !t.forced : !this.isScope(t) && !t.opaque;
     }
     for (let i = this.tracked.length - 1; i >= 0; i--) {
       const t = this.tracked[i];
       if (!t || t.detachable) continue;
-      // Not detachable: neither is any mesh above it.
+      // Not detachable: neither is anything above it.
       for (let j = t.parent; j >= 0;) {
         const up = this.tracked[j];
         if (!up) break;
@@ -407,7 +474,12 @@ export class AutoBatch {
       }
     }
     for (const t of this.tracked) {
-      if (!t.mesh) continue;
+      if (!t.mesh) {
+        // Groups go now (their meshes go when their scope merges, this same update).
+        if (t.detachable && !this.tracked[t.parent]?.home) this.detach(t);
+        else if (!t.detachable) this.reattach(t);
+        continue;
+      }
       if (!t.detachable) {
         t.scope = -1;
         this.reattach(t);
@@ -457,41 +529,20 @@ export class AutoBatch {
     if (!st) return;
     autoBatchStats.bakes++;
     this.dropMerged(scope);
-    const groups = new Map<string, { entries: string[]; meshes: { index: number; matrix: Matrix4 }[] }>();
+    const groups = new Map<string, Group>();
     for (let i = 0; i < this.tracked.length; i++) {
       const t = this.tracked[i];
       if (!t?.mesh || t.scope !== scope) continue;
       this.detach(t);
       if (!this.shownInScope(i, scope)) continue;
-      const matrix = this.relativeMatrix(i, scope);
-      const mesh = t.mesh;
-      const mat = mesh.material as Material;
-      const key = `${materialKey(mat) ?? ''}|${mesh.castShadow ? 1 : 0}${mesh.receiveShadow ? 1 : 0}`;
-      let g = groups.get(key);
-      if (!g) {
-        g = { entries: [], meshes: [] };
-        groups.set(key, g);
-      }
-      const color = (mat as Material & { color?: Color }).color;
-      const vc = (mat as Material & { vertexColors?: boolean }).vertexColors ? 1 : 0;
-      g.entries.push(
-        `${geometryKey(mesh.geometry)}#${color ? color.getHexString() : ''}${vc}@${roundedMatrix(matrix)}`,
-      );
-      g.meshes.push({ index: i, matrix });
+      this.addPart(groups, i, t.mesh, this.relativeMatrix(i, scope), 0);
     }
     const out: Merged[] = [];
     for (const [key, g] of groups) {
-      const cacheKey = `${key}::${g.entries.join(';')}`;
-      let entry = geometryCache.get(cacheKey);
-      if (!entry) {
-        autoBatchStats.merges++;
-        entry = { geometry: this.mergeGeometry(g.meshes, key.startsWith('v|')), refs: 0 };
-        geometryCache.set(cacheKey, entry);
-      }
-      entry.refs++;
+      const { geometry, cacheKey } = this.cachedGeometry(key, g, false);
       const first = this.tracked[g.meshes[0]?.index ?? -1]?.mesh;
       if (!first) continue;
-      const mesh = new Mesh(entry.geometry, mergedMaterial(key, first.material as Material));
+      const mesh = new Mesh(geometry, mergedMaterial(key, first.material as Material));
       mesh.castShadow = first.castShadow;
       mesh.receiveShadow = first.receiveShadow;
       mesh.userData[MERGED_TAG] = true;
@@ -503,6 +554,124 @@ export class AutoBatch {
     if (out.length) this.merged.set(scope, out);
   }
 
+  /** Skin mode: every shown part into one skinned mesh per material kind, its scope as its bone. */
+  private bakeSkinned(): void {
+    const parent = this.skinParent;
+    if (!parent) return;
+    const home = this.tracked.findIndex((t) => t.node === parent);
+    if (home < 0) return;
+    autoBatchStats.bakes++;
+    this.dropMerged(home);
+    const slots = new Map<number, number>();
+    const bones: Object3D[] = [];
+    const groups = new Map<string, Group>();
+    for (let i = 0; i < this.tracked.length; i++) {
+      const t = this.tracked[i];
+      if (!t?.mesh || t.scope < 0) continue;
+      this.detach(t);
+      if (!this.shownInScope(i, -1)) continue;
+      let slot = slots.get(t.scope);
+      if (slot === undefined) {
+        slot = bones.length;
+        slots.set(t.scope, slot);
+        bones.push(this.tracked[t.scope]?.node ?? parent);
+      }
+      this.addPart(groups, i, t.mesh, this.relativeMatrix(i, t.scope), slot);
+    }
+    if (groups.size === 0) return;
+    // Bones are the scope nodes themselves (three.js only reads their matrixWorld).
+    const skeleton = new Skeleton(
+      bones as Bone[],
+      bones.map(() => new Matrix4()),
+    );
+    const bounds = this.skinBounds(groups, bones, parent);
+    const out: Merged[] = [];
+    for (const [key, g] of groups) {
+      const { geometry, cacheKey } = this.cachedGeometry(key, g, true);
+      const first = this.tracked[g.meshes[0]?.index ?? -1]?.mesh;
+      if (!first) continue;
+      const mesh = new SkinnedMesh(geometry, mergedMaterial(key, first.material as Material));
+      // Attached bind with an identity bind matrix: a corner lands at bone.matrixWorld × its local spot.
+      mesh.bind(skeleton, IDENTITY);
+      mesh.boundingSphere = bounds;
+      mesh.castShadow = first.castShadow;
+      mesh.receiveShadow = first.receiveShadow;
+      mesh.userData[MERGED_TAG] = true;
+      mesh.matrixAutoUpdate = false;
+      parent.add(mesh);
+      const pt = this.tracked[home];
+      if (pt) pt.mergedHere++;
+      out.push({ mesh, key: cacheKey });
+    }
+    this.merged.set(home, out);
+  }
+
+  /**
+   * Where the skinned parts can be, in the skin parent's space: each part's
+   * sphere placed by its bone's current pose, plus slack for swinging limbs
+   * (three.js would otherwise measure one frozen pose).
+   */
+  private skinBounds(groups: Map<string, Group>, bones: readonly Object3D[], parent: Object3D): Sphere {
+    parent.updateWorldMatrix(true, true);
+    const toParent = new Matrix4().copy(parent.matrixWorld).invert();
+    const boneToParent = bones.map((b) => new Matrix4().multiplyMatrices(toParent, b.matrixWorld));
+    const points: Vector3[] = [];
+    let partRadius = 0;
+    for (const g of groups.values())
+      for (const part of g.meshes) {
+        const geo = this.tracked[part.index]?.mesh?.geometry;
+        if (!geo) continue;
+        if (!geo.boundingSphere) geo.computeBoundingSphere();
+        const local = geo.boundingSphere;
+        const m = boneToParent[part.slot];
+        if (!local || !m) continue;
+        points.push(local.center.clone().applyMatrix4(part.matrix).applyMatrix4(m));
+        partRadius = Math.max(partRadius, local.radius * part.matrix.getMaxScaleOnAxis());
+      }
+    const sphere = new Sphere().setFromPoints(points);
+    sphere.radius += partRadius + SKIN_SLACK;
+    return sphere;
+  }
+
+  private addPart(
+    groups: Map<string, Group>,
+    index: number,
+    mesh: Mesh,
+    matrix: Matrix4,
+    slot: number,
+  ): void {
+    const mat = mesh.material as Material;
+    const key = `${materialKey(mat) ?? ''}|${mesh.castShadow ? 1 : 0}${mesh.receiveShadow ? 1 : 0}`;
+    let g = groups.get(key);
+    if (!g) {
+      g = { entries: [], meshes: [] };
+      groups.set(key, g);
+    }
+    const color = (mat as Material & { color?: Color }).color;
+    const vc = (mat as Material & { vertexColors?: boolean }).vertexColors ? 1 : 0;
+    g.entries.push(
+      `${slot}:${geometryKey(mesh.geometry)}#${color ? color.getHexString() : ''}${vc}@${roundedMatrix(matrix)}`,
+    );
+    g.meshes.push({ index, matrix, slot });
+  }
+
+  /** The merged geometry for a group, from the shared cache (built on a miss). */
+  private cachedGeometry(
+    key: string,
+    g: Group,
+    skinned: boolean,
+  ): { geometry: BufferGeometry; cacheKey: string } {
+    const cacheKey = `${skinned ? 's' : 'm'}${key}::${g.entries.join(';')}`;
+    let entry = geometryCache.get(cacheKey);
+    if (!entry) {
+      autoBatchStats.merges++;
+      entry = { geometry: this.mergeGeometry(g.meshes, key.startsWith('v|'), skinned), refs: 0 };
+      geometryCache.set(cacheKey, entry);
+    }
+    entry.refs++;
+    return { geometry: entry.geometry, cacheKey };
+  }
+
   private dropMerged(scope: number): void {
     const list = this.merged.get(scope);
     if (!list) return;
@@ -510,6 +679,7 @@ export class AutoBatch {
       const parent = this.tracked[scope];
       if (parent && m.mesh.parent === parent.node) parent.mergedHere--;
       m.mesh.removeFromParent();
+      if (m.mesh instanceof SkinnedMesh) m.mesh.skeleton.dispose();
       release(m.key);
     }
     this.merged.delete(scope);
@@ -539,10 +709,8 @@ export class AutoBatch {
     return m;
   }
 
-  private mergeGeometry(
-    meshes: readonly { index: number; matrix: Matrix4 }[],
-    bakeColor: boolean,
-  ): BufferGeometry {
+  private mergeGeometry(meshes: readonly MergePart[], bakeColor: boolean, skinned: boolean): BufferGeometry {
+    const bonesOf: number[] = [];
     const pos: number[] = [];
     const nor: number[] = [];
     const col: number[] = [];
@@ -555,7 +723,7 @@ export class AutoBatch {
     const corners = [0, 1, 2].map(() => ({ p: new Vector3(), n: new Vector3(), c: new Color() }));
     const edgeA = new Vector3();
     const edgeB = new Vector3();
-    for (const { index, matrix } of meshes) {
+    for (const { index, matrix, slot } of meshes) {
       const mesh = this.tracked[index]?.mesh;
       if (!mesh) continue;
       const g = mesh.geometry;
@@ -594,6 +762,7 @@ export class AutoBatch {
           pos.push(v.p.x, v.p.y, v.p.z);
           nor.push(v.n.x, v.n.y, v.n.z);
           if (anyColor) col.push(v.c.r, v.c.g, v.c.b);
+          if (skinned) bonesOf.push(slot);
         }
       }
     }
@@ -601,6 +770,17 @@ export class AutoBatch {
     out.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
     out.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
     if (anyColor) out.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
+    if (skinned) {
+      // Rigid skinning: each corner follows exactly one bone (its part's scope).
+      const index = new Uint16Array(bonesOf.length * 4);
+      const weight = new Float32Array(bonesOf.length * 4);
+      bonesOf.forEach((bone, k) => {
+        index[k * 4] = bone;
+        weight[k * 4] = 1;
+      });
+      out.setAttribute('skinIndex', new Uint16BufferAttribute(index, 4));
+      out.setAttribute('skinWeight', new BufferAttribute(weight, 4));
+    }
     out.computeBoundingSphere();
     out.computeBoundingBox();
     return out;

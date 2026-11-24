@@ -89,5 +89,12 @@ plan, introduced incrementally:
 3. **Data-oriented hot paths.** When unit counts demand it, move hot
    components to typed arrays (struct-of-arrays) and add a spatial hash for
    neighbor queries; port the heaviest systems (pathfinding) to WASM if needed.
-4. **Render scaling.** Instanced meshes for units/trees, chunked terrain with
+4. **Render scaling.** Done so far: AutoBatch merges each model's still parts
+   (one skinned mesh per unit, a few meshes per building), idle subtrees
+   freeze their matrices (`render/batching/`). Next: one instanced draw per
+   unit type, animation LOD by distance, instanced trees, chunked terrain with
    LOD, impostors for distant objects.
+
+Measuring: the debug overlay (backquote), `?stress=N` (N extra busy units),
+`?batch=0` (no merging) and `npm run perf` (sim cost per system at load).
+Numbers and the plan: docs/plans/performance.md.
