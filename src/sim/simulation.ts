@@ -25,7 +25,36 @@ import { retrainingSystem } from './systems/retraining';
 import { separationSystem } from './systems/separation';
 import type { World } from './world';
 
-export function stepWorld(world: World): void {
+/**
+ * The systems in the order they run each tick (part of the deterministic
+ * contract). Exported so the sim benchmark can time them one by one.
+ */
+export const SYSTEMS: readonly (readonly [name: string, run: (world: World) => void])[] = [
+  ['movement', movementSystem],
+  ['gathering', gatheringSystem],
+  ['construction', constructionSystem],
+  ['putAway', putAwaySystem],
+  ['forestry', forestrySystem],
+  ['retraining', retrainingSystem],
+  ['production', productionSystem],
+  ['research', researchSystem],
+  ['raids', raidsSystem],
+  ['alarm', alarmSystem],
+  ['posts', postsSystem],
+  ['hawks', hawksSystem],
+  ['gates', gateSystem],
+  ['combat', combatSystem],
+  ['horses', horsesSystem],
+  ['separation', separationSystem],
+  // Last of the movers: whatever moved a unit this tick, its body ends up outside every obstacle.
+  ['collision', collisionSystem],
+  ['groundWear', groundWearSystem],
+  ['forest', forestSystem],
+  ['looseGoods', looseGoodsSystem],
+];
+
+/** Everything before the systems: last tick's positions kept for interpolation, commands applied. */
+export function beginTick(world: World): void {
   world.events = [];
 
   for (const unit of world.units.values()) {
@@ -36,28 +65,10 @@ export function stepWorld(world: World): void {
   const commands = world.commandQueue;
   world.commandQueue = [];
   for (const command of commands) applyCommand(world, command);
+}
 
-  movementSystem(world);
-  gatheringSystem(world);
-  constructionSystem(world);
-  putAwaySystem(world);
-  forestrySystem(world);
-  retrainingSystem(world);
-  productionSystem(world);
-  researchSystem(world);
-  raidsSystem(world);
-  alarmSystem(world);
-  postsSystem(world);
-  hawksSystem(world);
-  gateSystem(world);
-  combatSystem(world);
-  horsesSystem(world);
-  separationSystem(world);
-  // Last: whatever moved a unit this tick, its body ends up outside every obstacle.
-  collisionSystem(world);
-  groundWearSystem(world);
-  forestSystem(world);
-  looseGoodsSystem(world);
-
+export function stepWorld(world: World): void {
+  beginTick(world);
+  for (const [, run] of SYSTEMS) run(world);
   world.tick += 1;
 }
