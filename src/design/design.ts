@@ -48,6 +48,7 @@ import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/s
 import { WAREHOUSE_VARIANTS, type WarehouseVariant } from '../render/catalog/warehouses';
 import { GUILD_HALL_VARIANTS, type GuildHallVariant } from '../render/catalog/guildHalls';
 import { WALLWRIGHT_VARIANTS, type WallwrightVariant } from '../render/catalog/wallwrights';
+import { WOODCUTTERS_VARIANTS, type WoodcuttersVariant } from '../render/catalog/woodcutters';
 import { TOWN_HALL_VARIANTS, type TownHallVariant } from '../render/catalog/townHalls';
 import { TOWN_HALL_LEVEL_STYLES } from '../render/catalog/townHallLevels';
 import { STOREHOUSE_LEVEL_STYLES } from '../render/catalog/storehouseLevels';
@@ -66,6 +67,7 @@ export interface ActiveDesign {
   warehouse: WarehouseVariant;
   guildHall: GuildHallVariant;
   wallwright: WallwrightVariant;
+  woodcutters: WoodcuttersVariant;
   forester: ForesterVariant;
   builderYard: BuilderYardVariant;
   sledge: SledgeVariant;
@@ -120,6 +122,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     warehouse: resolveVariant(WAREHOUSE_VARIANTS, pick('warehouse')),
     guildHall: resolveVariant(GUILD_HALL_VARIANTS, pick('guildHall')),
     wallwright: resolveVariant(WALLWRIGHT_VARIANTS, pick('wallwright')),
+    woodcutters: resolveVariant(WOODCUTTERS_VARIANTS, pick('woodcutters')),
     forester: resolveVariant(FORESTER_VARIANTS, pick('forester')),
     builderYard: resolveVariant(BUILDER_YARD_VARIANTS, pick('builderYard')),
     sledge: resolveVariant(SLEDGE_VARIANTS, pick('sledge')),

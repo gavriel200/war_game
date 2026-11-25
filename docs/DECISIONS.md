@@ -468,6 +468,18 @@ decision → consequences.
 - **Decision:** The Wallwright's Yard (unlocked by a Town Hall topic at hall II) takes Fences, Palisades, Wall-walks, Gates, Watchtowers, Trenches and Staked Trenches. Loggers' Paths merged into Felling Saws; Guild Tools' build bonus into Master Builders (+50 %). The scripted town builds the yard from hall III (at II it held up Quarrying past its pacing window).
 - **Consequences:** Sawpits still a build-speed topic; the review's "buildings cost 10 % less wood" needs a cost effect first.
 
+## 051: Woodcutting is studied apart from the forester's work
+
+- **Context:** The Forester's Lodge both researched woodcutting and tended the woods (planting,
+  watering). User, 2026-11-25: "the wood research building and the building that helps wood grow
+  shouldn't be the same building".
+- **Decision:** A new Woodcutters' Hall (80 wood, from the start) holds the woodcraft topics (Sharp
+  Axes, Felling Saws, Sawpits at its level II). The lodge no longer researches; it costs 60 wood and
+  its levels keep 4 more trees in range each (`ForestryDef.perLevelTrees`). The scripted town builds
+  the hall first (milestone `woodHall`, same window) and the lodge at hall III, when it sends a forester.
+- **Consequences:** Four hall looks wait in the lab (Axe House shows until one is picked). The
+  lodge's range stays fixed, so its ring never needs rebuilding.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

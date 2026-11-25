@@ -137,6 +137,22 @@ describe("forester's lodge", () => {
     expect(worker.task.kind).toBe('tend');
   });
 
+  it('each level of the lodge keeps more trees standing in range', () => {
+    const { world, lodge, tend } = setup();
+    lodge.level = 2;
+    for (let i = 0; i < forester.maxTrees; i++)
+      spawnResourceNode(
+        world,
+        'tree',
+        { x: -4.5 + (i % 4) * 3, z: -4.5 + Math.floor(i / 4) * 3 },
+        25,
+        'young',
+      );
+    tend();
+    runUntil(world, () => trees(world).length > forester.maxTrees, 20 * 60);
+    expect(trees(world).length).toBeGreaterThan(forester.maxTrees);
+  });
+
   it('with the woods full, the forester waters young trees, which grow faster', () => {
     const { world, worker, tend } = setup();
     // Young trees (they don't seed) filling the range.

@@ -31,7 +31,7 @@ function setup() {
   hall.level = 3;
   const halls: Partial<Record<BuildingKind, Building>> = { townHall: hall };
   const spots: [BuildingKind, number, number][] = [
-    ['forester', 14, 0],
+    ['woodcutters', 14, 0],
     ['builderYard', -14, 0],
     ['miningWorkshop', 0, 14],
     ['scriptorium', 0, -14],
@@ -96,7 +96,7 @@ describe('tech tree', () => {
     runTicks(world, 1);
     expect(hall.research).toEqual([]);
     const lodge = at('sharpAxes');
-    expect(lodge.kind).toBe('forester');
+    expect(lodge.kind).toBe('woodcutters');
     enqueueCommand(world, { type: 'research', playerId: 0, buildingId: lodge.id, tech: 'sharpAxes' });
     runTicks(world, 1);
     expect(lodge.research.map((r) => r.tech)).toEqual(['sharpAxes']);
@@ -143,10 +143,11 @@ describe('tech tree', () => {
     expect(isUnlocked(world, 0, 'levelII')).toBe(true);
   });
 
-  it('the mining workshop waits for Quarrying; the forester lodge and stores are there from the start', () => {
+  it("the mining workshop waits for Quarrying; the lodge, the woodcutters' hall and stores are there from the start", () => {
     const { world, hall } = setup();
     world.players[0]!.techs = [];
     expect(canBuild(world, 0, 'forester')).toBe(true);
+    expect(canBuild(world, 0, 'woodcutters')).toBe(true);
     expect(canBuild(world, 0, 'storehouse')).toBe(true);
     expect(canBuild(world, 0, 'miningWorkshop')).toBe(false);
     research(world, hall, 'quarrying');
@@ -266,10 +267,10 @@ describe('town hall levels', () => {
     expect(hall.research).toEqual([]);
   });
 
-  it("a building's own levels open more skills to study there (the lodge's sawpits, the yard's lofts)", () => {
+  it("a building's own levels open more skills to study there (the woodcutters' sawpits, the yard's lofts)", () => {
     const { world, at } = setup();
     const lodge = at('sawpits');
-    expect(lodge.kind).toBe('forester');
+    expect(lodge.kind).toBe('woodcutters');
     expect(lodge.level).toBe(1);
     expect(techState(world, 0, 'sawpits')).toBe('needsBuilding');
     startResearch(world, lodge, 'sawpits');

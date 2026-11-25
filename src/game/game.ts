@@ -132,7 +132,8 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   warehouse: 'A big store for wood, stone and gold together.',
   guildHall: "Research the workers' crafts: walking, carrying, sledges and carts.",
   wallwright: "Research the town's defenses: fences and walls, gates, trenches, watchtowers.",
-  forester: 'Researches woodcraft (axes, sledges). A worker sent here plants and waters trees nearby.',
+  forester: 'Tends the woods: a worker sent here plants and waters trees nearby.',
+  woodcutters: 'Research woodcutting: sharp axes, felling saws, sawpits.',
   builderYard: 'Researches building: levels II–V for every building, fences, roads. Trains builders.',
   trainingYard: 'Trains clubmen and spearmen (wood); researches melee; soldiers drill here to fight better.',
   throwingRange:
@@ -556,6 +557,8 @@ export class Game {
           return design.guildHall.build(team).root;
         case 'wallwright':
           return design.wallwright.build(team).root;
+        case 'woodcutters':
+          return design.woodcutters.build(team).root;
         case 'storehouse': {
           const model = design.storehouse.build(team);
           model.setFocus?.(store ? [store] : [...RESOURCE_TYPES]);

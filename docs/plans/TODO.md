@@ -4,6 +4,13 @@ The one list of everything asked and not yet done (rule in CLAUDE.md). Add each
 request here at the start of a task; tick `[x]` when it merges into master,
 `[~]` + a note when partly done. Older detail checklists live beside this file.
 
+## 2026-11-25
+
+- [x] Wild horses looked like floating blobs: unit batching hid their merged legs with the unused rider model
+- [x] The wood research building and the tree-growing building are separate: new Woodcutters' Hall
+      (Sharp Axes, Felling Saws, Sawpits); the Forester's Lodge only tends the woods (its levels keep more trees)
+- [ ] Pick the Woodcutters' Hall look in the lab (4 options)
+
 ## Round 2026-11-24: "do all, see it is perfect"
 
 ### 1. Strategic map (full zoom-out → top-down 2D map)

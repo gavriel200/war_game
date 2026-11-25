@@ -32,6 +32,11 @@ export function treesInRange(world: World, lodge: Building, def: ForestryDef): R
   return out;
 }
 
+/** How many trees a lodge keeps standing in range at its level. */
+export function lodgeMaxTrees(def: ForestryDef, level: number): number {
+  return def.maxTrees + def.perLevelTrees * (level - 1);
+}
+
 /** Whether some forester is working at this lodge. */
 export function lodgeTended(world: World, lodge: Building): boolean {
   for (const u of world.units.values())
@@ -103,7 +108,7 @@ function choose(world: World, unit: Unit, task: TendTask, lodge: Building, def: 
   task.nodeId = null;
   task.spot = null;
   const trees = treesInRange(world, lodge, def);
-  if (trees.length < def.maxTrees) {
+  if (trees.length < lodgeMaxTrees(def, lodge.level)) {
     const spot = plantSpotNear(world, lodge.pos, def.radius);
     if (spot) {
       task.job = 'plant';

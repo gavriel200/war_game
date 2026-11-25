@@ -32,6 +32,7 @@ import { STOREHOUSE_VARIANTS } from './storehouses';
 import { WAREHOUSE_VARIANTS } from './warehouses';
 import { GUILD_HALL_VARIANTS } from './guildHalls';
 import { WALLWRIGHT_VARIANTS } from './wallwrights';
+import { WOODCUTTERS_VARIANTS } from './woodcutters';
 import { STOREHOUSE_LEVEL_STYLES } from './storehouseLevels';
 import { TOWN_HALL_LEVEL_STYLES } from './townHallLevels';
 import { TOWN_HALL_VARIANTS } from './townHalls';
@@ -140,6 +141,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       "New: the defenses building. Fences and walls, gates, trenches and watchtowers are studied here now (they were at the Builder's Yard). Five levels each, wood first.",
     variants: WALLWRIGHT_VARIANTS,
+  },
+  {
+    id: 'woodcutters',
+    label: "Woodcutters' Hall",
+    description:
+      "New: woodcutting research (sharp axes, felling saws, sawpits) moves here from the Forester's Lodge, which now only tends the woods. Left to right: levels I-V, wood first.",
+    variants: WOODCUTTERS_VARIANTS,
   },
   {
     id: 'warehouse',

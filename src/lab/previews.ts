@@ -72,6 +72,7 @@ import { SCOUT_VARIANTS } from '../render/catalog/scouts';
 import { FAR_FIGURE_STYLES, FAR_ROLES } from '../render/catalog/farFigures';
 import { MAP_STYLES } from '../render/catalog/mapStyles';
 import { WALLWRIGHT_VARIANTS } from '../render/catalog/wallwrights';
+import { WOODCUTTERS_VARIANTS } from '../render/catalog/woodcutters';
 import { MapPainter } from '../ui/mapPainter';
 import { addHerds, createStartingScenario } from '../sim/scenario';
 import { addEnemyVillage } from '../sim/systems/raids';
@@ -479,6 +480,10 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'wallwright': {
       const variant = resolveVariant(WALLWRIGHT_VARIANTS, variantId);
+      return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
+    }
+    case 'woodcutters': {
+      const variant = resolveVariant(WOODCUTTERS_VARIANTS, variantId);
       return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
     }
     case 'warehouse': {
