@@ -27,6 +27,8 @@ import { BUILDER_VARIANTS } from './builders';
 import { FENCE_STYLES } from './fences';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { FORESTER_VARIANTS } from './foresters';
+import { WALLWRIGHT_VARIANTS } from './wallwrights';
+import { WOODCUTTERS_VARIANTS } from './woodcutters';
 import { BUILDER_YARD_VARIANTS } from './builderYards';
 import { FOUNDATION_STYLES } from './foundations';
 import { SCRIPTORIUM_VARIANTS } from './scriptoria';
@@ -264,6 +266,16 @@ describe('catalog', () => {
       ...FORESTER_VARIANTS.map((v) => ({
         id: v.id,
         kind: 'forester' as const,
+        root: v.build(0x3a6fd8).root,
+      })),
+      ...WALLWRIGHT_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'wallwright' as const,
+        root: v.build(0x3a6fd8).root,
+      })),
+      ...WOODCUTTERS_VARIANTS.map((v) => ({
+        id: v.id,
+        kind: 'woodcutters' as const,
         root: v.build(0x3a6fd8).root,
       })),
       ...SCRIPTORIUM_VARIANTS.map((v) => ({

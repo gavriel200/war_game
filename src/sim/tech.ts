@@ -172,7 +172,7 @@ export type TechId =
 /** The fields of research and where each is studied. */
 export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind }[] = [
   { id: 'civic', name: 'Town Hall', at: 'townHall' },
-  { id: 'woodcraft', name: "Forester's Lodge", at: 'forester' },
+  { id: 'woodcraft', name: "Woodcutters' Hall", at: 'woodcutters' },
   { id: 'workers', name: "Workers' Guild", at: 'guildHall' },
   { id: 'building', name: "Builder's Yard", at: 'builderYard' },
   { id: 'defenses', name: "Wallwright's Yard", at: 'wallwright' },
@@ -350,7 +350,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     effects: [{ kind: 'unlock', what: 'ranch' }],
   },
 
-  // ---------------------------------------------------------------- woodcraft (forester's lodge)
+  // ---------------------------------------------------------------- woodcraft (woodcutters' hall)
   sharpAxes: {
     name: 'Sharp Axes',
     description: 'Workers fell and pick up wood 15% faster.',
@@ -536,11 +536,11 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     hallLevel: 3,
     effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.5 }],
   },
-  // Sawing timber: the forester's craft (it opens with the lodge's own levels).
+  // Sawing timber: the woodcutters' craft (it opens with the hall's own levels).
   sawpits: {
     name: 'Sawpits',
     description:
-      'Logs sawn into planks in a pit: workers and builders build 15% faster. Needs the lodge at level II.',
+      "Logs sawn into planks in a pit: workers and builders build 15% faster. Needs the Woodcutters' Hall at level II.",
     branch: 'woodcraft',
     cost: { wood: 180 },
     seconds: 120,

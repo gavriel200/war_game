@@ -595,8 +595,10 @@ export interface BuildingDef {
 export interface ForestryDef {
   /** Works within this distance of the building (m). */
   radius: number;
-  /** Plants saplings while fewer than this many trees stand in range. */
+  /** Plants saplings while fewer than this many trees stand in range (at level I). */
   maxTrees: number;
+  /** Each level above I keeps this many more trees in range. */
+  perLevelTrees: number;
   /** Seconds to plant one sapling, and to water one young tree. */
   plantSeconds: number;
   waterSeconds: number;
@@ -930,11 +932,41 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
       [80, 140, 240, 340],
     ),
   },
-  /** The woodcraft hall: researches woodcutting; a worker sent there plants and waters trees. */
+  /**
+   * Tends the woods (no research: user, "the wood research building and the building
+   * that helps wood grow shouldn't be the same"): a worker sent here plants and waters
+   * trees. Each level lets it keep `perLevelTrees` more trees standing in range.
+   */
   forester: {
     radius: 2.2,
     // Every forester option fits inside this (door facing +z).
     footprint: [{ shape: 'rect', minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    hp: 450,
+    buildable: true,
+    cost: { wood: 60 },
+    buildSeconds: 45,
+    trains: [],
+    retrains: [],
+    researches: false,
+    levels: woodFirstLevels(60),
+    forestry: {
+      radius: 9,
+      maxTrees: 16,
+      perLevelTrees: 4,
+      plantSeconds: 4,
+      waterSeconds: 3,
+      boostSeconds: 90,
+      restSeconds: 6,
+    },
+  },
+  /** The woodcraft hall: researches woodcutting (axes, felling saws, sawpits). */
+  woodcutters: {
+    radius: 2.4,
+    // Every Woodcutters' Hall option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -947,7 +979,6 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: true,
     researchSlots: 1,
     levels: woodFirstLevels(80, RESEARCH_LEVELS),
-    forestry: { radius: 9, maxTrees: 16, plantSeconds: 4, waterSeconds: 3, boostSeconds: 90, restSeconds: 6 },
   },
   /** Melee militia: trains clubmen and spearmen; researches melee; soldiers drill here. */
   trainingYard: {

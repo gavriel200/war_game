@@ -37,7 +37,7 @@ import { getPlayer, isInside, type World } from '../sim/world';
 import { hasRoomFor, housingCap, housingUsed } from '../sim/housing';
 import { accepts, buildingCapacity, canAfford, playerStock, storageFree } from '../sim/storage';
 import { carryCapacity, forestRest, isSeedTree } from '../sim/systems/gathering';
-import { treesInRange } from '../sim/systems/forestry';
+import { lodgeMaxTrees, treesInRange } from '../sim/systems/forestry';
 import { canDemolish, researchSlots } from '../sim/buildings';
 import { investedCost } from '../sim/dismantle';
 import { scaleCost } from '../sim/cost';
@@ -542,7 +542,9 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   builderYard:
     'Where building is studied: Joinery, Carpentry, Masonry and Stonecraft let every building rise a level; fences and roads too. Trains builders once researched.',
   forester:
-    'Researches woodcraft (axes, sledges, carrying). Send a worker to work here: they plant saplings around the lodge and water young trees, which then grow twice as fast.',
+    'Tends the woods: send a worker to work here and they plant saplings around the lodge and water young trees, which then grow twice as fast. Each level keeps more trees in range.',
+  woodcutters:
+    'Learners here study woodcutting: sharp axes, felling saws, sawpits. Upgrade it to study more at once.',
   roadDirt: 'A dirt road: walking on it is faster.',
   roadWood: 'A plank road: walking on it is much faster.',
   roadStone: 'A stone road: the fastest ground to walk on.',
@@ -800,7 +802,7 @@ function forestryDetail(world: World, lodge: Building, units: readonly Unit[]): 
       .filter((u) => u.task.kind === 'tend' && u.task.buildingId === lodge.id)
       .map((u) => ({ id: u.id, name: villagerName(u.id, world.seed), doing: activityOf(world, u).label })),
     trees: trees.length,
-    maxTrees: def.maxTrees,
+    maxTrees: lodgeMaxTrees(def, lodge.level),
     growing: trees.filter((t) => t.stage !== 'mature').length,
     watered: trees.filter((t) => t.watered > 0).length,
     canSend: units.some((u) => UNIT_DEFS[u.kind].tends && u.task.kind !== 'tend'),

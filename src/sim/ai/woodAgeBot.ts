@@ -55,7 +55,7 @@ import { researchSlots } from '../buildings';
 
 /** Seconds into the game when each moment was first reached. */
 export interface Milestones {
-  lodge?: number;
+  woodHall?: number;
   firstResearch?: number;
   builderYard?: number;
   secondStore?: number;
@@ -224,13 +224,16 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     const want = (kind: BuildingKind): boolean =>
       has(kind).length === 0 && isBuildable(world, me, kind) && wood >= (BUILDING_DEFS[kind].cost.wood ?? 0);
     const stores = mine.filter((b) => b.kind === 'storehouse' && b.accepts?.includes('wood'));
-    // The lodge at the edge of the nearest forest, so its forester works the trees.
-    if (units.length >= 4 && want('forester'))
-      place('forester', hall.pos, 2, undefined, lodgeSpot(world, me, hall), true);
+    // Woodcutting is studied first (axes, saws): the Woodcutters' Hall by the town hall.
+    if (units.length >= 4 && want('woodcutters')) place('woodcutters', hall.pos, 2);
     else if (units.length >= 5 && want('guildHall')) place('guildHall', hall.pos, 2);
     else if (want('builderYard')) place('builderYard', hall.pos, 2);
     // Defenses are studied at their own yard (walls, gates, trenches, towers); from hall III so
     // the yard's wood doesn't hold up Quarrying (the pacing window).
+    // The lodge at the edge of the nearest forest from hall III, when its forester starts
+    // work (the near groves are thinning by then).
+    else if (hall.level >= 3 && want('forester'))
+      place('forester', hall.pos, 2, undefined, lodgeSpot(world, me, hall), true);
     else if (hall.level >= 3 && want('wallwright')) place('wallwright', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('trainingYard')) place('trainingYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('throwingRange')) place('throwingRange', hall.pos, 2);
@@ -992,7 +995,7 @@ function record(bot: WoodAgeBot, world: World, mine: readonly Building[], units:
   const level = Math.max(0, ...mine.filter((b) => b.kind === 'townHall').map((b) => b.level));
   const techs = world.players[bot.player]?.techs ?? [];
   const people = units.length;
-  if (m.lodge === undefined && done('forester') > 0) m.lodge = t;
+  if (m.woodHall === undefined && done('woodcutters') > 0) m.woodHall = t;
   if (m.firstResearch === undefined && techs.length > 0) m.firstResearch = t;
   if (m.builderYard === undefined && done('builderYard') > 0) m.builderYard = t;
   if (m.secondStore === undefined && done('storehouse') > 1) m.secondStore = t;

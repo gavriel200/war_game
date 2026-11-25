@@ -56,7 +56,10 @@ export type BuildingKind =
   | 'storehouse'
   /** A general store (researched): keeps any resource. */
   | 'warehouse'
+  /** Tends the woods: a forester sent here plants and waters trees (no research). */
   | 'forester'
+  /** Where woodcutting is studied: axes, felling saws, sawpits (Woodcutters' Hall). */
+  | 'woodcutters'
   | 'scriptorium'
   /** The Workers' Guild: researches the workers' crafts (walking, carrying, sledges). */
   | 'guildHall'

@@ -30,6 +30,7 @@ const BUILDING_NAMES: Record<BuildingKind, string> = {
   trainingYard: 'Training Yard',
   throwingRange: 'Throwing Range',
   forester: "Forester's Lodge",
+  woodcutters: "Woodcutters' Hall",
   scriptorium: 'Scriptorium',
   roadDirt: 'Dirt Road',
   roadWood: 'Plank Road',
