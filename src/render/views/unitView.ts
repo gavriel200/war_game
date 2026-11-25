@@ -107,6 +107,8 @@ export class UnitView {
   private horse: HorseModel | null = null;
   /** A pack horse led beside a worker fitted with one. */
   private packHorse: HorseModel | null = null;
+  /** Once sledges are researched, the pack horse drags one instead of carrying packs. */
+  private horseSledge: SledgeModel | null = null;
   /** The sledge it drags once fitted with one (built on first need). */
   private sledge: SledgeModel | null = null;
   /** Turns the sledge with the body (the model keeps its own offset behind the back). */
@@ -339,7 +341,7 @@ export class UnitView {
     // Melee men carry their shields once Wicker Shields is researched.
     if (this.model.shield) this.model.shield.visible = hasTech(world, unit.owner, 'shields');
     this.updateSledge(unit, world, carrying);
-    this.updateHorses(unit, moving);
+    this.updateHorses(unit, moving, world, carrying);
     if (this.drops) {
       this.drops.visible = action === 'tend' && task.kind === 'tend' && task.job === 'water';
       this.drops.rotation.y = this.yaw;
@@ -371,7 +373,7 @@ export class UnitView {
     this.model.root.position.y = this.horse.saddle - this.model.hipHeight;
   }
 
-  private updateHorses(unit: Unit, moving: boolean): void {
+  private updateHorses(unit: Unit, moving: boolean, world: World, carrying: boolean): void {
     if (this.horse) {
       this.horse.root.rotation.y = this.yaw;
       this.horse.animate(this.walkPhase * 0.6, moving);
@@ -397,6 +399,20 @@ export class UnitView {
     );
     this.packHorse.root.rotation.y = this.yaw;
     this.packHorse.animate(this.walkPhase * 0.6, moving);
+    // With sledges researched the horse pulls one, the load on it (packs off).
+    const tier = playerStat(world, unit.owner, 'sledgeTier');
+    if (tier > 0 && !this.horseSledge) {
+      this.horseSledge = this.looks.sledge.build(this.teamColor);
+      // Hitched behind the horse's hindquarters (the model trails its own origin like behind a person).
+      this.horseSledge.root.position.set(0, 0, -0.75);
+      this.packHorse.root.add(this.horseSledge.root);
+    }
+    this.packHorse.setPacks(tier === 0);
+    if (this.horseSledge) {
+      this.horseSledge.root.visible = tier > 0;
+      this.horseSledge.setTier?.(tier);
+      this.horseSledge.setLoad(carrying ? (unit.cargo?.resource ?? null) : null);
+    }
   }
 
   /** A fitted sledge trails behind, turned with the body, showing its load. */

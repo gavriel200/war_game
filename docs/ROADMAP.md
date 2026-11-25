@@ -208,7 +208,6 @@ Built feature by feature. Each milestone should be playable.
 ## ⏭ M2.1: Next candidates
 
 - Level looks for the forester's lodge and mining workshop (they look the same at every level now)
-- Pack horses could pull the researched sledge (the lab shows it; the game still shows packs)
 - Rotatable buildings (gates in any wall), walls and towers that can be attacked
 - An AI player (M3) instead of dev raiders
 

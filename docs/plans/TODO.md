@@ -58,7 +58,7 @@ request here at the start of a task; tick `[x]` when it merges into master,
 
 ### 5. Pack horses pull the sledge
 
-- [ ] A worker with a pack horse and the sledge research: the horse pulls the sledge (the lab look exists)
+- [x] A worker with a pack horse and the sledge research: the horse drags the picked sledge/cart with the load (packs off)
 
 ### 6. Hauling
 
