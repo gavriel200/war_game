@@ -303,7 +303,9 @@ export class WorldView {
         batch: new AutoBatch(view.root, {
           scopes: [m.root, m.lHand, m.rHand, ...Object.values(m.joints)],
           checkEvery: 3,
-          skin: m.root,
+          // Hung on the unit's root, not the rider's: a wild horse hides its (unused) rider
+          // model, which would hide the horse's merged parts with it.
+          skin: view.root,
         }),
       };
       this.unitBatches.set(id, entry);
