@@ -31,6 +31,7 @@ import { STONE_DEPOSIT_STYLES } from './stoneDeposits';
 import { STOREHOUSE_VARIANTS } from './storehouses';
 import { WAREHOUSE_VARIANTS } from './warehouses';
 import { GUILD_HALL_VARIANTS } from './guildHalls';
+import { WALLWRIGHT_VARIANTS } from './wallwrights';
 import { STOREHOUSE_LEVEL_STYLES } from './storehouseLevels';
 import { TOWN_HALL_LEVEL_STYLES } from './townHallLevels';
 import { TOWN_HALL_VARIANTS } from './townHalls';
@@ -132,6 +133,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       "New: the workers' own research hall (walking, carrying, sledges and carts, toughness). Left to right: levels I–V, with the tools of the trade out front.",
     variants: GUILD_HALL_VARIANTS,
+  },
+  {
+    id: 'wallwright',
+    label: "Wallwright's Yard",
+    description:
+      "New: the defenses building. Fences and walls, gates, trenches and watchtowers are studied here now (they were at the Builder's Yard). Five levels each, wood first.",
+    variants: WALLWRIGHT_VARIANTS,
   },
   {
     id: 'warehouse',

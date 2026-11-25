@@ -24,6 +24,7 @@ export type CatalogCategory =
   | 'foundations'
   | 'scriptorium'
   | 'guildHall'
+  | 'wallwright'
   | 'worker'
   | 'miner'
   | 'builder'

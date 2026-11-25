@@ -462,6 +462,12 @@ decision → consequences.
 - **Decision:** `systems/raids.ts` keeps producing waves on its timer but a commander (in the sim, deterministic, state in `World.raids`) musters them, raids buildings reachable without a wall first (nav regions), turns everyone at home out against intruders, calls a raid back when home is outmatched and falls back to regroup at 35 % worth. Shared reads live in `ai/military.ts`. The scripted town's `warCouncil` meets raids with its reserve, repairs after, and (offense towns, the Assault scenario) grows its army and strikes when 2× the village's home worth, towers ×3.
 - **Consequences:** Measured headless: the Assault town burns the village at ~54 min. Found and fixed an old deadlock (posted clubmen never retrained into slingers). Open question for the user: first raid at 10 min vs soldiers at ~36 min.
 
+## 050: Defenses are studied at their own building
+
+- **Context:** The Builder's Yard held every building topic plus all the defenses; the user agreed to "a defenses building" and to merging the duplicate small bonuses.
+- **Decision:** The Wallwright's Yard (unlocked by a Town Hall topic at hall II) takes Fences, Palisades, Wall-walks, Gates, Watchtowers, Trenches and Staked Trenches. Loggers' Paths merged into Felling Saws; Guild Tools' build bonus into Master Builders (+50 %). The scripted town builds the yard from hall III (at II it held up Quarrying past its pacing window).
+- **Consequences:** Sawpits still a build-speed topic; the review's "buildings cost 10 % less wood" needs a cost effect first.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.

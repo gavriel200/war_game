@@ -71,6 +71,7 @@ import { HALL_FLAG_SPOT } from '../render/catalog/townHallLevels';
 import { SCOUT_VARIANTS } from '../render/catalog/scouts';
 import { FAR_FIGURE_STYLES, FAR_ROLES } from '../render/catalog/farFigures';
 import { MAP_STYLES } from '../render/catalog/mapStyles';
+import { WALLWRIGHT_VARIANTS } from '../render/catalog/wallwrights';
 import { MapPainter } from '../ui/mapPainter';
 import { addHerds, createStartingScenario } from '../sim/scenario';
 import { addEnemyVillage } from '../sim/systems/raids';
@@ -474,6 +475,10 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'guildHall': {
       const variant = resolveVariant(GUILD_HALL_VARIANTS, variantId);
+      return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
+    }
+    case 'wallwright': {
+      const variant = resolveVariant(WALLWRIGHT_VARIANTS, variantId);
       return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
     }
     case 'warehouse': {
