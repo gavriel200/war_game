@@ -17,7 +17,7 @@ import { stepWorld } from './simulation';
 import type { Unit } from './types';
 import type { World } from './world';
 
-export type ScenarioId = 'start' | 'hall2' | 'hall3' | 'militia' | 'siege' | 'woodEnd';
+export type ScenarioId = 'start' | 'hall2' | 'hall3' | 'militia' | 'siege' | 'assault' | 'woodEnd';
 
 export interface ScenarioDef {
   id: ScenarioId;
@@ -29,6 +29,8 @@ export interface ScenarioDef {
   militia?: boolean;
   /** Raids switched on when you take over (the first band a minute and a half later). */
   raids?: boolean;
+  /** The bot also attacks the enemy village once clearly stronger (and the raids are on meanwhile). */
+  offense?: boolean;
   done(bot: WoodAgeBot, world: World): boolean;
 }
 
@@ -84,6 +86,17 @@ export const SCENARIOS: readonly ScenarioDef[] = [
     },
   },
   {
+    id: 'assault',
+    name: 'Assault',
+    description:
+      'The scripted town raises its militia, then raids start: it beats them off and marches on the enemy village once clearly stronger. You take over as the strike force sets out.',
+    minutes: 40,
+    militia: true,
+    raids: true,
+    offense: true,
+    done: (bot) => bot.strike !== null,
+  },
+  {
     id: 'woodEnd',
     name: 'End of the Wood Age',
     description: 'About 45 minutes in: Masonry done and the hall at level IV, ~26 people, stone flowing.',
@@ -119,6 +132,8 @@ export interface ScenarioPlayer {
   readonly finished: boolean;
   /** Plays up to `seconds` more game seconds; stops early when finished. */
   advance(seconds: number): void;
+  /** Plays on past the finish, the bot still thinking (to watch what it does next, in checks). */
+  playOn(seconds: number): void;
 }
 
 /** Longest a scenario plays before giving up (game minutes). */
@@ -128,7 +143,7 @@ export function createScenarioPlayer(def: ScenarioDef, seed = 1): ScenarioPlayer
   const world = createStartingScenario(seed);
   addHerds(world);
   addEnemyVillage(world);
-  const bot = createWoodAgeBot(0, { militia: def.militia ?? false });
+  const bot = createWoodAgeBot(0, { militia: def.militia ?? false, offense: def.offense ?? false });
   let seconds = 0;
   let finished = def.done(bot, world);
   const perSecond = secondsToTicks(1);
@@ -141,9 +156,26 @@ export function createScenarioPlayer(def: ScenarioDef, seed = 1): ScenarioPlayer
     get finished() {
       return finished;
     },
+    playOn(max: number) {
+      for (let s = 0; s < max; s++) {
+        for (const c of think(bot, world)) enqueueCommand(world, c);
+        for (let t = 0; t < perSecond; t++) stepWorld(world);
+        seconds++;
+      }
+    },
     advance(max: number) {
       for (let s = 0; s < max && !finished; s++) {
         for (const c of think(bot, world)) enqueueCommand(world, c);
+        // An assault: raids start once the militia stands (a band before that burns an
+        // undefended town), so the town fights them off before it strikes back.
+        if (
+          def.offense &&
+          !world.raids.on &&
+          militiaReady([...world.units.values()].filter((u) => u.owner === 0))
+        ) {
+          setRaids(world, 0, true);
+          world.raids.next = world.tick + secondsToTicks(60);
+        }
         for (let t = 0; t < perSecond; t++) stepWorld(world);
         seconds++;
         finished = def.done(bot, world) || seconds >= MAX_MINUTES * 60;

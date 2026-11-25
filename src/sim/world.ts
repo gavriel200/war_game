@@ -73,6 +73,17 @@ export interface RaidState {
   target: PlayerId;
   next: number;
   wave: number;
+  /**
+   * The enemy commander's plan (systems/raids.ts): fighters gathering at
+   * home, out on a raid, or falling back to regroup.
+   */
+  phase: 'muster' | 'raid' | 'retreat';
+  /** The units out on the current raid, and their worth when they set out. */
+  band: EntityId[];
+  bandPower: number;
+  /** Tick the commander thinks next; tick a retreat gives up waiting for stragglers. */
+  think: number;
+  retreatUntil: number;
 }
 
 export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYOUT): World {
@@ -92,7 +103,17 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
     ground: createGround(nav.size * nav.size),
     structures: [],
     pastures: [],
-    raids: { on: false, target: 0, next: 0, wave: 0 },
+    raids: {
+      on: false,
+      target: 0,
+      next: 0,
+      wave: 0,
+      phase: 'muster',
+      band: [],
+      bandPower: 0,
+      think: 0,
+      retreatUntil: 0,
+    },
     commandQueue: [],
     events: [],
   };

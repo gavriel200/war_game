@@ -8,14 +8,23 @@
  * fighting whatever it meets; walls in the way are broken through (see
  * systems/combat.ts). Burn the village's hall and the raids stop.
  *
+ * The village has a commander (user: "check more logic for … enemies
+ * strategy … guarding / attacking"): each wave trained at home musters by
+ * the hall and sets out when the muster is strong enough; it goes for what
+ * it can reach without a wall first (outlying stores and workshops), then
+ * the town hall, breaking walls on the way; it falls back to regroup when
+ * badly beaten; and everyone at home turns out when the village itself is
+ * attacked, calling a raid back if home is outmatched.
+ *
  * Deterministic: band sizes and timings come from the world's Rng.
  */
 import { doorSpot } from '../buildings';
 import { POSTS, RAIDS, secondsToTicks } from '../config';
 import { rngRange } from '../core/rng';
-import type { Vec2 } from '../core/vec2';
-import type { Building, PlayerId, UnitKind } from '../types';
-import { addPlayer, type World, spawnBuilding, spawnUnit } from '../world';
+import { distanceSq, type Vec2 } from '../core/vec2';
+import { bandPower, ids, isFighter, reachableBuildings, threatNear } from '../ai/military';
+import type { Building, PlayerId, Unit, UnitKind } from '../types';
+import { addPlayer, isInside, type World, spawnBuilding, spawnUnit } from '../world';
 
 /** The raiders' player id (made on first need). */
 export function raidersId(world: World): PlayerId {
@@ -98,41 +107,161 @@ export function raidBand(world: World, wave: number): UnitKind[] {
   return band;
 }
 
-/** Sends a band out of the village now (the next one's time is drawn afresh). */
+/** Trains this wave's band at the village (it musters at home) and sends the muster out if it is ready. */
 export function launchRaid(world: World): void {
   const hall = villageHall(world);
-  const targetHall = [...world.buildings.values()].find(
-    (b) => b.owner === world.raids.target && b.kind === 'townHall',
-  );
-  if (!hall || !targetHall) return;
+  if (!hall || !targetHall(world)) return;
   world.raids.wave += 1;
   const band = raidBand(world, world.raids.wave);
   const door = doorSpot(world, hall);
-  const goal = { x: targetHall.pos.x, z: targetHall.pos.z + 6 };
   band.forEach((kind, i) => {
-    const u = spawnUnit(world, kind, hall.owner, {
+    spawnUnit(world, kind, hall.owner, {
       x: door.x - 1.5 + (i % 4),
       z: door.z + 1 + Math.floor(i / 4),
     });
-    u.task = { kind: 'attackMove', target: goal };
   });
+  if (world.raids.phase === 'muster') setOut(world, hall);
+}
+
+function targetHall(world: World): Building | undefined {
+  return [...world.buildings.values()].find((b) => b.owner === world.raids.target && b.kind === 'townHall');
+}
+
+/** The village's fighters at home and free: not on a raid, not guarding, not in a tower. */
+function muster(world: World, hall: Building): Unit[] {
+  const out = new Set(world.raids.band);
+  return [...world.units.values()].filter(
+    (u) =>
+      u.owner === hall.owner &&
+      isFighter(u) &&
+      !out.has(u.id) &&
+      !isInside(u) &&
+      u.task.kind !== 'guard' &&
+      u.task.kind !== 'patrol' &&
+      u.task.kind !== 'garrison',
+  );
+}
+
+/**
+ * Sends the muster out: at the nearest of the target's buildings it can
+ * walk up to (raiders hit the outlying ones first), else at the town hall,
+ * breaking any wall in the way.
+ */
+function setOut(world: World, hall: Building): void {
+  const units = muster(world, hall);
+  const goalHall = targetHall(world);
+  if (units.length === 0 || !goalHall) return;
+  const r = world.raids;
+  const goal = raidGoal(world, hall, goalHall);
+  for (const u of units) {
+    u.task = { kind: 'attackMove', target: { ...goal } };
+    u.path = null;
+  }
+  r.band = ids(units);
+  r.bandPower = bandPower(world, units);
+  r.phase = 'raid';
+  const door = doorSpot(world, hall);
   world.events.push({
     type: 'raidLaunched',
-    target: world.raids.target,
-    wave: world.raids.wave,
-    size: band.length,
+    target: r.target,
+    wave: r.wave,
+    size: units.length,
     from: { x: door.x, z: door.z },
   });
 }
 
+/** Where a raid heads: an outlying building it can reach, else the front of the town hall. */
+function raidGoal(world: World, hall: Building, goalHall: Building): Vec2 {
+  // From the hall's door: the hall's own cell is solid.
+  const open = reachableBuildings(world, hall.owner, world.raids.target, doorSpot(world, hall)).filter(
+    (b) => b.kind !== 'townHall' && b.kind !== 'watchtower',
+  );
+  const first = open[0];
+  return first ? { x: first.pos.x, z: first.pos.z } : { x: goalHall.pos.x, z: goalHall.pos.z + 6 };
+}
+
+/** Every few seconds: defend the village, steer or call back the raid, regroup the beaten. */
+function command(world: World, hall: Building): void {
+  const r = world.raids;
+  const alive = r.band.map((id) => world.units.get(id)).filter((u): u is Unit => u !== undefined && u.hp > 0);
+  r.band = ids(alive);
+  const rally = doorSpot(world, hall);
+
+  // The village is attacked: everyone at home turns out; a raid comes back if home is outmatched.
+  const threat = threatNear(world, hall.owner, RAIDS.homeRadius);
+  if (threat) {
+    const home = muster(world, hall);
+    for (const u of home) {
+      if (u.task.kind === 'attack') continue;
+      u.task = { kind: 'attackMove', target: { ...threat.center } };
+      u.path = null;
+    }
+    if (r.phase === 'raid' && bandPower(world, home) < threat.power) {
+      fallBack(world, alive, rally);
+      return;
+    }
+  }
+
+  if (r.phase === 'raid') {
+    if (alive.length === 0) {
+      r.phase = 'muster';
+      return;
+    }
+    // Nothing left to raid (their hall is gone): home.
+    if (!targetHall(world)) {
+      fallBack(world, alive, rally);
+      return;
+    }
+    if (bandPower(world, alive) < r.bandPower * RAIDS.retreatShare) {
+      fallBack(world, alive, rally);
+      return;
+    }
+    // Done with a target (standing idle): on to the next one.
+    const goalHall = targetHall(world);
+    const idle = alive.filter((u) => u.task.kind === 'idle');
+    if (goalHall && idle.length > 0) {
+      const goal = raidGoal(world, hall, goalHall);
+      for (const u of idle) u.task = { kind: 'attackMove', target: { ...goal } };
+    }
+    return;
+  }
+
+  if (r.phase === 'retreat') {
+    const home = alive.every((u) => distanceSq(u.pos, rally) < 12 * 12);
+    if (home || world.tick >= r.retreatUntil) {
+      // Back: they join the muster for the next raid.
+      r.band = [];
+      r.bandPower = 0;
+      r.phase = 'muster';
+    }
+  }
+}
+
+/** The raid turns for home to regroup. */
+function fallBack(world: World, alive: readonly Unit[], rally: Vec2): void {
+  const r = world.raids;
+  for (const u of alive) {
+    u.task = { kind: 'move', target: { x: rally.x, z: rally.z + 2 }, route: 'fastest' };
+    u.path = null;
+  }
+  r.phase = 'retreat';
+  r.retreatUntil = world.tick + secondsToTicks(RAIDS.retreatSeconds);
+}
+
 export function raidsSystem(world: World): void {
   const r = world.raids;
-  if (!r.on || world.tick < r.next) return;
-  if (!villageHall(world)) {
+  if (!r.on) return;
+  const hall = villageHall(world);
+  if (!hall) {
     // The village has fallen: no more raids.
     r.on = false;
     return;
   }
+  if (world.tick >= r.think) {
+    r.think = world.tick + secondsToTicks(RAIDS.thinkSeconds);
+    command(world, hall);
+  }
+  if (world.tick < r.next) return;
   launchRaid(world);
   r.next = world.tick + secondsToTicks(raidGap(world, r.wave));
 }

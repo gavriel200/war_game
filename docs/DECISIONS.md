@@ -456,6 +456,12 @@ decision → consequences.
 - **Decision:** `render/portrait.ts` renders the selected unit/building again (its objects on a portrait layer) into the canvas patch under the panel and copies it, same frame, into the panel's portrait canvas. `render/selectionOutline.ts` draws only the targets (outline layer) into a half-size mask and traces its edge in one quad. HUD colors are variables; themes (`catalog/hudThemes.ts`) are lab options.
 - **Consequences:** The outline no longer tints occluded parts in team color (it shows through everything). Portrait framing uses known sizes (units ~1.8 m, buildings by radius and level), not mesh bounds (merged meshes store parts per joint).
 
+## 049: The enemy village has a commander; the town has a war council
+
+- **Context:** "Check more logic for AI simulations and enemies' strategy: self-building, guarding, attacking." Raids marched each wave straight at the town hall; the scripted town only posted guards.
+- **Decision:** `systems/raids.ts` keeps producing waves on its timer but a commander (in the sim, deterministic, state in `World.raids`) musters them, raids buildings reachable without a wall first (nav regions), turns everyone at home out against intruders, calls a raid back when home is outmatched and falls back to regroup at 35 % worth. Shared reads live in `ai/military.ts`. The scripted town's `warCouncil` meets raids with its reserve, repairs after, and (offense towns, the Assault scenario) grows its army and strikes when 2× the village's home worth, towers ×3.
+- **Consequences:** Measured headless: the Assault town burns the village at ~54 min. Found and fixed an old deadlock (posted clubmen never retrained into slingers). Open question for the user: first raid at 10 min vs soldiers at ~36 min.
+
 ## 006: Single-player against AI first; keep the multiplayer door open
 
 - **Context:** Multiplayer is undecided.
