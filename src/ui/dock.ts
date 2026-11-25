@@ -847,11 +847,12 @@ function devHtml(state: DockState): string {
     (sc) =>
       `<a class="dock-dev" href="?scenario=${sc.id}" ${tipAttr({ title: sc.name, body: `${sc.description} The scripted player plays there for real first (a few seconds).` })}>${sc.name}</a>`,
   ).join('');
+  const maps = `<a class="dock-dev" href="?layout=highlands" ${tipAttr({ title: 'Highlands (new game)', body: 'The big map: your town in the middle, a ring of mountains with stone at their feet, a river with four fords, and the enemy village beyond it.' })}>⛰ Highlands map</a>`;
   const gfx = state.graphics.options
     .map(
       (o) =>
         `<button class="dock-dev ${o.id === state.graphics.current ? 'on' : ''}" data-gfx="${o.id}" ${tipAttr({ title: `Graphics: ${o.label}`, body: GFX_TIPS[o.id] ?? '' })}>${o.label}</button>`,
     )
     .join('');
-  return `<div class="menu-group"><div class="menu-group-title">Jump in (a real game played up to a point)</div><div class="dock-dev-row">${jumps}</div></div><div class="menu-group"><div class="menu-group-title">Graphics (for weaker computers; remembered)</div><div class="dock-dev-row">${gfx}</div></div><div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
+  return `<div class="menu-group"><div class="menu-group-title">Jump in (a real game played up to a point)</div><div class="dock-dev-row">${jumps}${maps}</div></div><div class="menu-group"><div class="menu-group-title">Graphics (for weaker computers; remembered)</div><div class="dock-dev-row">${gfx}</div></div><div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
 }

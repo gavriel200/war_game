@@ -71,8 +71,10 @@ request here at the start of a task; tick `[x]` when it merges into master,
 
 ### 7. Mountains, river, bigger map
 
-- [ ] Bring back the frontier layout (mountains, river with fords) as a bigger map, with the enemy village
-- [ ] Scenarios, the bot and raids work on it; performance checked
+- [x] The Highlands map (`?layout=highlands`, Dev tab): 248 m across, the starter town and groves in the middle,
+      5 mountains with stone at their feet, a river with 4 fords, the enemy village beyond it, herds on both banks
+- [x] The raiders and your people can reach each other over the fords (tested); 48 fps at play zoom on the laptop
+- [ ] Jump-in scenarios on Highlands (they play the starter map); make it the default map once you've tried it
 
 ## Earlier leftovers (from the 2026-11-24 sweep: [audit](audit-2026-11-24-TODO.md))
 

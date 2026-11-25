@@ -30,9 +30,14 @@ export interface MapLayout {
   river: boolean;
   /** Flat ground kept for enemy villages (raids). */
   camps: readonly { x: number; z: number }[];
+  /** Where the river runs (its mean z) and its fords' x (else the frontier map's seeded draw). */
+  riverZ?: number;
+  fords?: readonly number[];
+  /** Distance band from the base the mountains stand in (m; default the frontier map's 46–68). */
+  mountainRing?: readonly [number, number];
 }
 
-export type MapLayoutId = 'starter' | 'frontier';
+export type MapLayoutId = 'starter' | 'frontier' | 'highlands';
 
 /**
  * Map layouts. `starter` is the game's current map: tiny and simple (base,
@@ -59,6 +64,21 @@ export const MAP_LAYOUTS: Record<MapLayoutId, MapLayout> = {
     mountains: 3,
     river: true,
     camps: [],
+  },
+  // The big map (user: "mountains, river, bigger map"): the starter map's town and groves
+  // in the middle, mountains in a ring further out, a river across the south with four
+  // fords, and the enemy village beyond it.
+  highlands: {
+    size: 272,
+    playableHalfSize: 124,
+    baseFlatRadius: 15,
+    edgeRise: 14,
+    mountains: 5,
+    river: true,
+    camps: [{ x: 70, z: -100 }],
+    riverZ: -64,
+    fords: [-86, -24, 34, 92],
+    mountainRing: [58, 108],
   },
 };
 
@@ -1371,6 +1391,40 @@ export const LOOSE_GOODS = {
  * a smaller gold patch around the town hall. Exact spots inside each area
  * are seeded (same seed = same map).
  */
+/**
+ * The Highlands map's content beyond the starter map's near groves and
+ * patches (which it reuses round the town): forests and deposits out to the
+ * mountains, a contested gold field across the river, herds on both banks.
+ */
+export const HIGHLANDS_MAP = {
+  forests: [
+    { center: { x: 66, z: 28 }, radius: 9, count: 40 },
+    { center: { x: -72, z: 10 }, radius: 9, count: 40 },
+    { center: { x: -18, z: 80 }, radius: 9, count: 40 },
+    { center: { x: 44, z: 88 }, radius: 8, count: 34 },
+    { center: { x: -80, z: -34 }, radius: 8, count: 34 },
+    { center: { x: 96, z: -24 }, radius: 7, count: 28 },
+    { center: { x: -62, z: 74 }, radius: 8, count: 34 },
+    // Beyond the river.
+    { center: { x: 20, z: -98 }, radius: 8, count: 34 },
+    { center: { x: -46, z: -100 }, radius: 9, count: 38 },
+    { center: { x: 104, z: -104 }, radius: 6, count: 22 },
+  ],
+  patches: [
+    { kind: 'stoneDeposit', center: { x: -44, z: 54 }, spread: 4, deposits: [5, 6] },
+    { kind: 'goldDeposit', center: { x: 84, z: 6 }, spread: 3, deposits: [3, 4] },
+    { kind: 'stoneDeposit', center: { x: -86, z: -14 }, spread: 4, deposits: [5, 6] },
+    { kind: 'goldDeposit', center: { x: -24, z: -108 }, spread: 3.5, deposits: [4, 5] },
+    { kind: 'stoneDeposit', center: { x: 46, z: -110 }, spread: 4, deposits: [5, 6] },
+  ] as const,
+  pastures: [
+    { center: { x: 36, z: 40 }, count: 6 },
+    { center: { x: -42, z: 42 }, count: 5 },
+    { center: { x: 44, z: -14 }, count: 7 },
+    { center: { x: -70, z: -96 }, count: 6 },
+  ],
+};
+
 export const STARTER_MAP = {
   // Two groves by the hall, more further out: about 10,000 wood standing, more as it regrows.
   forests: [

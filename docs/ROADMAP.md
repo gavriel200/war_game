@@ -235,7 +235,7 @@ Built feature by feature. Each milestone should be playable.
 
 ## M5: Scale
 
-- Bigger map (bring back the frontier layout: mountains, river), multiple settlements and AI players
+- Multiple settlements and AI players (the Highlands map is in: `?layout=highlands`)
 - Simulation LOD (aggregated far regions), sim in a Web Worker
 - Fast travel / jumping between locations, minimap
 
