@@ -62,8 +62,10 @@ request here at the start of a task; tick `[x]` when it merges into master,
 
 ### 6. Hauling
 
-- [ ] Builders fetch from piles on the ground
-- [ ] Training and research pay by hauling too (not taken instantly from storage)
+- [x] Builders fetch from piles on the ground (a pile nearer than the store goes first; it would rot)
+- [ ] **Question for the user:** training and research still pay instantly from storage. Hauling them
+      changes every pacing number; proposal: a learner or a trainee carries the cost from the nearest
+      store on the way in, and the hall's own trainees (workers) are paid by a worker who brings it
 
 ### 7. Mountains, river, bigger map
 

@@ -37,17 +37,19 @@ import {
   TICK_SECONDS,
   UNIT_DEFS,
   WALL_TIERS,
+  PILE_KIND,
+  RESOURCE_NODE_DEFS,
 } from '../config';
 import { costTotal } from '../cost';
 import { applyTrenchCosts } from '../trenches';
-import { distanceSq } from '../core/vec2';
+import { distanceSq, type Vec2 } from '../core/vec2';
 import { setGate } from '../gates';
 import { addBlocker } from '../nav/navGrid';
 import { emptyStockpile, findDropoff, findSource, storeInto, takeFrom } from '../storage';
 import { unitStat } from '../tech';
-import type { Building, BuildTask, ResourceType, Unit } from '../types';
-import { removeBuilding, resumeWork, type World } from '../world';
-import { approach } from './movement';
+import type { Building, BuildTask, ResourceNode, ResourceType, Unit } from '../types';
+import { removeBuilding, removeResourceNode, resumeWork, type World } from '../world';
+import { approach, moveAlong } from './movement';
 
 /** Delivering only needs to get near the site, not touch the wall (others may be working there). */
 const DELIVER_MARGIN = INTERACTION_MARGIN + 0.6;
@@ -161,6 +163,11 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
     }
 
     case 'fetch': {
+      const pile = task.sourceId === null ? undefined : world.nodes.get(task.sourceId);
+      if (pile) {
+        fetchFromPile(world, unit, task, site, pile);
+        return;
+      }
       const source = task.sourceId === null ? undefined : world.buildings.get(task.sourceId);
       const resource = source && neededFrom(world, unit, site, source);
       if (!source || !resource) {
@@ -340,6 +347,17 @@ function choosePhase(world: World, unit: Unit, site: Building): BuildTask['phase
     for (const r of RESOURCE_TYPES) {
       if (stillNeeded(world, site, r, unit) <= 0) continue;
       const source = findSource(world, unit.owner, r, unit.pos, site.complete ? undefined : site);
+      // A pile on the ground nearer than the store (rubble, a dropped load) goes first: it would rot.
+      const pile = nearestPile(
+        world,
+        r,
+        unit.pos,
+        source ? distanceSq(unit.pos, source.pos) : PILE_REACH * PILE_REACH,
+      );
+      if (pile) {
+        task.sourceId = pile.id;
+        return 'fetch';
+      }
       if (source) {
         task.sourceId = source.id;
         return 'fetch';
@@ -347,4 +365,51 @@ function choosePhase(world: World, unit: Unit, site: Building): BuildTask['phase
     }
   }
   return siteProgress(site) < workAllowed(site) ? 'work' : 'wait';
+}
+
+/** Piles further than this (m) aren't fetched from when no store has the resource. */
+const PILE_REACH = 40;
+
+/** The nearest pile of `resource` closer than sqrt(`withinSq`) m, if any. */
+function nearestPile(
+  world: World,
+  resource: ResourceType,
+  from: Vec2,
+  withinSq: number,
+): ResourceNode | undefined {
+  let best: ResourceNode | undefined;
+  let bestSq = withinSq;
+  for (const n of world.nodes.values()) {
+    if (n.kind !== PILE_KIND[resource] || n.amount <= 0) continue;
+    const d = distanceSq(n.pos, from);
+    if (d < bestSq) {
+      best = n;
+      bestSq = d;
+    }
+  }
+  return best;
+}
+
+/** Walks to a pile and picks up what the site still needs of it (removing the pile once empty). */
+function fetchFromPile(world: World, unit: Unit, task: BuildTask, site: Building, pile: ResourceNode): void {
+  const resource = RESOURCE_NODE_DEFS[pile.kind].resource;
+  if (stillNeeded(world, site, resource, unit) <= 0 || pile.amount <= 0) {
+    task.sourceId = null;
+    task.phase = choosePhase(world, unit, site);
+    return;
+  }
+  const result = moveAlong(world, unit, pile.pos, INTERACTION_MARGIN + RESOURCE_NODE_DEFS[pile.kind].radius);
+  if (result === 'stuck') {
+    task.sourceId = null;
+    task.phase = 'wait';
+    return;
+  }
+  if (result !== 'arrived') return;
+  const haul = Math.floor(unitStat(world, unit.owner, unit.kind, 'haulCapacity'));
+  const got = Math.min(haul, stillNeeded(world, site, resource, unit), pile.amount);
+  pile.amount -= got;
+  if (pile.amount <= 0) removeResourceNode(world, pile);
+  if (got > 0) unit.cargo = { resource, amount: got };
+  task.sourceId = null;
+  task.phase = got > 0 ? 'deliver' : choosePhase(world, unit, site);
 }

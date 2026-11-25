@@ -214,7 +214,7 @@ Built feature by feature. Each milestone should be playable.
 ## ⏭ M1.5: Older candidates
 
 - Houses for population (instead of research only)
-- Builders fetch from piles on the ground; an order to clear a pile area
+- An order to clear a pile area
 - Hauling for purchases too (training and research pay instantly from storage now)
 - Road junction blending
 - Construction look options; sapling look options

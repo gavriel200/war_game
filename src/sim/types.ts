@@ -199,7 +199,7 @@ export interface BuildTask {
   kind: 'build';
   buildingId: EntityId;
   phase: BuildPhase;
-  /** Building being fetched from (phase 'fetch'). */
+  /** Building being fetched from (phase 'fetch'), or a pile on the ground (a resource node). */
   sourceId: EntityId | null;
 }
 
