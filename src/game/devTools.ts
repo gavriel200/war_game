@@ -56,8 +56,9 @@ declare global {
 
 /** The map layout asked for with `?map=`, if it names one. */
 export function mapLayoutFromUrl(search: string): MapLayoutId | undefined {
-  const map = new URLSearchParams(search).get('map');
-  return map === 'starter' || map === 'frontier' ? map : undefined;
+  const params = new URLSearchParams(search);
+  const map = params.get('layout') ?? params.get('map');
+  return map === 'starter' || map === 'frontier' || map === 'highlands' ? map : undefined;
 }
 
 export function installDevTools(game: Game): void {

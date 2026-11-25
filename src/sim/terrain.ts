@@ -77,16 +77,27 @@ export function createTerrainSpec(seed: number, layoutId: MapLayoutId = DEFAULT_
     fordHalfWidth: 7,
   };
 
-  const river = layout.river ? riverDraw : null;
+  // A layout may set where its river runs and its fords (the draw above still happens, so
+  // the frontier map's sequence is unchanged).
+  const placed: RiverSpec = {
+    ...riverDraw,
+    ...(layout.riverZ !== undefined ? { baseZ: layout.riverZ } : {}),
+    ...(layout.fords ? { fords: [...layout.fords] } : {}),
+  };
+  const river = layout.river ? placed : null;
 
   // Mountain massifs: ring around the base, clear of the river and each other.
   // (The ring is sized for the frontier map; small layouts have none.)
   const massifs: Massif[] = [];
+  const [ringMin, ringMax] = layout.mountainRing ?? [46, 68];
+  const reach = ringMax - 2;
   for (let attempt = 0; attempt < 500 && massifs.length < layout.mountains; attempt++) {
-    const p = { x: rngRange(rng, -66, 66), z: rngRange(rng, -66, 66) };
+    const p = { x: rngRange(rng, -reach, reach), z: rngRange(rng, -reach, reach) };
     const d2 = distanceSq(p, baseCenter);
-    if (d2 < 46 * 46 || d2 > 68 * 68) continue;
+    if (d2 < ringMin * ringMin || d2 > ringMax * ringMax) continue;
     if (river && Math.abs(p.z - river.baseZ) < river.amplitude + 24) continue;
+    // Clear of the enemy camps (their village needs flat ground and a way out).
+    if (layout.camps.some((c) => distanceSq(p, c) < 40 * 40)) continue;
     if (massifs.some((m) => distanceSq(p, m) < 46 * 46)) continue;
     massifs.push({ x: p.x, z: p.z, radius: rngRange(rng, 15, 21), height: rngRange(rng, 18, 26) });
   }
