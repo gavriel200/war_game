@@ -35,10 +35,10 @@ reaction to the enemy. This doc holds the target design and tracks progress.
 - [ ] Demand-driven labor (miners/wood by bottleneck), never idle, 2 learners per topic.
 - [ ] Spend before storing: full storage → upgrades/research/army, not stores.
 - [ ] Research by value from the bottleneck instead of the fixed `TOPICS` list.
-- [ ] Alarm: villagers in, reserve to the breach, repair after.
+- [x] Reserve to the threat and repair after (warCouncil, 2026-11-25); the alarm rule shelters villagers.
 - [ ] Wall tiers with threat; trenches across approach vectors; wall expansion.
 - [ ] Scouts (scout unit, see M2.3 TODO) and a strike squad of riders.
-- [ ] Offense: attack-move the enemy village when strong enough; retreat rules.
+- [x] Offense: strike force when 2× the village's home worth (towers ×3), towers first, retreat at 40 % (offense bots).
 - [ ] Remove hard-coded map offsets (`:186`, `:194`, the 60/−60 fallback).
 - [ ] Site priority for `autoBuild`; threat-based combat targets, leashes.
 - [ ] Tests: no-idle share, placement invariants, seed trees at hall IV,

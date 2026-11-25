@@ -1414,6 +1414,14 @@ export const RAIDS = {
   spearsFrom: 4,
   /** Their village's flattened ground (m around the camp). */
   campFlatRadius: 11,
+  /** The commander (systems/raids.ts): how often it thinks (s). */
+  thinkSeconds: 2,
+  /** Your fighters this close to their buildings (m) are an attack on the village: all at home fight. */
+  homeRadius: 24,
+  /** A raid falls back once it is down to this share of its worth when it set out. */
+  retreatShare: 0.35,
+  /** Longest a retreat waits for stragglers before the survivors count as home (s). */
+  retreatSeconds: 40,
 } as const;
 
 /** Stone areas in the frontier scenario (frontier map). */

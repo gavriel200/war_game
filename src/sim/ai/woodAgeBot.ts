@@ -21,6 +21,7 @@
  */
 import { checkLinePlacement, checkPlacement } from '../buildingPlacement';
 import { villageHall } from '../systems/raids';
+import { bandPower, ids, isFighter, threatNear, unitPower } from './military';
 import {
   covered,
   insideWall,
@@ -42,7 +43,7 @@ import {
 } from './townPlanner';
 import type { Command } from '../commands';
 import { BUILDING_DEFS, HORSES, TICK_RATE, WATCHTOWER } from '../config';
-import type { Vec2 } from '../core/vec2';
+import { distanceSq, type Vec2 } from '../core/vec2';
 import { canAfford, storageFree, storedTotal } from '../storage';
 import { isUnlocked, researchedAt, TECH_DEFS, type TechId, techState } from '../tech';
 import type { Building, BuildingKind, PlayerId, ResourceNode, ResourceType, Unit } from '../types';
@@ -81,6 +82,10 @@ export interface WoodAgeBot {
   guarded: boolean;
   /** Also raises militia once the hall is at III: both halls, clubmen, spearmen, slingers. */
   readonly militia: boolean;
+  /** Also attacks the enemy village once clearly stronger (the Assault scenario). */
+  readonly offense: boolean;
+  /** The strike force out against the enemy village, and its worth when it set out. */
+  strike: { ids: number[]; power: number } | null;
   readonly milestones: Milestones;
   /** Wood gathered over the game (sum of everything deposited). */
   woodGathered: number;
@@ -135,10 +140,15 @@ const TOWN_CLEAR = 30;
 const MILITIA = { melee: 4, ranged: 2, mounted: 2 } as const;
 const TARGET_BUILDERS = 2;
 
-export function createWoodAgeBot(player: PlayerId, options: { militia?: boolean } = {}): WoodAgeBot {
+export function createWoodAgeBot(
+  player: PlayerId,
+  options: { militia?: boolean; offense?: boolean } = {},
+): WoodAgeBot {
   return {
     player,
     militia: options.militia ?? false,
+    offense: options.offense ?? false,
+    strike: null,
     milestones: {},
     woodGathered: 0,
     roaded: [],
@@ -219,6 +229,15 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     else if (want('builderYard')) place('builderYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('trainingYard')) place('trainingYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('throwingRange')) place('throwingRange', hall.pos, 2);
+    // An attacking town outgrows one yard's room (soldiers live at their halls): up to three.
+    else if (
+      bot.offense &&
+      has('trainingYard').length > 0 &&
+      has('trainingYard').length < MAX_YARDS &&
+      !hasRoomFor(world, me, 'clubman') &&
+      wood >= (BUILDING_DEFS.trainingYard.cost.wood ?? 0)
+    )
+      place('trainingYard', hall.pos, 2);
     else if (units.length >= 8 && stores.length < 2 && wood >= 60) {
       // A second wood store by the nearest grove the first store doesn't serve.
       // On the town's edge toward that grove (not out in the woods).
@@ -344,7 +363,9 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
       Math.max(0, rangedWanted(bot, mine) - ranged) + (ranchUp ? Math.max(0, MILITIA.mounted - mounted) : 0);
     const spears = isUnlocked(world, me, 'spears') && units.filter((u) => u.kind === 'spearman').length < 2;
     const kind = spears ? 'spearman' : 'clubman';
-    if (melee < MILITIA.melee + toConvert && hasRoomFor(world, me, kind))
+    // An attacking town keeps raising melee for the strike force (the village's own grows with every wave).
+    const extra = bot.offense ? STRIKE_EXTRA_MELEE : 0;
+    if (melee < MILITIA.melee + toConvert + extra && hasRoomFor(world, me, kind))
       out.push({ type: 'train', playerId: me, buildingId: yardM.id, unit: kind });
   }
   if (bot.militia && rangeM) {
@@ -415,7 +436,10 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
 
   // ---- The town: roads to its buildings, then a wall with gates, trenches and towers.
   townWorks(bot, world, hall, mine, units, out);
-  if (bot.militia) defend(bot, world, hall, mine, units, busy, out);
+  if (bot.militia) {
+    warCouncil(bot, world, mine, units, busy, out);
+    defend(bot, world, hall, mine, units, busy, out);
+  }
 
   // ---- Horses: a wrangler at the ranch; pack horses for two workers; a rider for militia bots.
   const ranch = has('ranch').find((b) => b.complete);
@@ -801,6 +825,144 @@ function defend(
   }
 }
 
+/** Enemy fighters this close to the town's buildings (m) are a raid to meet. */
+const THREAT_RADIUS = 20;
+/** Training Yards an attacking town builds at most (each houses its soldiers). */
+const MAX_YARDS = 3;
+/** Melee an attacking town trains beyond its militia, for the strike force. */
+const STRIKE_EXTRA_MELEE = 12;
+/** The strike force sets out when its worth is this many times the village's defenders'. */
+const STRIKE_ODDS = 2;
+/** …and has at least this many fighters. */
+const STRIKE_MIN = 8;
+/**
+ * Throwers in a tower count this many times over: they shoot from the
+ * height and can't be struck back until the tower falls (a first assault
+ * was wiped out by two towers it hadn't counted).
+ */
+const TOWER_WORTH = 3;
+/** It falls back once down to this share of its worth. */
+const STRIKE_RETREAT = 0.4;
+
+/**
+ * The town's war council (user: AI "guarding / attacking"; player-brain.md):
+ * - a raid near the town: the reserve (posted melee) goes out to meet it,
+ *   instead of each guard waiting for the band to walk into its radius;
+ * - quiet again: builders repair what was damaged (and soldiers go back to
+ *   their posts by `defend`);
+ * - offense bots: once clearly stronger than the village's defenders, every
+ *   free soldier marches on the enemy hall; badly beaten, they come home.
+ */
+function warCouncil(
+  bot: WoodAgeBot,
+  world: World,
+  mine: readonly Building[],
+  units: readonly Unit[],
+  busy: Set<number>,
+  out: Command[],
+): void {
+  const me = bot.player;
+  const threat = threatNear(world, me, THREAT_RADIUS);
+  const soldiers = units.filter((u) => isFighter(u) && !isInside(u) && u.task.kind !== 'garrison');
+  if (threat) {
+    const responders = soldiers.filter(
+      (u) => !busy.has(u.id) && u.task.kind !== 'attack' && !bot.strike?.ids.includes(u.id),
+    );
+    if (responders.length > 0) {
+      for (const u of responders) busy.add(u.id);
+      out.push({ type: 'attackMove', playerId: me, unitIds: ids(responders), target: threat.center });
+    }
+    return;
+  }
+  // Quiet: repair the damage, one builder (or worker) per building.
+  for (const b of mine) {
+    if (!b.complete || b.line || b.damage <= 0) continue;
+    if (units.some((u) => u.task.kind === 'build' && u.task.buildingId === b.id)) continue;
+    const fixer = nearest(
+      units.filter(
+        (u) => (u.kind === 'builder' || u.kind === 'worker') && !busy.has(u.id) && u.task.kind !== 'study',
+      ),
+      b.pos,
+      1,
+    )[0];
+    if (!fixer) break;
+    busy.add(fixer.id);
+    out.push({ type: 'build', playerId: me, unitIds: [fixer.id], buildingId: b.id });
+  }
+  if (!bot.offense) return;
+  const village = villageHall(world);
+  if (!village) {
+    bot.strike = null;
+    return;
+  }
+  if (bot.strike) {
+    const alive = bot.strike.ids
+      .map((id) => world.units.get(id))
+      .filter((u): u is Unit => u !== undefined && u.hp > 0);
+    bot.strike.ids = ids(alive);
+    if (alive.length === 0) {
+      bot.strike = null;
+      return;
+    }
+    if (bandPower(world, alive) < bot.strike.power * STRIKE_RETREAT) {
+      // Beaten: home, where `defend` posts them again.
+      out.push({
+        type: 'move',
+        playerId: me,
+        unitIds: ids(alive),
+        target: hallFront(mine),
+        route: 'fastest',
+      });
+      bot.strike = null;
+      return;
+    }
+    // At the village, nobody left to fight in the open: break its towers (they shoot), then
+    // its other buildings, the hall last. Marching on the hall's middle left them standing about.
+    const idle = alive.filter(
+      (u) => (u.task.kind === 'idle' || u.task.kind === 'attackMove') && !busy.has(u.id),
+    );
+    if (idle.length === 0) return;
+    const near = idle.filter((u) => distanceSq(u.pos, village.pos) < 35 * 35);
+    const far = idle.filter((u) => u.task.kind === 'idle' && distanceSq(u.pos, village.pos) >= 35 * 35);
+    if (far.length > 0)
+      out.push({ type: 'attackMove', playerId: me, unitIds: ids(far), target: village.pos });
+    const target = villageTarget(world, village);
+    if (near.length > 0 && target)
+      out.push({ type: 'attack', playerId: me, unitIds: ids(near), targetId: target.id });
+    return;
+  }
+  const defenders = [...world.units.values()].filter(
+    (u) => u.owner === village.owner && isFighter(u) && distanceSq(u.pos, village.pos) < 30 * 30,
+  );
+  // Throwers in towers stay home; everyone else can go.
+  const force = soldiers.filter((u) => !busy.has(u.id));
+  const power = bandPower(world, force);
+  const held = defenders.reduce((sum, u) => sum + unitPower(world, u) * (isInside(u) ? TOWER_WORTH : 1), 0);
+  if (force.length >= STRIKE_MIN && power >= held * STRIKE_ODDS) {
+    for (const u of force) busy.add(u.id);
+    bot.strike = { ids: ids(force), power };
+    out.push({ type: 'attackMove', playerId: me, unitIds: ids(force), target: village.pos });
+  }
+}
+
+/** The enemy village's building to break next: a tower, then the nearest other, the hall last. */
+function villageTarget(world: World, village: Building): Building | undefined {
+  const theirs = [...world.buildings.values()].filter(
+    (b) => b.owner === village.owner && !b.line && distanceSq(b.pos, village.pos) < 40 * 40,
+  );
+  const rank = (b: Building): number => (b.kind === 'watchtower' ? 0 : b.kind === 'townHall' ? 2 : 1);
+  return theirs.sort(
+    (a, b) =>
+      rank(a) - rank(b) || distanceSq(a.pos, village.pos) - distanceSq(b.pos, village.pos) || a.id - b.id,
+  )[0];
+}
+
+/** Where soldiers coming home gather: in front of the town hall. */
+function hallFront(mine: readonly Building[]): Vec2 {
+  const hall = mine.find((b) => b.kind === 'townHall');
+  return hall ? { x: hall.pos.x, z: hall.pos.z + 7 } : { x: 0, z: 7 };
+}
+
 /** The point `d` m from `from` toward `to`. */
 function toward(from: Vec2, to: Vec2, d: number): Vec2 {
   const len = Math.sqrt(dist2(from, to));
@@ -870,8 +1032,18 @@ function findSpot(
 }
 
 /** An idle clubman nobody has given an order this think (one order per unit). */
+/**
+ * A clubman to retrain: an idle one, else one from a guard post. Clubmen
+ * posted before the Throwing Range (or ranch) stood never came free, and
+ * with them counted toward the conversions no new ones were trained: the
+ * militia never got its slingers (the Militia scenario ran to its cap).
+ */
 function freeClubman(units: readonly Unit[], busy: ReadonlySet<number>): Unit | undefined {
-  return units.find((u) => u.kind === 'clubman' && u.task.kind === 'idle' && !busy.has(u.id));
+  const free = (u: Unit): boolean => u.kind === 'clubman' && !busy.has(u.id);
+  return (
+    units.find((u) => free(u) && u.task.kind === 'idle') ??
+    units.find((u) => free(u) && u.task.kind === 'guard')
+  );
 }
 
 /**

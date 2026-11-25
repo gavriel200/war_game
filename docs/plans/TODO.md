@@ -35,11 +35,21 @@ request here at the start of a task; tick `[x]` when it merges into master,
 
 - [ ] Brain structure: perception → goals → arbiter, personality numbers ([player-brain.md](player-brain.md))
 - [ ] Self-building: demand-driven labor, spend before storing, research by bottleneck, site priority
-- [ ] Guarding: alarm (villagers in, reserve to the breach, repair after), wall tiers with threat,
-      trenches across approach routes, towers manned
-- [ ] Attacking: scouts, strike squads, attack-move on the enemy when strong enough, retreat rules
+- [~] Guarding: reserve meets the raid, repair after, towers manned, alarm rule exists; wall tiers with
+  threat and trenches across approach routes still to do
+- [~] Attacking: strike force, odds, retreat rules done (war council); scouts still to do
 - [ ] The enemy village becomes a real AI player using the same brain (instead of the raid timer)
 - [ ] Remove hard-coded map offsets; tests (no-idle share, placement invariants, siege survival)
+
+- [x] The enemy village has a commander: waves muster at home, raid what they can reach outside walls
+      first, turn out to defend the village, fall back to regroup when beaten (systems/raids.ts)
+- [x] The scripted town's war council: the reserve meets a raid near town, builders repair after,
+      offense towns raise more soldiers (up to 3 yards), strike when clearly stronger (towers counted ×3),
+      break towers then the hall, fall back when beaten. Assault scenario: the village burns at ~54 min
+- [x] Fixed an old deadlock: militia towns never got slingers (posted clubmen were never retrained);
+      the Militia scenario ran to its 90-minute cap
+- [ ] **Question for the user:** a new game has raids on with the first band at 10 min, but soldiers need
+      town hall III (~36 min). Two clubmen burn an undefended town. Delay the first raid, or arm villagers?
 
 ### 4. Defenses building
 
