@@ -114,6 +114,7 @@ const TOPICS: readonly TechId[] = [
   'oreBaskets',
   'handcarts',
   // Defenses and horses once the levels are under way (they only take free slots).
+  'wallwrights',
   'fences',
   'gates',
   'watchtowers',
@@ -125,6 +126,7 @@ const TOPICS: readonly TechId[] = [
 /** Roads, defenses and horses wait for the hall's second level (they'd starve the opening). */
 const LATER_TOPICS: readonly TechId[] = [
   'dirtRoads',
+  'wallwrights',
   'fences',
   'gates',
   'watchtowers',
@@ -227,6 +229,9 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
       place('forester', hall.pos, 2, undefined, lodgeSpot(world, me, hall), true);
     else if (units.length >= 5 && want('guildHall')) place('guildHall', hall.pos, 2);
     else if (want('builderYard')) place('builderYard', hall.pos, 2);
+    // Defenses are studied at their own yard (walls, gates, trenches, towers); from hall III so
+    // the yard's wood doesn't hold up Quarrying (the pacing window).
+    else if (hall.level >= 3 && want('wallwright')) place('wallwright', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('trainingYard')) place('trainingYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('throwingRange')) place('throwingRange', hall.pos, 2);
     // An attacking town outgrows one yard's room (soldiers live at their halls): up to three.

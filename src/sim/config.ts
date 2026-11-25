@@ -1014,6 +1014,25 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     unlock: 'guildHall',
     levels: woodFirstLevels(90, RESEARCH_LEVELS),
   },
+  /** Where the town's defenses are studied (walls, gates, trenches, towers). */
+  wallwright: {
+    radius: 2.4,
+    // Every Wallwright's Yard option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    hp: 550,
+    buildable: true,
+    cost: { wood: 100 },
+    buildSeconds: 70,
+    trains: [],
+    retrains: [],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'wallwright',
+    levels: woodFirstLevels(100, RESEARCH_LEVELS),
+  },
   /**
    * A house of learning: learners here study the learning field. One topic
    * at a time at first, more with its levels.

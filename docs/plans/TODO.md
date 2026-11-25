@@ -53,8 +53,10 @@ request here at the start of a task; tick `[x]` when it merges into master,
 
 ### 4. Defenses building
 
-- [ ] A Defenses building (walls, gates, trenches, towers topics move there); looks in the lab first
-- [ ] Merge the duplicate small speed bonuses (felling 15+15+10 %, building 30+30+15+15 %)
+- [x] The Wallwright's Yard (Town Hall topic at hall II unlocks it): Fences, Palisades, Wall-walks, Gates,
+      Watchtowers, Trenches, Staked Trenches studied there; 4 looks in the lab (pick pending)
+- [~] Duplicate bonuses: Loggers' Paths merged into Felling Saws; Guild Tools' build part into Master Builders
+  (+50 %). Still open: Sawpits as "buildings cost 10 % less wood" (needs a cost effect)
 
 ### 5. Pack horses pull the sledge
 

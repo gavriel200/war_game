@@ -531,6 +531,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   storehouse: 'Storage for one resource (choose which below). General Stores keep everything.',
   warehouse: 'Keeps wood, stone and gold together.',
   guildHall: "Learners here study the workers' crafts: walking, carrying, sledges and carts, toughness.",
+  wallwright:
+    "Learners here study the town's defenses: fences, palisades and wall-walks, gates, trenches and watchtowers. Upgrade it to study more at once.",
   scriptorium:
     'A house of learning: learners here study topics alongside the town hall. Send them in yourself; more learners go faster. Upgrade it to study more topics at once.',
   trainingYard:

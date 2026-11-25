@@ -36,6 +36,7 @@ export type Unlock =
   | 'miningWorkshop'
   | 'scriptorium'
   | 'guildHall'
+  | 'wallwright'
   | 'builder'
   | 'scouts'
   | 'hawks'
@@ -77,7 +78,16 @@ export type TechEffect =
  * of a skill tree in the middle, buildings for research of each thing").
  */
 export type TechBranch =
-  'civic' | 'woodcraft' | 'workers' | 'building' | 'mining' | 'learning' | 'melee' | 'ranged' | 'horses';
+  | 'civic'
+  | 'woodcraft'
+  | 'workers'
+  | 'building'
+  | 'defenses'
+  | 'mining'
+  | 'learning'
+  | 'melee'
+  | 'ranged'
+  | 'horses';
 
 export interface TechDef {
   name: string;
@@ -106,6 +116,7 @@ export type TechId =
   | 'quarrying'
   | 'scriptorium'
   | 'workersGuild'
+  | 'wallwrights'
   | 'hardyFolk'
   | 'stoutBoots'
   | 'herbLore'
@@ -118,7 +129,6 @@ export type TechId =
   | 'boxSledges'
   | 'wheeledCarts'
   | 'fellingSaws'
-  | 'loggersPaths'
   | 'carryingFrames'
   | 'builders'
   | 'joinery'
@@ -165,6 +175,7 @@ export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind
   { id: 'woodcraft', name: "Forester's Lodge", at: 'forester' },
   { id: 'workers', name: "Workers' Guild", at: 'guildHall' },
   { id: 'building', name: "Builder's Yard", at: 'builderYard' },
+  { id: 'defenses', name: "Wallwright's Yard", at: 'wallwright' },
   { id: 'mining', name: 'Mining Workshop', at: 'miningWorkshop' },
   { id: 'learning', name: 'Scriptorium (all)', at: 'scriptorium' },
   { id: 'melee', name: 'Training Yard', at: 'trainingYard' },
@@ -231,6 +242,17 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 45,
     requires: [],
     effects: [{ kind: 'unlock', what: 'guildHall' }],
+  },
+  wallwrights: {
+    name: "Wallwright's Yard",
+    description:
+      "Build a Wallwright's Yard: the town's defenses are studied there (fences and walls, gates, trenches, watchtowers).",
+    branch: 'civic',
+    cost: { wood: 100 },
+    seconds: 60,
+    requires: [],
+    hallLevel: 2,
+    effects: [{ kind: 'unlock', what: 'wallwright' }],
   },
   hallCellar: {
     name: 'Hall Cellar',
@@ -378,24 +400,21 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     buildingLevel: 2,
     effects: [{ kind: 'playerStat', stat: 'sledgeTier', add: 1 }],
   },
-  loggersPaths: {
-    name: "Loggers' Paths",
-    description: 'Woodcutters know the way out of the trees: they walk 10% faster under a load.',
-    branch: 'woodcraft',
-    cost: { wood: 70 },
-    seconds: 60,
-    requires: [],
-    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'carrySpeed', mul: 1.1 }],
-  },
+
   fellingSaws: {
     name: 'Felling Saws',
-    description: 'Workers fell and pick up wood another 15% faster.',
+    description:
+      'Workers fell and pick up wood another 15% faster, and walk 10% faster under a load (they know the way out of the trees).',
     branch: 'woodcraft',
     cost: { wood: 160 },
     seconds: 120,
     requires: ['sharpAxes'],
     hallLevel: 2,
-    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.87 }],
+    effects: [
+      { kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.87 },
+      // Loggers' Paths merged in (it overlapped Carrying Frames).
+      { kind: 'unitStat', units: ['worker'], stat: 'carrySpeed', mul: 1.1 },
+    ],
   },
   carryingFrames: {
     name: 'Carrying Frames',
@@ -509,13 +528,13 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   },
   masterBuilders: {
     name: 'Master Builders',
-    description: 'Builders build another 30% faster.',
+    description: 'Builders build another 50% faster.',
     branch: 'building',
     cost: { wood: 300, stone: 100 },
     seconds: 200,
     requires: ['scaffolding'],
     hallLevel: 3,
-    effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.3 }],
+    effects: [{ kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.5 }],
   },
   // Sawing timber: the forester's craft (it opens with the lodge's own levels).
   sawpits: {
@@ -555,22 +574,19 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   guildTools: {
     name: 'Guild Tools',
     description:
-      'Fine tools from the carpenters’ guild: workers fell and pick up wood 10% faster, builders build 15% faster. Needs the guild at level IV.',
+      'Fine tools from the carpenters’ guild: workers fell and pick up wood 10% faster. Needs the guild at level IV.',
     branch: 'workers',
     cost: { wood: 400, stone: 100 },
     seconds: 240,
     requires: ['timberLofts'],
     hallLevel: 3,
     buildingLevel: 4,
-    effects: [
-      { kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.9 },
-      { kind: 'unitStat', units: ['builder'], stat: 'buildRate', mul: 1.15 },
-    ],
+    effects: [{ kind: 'unitStat', units: ['worker'], stat: 'gatherSeconds', mul: 0.9 }],
   },
   fences: {
     name: 'Fences',
     description: 'Build wooden fences (1 wood per meter) that nobody can walk through.',
-    branch: 'building',
+    branch: 'defenses',
     cost: { wood: 70 },
     seconds: 60,
     requires: [],
@@ -580,7 +596,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     name: 'Palisades',
     description:
       'Build palisades (3 wood per meter): a wall of sharpened logs. Lay one over a fence to upgrade it at half price.',
-    branch: 'building',
+    branch: 'defenses',
     cost: { wood: 160 },
     seconds: 120,
     requires: ['fences'],
@@ -591,7 +607,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     name: 'Wall-walks',
     description:
       'Palisades with a walkway behind them (5 wood per meter): taller and sturdier. Upgrades a palisade at half price.',
-    branch: 'building',
+    branch: 'defenses',
     cost: { wood: 300 },
     seconds: 200,
     requires: ['palisades'],
@@ -601,7 +617,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   gates: {
     name: 'Gates',
     description: 'Build gates in your walls: your people walk through.',
-    branch: 'building',
+    branch: 'defenses',
     cost: { wood: 100 },
     seconds: 75,
     requires: ['fences'],
@@ -610,7 +626,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   watchtowers: {
     name: 'Watchtowers',
     description: 'Build watchtowers: throwers posted inside shoot from the top, reaching further.',
-    branch: 'building',
+    branch: 'defenses',
     cost: { wood: 140 },
     seconds: 100,
     requires: [],
@@ -620,7 +636,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   trenches: {
     name: 'Trenches',
     description: 'Dig trenches: anyone crossing has to climb down and up, which takes much longer.',
-    branch: 'building',
+    branch: 'defenses',
     cost: { wood: 100 },
     seconds: 90,
     requires: [],
@@ -630,7 +646,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   stakedTrenches: {
     name: 'Staked Trenches',
     description: 'Sharpened stakes along the banks of your trenches: climbing out takes half again as long.',
-    branch: 'building',
+    branch: 'defenses',
     cost: { wood: 160 },
     seconds: 120,
     requires: ['trenches'],

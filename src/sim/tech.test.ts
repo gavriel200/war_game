@@ -347,13 +347,13 @@ describe('research slots', () => {
     const research = (tech: TechId) =>
       enqueueCommand(world, { type: 'research', playerId: 0, buildingId: lodge.id, tech });
     research('sharpAxes');
-    research('loggersPaths'); // no free slot yet
+    research('sawpits'); // no free slot yet
     runTicks(world, 1);
     expect(lodge.research.map((r) => r.tech)).toEqual(['sharpAxes']);
     expect(researchSlots(lodge)).toBe(1);
     lodge.level = 3;
     expect(researchSlots(lodge)).toBe(2);
-    research('loggersPaths');
+    research('sawpits');
     runTicks(world, 1);
     expect(lodge.research).toHaveLength(2);
     // One learner inside: only the first topic moves.

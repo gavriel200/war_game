@@ -245,6 +245,13 @@ export class WorldView {
           model.setLevel?.(b.level, b.upgrade !== null),
         );
       }
+      case 'wallwright': {
+        const model = this.design.wallwright.build(team);
+        model.setLevel(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel(b.level, b.upgrade !== null),
+        );
+      }
       case 'guildHall': {
         const model = this.design.guildHall.build(team);
         model.setLevel(building.level, false);

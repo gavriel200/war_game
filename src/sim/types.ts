@@ -60,6 +60,8 @@ export type BuildingKind =
   | 'scriptorium'
   /** The Workers' Guild: researches the workers' crafts (walking, carrying, sledges). */
   | 'guildHall'
+  /** Where the town's defenses are studied: walls, gates, trenches, towers (Wallwright's Yard). */
+  | 'wallwright'
   | 'builderYard'
   | 'trainingYard'
   | 'throwingRange'

@@ -161,6 +161,7 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   storehouse: storehouseIcon,
   warehouse: storehouseIcon,
   guildHall: workshopIcon,
+  wallwright: workshopIcon,
   forester: foresterIcon,
   builderYard: workshopIcon,
   trainingYard: workshopIcon,
