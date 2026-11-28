@@ -486,3 +486,20 @@ decision → consequences.
 - **Decision:** Build single-player; keep the sim deterministic and
   Command-driven so lockstep multiplayer stays possible.
 - **Consequences:** No networking code yet; no design choices that would block it.
+
+## 052: Genre-standard interface: game menu, side build palette, square-able shapes
+
+- **Context:** The user asked for a full UI/UX pass ("not look like a web made by AI", think of
+  how genre games reach every element). The audit found: no pause menu or player settings
+  (graphics only in the dev tab), Build as a full-screen modal hiding the map, rounded pills
+  everywhere, and no build hotkeys.
+- **Decision:** A game menu (Esc when nothing else to cancel, F10, ☰) pauses the game and holds
+  Settings (`ui/settings.ts`, per browser: graphics, FPS, panel size, hover cards, edge panning,
+  pan speed), Controls and Restart. Build docks as a slim side palette (descriptions in hover
+  cards) with `1`–`9` placing the numbered cards. Every corner radius scales with `--round`;
+  square-cut looks are lab theme options (Square-cut Oak, Iron-bound Oak), the default unchanged
+  until picked. The conventions live in `docs/UI_UX.md` for later work.
+- **Consequences:** Esc order is "one step back" ending at the game menu, decided by a capture
+  listener before the input controller clears the selection. Panel size uses the CSS `scale`
+  property per anchored block, so positions and picking stay correct. Command-card hotkeys for
+  selection actions wait for a camera-key remap (the user's call).

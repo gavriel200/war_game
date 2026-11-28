@@ -4,6 +4,18 @@ The one list of everything asked and not yet done (rule in CLAUDE.md). Add each
 request here at the start of a task; tick `[x]` when it merges into master,
 `[~]` + a note when partly done. Older detail checklists live beside this file.
 
+## 2026-11-28: UI/UX pass ("improve it as much as you can, not like a web made by AI")
+
+- [x] Audit against the genre (AoE, Stronghold, Anno, Manor Lords, Civ): screenshots of every screen
+- [x] Game menu (Esc / F10 / ☰): pause, Settings (graphics, FPS, panel size, hover cards, edge pan,
+      pan speed; remembered), Controls, Design Lab, Restart with confirmation
+- [x] Build as a side palette with the map in view; `1`–`9` place the numbered cards
+- [x] Shape token `--round` on every radius; two square-cut HUD themes in the lab
+- [ ] Pick a HUD theme in the lab (now 6 options, incl. Square-cut Oak and Iron-bound Oak)
+- [x] UI knowledge for later work: docs/UI_UX.md (layout, how to reach everything, key map, look and
+      performance rules, screenshot tools), linked from CLAUDE.md; ADR 052
+- [ ] Later: command-card hotkeys for selection actions (needs camera-key remap; ask), UI sounds, icon set
+
 ## 2026-11-25
 
 - [x] Wild horses looked like floating blobs: unit batching hid their merged legs with the unused rider model
