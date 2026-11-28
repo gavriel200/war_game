@@ -1,0 +1,67 @@
+/**
+ * Player settings from the game menu (ui/gameMenu.ts): how the interface and
+ * camera behave, kept per browser. Graphics quality and the FPS meter keep
+ * their own older storage keys (game/game.ts); everything new lives here.
+ */
+
+export type PanSpeed = 'slow' | 'normal' | 'fast';
+
+export interface PlayerSettings {
+  /** Size of the HUD panels (1 = as designed). */
+  readonly uiScale: number;
+  /** Pan when the mouse touches a screen edge. */
+  readonly edgePan: boolean;
+  readonly panSpeed: PanSpeed;
+  /** Hover cards on buttons and cards. */
+  readonly tooltips: boolean;
+}
+
+export const UI_SCALES: readonly number[] = [0.85, 1, 1.15, 1.3];
+export const PAN_SPEEDS: readonly PanSpeed[] = ['slow', 'normal', 'fast'];
+export const PAN_SPEED_FACTOR: Record<PanSpeed, number> = { slow: 0.6, normal: 1, fast: 1.6 };
+
+export const DEFAULT_SETTINGS: PlayerSettings = {
+  uiScale: 1,
+  edgePan: true,
+  panSpeed: 'normal',
+  tooltips: true,
+};
+
+const KEY = 'war-game.settings';
+
+/** Reads saved settings, falling back field by field to the defaults (old or broken saves). */
+export function parseSettings(raw: string | null): PlayerSettings {
+  if (!raw) return DEFAULT_SETTINGS;
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+  if (typeof data !== 'object' || data === null) return DEFAULT_SETTINGS;
+  const d = data as Record<string, unknown>;
+  const uiScale = typeof d['uiScale'] === 'number' && UI_SCALES.includes(d['uiScale']) ? d['uiScale'] : 1;
+  const panSpeed = PAN_SPEEDS.find((p) => p === d['panSpeed']) ?? DEFAULT_SETTINGS.panSpeed;
+  return {
+    uiScale,
+    edgePan: typeof d['edgePan'] === 'boolean' ? d['edgePan'] : DEFAULT_SETTINGS.edgePan,
+    panSpeed,
+    tooltips: typeof d['tooltips'] === 'boolean' ? d['tooltips'] : DEFAULT_SETTINGS.tooltips,
+  };
+}
+
+export function loadSettings(): PlayerSettings {
+  try {
+    return parseSettings(localStorage.getItem(KEY));
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(s: PlayerSettings): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    // Storage blocked: the settings last for this visit only.
+  }
+}

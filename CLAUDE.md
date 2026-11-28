@@ -10,6 +10,9 @@ Built feature by feature, starting small. Read these before changing code:
 - [docs/DECISIONS.md](docs/DECISIONS.md): why things are the way they are (ADR log)
 - [docs/ROADMAP.md](docs/ROADMAP.md): milestones, what's next, known shortcuts
 - [docs/DESIGN_WORKFLOW.md](docs/DESIGN_WORKFLOW.md): how visual options are offered and chosen
+- [docs/UI_UX.md](docs/UI_UX.md): HUD layout, how every feature is reached, keyboard map
+  (free keys), look rules (tokens, `--round`, no web shapes), UI performance rules, screenshot tools.
+  **Read it before adding any button, panel, hotkey, setting or menu, and update it after.**
 
 ## ⚠ The user chooses every look: options first
 
@@ -68,7 +71,7 @@ Pages: `/` = game, `/lab.html` = Design Lab.
 
 Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
 `?scenario=hall2|hall3|militia|siege|assault|woodEnd` (start from a town the scripted player built; `siege` = raids on; `assault` = it marches on the enemy village), `?map=1` (strategic map), `?hud=<theme>`, `?far=<look>`, `?gfx=high|medium|low`, `?fps=1`, `?raids=1` (raids from the enemy village, first band at 20 s; a new game has them on, first band at 10 min), `?raids=0` (no raids), `?demo=gather|mine|site|roads|battle`, `?give=300`, `?tab=build|research|dev`, `?skip=40` (seconds), `?highlight=1` (Ctrl highlights), `?cam=x,z,zoom`,
-`?select=hall|workshop|tree|worker`.
+`?select=hall|workshop|tree|worker`, `?menu=1|settings|controls|restart` (game menu).
 In dev, `window.game` exposes the game. Lab deep links: `/lab.html#trees`;
 `/lab.html?spin=0&pose=walk&inspect=<variant id>&zoom=0.6&orbit=-0.8#worker`
 opens the full-screen inspector, closer and turned around the model.

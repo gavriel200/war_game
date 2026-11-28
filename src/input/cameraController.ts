@@ -51,6 +51,11 @@ export class CameraController {
   private readonly maxDistance: number;
   /** Off while the strategic map is open: no panning, zooming or turning. */
   enabled = true;
+  /** No player panning while the game menu is open (separate from `enabled`, which the map owns). */
+  suspended = false;
+  /** Settings (ui/settings.ts): pan at the screen edges, and how fast panning goes. */
+  edgePan = true;
+  panSpeed = 1;
   /** Called when the wheel zooms out further at the zoom-out limit (opens the strategic map). */
   onZoomOutPastLimit: (() => void) | null = null;
 
@@ -103,14 +108,14 @@ export class CameraController {
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) forward -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) right += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) right -= 1;
-    if (this.pointer && this.drag === null) {
+    if (this.edgePan && this.pointer && this.drag === null) {
       if (this.pointer.y <= EDGE_PAN_PX) forward += 1;
       if (this.pointer.y >= window.innerHeight - EDGE_PAN_PX) forward -= 1;
       if (this.pointer.x <= EDGE_PAN_PX) right -= 1;
       if (this.pointer.x >= window.innerWidth - EDGE_PAN_PX) right += 1;
     }
-    if (forward !== 0 || right !== 0) {
-      const speed = this.distance * 1.1 * dt;
+    if (!this.suspended && (forward !== 0 || right !== 0)) {
+      const speed = this.distance * 1.1 * this.panSpeed * dt;
       const sin = Math.sin(this.yaw);
       const cos = Math.cos(this.yaw);
       this.goal.x += (-sin * forward + cos * right) * speed;

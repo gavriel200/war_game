@@ -88,6 +88,40 @@ export const HUD_THEMES: readonly HudTheme[] = [
       '--card-bg': 'linear-gradient(180deg, rgba(160, 180, 255, 0.08), rgba(0, 0, 20, 0.3))',
     },
   },
+  // Round 2 (user: "not look like a web made by AI"): the same palettes cut square,
+  // like carved and iron-bound game panels instead of rounded web pills.
+  {
+    id: 'square-oak',
+    name: 'Square-cut Oak',
+    description:
+      'Dark Oak cut square: hard bevelled corners, a double brass inlay around every panel and pressed-in buttons. Reads like a carved game panel, not a web page.',
+    round: 2,
+    vars: {
+      '--round': '0.18',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 3px rgba(180, 138, 72, 0.28), inset 0 0 0 4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 230, 180, 0.14), 0 8px 26px rgba(0, 0, 0, 0.5)',
+      '--btn-bg': 'linear-gradient(180deg, #5c4331 0%, #3a2a1d 55%, #2a1e14 100%)',
+    },
+  },
+  {
+    id: 'iron-bound',
+    name: 'Iron-bound Oak',
+    description:
+      'Near-black oak bound in dark iron with square corners; gold only for what matters (costs, the chosen tab). Stern and martial, like a war chest.',
+    round: 2,
+    vars: {
+      '--round': '0',
+      '--frame-bg': `${GRAIN}, linear-gradient(180deg, rgba(42, 32, 24, 0.97), rgba(18, 13, 10, 0.97))`,
+      '--brass': '#7f8389',
+      '--brass-hi': '#e9c873',
+      '--brass-dim': 'rgba(127, 131, 137, 0.45)',
+      '--muted': '#b3a58a',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 3px rgba(127, 131, 137, 0.35), inset 0 0 0 4px rgba(0, 0, 0, 0.5), 0 8px 26px rgba(0, 0, 0, 0.55)',
+      '--btn-bg': 'linear-gradient(180deg, #3d3229, #1c1611)',
+      '--card-bg': `${GRAIN}, linear-gradient(180deg, rgba(255, 240, 210, 0.05), rgba(0, 0, 0, 0.35))`,
+    },
+  },
 ];
 
 /** Applies a theme's variables to `el` (the page root in the game, a preview host in the lab). */

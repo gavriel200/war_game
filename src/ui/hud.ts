@@ -18,6 +18,8 @@ import { POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './
 import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
 import { installTooltips, setTip, tipAttr } from './tooltip';
+import { GameMenu, type GameMenuEvents } from './gameMenu';
+import type { PlayerSettings } from './settings';
 
 export interface ResourceReading {
   amount: number;
@@ -77,6 +79,9 @@ export interface MarkerLabel {
 }
 
 export interface HudEvents {
+  /** The ☰ button: open the game menu. */
+  onMenuOpen: () => void;
+  menu: GameMenuEvents;
   onUnitCard: (id: number, shift: boolean) => void;
   onAction: (action: PanelAction) => void;
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
@@ -135,7 +140,7 @@ const HELP_HTML = `
     <dt>Left click · drag</dt><dd>Select · box-select</dd>
     <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
     <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
-    <dt><kbd>B</kbd> Build</dt><dd>Pick something, keep placing it; right-click / <kbd>Esc</kbd> back to the menu</dd>
+    <dt><kbd>B</kbd> Build</dt><dd>A palette at the side: click a card or press its number (<kbd>1</kbd>–<kbd>9</kbd>), keep placing it; right-click / <kbd>Esc</kbd> back to the palette</dd>
     <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line · a better road over an old one costs half</dd>
     <dt>Trees</dt><dd>Felled first, then carried off · woodcutters leave seed trees and young trees standing</dd>
     <dt>Demolish</dt><dd>In a building's panel: half its cost comes back</dd>
@@ -151,7 +156,8 @@ const HELP_HTML = `
     <dt>Soldiers</dt><dd>Right-click an enemy to fight · idle soldiers fight what comes near · right-click their hall to drill · Dev tab: Raiders to test</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>.</kbd> Idle</dt><dd>Select the next idle villager and look at it</dd>
-    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · deselect / leave placing / close a menu</dd>
+    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · one step back: leave placing / close a menu / deselect, then the game menu</dd>
+    <dt><kbd>F10</kbd> · ☰</dt><dd>Game menu: pause, settings (graphics, panel size, camera), controls, restart</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
     <dt><kbd>L</kbd></dt><dd>Scouts (after Falconry): release the hawk: the scout stands still and sees much further for a while</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed ×½ to ×16 (or the buttons top right)</dd>
@@ -183,6 +189,7 @@ export class Hud {
   private lastGroups = '';
   private readonly selectionPanel: SelectionPanel;
   readonly dock: Dock;
+  readonly gameMenu: GameMenu;
   private readonly routeBtn: HTMLElement;
   private routeShown: RouteMode | null = null;
 
@@ -214,6 +221,7 @@ export class Hud {
           <div class="hud-clock" data-ref="clock">0:00</div>
           <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>✎</a>
           <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
+          <button class="hud-btn round hud-menu-btn" data-ref="menuBtn" ${tipAttr({ title: 'Game menu', body: 'Pause, settings, controls, restart', hotkey: 'Esc · F10' })}>☰</button>
         </div>
       </div>
       <div class="hud-help frame hidden" data-ref="help">${HELP_HTML}</div>
@@ -247,7 +255,8 @@ export class Hud {
       },
       devTools,
     );
-    this.root.append(this.selectionPanel.root, this.dock.root);
+    this.gameMenu = new GameMenu(events.menu, HELP_HTML);
+    this.root.append(this.selectionPanel.root, this.dock.root, this.gameMenu.root);
     container.appendChild(this.root);
     installTooltips(container);
 
@@ -279,6 +288,7 @@ export class Hud {
       if (chip) events.onGroupPick(Number(chip.dataset['group']));
     });
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
+    this.ref('menuBtn').addEventListener('click', () => events.onMenuOpen());
     this.routeBtn = this.ref('route');
     this.routeBtn.addEventListener('click', () => events.onRouteToggle());
     this.ref('alerts').addEventListener('click', (e) => {
@@ -467,6 +477,12 @@ export class Hud {
 
   resourcePopup(x: number, y: number, resource: ResourceType, amount: number): void {
     this.floatText(x, y, `+${amount} ${RESOURCE_ICONS[resource]}`);
+  }
+
+  /** Applies interface settings: panel size and hover cards. */
+  applySettings(s: PlayerSettings): void {
+    this.root.style.setProperty('--ui-scale', String(s.uiScale));
+    document.body.classList.toggle('no-tips', !s.tooltips);
   }
 
   toggleHelp(): void {

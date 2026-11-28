@@ -321,8 +321,12 @@ export class Dock {
 
   private syncOpen(): void {
     this.menu.classList.toggle('hidden', this.openTab === null);
-    // One building's research shows as a side panel, so the building stays in view.
-    this.menu.classList.toggle('side', this.openTab === 'research' && this.subTab.research !== 'all');
+    // One building's research, and Build, show as a side panel: the world stays in
+    // view (pick a building, then place it, without a screen in the way).
+    this.menu.classList.toggle(
+      'side',
+      this.openTab === 'build' || (this.openTab === 'research' && this.subTab.research !== 'all'),
+    );
     this.menu.dataset['tab'] = this.openTab ?? '';
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-tab]'))
       b.classList.toggle('on', b.dataset['tab'] === this.openTab);
@@ -357,6 +361,13 @@ export class Dock {
       if (tab === 'research') this.drawConnectors();
     }
     this.last = { sub, body, foot };
+  }
+
+  /** Build open: number `n` (1–9) picks the n-th card you can build, as its badge shows. */
+  pickBuildHotkey(n: number): void {
+    if (this.openTab !== 'build') return;
+    const card = this.body.querySelector<HTMLButtonElement>(`.menu-card[data-hotkey="${n}"]`);
+    card?.click();
   }
 
   /** Lines from each tech up to the ones it needs (gold once done). */
@@ -509,7 +520,7 @@ export class Dock {
 
 const FOOTS: Record<DockTab, string> = {
   build:
-    'Pick something to place it · you keep placing the same thing until you right-click or press <kbd>Esc</kbd>, which brings you back here · <kbd>Esc</kbd> again returns to the game',
+    'Click or press its number to place it · keep placing until right-click or <kbd>Esc</kbd> (back here) · <kbd>Esc</kbd> again closes',
   research:
     'Each field is studied at its own building · send learners in yourself (more learners, faster) · building levels and the town hall levels open more',
   people: 'Click a row to select those people · <kbd>P</kbd> opens this from the game',
@@ -759,20 +770,25 @@ function techHtml(t: TechCard, r: ResearchView): string {
 }
 
 function buildHtml(state: DockState, group: string): string {
+  // Cards you can build come first in each group, numbered 1–9 in screen order.
+  let hotkey = 0;
   return BUILD_GROUPS.filter((g) => group === 'all' || g === group)
     .map((g) => {
       const offers = state.buildOffers.filter((o) => o.group === g);
       if (offers.length === 0) return '';
+      const ordered = [...offers.filter((o) => !o.lockedBy), ...offers.filter((o) => o.lockedBy)];
+      const cards = ordered.map((o) => cardHtml(o, state, o.lockedBy || hotkey >= 9 ? 0 : ++hotkey));
       return `
         <div class="menu-group">
           <div class="menu-group-title">${g}</div>
-          <div class="menu-cards">${offers.map((o) => cardHtml(o, state)).join('')}</div>
+          <div class="menu-cards">${cards.join('')}</div>
         </div>`;
     })
     .join('');
 }
 
-function cardHtml(o: BuildOffer, state: DockState): string {
+/** @param hotkey the number key that places it (0: none) */
+function cardHtml(o: BuildOffer, state: DockState, hotkey: number): string {
   const icon = o.store ? storeIcon(o.store) : ICONS[o.kind](state.teamColor);
   if (o.lockedBy) {
     return `
@@ -795,8 +811,16 @@ function cardHtml(o: BuildOffer, state: DockState): string {
   const on = state.placing === o.kind && (state.placingStore ?? undefined) === o.store;
   // Researched levels: build it straight at one of them (costs and takes all the levels below).
   const levels = o.levels.map((l) => levelChip(o, l)).join('');
+  // The description also rides in the hover card: the side palette hides it on the card.
+  const tip = tipAttr({
+    title: o.name,
+    body: o.description,
+    ...(hotkey ? { hotkey: String(hotkey) } : {}),
+    ...(o.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }),
+  });
   return `<div class="menu-card-wrap">
-    <button class="menu-card ${on ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" data-store="${o.store ?? ''}" ${o.affordable ? '' : tipAttr({ title: o.name, warn: 'Not enough in storage yet: builders will wait for it' })}>
+    <button class="menu-card ${on ? 'on' : ''} ${o.affordable ? '' : 'short'}" data-kind="${o.kind}" data-store="${o.store ?? ''}"${hotkey ? ` data-hotkey="${hotkey}"` : ''} ${tip}>
+      ${hotkey ? `<kbd class="menu-card-key">${hotkey}</kbd>` : ''}
       <span class="menu-card-icon">${icon}</span>
       <span class="menu-card-text">
         <span class="menu-card-name">${o.name}</span>

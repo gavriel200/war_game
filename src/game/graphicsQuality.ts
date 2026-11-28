@@ -41,6 +41,13 @@ export const QUALITY_LABELS: Record<GraphicsQuality, string> = {
   low: 'Low',
 };
 
+/** One line per preset for the game menu's settings. */
+export const GRAPHICS_NOTES: Record<GraphicsQuality, string> = {
+  high: 'Full look: smooth edges, people in full detail far out',
+  medium: 'Lighter smoothing, far figures sooner: much faster on a laptop',
+  low: 'No smoothing, slightly soft: the fastest',
+};
+
 export function isGraphicsQuality(value: string | null): value is GraphicsQuality {
   return value === 'high' || value === 'medium' || value === 'low';
 }

@@ -1,0 +1,125 @@
+# UI/UX guide
+
+How the game's interface is laid out, how players reach every feature, and the rules for adding
+anything new. Read this before touching `src/ui/` or adding a button, panel, hotkey or menu.
+The conventions come from the genre: Age of Empires II/IV (command grid, idle-villager key,
+control groups), Stronghold and Anno (build palette, framed parchment and wood panels),
+Manor Lords (side panels that keep the world in view) and Civilization (pause menu, hover cards
+with full rules text).
+
+## 1. Screen map
+
+```
+┌ resource ribbon (wood/stone/gold: amount/cap, +n/min · population) ── route · speed · clock · ✎ · ? · ☰ ┐
+│                                                                                    side panel  │
+│  alerts (left edge)                                                     (Build palette / one     │
+│                                                                          building's Research)    │
+│  control-group chips                                                                             │
+└ dock tabs: Build B · Research T · People P · Rules U ─── selection panel (centre) ─── minimap ┘
+```
+
+- **Top-left ribbon:** the economy at a glance. Never add buttons here; it is read-only status.
+- **Top-right cluster:** time and meta controls (route mode, speed, clock, lab, help, game menu).
+- **Bottom-left dock tabs:** every "manage the realm" screen. Badges show live state (research %,
+  idle count).
+- **Bottom-centre selection panel:** whatever is selected: portrait, health, stats, its actions.
+  It slides left when a side panel is open.
+- **Bottom-right minimap;** Tab opens the full strategic map.
+- **Overlays:** full-screen menu (People, Rules, all-research), side panel (Build, one building's
+  research), game menu (Esc/F10), help (F1).
+
+## 2. How to reach everything
+
+Every action has a **mouse path** and, where it is frequent, a **key**. A feature with neither
+isn't finished.
+
+| Want to…                      | Mouse                                               | Key                                 |
+| ----------------------------- | --------------------------------------------------- | ----------------------------------- |
+| Build                         | Build tab → card (side palette) → place             | `B`, then `1`–`9`                   |
+| Keep placing / stop           | left-click again / right-click                      | `Esc` (back to the palette)         |
+| Research a building's topics  | select the building → its research, or Research tab | `T` (opens the selected building's) |
+| See and select your workforce | People tab → click a row                            | `P`                                 |
+| Town rules (forests, alarm)   | Rules tab                                           | `U`                                 |
+| Next idle villager            | People badge                                        | `.`                                 |
+| Save / recall a group         | group chips                                         | `Ctrl+1`–`9` / `1`–`9`              |
+| Stop · guard · patrol         | selection panel buttons                             | `X` · `K` · `J`                     |
+| Move a building               | selection panel                                     | `M`                                 |
+| Jump to the latest attack     | alert card                                          | `Backspace`                         |
+| Home                          | –                                                   | `H`                                 |
+| Strategic map                 | zoom all the way out                                | `Tab`                               |
+| Pause · speed                 | top-right buttons                                   | `Space` · `+` `−`                   |
+| Game menu (settings, restart) | ☰ top right                                        | `Esc` (nothing to cancel) · `F10`   |
+| Help                          | ?                                                   | `F1`                                |
+
+### Keyboard map (keep it conflict-free)
+
+- **Camera:** `W A S D` / arrows pan, `Q E` rotate, `R F` tilt. Don't reuse these.
+- **Taken:** `B T P U` dock · `X K J L M G H N` actions/toggles · `Space Tab . Backspace` ·
+  `1`–`9` groups (or build cards while Build is open) · `F1 F10 Esc` · `` ` `` debug.
+- **Free:** `Z C V Y I O` and `F2`–`F9`. A future command-card grid (AoE IV style) needs a
+  remap of camera rotate/tilt: **ask the user** before moving camera keys.
+- Esc means "back one step": drop a line in progress → leave placing → close a menu → deselect →
+  open the game menu. Keep that order (the capture listener in `game.ts` decides "nothing to
+  cancel").
+
+## 3. Look rules (don't look like a web page)
+
+The user chooses every look in the Design Lab (CLAUDE.md, options first). Within the chosen
+theme:
+
+- **Use the tokens:** colours, frame and buttons come from CSS variables (`--frame-bg`,
+  `--frame-shadow`, `--btn-bg`, `--card-bg`, `--brass*`, `--text`, `--muted`, `--accent`).
+  Corner radii are always `calc(Npx * var(--round))` so square-cut themes can square them.
+  Themes live in `render/catalog/hudThemes.ts`; a new shape or palette is a **new theme option**.
+- **Game shapes, not web shapes:** framed panels with an inlay, bevelled buttons that press in,
+  segmented switches for choices, serif small caps for headings, engraved rules with a diamond.
+  Avoid bare pills, flat cards with drop shadows only, toggle switches styled like phone
+  settings, and emoji as icons (use `ui/icons.ts` SVGs).
+- **Words like the period:** "Town Hall", "learners", "Game Paused". Short labels; detail goes in
+  the hover card.
+- **Every button says its key:** `<kbd>` badge or `tipAttr({ hotkey })`. Every disabled thing says
+  why (`warn:`), every cost shows what is short in red.
+
+## 4. Patterns to reuse
+
+- **Hover cards:** `tipAttr({ title, body, hotkey, warn, extra })` from `ui/tooltip.ts`. Put
+  rules text here, not on the card face. Players can turn them off (settings → `body.no-tips`).
+- **Side panel vs full screen:** if the player picks something and then acts in the world
+  (place a building, watch a building study), use the side panel (`.menu.side`, width
+  `--side-w`). Full screen only for overviews (People, Rules, whole research tree).
+- **Settings:** add a field to `ui/settings.ts` (`PlayerSettings`, parse with a fallback, test),
+  a row in `ui/gameMenu.ts`, and apply it in `Game.applySettings`. Panel scaling uses the CSS
+  `scale` property with a per-corner `transform-origin`; add new anchored HUD blocks to that list
+  in `hud.css` ("interface size").
+- **Dock content** is rebuilt as HTML strings and written only when the string changed; keep
+  per-frame work to string building, never layout reads in a loop.
+
+## 5. Performance rules for UI
+
+- No per-frame DOM writes unless the value changed (`setText`, the dock's `last` cache).
+- No `getBoundingClientRect` in per-frame paths (only on resize/re-render, like the research
+  connectors).
+- Animations are CSS (`transform`/`opacity`), short (≤ 0.2 s), and never on always-visible
+  elements every frame. `backdrop-filter` only on full-screen overlays that pause interaction.
+- The game menu pauses the sim; nothing in it runs per frame.
+- Measure with `?fps=1` / the Dev tab meter and `?stress=N` before calling a UI feature done.
+
+## 6. Tools for UI work
+
+- Dev links: `?tab=build|research|people|rules|dev`, `?menu=1|settings|controls|restart`,
+  `?select=hall|worker|…`, `?hud=<theme id>`, `?scenario=hall2` (a built-up town).
+- Headless screenshot (Windows, Edge; the dev server must be running):
+
+  ```
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --use-angle=d3d11 \
+    --window-size=1600,900 --virtual-time-budget=12000 --screenshot=<out.png> \
+    "http://localhost:5173/?scenario=hall2&tab=build&select=hall"
+  ```
+
+- Lab previews of HUD themes use the real `hud.css` (`/lab.html#hudTheme`).
+
+## 7. Open UI work
+
+- Command-card grid hotkeys for selection actions (needs the camera-key remap; ask first).
+- An icon set as lab options; UI sounds (clicks, alerts) with a volume setting.
+- Main/start menu (new game, scenarios) once there is more than one way to start.
