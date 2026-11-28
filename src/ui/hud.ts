@@ -18,6 +18,8 @@ import { POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './
 import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
 import { installTooltips, setTip, tipAttr } from './tooltip';
+import { GameMenu, type GameMenuEvents } from './gameMenu';
+import type { PlayerSettings } from './settings';
 
 export interface ResourceReading {
   amount: number;
@@ -77,6 +79,9 @@ export interface MarkerLabel {
 }
 
 export interface HudEvents {
+  /** The ☰ button: open the game menu. */
+  onMenuOpen: () => void;
+  menu: GameMenuEvents;
   onUnitCard: (id: number, shift: boolean) => void;
   onAction: (action: PanelAction) => void;
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
@@ -183,6 +188,7 @@ export class Hud {
   private lastGroups = '';
   private readonly selectionPanel: SelectionPanel;
   readonly dock: Dock;
+  readonly gameMenu: GameMenu;
   private readonly routeBtn: HTMLElement;
   private routeShown: RouteMode | null = null;
 
@@ -214,6 +220,7 @@ export class Hud {
           <div class="hud-clock" data-ref="clock">0:00</div>
           <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>✎</a>
           <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
+          <button class="hud-btn round hud-menu-btn" data-ref="menuBtn" ${tipAttr({ title: 'Game menu', body: 'Pause, settings, controls, restart', hotkey: 'Esc · F10' })}>☰</button>
         </div>
       </div>
       <div class="hud-help frame hidden" data-ref="help">${HELP_HTML}</div>
@@ -247,7 +254,8 @@ export class Hud {
       },
       devTools,
     );
-    this.root.append(this.selectionPanel.root, this.dock.root);
+    this.gameMenu = new GameMenu(events.menu, HELP_HTML);
+    this.root.append(this.selectionPanel.root, this.dock.root, this.gameMenu.root);
     container.appendChild(this.root);
     installTooltips(container);
 
@@ -279,6 +287,7 @@ export class Hud {
       if (chip) events.onGroupPick(Number(chip.dataset['group']));
     });
     this.ref('helpBtn').addEventListener('click', () => this.toggleHelp());
+    this.ref('menuBtn').addEventListener('click', () => events.onMenuOpen());
     this.routeBtn = this.ref('route');
     this.routeBtn.addEventListener('click', () => events.onRouteToggle());
     this.ref('alerts').addEventListener('click', (e) => {
@@ -467,6 +476,12 @@ export class Hud {
 
   resourcePopup(x: number, y: number, resource: ResourceType, amount: number): void {
     this.floatText(x, y, `+${amount} ${RESOURCE_ICONS[resource]}`);
+  }
+
+  /** Applies interface settings: panel size and hover cards. */
+  applySettings(s: PlayerSettings): void {
+    this.root.style.setProperty('--ui-scale', String(s.uiScale));
+    document.body.classList.toggle('no-tips', !s.tooltips);
   }
 
   toggleHelp(): void {

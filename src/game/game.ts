@@ -93,8 +93,10 @@ import {
   GRAPHICS_QUALITIES,
   isGraphicsQuality,
   QUALITY_LABELS,
+  GRAPHICS_NOTES,
   QUALITY_SETTINGS,
 } from './graphicsQuality';
+import { loadSettings, PAN_SPEED_FACTOR, type PlayerSettings, saveSettings } from '../ui/settings';
 
 /** Where the player's banner choice is remembered (this browser). */
 const BANNER_KEY = 'war-game.banner';
@@ -350,6 +352,9 @@ export class Game {
   private fps = 60;
   private fpsMeter = false;
   private graphics: GraphicsQuality = 'high';
+  private settings: PlayerSettings = loadSettings();
+  private pausedBeforeMenu = false;
+  private escFree = false;
   private frameStats = new FrameStats();
   /** Where the local player is under attack (minimap pulses, edge arrows). */
   private readonly alerts = new AlertTracker();
@@ -435,6 +440,16 @@ export class Game {
         onAlarm: (mode) => this.issue({ type: 'setAlarm', playerId: LOCAL_PLAYER, mode }),
         onGraphics: (id) => {
           if (isGraphicsQuality(id)) this.setGraphicsQuality(id);
+        },
+        onMenuOpen: () => this.openGameMenu(),
+        menu: {
+          onClose: () => this.closeGameMenu(),
+          onRestart: () => window.location.reload(),
+          onSettings: (s) => this.applySettings(s),
+          onGraphics: (id) => {
+            if (isGraphicsQuality(id)) this.setGraphicsQuality(id);
+          },
+          onFps: (on) => this.setFpsMeter(on),
         },
         onDevCheat: (cheat) => {
           if (cheat === 'fog') {
@@ -607,7 +622,7 @@ export class Game {
       routeMode: () => this.route,
       // Placing ends (right-click / Esc): back to the Build menu, where Esc returns to the game.
       onPlacementExit: () => this.hud.dock.show('build'),
-      menuOpen: () => this.hud.dock.open !== null,
+      menuOpen: () => this.hud.dock.open !== null || this.hud.gameMenu.isOpen,
     });
     this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads, design.trenches);
     this.fog = new FogOfWar(this.world.terrain.playableHalfSize, LOCAL_PLAYER);
@@ -617,7 +632,22 @@ export class Game {
     this.fences = new FencesView(this.ctx.scene, design.fences, design.walls);
     this.trenches = new TrenchesView(this.ctx.scene, design.trenches);
 
+    // Esc opens the game menu only when it had nothing else to do (the input
+    // controller's own Esc handler runs first and would clear the evidence).
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.code === 'Escape')
+          this.escFree =
+            this.hud.dock.open === null &&
+            this.input.placing === null &&
+            this.input.postHint === null &&
+            this.selection.kind === 'none';
+      },
+      { capture: true },
+    );
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
+    this.applySettings(this.settings);
     window.addEventListener('keyup', (e) => {
       if (e.key === 'Control') this.ctrlHeld = false;
     });
@@ -1436,14 +1466,67 @@ export class Game {
     return hall ? hall.pos : { x: 0, z: 0 };
   }
 
+  /** Opens the game menu (pause screen); the game is paused while it is open. */
+  openGameMenu(page?: string): void {
+    if (this.hud.gameMenu.isOpen) return;
+    this.input.cancelPlacement();
+    this.hud.dock.close();
+    this.pausedBeforeMenu = this.loop.paused;
+    this.loop.paused = true;
+    this.camera.suspended = true;
+    this.hud.gameMenu.open({
+      settings: this.settings,
+      graphics: this.graphics,
+      graphicsOptions: GRAPHICS_QUALITIES.map((id) => ({
+        id,
+        label: QUALITY_LABELS[id],
+        note: GRAPHICS_NOTES[id],
+      })),
+      fps: this.fpsMeter,
+    });
+    if (page) this.hud.gameMenu.showPage(page);
+  }
+
+  closeGameMenu(): void {
+    this.hud.gameMenu.close();
+    this.loop.paused = this.pausedBeforeMenu;
+    this.camera.suspended = false;
+  }
+
+  /** Player settings from the game menu: interface and camera (remembered in this browser). */
+  private applySettings(s: PlayerSettings): void {
+    this.settings = s;
+    saveSettings(s);
+    this.hud.applySettings(s);
+    this.camera.edgePan = s.edgePan;
+    this.camera.panSpeed = PAN_SPEED_FACTOR[s.panSpeed];
+  }
+
   private onKeyDown(e: KeyboardEvent): void {
+    if (this.hud.gameMenu.isOpen) {
+      // The menu owns the keyboard: Esc steps back, F10 closes.
+      if (e.code === 'Escape') this.hud.gameMenu.back();
+      else if (e.code === 'F10') this.closeGameMenu();
+      e.preventDefault();
+      return;
+    }
+    if (e.code === 'F10' || (e.code === 'Escape' && this.escFree && !this.map.open)) {
+      e.preventDefault();
+      this.openGameMenu();
+      return;
+    }
     if (e.code === 'Escape' && this.hud.dock.open) {
       this.hud.dock.close();
       return;
     }
     if (e.key === 'Control') this.ctrlHeld = true;
     // Control groups: Ctrl (or Alt) + number saves, Shift adds, the number alone selects.
-    const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
+    // Build open: the number places that card (B, 1 = the first building).
+    if (digit && this.hud.dock.open === 'build') {
+      this.hud.dock.pickBuildHotkey(Number(digit));
+      return;
+    }
     if (digit && !this.hud.dock.open) {
       const n = Number(digit);
       if (e.ctrlKey || e.altKey) {

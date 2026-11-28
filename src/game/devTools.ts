@@ -25,6 +25,7 @@
  *   ?fps=1         the FPS meter in the top bar
  *   ?batch=0       draw every model part on its own (no merging; to compare performance)
  *   ?tab=research  open a tab of the command dock (build | research | people | rules | dev)
+ *   ?menu=1        open the game menu (1 | settings | controls | restart) for screenshots
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
  *   ?cam=-20,12,14 point the camera at x=-20, z=12 from 14 m away
@@ -274,6 +275,8 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   const tab = params.get('tab');
   if (tab === 'build' || tab === 'research' || tab === 'people' || tab === 'rules' || tab === 'dev')
     game.openDockTab(tab);
+  const menu = params.get('menu');
+  if (menu) game.openGameMenu(menu === '1' ? undefined : menu);
 
   const cam = params.get('cam')?.split(',').map(Number);
   if (cam && cam.length >= 2 && cam.every(Number.isFinite)) {
