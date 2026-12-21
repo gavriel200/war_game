@@ -7,10 +7,10 @@ request here at the start of a task; tick `[x]` when it merges into master,
 ## 2026-12-21: lab notes round (flag, camps, HUD)
 
 - [x] Record picks: hawk (red-tailed buzzard), far figures (block folk), strategic map (war table) final
-- [ ] Base flag: no clipping/hidden parts while it waves; the symbol is painted on the cloth and moves with it
-- [ ] New-game setup: choose flag, player colour (tints buildings, people, flag) and symbol
-- [ ] Wallwright's Yard (earthworks camp): props showing what it researches (walls, gates, towers, trenches)
-- [ ] Woodcutters' Hall (camp): more wood-cutting life around it: sawpit, saws, log stacks, chopping block…
+- [x] Base flag: no clipping/hidden parts while it waves; the symbol is painted on the cloth and moves with it
+- [x] New-game setup: choose flag, player colour (tints buildings, people, flag) and symbol
+- [x] Wallwright's Yard (earthworks camp): round 2 (Rampart Section, Sample Row); props showing what it researches (walls, gates, towers, trenches)
+- [x] Woodcutters' Hall (camp): round 2 (Camp & Sawpit, Felling Camp); more wood-cutting life around it: sawpit, saws, log stacks, chopping block…
 - [ ] HUD theme: a new round from real game UI references (not "web made by AI"), textures/ornaments
 
 ## 2026-11-28: UI/UX pass ("improve it as much as you can, not like a web made by AI")
