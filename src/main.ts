@@ -15,6 +15,8 @@ const game = new Game(container, await loadActiveDesign(), {
   ...(world ? { world } : {}),
 });
 game.start();
+// First launch: choose your color, banner and symbol (not on dev/test URLs, which set their own).
+if (!world && window.location.search === '') game.greetIfNew();
 // Raids are on in a new game (gentle first, growing; the Rules tab turns them off): not in
 // jump-in scenarios or demos, which set their own, nor with ?raids= (0: off; 1: dev tools, sooner).
 const params = new URLSearchParams(window.location.search);

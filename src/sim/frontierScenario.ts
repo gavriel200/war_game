@@ -7,7 +7,14 @@
 import { RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
 import { rngInt, rngRange } from './core/rng';
 import { distanceSq, type Vec2 } from './core/vec2';
-import { goodDepositSpot, goodGround, placeDeposits, spawnBase, spawnForest } from './placement';
+import {
+  goodDepositSpot,
+  goodGround,
+  PLAYER_COLOR,
+  placeDeposits,
+  spawnBase,
+  spawnForest,
+} from './placement';
 import { type Massif, terrainHeight } from './terrain';
 import { createWorld, spawnResourceNode, type World } from './world';
 
@@ -16,9 +23,9 @@ const FORESTS: readonly { center: Vec2; radius: number; count: number }[] = [
   { center: { x: -22, z: 14 }, radius: 5.5, count: 14 },
 ];
 
-export function createFrontierScenario(seed = 1): World {
+export function createFrontierScenario(seed = 1, color = PLAYER_COLOR): World {
   const world = createWorld(seed, 'frontier');
-  spawnBase(world);
+  spawnBase(world, color);
   for (const f of FORESTS) spawnForest(world, f.center, f.radius, f.count);
   spawnStoneAreas(world, FORESTS);
 

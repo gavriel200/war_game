@@ -157,7 +157,7 @@ const HELP_HTML = `
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>.</kbd> Idle</dt><dd>Select the next idle villager and look at it</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · one step back: leave placing / close a menu / deselect, then the game menu</dd>
-    <dt><kbd>F10</kbd> · ☰</dt><dd>Game menu: pause, settings (graphics, panel size, camera), controls, restart</dd>
+    <dt><kbd>F10</kbd> · ☰</dt><dd>Game menu: pause, settings (graphics, panel size, camera), controls, new game (your color, banner, symbol)</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
     <dt><kbd>L</kbd></dt><dd>Scouts (after Falconry): release the hawk: the scout stands still and sees much further for a while</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed ×½ to ×16 (or the buttons top right)</dd>
@@ -221,7 +221,7 @@ export class Hud {
           <div class="hud-clock" data-ref="clock">0:00</div>
           <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>✎</a>
           <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
-          <button class="hud-btn round hud-menu-btn" data-ref="menuBtn" ${tipAttr({ title: 'Game menu', body: 'Pause, settings, controls, restart', hotkey: 'Esc · F10' })}>☰</button>
+          <button class="hud-btn round hud-menu-btn" data-ref="menuBtn" ${tipAttr({ title: 'Game menu', body: 'Pause, settings, controls, new game', hotkey: 'Esc · F10' })}>☰</button>
         </div>
       </div>
       <div class="hud-help frame hidden" data-ref="help">${HELP_HTML}</div>

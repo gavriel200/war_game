@@ -4,6 +4,15 @@ The one list of everything asked and not yet done (rule in CLAUDE.md). Add each
 request here at the start of a task; tick `[x]` when it merges into master,
 `[~]` + a note when partly done. Older detail checklists live beside this file.
 
+## 2026-12-21: lab notes round (flag, camps, HUD)
+
+- [x] Record picks: hawk (red-tailed buzzard), far figures (block folk), strategic map (war table) final
+- [ ] Base flag: no clipping/hidden parts while it waves; the symbol is painted on the cloth and moves with it
+- [ ] New-game setup: choose flag, player colour (tints buildings, people, flag) and symbol
+- [ ] Wallwright's Yard (earthworks camp): props showing what it researches (walls, gates, towers, trenches)
+- [ ] Woodcutters' Hall (camp): more wood-cutting life around it: sawpit, saws, log stacks, chopping block…
+- [ ] HUD theme: a new round from real game UI references (not "web made by AI"), textures/ornaments
+
 ## 2026-11-28: UI/UX pass ("improve it as much as you can, not like a web made by AI")
 
 - [x] Audit against the genre (AoE, Stronghold, Anno, Manor Lords, Civ): screenshots of every screen
@@ -21,7 +30,7 @@ request here at the start of a task; tick `[x]` when it merges into master,
 - [x] Wild horses looked like floating blobs: unit batching hid their merged legs with the unused rider model
 - [x] The wood research building and the tree-growing building are separate: new Woodcutters' Hall
       (Sharp Axes, Felling Saws, Sawpits); the Forester's Lodge only tends the woods (its levels keep more trees)
-- [ ] Pick the Woodcutters' Hall look in the lab (4 options)
+- [~] Pick the Woodcutters' Hall look in the lab (4 options): camp liked, more props asked (2026-12-21)
 
 ## Round 2026-11-24: "do all, see it is perfect"
 
@@ -99,5 +108,5 @@ request here at the start of a task; tick `[x]` when it merges into master,
 
 - [ ] Level looks for the Forester's Lodge and Mining Workshop (options first)
 - [ ] Construction site and sapling looks as lab options
-- [ ] Lab picks waiting for the user: Far-away People, Hawk (round 2), Base Flag (review)
+- [x] Lab picks waiting for the user: Far-away People, Hawk (round 2), Base Flag (review)
 - [ ] Later: flow fields for armies of thousands, instanced skinned units, animation LOD

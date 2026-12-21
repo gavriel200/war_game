@@ -8,16 +8,16 @@
  */
 import { HIGHLANDS_MAP, type MapLayoutId, STARTER_MAP } from './config';
 import { createFrontierScenario, spawnStoneAreas } from './frontierScenario';
-import { placeDeposits, spawnBase, spawnForest } from './placement';
+import { PLAYER_COLOR, placeDeposits, spawnBase, spawnForest } from './placement';
 import { spawnHerd } from './systems/horses';
 import { addEnemyVillage } from './systems/raids';
 import { createWorld, type World } from './world';
 
-/** The starting world for a map layout. */
-export function createScenario(layout: MapLayoutId, seed = 1): World {
-  if (layout === 'frontier') return createFrontierScenario(seed);
-  if (layout === 'highlands') return createHighlandsScenario(seed);
-  const world = createStartingScenario(seed);
+/** The starting world for a map layout; `color` is the player's team color (chosen at a new game). */
+export function createScenario(layout: MapLayoutId, seed = 1, color = PLAYER_COLOR): World {
+  if (layout === 'frontier') return createFrontierScenario(seed, color);
+  if (layout === 'highlands') return createHighlandsScenario(seed, color);
+  const world = createStartingScenario(seed, color);
   addHerds(world);
   // The enemy village stands from the start (raids only come once switched on).
   addEnemyVillage(world);
@@ -34,9 +34,9 @@ export function addHerds(world: World): void {
 }
 
 /** The starter map: town hall, three workers, a forest, a stone patch and a gold patch. */
-export function createStartingScenario(seed = 1): World {
+export function createStartingScenario(seed = 1, color = PLAYER_COLOR): World {
   const world = createWorld(seed, 'starter');
-  spawnBase(world);
+  spawnBase(world, color);
   for (const f of STARTER_MAP.forests) spawnForest(world, f.center, f.radius, f.count);
   for (const p of STARTER_MAP.depositPatches) placeDeposits(world, p.kind, p.center, p.spread, p.deposits);
   for (const f of STARTER_MAP.outerForests) spawnForest(world, f.center, f.radius, f.count);
@@ -50,9 +50,9 @@ export function createStartingScenario(seed = 1): World {
  * river across the south with four fords, the enemy village beyond it, and
  * herds on both banks.
  */
-export function createHighlandsScenario(seed = 1): World {
+export function createHighlandsScenario(seed = 1, color = PLAYER_COLOR): World {
   const world = createWorld(seed, 'highlands');
-  spawnBase(world);
+  spawnBase(world, color);
   for (const f of STARTER_MAP.forests) spawnForest(world, f.center, f.radius, f.count);
   for (const p of STARTER_MAP.depositPatches) placeDeposits(world, p.kind, p.center, p.spread, p.deposits);
   for (const f of HIGHLANDS_MAP.forests) spawnForest(world, f.center, f.radius, f.count);

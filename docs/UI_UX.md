@@ -106,7 +106,7 @@ theme:
 
 ## 6. Tools for UI work
 
-- Dev links: `?tab=build|research|people|rules|dev`, `?menu=1|settings|controls|restart`,
+- Dev links: `?tab=build|research|people|rules|dev`, `?menu=1|settings|controls|newgame`,
   `?select=hall|worker|…`, `?hud=<theme id>`, `?scenario=hall2` (a built-up town).
 - Headless screenshot (Windows, Edge; the dev server must be running):
 

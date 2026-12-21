@@ -82,7 +82,17 @@ import { IncomeTracker } from '../ui/income';
 import { applyHudTheme, HUD_THEMES } from '../render/catalog/hudThemes';
 import type { Vec2 } from '../sim/core/vec2';
 import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
-import { FLAG_VARIANTS, type FlagVariant } from '../render/catalog/flags';
+import {
+  bannerPicture,
+  FLAG_SYMBOLS,
+  FLAG_VARIANTS,
+  type FlagSymbol,
+  type FlagVariant,
+  symbolPicture,
+  withSymbol,
+} from '../render/catalog/flags';
+import { DEFAULT_ARMS, loadArms, type PlayerArms, saveArms } from '../ui/arms';
+import type { ArmsMenu } from '../ui/gameMenu';
 import { AlertTracker, edgeArrow } from '../ui/alerts';
 import type { ActiveDesign } from '../design/design';
 import { GAME_SPEEDS, GameLoop } from './gameLoop';
@@ -99,7 +109,6 @@ import {
 import { loadSettings, PAN_SPEED_FACTOR, type PlayerSettings, saveSettings } from '../ui/settings';
 
 /** Where the player's banner choice is remembered (this browser). */
-const BANNER_KEY = 'war-game.banner';
 const FPS_KEY = 'war-game.fps';
 const GFX_KEY = 'war-game.graphics';
 
@@ -398,7 +407,14 @@ export class Game {
     options: { seed?: number; layout?: MapLayoutId; world?: World } = {},
   ) {
     // A jump-in scenario hands over a world already played (sim/scenarios.ts).
-    this.world = options.world ?? createScenario(options.layout ?? DEFAULT_MAP_LAYOUT, options.seed ?? 1);
+    // Your color (New game page) is the player's from the start: buildings, people, banner.
+    this.world =
+      options.world ??
+      createScenario(
+        options.layout ?? DEFAULT_MAP_LAYOUT,
+        options.seed ?? 1,
+        (loadArms() ?? DEFAULT_ARMS).color,
+      );
     this.ctx = createSceneContext(container);
     this.highlighter = new Highlighter(
       this.ctx.renderer,
@@ -444,7 +460,11 @@ export class Game {
         onMenuOpen: () => this.openGameMenu(),
         menu: {
           onClose: () => this.closeGameMenu(),
-          onRestart: () => window.location.reload(),
+          onNewGame: (arms) => {
+            saveArms(arms);
+            window.location.reload();
+          },
+          armsMenu: (arms) => this.armsMenu(arms, false),
           onSettings: (s) => this.applySettings(s),
           onGraphics: (id) => {
             if (isGraphicsQuality(id)) this.setGraphicsQuality(id);
@@ -1300,41 +1320,71 @@ export class Game {
     }
   }
 
-  /** The banner over the local player's halls (a FLAG_VARIANTS id). */
-  private banner = '';
+  /** Your arms: banner, color and symbol (New game page; the banner also on the hall's panel). */
+  private arms: PlayerArms = DEFAULT_ARMS;
+  /** No arms chosen yet in this browser: the New game page greets you (first launch). */
+  private firstArms = false;
+
+  /** The banner flying over the local player's halls: the chosen one with the chosen symbol. */
+  private get banner(): string {
+    return this.arms.flag;
+  }
 
   /**
    * Banners (user: "make several options and the player can choose"): yours
-   * is the one picked on your hall's panel (remembered in this browser), at
-   * first the lab's Base Flag pick; every other player flies a different one.
+   * is your arms' (remembered in this browser), at first the lab's Base Flag
+   * pick; every other player flies a different one.
    */
   private initBanners(fallback: FlagVariant): void {
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(BANNER_KEY);
-    } catch {
-      saved = null;
-    }
-    const mine = FLAG_VARIANTS.find((f) => f.id === saved) ?? fallback;
-    this.banner = mine.id;
+    const saved = loadArms();
+    this.firstArms = saved === null;
+    const arms = saved ?? DEFAULT_ARMS;
+    const mine = FLAG_VARIANTS.find((f) => f.id === arms.flag) ?? fallback;
+    this.arms = { ...arms, flag: mine.id };
     const others = FLAG_VARIANTS.filter((f) => f.id !== mine.id);
     this.world.players.forEach((p, i) => {
-      const flag = p.id === LOCAL_PLAYER ? mine : others[i % Math.max(1, others.length)];
+      const flag =
+        p.id === LOCAL_PLAYER
+          ? withSymbol(mine, this.symbol(this.arms.symbol))
+          : others[i % Math.max(1, others.length)];
       if (flag) this.view.setFlag(this.world, p.id, flag);
     });
   }
 
+  private symbol(id: string): FlagSymbol {
+    return FLAG_SYMBOLS.find((s) => s.id === id)?.id ?? 'own';
+  }
+
+  /** The hall panel's banner switch: changes it now and remembers it for the next game. */
   private setBanner(id: string): void {
     const flag = FLAG_VARIANTS.find((f) => f.id === id);
     if (!flag) return;
-    this.banner = id;
-    this.view.setFlag(this.world, LOCAL_PLAYER, flag);
-    try {
-      localStorage.setItem(BANNER_KEY, id);
-    } catch {
-      // Private window or blocked storage: the choice lasts this session.
-    }
+    this.arms = { ...this.arms, flag: id };
+    this.view.setFlag(this.world, LOCAL_PLAYER, withSymbol(flag, this.symbol(this.arms.symbol)));
+    saveArms(this.arms);
     this.hudModels = null;
+  }
+
+  /** The New game page for `arms`: the banner laid flat and the symbols on its color. */
+  private armsMenu(arms: PlayerArms, first: boolean): ArmsMenu {
+    const flag = FLAG_VARIANTS.find((f) => f.id === arms.flag) ?? FLAG_VARIANTS[0];
+    const symbol = this.symbol(arms.symbol);
+    return {
+      arms,
+      first,
+      flags: FLAG_VARIANTS.map((f) => ({ id: f.id, name: f.name })),
+      symbols: FLAG_SYMBOLS.map((s) => ({
+        id: s.id,
+        name: s.name,
+        icon:
+          s.id === 'own'
+            ? flag
+              ? bannerPicture(flag, arms.color, 'own')
+              : ''
+            : symbolPicture(s.id, arms.color),
+      })),
+      preview: flag ? bannerPicture(flag, arms.color, symbol) : '',
+    };
   }
 
   private bannerChoice(b: Building): BannerChoice | null {
@@ -1466,6 +1516,11 @@ export class Game {
     return hall ? hall.pos : { x: 0, z: 0 };
   }
 
+  /** First launch (no arms chosen yet): opens on the New game page to choose them. */
+  greetIfNew(): void {
+    if (this.firstArms) this.openGameMenu('newgame');
+  }
+
   /** Opens the game menu (pause screen); the game is paused while it is open. */
   openGameMenu(page?: string): void {
     if (this.hud.gameMenu.isOpen) return;
@@ -1483,6 +1538,7 @@ export class Game {
         note: GRAPHICS_NOTES[id],
       })),
       fps: this.fpsMeter,
+      arms: this.armsMenu(this.arms, this.firstArms),
     });
     if (page) this.hud.gameMenu.showPage(page);
   }
