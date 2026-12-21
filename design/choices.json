@@ -942,9 +942,11 @@
     },
     "baseFlag": {
       "selected": "crowned-gonfalon",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "crowned-gonfalon": "like all the options make it configurable for player but again when it moves and stuff it glitches and is hiding parts\nin general when starting a game allow to choose the falg - have color choice which will be the color of the player - buildings, people and all\n\nand the symbol if they wan make sure it doesnt clip that its part of the flag itself and moves together"
+      },
       "history": [
         {
           "at": "2026-11-23T20:51:41.994Z",
@@ -963,12 +965,11 @@
           "resolution": "Gonfalons (this one and Tower Gonfalon) now hang from a bar in front of the pole and billow forward only: no more cloth through the pole"
         }
       ],
-      "changeSummary": "Gonfalons (this one and Tower Gonfalon) now hang from a bar in front of the pole and billow forward only: no more cloth through the pole",
-      "updatedAt": "2026-11-24T21:10:24.165Z"
+      "updatedAt": "2026-12-21T20:54:33.228Z"
     },
     "hawk": {
-      "selected": null,
-      "status": "review",
+      "selected": "red-tailed-buzzard",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -980,9 +981,52 @@
           "resolution": "Round 2: 4 new detailed birds (Falcon, Harris's Hawk, Gyrfalcon, Red-tailed Buzzard): hooked beak, eyes, feathered wings and tail, legs with talons and a team jess. Each scout's hawk wears its own plumage (3-4 coats per look), and after Falconry it sits on the scout's left fist when not flying"
         }
       ],
-      "updatedAt": "2026-11-24T21:10:24.829Z",
-      "changeSummary": "Round 2: 4 new detailed birds (Falcon, Harris's Hawk, Gyrfalcon, Red-tailed Buzzard): hooked beak, eyes, feathered wings and tail, legs with talons and a team jess. Each scout's hawk wears its own plumage (3-4 coats per look), and after Falconry it sits on the scout's left fist when not flying"
+      "updatedAt": "2026-12-21T20:53:03.106Z"
+    },
+    "wallwright": {
+      "selected": "earthworks-camp",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "earthworks-camp": "like this one but missing some more deatils relatted to what is made from this building resurch and stuff"
+      },
+      "history": [],
+      "updatedAt": "2026-12-21T20:51:39.336Z"
+    },
+    "woodcutters": {
+      "selected": null,
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "woodcutters-camp": "like this one but please dont just update the house also make sure you update and add abit more stuff in general around related to wood cutting and stuff mabe saw and stuff think more createivly"
+      },
+      "history": [],
+      "updatedAt": "2026-12-21T20:52:35.818Z"
+    },
+    "farFigures": {
+      "selected": "block-folk",
+      "status": "final",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-21T20:54:45.954Z"
+    },
+    "strategicMap": {
+      "selected": "war-table",
+      "status": "final",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-21T20:58:42.210Z"
+    },
+    "hudTheme": {
+      "selected": null,
+      "status": "open",
+      "notes": "needs even more improving - please checkout online example this all still looks very web ai style pelease if needed find assets images and stuff and use them as examples please try to use existing stuff to help you",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-21T21:00:05.875Z"
     }
   },
-  "updatedAt": "2026-11-24T21:10:24.830Z"
+  "updatedAt": "2026-12-21T21:00:06.380Z"
 }
