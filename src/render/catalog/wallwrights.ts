@@ -87,19 +87,19 @@ function tools(k: Kit, x: number, z: number): void {
 }
 
 /** A lean shed body with the levels' walls: logs, then a stone footing (IV) and stone (V). */
-function shedBody(k: Kit, level: number, w: number, d: number, cz: number, h: number): number {
+function shedBody(k: Kit, level: number, w: number, d: number, cz: number, h: number, cx = 0): number {
   const front = cz + d / 2;
   const stone = level >= 5 ? h : level >= 4 ? 0.6 : 0;
   if (stone > 0) {
-    k.box(w, stone, d, STONE, 0, stone / 2, cz);
-    for (let y = 0.3; y < stone; y += 0.3) k.box(w + 0.02, 0.025, d + 0.02, STONE_DARK, 0, y, cz);
+    k.box(w, stone, d, STONE, cx, stone / 2, cz);
+    for (let y = 0.3; y < stone; y += 0.3) k.box(w + 0.02, 0.025, d + 0.02, STONE_DARK, cx, y, cz);
   }
   if (stone < h) {
     for (let row = 0, y = stone + 0.1; y < h; y += 0.2, row++) {
-      k.log('x', -w / 2, w / 2, y, front, 0.1, LOGS[row % 3] ?? TIMBER);
-      k.log('x', -w / 2, w / 2, y, cz - d / 2, 0.1, LOGS[(row + 1) % 3] ?? TIMBER);
+      k.log('x', cx - w / 2, cx + w / 2, y, front, 0.1, LOGS[row % 3] ?? TIMBER);
+      k.log('x', cx - w / 2, cx + w / 2, y, cz - d / 2, 0.1, LOGS[(row + 1) % 3] ?? TIMBER);
     }
-    k.box(w - 0.1, h - stone, d - 0.1, PLANKS, 0, (h + stone) / 2, cz);
+    k.box(w - 0.1, h - stone, d - 0.1, PLANKS, cx, (h + stone) / 2, cz);
   }
   return front;
 }
@@ -287,6 +287,202 @@ function earthworksCamp(team: number): WallwrightModel {
   return { root: done.root as Group, setLevel: done.setLevel };
 }
 
+// ---------------------------------------------------------------- round 2: the camp showing what is learned
+// (user on the earthworks camp: "like this one but missing some more details
+// related to what is made from this building's research"). The yard teaches
+// Fences, Palisades, Wall-walks, Gates, Watchtowers, Trenches and Staked
+// Trenches, so each one stands here as a sample.
+
+const DITCH = 0x3b2b1c;
+
+/** A ridge of earth along z (a triangular prism, apex up), `w` wide at the foot, `h` tall. */
+function earthRidge(k: Kit, x: number, z0: number, z1: number, w: number, h: number): void {
+  const g = new CylinderGeometry(w / 1.732, w / 1.732, z1 - z0, 3);
+  g.scale(1, 1, h / (0.75 * (w / 1.732) * 2));
+  k.add(g, EARTH, [x, h / 3, (z0 + z1) / 2], [-Math.PI / 2, 0, 0]);
+}
+
+/** A ditch along z with stakes leaning out of its far side (a staked trench), `staked` or plain. */
+function ditch(k: Kit, x: number, z0: number, z1: number, staked: boolean): void {
+  k.box(0.42, 0.02, z1 - z0, DITCH, x, 0.012, (z0 + z1) / 2);
+  for (const s of [-1, 1]) k.box(0.06, 0.06, z1 - z0, EARTH, x + s * 0.24, 0.03, (z0 + z1) / 2);
+  if (!staked) return;
+  for (let z = z0 + 0.15; z < z1; z += 0.22) {
+    k.cyl(0.03, 0.6, LOGS[0], x + 0.05, 0.18, z, [0, 0, -0.75], 5);
+    k.cone(0.03, 0.1, TIMBER_DARK, x + 0.26, 0.42, z, 5, [0, 0, -0.75]);
+  }
+}
+
+/** A palisade along z standing at `base`, pointed logs, with a gap for a gate between `gate` z's. */
+function palisadeAlongZ(
+  k: Kit,
+  x: number,
+  z0: number,
+  z1: number,
+  base: number,
+  gate: readonly [number, number] | null,
+): void {
+  let i = 0;
+  for (let z = z0; z <= z1; z += 0.15, i++) {
+    if (gate && z > gate[0] && z < gate[1]) continue;
+    const h = 1.1 + (i % 2) * 0.1;
+    k.cyl(0.07, h, LOGS[i % 3] ?? TIMBER, x, base + h / 2, z, undefined, 6);
+    k.cone(0.07, 0.18, TIMBER_DARK, x, base + h + 0.09, z, 6);
+  }
+  k.box(0.05, 0.06, z1 - z0, TIMBER_DARK, x - 0.09, base + 0.75, (z0 + z1) / 2);
+}
+
+/** A wall-walk behind a palisade: a plank deck on posts along z with a ladder at its end. */
+function wallWalk(k: Kit, x: number, z0: number, z1: number, h: number): void {
+  for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / 2) k.box(0.07, h, 0.07, TIMBER_DARK, x, h / 2, z);
+  k.box(0.4, 0.05, z1 - z0 + 0.1, PLANKS, x + 0.1, h, (z0 + z1) / 2);
+  // The ladder leaning on the deck's near end.
+  for (const s of [-1, 1])
+    k.box(0.04, h + 0.3, 0.04, TIMBER, x - 0.3, (h + 0.3) / 2, z1 + 0.1 + s * 0.13, [0, 0, -0.3]);
+  for (let y = 0.2; y < h; y += 0.22)
+    k.box(0.03, 0.03, 0.26, TIMBER, x - 0.3 + y * 0.31 - h * 0.15, y, z1 + 0.1);
+}
+
+/** A gate leaf hanging in a gap, half open: planks with two iron straps. */
+function gateLeaf(k: Kit, x: number, z: number, base: number, open = 0.5): void {
+  k.box(0.08, 1.0, 0.55, PLANKS, x - Math.sin(open) * 0.27, base + 0.55, z - 0.27 + Math.cos(open) * 0.27, [
+    0,
+    open,
+    0,
+  ]);
+  for (const y of [0.3, 0.8])
+    k.box(0.1, 0.05, 0.56, IRON, x - Math.sin(open) * 0.27, base + y, z - 0.27 + Math.cos(open) * 0.27, [
+      0,
+      open,
+      0,
+    ]);
+}
+
+/** A wattle hurdle (a woven fence panel) along x on stakes. */
+function hurdle(k: Kit, x: number, z: number, w = 1.0): void {
+  for (let i = 0; i <= 4; i++)
+    k.cyl(0.025, 0.75, TIMBER_DARK, x - w / 2 + (i * w) / 4, 0.37, z, undefined, 5);
+  for (let r = 0; r < 5; r++) k.box(w, 0.07, 0.05, WICKER, x, 0.12 + r * 0.12, z + (r % 2 ? 0.02 : -0.02));
+}
+
+/** A small watchtower frame: four posts, braces, a platform and a pointed roof. */
+function towerFrame(k: Kit, x: number, z: number, h = 2.2, s = 0.6): void {
+  for (const [dx, dz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ] as const)
+    k.box(0.08, h, 0.08, TIMBER_DARK, x + (dx * s) / 2, h / 2, z + (dz * s) / 2);
+  k.box(s + 0.2, 0.06, s + 0.2, PLANKS, x, h * 0.75, z);
+  for (const dz of [-1, 1]) k.box(s, 0.05, 0.05, TIMBER, x, h * 0.4, z + (dz * s) / 2, [0, 0, 0.6]);
+  k.cone((s + 0.3) * 0.75, 0.6, SHINGLE, x, h + 0.3, z, 4, [0, Math.PI / 4, 0]);
+}
+
+/** A hut at the back left for the round-2 camps; returns its front z. */
+function campHut(k: Kit, level: number, team: number): number {
+  const cx = -0.85;
+  const cz = -0.8;
+  const W = 2.0;
+  const D = 1.5;
+  const front = shedBody(k, level, W, D, cz, 1.5, cx);
+  k.box(0.7, 1.15, 0.05, 0x2a1d12, cx - 0.4, 0.58, front + 0.06);
+  k.window(cx + 0.45, 0.95, front + 0.06, 'z+', 0.35);
+  k.gable(D + 0.45, W + 0.35, 1.5, 0.85, level >= 5 ? SLATE : level >= 2 ? SHINGLE : THATCH, cx, cz, 'x');
+  sign(k, team, cx + 0.45, 1.45 + 0.2, front + 0.1);
+  return front;
+}
+
+function hutScaffold(d: Dressing): void {
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.9, 0.2, -1.6, 0.0, 2.2));
+}
+
+/**
+ * The digger's camp beside a cut-through sample of the town's defenses along
+ * its right side: a staked ditch, the bank, the palisade on it and the
+ * wall-walk behind; a gate in it from III, a wattle fence from II, a tower frame at V.
+ */
+function rampartSection(team: number): WallwrightModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    campHut(k, lv, team);
+    d.only(lv, k);
+  }
+  const z0 = -0.6;
+  const z1 = 1.45;
+  const one = new Kit();
+  ditch(one, 1.62, z0, z1, true);
+  earthRidge(one, 1.12, z0, z1, 0.6, 0.35);
+  tools(one, -1.55, 0.55);
+  one.add(new CylinderGeometry(0.12, 0.45, 0.35, 8), EARTH, [-0.2, 0.17, 0.45]);
+  d.from(1, one);
+  // The palisade on the bank: whole until III, then with a gate.
+  const plain = new Kit();
+  palisadeAlongZ(plain, 1.12, z0, z1, 0.25, null);
+  d.when((lv) => lv < 3, plain);
+  const gated = new Kit();
+  palisadeAlongZ(gated, 1.12, z0, z1, 0.25, [0.25, 0.85]);
+  gateLeaf(gated, 1.12, 0.82, 0.25, 0.7);
+  d.from(3, gated);
+  const two = new Kit();
+  hurdle(two, -1.1, 1.3, 1.1);
+  gabion(two, 0.05, 1.3);
+  d.from(2, two);
+  const four = new Kit();
+  wallWalk(four, 0.72, z0, 0.15, 0.85);
+  stakes(four, -0.35, 0.95, 3);
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, -1.7, 1.35, -0.02, 0.22, 0.55));
+  const five = new Kit();
+  towerFrame(five, 1.25, -1.15, 2.4, 0.6);
+  d.from(5, five);
+  hutScaffold(d);
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+/**
+ * The digger's camp with its samples in a row along the front, one more each
+ * level: a staked trench and spoil (I), a wattle fence (II), a palisade panel
+ * (III), a gate leaf on trestles (IV), a model tower (V).
+ */
+function sampleRow(team: number): WallwrightModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    campHut(k, lv, team);
+    d.only(lv, k);
+  }
+  const one = new Kit();
+  // The trench runs along x here: turn the along-z helpers' job by hand.
+  one.box(1.2, 0.02, 0.4, DITCH, -0.95, 0.012, 1.2);
+  for (const s of [-1, 1]) one.box(1.2, 0.06, 0.06, EARTH, -0.95, 0.03, 1.2 + s * 0.23);
+  for (let x = -1.45; x < -0.4; x += 0.22) {
+    one.cyl(0.03, 0.6, LOGS[0], x, 0.18, 1.25, [0.75, 0, 0], 5);
+    one.cone(0.03, 0.1, TIMBER_DARK, x, 0.42, 1.46, 5, [0.75, 0, 0]);
+  }
+  one.add(new CylinderGeometry(0.12, 0.45, 0.4, 8), EARTH, [1.45, 0.2, 1.2]);
+  tools(one, 1.55, 0.35);
+  d.from(1, one);
+  const two = new Kit();
+  hurdle(two, 0.25, 1.35, 0.9);
+  d.from(2, two);
+  const three = new Kit();
+  palisadePanel(three, 1.2, -0.6, 5);
+  d.from(3, three);
+  const four = new Kit();
+  gateOnTrestles(four, 0.55, 0.45);
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, -1.7, 1.35, -0.02, 0.22, 0.55));
+  const five = new Kit();
+  towerFrame(five, 1.4, -1.2, 1.9, 0.5);
+  d.from(5, five);
+  hutScaffold(d);
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
 export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
   {
     id: 'stake-yard',
@@ -323,5 +519,23 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
     round: 1,
     levels: 5,
     build: earthworksCamp,
+  },
+  {
+    id: 'rampart-section',
+    name: 'Rampart Section',
+    description:
+      "The digger's camp beside a cut-through sample of the town's defenses: a staked ditch, the earth bank, the palisade on it, a wattle fence (II), a gate in the palisade (III), a wall-walk behind it (IV), a tower frame (V).",
+    round: 2,
+    levels: 5,
+    build: rampartSection,
+  },
+  {
+    id: 'sample-row',
+    name: 'Sample Row',
+    description:
+      "The digger's camp with what it teaches set out in a row, one more each level: a staked trench (I), a wattle fence (II), a palisade panel (III), a gate leaf on trestles (IV), a model tower (V).",
+    round: 2,
+    levels: 5,
+    build: sampleRow,
   },
 ];

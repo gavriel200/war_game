@@ -310,6 +310,236 @@ function timberBarn(team: number): WoodcuttersModel {
   return { root: done.root as Group, setLevel: done.setLevel };
 }
 
+// ---------------------------------------------------------------- round 2: the camp with its trade around it
+// (user on the camp: "don't just update the house, add a bit more stuff around
+// related to wood cutting, maybe a saw, think more creatively"). Each research
+// topic shows: Sharp Axes → a grindstone, Felling Saws → a saw rack, Sawpits → a sawpit.
+
+const SAWDUST = 0xd9c08a;
+const PIT = 0x2b2016;
+const EARTH_RIM = 0x6a5038;
+
+/** A grindstone for the axes: a wheel on a frame over a water trough, a crank. */
+function grindstone(k: Kit, x: number, z: number): void {
+  for (const s of [-1, 1]) k.box(0.06, 0.55, 0.06, TIMBER_DARK, x, 0.28, z + s * 0.14);
+  k.box(0.46, 0.14, 0.2, TIMBER, x, 0.1, z);
+  k.box(0.4, 0.03, 0.16, 0x4a6a7a, x, 0.18, z);
+  k.cyl(0.24, 0.08, 0xa49d90, x, 0.45, z, [Math.PI / 2, 0, 0], 12);
+  k.cyl(0.02, 0.36, IRON, x, 0.45, z, [Math.PI / 2, 0, 0], 5);
+  k.box(0.03, 0.16, 0.03, IRON, x, 0.38, z + 0.19);
+  k.box(0.03, 0.03, 0.1, TIMBER_FRESH, x, 0.31, z + 0.23);
+}
+
+/** Two crosscut saws and a bow saw hung on a wall facing +x at (x, z). */
+function sawRack(k: Kit, x: number, z: number): void {
+  for (const [y, len] of [
+    [1.15, 1.1],
+    [0.85, 0.9],
+  ] as const) {
+    k.box(0.02, 0.13, len, STEEL, x, y, z);
+    k.box(0.022, 0.03, len, IRON, x, y - 0.07, z);
+    for (const s of [-1, 1])
+      k.box(0.03, 0.2, 0.04, TIMBER_FRESH, x + 0.02, y + 0.05, z + s * (len / 2 + 0.02));
+  }
+  // The bow saw: a wooden frame with a thin blade.
+  k.box(0.03, 0.03, 0.55, TIMBER, x + 0.02, 0.45, z - 0.1);
+  k.box(0.02, 0.02, 0.55, STEEL, x + 0.02, 0.3, z - 0.1);
+  for (const s of [-1, 1]) k.box(0.03, 0.2, 0.03, TIMBER, x + 0.02, 0.38, z - 0.1 + s * 0.27);
+}
+
+/** A sawpit along x: the dark pit, a frame over it, a log on it and the long pit saw standing in the cut. */
+function sawpit(k: Kit, x: number, z: number, length = 1.5): void {
+  k.box(length, 0.02, 0.5, PIT, x, 0.012, z);
+  for (const s of [-1, 1]) k.box(length + 0.1, 0.08, 0.08, EARTH_RIM, x, 0.04, z + s * 0.29);
+  for (const s of [-1, 1]) k.box(0.1, 0.1, 0.7, TIMBER_DARK, x + s * length * 0.38, 0.12, z);
+  k.log('x', x - length / 2, x + length / 2, 0.3, z, 0.12, LOGS[1]);
+  // A cut line already sawn into the log, the saw in it: blade, a tiller on top, a box handle below.
+  k.box(0.5, 0.012, 0.25, SAWDUST, x + 0.35, 0.43, z);
+  k.box(0.02, 1.4, 0.12, STEEL, x + 0.1, 0.55, z);
+  k.box(0.04, 0.04, 0.34, TIMBER, x + 0.1, 1.27, z);
+}
+
+/** A pale heap of sawdust. */
+function sawdust(k: Kit, x: number, z: number, r = 0.3): void {
+  k.cone(r, r * 0.6, SAWDUST, x, r * 0.3, z, 8);
+}
+
+/** Split firewood stacked between end posts, ends out (+z), along x. */
+function cordwood(k: Kit, x: number, z: number, length = 1.1, rows = 3): void {
+  for (const s of [-1, 1])
+    k.box(0.06, 0.2 + rows * 0.14, 0.06, TIMBER_DARK, x + s * (length / 2 + 0.04), 0.3, z);
+  const n = Math.floor(length / 0.15);
+  for (let r = 0; r < rows; r++)
+    for (let i = 0; i < n; i++)
+      k.log(
+        'z',
+        z - 0.18,
+        z + 0.18,
+        0.08 + r * 0.14,
+        x - length / 2 + 0.08 + i * 0.15 + (r % 2) * 0.03,
+        0.065,
+        LOGS[(r + i) % 3] ?? TIMBER,
+      );
+}
+
+/** A maul leaning on a split round, with iron wedges beside. */
+function maulAndWedges(k: Kit, x: number, z: number): void {
+  k.cyl(0.2, 0.3, BARK, x, 0.15, z, undefined, 8);
+  k.box(0.05, 0.31, 0.4, TIMBER_FRESH, x, 0.155, z);
+  k.box(0.04, 0.75, 0.04, TIMBER_FRESH, x + 0.24, 0.36, z, [0, 0, 0.25]);
+  k.box(0.16, 0.12, 0.1, IRON, x + 0.15, 0.72, z, [0, 0, 0.25]);
+  for (const dz of [-0.06, 0.06]) k.cone(0.04, 0.12, IRON, x - 0.3, 0.03, z + dz, 4, [0, 0, Math.PI / 2]);
+}
+
+/** Sheerlegs: three poles meeting at the top with a rope and a log lifted off the ground. */
+function sheerlegs(k: Kit, x: number, z: number, h = 2.4): void {
+  const R = 0.7;
+  const L = Math.hypot(R, h);
+  const t = Math.atan2(R, h);
+  for (const a of [0.3, 0.3 + (2 * Math.PI) / 3, 0.3 + (4 * Math.PI) / 3]) {
+    // Rotate the post by t about z, then by a about y: its top leans in toward the apex.
+    const dx = -Math.sin(t) * Math.cos(a);
+    const dy = Math.cos(t);
+    const dz = Math.sin(t) * Math.sin(a);
+    k.cyl(0.05, L, LOGS[0], x - (dx * L) / 2, h - (dy * L) / 2, z - (dz * L) / 2, [0, a, t], 6);
+  }
+  k.cyl(0.015, h - 1.3, 0xc9b48a, x, (h + 1.3) / 2, z, undefined, 4);
+  k.box(0.18, 0.08, 0.08, IRON, x, 1.3, z);
+  k.log('x', x - 0.6, x + 0.6, 1.18, z, 0.12, LOGS[2]);
+}
+
+/** A trunk on skids, half stripped of its bark (the stripped end pale), bark curls beside it. */
+function debarkedTrunk(k: Kit, x0: number, x1: number, z: number): void {
+  const mid = (x0 + x1) / 2;
+  for (const x of [x0 + 0.3, x1 - 0.3]) k.box(0.12, 0.08, 0.6, TIMBER_DARK, x, 0.04, z);
+  k.log('x', x0, mid, 0.24, z, 0.17, BARK);
+  k.log('x', mid, x1, 0.24, z, 0.155, TIMBER_FRESH);
+  // A drawknife on the stripped end.
+  k.box(0.32, 0.02, 0.04, STEEL, mid + 0.35, 0.4, z);
+  for (const s of [-1, 1]) k.box(0.03, 0.03, 0.12, TIMBER, mid + 0.35 + s * 0.17, 0.41, z + 0.05);
+  for (let i = 0; i < 4; i++)
+    k.box(0.28, 0.025, 0.08, BARK, mid + 0.1 + i * 0.22, 0.015, z + 0.3 + (i % 2) * 0.1, [0, i * 0.7, 0]);
+}
+
+/** A sawhorse with a log across it and a bow saw in the cut. */
+function sawhorse(k: Kit, x: number, z: number): void {
+  for (const s of [-1, 1]) {
+    k.box(0.05, 0.6, 0.05, TIMBER_DARK, x + s * 0.12, 0.28, z - 0.2, [0, 0, s * 0.35]);
+    k.box(0.05, 0.6, 0.05, TIMBER_DARK, x + s * 0.12, 0.28, z + 0.2, [0, 0, s * 0.35]);
+  }
+  k.log('z', z - 0.5, z + 0.5, 0.6, x, 0.09, LOGS[0]);
+  k.box(0.02, 0.02, 0.5, STEEL, x, 0.62, z + 0.2, [Math.PI / 2, 0, 0]);
+  k.box(0.03, 0.45, 0.03, TIMBER, x, 0.85, z + 0.2);
+}
+
+/** The camp's hut at the back left with its saw rack on the side wall (all round-2 camps share it). */
+function campHut(k: Kit, level: number, team: number): { front: number } {
+  const W = 1.7;
+  const D = 1.5;
+  const cx = -1.05;
+  const cz = -0.8;
+  const front = hutBody(k, level, W, D, cz, 1.5, cx);
+  k.box(0.6, 1.15, 0.05, 0x2a1d12, cx - 0.35, 0.58, front + 0.06);
+  k.gable(W + 0.35, D + 0.4, 1.5, 0.85, roofColor(level), cx, cz, 'z');
+  sign(k, team, cx + 0.4, 1.3, front + 0.08);
+  sawRack(k, cx + W / 2 + 0.03, cz);
+  return { front };
+}
+
+function campScaffold(d: Dressing): void {
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.9, -0.2, -1.55, -0.05, 2.1));
+}
+
+/** The camp with a log store, a grindstone and a sawpit out front; planks, cordwood and a maul come with the levels. */
+function campSawpit(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  const body = (level: number): Object3D => {
+    const k = new Kit();
+    campHut(k, level, team);
+    // The log store at the back right, filling with every level.
+    const lx = 1.15;
+    const cz = -0.8;
+    for (const [sx, sz] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ] as const)
+      k.box(0.08, 1.4, 0.08, level >= 4 ? STONE_DARK : TIMBER_DARK, lx + sx * 0.6, 0.7, cz + sz * 0.6);
+    k.box(1.4, 0.08, 1.5, roofColor(level), lx, 1.45, cz, [0.15, 0, 0]);
+    const rows = Math.min(1 + level, 6);
+    for (let r = 0; r < rows; r++)
+      for (let j = 0; j < 5; j++)
+        k.log(
+          'x',
+          lx - 0.55,
+          lx + 0.55,
+          0.1 + r * 0.19,
+          cz - 0.4 + j * 0.2,
+          0.095,
+          LOGS[(r + j) % 3] ?? TIMBER,
+        );
+    return k.mesh();
+  };
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, body(lv));
+  const one = new Kit();
+  sawpit(one, 0.9, 0.55);
+  sawdust(one, 1.65, 1.05, 0.22);
+  choppingBlock(one, -1.35, 0.75);
+  grindstone(one, -0.5, 0.45);
+  d.from(1, one);
+  const two = new Kit();
+  plankStack(two, 0.75, 1.3, 3, 1.0);
+  d.from(2, two);
+  const three = new Kit();
+  cordwood(three, -1.0, 1.35, 1.1, 3);
+  d.from(3, three);
+  const four = new Kit();
+  maulAndWedges(four, -0.15, 1.2);
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, -1.75, 1.35, -0.03, 0.22, 0.55));
+  const five = new Kit();
+  plankStack(five, 0.75, 1.3, 6, 1.0);
+  sawdust(five, 1.7, 0.2, 0.18);
+  d.from(5, five);
+  campScaffold(d);
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+/** The camp where trunks come in: sheerlegs lifting a log, a trunk being stripped, a sawhorse and a grindstone. */
+function fellingCamp(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    campHut(k, lv, team);
+    d.only(lv, k);
+  }
+  const one = new Kit();
+  debarkedTrunk(one, -0.4, 1.8, 0.75);
+  sawhorse(one, -1.45, 0.95);
+  logPile(one, 1.1, -1.15, 1.3, 2);
+  d.from(1, one);
+  const two = new Kit();
+  grindstone(two, -0.65, 1.35);
+  d.from(2, two);
+  const three = new Kit();
+  sheerlegs(three, 1.1, -0.85, 2.4);
+  d.from(3, three);
+  const four = new Kit();
+  cordwood(four, 0.55, -0.1, 0.9, 2);
+  sawdust(four, -0.95, 1.4, 0.16);
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, -1.75, 1.35, -0.03, 0.22, 0.55));
+  const five = new Kit();
+  logPile(five, 1.1, -1.15, 1.3, 3);
+  maulAndWedges(five, 1.5, 1.35);
+  d.from(5, five);
+  campScaffold(d);
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
 export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
   {
     id: 'axe-house',
@@ -346,5 +576,23 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     round: 1,
     levels: 5,
     build: timberBarn,
+  },
+  {
+    id: 'camp-sawpit',
+    name: 'Camp & Sawpit',
+    description:
+      'The camp with its trade around it: a sawpit with a pit saw in the cut and sawdust, a grindstone for the axes, saws racked on the wall, a log store; planks, cordwood and a maul and wedges come with the levels.',
+    round: 2,
+    levels: 5,
+    build: campSawpit,
+  },
+  {
+    id: 'felling-camp',
+    name: 'Felling Camp',
+    description:
+      'The camp where trunks come in: a trunk on skids half stripped of its bark, a sawhorse with a bow saw, saws on the wall, a grindstone from II, sheerlegs lifting a log from III, cordwood from IV.',
+    round: 2,
+    levels: 5,
+    build: fellingCamp,
   },
 ];
