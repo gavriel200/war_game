@@ -70,11 +70,21 @@ theme:
 - **Use the tokens:** colours, frame and buttons come from CSS variables (`--frame-bg`,
   `--frame-shadow`, `--btn-bg`, `--card-bg`, `--brass*`, `--text`, `--muted`, `--accent`).
   Corner radii are always `calc(Npx * var(--round))` so square-cut themes can square them.
+  Also `--frame-border-image` (a carved ornament frame over every panel border), `--display`
+  (headings' face; body text keeps `--serif`), `--inset-bg` and `--kbd-bg` (stat boxes, footers,
+  key chips: dark on wood, light on parchment). New panels: put them in the shared `.frame`
+  rule or give them `border-image: var(--frame-border-image, none)` and these tokens.
   Themes live in `render/catalog/hudThemes.ts`; a new shape or palette is a **new theme option**.
+- **Real materials:** round-3 themes use CC0 photo textures and Kenney's CC0 ornament frames
+  from `public/ui/` (credits in `public/ui/CREDITS.md`, fonts under the OFL). Add new art there
+  with its licence line; keep textures 512 px JPG (about 20–30 KB).
+- **Symbols through `glyph()`:** write a HUD symbol as `glyph('🛡')` (`ui/glyphs.ts`). It emits the
+  emoji and an engraved one-colour SVG; the theme shows one (`--glyph-svg`, `--glyph-emoji`).
+  A new symbol needs its SVG in `GLYPHS` (the glyphs test checks every one is there).
 - **Game shapes, not web shapes:** framed panels with an inlay, bevelled buttons that press in,
   segmented switches for choices, serif small caps for headings, engraved rules with a diamond.
   Avoid bare pills, flat cards with drop shadows only, toggle switches styled like phone
-  settings, and emoji as icons (use `ui/icons.ts` SVGs).
+  settings, and bare emoji as icons (use `ui/icons.ts` SVGs or `glyph()`).
 - **Words like the period:** "Town Hall", "learners", "Game Paused". Short labels; detail goes in
   the hover card.
 - **Every button says its key:** `<kbd>` badge or `tipAttr({ hotkey })`. Every disabled thing says
@@ -106,7 +116,7 @@ theme:
 
 ## 6. Tools for UI work
 
-- Dev links: `?tab=build|research|people|rules|dev`, `?menu=1|settings|controls|restart`,
+- Dev links: `?tab=build|research|people|rules|dev`, `?menu=1|settings|controls|newgame`,
   `?select=hall|worker|…`, `?hud=<theme id>`, `?scenario=hall2` (a built-up town).
 - Headless screenshot (Windows, Edge; the dev server must be running):
 
@@ -122,4 +132,5 @@ theme:
 
 - Command-card grid hotkeys for selection actions (needs the camera-key remap; ask first).
 - An icon set as lab options; UI sounds (clicks, alerts) with a volume setting.
-- Main/start menu (new game, scenarios) once there is more than one way to start.
+- Main/start menu (scenarios, maps) once there is more than one way to start; the game menu's
+  New game page (your arms: color, banner, symbol) is the start of it and greets a first launch.

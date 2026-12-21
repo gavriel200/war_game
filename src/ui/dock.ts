@@ -7,6 +7,7 @@
  * state comes in through `render`; clicks go out through DockEvents. Rich
  * hover cards come from `data-tip` (see tooltip.ts).
  */
+import { glyph } from './glyphs';
 import { ALARM } from '../sim/config';
 import type { AlarmMode } from '../sim/types';
 import { SCENARIOS } from '../sim/scenarios';
@@ -239,7 +240,13 @@ export class Dock {
     const tabs = devTools
       ? [
           ...TABS,
-          { id: 'dev' as const, icon: '⚙', label: 'Dev', key: '', tip: 'Developer tools (testing only)' },
+          {
+            id: 'dev' as const,
+            icon: glyph('⚙'),
+            label: 'Dev',
+            key: '',
+            tip: 'Developer tools (testing only)',
+          },
         ]
       : TABS;
     const tabButton = (t: (typeof tabs)[number], cls: string): string => `
@@ -253,7 +260,7 @@ export class Dock {
         <div class="menu-window">
           <div class="menu-head">
             <div class="menu-tabs">${tabs.map((t) => tabButton(t, 'menu-tab')).join('')}</div>
-            <button class="menu-close" data-close ${tipAttr({ title: 'Close', hotkey: 'Esc' })}>✕</button>
+            <button class="menu-close" data-close ${tipAttr({ title: 'Close', hotkey: 'Esc' })}>${glyph('✕')}</button>
           </div>
           <div class="menu-sub"></div>
           <div class="menu-body"></div>
@@ -597,7 +604,7 @@ function rulesHtml(state: DockState): string {
           .map(
             (p) => `
       <div class="rule-row post-row">
-        <span class="rule-label">${p.kind === 'guard' ? '🛡' : '🔁'} ${p.title}<small>${p.unitIds.length} on it: ${p.who}</small></span>
+        <span class="rule-label">${p.kind === 'guard' ? glyph('🛡') : glyph('🔁')} ${p.title}<small>${p.unitIds.length} on it: ${p.who}</small></span>
         <span class="rule-buttons">
           <button class="menu-level" data-units="${p.unitIds.join(',')}">Select</button>
           <button class="menu-level danger" data-remove-post="${p.id}">Remove</button>
@@ -679,7 +686,7 @@ function hallStrip(r: ResearchView): string {
     u.progress !== null && u.next
       ? `<span class="menu-upgrading">Upgrading to ${roman(u.next.level)} · ${Math.round(u.progress * 100)}%<span class="menu-upgrading-fill" style="width:${Math.round(u.progress * 100)}%"></span></span>`
       : u.next
-        ? `<button class="menu-upgrade ${u.next.affordable ? '' : 'short'}" data-upgrade-hall ${tipAttr({ title: `Upgrade to Town Hall ${roman(u.next.level)}`, body: `Opens the next row of research and houses more villagers. Builders bring the materials and build it: ${u.next.seconds} s with one.`, extra: costTip(u.next.cost), ...(u.next.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }) })}>⬆ Upgrade to ${roman(u.next.level)} ${costHtml(u.next.cost)}</button>`
+        ? `<button class="menu-upgrade ${u.next.affordable ? '' : 'short'}" data-upgrade-hall ${tipAttr({ title: `Upgrade to Town Hall ${roman(u.next.level)}`, body: `Opens the next row of research and houses more villagers. Builders bring the materials and build it: ${u.next.seconds} s with one.`, extra: costTip(u.next.cost), ...(u.next.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }) })}>${glyph('⬆')} Upgrade to ${roman(u.next.level)} ${costHtml(u.next.cost)}</button>`
         : '<span class="muted">Fully upgraded</span>';
   return `<div class="menu-strip">${level}${action}</div>`;
 }
@@ -730,7 +737,7 @@ function techHtml(t: TechCard, r: ResearchView): string {
     (t.state === 'available' && t.affordable && t.blocked === null && r.canResearch);
   const status =
     t.state === 'done'
-      ? '<span class="tech-done-mark">✔ Learned</span>'
+      ? '<span class="tech-done-mark">' + glyph('✔') + ' Learned</span>'
       : t.state === 'researching'
         ? `<span>${Math.round(t.progress * 100)}%</span>`
         : t.state === 'locked'
@@ -862,17 +869,17 @@ function devHtml(state: DockState): string {
     body: 'Every topic can be started at once (no prerequisites or hall level), and every building and level can be built. Nothing is researched for you.',
   });
   const cheats = `
-    <button class="dock-dev ${unlock ? 'on' : ''}" data-cheat="unlockAll" ${unlockTip}>🔓 Unlock all: ${unlock ? 'on' : 'off'}</button>
-    <button class="dock-dev ${state.fogOn ? 'on' : ''}" data-cheat="fog" ${tipAttr({ title: 'Fog of war', body: 'Land out of sight is veiled and enemies there are hidden. Off: see the whole map (also ?fog=0).' })}>🌫 Fog: ${state.fogOn ? 'on' : 'off'}</button>
+    <button class="dock-dev ${unlock ? 'on' : ''}" data-cheat="unlockAll" ${unlockTip}>${glyph('🔓')} Unlock all: ${unlock ? 'on' : 'off'}</button>
+    <button class="dock-dev ${state.fogOn ? 'on' : ''}" data-cheat="fog" ${tipAttr({ title: 'Fog of war', body: 'Land out of sight is veiled and enemies there are hidden. Off: see the whole map (also ?fog=0).' })}>${glyph('🌫')} Fog: ${state.fogOn ? 'on' : 'off'}</button>
     <button class="dock-dev ${state.fpsOn ? 'on' : ''}" data-cheat="fps" ${tipAttr({ title: 'FPS meter', body: 'Frames per second, frame time and the slowest frame of the last half second, in the top bar. Remembered in this browser (also ?fps=1). The backquote key shows the full debug readout.' })}>⏱ FPS: ${state.fpsOn ? 'on' : 'off'}</button>
-    <button class="dock-dev" data-cheat="spawnRaiders" ${tipAttr({ title: 'Spawn raiders', body: 'A band of raiders (clubmen, a spearman, slingers) appears at the east edge and marches on your town hall.' })}>⚔ Raiders</button>
-    <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>📜 Research all</button>
-    <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>⚒ Instant build: ${instant ? 'on' : 'off'}</button>`;
+    <button class="dock-dev" data-cheat="spawnRaiders" ${tipAttr({ title: 'Spawn raiders', body: 'A band of raiders (clubmen, a spearman, slingers) appears at the east edge and marches on your town hall.' })}>${glyph('⚔')} Raiders</button>
+    <button class="dock-dev" data-cheat="researchAll" ${tipAttr({ title: 'Research everything', body: 'Every tech is done at once: all buildings, roads and upgrades unlock.' })}>${glyph('📜')} Research all</button>
+    <button class="dock-dev ${instant ? 'on' : ''}" data-cheat="instantBuild" ${tipAttr({ title: 'Instant build', body: 'Place anything, free, and it is finished the moment you place it.' })}>${glyph('⚒')} Instant build: ${instant ? 'on' : 'off'}</button>`;
   const jumps = SCENARIOS.map(
     (sc) =>
       `<a class="dock-dev" href="?scenario=${sc.id}" ${tipAttr({ title: sc.name, body: `${sc.description} The scripted player plays there for real first (a few seconds).` })}>${sc.name}</a>`,
   ).join('');
-  const maps = `<a class="dock-dev" href="?layout=highlands" ${tipAttr({ title: 'Highlands (new game)', body: 'The big map: your town in the middle, a ring of mountains with stone at their feet, a river with four fords, and the enemy village beyond it.' })}>⛰ Highlands map</a>`;
+  const maps = `<a class="dock-dev" href="?layout=highlands" ${tipAttr({ title: 'Highlands (new game)', body: 'The big map: your town in the middle, a ring of mountains with stone at their feet, a river with four fords, and the enemy village beyond it.' })}>${glyph('⛰')} Highlands map</a>`;
   const gfx = state.graphics.options
     .map(
       (o) =>

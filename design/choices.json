@@ -942,11 +942,9 @@
     },
     "baseFlag": {
       "selected": "crowned-gonfalon",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "crowned-gonfalon": "like all the options make it configurable for player but again when it moves and stuff it glitches and is hiding parts\nin general when starting a game allow to choose the falg - have color choice which will be the color of the player - buildings, people and all\n\nand the symbol if they wan make sure it doesnt clip that its part of the flag itself and moves together"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-23T20:51:41.994Z",
@@ -963,9 +961,19 @@
             "crowned-gonfalon": "it clops throught the poll"
           },
           "resolution": "Gonfalons (this one and Tower Gonfalon) now hang from a bar in front of the pole and billow forward only: no more cloth through the pole"
+        },
+        {
+          "at": "2026-12-21T21:16:17.088Z",
+          "selected": "crowned-gonfalon",
+          "notes": "",
+          "variantNotes": {
+            "crowned-gonfalon": "like all the options make it configurable for player but again when it moves and stuff it glitches and is hiding parts\nin general when starting a game allow to choose the falg - have color choice which will be the color of the player - buildings, people and all\n\nand the symbol if they wan make sure it doesnt clip that its part of the flag itself and moves together"
+          },
+          "resolution": "Crown, hem and patterns now painted on the cloth (no clipping, waves as one). New game page: pick your color (buildings, people, banner), banner and symbol"
         }
       ],
-      "updatedAt": "2026-12-21T20:54:33.228Z"
+      "changeSummary": "Crown, hem and patterns now painted on the cloth (no clipping, waves as one). New game page: pick your color (buildings, people, banner), banner and symbol",
+      "updatedAt": "2026-12-21T21:16:17.088Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
@@ -985,23 +993,41 @@
     },
     "wallwright": {
       "selected": "earthworks-camp",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "earthworks-camp": "like this one but missing some more deatils relatted to what is made from this building resurch and stuff"
-      },
-      "history": [],
-      "updatedAt": "2026-12-21T20:51:39.336Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-21T21:16:18.433Z",
+          "selected": "earthworks-camp",
+          "notes": "",
+          "variantNotes": {
+            "earthworks-camp": "like this one but missing some more deatils relatted to what is made from this building resurch and stuff"
+          },
+          "resolution": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row"
+        }
+      ],
+      "changeSummary": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row",
+      "updatedAt": "2026-12-21T21:16:18.433Z"
     },
     "woodcutters": {
       "selected": null,
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "woodcutters-camp": "like this one but please dont just update the house also make sure you update and add abit more stuff in general around related to wood cutting and stuff mabe saw and stuff think more createivly"
-      },
-      "history": [],
-      "updatedAt": "2026-12-21T20:52:35.818Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-21T21:16:17.771Z",
+          "selected": null,
+          "notes": "",
+          "variantNotes": {
+            "woodcutters-camp": "like this one but please dont just update the house also make sure you update and add abit more stuff in general around related to wood cutting and stuff mabe saw and stuff think more createivly"
+          },
+          "resolution": "Round 2 from the camp: Camp & Sawpit (sawpit, grindstone, saw rack, cordwood) and Felling Camp (debarking, sawhorse, sheerlegs)"
+        }
+      ],
+      "changeSummary": "Round 2 from the camp: Camp & Sawpit (sawpit, grindstone, saw rack, cordwood) and Felling Camp (debarking, sawhorse, sheerlegs)",
+      "updatedAt": "2026-12-21T21:16:17.771Z"
     },
     "farFigures": {
       "selected": "block-folk",
@@ -1021,12 +1047,21 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "open",
-      "notes": "needs even more improving - please checkout online example this all still looks very web ai style pelease if needed find assets images and stuff and use them as examples please try to use existing stuff to help you",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-21T21:00:05.875Z"
+      "history": [
+        {
+          "at": "2026-12-21T21:26:22.920Z",
+          "selected": null,
+          "notes": "needs even more improving - please checkout online example this all still looks very web ai style pelease if needed find assets images and stuff and use them as examples please try to use existing stuff to help you",
+          "variantNotes": {},
+          "resolution": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)"
+        }
+      ],
+      "updatedAt": "2026-12-21T21:26:22.920Z",
+      "changeSummary": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)"
     }
   },
-  "updatedAt": "2026-12-21T21:00:06.380Z"
+  "updatedAt": "2026-12-21T21:26:22.921Z"
 }

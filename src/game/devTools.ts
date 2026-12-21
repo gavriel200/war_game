@@ -25,7 +25,7 @@
  *   ?fps=1         the FPS meter in the top bar
  *   ?batch=0       draw every model part on its own (no merging; to compare performance)
  *   ?tab=research  open a tab of the command dock (build | research | people | rules | dev)
- *   ?menu=1        open the game menu (1 | settings | controls | restart) for screenshots
+ *   ?menu=1        open the game menu (1 | settings | controls | newgame) for screenshots
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
  *   ?cam=-20,12,14 point the camera at x=-20, z=12 from 14 m away

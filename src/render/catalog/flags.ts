@@ -8,14 +8,14 @@
  */
 import type { BufferAttribute } from 'three';
 import {
-  CircleGeometry,
+  CanvasTexture,
   CylinderGeometry,
   DoubleSide,
-  type BufferGeometry,
   Group,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
+  SRGBColorSpace,
   type Object3D,
 } from 'three';
 import { GOLD, IRON, Kit, LOGS, STONE, STONE_DARK, TIMBER_DARK } from './levelKit';
@@ -26,10 +26,13 @@ export interface FlagModel {
   setLevel(level: number): void;
   /** Sways the cloth (seconds). */
   animate(time: number): void;
+  /** The cloth's arms laid flat (cloth banners in a browser), for menus. */
+  readonly picture?: HTMLCanvasElement | null;
 }
 
 export interface FlagVariant extends VariantMeta {
-  build(teamColor: number): FlagModel;
+  /** `symbol` replaces a cloth banner's own symbol (the player's arms). */
+  build(teamColor: number, symbol?: FlagSymbol): FlagModel;
 }
 
 const PALE = 0xf1ece0;
@@ -61,10 +64,13 @@ function footings(root: Group): (level: number) => number {
 }
 
 /**
- * A cloth: a subdivided plane hanging from (0, 0) toward -x and down,
- * `w` wide and `h` tall, with a shape cut by `inside(u, v)` (u across from
- * the pole 0→1, v down 0→1). Waves travel out from the pole; the free end
- * moves most.
+ * A cloth: a subdivided plane hanging from (0, 0) toward -x and down, `w`
+ * wide and `h` tall. Its arms (field pattern, hem, symbol) and its cut shape
+ * (tails, points) are painted into one texture, so everything on it bends
+ * with the same surface (user: "make sure it doesn't clip, that it's part of
+ * the flag itself and moves together"; the old emblems were separate flat
+ * shapes a hair in front, and the cloth's finer wave poked through them).
+ * Waves travel out from the pole; the free end moves most.
  */
 class Cloth {
   readonly mesh: Mesh;
@@ -73,70 +79,354 @@ class Cloth {
   constructor(
     w: number,
     h: number,
-    color: number,
+    material: MeshStandardMaterial,
     private readonly amp: number,
-    shape: (u: number, v: number) => boolean = () => true,
+    /** Without a texture (tests have no canvas): the shape is cut by collapsing vertices. */
+    shape: ((u: number, v: number) => boolean) | null,
     /** Hung from a bar in front of the pole: sways most at the foot and only billows forward (never back into the pole). */
     private readonly hanging = false,
   ) {
-    const geo = new PlaneGeometry(w, h, 14, 8);
+    const geo = new PlaneGeometry(w, h, 14, 10);
     geo.translate(-w / 2, -h / 2, 0);
-    // Cut the shape (tails, points) by collapsing vertices outside it onto the pole edge row.
     const pos = geo.getAttribute('position') as BufferAttribute;
-    for (let i = 0; i < pos.count; i++) {
-      const u = -pos.getX(i) / w;
-      const v = -pos.getY(i) / h;
-      if (!shape(u, v)) {
-        // Pull it back toward the nearest kept u on this row.
+    if (shape)
+      for (let i = 0; i < pos.count; i++) {
+        const u = -pos.getX(i) / w;
+        const v = -pos.getY(i) / h;
+        if (shape(u, v)) continue;
         let uu = u;
         while (uu > 0 && !shape(uu, v)) uu -= 1 / 14;
         pos.setX(i, -Math.max(0, uu) * w);
       }
-    }
     this.base = new Float32Array(pos.array as Float32Array);
-    this.mesh = new Mesh(
-      geo,
-      new MeshStandardMaterial({ color, roughness: 0.85, side: DoubleSide, flatShading: true }),
-    );
+    this.mesh = new Mesh(geo, material);
     this.mesh.castShadow = true;
   }
 
-  /** Moves the cloth (and any emblem geometries laid on it) with the same wave. */
-  wave(time: number, extra: readonly BufferGeometry[] = []): void {
-    for (const g of [this.mesh.geometry, ...extra]) {
-      const pos = g.getAttribute('position') as BufferAttribute;
-      const base = (g.userData['base'] as Float32Array | undefined) ?? this.base;
-      for (let i = 0; i < pos.count; i++) {
-        const x = base[i * 3] ?? 0;
-        const y = base[i * 3 + 1] ?? 0;
-        if (this.hanging) {
-          // Down from the bar, pushed forward by the breeze: 0 at the bar, never negative.
-          const drop = Math.min(1, -y / 1.4);
-          const sway = Math.sin(y * 2.6 + time * 2.4) * 0.6 + Math.sin(x * 4.1 - y * 1.9 + time * 3.7) * 0.4;
-          pos.setZ(i, (base[i * 3 + 2] ?? 0) + (sway + 1) * 0.5 * this.amp * drop);
-          continue;
-        }
+  wave(time: number): void {
+    const pos = this.mesh.geometry.getAttribute('position') as BufferAttribute;
+    const base = this.base;
+    for (let i = 0; i < pos.count; i++) {
+      const x = base[i * 3] ?? 0;
+      const y = base[i * 3 + 1] ?? 0;
+      let z: number;
+      if (this.hanging) {
+        // Down from the bar, pushed forward by the breeze: 0 at the bar, never negative.
+        const drop = Math.min(1, -y / 1.4);
+        const sway = Math.sin(y * 2.6 + time * 2.4) * 0.6 + Math.sin(x * 4.1 - y * 1.9 + time * 3.7) * 0.4;
+        z = (sway + 1) * 0.5 * this.amp * drop;
+      } else {
         const reach = Math.min(1, -x / 1.2);
-        const z =
+        z =
           Math.sin(x * 3.2 + time * 3.1) * this.amp * reach +
           Math.sin(x * 5.3 - y * 1.7 + time * 4.3) * this.amp * 0.35 * reach;
-        pos.setZ(i, (base[i * 3 + 2] ?? 0) + z);
       }
-      pos.needsUpdate = true;
-      g.computeVertexNormals();
+      pos.setZ(i, z);
     }
+    pos.needsUpdate = true;
+    this.mesh.geometry.computeVertexNormals();
   }
 }
 
-/** An emblem shape lying on the cloth (a hair in front), remembered for the wave. */
-function emblem(geo: BufferGeometry, color: number, x: number, y: number, z = 0.012): Mesh {
-  geo.translate(x, y, z);
-  geo.userData['base'] = new Float32Array(geo.getAttribute('position').array as Float32Array);
-  const m = new Mesh(
-    geo,
-    new MeshStandardMaterial({ color, roughness: 0.6, side: DoubleSide, flatShading: true }),
-  );
-  return m;
+/** The symbol a player can put on their banner ('own' = the banner's own). */
+export type FlagSymbol =
+  | 'own'
+  | 'none'
+  | 'crown'
+  | 'star'
+  | 'tower'
+  | 'cross'
+  | 'roundel'
+  | 'sun'
+  | 'moon'
+  | 'pine'
+  | 'axes'
+  | 'hammer';
+
+/** The symbols offered at a new game and on the hall's panel. */
+export const FLAG_SYMBOLS: readonly { id: FlagSymbol; name: string }[] = [
+  { id: 'own', name: "The banner's own" },
+  { id: 'crown', name: 'Crown' },
+  { id: 'star', name: 'Star' },
+  { id: 'tower', name: 'Tower' },
+  { id: 'cross', name: 'Cross' },
+  { id: 'roundel', name: 'Roundel' },
+  { id: 'sun', name: 'Sun' },
+  { id: 'moon', name: 'Crescent' },
+  { id: 'pine', name: 'Pine' },
+  { id: 'axes', name: 'Crossed axes' },
+  { id: 'hammer', name: 'Hammer' },
+  { id: 'none', name: 'No symbol' },
+];
+
+const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
+/** The dark tincture that replaces gold and pale on light cloth (saffron, linen). */
+const SABLE = 0x3b2a1c;
+
+/** Light cloth: gold and pale charges would vanish on it. */
+function isLight(team: number): boolean {
+  const r = (team >> 16) & 255;
+  const g = (team >> 8) & 255;
+  const b = team & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
+}
+
+/** The symbol's tincture on a team cloth: gold, or dark on light cloth. */
+export function symbolColor(team: number): number {
+  return isLight(team) ? SABLE : GOLD;
+}
+/** Texture pixels per metre of cloth. */
+const PX = 180;
+
+/** What a cloth banner shows: its field, hem and symbol, in cloth units (u from the pole, v down, 0..1). */
+interface Arms {
+  /** Field pattern over the team cloth (pale quarters, a chevron…), drawn with `paint`. */
+  pattern?: (p: Painter) => void;
+  /** Hem along the top edge. */
+  trim?: number;
+  symbol: Exclude<FlagSymbol, 'own'>;
+  /** Symbol centre (u, v) and size (fraction of the cloth's shorter side). */
+  at: readonly [number, number];
+  size: number;
+}
+
+/** Draws on a cloth's texture in cloth units: u from the pole (0) to the free end (1), v from the top. */
+class Painter {
+  constructor(
+    readonly g: CanvasRenderingContext2D,
+    readonly W: number,
+    readonly H: number,
+    /** Light cloth: pale and gold charges are painted dark instead. */
+    private readonly light: boolean,
+  ) {}
+  private tint(c: number): number {
+    return this.light && (c === PALE || c === GOLD) ? SABLE : c;
+  }
+  /** Canvas x of u: the texture's left edge is the cloth's free end. */
+  x(u: number): number {
+    return (1 - u) * this.W;
+  }
+  y(v: number): number {
+    return v * this.H;
+  }
+  rect(u0: number, v0: number, u1: number, v1: number, color: number): void {
+    this.g.fillStyle = css(this.tint(color));
+    const x0 = this.x(u0);
+    const x1 = this.x(u1);
+    this.g.fillRect(Math.min(x0, x1), this.y(v0), Math.abs(x1 - x0), this.y(v1) - this.y(v0));
+  }
+  poly(points: readonly (readonly [number, number])[], color: number): void {
+    const g = this.g;
+    g.fillStyle = css(this.tint(color));
+    g.beginPath();
+    points.forEach(([u, v], i) =>
+      i === 0 ? g.moveTo(this.x(u), this.y(v)) : g.lineTo(this.x(u), this.y(v)),
+    );
+    g.closePath();
+    g.fill();
+  }
+}
+
+/**
+ * Paints a symbol centred at (cx, cy) px, `r` px from centre to edge, in
+ * `color` (cut-outs such as the tower's door in `field`). Mirrored banners
+ * show it the same from both sides, so the shapes are symmetric.
+ */
+export function paintSymbol(
+  g: CanvasRenderingContext2D,
+  symbol: Exclude<FlagSymbol, 'own'>,
+  cx: number,
+  cy: number,
+  r: number,
+  color: number,
+  field: number,
+): void {
+  g.save();
+  g.translate(cx, cy);
+  g.fillStyle = css(color);
+  const poly = (pts: readonly (readonly [number, number])[]): void => {
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * r, y * r) : g.lineTo(x * r, y * r)));
+    g.closePath();
+    g.fill();
+  };
+  const disc = (x: number, y: number, rr: number): void => {
+    g.beginPath();
+    g.arc(x * r, y * r, rr * r, 0, Math.PI * 2);
+    g.fill();
+  };
+  switch (symbol) {
+    case 'none':
+      break;
+    case 'crown':
+      poly([
+        [-0.9, 0.55],
+        [0.9, 0.55],
+        [0.9, -0.45],
+        [0.5, 0.05],
+        [0, -0.75],
+        [-0.5, 0.05],
+        [-0.9, -0.45],
+      ]);
+      g.fillRect(-0.9 * r, 0.62 * r, 1.8 * r, 0.22 * r);
+      disc(-0.9, -0.55, 0.13);
+      disc(0, -0.86, 0.15);
+      disc(0.9, -0.55, 0.13);
+      break;
+    case 'star': {
+      const pts: [number, number][] = [];
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const k = i % 2 === 0 ? 1 : 0.42;
+        pts.push([Math.cos(a) * k, Math.sin(a) * k + 0.08]);
+      }
+      poly(pts);
+      break;
+    }
+    case 'tower':
+      g.fillRect(-0.55 * r, -0.45 * r, 1.1 * r, 1.35 * r);
+      for (const x of [-0.55, -0.11, 0.33]) g.fillRect(x * r, -0.8 * r, 0.22 * r, 0.4 * r);
+      g.fillRect(-0.7 * r, 0.75 * r, 1.4 * r, 0.18 * r);
+      g.fillStyle = css(field);
+      g.beginPath();
+      g.moveTo(-0.2 * r, 0.75 * r);
+      g.lineTo(-0.2 * r, 0.35 * r);
+      g.arc(0, 0.35 * r, 0.2 * r, Math.PI, 0);
+      g.lineTo(0.2 * r, 0.75 * r);
+      g.fill();
+      g.fillRect(-0.06 * r, -0.2 * r, 0.12 * r, 0.25 * r);
+      break;
+    case 'cross':
+      // A cross pattée: arms flaring out to the edge.
+      for (let i = 0; i < 4; i++) {
+        g.rotate(Math.PI / 2);
+        poly([
+          [-0.14, 0],
+          [0.14, 0],
+          [0.4, -0.95],
+          [-0.4, -0.95],
+        ]);
+      }
+      disc(0, 0, 0.2);
+      break;
+    case 'roundel':
+      disc(0, 0, 0.8);
+      g.fillStyle = css(field);
+      disc(0, 0, 0.55);
+      g.fillStyle = css(color);
+      disc(0, 0, 0.4);
+      break;
+    case 'sun':
+      for (let i = 0; i < 12; i++) {
+        g.rotate(Math.PI / 6);
+        poly([
+          [-0.13, -0.5],
+          [0.13, -0.5],
+          [0, -0.98],
+        ]);
+      }
+      disc(0, 0, 0.52);
+      break;
+    case 'moon':
+      disc(0, 0, 0.82);
+      g.fillStyle = css(field);
+      disc(0, -0.32, 0.66);
+      break;
+    case 'pine':
+      poly([
+        [0, -0.95],
+        [0.45, -0.35],
+        [-0.45, -0.35],
+      ]);
+      poly([
+        [0, -0.6],
+        [0.65, 0.15],
+        [-0.65, 0.15],
+      ]);
+      poly([
+        [0, -0.2],
+        [0.85, 0.65],
+        [-0.85, 0.65],
+      ]);
+      g.fillRect(-0.12 * r, 0.6 * r, 0.24 * r, 0.35 * r);
+      break;
+    case 'axes':
+      for (const s of [1, -1]) {
+        g.save();
+        g.rotate(s * 0.72);
+        g.fillRect(-0.07 * r, -0.95 * r, 0.14 * r, 1.9 * r);
+        // The head near the top, blade outward on each side so the pair is symmetric.
+        poly([
+          [0.05, -0.9],
+          [s * 0.55, -1.0],
+          [s * 0.62, -0.45],
+          [0.05, -0.58],
+        ]);
+        g.restore();
+      }
+      break;
+    case 'hammer':
+      g.fillRect(-0.09 * r, -0.4 * r, 0.18 * r, 1.35 * r);
+      g.fillRect(-0.75 * r, -0.85 * r, 1.5 * r, 0.5 * r);
+      g.fillRect(-0.85 * r, -0.78 * r, 0.12 * r, 0.36 * r);
+      g.fillRect(0.73 * r, -0.78 * r, 0.12 * r, 0.36 * r);
+      break;
+  }
+  g.restore();
+}
+
+/** The cloth's arms painted flat, its shape cut into the alpha; null without a canvas (headless tests). */
+function paintCloth(
+  w: number,
+  h: number,
+  team: number,
+  arms: Arms,
+  shape: (u: number, v: number) => boolean,
+): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const W = Math.min(512, Math.round(w * PX));
+  const H = Math.min(512, Math.round(h * PX));
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  const p = new Painter(g, W, H, isLight(team));
+  g.fillStyle = css(team);
+  g.fillRect(0, 0, W, H);
+  arms.pattern?.(p);
+  // A thin darker edge and a few weave lines: reads as cloth, not a board.
+  g.fillStyle = 'rgba(0,0,0,0.07)';
+  for (let y = 3; y < H; y += 6) g.fillRect(0, y, W, 1);
+  if (arms.trim !== undefined) p.rect(0, 0, 1, 0.05, arms.trim);
+  const r = (Math.min(W, H) * arms.size) / 2;
+  paintSymbol(g, arms.symbol, p.x(arms.at[0]), p.y(arms.at[1]), r, symbolColor(team), team);
+  // Cut the shape into the alpha.
+  const img = g.getImageData(0, 0, W, H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      if (!shape(1 - (x + 0.5) / W, (y + 0.5) / H)) img.data[(y * W + x) * 4 + 3] = 0;
+    }
+  g.putImageData(img, 0, 0);
+  return canvas;
+}
+
+/**
+ * The cloth's material: its painted arms as a texture whose alpha cuts the
+ * shape. Without a canvas (headless tests), null: a plain team cloth.
+ */
+function clothMaterial(canvas: HTMLCanvasElement | null): MeshStandardMaterial | null {
+  if (!canvas) return null;
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  return new MeshStandardMaterial({
+    map,
+    roughness: 0.85,
+    side: DoubleSide,
+    flatShading: true,
+    alphaTest: 0.5,
+  });
 }
 
 /** A pole with a finial, `h` tall from its base, its cloth hanging from the top. */
@@ -154,19 +444,19 @@ function pole(h: number, finial: number): Group {
   return g;
 }
 
-/** A cloth flag on a pole with emblems; the plinth grows with the hall. */
+/** A cloth flag on a pole; the plinth grows with the hall. */
 function clothFlag(
   team: number,
+  symbol: FlagSymbol,
   o: {
     height: number;
     w: number;
     h: number;
     amp: number;
     shape?: (u: number, v: number) => boolean;
-    emblems: (team: number) => Mesh[];
+    arms: Arms;
     /** A cross bar the cloth hangs from (gonfalon), instead of flying from the pole's side. */
     bar?: boolean;
-    trim?: number;
   },
 ): FlagModel {
   const root = new Group();
@@ -174,22 +464,19 @@ function clothFlag(
   const mast = new Group();
   root.add(mast);
   mast.add(pole(o.height, GOLD));
-  const cloth = new Cloth(o.w, o.h, team, o.amp, o.shape, o.bar);
+  const shape = o.shape ?? ((): boolean => true);
+  const arms: Arms = symbol === 'own' ? o.arms : { ...o.arms, symbol };
+  const picture = paintCloth(o.w, o.h, team, arms, shape);
+  const painted = clothMaterial(picture);
+  const material =
+    painted ??
+    new MeshStandardMaterial({ color: team, roughness: 0.85, side: DoubleSide, flatShading: true });
+  const cloth = new Cloth(o.w, o.h, material, o.amp, painted ? null : shape, o.bar);
   const holder = new Group();
   // A gonfalon hangs from its bar just in front of the pole (it used to hang
   // through the pole's middle, and the wave pushed the cloth through it).
   holder.position.set(o.bar ? o.w / 2 : -0.06, o.height - 0.12, o.bar ? BAR_FRONT : 0);
   holder.add(cloth.mesh);
-  const marks = o.emblems(team);
-  holder.add(...marks);
-  if (o.trim !== undefined) {
-    const band = new Mesh(
-      new PlaneGeometry(o.w, 0.07),
-      new MeshStandardMaterial({ color: o.trim, side: DoubleSide }),
-    );
-    band.position.set(-o.w / 2, -0.035, 0.006);
-    holder.add(band);
-  }
   if (o.bar) {
     const bar = new Mesh(
       new CylinderGeometry(0.03, 0.03, o.w + 0.24, 5),
@@ -200,45 +487,51 @@ function clothFlag(
     mast.add(bar);
   }
   mast.add(holder);
-  const markGeos = marks.map((m) => m.geometry);
   return {
     root,
+    picture,
     setLevel(level) {
       mast.position.y = baseAt(level);
     },
     animate(time) {
-      cloth.wave(time, markGeos);
+      cloth.wave(time);
     },
   };
 }
 
-/** A five-point star (for emblems), as a flat shape in the cloth's plane. */
-function star(r: number): BufferGeometry {
-  const g = new CircleGeometry(r, 10);
-  const pos = g.getAttribute('position') as BufferAttribute;
-  for (let i = 1; i < pos.count; i++) {
-    const k = i % 2 === 0 ? 0.45 : 1;
-    pos.setXY(i, pos.getX(i) * k, pos.getY(i) * k);
-  }
-  return g;
-}
-
-/** A tower (emblem): body, battlements and a door, flat. */
-function towerEmblem(color: number, x: number, y: number): Mesh[] {
-  const body = emblem(new PlaneGeometry(0.34, 0.42), color, x, y);
-  const merlons = [-0.12, 0, 0.12].map((dx) => emblem(new PlaneGeometry(0.08, 0.1), color, x + dx, y + 0.26));
-  return [body, ...merlons];
-}
-
-/** A crown (emblem): a band with three points, flat. */
-function crownEmblem(color: number, x: number, y: number): Mesh[] {
-  const band = emblem(new PlaneGeometry(0.44, 0.12), color, x, y);
-  const points = [-0.16, 0, 0.16].map((dx, i) => {
-    const g = new CircleGeometry(i === 1 ? 0.14 : 0.11, 3);
-    g.rotateZ(Math.PI / 2);
-    return emblem(g, color, x + dx, y + (i === 1 ? 0.13 : 0.11));
+/** The banner laid flat as an image (data URL), for the New game page; '' for a board standard. */
+export function bannerPicture(flag: FlagVariant, team: number, symbol: FlagSymbol): string {
+  const model = flag.build(team, symbol);
+  const url = model.picture?.toDataURL() ?? '';
+  model.root.traverse((o) => {
+    if (o instanceof Mesh) {
+      o.geometry.dispose();
+      const m = o.material as MeshStandardMaterial;
+      m.map?.dispose();
+      m.dispose();
+    }
   });
-  return [band, ...points];
+  return url;
+}
+
+/** A symbol on a square of team cloth (data URL), for the symbol buttons; '' for no symbol. */
+export function symbolPicture(symbol: Exclude<FlagSymbol, 'own'>, team: number): string {
+  if (symbol === 'none' || typeof document === 'undefined') return '';
+  const size = 60;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext('2d');
+  if (!g) return '';
+  g.fillStyle = css(team);
+  g.fillRect(0, 0, size, size);
+  paintSymbol(g, symbol, size / 2, size / 2, size * 0.4, symbolColor(team), team);
+  return canvas.toDataURL();
+}
+
+/** A banner with the player's own symbol in place of its own (the hall builds it with this). */
+export function withSymbol(flag: FlagVariant, symbol: FlagSymbol): FlagVariant {
+  return symbol === 'own' ? flag : { ...flag, build: (team) => flag.build(team, symbol) };
 }
 
 export const FLAG_VARIANTS: readonly FlagVariant[] = [
@@ -270,14 +563,13 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'A tall pole with a team cloth flying from its side, rippling in the wind; one bold gold star, a pale hem.',
     round: 4,
-    build: (team) =>
-      clothFlag(team, {
+    build: (team, symbol = 'own') =>
+      clothFlag(team, symbol, {
         height: 7.2,
         w: 1.6,
         h: 1.0,
         amp: 0.12,
-        trim: PALE,
-        emblems: () => [emblem(star(0.3), GOLD, -0.75, -0.5)],
+        arms: { trim: PALE, symbol: 'star', at: [0.47, 0.5], size: 0.62 },
       }),
   },
   {
@@ -286,8 +578,8 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'A long tapering team pennon with a deep swallow tail, streaming high above the roof; a gold disc near the pole.',
     round: 4,
-    build: (team) =>
-      clothFlag(team, {
+    build: (team, symbol = 'own') =>
+      clothFlag(team, symbol, {
         height: 7.8,
         w: 2.4,
         h: 0.8,
@@ -298,7 +590,7 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
           if (Math.abs(v - 0.5) > half) return false;
           return !(u > 0.72 && Math.abs(v - 0.5) < (u - 0.72) * 0.9);
         },
-        emblems: () => [emblem(new CircleGeometry(0.2, 12), GOLD, -0.42, -0.4)],
+        arms: { symbol: 'roundel', at: [0.18, 0.5], size: 0.6 },
       }),
   },
   {
@@ -307,36 +599,39 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       "A banner hung from a cross bar, ending in three tails, with a gold tower: the town's arms, swaying gently.",
     round: 4,
-    build: (team) =>
-      clothFlag(team, {
+    build: (team, symbol = 'own') =>
+      clothFlag(team, symbol, {
         height: 7.0,
         w: 1.2,
         h: 1.7,
         amp: 0.07,
         bar: true,
-        trim: GOLD,
         // Three tails along the bottom.
         shape: (u, v) => v < 0.8 || Math.abs(((u * 3) % 1) - 0.5) < (1 - v) * 2.4,
-        emblems: () => towerEmblem(GOLD, -0.6, -0.75),
+        arms: { trim: GOLD, symbol: 'tower', at: [0.5, 0.42], size: 0.66 },
       }),
   },
   {
     id: 'quartered-banner',
     name: 'Quartered Banner',
     description:
-      'A square banner quartered in team and pale cloth, a small gold star in the middle; bold and readable from afar.',
+      'A square banner quartered in team and pale cloth, a gold star in the middle; bold and readable from afar.',
     round: 4,
-    build: (team) =>
-      clothFlag(team, {
+    build: (team, symbol = 'own') =>
+      clothFlag(team, symbol, {
         height: 7.2,
         w: 1.3,
         h: 1.3,
         amp: 0.1,
-        emblems: () => [
-          emblem(new PlaneGeometry(0.65, 0.65), PALE, -0.325, -0.325),
-          emblem(new PlaneGeometry(0.65, 0.65), PALE, -0.975, -0.975),
-          emblem(star(0.18), GOLD, -0.65, -0.65, 0.02),
-        ],
+        arms: {
+          pattern: (p) => {
+            p.rect(0, 0, 0.5, 0.5, PALE);
+            p.rect(0.5, 0.5, 1, 1, PALE);
+          },
+          symbol: 'star',
+          at: [0.5, 0.5],
+          size: 0.36,
+        },
       }),
   },
   // Round 5 (user: "make several options and the player can choose"): more
@@ -347,21 +642,29 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     name: 'Chevron Banner',
     description: 'A team banner with a broad pale chevron and a gold roundel above it: simple, strong arms.',
     round: 5,
-    build: (team) =>
-      clothFlag(team, {
+    build: (team, symbol = 'own') =>
+      clothFlag(team, symbol, {
         height: 7.2,
         w: 1.4,
         h: 1.2,
         amp: 0.1,
-        trim: GOLD,
-        emblems: () => {
-          const chevron = (dx: number): Mesh => {
-            const g = new PlaneGeometry(0.85, 0.2);
-            // Arms rise to an apex in the middle: a ^ (the fly end is toward -x).
-            g.rotateZ(dx < 0 ? 0.62 : -0.62);
-            return emblem(g, PALE, -0.7 + dx, -0.75);
-          };
-          return [chevron(-0.3), chevron(0.3), emblem(new CircleGeometry(0.15, 12), GOLD, -0.7, -0.32)];
+        arms: {
+          trim: GOLD,
+          pattern: (p) =>
+            p.poly(
+              [
+                [0, 1],
+                [0.5, 0.42],
+                [1, 1],
+                [1, 0.78],
+                [0.5, 0.2],
+                [0, 0.78],
+              ],
+              PALE,
+            ),
+          symbol: 'roundel',
+          at: [0.5, 0.33],
+          size: 0.3,
         },
       }),
   },
@@ -371,35 +674,39 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'A team cloth with a pale cross running edge to edge: reads at any distance, flies long and wide.',
     round: 5,
-    build: (team) =>
-      clothFlag(team, {
+    build: (team, symbol = 'own') =>
+      clothFlag(team, symbol, {
         height: 7.4,
         w: 1.8,
         h: 1.1,
         amp: 0.13,
-        emblems: () => [
-          emblem(new PlaneGeometry(1.8, 0.22), PALE, -0.9, -0.55),
-          emblem(new PlaneGeometry(0.22, 1.1), PALE, -0.65, -0.55, 0.014),
-        ],
+        arms: {
+          pattern: (p) => {
+            p.rect(0, 0.4, 1, 0.6, PALE);
+            p.rect(0.3, 0, 0.42, 1, PALE);
+          },
+          symbol: 'none',
+          at: [0.68, 0.5],
+          size: 0.45,
+        },
       }),
   },
   {
     id: 'crowned-gonfalon',
     name: 'Crowned Gonfalon',
     description:
-      'A long gonfalon from a cross bar with a gold crown and a pointed foot, a pale hem along the top.',
+      'A long gonfalon from a cross bar with a gold crown and a pointed foot, a pale hem along the top. Its crown is painted on the cloth and waves with it.',
     round: 5,
-    build: (team) =>
-      clothFlag(team, {
+    build: (team, symbol = 'own') =>
+      clothFlag(team, symbol, {
         height: 7.0,
         w: 1.1,
         h: 1.8,
         amp: 0.07,
         bar: true,
-        trim: PALE,
         // One point at the bottom.
         shape: (u, v) => v < 0.75 || Math.abs(u - 0.5) < (1 - v) * 2,
-        emblems: () => crownEmblem(GOLD, -0.55, -0.7),
+        arms: { trim: PALE, symbol: 'crown', at: [0.5, 0.36], size: 0.7 },
       }),
   },
 ];

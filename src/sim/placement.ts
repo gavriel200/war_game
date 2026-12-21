@@ -18,8 +18,8 @@ export const PLAYER_COLOR = 0x3a6fd8;
 export type DepositKind = Extract<ResourceNodeKind, 'stoneDeposit' | 'goldDeposit'>;
 
 /** The player, their town hall at the base center with a Wood Store beside it, and three workers in front. */
-export function spawnBase(world: World): void {
-  const player = addPlayer(world, 'Player', PLAYER_COLOR);
+export function spawnBase(world: World, color = PLAYER_COLOR): void {
+  const player = addPlayer(world, 'Player', color);
   const hallPos = world.terrain.baseCenter;
   spawnBuilding(world, 'townHall', player.id, hallPos);
   // A finished Wood Store beside the hall: the hall itself keeps only a small stash.

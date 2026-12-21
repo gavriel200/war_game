@@ -1,14 +1,19 @@
 /**
  * The game menu (Esc with nothing else to close, F10, or the ☰ button):
  * the pause screen every strategy game has. Resume, Settings (graphics,
- * interface size, camera, hover cards, FPS meter), Controls, Restart.
+ * interface size, camera, hover cards, FPS meter), Controls, and New game
+ * (choose your arms: color, banner, symbol; the old Restart).
  * The game pauses while it is open. Reads and reports; the game applies.
  */
+import { type PlayerArms, TEAM_COLORS } from './arms';
 import { PAN_SPEEDS, type PanSpeed, type PlayerSettings, UI_SCALES } from './settings';
 
 export interface GameMenuEvents {
   onClose: () => void;
-  onRestart: () => void;
+  /** Start a new game with these arms. */
+  onNewGame: (arms: PlayerArms) => void;
+  /** The New game page's choice changed: the game redraws the preview and symbol icons for it. */
+  armsMenu: (arms: PlayerArms) => ArmsMenu;
   onSettings: (s: PlayerSettings) => void;
   /** A graphics preset id from `GameMenuState.graphicsOptions`. */
   onGraphics: (id: string) => void;
@@ -20,9 +25,22 @@ export interface GameMenuState {
   graphics: string;
   graphicsOptions: readonly { id: string; label: string; note: string }[];
   fps: boolean;
+  arms: ArmsMenu;
 }
 
-type Page = 'main' | 'settings' | 'controls' | 'restart';
+/** The New game page: the arms being chosen, with pictures the game paints. */
+export interface ArmsMenu {
+  readonly arms: PlayerArms;
+  readonly flags: readonly { id: string; name: string }[];
+  /** Symbols with an icon (data URL) on the chosen color. */
+  readonly symbols: readonly { id: string; name: string; icon: string }[];
+  /** The chosen banner laid flat (data URL; '' if it has no cloth). */
+  readonly preview: string;
+  /** First launch: no game to lose yet, so no warning and no "Keep playing". */
+  readonly first: boolean;
+}
+
+type Page = 'main' | 'settings' | 'controls' | 'newgame';
 
 const PAN_LABELS: Record<PanSpeed, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
 
@@ -60,7 +78,8 @@ export class GameMenu {
 
   /** Shows a page by name (dev links: `?menu=settings`); unknown names stay on the main page. */
   showPage(name: string): void {
-    if (name === 'settings' || name === 'controls' || name === 'restart') this.page = name;
+    if (name === 'settings' || name === 'controls' || name === 'newgame') this.page = name;
+    else if (name === 'restart') this.page = 'newgame';
     this.draw();
   }
 
@@ -82,7 +101,7 @@ export class GameMenu {
           ? settingsHtml(s)
           : this.page === 'controls'
             ? `${headHtml('Controls')}<div class="gm-scroll gm-controls">${this.controlsHtml}</div>${backHtml()}`
-            : restartHtml();
+            : newGameHtml(s.arms);
   }
 
   private onClick(e: MouseEvent): void {
@@ -102,9 +121,18 @@ export class GameMenu {
       case 'page':
         this.page = (value as Page | undefined) ?? 'main';
         break;
-      case 'restart':
-        this.events.onRestart();
+      case 'newgame':
+        this.events.onNewGame(s.arms.arms);
         return;
+      case 'armscolor':
+        s.arms = this.events.armsMenu({ ...s.arms.arms, color: Number(value) });
+        break;
+      case 'armsflag':
+        s.arms = this.events.armsMenu({ ...s.arms.arms, flag: value ?? '' });
+        break;
+      case 'armssym':
+        s.arms = this.events.armsMenu({ ...s.arms.arms, symbol: value ?? 'own' });
+        break;
       case 'gfx':
         s.graphics = value ?? s.graphics;
         this.events.onGraphics(s.graphics);
@@ -152,16 +180,51 @@ function mainHtml(): string {
       <button class="gm-btn" data-gm="page:controls">Controls</button>
       <a class="gm-btn" href="/lab.html" target="_blank">Design Lab</a>
       <span class="gm-gap"></span>
-      <button class="gm-btn gm-danger" data-gm="page:restart">Restart</button>
+      <button class="gm-btn gm-danger" data-gm="page:newgame">New game</button>
     </div>`;
 }
 
-function restartHtml(): string {
-  return `${headHtml('Restart?')}
-    <p class="gm-text">Start a new game? This town and everything in it will be lost.</p>
-    <div class="gm-row-btns">
-      <button class="gm-btn" data-gm="page:main">Keep playing</button>
-      <button class="gm-btn gm-danger" data-gm="restart">Restart</button>
+const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
+
+/** New game: your color, banner and symbol beside the banner laid out flat, then start. */
+function newGameHtml(m: ArmsMenu): string {
+  const a = m.arms;
+  const colorName = TEAM_COLORS.find((c) => c.value === a.color)?.name ?? '';
+  const swatches = TEAM_COLORS.map(
+    (c) =>
+      `<button class="gm-swatch ${c.value === a.color ? 'on' : ''}" data-gm="armscolor:${c.value}" title="${c.name}" style="--c:${hex(c.value)}"></button>`,
+  ).join('');
+  const flags = m.flags
+    .map(
+      (f) => `<button class="${f.id === a.flag ? 'on' : ''}" data-gm="armsflag:${f.id}">${f.name}</button>`,
+    )
+    .join('');
+  const symbols = m.symbols
+    .map(
+      (s) =>
+        `<button class="gm-symbol ${s.id === a.symbol ? 'on' : ''}" data-gm="armssym:${s.id}" title="${s.name}">${
+          s.icon ? `<img src="${s.icon}" alt="">` : '<span>—</span>'
+        }</button>`,
+    )
+    .join('');
+  return `${headHtml(m.first ? 'Your Arms' : 'New Game')}
+    <div class="gm-arms">
+      <div class="gm-arms-flag">${m.preview ? `<img src="${m.preview}" alt="Your banner">` : ''}<span>${colorName}</span></div>
+      <div class="gm-arms-pick gm-scroll">
+        <div class="gm-section">Color</div>
+        <div class="gm-swatches">${swatches}</div>
+        <div class="gm-section">Banner</div>
+        <div class="gm-chips">${flags}</div>
+        <div class="gm-section">Symbol</div>
+        <div class="gm-symbols">${symbols}</div>
+      </div>
+    </div>
+    <p class="gm-text gm-note">Your color marks your buildings, people and banner.${
+      m.first ? '' : ' This town and everything in it will be lost.'
+    }</p>
+    <div class="gm-row-btns${m.first ? ' gm-one' : ''}">
+      ${m.first ? '' : '<button class="gm-btn" data-gm="page:main">Keep playing</button>'}
+      <button class="gm-btn ${m.first ? 'gm-primary' : 'gm-danger'}" data-gm="newgame">${m.first ? 'Begin' : 'Start new game'}</button>
     </div>`;
 }
 
