@@ -1,0 +1,12 @@
+/* Display fonts for the HUD themes that ask for them (OFL; see public/ui/CREDITS.md). */
+@font-face {
+  font-family: 'Cinzel';
+  src: url('/ui/fonts/Cinzel.ttf') format('truetype');
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IM Fell English SC';
+  src: url('/ui/fonts/IMFellEnglishSC.ttf') format('truetype');
+  font-display: swap;
+}

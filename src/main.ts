@@ -1,3 +1,4 @@
+import './ui/fonts.css';
 import './ui/hud.css';
 import { loadActiveDesign } from './design/activeDesign';
 import { installDevTools, mapLayoutFromUrl } from './game/devTools';

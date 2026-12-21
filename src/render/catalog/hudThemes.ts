@@ -14,6 +14,9 @@ export interface HudTheme extends VariantMeta {
 
 const GRAIN = 'var(--grain)';
 
+/** Engraved one-color symbols instead of colored emoji (ui/glyphs.ts). */
+const ENGRAVED = { '--glyph-svg': 'inline-flex', '--glyph-emoji': 'none' } as const;
+
 export const HUD_THEMES: readonly HudTheme[] = [
   {
     id: 'dark-oak',
@@ -120,6 +123,97 @@ export const HUD_THEMES: readonly HudTheme[] = [
         'inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 3px rgba(127, 131, 137, 0.35), inset 0 0 0 4px rgba(0, 0, 0, 0.5), 0 8px 26px rgba(0, 0, 0, 0.55)',
       '--btn-bg': 'linear-gradient(180deg, #3d3229, #1c1611)',
       '--card-bg': `${GRAIN}, linear-gradient(180deg, rgba(255, 240, 210, 0.05), rgba(0, 0, 0, 0.35))`,
+    },
+  },
+  // Round 3 (user: "needs even more improving, check online examples, this all
+  // still looks very web AI style; find assets and images and use them"). Like
+  // the HUDs of AoE II, Stronghold and Anno: real materials (CC0 photo
+  // textures, ambientCG), carved ornament frames (CC0, Kenney's Fantasy UI
+  // Borders), an inscription face for titles (Cinzel / IM Fell, OFL) and
+  // engraved one-color symbols in place of colored emoji (ui/glyphs.ts).
+  // Credits: public/ui/CREDITS.md.
+  {
+    id: 'carved-oak',
+    name: 'Carved Oak',
+    description:
+      'Real stained oak planks behind every panel, a brass double inlay with squared corner knots, titles cut in Roman capitals (Cinzel) and engraved symbols instead of emoji. Closest to AoE II and Stronghold.',
+    round: 3,
+    vars: {
+      ...ENGRAVED,
+      '--round': '0',
+      '--display': "'Cinzel', 'Palatino Linotype', serif",
+      '--frame-bg':
+        'linear-gradient(180deg, rgba(30, 18, 9, 0.55), rgba(12, 7, 3, 0.74)), url(/ui/tex/oak.jpg) center / 300px',
+      '--card-bg':
+        'linear-gradient(180deg, rgba(255, 228, 180, 0.07), rgba(0, 0, 0, 0.4)), url(/ui/tex/oak.jpg) 30% 60% / 260px',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(110, 76, 44, 0.55) 0%, rgba(40, 25, 13, 0.82) 100%), url(/ui/tex/oak.jpg) center / 220px',
+      '--frame-border-image': 'url(/ui/frame/brass.png) 64 / 18px / 0 stretch',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(0, 0, 0, 0.75), inset 0 0 26px rgba(0, 0, 0, 0.6), 0 10px 28px rgba(0, 0, 0, 0.6)',
+      '--brass': '#c9a054',
+      '--brass-hi': '#f3d78f',
+    },
+  },
+  {
+    id: 'ledger-leather',
+    name: 'Ledger & Leather',
+    description:
+      'Real aged parchment panels in a dark-ink knotwork frame, blackletter-era small capitals (IM Fell English), engraved ink symbols: the steward’s ledger. Bright and calm; closest to Anno and Manor Lords.',
+    round: 3,
+    vars: {
+      ...ENGRAVED,
+      '--round': '0',
+      '--display': "'IM Fell English SC', 'Book Antiqua', serif",
+      '--inset-bg': 'rgba(255, 248, 228, 0.45)',
+      '--kbd-bg': 'rgba(255, 248, 228, 0.75)',
+      '--frame-bg':
+        'linear-gradient(180deg, rgba(255, 246, 220, 0.2), rgba(120, 86, 44, 0.22)), url(/ui/tex/parchment.jpg) center / 420px',
+      '--card-bg':
+        'linear-gradient(180deg, rgba(255, 252, 240, 0.4), rgba(170, 132, 80, 0.25)), url(/ui/tex/parchment.jpg) 20% 70% / 360px',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(255, 250, 232, 0.55), rgba(196, 160, 104, 0.45)), url(/ui/tex/parchment.jpg) center / 260px',
+      '--frame-border-image': 'url(/ui/frame/ink.png) 64 / 18px / 0 stretch',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(80, 50, 20, 0.6), inset 0 0 30px rgba(110, 70, 30, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45)',
+      '--text': '#2b1d10',
+      '--muted': '#634e33',
+      '--accent': '#8a3410',
+      '--brass': '#5c3a1e',
+      '--brass-hi': '#7a3d12',
+      '--brass-dim': 'rgba(92, 58, 30, 0.45)',
+      '--good': '#3a6e1e',
+      '--bad': '#a8381a',
+      '--info': '#24507e',
+      '--glyph-hole': '#e8d6ae',
+    },
+  },
+  {
+    id: 'forged-iron',
+    name: 'Forged Iron',
+    description:
+      'Real blackened iron plate behind every panel, a riveted steel frame, gold kept for what matters (costs, the chosen tab), Roman capitals and engraved symbols: a war chest. Closest to AoE IV and Stronghold Crusader.',
+    round: 3,
+    vars: {
+      ...ENGRAVED,
+      '--round': '0',
+      '--display': "'Cinzel', 'Palatino Linotype', serif",
+      '--frame-bg':
+        'linear-gradient(180deg, rgba(26, 28, 32, 0.5), rgba(8, 9, 11, 0.72)), url(/ui/tex/iron.jpg) center / 360px',
+      '--card-bg':
+        'linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.45)), url(/ui/tex/iron.jpg) 60% 40% / 300px',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(96, 100, 108, 0.55), rgba(22, 24, 27, 0.88)), url(/ui/tex/iron.jpg) center / 200px',
+      '--frame-border-image': 'url(/ui/frame/steel.png) 64 / 18px / 0 stretch',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(0, 0, 0, 0.8), inset 0 0 24px rgba(0, 0, 0, 0.65), 0 10px 28px rgba(0, 0, 0, 0.6)',
+      '--text': '#e9e6df',
+      '--muted': '#aeb0b0',
+      '--accent': '#f0c860',
+      '--brass': '#8d949c',
+      '--brass-hi': '#ecc66c',
+      '--brass-dim': 'rgba(141, 148, 156, 0.45)',
+      '--glyph-hole': '#1a1c1f',
     },
   },
 ];

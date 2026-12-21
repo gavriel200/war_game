@@ -11,7 +11,8 @@ request here at the start of a task; tick `[x]` when it merges into master,
 - [x] New-game setup: choose flag, player colour (tints buildings, people, flag) and symbol
 - [x] Wallwright's Yard (earthworks camp): round 2 (Rampart Section, Sample Row); props showing what it researches (walls, gates, towers, trenches)
 - [x] Woodcutters' Hall (camp): round 2 (Camp & Sawpit, Felling Camp); more wood-cutting life around it: sawpit, saws, log stacks, chopping block…
-- [ ] HUD theme: a new round from real game UI references (not "web made by AI"), textures/ornaments
+- [x] HUD theme: round 3 from real game references with real art (CC0 textures and frames, OFL fonts) and
+      engraved symbols instead of emoji: Carved Oak, Ledger & Leather, Forged Iron (pick in the lab)
 
 ## 2026-11-28: UI/UX pass ("improve it as much as you can, not like a web made by AI")
 

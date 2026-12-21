@@ -4,7 +4,9 @@
  * the real hud.css inside a shadow root, so the lab's own styles and the
  * game's never mix. The game itself is one click away for the real thing.
  */
+import fontsCss from '../ui/fonts.css?inline';
 import hudCss from '../ui/hud.css?inline';
+import { glyph } from '../ui/glyphs';
 import { applyHudTheme, type HudTheme } from '../render/catalog/hudThemes';
 import { fighterPortrait, STONE_ICON, WOOD_ICON } from '../ui/icons';
 
@@ -25,9 +27,9 @@ const MOCK = `
         <div class="sel-health warn" style="--hp:0.52"><span class="sel-health-fill"></span><span class="sel-health-text">52 / 100</span></div>
         <div class="sel-activity act-fighting"><span>Fighting a raider</span></div>
         <div class="sel-actions">
-          <button class="sel-action">✋ Stop<kbd>X</kbd></button>
-          <button class="sel-action">🛡 Guard<kbd>K</kbd></button>
-          <button class="sel-action">🔁 Patrol<kbd>J</kbd></button>
+          <button class="sel-action">${glyph('✋')} Stop<kbd>X</kbd></button>
+          <button class="sel-action">${glyph('🛡')} Guard<kbd>K</kbd></button>
+          <button class="sel-action">${glyph('🔁')} Patrol<kbd>J</kbd></button>
         </div>
         <div class="sel-stats"><span class="sel-stat"><small>Damage</small><b>9</b></span><span class="sel-stat"><small>Reach</small><b>2.2 m</b></span><span class="sel-stat"><small>Armor</small><b>1</b></span></div>
       </div>
@@ -50,6 +52,13 @@ const MOCK_CSS = `
 
 /** Renders the mock for `theme` into `host` (created once; re-themed on later calls). */
 export function mountHudPreview(host: HTMLElement, theme: HudTheme, scale = 1): void {
+  // Fonts declared inside a shadow root are ignored: they go on the page, once.
+  if (!document.getElementById('hud-fonts')) {
+    const style = document.createElement('style');
+    style.id = 'hud-fonts';
+    style.textContent = fontsCss;
+    document.head.append(style);
+  }
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
   if (!root.querySelector('.mock')) {
     root.innerHTML = `<style>${SHADOW_CSS}${MOCK_CSS}</style>${MOCK}`;

@@ -3,6 +3,7 @@
  * grid for groups, a detail sheet for one unit, building or resource, with
  * the building's actions (train a worker, send a worker to become a miner).
  */
+import { glyph } from './glyphs';
 import { HAWK } from '../sim/config';
 import { RESEARCH, UNIT_DEFS } from '../sim/config';
 import type { Cost, EntityId, ResourceType, UnitKind, Gear } from '../sim/types';
@@ -349,8 +350,8 @@ function cargoActions(carrying: readonly UnitCard[]): string {
   const homeward = carrying.every((u) => u.activity === 'carrying');
   const store = homeward
     ? ''
-    : `<button class="sel-action" data-action="putAway" data-units="${ids}" ${tipAttr({ title: 'To storage', body: `${many ? 'They carry their loads' : 'Carries the load'} to the nearest store with room (or right-click a store), then wait.` })}>📦 To storage</button>`;
-  const down = `<button class="sel-action" data-action="putDown" data-units="${ids}" ${tipAttr({ title: 'Put down', body: `${many ? 'They put their loads' : 'Puts the load'} on the ground right here, as a pile, and stop. Anyone can pick it up later.` })}>⬇ Put down</button>`;
+    : `<button class="sel-action" data-action="putAway" data-units="${ids}" ${tipAttr({ title: 'To storage', body: `${many ? 'They carry their loads' : 'Carries the load'} to the nearest store with room (or right-click a store), then wait.` })}>${glyph('📦')} To storage</button>`;
+  const down = `<button class="sel-action" data-action="putDown" data-units="${ids}" ${tipAttr({ title: 'Put down', body: `${many ? 'They put their loads' : 'Puts the load'} on the ground right here, as a pile, and stop. Anyone can pick it up later.` })}>${glyph('⬇')} Put down</button>`;
   const note = many ? `<span class="sel-action-note">${carrying.length} carrying</span>` : '';
   return `<div class="sel-actions">${store}${down}${note}</div>`;
 }
@@ -366,7 +367,7 @@ function hawkRow(u: UnitDetail): string {
       ...(blocked ? { warn: blocked } : {}),
       hotkey: 'L',
     },
-  )} ${blocked ? 'disabled' : ''}>🦅 Release hawk<kbd>L</kbd></button></div>`;
+  )} ${blocked ? 'disabled' : ''}>${glyph('🦅')} Release hawk<kbd>L</kbd></button></div>`;
 }
 
 /** Guard / Patrol for the soldiers among the units in hand. */
@@ -375,14 +376,14 @@ function postActions(units: readonly { id: EntityId; kind: UnitKind }[], stop: s
   if (soldiers.length === 0) return `<div class="sel-actions">${stop}</div>`;
   const ids = soldiers.map((u) => u.id).join(',');
   return `<div class="sel-actions">${stop}
-    <button class="sel-action" data-action="post" data-post="guard" data-units="${ids}" ${tipAttr({ title: 'Guard', body: 'Click a spot: they stand guard there and go for any enemy who comes near, then come back. Listed in the Rules tab.', hotkey: 'K' })}>🛡 Guard<kbd>K</kbd></button>
-    <button class="sel-action" data-action="post" data-post="patrol" data-units="${ids}" ${tipAttr({ title: 'Patrol', body: 'Click the points of a round, right-click to finish: they walk it over and over, fighting whoever they meet. Listed in the Rules tab.', hotkey: 'J' })}>🔁 Patrol<kbd>J</kbd></button>
+    <button class="sel-action" data-action="post" data-post="guard" data-units="${ids}" ${tipAttr({ title: 'Guard', body: 'Click a spot: they stand guard there and go for any enemy who comes near, then come back. Listed in the Rules tab.', hotkey: 'K' })}>${glyph('🛡')} Guard<kbd>K</kbd></button>
+    <button class="sel-action" data-action="post" data-post="patrol" data-units="${ids}" ${tipAttr({ title: 'Patrol', body: 'Click the points of a round, right-click to finish: they walk it over and over, fighting whoever they meet. Listed in the Rules tab.', hotkey: 'J' })}>${glyph('🔁')} Patrol<kbd>J</kbd></button>
   </div>`;
 }
 
 /** Stop (X): drop the current job and stand. */
 function stopButton(ids: readonly EntityId[]): string {
-  return `<button class="sel-action" data-action="stop" data-units="${ids.join(',')}" ${tipAttr({ title: 'Stop', body: 'Drop what they are doing and stand where they are.', hotkey: 'X' })}>✋ Stop<kbd>X</kbd></button>`;
+  return `<button class="sel-action" data-action="stop" data-units="${ids.join(',')}" ${tipAttr({ title: 'Stop', body: 'Drop what they are doing and stand where they are.', hotkey: 'X' })}>${glyph('✋')} Stop<kbd>X</kbd></button>`;
 }
 
 /** Your town hall: pick the banner flying over it (◀ name ▶ steps through the looks). */
@@ -411,7 +412,7 @@ function bannerRow(b: BuildingDetail): string {
 function restingRow(b: BuildingDetail): string {
   if (b.resting === null || b.resting === 0) return '';
   return `<div class="sel-actions"><span class="sel-bar-label">${b.resting} resting inside</span>
-    <button class="sel-action" data-action="callOut" data-building="${b.id}" data-gather="1" ${tipAttr({ title: 'Call out to work', body: 'They come out and go cutting wood at the nearest trees.' })}>🪓 To work</button>
+    <button class="sel-action" data-action="callOut" data-building="${b.id}" data-gather="1" ${tipAttr({ title: 'Call out to work', body: 'They come out and go cutting wood at the nearest trees.' })}>${glyph('🪓')} To work</button>
     <button class="sel-action" data-action="callOut" data-building="${b.id}" data-gather="0" ${tipAttr({ title: 'Call out', body: 'They come out and wait by the door for orders.' })}>Call out</button>
   </div>`;
 }
@@ -456,7 +457,7 @@ function forestryRow(b: BuildingDetail): string {
   const f = b.forestry;
   if (!f) return '';
   const who = f.foresters.map((x) => `<b>${x.name}</b>: ${x.doing.toLowerCase()}`).join('<br>');
-  const send = `<button class="sel-action" data-action="sendForester" data-building="${b.id}" ${f.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a forester', body: 'The nearest free worker goes to work here: planting saplings while the woods are thin, watering young trees so they grow twice as fast. Their old job waits for them.' })}>🌱 ${f.foresters.length ? 'Another forester' : 'Send a forester'}</button>`;
+  const send = `<button class="sel-action" data-action="sendForester" data-building="${b.id}" ${f.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a forester', body: 'The nearest free worker goes to work here: planting saplings while the woods are thin, watering young trees so they grow twice as fast. Their old job waits for them.' })}>${glyph('🌱')} ${f.foresters.length ? 'Another forester' : 'Send a forester'}</button>`;
   return `
     ${bar('Trees in range', f.trees, f.maxTrees, '')}
     <div class="sel-line muted small">${f.growing} growing · ${f.watered} watered</div>
@@ -485,7 +486,7 @@ function demolishRow(b: BuildingDetail, armed: boolean): string {
   return `
     <div class="sel-actions">${move}
       <button class="sel-action danger ${armed ? 'armed' : ''}" data-action="demolish" data-building="${b.id}" ${tip}>
-        <span>${armed ? 'Click again to demolish' : '⚒ Demolish'}</span>${costHtml(d.salvage)}
+        <span>${armed ? 'Click again to demolish' : glyph('⚒') + ' Demolish'}</span>${costHtml(d.salvage)}
       </button>
     </div>`;
 }
@@ -519,7 +520,7 @@ function upgradeRow(b: BuildingDetail): string {
     <div class="sel-actions">
       ${level}
       <button class="sel-action" data-action="upgrade" data-building="${b.id}" ${!n.locked ? '' : 'disabled'} ${tipAttr({ title: `Upgrade to level ${roman(n.level)}`, body: `Brings ${n.gives}. Builders bring the materials and build it: ${n.seconds} s with one.`, extra: costHtml(n.cost), ...(n.locked ? { warn: `Needs research: ${n.locked}` } : n.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }) })}>
-        <span>⬆ Upgrade to ${roman(n.level)}</span>${costHtml(n.cost)}
+        <span>${glyph('⬆')} Upgrade to ${roman(n.level)}</span>${costHtml(n.cost)}
       </button>
     </div>`;
 }
@@ -531,7 +532,7 @@ function studyRow(b: BuildingDetail): string {
   const who = s.scholars.map((x) => `<b>${x.name}</b>${x.inside ? '' : ' (on the way)'}`).join(', ');
   const send =
     s.scholars.length < s.topics.length * RESEARCH.maxPerTopic
-      ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a learner', body: `Research only moves while learners study inside, and nobody goes by themselves. More learners go faster (2 learners: 1.7×, 3: 2.2×, 4: 2.5× per topic); practice makes each one faster. They go back to their work when it is done.` })}>📜 + Learner</button>`
+      ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a learner', body: `Research only moves while learners study inside, and nobody goes by themselves. More learners go faster (2 learners: 1.7×, 3: 2.2×, 4: 2.5× per topic); practice makes each one faster. They go back to their work when it is done.` })}>${glyph('📜')} + Learner</button>`
       : '';
   if (s.topics.length === 0)
     return `<div class="sel-line muted small">Research (T): ${s.slots} topic${s.slots === 1 ? '' : 's'} at a time here. Send learners in once a topic is started.</div>`;
@@ -615,7 +616,7 @@ function fitRow(buildingId: EntityId, f: FitOffer): string {
   return `
     <div class="sel-actions">
       <button class="sel-action" data-action="fit" data-gear="${f.gear}" data-building="${buildingId}" ${f.locked || f.candidates === 0 ? 'disabled' : ''} ${tip}>
-        <span>🛷 Fit a ${f.label.toLowerCase()}</span>${costHtml(f.cost)}
+        <span>${glyph('🛷')} Fit a ${f.label.toLowerCase()}</span>${costHtml(f.cost)}
       </button>
       <span class="sel-action-note">${f.fitted} fitted${f.locked ? ` · needs ${f.locked}` : ''}</span>
     </div>${fitters}`;

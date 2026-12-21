@@ -503,3 +503,28 @@ decision → consequences.
   listener before the input controller clears the selection. Panel size uses the CSS `scale`
   property per anchored block, so positions and picking stay correct. Command-card hotkeys for
   selection actions wait for a camera-key remap (the user's call).
+
+## 053: Banners painted on the cloth; your arms chosen at a new game
+
+- **Context:** The lab note on the Crowned Gonfalon: the crown glitched and hid parts while the
+  banner waved; the player should choose a flag, a color for everything they own, and a symbol.
+- **Decision:** A cloth banner's field pattern, hem and symbol are painted into one canvas
+  texture whose alpha cuts its shape, so they bend with the cloth (no separate emblem meshes).
+  The game menu's Restart page became New game (`ui/arms.ts`: color, banner, symbol, per
+  browser); a first launch on a plain URL opens on it. The color is the player's from world
+  creation (`createScenario(layout, seed, color)`), so every view already follows it. Crimson
+  stays the raiders'.
+- **Consequences:** Headless tests build plain cloth (no canvas). Changing color mid-game is not
+  offered (views are built with it); the banner can still change on the hall's panel.
+
+## 054: HUD themes may use real art from `public/ui/`, and symbols go through `glyph()`
+
+- **Context:** "This all still looks very web AI style … find assets and images and use them."
+  CSS-only palettes on gradients, rounded boxes and colored OS emoji were what read as web.
+- **Decision:** Round-3 HUD themes (Carved Oak, Ledger & Leather, Forged Iron) use CC0 photo
+  textures (ambientCG), CC0 ornament frames tinted per theme (Kenney's Fantasy UI Borders, drawn
+  with `border-image`) and OFL display faces (Cinzel, IM Fell English SC), all in `public/ui/`
+  with `CREDITS.md`. HUD symbols are written with `glyph()`, which emits the emoji and an
+  engraved SVG; a theme variable picks one, so older themes keep their look until picked.
+- **Consequences:** About 70 KB of textures and 300 KB of fonts load with the page. New panels
+  should use the shared frame tokens to get the ornament.

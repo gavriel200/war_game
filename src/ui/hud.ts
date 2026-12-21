@@ -5,6 +5,7 @@
  * the bottom, framed toasts, hover cards (tooltip.ts) and floating
  * "+10 wood" popups. Reads state, never mutates the World.
  */
+import { glyph } from './glyphs';
 import type { AlarmMode } from '../sim/types';
 import type { WorkforceView } from './workforce';
 import type { RulesView } from './rules';
@@ -112,10 +113,10 @@ export interface HudEvents {
 export type NoticeKind = 'info' | 'done' | 'research' | 'unit' | 'warn';
 
 const NOTICE_ICONS: Record<NoticeKind, string> = {
-  info: '✦',
-  done: '⚒',
-  research: '✎',
-  unit: '☺',
+  info: glyph('✦'),
+  done: glyph('⚒'),
+  research: glyph('✎'),
+  unit: glyph('☺'),
   warn: '!',
 };
 
@@ -219,9 +220,9 @@ export class Hud {
           <div class="hud-speed" data-ref="speed">${SPEED_BUTTONS}</div>
           <div class="hud-fps hidden" data-ref="fps"></div>
           <div class="hud-clock" data-ref="clock">0:00</div>
-          <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>✎</a>
+          <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>${glyph('✎')}</a>
           <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
-          <button class="hud-btn round hud-menu-btn" data-ref="menuBtn" ${tipAttr({ title: 'Game menu', body: 'Pause, settings, controls, new game', hotkey: 'Esc · F10' })}>☰</button>
+          <button class="hud-btn round hud-menu-btn" data-ref="menuBtn" ${tipAttr({ title: 'Game menu', body: 'Pause, settings, controls, new game', hotkey: 'Esc · F10' })}>${glyph('☰')}</button>
         </div>
       </div>
       <div class="hud-help frame hidden" data-ref="help">${HELP_HTML}</div>
@@ -408,7 +409,9 @@ export class Hud {
     while (this.alertEls.length < arrows.length) {
       const node = el('button', 'hud-alert');
       node.innerHTML =
-        '<i class="hud-alert-chevron"></i><span class="hud-alert-icon">⚔</span><small></small>';
+        '<i class="hud-alert-chevron"></i><span class="hud-alert-icon">' +
+        glyph('⚔') +
+        '</span><small></small>';
       box.appendChild(node);
       this.alertEls.push(node);
     }
