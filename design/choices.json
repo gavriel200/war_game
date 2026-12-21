@@ -1007,8 +1007,8 @@
           "resolution": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row"
         }
       ],
-      "updatedAt": "2026-12-21T21:16:18.433Z",
-      "changeSummary": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row"
+      "changeSummary": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row",
+      "updatedAt": "2026-12-21T21:16:18.433Z"
     },
     "woodcutters": {
       "selected": null,
@@ -1047,12 +1047,21 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "open",
-      "notes": "needs even more improving - please checkout online example this all still looks very web ai style pelease if needed find assets images and stuff and use them as examples please try to use existing stuff to help you",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-21T21:00:05.875Z"
+      "history": [
+        {
+          "at": "2026-12-21T21:26:22.920Z",
+          "selected": null,
+          "notes": "needs even more improving - please checkout online example this all still looks very web ai style pelease if needed find assets images and stuff and use them as examples please try to use existing stuff to help you",
+          "variantNotes": {},
+          "resolution": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)"
+        }
+      ],
+      "updatedAt": "2026-12-21T21:26:22.920Z",
+      "changeSummary": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)"
     }
   },
-  "updatedAt": "2026-12-21T21:16:18.434Z"
+  "updatedAt": "2026-12-21T21:26:22.921Z"
 }
