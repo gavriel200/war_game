@@ -20,8 +20,9 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       trees) and particle effects where they fit (chimney smoke, birds, butterflies, dust, leaves).
       Done as World Life (new lab category: Still, Gentle Breeze, Lively Meadow, Blustery); the
       ground's rim line is gone. Try in game: `?life=lively-meadow`
-- [ ] **HUD:** build on #8 Ledger & Leather: more life and shading, nothing clipping out of its
-      box; study more indie and real game screenshots
+- [x] **HUD:** build on #8 Ledger & Leather: more life and shading, nothing clipping out of its
+      box; study more indie and real game screenshots. Round 4: Leather-bound Ledger, Illuminated
+      Ledger; order buttons wrap; button ink scope keeps costs, keys and labels readable
 - [~] **People (True to Life):** better joints: shoulders, elbows, hips and knees connected, no
   cloth clipping through the body. Done: ball joints at elbows, wrists, hips and ankles; tunic
   skirt and apron split so each half follows its thigh. Still open: the capelet when the
@@ -33,7 +34,7 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 - [ ] **Wallwright's Yard (Rampart Section):** the samples around it follow the research: each
       researched topic (fence, palisade, wall-walk, gate, tower, trenches) appears and looks
       better with each step
-- [ ] **Base Flag:** all banners stay choosable (New game page and the hall's panel), the Chevron
+- [x] **Base Flag:** all banners stay choosable (New game page and the hall's panel), the Chevron
       Banner is the default
 
 ## Next
@@ -50,7 +51,7 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 
 ## Waiting on the user
 
-- [ ] Lab pick: **World Life** (new)
+- [ ] Lab picks: **World Life** (new), **HUD** round 4 (Leather-bound Ledger, Illuminated Ledger)
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
 - [ ] Lab picks still open: Militia round 2 (Warband by Kind, Levy Ranks), People Style
       (Storybook, Heroic, Toy Soldier were offered; True to Life picked)

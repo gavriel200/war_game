@@ -31,7 +31,7 @@ const MOCK = `
           <button class="sel-action">${glyph('🛡')} Guard<kbd>K</kbd></button>
           <button class="sel-action">${glyph('🔁')} Patrol<kbd>J</kbd></button>
         </div>
-        <div class="sel-stats"><span class="sel-stat"><small>Damage</small><b>9</b></span><span class="sel-stat"><small>Reach</small><b>2.2 m</b></span><span class="sel-stat"><small>Armor</small><b>1</b></span></div>
+        <dl class="sel-stats"><div><dt>Damage</dt><dd>9</dd></div><div><dt>Reach</dt><dd>2.2 m</dd></div><div><dt>Armor</dt><dd>1</dd></div></dl>
       </div>
     </div>
   </div>
@@ -44,8 +44,8 @@ const MOCK_CSS = `
 .stage { position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden; background: radial-gradient(ellipse at 40% 30%, #7d9a55, #3c5229); font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text); }
 .mock { position: absolute; inset: 0; padding: 10px; transform-origin: top left; }
 .mock-ribbon { position: absolute; left: 10px; top: 10px; display: flex; }
-.mock-sel { position: absolute; left: 10px; right: auto; bottom: 10px; transform: none; width: 340px; max-width: none; }
-.mock-card { position: absolute; right: 10px; top: 58px; width: 230px; }
+.mock-sel { position: absolute; left: 10px; right: auto; bottom: 10px; transform: none; width: 400px; max-width: calc(100% - 20px); }
+.mock-card { position: absolute; right: 14px; top: 64px; width: 240px; max-width: calc(100% - 28px); }
 .mock-card .menu-card { width: 100%; }
 .res-icon svg, .menu-card-cost svg { width: 18px; height: 18px; vertical-align: middle; }
 `;
