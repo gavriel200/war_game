@@ -319,6 +319,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const TARGET_Z = 4.2;
       const soldiers = MILITIA_KINDS.map((kind, i) => {
         const m = variant.build(s.teamColor, kind);
+        // The melee men carry their Wicker Shields upgrade here, so its look can be judged too.
+        if (m.shield) m.shield.visible = true;
         const x = (i - 1.5) * 0.9;
         m.root.position.set(x, 0, -1.2);
         group.add(m.root);

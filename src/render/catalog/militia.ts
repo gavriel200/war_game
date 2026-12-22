@@ -6,9 +6,9 @@
  * and the weapon tells the kinds apart at a glance.
  */
 import { CylinderGeometry, Group, SphereGeometry, TorusGeometry } from 'three';
-import { part } from '../models/modelKit';
+import { part, shade } from '../models/modelKit';
 import { DEFAULT_PROPORTIONS, type HumanModel, type HumanTool } from '../models/humanRig';
-import type { Outfit } from '../models/humanBody';
+import { armShield, type Outfit, type ShieldSpec } from '../models/humanBody';
 import type { UnitKind } from '../../sim/types';
 import type { VariantMeta } from './types';
 import { person } from './workers';
@@ -63,14 +63,30 @@ function wickerShield(m: HumanModel, team: number): Group {
   return shield;
 }
 
-/** Builds a militia look from an outfit per kind. */
-function militia(outfit: (team: number, kind: MilitiaKind) => Outfit) {
+/**
+ * Builds a militia look from an outfit per kind. `upgradeShield` gives the
+ * melee men's Wicker Shields upgrade its own look (hidden until researched);
+ * without it, the woven wicker shield.
+ */
+function militia(
+  outfit: (team: number, kind: MilitiaKind) => Outfit,
+  upgradeShield?: (team: number, kind: MilitiaKind) => ShieldSpec,
+) {
   return (team: number, kind: MilitiaKind): HumanModel => {
     const m = person((t) => outfit(t, kind), DEFAULT_PROPORTIONS, TOOLS[kind])(team);
-    if (kind === 'clubman' || kind === 'spearman') m.shield = wickerShield(m, team);
+    if (kind === 'clubman' || kind === 'spearman') {
+      if (upgradeShield) {
+        const shield = armShield(m, upgradeShield(team, kind));
+        shield.visible = false;
+        m.shield = shield;
+      } else m.shield = wickerShield(m, team);
+    }
     return m;
   };
 }
+
+const STEEL_RIM = 0x9aa2a8;
+const GOLD_TRIM = 0xd9b04a;
 
 export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
   {
@@ -150,5 +166,123 @@ export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
         ? { capelet: team, hat: { kind: 'coif' as const, color: LINEN } }
         : { hat: { kind: 'kerchief' as const, color: LINEN } }),
     })),
+  },
+  // ---------------------------------------------------------------- round 2
+  // Art direction (user's reference soldiers; "each type of people needs to
+  // be distinct easily"): every kind its own head and outline, the team color
+  // on a big area, the shield upgrade as a team-painted shield like theirs.
+  {
+    id: 'warband-by-kind',
+    name: 'Warband by Kind',
+    description:
+      'Each kind reads at a glance: clubmen broad in a fur cap and hide, spearmen in a conical nasal helm and a quilted team coat, javelineers in a crested leather cap with javelins on the back, slingers bareheaded in a team vest with a stone pouch. With Wicker Shields: a round team shield for clubmen, a tall team kite with a gold rim for spearmen.',
+    round: 2,
+    build: militia(
+      (team, kind) => {
+        const base = {
+          skin: SKIN_TAN,
+          hair: 0x2e2018,
+          boots: BOOT,
+          belt: LEATHER,
+          legWraps: 0xb8a888,
+          bracers: LEATHER_DARK,
+        } as const;
+        switch (kind) {
+          case 'clubman':
+            return {
+              ...base,
+              build: 'broad',
+              hairStyle: 'long',
+              beard: 0x2e2018,
+              shirt: team,
+              sleeves: 'rolled',
+              apron: HIDE,
+              trousers: 0x3e3a34,
+              furCollar: 0x6a5440,
+              hat: { kind: 'furCap', color: team },
+            };
+          case 'spearman':
+            return {
+              ...base,
+              build: 'normal',
+              hairStyle: 'short',
+              beard: 0x3a2a1c,
+              shirt: team,
+              sleeves: 'long',
+              tunicSkirt: team,
+              quilted: true,
+              trousers: 0x4a4038,
+              hat: { kind: 'nasalHelm', color: team },
+            };
+          case 'javelineer':
+            return {
+              ...base,
+              build: 'slim',
+              hairStyle: 'short',
+              shirt: LINEN,
+              sleeves: 'rolled',
+              capelet: team,
+              tunicSkirt: team,
+              trousers: 0x5a4a3a,
+              backJavelins: 0x9a7a4a,
+              strap: LEATHER_DARK,
+              hat: { kind: 'leatherCap', color: team },
+            };
+          case 'slinger':
+            return {
+              ...base,
+              build: 'slim',
+              hairStyle: 'long',
+              shirt: LINEN,
+              sleeves: 'rolled',
+              vest: team,
+              trousers: 0x6a5a44,
+              pouch: LEATHER,
+              strap: LEATHER_DARK,
+            };
+        }
+      },
+      (team, kind) =>
+        kind === 'spearman'
+          ? { shape: 'kite', face: team, rim: GOLD_TRIM, boss: GOLD_TRIM }
+          : { shape: 'round', face: team, rim: STEEL_RIM, boss: 0x5a5652 },
+    ),
+  },
+  {
+    id: 'levy-ranks',
+    name: 'Levy Ranks',
+    description:
+      'A drilled town levy, ranked by kit: spearmen in a steel kettle hat and long team coat, clubmen in a leather cap and padded jerkin, javelineers in a linen coif and team capelet, slingers in a team knit cap. With Wicker Shields: team kites for spearmen, round team boards for clubmen.',
+    round: 2,
+    build: militia(
+      (team, kind) => ({
+        build: kind === 'clubman' ? 'broad' : kind === 'spearman' ? 'normal' : 'slim',
+        skin: SKIN,
+        hair: 0x5a3a22,
+        hairStyle: 'short',
+        ...(kind === 'spearman' || kind === 'clubman' ? { beard: 0x5a3a22 } : {}),
+        shirt: kind === 'javelineer' || kind === 'slinger' ? LINEN : team,
+        sleeves: kind === 'slinger' ? 'rolled' : 'long',
+        ...(kind === 'spearman' ? { tunicSkirt: team, vest: LEATHER } : {}),
+        ...(kind === 'clubman' ? { quilted: true, tunicSkirt: shade(team, 0.85) } : {}),
+        ...(kind === 'javelineer' ? { capelet: team, backJavelins: 0x9a7a4a, strap: LEATHER_DARK } : {}),
+        ...(kind === 'slinger' ? { vest: team, pouch: LEATHER, strap: LEATHER_DARK } : {}),
+        trousers: 0x4a4038,
+        boots: BOOT,
+        belt: LEATHER_DARK,
+        hat:
+          kind === 'spearman'
+            ? { kind: 'kettleHat', color: team }
+            : kind === 'clubman'
+              ? { kind: 'leatherCap', color: team }
+              : kind === 'javelineer'
+                ? { kind: 'coif', color: LINEN }
+                : { kind: 'knitCap', color: team },
+      }),
+      (team, kind) =>
+        kind === 'spearman'
+          ? { shape: 'kite', face: team, rim: STEEL_RIM, boss: STEEL_RIM }
+          : { shape: 'round', face: team, rim: 0x6a4428, boss: 0x5a5652 },
+    ),
   },
 ];
