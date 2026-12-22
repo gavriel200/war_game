@@ -12,7 +12,8 @@ questions; don't guess these) → **Backlog**.
 
 - [ ] **Art direction, phase 2: people readable at a glance** ([plan](art-direction-2026-12-22.md),
       [style guide](../ART_STYLE.md))
-  - [ ] People Style (new lab category): one pick sets head, hand and overall size for everyone
+  - [x] People Style (new lab category): one pick sets head, hand and overall size for everyone
+        (True to Life, Storybook, Heroic, Toy Soldier; far figures follow)
   - [ ] Distinct jobs and soldiers: a clear silhouette per kind (tool, hat, pack, shield), team
         color on a big area; new rounds of the worker, miner, builder, scout and militia categories
 
@@ -32,7 +33,7 @@ questions; don't guess these) → **Backlog**.
 
 ## Waiting on the user
 
-- [ ] Lab picks: **World Colors** (new), **Ground** round 4, **Fog** round 2, **HUD theme**
+- [ ] Lab picks: **World Colors** (new), **People Style** (new), **Ground** round 4, **Fog** round 2, **HUD theme**
       (round 3: Carved Oak, Ledger & Leather, Forged Iron), **Woodcutters' Hall** and
       **Wallwright's Yard** (round 2 camps), **Base Flag** (painted cloth, review)
 - [ ] Question: a new game has raids on with the first band at 10 min, but soldiers need town hall

@@ -24,6 +24,7 @@ import { FLAG_VARIANTS } from './flags';
 import { SCOUT_VARIANTS } from './scouts';
 import { FOG_STYLES } from './fog';
 import { WORLD_COLORS } from './worldColors';
+import { PEOPLE_STYLES } from './peopleStyles';
 import { FAR_FIGURE_STYLES } from './farFigures';
 import { MAP_STYLES } from './mapStyles';
 import { HUD_THEMES } from './hudThemes';
@@ -295,6 +296,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New (from your reference art): one pick recolors every building at once (roofs, timber, plaster, thatch, stone) and sets the daylight. The preview is a small town in the models you picked.',
     variants: WORLD_COLORS,
+  },
+  {
+    id: 'peopleStyle',
+    label: 'People Style',
+    description:
+      'New (from your reference art): one pick proportions everyone (head, hands, overall size), so jobs and soldiers read at play zoom. The preview lines up your picked people beside a storehouse for scale.',
+    variants: PEOPLE_STYLES,
   },
   {
     id: 'fog',

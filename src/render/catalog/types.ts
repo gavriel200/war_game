@@ -48,7 +48,8 @@ export type CatalogCategory =
   | 'farFigures'
   | 'strategicMap'
   | 'hudTheme'
-  | 'worldColors';
+  | 'worldColors'
+  | 'peopleStyle';
 
 export interface VariantMeta {
   /** Stable id stored in design/choices.json. Never rename once published. */

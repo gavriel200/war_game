@@ -43,6 +43,7 @@ import { FAR_FIGURE_STYLES, type FarFigureStyle } from '../render/catalog/farFig
 import { MAP_STYLES, type MapStyle } from '../render/catalog/mapStyles';
 import { HUD_THEMES, type HudTheme } from '../render/catalog/hudThemes';
 import { WORLD_COLORS, type WorldColors } from '../render/catalog/worldColors';
+import { PEOPLE_STYLES, type PeopleStyle } from '../render/catalog/peopleStyles';
 import { HAWK_VARIANTS, type HawkVariant } from '../render/catalog/hawks';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
@@ -112,6 +113,8 @@ export interface ActiveDesign {
   hudTheme: HudTheme;
   /** Building materials' colors and the daylight (catalog/worldColors.ts); Hearth & Timber until picked. */
   worldColors: WorldColors;
+  /** Everyone's proportions (catalog/peopleStyles.ts); True to Life until picked. */
+  peopleStyle: PeopleStyle;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -162,5 +165,6 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     strategicMap: resolveVariant(MAP_STYLES, pick('strategicMap')),
     hudTheme: resolveVariant(HUD_THEMES, pick('hudTheme')),
     worldColors: resolveVariant(WORLD_COLORS, pick('worldColors')),
+    peopleStyle: resolveVariant(PEOPLE_STYLES, pick('peopleStyle')),
   };
 }
