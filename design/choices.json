@@ -66,10 +66,12 @@
       "updatedAt": "2026-11-15T16:37:30.213Z"
     },
     "ground": {
-      "selected": "highland-moor",
-      "status": "review",
+      "selected": "sunny-pasture",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "sunny-pasture": "there is some line around the mountain check that\nand missing some small life in there maybe more bushes or something moving with wind and such grass too fields"
+      },
       "history": [
         {
           "at": "2026-11-15T14:05:27.177Z",
@@ -104,8 +106,7 @@
           "resolution": "Round 4 from your reference art: Storybook Meadow and Sunny Pasture (clean bright grass, sandy dirt, no blotches)"
         }
       ],
-      "changeSummary": "Round 4 from your reference art: Storybook Meadow and Sunny Pasture (clean bright grass, sandy dirt, no blotches)",
-      "updatedAt": "2026-12-22T22:03:17.985Z"
+      "updatedAt": "2026-12-22T22:48:57.574Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
@@ -819,9 +820,11 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hide-warband": "needs even more improving for animiations have some small variants of animations a=but also the models could be better nicer to look at"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:10.178Z",
@@ -849,8 +852,7 @@
           "resolution": "Round 2 (art direction): Warband by Kind and Levy Ranks, each kind its own head and outline (fur cap, nasal helm, leather cap, bare head…); Wicker Shields become team-painted round and kite shields"
         }
       ],
-      "updatedAt": "2026-12-22T22:20:30.726Z",
-      "changeSummary": "Round 2 (art direction): Warband by Kind and Levy Ranks, each kind its own head and outline (fur cap, nasal helm, leather cap, bare head…); Wicker Shields become team-painted round and kite shields"
+      "updatedAt": "2026-12-22T22:46:58.946Z"
     },
     "trainingYard": {
       "selected": "drill-square",
@@ -950,9 +952,11 @@
     },
     "fog": {
       "selected": "dark-veil",
-      "status": "review",
+      "status": "final",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "dark-veil": "that is good"
+      },
       "history": [
         {
           "at": "2026-12-22T22:03:18.999Z",
@@ -962,14 +966,15 @@
           "resolution": "Round 2: Sunlit Haze and Cloud Sea, light veils so the world stays bright (Dark Veil was the gloomiest thing on screen)"
         }
       ],
-      "changeSummary": "Round 2: Sunlit Haze and Cloud Sea, light veils so the world stays bright (Dark Veil was the gloomiest thing on screen)",
-      "updatedAt": "2026-12-22T22:03:18.999Z"
+      "updatedAt": "2026-12-22T22:49:56.683Z"
     },
     "baseFlag": {
-      "selected": "crowned-gonfalon",
-      "status": "review",
+      "selected": "chevron-banner",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "chevron-banner": "all look great se them all as options to choose"
+      },
       "history": [
         {
           "at": "2026-11-23T20:51:41.994Z",
@@ -997,8 +1002,7 @@
           "resolution": "Crown, hem and patterns now painted on the cloth (no clipping, waves as one). New game page: pick your color (buildings, people, banner), banner and symbol"
         }
       ],
-      "changeSummary": "Crown, hem and patterns now painted on the cloth (no clipping, waves as one). New game page: pick your color (buildings, people, banner), banner and symbol",
-      "updatedAt": "2026-12-21T21:16:17.088Z"
+      "updatedAt": "2026-12-22T22:50:21.536Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
@@ -1017,10 +1021,12 @@
       "updatedAt": "2026-12-21T20:53:03.106Z"
     },
     "wallwright": {
-      "selected": "earthworks-camp",
-      "status": "review",
+      "selected": "rampart-section",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "rampart-section": "but it also needs to update the stuff it has around with technoligy look better with each evolution like what it unlocks to use"
+      },
       "history": [
         {
           "at": "2026-12-21T21:16:18.433Z",
@@ -1032,14 +1038,15 @@
           "resolution": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row"
         }
       ],
-      "changeSummary": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row",
-      "updatedAt": "2026-12-21T21:16:18.433Z"
+      "updatedAt": "2026-12-22T22:45:19.103Z"
     },
     "woodcutters": {
-      "selected": null,
-      "status": "review",
+      "selected": "camp-sawpit",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "camp-sawpit": "like this one but it needs more natural placement of all the elemts maybe bigger houses and better placement for it and animations or something for it"
+      },
       "history": [
         {
           "at": "2026-12-21T21:16:17.771Z",
@@ -1051,16 +1058,17 @@
           "resolution": "Round 2 from the camp: Camp & Sawpit (sawpit, grindstone, saw rack, cordwood) and Felling Camp (debarking, sawhorse, sheerlegs)"
         }
       ],
-      "changeSummary": "Round 2 from the camp: Camp & Sawpit (sawpit, grindstone, saw rack, cordwood) and Felling Camp (debarking, sawhorse, sheerlegs)",
-      "updatedAt": "2026-12-21T21:16:17.771Z"
+      "updatedAt": "2026-12-22T22:46:09.803Z"
     },
     "farFigures": {
       "selected": "block-folk",
       "status": "final",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "block-folk": "good"
+      },
       "history": [],
-      "updatedAt": "2026-12-21T20:54:45.954Z"
+      "updatedAt": "2026-12-22T22:50:42.401Z"
     },
     "strategicMap": {
       "selected": "war-table",
@@ -1072,8 +1080,8 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "needs more improving more life yo it more shads and stuff better ui not ccliping out of bounds like we have here - please again look at more indie games and real games screenshots see how you can improve currently number #8 is the best see if you can build on that better",
       "variantNotes": {},
       "history": [
         {
@@ -1084,9 +1092,28 @@
           "resolution": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)"
         }
       ],
-      "changeSummary": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)",
-      "updatedAt": "2026-12-21T21:26:22.920Z"
+      "updatedAt": "2026-12-22T22:51:43.457Z"
+    },
+    "worldColors": {
+      "selected": "hearth-timber",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "hearth-timber": "like this one missing some more details and small life to it with some animations of world and partical effects where its relevant"
+      },
+      "history": [],
+      "updatedAt": "2026-12-22T22:48:31.350Z"
+    },
+    "peopleStyle": {
+      "selected": "true-to-life",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "true-to-life": "this is the style but it doesn need improving better bones and more connected places no clipping cloths and such"
+      },
+      "history": [],
+      "updatedAt": "2026-12-22T22:49:41.328Z"
     }
   },
-  "updatedAt": "2026-12-22T22:20:30.728Z"
+  "updatedAt": "2026-12-22T22:51:43.958Z"
 }
