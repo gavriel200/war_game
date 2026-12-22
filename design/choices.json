@@ -67,7 +67,7 @@
     },
     "ground": {
       "selected": "highland-moor",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -95,9 +95,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New round 3 (from your Mountains note): Highland Moor cut into chiseled blocks like the mountains. Chiseled / Flagstones / Clean Blocks differ in block size and boldness; Walkable Rim, Bold Cliffs and Clean Blocks also mark ground units can't walk on. The preview now includes a mountain flank. Pick one, or keep Highland Moor."
+        },
+        {
+          "at": "2026-12-22T22:03:17.985Z",
+          "selected": "highland-moor",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Round 4 from your reference art: Storybook Meadow and Sunny Pasture (clean bright grass, sandy dirt, no blotches)"
         }
       ],
-      "updatedAt": "2026-11-15T22:27:52.619Z"
+      "changeSummary": "Round 4 from your reference art: Storybook Meadow and Sunny Pasture (clean bright grass, sandy dirt, no blotches)",
+      "updatedAt": "2026-12-22T22:03:17.985Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
@@ -934,11 +942,20 @@
     },
     "fog": {
       "selected": "dark-veil",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-11-23T20:22:03.077Z"
+      "history": [
+        {
+          "at": "2026-12-22T22:03:18.999Z",
+          "selected": "dark-veil",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Round 2: Sunlit Haze and Cloud Sea, light veils so the world stays bright (Dark Veil was the gloomiest thing on screen)"
+        }
+      ],
+      "updatedAt": "2026-12-22T22:03:18.999Z",
+      "changeSummary": "Round 2: Sunlit Haze and Cloud Sea, light veils so the world stays bright (Dark Veil was the gloomiest thing on screen)"
     },
     "baseFlag": {
       "selected": "crowned-gonfalon",
@@ -1059,9 +1076,9 @@
           "resolution": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)"
         }
       ],
-      "updatedAt": "2026-12-21T21:26:22.920Z",
-      "changeSummary": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)"
+      "changeSummary": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)",
+      "updatedAt": "2026-12-21T21:26:22.920Z"
     }
   },
-  "updatedAt": "2026-12-21T21:26:22.921Z"
+  "updatedAt": "2026-12-22T22:03:19.001Z"
 }

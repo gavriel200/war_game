@@ -15,6 +15,7 @@ import {
   type Vector3,
   WebGLRenderer,
 } from 'three';
+import type { Daylight } from './catalog/worldColors';
 import { PALETTE } from './palette';
 
 export interface SceneContext {
@@ -29,7 +30,17 @@ export interface SceneContext {
 /** Sun direction (relative to the focus point): high and from the left, so shadows fall toward the viewer's right. */
 const SUN_OFFSET = { x: -50, y: 75, z: 18 };
 
-export function createSceneContext(container: HTMLElement): SceneContext {
+/** `light`: the World Colors pick's daylight (catalog/worldColors.ts); the palette's by default. */
+export function createSceneContext(container: HTMLElement, light?: Daylight): SceneContext {
+  const day: Daylight = light ?? {
+    sun: PALETTE.sun,
+    sunIntensity: 2.6,
+    hemiSky: PALETTE.hemiSky,
+    hemiGround: PALETTE.hemiGround,
+    hemiIntensity: 1.5,
+    skyTop: PALETTE.skyTop,
+    skyHorizon: PALETTE.skyHorizon,
+  };
   // No antialiasing on the canvas itself: the game draws into the
   // highlighter's multisampled buffer (render/highlight.ts) and the canvas
   // only ever gets one full-screen quad, so its MSAA was pure cost.
@@ -45,14 +56,14 @@ export function createSceneContext(container: HTMLElement): SceneContext {
   container.appendChild(renderer.domElement);
 
   const scene = new Scene();
-  scene.background = new Color(PALETTE.skyHorizon);
-  scene.fog = new Fog(PALETTE.skyHorizon, 120, 280);
+  scene.background = new Color(day.skyHorizon);
+  scene.fog = new Fog(day.skyHorizon, 120, 280);
 
   const camera = new PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 700);
 
-  scene.add(new HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.5));
+  scene.add(new HemisphereLight(day.hemiSky, day.hemiGround, day.hemiIntensity));
 
-  const sun = new DirectionalLight(PALETTE.sun, 2.6);
+  const sun = new DirectionalLight(day.sun, day.sunIntensity);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 1;
@@ -61,7 +72,7 @@ export function createSceneContext(container: HTMLElement): SceneContext {
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
-  const sky = createSkyDome();
+  const sky = createSkyDome(day.skyTop, day.skyHorizon);
   scene.add(sky);
 
   const onResize = (): void => {
@@ -106,14 +117,14 @@ export function updateSun(sun: DirectionalLight, focus: Vector3, viewDistance: n
   }
 }
 
-function createSkyDome(): Mesh {
+function createSkyDome(top: number, horizon: number): Mesh {
   const material = new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
     fog: false,
     uniforms: {
-      topColor: { value: new Color(PALETTE.skyTop) },
-      horizonColor: { value: new Color(PALETTE.skyHorizon) },
+      topColor: { value: new Color(top) },
+      horizonColor: { value: new Color(horizon) },
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
