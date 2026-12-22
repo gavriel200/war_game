@@ -81,6 +81,7 @@ import { PortraitRenderer } from '../render/portrait';
 import { IncomeTracker } from '../ui/income';
 import { applyHudTheme, HUD_THEMES } from '../render/catalog/hudThemes';
 import { setColorSwap } from '../render/models/geometryKit';
+import { setPeopleShape } from '../render/models/peopleShape';
 import type { Vec2 } from '../sim/core/vec2';
 import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
 import {
@@ -409,6 +410,7 @@ export class Game {
   ) {
     // World Colors: every model built from here on is painted with the pick's materials.
     setColorSwap(design.worldColors.swap);
+    setPeopleShape(design.peopleStyle.shape);
     // A jump-in scenario hands over a world already played (sim/scenarios.ts).
     // Your color (New game page) is the player's from the start: buildings, people, banner.
     this.world =

@@ -14,6 +14,7 @@ import {
   type Object3D,
   SphereGeometry,
 } from 'three';
+import { currentPeopleShape } from './peopleShape';
 import type { ResourceType } from '../../sim/types';
 import { part, pivot } from './modelKit';
 
@@ -256,6 +257,13 @@ export function createHumanRig(p: Proportions = DEFAULT_PROPORTIONS, tool: Human
     stone: oreLoad(chest, [0xa9a59c, 0x96928a, 0xb8b4ab]),
     gold: oreLoad(chest, [0x8f877c, 0xf2c23a, 0xffd65a, 0x8f877c]),
   };
+
+  // People Style: big heads and hands read at RTS zoom; the head grows about the neck.
+  const shape = currentPeopleShape();
+  neck.scale.setScalar(shape.head);
+  lHand.scale.setScalar(shape.hands);
+  rHand.scale.setScalar(shape.hands);
+  root.scale.setScalar(shape.scale);
 
   return {
     root,

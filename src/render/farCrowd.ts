@@ -7,6 +7,7 @@
 import { Color, Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import type { FarFigure, FarFigureStyle, FarRole } from './catalog/farFigures';
 import { PAINTED_FLAT } from './models/geometryKit';
+import { currentPeopleShape } from './models/peopleShape';
 
 interface RoleBatch {
   figure: FarFigure;
@@ -20,12 +21,16 @@ const UP = new Vector3(0, 1, 0);
 const tmpMatrix = new Matrix4();
 const tmpQuat = new Quaternion();
 const tmpPos = new Vector3();
-const ONE = new Vector3(1, 1, 1);
+/** Far figures match near people's size (People Style), set when the crowd is made. */
+const tmpScale = new Vector3(1, 1, 1);
 const tmpColor = new Color();
 
 export class FarCrowd {
   readonly root = new Group();
   private readonly batches = new Map<FarRole, RoleBatch>();
+
+  /** People Style's overall scale, so far figures match the near models. */
+  private readonly size = currentPeopleShape().scale;
 
   constructor(private readonly style: FarFigureStyle) {
     this.root.name = 'far-crowd';
@@ -40,7 +45,7 @@ export class FarCrowd {
   add(role: FarRole, x: number, y: number, z: number, yaw: number, teamColor: number): void {
     let batch = this.batch(role);
     if (batch.count >= batch.plain.instanceMatrix.count) batch = this.grow(role, batch);
-    tmpMatrix.compose(tmpPos.set(x, y, z), tmpQuat.setFromAxisAngle(UP, yaw), ONE);
+    tmpMatrix.compose(tmpPos.set(x, y, z), tmpQuat.setFromAxisAngle(UP, yaw), tmpScale.setScalar(this.size));
     batch.plain.setMatrixAt(batch.count, tmpMatrix);
     batch.team.setMatrixAt(batch.count, tmpMatrix);
     batch.team.setColorAt(batch.count, tmpColor.setHex(teamColor));

@@ -819,7 +819,7 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -840,9 +840,17 @@
             "hide-warband": "the range attacks need better animations and also show me the projectile fly for this\n\nand for the spear make sure they hold it in two hands and attack better"
           },
           "resolution": "Spearmen hold the spear in both hands (the left hand follows the shaft) and chamber back before a lunging thrust; javelin throw with follow-through, a reach for the next javelin and a long draw back; the sling whirls flat overhead twice before the whip. In the lab the stones and javelins fly at straw targets; in the game missiles are bigger and javelins have points."
+        },
+        {
+          "at": "2026-12-22T22:20:30.726Z",
+          "selected": "hide-warband",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Round 2 (art direction): Warband by Kind and Levy Ranks, each kind its own head and outline (fur cap, nasal helm, leather cap, bare head…); Wicker Shields become team-painted round and kite shields"
         }
       ],
-      "updatedAt": "2026-11-22T16:28:05.436Z"
+      "updatedAt": "2026-12-22T22:20:30.726Z",
+      "changeSummary": "Round 2 (art direction): Warband by Kind and Levy Ranks, each kind its own head and outline (fur cap, nasal helm, leather cap, bare head…); Wicker Shields become team-painted round and kite shields"
     },
     "trainingYard": {
       "selected": "drill-square",
@@ -954,8 +962,8 @@
           "resolution": "Round 2: Sunlit Haze and Cloud Sea, light veils so the world stays bright (Dark Veil was the gloomiest thing on screen)"
         }
       ],
-      "updatedAt": "2026-12-22T22:03:18.999Z",
-      "changeSummary": "Round 2: Sunlit Haze and Cloud Sea, light veils so the world stays bright (Dark Veil was the gloomiest thing on screen)"
+      "changeSummary": "Round 2: Sunlit Haze and Cloud Sea, light veils so the world stays bright (Dark Veil was the gloomiest thing on screen)",
+      "updatedAt": "2026-12-22T22:03:18.999Z"
     },
     "baseFlag": {
       "selected": "crowned-gonfalon",
@@ -1080,5 +1088,5 @@
       "updatedAt": "2026-12-21T21:26:22.920Z"
     }
   },
-  "updatedAt": "2026-12-22T22:03:19.001Z"
+  "updatedAt": "2026-12-22T22:20:30.728Z"
 }

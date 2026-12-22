@@ -3,7 +3,13 @@
 Real-time, civilization-scale medieval strategy game (think "Civilization, but
 real-time RTS"): a huge, live map, many AI players, deep research/progression,
 automated resource gathering. Everything stays within the Middle Ages.
-Built feature by feature, starting small. Read these before changing code:
+Built feature by feature, starting small.
+
+**Start of every session: open [docs/plans/TODO.md](docs/plans/TODO.md)** and work from its
+**Now** section (then **Next**, in order). Items under **Waiting on the user** are theirs to
+decide: remind them, never guess. Keep the list current as you go (rules below).
+
+Read these before changing code:
 
 - [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md): vision, pillars, current mechanics
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, data flow, the tick loop
@@ -13,6 +19,10 @@ Built feature by feature, starting small. Read these before changing code:
 - [docs/UI_UX.md](docs/UI_UX.md): HUD layout, how every feature is reached, keyboard map
   (free keys), look rules (tokens, `--round`, no web shapes), UI performance rules, screenshot tools.
   **Read it before adding any button, panel, hotkey, setting or menu, and update it after.**
+- [docs/ART_STYLE.md](docs/ART_STYLE.md): the art direction (light and color, chunky readable
+  shapes, one silhouette per building, props tell the trade, people readable at a glance,
+  performance budget), from the user's reference pictures in
+  [docs/art/references/](docs/art/references/README.md). **Read it before any visual work.**
 
 ## ⚠ The user chooses every look: options first
 
@@ -45,10 +55,12 @@ with "Needs your review". Full loop: [docs/DESIGN_WORKFLOW.md](docs/DESIGN_WORKF
 
 ## ⚠ Working rules: one to-do list, smart work, speed and UX
 
-- **[docs/plans/TODO.md](docs/plans/TODO.md) is the master to-do list.** Every request
-  goes in at the start of a task (split into checkable items); tick `[x]` when it
-  merges, `[~]` + a note when partly done. Detail checklists may live beside it, linked.
-  Keep it current: it's how nothing gets lost between sessions.
+- **[docs/plans/TODO.md](docs/plans/TODO.md) is the master to-do list** (Now → Next →
+  Waiting on the user → Backlog). Every request goes in at the start of a task (split into
+  checkable items, placed where it belongs in the order); tick `[x]` when it merges, `[~]` +
+  a note when partly done; move ticked items to [DONE.md](docs/plans/DONE.md) when tidying.
+  New lab options and open questions go under **Waiting on the user**. Detail plans live
+  beside it, linked. Keep it current: it's how nothing gets lost between sessions.
 - **Graphify first** for code-structure questions: `graphify query "<question>"`
   (graph in `graphify-out/`, gitignored); `graphify update .` after merging (free).
 - **Token-smart:** read only the lines needed, patch many files with one script,

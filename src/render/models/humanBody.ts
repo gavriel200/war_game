@@ -7,9 +7,11 @@ import {
   BoxGeometry,
   ConeGeometry,
   CylinderGeometry,
+  ExtrudeGeometry,
+  Shape,
   SphereGeometry,
   TorusGeometry,
-  type Group,
+  Group,
 } from 'three';
 import type { HumanModel } from './humanRig';
 import { part } from './modelKit';
@@ -37,7 +39,10 @@ export interface Outfit {
   /** Short shoulder cape. */
   capelet?: number;
   hood?: number;
-  hat?: { kind: 'straw' | 'knitCap' | 'coif' | 'kerchief'; color: number };
+  hat?: {
+    kind: 'straw' | 'knitCap' | 'coif' | 'kerchief' | 'nasalHelm' | 'kettleHat' | 'furCap' | 'leatherCap';
+    color: number;
+  };
   /** Padded gambeson stitching on the torso. */
   quilted?: boolean;
   /** Laced leather guards on the forearms. */
@@ -54,6 +59,14 @@ export interface Outfit {
   backShield?: { face: number; rim: number };
   /** Spare javelins in a bundle on the back. */
   backJavelins?: number;
+}
+
+/** A painted shield for the left forearm: a round board or a tall kite. */
+export interface ShieldSpec {
+  shape: 'round' | 'kite';
+  face: number;
+  rim: number;
+  boss?: number;
 }
 
 const WIDTH: Record<Build, number> = { slim: 0.9, normal: 1, broad: 1.16 };
@@ -309,6 +322,52 @@ function hat(neck: Group, head: number, kind: NonNullable<Outfit['hat']>['kind']
         neck,
       );
       return;
+    case 'nasalHelm': {
+      // A conical steel helm with a brow band and a nose guard: the spearman's outline.
+      const steel = 0xa9b0b6;
+      part(new ConeGeometry(0.118, 0.17, 10), steel, 0, head + 0.1, -0.005, neck);
+      part(new CylinderGeometry(0.118, 0.118, 0.035, 12), color, 0, head + 0.02, -0.005, neck);
+      part(new BoxGeometry(0.022, 0.075, 0.018), steel, 0, head - 0.012, 0.112, neck);
+      part(new SphereGeometry(0.014, 6, 4), steel, 0, head + 0.19, -0.005, neck);
+      return;
+    }
+    case 'kettleHat': {
+      // A round steel cap with a wide brim.
+      const steel = 0x9aa2a8;
+      part(new SphereGeometry(0.11, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), steel, 0, head + 0.03, 0, neck);
+      part(new CylinderGeometry(0.19, 0.19, 0.016, 16), steel, 0, head + 0.035, 0, neck);
+      part(new CylinderGeometry(0.112, 0.112, 0.02, 12), color, 0, head + 0.045, 0, neck);
+      return;
+    }
+    case 'furCap': {
+      // A thick fur band round a team-colored crown: the clubman's wild outline.
+      part(new CylinderGeometry(0.125, 0.12, 0.07, 12), 0x5e4630, 0, head + 0.05, -0.005, neck);
+      part(
+        new SphereGeometry(0.1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        color,
+        0,
+        head + 0.075,
+        -0.005,
+        neck,
+      );
+      part(new ConeGeometry(0.03, 0.07, 5), color, 0, head + 0.17, -0.005, neck);
+      return;
+    }
+    case 'leatherCap': {
+      // A close leather cap with ear flaps and a team-colored crest stripe.
+      part(
+        new SphereGeometry(0.112, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        0x7a5232,
+        0,
+        head + 0.01,
+        -0.005,
+        neck,
+      );
+      part(new BoxGeometry(0.03, 0.03, 0.2), color, 0, head + 0.1, -0.005, neck);
+      for (const s of [-1, 1])
+        part(new BoxGeometry(0.02, 0.07, 0.05), 0x6a4428, s * 0.104, head - 0.035, 0, neck);
+      return;
+    }
     case 'kerchief':
       part(
         new SphereGeometry(0.112, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
@@ -321,6 +380,55 @@ function hat(neck: Group, head: number, kind: NonNullable<Outfit['hat']>['kind']
       part(new ConeGeometry(0.05, 0.1, 4), color, 0, head - 0.04, -0.1, neck, { rotation: [0.5, 0, 0] });
       return;
   }
+}
+
+/**
+ * A shield on the left forearm, its face turned outward (-x), centered
+ * mid-forearm (user's reference soldiers: the team color on a big shield).
+ * Returned as a group so an upgrade can show or hide it.
+ */
+export function armShield(m: HumanModel, s: ShieldSpec): Group {
+  const elbow = new Group();
+  m.joints.lElbow.add(elbow);
+  const y = -m.proportions.forearm * 0.55;
+  const out = -0.075;
+  if (s.shape === 'round') {
+    part(new CylinderGeometry(0.21, 0.21, 0.03, 16), s.face, out, y, 0.02, elbow, {
+      rotation: [0, 0, Math.PI / 2],
+    });
+    part(new TorusGeometry(0.205, 0.014, 4, 18), s.rim, out - 0.012, y, 0.02, elbow, {
+      rotation: [0, Math.PI / 2, 0],
+    });
+    part(new SphereGeometry(0.05, 8, 6), s.boss ?? s.rim, out - 0.02, y, 0.02, elbow, { scale: [0.6, 1, 1] });
+    return elbow;
+  }
+  // A kite: one extruded outline (rounded top, pointed foot), a slightly larger
+  // rim outline just behind it, a cross band and a boss on the face.
+  const face = kiteGeometry(1);
+  const rim = kiteGeometry(1.1);
+  part(face, s.face, out - 0.012, y, 0.02, elbow);
+  part(rim, s.rim, out + 0.006, y, 0.02, elbow);
+  part(new BoxGeometry(0.012, 0.035, 0.5), s.rim, out - 0.03, y, 0.0, elbow);
+  part(new BoxGeometry(0.012, 0.26, 0.035), s.rim, out - 0.03, y, 0.08, elbow);
+  if (s.boss !== undefined) part(new SphereGeometry(0.04, 8, 6), s.boss, out - 0.04, y, 0.08, elbow);
+  return elbow;
+}
+
+/** A kite shield's board, its face toward -x, `k` times the base size, 0.025 m thick. */
+function kiteGeometry(k: number): ExtrudeGeometry {
+  const shape = new Shape();
+  shape.moveTo(-0.15 * k, 0.12 * k);
+  shape.quadraticCurveTo(0, 0.25 * k, 0.15 * k, 0.12 * k);
+  shape.lineTo(0.13 * k, -0.05 * k);
+  shape.lineTo(0, -0.38 * k);
+  shape.lineTo(-0.13 * k, -0.05 * k);
+  shape.closePath();
+  const geo = new ExtrudeGeometry(shape, { depth: 0.025, bevelEnabled: false, curveSegments: 6 });
+  // Extruded along +z; turned so it is thick along x (the face looks out to -x).
+  geo.rotateY(-Math.PI / 2);
+  // Strapped across the forearm: its long side runs across the arm, point toward the hand's back.
+  geo.rotateX(Math.PI / 2);
+  return geo;
 }
 
 function darken(color: number, k: number): number {

@@ -99,6 +99,8 @@ import type { HumanModel } from '../render/models/humanRig';
 import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
 import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
+import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
+import { currentPeopleShape, setPeopleShape } from '../render/models/peopleShape';
 import { currentColorSwap, setColorSwap } from '../render/models/geometryKit';
 import { PALETTE } from '../render/palette';
 import { createTerrainMesh } from '../render/terrainView';
@@ -317,6 +319,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const TARGET_Z = 4.2;
       const soldiers = MILITIA_KINDS.map((kind, i) => {
         const m = variant.build(s.teamColor, kind);
+        // The melee men carry their Wicker Shields upgrade here, so its look can be judged too.
+        if (m.shield) m.shield.visible = true;
         const x = (i - 1.5) * 0.9;
         m.root.position.set(x, 0, -1.2);
         group.add(m.root);
@@ -888,6 +892,34 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return waterPatch(resolveVariant(WATER_STYLES, variantId), s);
     case 'fog':
       return fogPatch(resolveVariant(FOG_STYLES, variantId), s);
+    case 'peopleStyle': {
+      // Everyone in this style, side by side, by a storehouse for scale: the jobs, then the soldiers.
+      const variant = resolveVariant(PEOPLE_STYLES, variantId);
+      const before = currentPeopleShape();
+      setPeopleShape(variant.shape);
+      try {
+        const row = new Group();
+        const store = s.design.storehouse.build(s.teamColor);
+        store.root.position.set(0, 0, -3.2);
+        row.add(store.root);
+        const people = [
+          s.design.worker.build(s.teamColor),
+          s.design.miner.build(s.teamColor),
+          s.design.builder.build(s.teamColor),
+          s.design.scout.build(s.teamColor),
+          ...MILITIA_KINDS.map((k) => s.design.militia.build(s.teamColor, k)),
+        ];
+        people.forEach((m, i) => {
+          animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 1 + i * 0.7 });
+          m.root.position.x = (i - (people.length - 1) / 2) * 0.95;
+          m.root.position.z = i < 4 ? 0 : 0.9;
+          row.add(m.root);
+        });
+        return showcase(s, row, 5.5, 0.32, 0.85, 0.35);
+      } finally {
+        setPeopleShape(before);
+      }
+    }
     case 'worldColors': {
       // A small town in the picked models, painted with this option's colors and lit by its daylight.
       const variant = resolveVariant(WORLD_COLORS, variantId);
