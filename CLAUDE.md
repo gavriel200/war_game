@@ -8,6 +8,9 @@ Built feature by feature, starting small.
 **Start of every session: open [docs/plans/TODO.md](docs/plans/TODO.md)** and work from its
 **Now** section (then **Next**, in order). Items under **Waiting on the user** are theirs to
 decide: remind them, never guess. Keep the list current as you go (rules below).
+Gameplay is parked for now (questions and work in
+[docs/plans/GAMEPLAY_PARKED.md](docs/plans/GAMEPLAY_PARKED.md)): the focus is user experience
+and visuals until the user brings gameplay back.
 
 Read these before changing code:
 

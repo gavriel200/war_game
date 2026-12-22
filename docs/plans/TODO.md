@@ -8,51 +8,51 @@ linked from their item.
 Order: **Now** (being worked on) → **Next** (in this order) → **Waiting on the user** (picks and
 questions; don't guess these) → **Backlog**.
 
-## Now
+**Focus (2026-12-23): user experience and visuals.** Gameplay is parked with its open questions
+in [GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md); don't start gameplay work until the user brings it
+back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
-- [ ] **Art direction, phase 2: people readable at a glance** ([plan](art-direction-2026-12-22.md),
-      [style guide](../ART_STYLE.md))
-  - [x] People Style (new lab category): one pick sets head, hand and overall size for everyone
-        (True to Life, Storybook, Heroic, Toy Soldier; far figures follow)
-  - [x] Soldiers distinct by kind: militia round 2 (Warband by Kind, Levy Ranks): own headgear
-        per kind (fur cap, nasal helm, kettle hat, leather cap…), team color on a big area, Wicker
-        Shields as team-painted round and kite shields
-  - [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
-        apron per job, team color on a big area), in the picked People Style
+## Now: the lab notes of 2026-12-23
+
+- [ ] **Ground (Sunny Pasture):** a dark line around the mountains (the walkable rim): remove it;
+      more small life: bushes, grass and fields moving in the wind
+- [ ] **World (Hearth & Timber):** more detail and small life: world animations (wind in grass and
+      trees) and particle effects where they fit (chimney smoke, birds, butterflies, dust, leaves)
+- [ ] **HUD:** build on #8 Ledger & Leather: more life and shading, nothing clipping out of its
+      box; study more indie and real game screenshots
+- [ ] **People (True to Life):** better joints: shoulders, elbows, hips and knees connected, no
+      cloth clipping through the body
+- [ ] **Militia (Hide Warband):** a few animation variants (idle, walk, attack) so a group doesn't
+      move in lockstep; nicer models
+- [ ] **Woodcutters' Hall (Camp & Sawpit):** more natural placement of its parts, bigger houses,
+      animation (saw working, smoke)
+- [ ] **Wallwright's Yard (Rampart Section):** the samples around it follow the research: each
+      researched topic (fence, palisade, wall-walk, gate, tower, trenches) appears and looks
+      better with each step
+- [ ] **Base Flag:** all banners stay choosable (New game page and the hall's panel), the Chevron
+      Banner is the default
 
 ## Next
 
-1. [ ] Art phase 3: buildings readable at a glance (one signature silhouette per type, roof color
-       families by role, trade props that grow with levels)
-2. [ ] Art phase 4: world dressing (sandy paths between buildings, bushes and flowers near towns,
-       carts and fences, softer trees, water foam edge)
-3. [ ] Art phase 5: RTS interface: bottom command card (portrait, stats, 5x3 order grid with
-       hotkeys), idle-worker and army buttons, minimap tools (needs the camera-key remap: ask)
-4. [ ] The enemy village becomes a real AI player using the same brain as the scripted town
-       ([player-brain.md](player-brain.md)): perception → goals → arbiter, personality numbers
-5. [ ] Scale: flow fields for big armies, instanced skinned units with animation LOD, terrain
-       LOD, the sim in a Web Worker once AI players multiply
-6. [ ] Jump-in scenarios on the Highlands map; make it the default map once the user has tried it
+1. [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
+       apron per job, team color on a big area)
+2. [ ] Buildings readable at a glance (one signature silhouette per type, roof color families by
+       role, trade props that grow with levels) ([plan](art-direction-2026-12-22.md))
+3. [ ] World dressing: sandy paths between buildings, bushes and flowers near towns, carts and
+       fences, softer trees, water foam edge
+4. [ ] RTS interface: bottom command card (portrait, stats, 5x3 order grid with hotkeys),
+       idle-worker and army buttons, minimap tools
+5. [ ] UI sounds (clicks, alerts) with a volume setting
 
 ## Waiting on the user
 
-- [ ] Lab picks: **World Colors** (new), **People Style** (new), **Militia** (round 2), **Ground** round 4, **Fog** round 2, **HUD theme**
-      (round 3: Carved Oak, Ledger & Leather, Forged Iron), **Woodcutters' Hall** and
-      **Wallwright's Yard** (round 2 camps), **Base Flag** (painted cloth, review)
-- [ ] Question: a new game has raids on with the first band at 10 min, but soldiers need town hall
-      III (~36 min); two clubmen burn an undefended town. Delay the first raid, or arm villagers?
-- [ ] Question: training and research pay instantly from storage. Proposal: a learner or trainee
-      carries the cost from the nearest store on the way in (changes every pacing number)
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
+- [ ] Lab picks still open: Militia round 2 (Warband by Kind, Levy Ranks), People Style
+      (Storybook, Heroic, Toy Soldier were offered; True to Life picked)
 
 ## Backlog
 
-- [ ] AI: self-building (demand-driven labor, spend before storing, research by bottleneck, site
-      priority); guarding (wall tiers with threat, trenches across approach routes); scouts for
-      the war council; remove hard-coded map offsets; tests (no-idle share, placement invariants,
-      siege survival)
-- [ ] Sawpits as "buildings cost 10 % less wood" (needs a cost effect)
 - [ ] Level looks for the Forester's Lodge and Mining Workshop (options first)
 - [ ] Construction site and sapling looks as lab options
-- [ ] UI sounds (clicks, alerts) with a volume setting
-- [ ] Diplomacy, trade and limited resources between players (the user's direction for later)
+- [ ] Scale and engine: flow fields for big armies, instanced skinned units with animation LOD,
+      terrain LOD, the sim in a Web Worker once AI players multiply
