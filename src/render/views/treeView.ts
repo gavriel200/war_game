@@ -6,7 +6,7 @@ import type { ResourceNode, TreeStage } from '../../sim/types';
 import type { World } from '../../sim/world';
 import type { FallenTreeStyle } from '../catalog/fallenTrees';
 import type { TreeSpecies, TreeStyle } from '../catalog/trees';
-import { PAINTED_FLAT, PAINTED_SMOOTH } from '../models/geometryKit';
+import { PAINTED_FLAT, PAINTED_TREE_FLAT, PAINTED_TREE_SMOOTH } from '../models/geometryKit';
 import { AmountBar } from './amountBar';
 import { buildFallen, type Fallen } from './fallenTree';
 import { LeafBurst } from './leafBurst';
@@ -105,7 +105,7 @@ export class TreeView implements NodeView {
     const shape = Math.floor(hash2Unit(node.id, 9, world.seed) * SHAPES_PER_SPECIES);
     const geometry = treeGeometry(style, index, shape);
     this.displayName = species.name;
-    this.tree = new Mesh(geometry, species.smooth ? PAINTED_SMOOTH : PAINTED_FLAT);
+    this.tree = new Mesh(geometry, species.smooth ? PAINTED_TREE_SMOOTH : PAINTED_TREE_FLAT);
     this.tree.castShadow = true;
     this.tree.receiveShadow = true;
     this.tree.rotation.y = hash2Unit(node.id, 11, world.seed) * Math.PI * 2;

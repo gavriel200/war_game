@@ -88,7 +88,12 @@ import { TREE_STYLES, type TreeStyle } from '../render/catalog/trees';
 import type { CatalogCategory } from '../render/catalog/types';
 import { WORKER_VARIANTS } from '../render/catalog/workers';
 import { FULL_MAP_AREA, scatterGroundDetail } from '../render/decorations';
-import { PAINTED_FLAT, PAINTED_SMOOTH } from '../render/models/geometryKit';
+import {
+  PAINTED_FLAT,
+  PAINTED_SMOOTH,
+  PAINTED_TREE_FLAT,
+  PAINTED_TREE_SMOOTH,
+} from '../render/models/geometryKit';
 import {
   animateHuman,
   attackAction,
@@ -100,6 +105,9 @@ import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
 import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
+import { WORLD_LIFE } from '../render/catalog/worldLife';
+import { AmbientLife } from '../render/ambientLife';
+import { setWindStrength } from '../render/wind';
 import { currentPeopleShape, setPeopleShape } from '../render/models/peopleShape';
 import { currentColorSwap, setColorSwap } from '../render/models/geometryKit';
 import { PALETTE } from '../render/palette';
@@ -892,6 +900,58 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return waterPatch(resolveVariant(WATER_STYLES, variantId), s);
     case 'fog':
       return fogPatch(resolveVariant(FOG_STYLES, variantId), s);
+    case 'worldLife': {
+      // A meadow corner: grass, flowers and bushes, a few trees, a cottage with smoke; the life
+      // flies close (reach 0.3) and this preview's wind blows at the option's strength.
+      const variant = resolveVariant(WORLD_LIFE, variantId);
+      const r = 9;
+      const group = new Group();
+      group.add(
+        scatterGroundDetail({
+          spec: createTerrainSpec(1, 'frontier'),
+          seed: 7,
+          area: { minX: -r, maxX: r, minZ: -r, maxZ: r },
+          ground: s.design.ground,
+          rocks: s.design.rocks,
+          flora: s.design.flora,
+          density: ((4 * r * r) / FULL_MAP_AREA) * FLORA_PREVIEW_DENSITY_BOOST * 0.5,
+          blocked: (x, z) => x * x + z * z > r * r || (Math.abs(x + 2) < 2.6 && Math.abs(z + 2) < 2.4),
+          heightAt: () => 0,
+          dirtAt: () => 0,
+          includeRocks: false,
+        }),
+      );
+      const style = s.design.trees;
+      for (const [i, [x, z]] of [
+        [5, -4],
+        [6.5, 1],
+        [-6, 4],
+        [3, 5.5],
+        [-1, -7],
+      ].entries()) {
+        const speciesIndex = i % style.species.length;
+        const tree = new Mesh(
+          treeGeometry(style, speciesIndex, i % 3),
+          style.species[speciesIndex]?.smooth ? PAINTED_TREE_SMOOTH : PAINTED_TREE_FLAT,
+        );
+        tree.position.set(x ?? 0, 0, z ?? 0);
+        tree.rotation.y = i * 1.3;
+        tree.castShadow = true;
+        group.add(tree);
+      }
+      const cottage = s.design.forester.build(s.teamColor);
+      cottage.root.position.set(-2, 0, -2);
+      cottage.root.rotation.y = 0.5;
+      group.add(cottage.root);
+      const life = new AmbientLife(variant, () => 0, 0.3);
+      group.add(life.root);
+      const preview = showcase(s, group, r, 0.42, 0.75, 0.7);
+      // The wind is one shared uniform: this preview sets its own strength while it draws.
+      preview.scene.onBeforeRender = () => setWindStrength(variant.wind);
+      preview.scene.onAfterRender = () => setWindStrength(s.design.worldLife.wind);
+      const focus = new Vector3();
+      return withUpdate(preview, (dt) => life.update(dt, focus));
+    }
     case 'peopleStyle': {
       // Everyone in this style, side by side, by a storehouse for scale: the jobs, then the soldiers.
       const variant = resolveVariant(PEOPLE_STYLES, variantId);

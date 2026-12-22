@@ -18,6 +18,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash2Unit } from '../../sim/core/noise';
+import { swayInWind } from '../wind';
 
 /** Shared materials for painted (vertex-colored) geometry. Never mutate. */
 export const PAINTED_FLAT = new MeshStandardMaterial({
@@ -27,8 +28,13 @@ export const PAINTED_FLAT = new MeshStandardMaterial({
   metalness: 0,
 });
 export const PAINTED_SMOOTH = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
-/** For grass blades whose normals point up (shade like the ground). */
-export const PAINTED_GRASS = new MeshLambertMaterial({ vertexColors: true });
+/** For grass blades whose normals point up (shade like the ground); sways in the wind. */
+export const PAINTED_GRASS = swayInWind(new MeshLambertMaterial({ vertexColors: true }), 1.1);
+/** Bushes and flowers scattered over the land: the flat look, swaying a little. */
+export const PAINTED_FLORA = swayInWind(PAINTED_FLAT.clone(), 0.12);
+/** Trees: flat and smooth looks, their crowns swaying gently (tall, so a small amp). */
+export const PAINTED_TREE_FLAT = swayInWind(PAINTED_FLAT.clone(), 0.0035);
+export const PAINTED_TREE_SMOOTH = swayInWind(PAINTED_SMOOTH.clone(), 0.0035);
 
 export type Vec3Tuple = [number, number, number];
 

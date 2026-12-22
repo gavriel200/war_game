@@ -25,6 +25,7 @@ import { SCOUT_VARIANTS } from './scouts';
 import { FOG_STYLES } from './fog';
 import { WORLD_COLORS } from './worldColors';
 import { PEOPLE_STYLES } from './peopleStyles';
+import { WORLD_LIFE } from './worldLife';
 import { FAR_FIGURE_STYLES } from './farFigures';
 import { MAP_STYLES } from './mapStyles';
 import { HUD_THEMES } from './hudThemes';
@@ -303,6 +304,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New (from your reference art): one pick proportions everyone (head, hands, overall size), so jobs and soldiers read at play zoom. The preview lines up your picked people beside a storehouse for scale.',
     variants: PEOPLE_STYLES,
+  },
+  {
+    id: 'worldLife',
+    label: 'World Life',
+    description:
+      'New (your notes on World Colors and the ground): wind in the grass, bushes and trees, birds overhead, butterflies and drifting pollen around the view. The preview is a meadow corner with trees and a cottage.',
+    variants: WORLD_LIFE,
   },
   {
     id: 'fog',

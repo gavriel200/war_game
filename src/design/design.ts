@@ -44,6 +44,7 @@ import { MAP_STYLES, type MapStyle } from '../render/catalog/mapStyles';
 import { HUD_THEMES, type HudTheme } from '../render/catalog/hudThemes';
 import { WORLD_COLORS, type WorldColors } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES, type PeopleStyle } from '../render/catalog/peopleStyles';
+import { WORLD_LIFE, type WorldLife } from '../render/catalog/worldLife';
 import { HAWK_VARIANTS, type HawkVariant } from '../render/catalog/hawks';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
@@ -115,6 +116,8 @@ export interface ActiveDesign {
   worldColors: WorldColors;
   /** Everyone's proportions (catalog/peopleStyles.ts); True to Life until picked. */
   peopleStyle: PeopleStyle;
+  /** Wind and ambient life (catalog/worldLife.ts); Still until picked. */
+  worldLife: WorldLife;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -166,5 +169,6 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     hudTheme: resolveVariant(HUD_THEMES, pick('hudTheme')),
     worldColors: resolveVariant(WORLD_COLORS, pick('worldColors')),
     peopleStyle: resolveVariant(PEOPLE_STYLES, pick('peopleStyle')),
+    worldLife: resolveVariant(WORLD_LIFE, pick('worldLife')),
   };
 }

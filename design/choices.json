@@ -67,11 +67,9 @@
     },
     "ground": {
       "selected": "sunny-pasture",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "sunny-pasture": "there is some line around the mountain check that\nand missing some small life in there maybe more bushes or something moving with wind and such grass too fields"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-15T14:05:27.177Z",
@@ -104,9 +102,19 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Round 4 from your reference art: Storybook Meadow and Sunny Pasture (clean bright grass, sandy dirt, no blotches)"
+        },
+        {
+          "at": "2026-12-22T23:09:14.347Z",
+          "selected": "sunny-pasture",
+          "notes": "",
+          "variantNotes": {
+            "sunny-pasture": "there is some line around the mountain check that\nand missing some small life in there maybe more bushes or something moving with wind and such grass too fields"
+          },
+          "resolution": "Rim line round the mountains removed; wind now sways grass, bushes and trees (pick its strength in the new World Life category)"
         }
       ],
-      "updatedAt": "2026-12-22T22:48:57.574Z"
+      "changeSummary": "Rim line round the mountains removed; wind now sways grass, bushes and trees (pick its strength in the new World Life category)",
+      "updatedAt": "2026-12-22T23:09:14.347Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
@@ -954,9 +962,7 @@
       "selected": "dark-veil",
       "status": "final",
       "notes": "",
-      "variantNotes": {
-        "dark-veil": "that is good"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-22T22:03:18.999Z",
@@ -964,17 +970,24 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Round 2: Sunlit Haze and Cloud Sea, light veils so the world stays bright (Dark Veil was the gloomiest thing on screen)"
+        },
+        {
+          "at": "2026-12-22T23:09:17.595Z",
+          "selected": "dark-veil",
+          "notes": "",
+          "variantNotes": {
+            "dark-veil": "that is good"
+          },
+          "resolution": "Kept as is (approved)"
         }
       ],
-      "updatedAt": "2026-12-22T22:49:56.683Z"
+      "updatedAt": "2026-12-22T23:09:17.595Z"
     },
     "baseFlag": {
       "selected": "chevron-banner",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "chevron-banner": "all look great se them all as options to choose"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-23T20:51:41.994Z",
@@ -1000,9 +1013,19 @@
             "crowned-gonfalon": "like all the options make it configurable for player but again when it moves and stuff it glitches and is hiding parts\nin general when starting a game allow to choose the falg - have color choice which will be the color of the player - buildings, people and all\n\nand the symbol if they wan make sure it doesnt clip that its part of the flag itself and moves together"
           },
           "resolution": "Crown, hem and patterns now painted on the cloth (no clipping, waves as one). New game page: pick your color (buildings, people, banner), banner and symbol"
+        },
+        {
+          "at": "2026-12-22T23:09:16.918Z",
+          "selected": "chevron-banner",
+          "notes": "",
+          "variantNotes": {
+            "chevron-banner": "all look great se them all as options to choose"
+          },
+          "resolution": "Chevron Banner is your default; every banner stays choosable on the New game page and the town hall's panel"
         }
       ],
-      "updatedAt": "2026-12-22T22:50:21.536Z"
+      "changeSummary": "Chevron Banner is your default; every banner stays choosable on the New game page and the town hall's panel",
+      "updatedAt": "2026-12-22T23:09:16.918Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
@@ -1064,11 +1087,19 @@
       "selected": "block-folk",
       "status": "final",
       "notes": "",
-      "variantNotes": {
-        "block-folk": "good"
-      },
-      "history": [],
-      "updatedAt": "2026-12-22T22:50:42.401Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-22T23:09:18.279Z",
+          "selected": "block-folk",
+          "notes": "",
+          "variantNotes": {
+            "block-folk": "good"
+          },
+          "resolution": "Kept as is (approved)"
+        }
+      ],
+      "updatedAt": "2026-12-22T23:09:18.279Z"
     },
     "strategicMap": {
       "selected": "war-table",
@@ -1080,8 +1111,8 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "open",
-      "notes": "needs more improving more life yo it more shads and stuff better ui not ccliping out of bounds like we have here - please again look at more indie games and real games screenshots see how you can improve currently number #8 is the best see if you can build on that better",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -1090,30 +1121,56 @@
           "notes": "needs even more improving - please checkout online example this all still looks very web ai style pelease if needed find assets images and stuff and use them as examples please try to use existing stuff to help you",
           "variantNotes": {},
           "resolution": "Round 3 with real art: Carved Oak, Ledger & Leather, Forged Iron (CC0 wood/parchment/iron textures, carved ornament frames, Cinzel/IM Fell headings, engraved symbols instead of emoji)"
+        },
+        {
+          "at": "2026-12-22T23:09:15.679Z",
+          "selected": null,
+          "notes": "needs more improving more life yo it more shads and stuff better ui not ccliping out of bounds like we have here - please again look at more indie games and real games screenshots see how you can improve currently number #8 is the best see if you can build on that better",
+          "variantNotes": {},
+          "resolution": "Round 4 on #8 Ledger & Leather: Leather-bound Ledger (stitched leather binding, burnt edges, leather buttons) and Illuminated Ledger (gold frame, rubric red); order buttons wrap instead of spilling out; text on buttons always readable"
         }
       ],
-      "updatedAt": "2026-12-22T22:51:43.457Z"
+      "changeSummary": "Round 4 on #8 Ledger & Leather: Leather-bound Ledger (stitched leather binding, burnt edges, leather buttons) and Illuminated Ledger (gold frame, rubric red); order buttons wrap instead of spilling out; text on buttons always readable",
+      "updatedAt": "2026-12-22T23:09:15.679Z"
     },
     "worldColors": {
       "selected": "hearth-timber",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hearth-timber": "like this one missing some more details and small life to it with some animations of world and partical effects where its relevant"
-      },
-      "history": [],
-      "updatedAt": "2026-12-22T22:48:31.350Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-22T23:09:15.018Z",
+          "selected": "hearth-timber",
+          "notes": "",
+          "variantNotes": {
+            "hearth-timber": "like this one missing some more details and small life to it with some animations of world and partical effects where its relevant"
+          },
+          "resolution": "Small life and world animation added as the new World Life category: wind in grass/bushes/trees, birds, butterflies, drifting pollen (chimney smoke already there)"
+        }
+      ],
+      "changeSummary": "Small life and world animation added as the new World Life category: wind in grass/bushes/trees, birds, butterflies, drifting pollen (chimney smoke already there)",
+      "updatedAt": "2026-12-22T23:09:15.018Z"
     },
     "peopleStyle": {
       "selected": "true-to-life",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "true-to-life": "this is the style but it doesn need improving better bones and more connected places no clipping cloths and such"
-      },
-      "history": [],
-      "updatedAt": "2026-12-22T22:49:41.328Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-22T23:09:16.301Z",
+          "selected": "true-to-life",
+          "notes": "",
+          "variantNotes": {
+            "true-to-life": "this is the style but it doesn need improving better bones and more connected places no clipping cloths and such"
+          },
+          "resolution": "Ball joints at elbows, wrists, hips and ankles; tunic skirts and aprons split so each half follows its thigh. Capelet with raised arms still to do"
+        }
+      ],
+      "changeSummary": "Ball joints at elbows, wrists, hips and ankles; tunic skirts and aprons split so each half follows its thigh. Capelet with raised arms still to do",
+      "updatedAt": "2026-12-22T23:09:16.301Z"
     }
   },
-  "updatedAt": "2026-12-22T22:51:43.958Z"
+  "updatedAt": "2026-12-22T23:09:18.280Z"
 }

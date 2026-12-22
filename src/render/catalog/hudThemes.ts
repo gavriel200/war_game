@@ -216,6 +216,90 @@ export const HUD_THEMES: readonly HudTheme[] = [
       '--glyph-hole': '#1a1c1f',
     },
   },
+  // Round 4 (user on round 3: "#8 [Ledger & Leather] is the best, build on it:
+  // more life, more shades… better UI, nothing clipping out of bounds; look at
+  // more indie and real game screenshots"). The same parchment, now with depth
+  // the way painted game UIs have it: burnt page edges, a leather binding with
+  // a stitched seam, raised leather buttons with light lettering, and a
+  // stronger ink so muted text still reads on the page.
+  {
+    id: 'ledger-bound',
+    name: 'Leather-bound Ledger',
+    description:
+      'Ledger & Leather bound in dark leather: a stitched seam round every page, burnt edges that darken toward the frame, raised leather buttons with cream lettering, deeper ink. The parchment you liked, with weight and shade.',
+    round: 4,
+    vars: {
+      ...ENGRAVED,
+      '--round': '0',
+      '--display': "'IM Fell English SC', 'Book Antiqua', serif",
+      '--frame-bg':
+        'radial-gradient(ellipse at 50% 40%, rgba(255, 248, 226, 0.28), rgba(120, 76, 32, 0.32) 85%), url(/ui/tex/parchment.jpg) center / 420px',
+      '--card-bg':
+        'linear-gradient(180deg, rgba(255, 252, 240, 0.45), rgba(176, 136, 84, 0.3)), url(/ui/tex/parchment.jpg) 20% 70% / 360px',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(150, 92, 48, 0.55) 0%, rgba(70, 38, 16, 0.88) 100%), url(/ui/tex/leather.jpg) center / 180px',
+      '--btn-text': '#f6e6c4',
+      '--btn-muted': '#d9c29c',
+      '--btn-accent': '#ffd27a',
+      '--btn-hi': '#f6e6c4',
+      '--kbd-text': '#3a2410',
+      '--frame-border-image': 'url(/ui/frame/ink.png) 64 / 18px / 0 stretch',
+      '--frame-stitch': '1.5px dashed rgba(236, 206, 150, 0.75)',
+      '--frame-stitch-offset': '-6px',
+      '--frame-shadow':
+        'inset 0 0 0 4px #5a3418, inset 0 0 0 5px rgba(0, 0, 0, 0.45), inset 0 0 42px rgba(112, 64, 22, 0.5), 0 3px 0 rgba(40, 20, 8, 0.6), 0 14px 32px rgba(0, 0, 0, 0.55)',
+      '--text': '#24170a',
+      '--muted': '#5a4428',
+      '--accent': '#8a2e0c',
+      '--brass': '#5a3418',
+      '--brass-hi': '#7a2e0e',
+      '--brass-dim': 'rgba(90, 52, 24, 0.5)',
+      '--good': '#2f6418',
+      '--bad': '#a0301a',
+      '--info': '#1e4a78',
+      '--inset-bg': 'rgba(255, 246, 224, 0.5)',
+      '--kbd-bg': 'rgba(255, 246, 224, 0.82)',
+      '--glyph-hole': '#e8d6ae',
+    },
+  },
+  {
+    id: 'illuminated-ledger',
+    name: 'Illuminated Ledger',
+    description:
+      'Ledger & Leather as an illuminated manuscript: a fine gold double frame, titles in rubric red, crimson leather buttons with gold lettering, burnt page edges. Rich and festive, still calm to read.',
+    round: 4,
+    vars: {
+      ...ENGRAVED,
+      '--round': '0',
+      '--display': "'IM Fell English SC', 'Book Antiqua', serif",
+      '--frame-bg':
+        'radial-gradient(ellipse at 50% 40%, rgba(255, 250, 232, 0.3), rgba(130, 84, 36, 0.3) 85%), url(/ui/tex/parchment.jpg) center / 420px',
+      '--card-bg':
+        'linear-gradient(180deg, rgba(255, 252, 240, 0.45), rgba(176, 136, 84, 0.28)), url(/ui/tex/parchment.jpg) 20% 70% / 360px',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(168, 46, 30, 0.6) 0%, rgba(84, 16, 10, 0.9) 100%), url(/ui/tex/leather.jpg) center / 180px',
+      '--btn-text': '#f4d68a',
+      '--btn-muted': '#e6c8a0',
+      '--btn-accent': '#ffe08a',
+      '--btn-hi': '#f4d68a',
+      '--kbd-text': '#3a2410',
+      '--frame-border-image': 'url(/ui/frame/goldline.png) 64 / 18px / 0 stretch',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(120, 80, 20, 0.6), inset 0 0 40px rgba(112, 64, 22, 0.45), 0 3px 0 rgba(60, 30, 8, 0.5), 0 14px 32px rgba(0, 0, 0, 0.5)',
+      '--text': '#24170a',
+      '--muted': '#5a4428',
+      '--accent': '#9a1c12',
+      '--brass': '#a07a2a',
+      '--brass-hi': '#9a1c12',
+      '--brass-dim': 'rgba(160, 122, 42, 0.5)',
+      '--good': '#2f6418',
+      '--bad': '#a0301a',
+      '--info': '#1e4a78',
+      '--inset-bg': 'rgba(255, 246, 224, 0.5)',
+      '--kbd-bg': 'rgba(255, 246, 224, 0.82)',
+      '--glyph-hole': '#e8d6ae',
+    },
+  },
 ];
 
 /** Applies a theme's variables to `el` (the page root in the game, a preview host in the lab). */

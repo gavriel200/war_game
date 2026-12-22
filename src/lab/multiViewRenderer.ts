@@ -3,6 +3,7 @@
  * rectangle of its own DOM element (the classic "multiple elements" technique).
  * Much cheaper than one WebGL context per card.
  */
+import { advanceWind } from '../render/wind';
 import { ACESFilmicToneMapping, PCFShadowMap, WebGLRenderer } from 'three';
 import type { PreviewScene } from './previews';
 
@@ -67,6 +68,7 @@ export class MultiViewRenderer {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.time += dt;
+    advanceWind(dt);
 
     const r = this.renderer;
     const width = window.innerWidth;
