@@ -22,8 +22,10 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       ground's rim line is gone. Try in game: `?life=lively-meadow`
 - [ ] **HUD:** build on #8 Ledger & Leather: more life and shading, nothing clipping out of its
       box; study more indie and real game screenshots
-- [ ] **People (True to Life):** better joints: shoulders, elbows, hips and knees connected, no
-      cloth clipping through the body
+- [~] **People (True to Life):** better joints: shoulders, elbows, hips and knees connected, no
+  cloth clipping through the body. Done: ball joints at elbows, wrists, hips and ankles; tunic
+  skirt and apron split so each half follows its thigh. Still open: the capelet when the
+  arms are raised high
 - [ ] **Militia (Hide Warband):** a few animation variants (idle, walk, attack) so a group doesn't
       move in lockstep; nicer models
 - [ ] **Woodcutters' Hall (Camp & Sawpit):** more natural placement of its parts, bigger houses,

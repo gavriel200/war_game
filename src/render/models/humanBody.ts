@@ -129,16 +129,28 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     part(new BoxGeometry(0.04, 0.035, 0.015), GOLD, 0, 0.005, 0.088 * w, torso);
   }
   if (o.tunicSkirt !== undefined) {
-    torsoPiece(hips, o.tunicSkirt, -0.12, 0.13 * w, 0.175 * w, 0.24, 0.72);
+    // A short band on the hips and a flap on each thigh that swings with the leg
+    // (user: "no clipping cloths"; one stiff skirt let the thighs poke through).
+    torsoPiece(hips, o.tunicSkirt, -0.06, 0.13 * w, 0.15 * w, 0.12, 0.72);
+    for (const hip of [m.joints.lHip, m.joints.rHip])
+      part(new CylinderGeometry(0.082 * w, 0.098 * w, 0.17, 10), o.tunicSkirt, 0, -0.075, 0, hip, {
+        scale: [1, 1, 0.92],
+      });
   }
   if (o.dress !== undefined) {
     torsoPiece(hips, o.dress, -0.33, 0.13 * w, 0.27 * w, 0.66, 0.8);
   }
   if (o.apron !== undefined) {
     part(new BoxGeometry(0.22 * w, 0.24, 0.015), o.apron, 0, 0.1, 0.098 * w, torso);
-    part(new BoxGeometry(0.24 * w, 0.32, 0.015), o.apron, 0, -0.17, 0.115 * w, hips, {
-      rotation: [0.08, 0, 0],
-    });
+    // The skirt of the apron in two halves, one on each thigh, so a stride doesn't cut through it.
+    part(new BoxGeometry(0.24 * w, 0.06, 0.015), o.apron, 0, -0.04, 0.112 * w, hips);
+    for (const [hip, side] of [
+      [m.joints.lHip, -1],
+      [m.joints.rHip, 1],
+    ] as const)
+      part(new BoxGeometry(0.125 * w, 0.27, 0.015), o.apron, -side * 0.025 * w, -0.11, 0.085 * w, hip, {
+        rotation: [0.06, 0, 0],
+      });
   }
   if (o.capelet !== undefined) {
     part(new CylinderGeometry(0.11, 0.23 * w, 0.17, 12), o.capelet, 0, p.torso - cy - 0.05, 0, chest, {
@@ -244,6 +256,9 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
   ] as const) {
     part(new CylinderGeometry(0.046 * w, 0.04 * w, p.upperArm, 8), sleeve, 0, -p.upperArm / 2, 0, shoulder);
     part(new CylinderGeometry(0.04 * w, 0.032 * w, p.forearm, 8), forearmColor, 0, -p.forearm / 2, 0, elbow);
+    // Ball joints so a bent elbow or wrist stays closed (user: "more connected places").
+    part(new SphereGeometry(0.044 * w, 8, 6), o.sleeves === 'rolled' ? sleeve : forearmColor, 0, 0, 0, elbow);
+    part(new SphereGeometry(0.033 * w, 8, 6), forearmColor, 0, 0.005, 0, hand);
     if (o.sleeves === 'rolled') {
       part(new CylinderGeometry(0.046 * w, 0.046 * w, 0.04, 8), sleeve, 0, -0.01, 0, elbow);
     }
@@ -275,6 +290,8 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     [m.joints.rHip, m.joints.rKnee, m.joints.rAnkle],
   ] as const) {
     part(new CylinderGeometry(0.068 * w, 0.052 * w, p.thigh, 8), o.trousers, 0, -p.thigh / 2, 0, hip);
+    part(new SphereGeometry(0.067 * w, 8, 6), o.trousers, 0, 0, 0, hip);
+    part(new SphereGeometry(0.047 * w, 8, 6), o.boots, 0, 0, 0, ankle);
     part(new SphereGeometry(0.052 * w, 8, 6), o.trousers, 0, 0, 0, knee);
     part(new CylinderGeometry(0.05 * w, 0.038 * w, p.shin * 0.5, 8), o.trousers, 0, -p.shin * 0.25, 0, knee);
     part(new CylinderGeometry(0.048 * w, 0.046 * w, p.shin * 0.55, 8), o.boots, 0, -p.shin * 0.73, 0, knee);
