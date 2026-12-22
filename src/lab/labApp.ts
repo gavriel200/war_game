@@ -20,6 +20,7 @@ import {
   resolveVariant,
 } from '../design/choices';
 import { designFromChoices } from '../design/design';
+import { setColorSwap } from '../render/models/geometryKit';
 import { CATALOG, type CategoryInfo, categoryInfo } from '../render/catalog/index';
 import type { CatalogCategory, VariantMeta } from '../render/catalog/types';
 import { ChoicesClient, type SaveStatus } from './choicesClient';
@@ -199,6 +200,8 @@ export class LabApp {
       turntable: params.get('spin') !== '0',
       design: designFromChoices(this.choices),
     };
+    // Every preview is painted in the picked World Colors (that category's own previews swap their own).
+    setColorSwap(this.settings.design.worldColors.swap);
     this.renderer = new MultiViewRenderer(this.content, Number(params.get('time') ?? 0) || 0);
 
     this.nav.addEventListener('click', (e) => {
@@ -273,6 +276,7 @@ export class LabApp {
 
   private refreshDesign(): void {
     this.settings.design = designFromChoices(this.choices);
+    setColorSwap(this.settings.design.worldColors.swap);
   }
 
   private replaceChoices(fresh: DesignChoices): void {

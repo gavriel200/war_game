@@ -66,4 +66,31 @@ export const FOG_STYLES: readonly FogStyle[] = [
     softness: 2,
     drift: 0.4,
   },
+  // Round 2 (user's reference art: bright, sunny, "less web… more a real RTS"):
+  // the Dark Veil's black blobs were the gloomiest thing on screen. These keep
+  // the unknown hidden but read as weather over a sunny world, not a hole.
+  {
+    id: 'sunlit-haze',
+    name: 'Sunlit Haze',
+    description:
+      'A warm, pale haze: unknown land under thick sunlit cloud, land seen before only lightly washed, with a wide soft edge. The world stays bright.',
+    round: 2,
+    color: 0xe8e0cc,
+    explored: 0.28,
+    unexplored: 0.9,
+    softness: 3,
+    drift: 0.6,
+  },
+  {
+    id: 'cloud-sea',
+    name: 'Cloud Sea',
+    description:
+      'Unknown land lies under drifting white-blue cloud, like looking down from above the weather; land seen before is barely veiled, so your towns stay clear.',
+    round: 2,
+    color: 0xdfe9f2,
+    explored: 0.22,
+    unexplored: 0.95,
+    softness: 3.5,
+    drift: 1,
+  },
 ];

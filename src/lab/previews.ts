@@ -98,6 +98,8 @@ import {
 import type { HumanModel } from '../render/models/humanRig';
 import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
+import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
+import { currentColorSwap, setColorSwap } from '../render/models/geometryKit';
 import { PALETTE } from '../render/palette';
 import { createTerrainMesh } from '../render/terrainView';
 import { stumpGeometry, treeGeometry } from '../render/views/treeView';
@@ -886,6 +888,47 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return waterPatch(resolveVariant(WATER_STYLES, variantId), s);
     case 'fog':
       return fogPatch(resolveVariant(FOG_STYLES, variantId), s);
+    case 'worldColors': {
+      // A small town in the picked models, painted with this option's colors and lit by its daylight.
+      const variant = resolveVariant(WORLD_COLORS, variantId);
+      const before = currentColorSwap();
+      setColorSwap(variant.swap);
+      try {
+        const town = new Group();
+        const place = (root: Object3D, x: number, z: number, rotY = 0): void => {
+          root.position.set(x, 0, z);
+          root.rotation.y = rotY;
+          town.add(root);
+        };
+        const hall = s.design.townHall.build(s.teamColor);
+        hall.setWoodStock(120);
+        place(hall.root, 0, -1);
+        const store = s.design.storehouse.build(s.teamColor);
+        store.setStock({ wood: 220, stone: 0, gold: 0 }, { wood: 300, stone: 0, gold: 0 });
+        place(store.root, -8, 2.5, 0.5);
+        const camp = s.design.woodcutters.build(s.teamColor);
+        camp.setLevel(3, false);
+        place(camp.root, 7.5, 3, -0.5);
+        const yard = s.design.wallwright.build(s.teamColor);
+        yard.setLevel(4, false);
+        place(yard.root, -4, 8, 0.3);
+        place(s.design.workshop.build(s.teamColor).root, 4, 8.5, -0.3);
+        place(s.design.forester.build(s.teamColor).root, 8.5, -5, -1);
+        for (const [i, [x, z]] of [
+          [1.5, 5],
+          [-1.2, 5.6],
+          [0.3, 6.6],
+        ].entries()) {
+          const m =
+            i === 2 ? s.design.militia.build(s.teamColor, 'spearman') : s.design.worker.build(s.teamColor);
+          animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 1 + i });
+          place(m.root, x ?? 0, z ?? 0, i * 0.8);
+        }
+        return showcase(s, town, 14, 0.62, 0.95, 0.7, variant.light);
+      } finally {
+        setColorSwap(before);
+      }
+    }
   }
 }
 
@@ -948,9 +991,15 @@ function numeral(level: number): Object3D {
   return mesh;
 }
 
-function lights(scene: Scene, radius: number): void {
-  scene.add(new HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.5));
-  const sun = new DirectionalLight(PALETTE.sun, 2.6);
+function lights(scene: Scene, radius: number, light?: Daylight): void {
+  scene.add(
+    new HemisphereLight(
+      light?.hemiSky ?? PALETTE.hemiSky,
+      light?.hemiGround ?? PALETTE.hemiGround,
+      light?.hemiIntensity ?? 1.5,
+    ),
+  );
+  const sun = new DirectionalLight(light?.sun ?? PALETTE.sun, light?.sunIntensity ?? 2.6);
   sun.position.set(-radius * 1.6, radius * 2.6, radius * 1.1);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -972,10 +1021,12 @@ function showcase(
   elevation = 0.5,
   zoom = 1,
   azimuth = 0.7,
+  /** Daylight (World Colors): the picked one unless a preview shows another. */
+  light: Daylight = s.design.worldColors.light,
 ): PreviewScene {
   const scene = new Scene();
-  scene.background = new Color(PALETTE.skyHorizon);
-  lights(scene, standRadius);
+  scene.background = new Color(light.skyHorizon);
+  lights(scene, standRadius, light);
 
   const stand = new Mesh(
     new CircleGeometry(standRadius, 48).rotateX(-Math.PI / 2),

@@ -4,6 +4,19 @@ The one list of everything asked and not yet done (rule in CLAUDE.md). Add each
 request here at the start of a task; tick `[x]` when it merges into master,
 `[~]` + a note when partly done. Older detail checklists live beside this file.
 
+## 2026-12-22: art direction pass from the user's reference images ([plan](art-direction-2026-12-22.md))
+
+- [x] Audit against the references (screenshots of built towns): ground blotches, black fog, brown
+      sameness of buildings, small samey people, murky materials
+- [x] Phase 1: World Colors (new lab category, 4 looks recolor every building + daylight), Ground
+      round 4 (Storybook Meadow, Sunny Pasture), Fog round 2 (Sunlit Haze, Cloud Sea)
+- [ ] Pick World Colors, a new ground and a new fog in the lab
+- [ ] Phase 2: people distinct at a glance (new rounds per unit category)
+- [ ] Phase 3: buildings distinct at a glance (signature silhouettes, roof color families, props)
+- [ ] Phase 4: world dressing (paths, bushes, flowers, carts, water foam)
+- [ ] Phase 5: RTS interface (bottom command card with icon grid, idle/army buttons, minimap tools)
+- [ ] Phase 6: scale (flow fields, instanced skinned units, terrain LOD, sim in a worker)
+
 ## 2026-12-21: lab notes round (flag, camps, HUD)
 
 - [x] Record picks: hawk (red-tailed buzzard), far figures (block folk), strategic map (war table) final

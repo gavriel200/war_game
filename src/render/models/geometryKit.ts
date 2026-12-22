@@ -32,6 +32,22 @@ export const PAINTED_GRASS = new MeshLambertMaterial({ vertexColors: true });
 
 export type Vec3Tuple = [number, number, number];
 
+/** Material color swaps of the World Colors pick (catalog/worldColors.ts); null = none. */
+let colorSwap: ReadonlyMap<number, number> | null = null;
+
+/**
+ * Sets the color swap applied when parts are painted from now on. The game
+ * sets it once before building any model; the lab around each preview.
+ */
+export function setColorSwap(swap: ReadonlyMap<number, number> | null): void {
+  colorSwap = swap && swap.size > 0 ? swap : null;
+}
+
+/** The swap in force (to restore it after a temporary one). */
+export function currentColorSwap(): ReadonlyMap<number, number> | null {
+  return colorSwap;
+}
+
 export interface PaintOptions {
   at?: Vec3Tuple;
   rot?: Vec3Tuple;
@@ -67,7 +83,7 @@ export function painted(
 
   const count = g.getAttribute('position').count;
   const colors = new Float32Array(count * 3);
-  const base = new Color(color);
+  const base = new Color(typeof color === 'number' ? (colorSwap?.get(color) ?? color) : color);
   const c = new Color();
   const jitter = o.jitter ?? 0.05;
   const seed = o.seed ?? 0;
