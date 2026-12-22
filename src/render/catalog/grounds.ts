@@ -388,7 +388,8 @@ export const GROUND_STYLES: readonly GroundStyle[] = [
     patches: { color: 0x9cc858, amount: 0.25, scale: 0.05 },
     texture: { kind: 'strokes', strength: 0.12, tileMeters: 8, grit: 0.25 },
     speckle: 0.06,
-    walkable: { rim: 0.25, rockFacets: true },
+    // No dark rim at the walkable edge (user: "there is some line around the mountain").
+    walkable: { rim: 0, rockFacets: true },
   },
   {
     id: 'sunny-pasture',
@@ -414,6 +415,7 @@ export const GROUND_STYLES: readonly GroundStyle[] = [
     patches: { color: 0xa6c254, amount: 0.3, scale: 0.06 },
     texture: { kind: 'tufted', strength: 0.14, tileMeters: 6, grit: 0.25 },
     speckle: 0.06,
-    walkable: { rim: 0.25, rockFacets: true },
+    // No dark rim at the walkable edge (user: "there is some line around the mountain").
+    walkable: { rim: 0, rockFacets: true },
   },
 ];

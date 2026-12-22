@@ -14,7 +14,7 @@ import type { World } from '../sim/world';
 import type { FloraStyle } from './catalog/flora';
 import type { GroundStyle } from './catalog/grounds';
 import type { RockStyle } from './catalog/rocks';
-import { PAINTED_FLAT, PAINTED_GRASS } from './models/geometryKit';
+import { PAINTED_FLAT, PAINTED_FLORA, PAINTED_GRASS } from './models/geometryKit';
 import { groundBareness } from './terrainStyle';
 import { TRENCH_RIM, trenchDistance } from './groundDip';
 
@@ -166,7 +166,7 @@ function scatterItem(
   scale: readonly [number, number],
   cluster: readonly [number, number] | undefined,
 ): InstancedMesh {
-  const mesh = instanced(geometry, PAINTED_FLAT, target, 'flora');
+  const mesh = instanced(geometry, PAINTED_FLORA, target, 'flora');
   mesh.castShadow = (geometry.boundingSphere?.radius ?? 0) > 0.3;
   mesh.receiveShadow = true;
   const dummy = new Object3D();

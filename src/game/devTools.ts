@@ -21,6 +21,8 @@
  *   ?far=pawns     far units as this far-figure look (lab Far-away People; ?far=0 off)
  *   ?gfx=low       graphics preset (high | medium | low; also in the Dev tab)
  *   ?hud=iron-slate a HUD theme (lab HUD Theme) before it is picked
+ *   ?life=lively-meadow, ?colors=storybook-tiles, ?people=storybook  World Life, World Colors,
+ *                  People Style options before they are picked (designWithTrials)
  *   ?map=1         open the strategic map (Tab)
  *   ?fps=1         the FPS meter in the top bar
  *   ?batch=0       draw every model part on its own (no merging; to compare performance)
@@ -34,6 +36,10 @@
  *   ?map=frontier  play the big map (mountains, river) instead of the starter map
  *                  (read by main.ts, since the map is chosen before the game exists)
  */
+import type { ActiveDesign } from '../design/design';
+import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
+import { WORLD_COLORS } from '../render/catalog/worldColors';
+import { WORLD_LIFE } from '../render/catalog/worldLife';
 import { isGraphicsQuality } from './graphicsQuality';
 import { FAR_FIGURE_STYLES } from '../render/catalog/farFigures';
 import { setRaids } from '../sim/systems/raids';
@@ -282,4 +288,22 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (cam && cam.length >= 2 && cam.every(Number.isFinite)) {
     game.camera.jumpTo({ x: cam[0] ?? 0, z: cam[1] ?? 0 }, cam[2]);
   }
+}
+
+/**
+ * Dev: the design with lab options tried before they are picked
+ * (`?life=`, `?colors=`, `?people=`); these shape models when they are built,
+ * so they apply before the game is made. Unknown ids are ignored.
+ */
+export function designWithTrials(design: ActiveDesign, search: string): ActiveDesign {
+  const params = new URLSearchParams(search);
+  const life = WORLD_LIFE.find((v) => v.id === params.get('life'));
+  const colors = WORLD_COLORS.find((v) => v.id === params.get('colors'));
+  const people = PEOPLE_STYLES.find((v) => v.id === params.get('people'));
+  return {
+    ...design,
+    ...(life ? { worldLife: life } : {}),
+    ...(colors ? { worldColors: colors } : {}),
+    ...(people ? { peopleStyle: people } : {}),
+  };
 }

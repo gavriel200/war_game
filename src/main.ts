@@ -1,7 +1,7 @@
 import './ui/fonts.css';
 import './ui/hud.css';
 import { loadActiveDesign } from './design/activeDesign';
-import { installDevTools, mapLayoutFromUrl } from './game/devTools';
+import { designWithTrials, installDevTools, mapLayoutFromUrl } from './game/devTools';
 import { Game, LOCAL_PLAYER } from './game/game';
 import { playScenarioFromUrl } from './game/scenarioLoader';
 
@@ -11,7 +11,9 @@ if (!container) throw new Error('#app container missing');
 const layout = import.meta.env.DEV ? mapLayoutFromUrl(window.location.search) : undefined;
 // ?scenario=hall2 … starts from a town the scripted player built (dev only).
 const world = import.meta.env.DEV ? await playScenarioFromUrl(window.location.search, container) : undefined;
-const game = new Game(container, await loadActiveDesign(), {
+const picked = await loadActiveDesign();
+const design = import.meta.env.DEV ? designWithTrials(picked, window.location.search) : picked;
+const game = new Game(container, design, {
   ...(layout ? { layout } : {}),
   ...(world ? { world } : {}),
 });

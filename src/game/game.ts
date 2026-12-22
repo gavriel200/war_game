@@ -82,6 +82,8 @@ import { IncomeTracker } from '../ui/income';
 import { applyHudTheme, HUD_THEMES } from '../render/catalog/hudThemes';
 import { setColorSwap } from '../render/models/geometryKit';
 import { setPeopleShape } from '../render/models/peopleShape';
+import { advanceWind, setWindStrength } from '../render/wind';
+import { AmbientLife } from '../render/ambientLife';
 import type { Vec2 } from '../sim/core/vec2';
 import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
 import {
@@ -327,6 +329,8 @@ export class Game {
   private readonly ctx: SceneContext;
   private readonly view: WorldView;
   private readonly effects: Effects;
+  /** Birds, butterflies and motes around the view (World Life pick). */
+  private readonly life: AmbientLife;
   /** null on maps without a river. */
   private readonly water: WaterView | null;
   private navOverlay: NavOverlay | null = null;
@@ -411,6 +415,7 @@ export class Game {
     // World Colors: every model built from here on is painted with the pick's materials.
     setColorSwap(design.worldColors.swap);
     setPeopleShape(design.peopleStyle.shape);
+    setWindStrength(design.worldLife.wind);
     // A jump-in scenario hands over a world already played (sim/scenarios.ts).
     // Your color (New game page) is the player's from the start: buildings, people, banner.
     this.world =
@@ -439,6 +444,8 @@ export class Game {
     this.view = new WorldView(this.ctx.scene, this.world, design);
     this.initBanners(design.baseFlag);
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
+    this.life = new AmbientLife(design.worldLife, (x, z) => terrainHeight(this.world.terrain, x, z));
+    this.ctx.scene.add(this.life.root);
     const team = getPlayer(this.world, LOCAL_PLAYER).color;
     this.teamHex = `#${team.toString(16).padStart(6, '0')}`;
     this.hud = new Hud(
@@ -790,6 +797,8 @@ export class Game {
       fog: this.fog,
     });
     this.effects.update(dt);
+    advanceWind(dt);
+    this.life.update(dt, this.camera.focus);
     const groundChange = this.groundChanges.poll(this.world);
     this.groundOverlay.update(groundChange);
     this.fences.update(this.world);

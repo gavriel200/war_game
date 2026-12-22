@@ -14,10 +14,12 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 
 ## Now: the lab notes of 2026-12-23
 
-- [ ] **Ground (Sunny Pasture):** a dark line around the mountains (the walkable rim): remove it;
+- [x] **Ground (Sunny Pasture):** a dark line around the mountains (the walkable rim): remove it;
       more small life: bushes, grass and fields moving in the wind
-- [ ] **World (Hearth & Timber):** more detail and small life: world animations (wind in grass and
-      trees) and particle effects where they fit (chimney smoke, birds, butterflies, dust, leaves)
+- [x] **World (Hearth & Timber):** more detail and small life: world animations (wind in grass and
+      trees) and particle effects where they fit (chimney smoke, birds, butterflies, dust, leaves).
+      Done as World Life (new lab category: Still, Gentle Breeze, Lively Meadow, Blustery); the
+      ground's rim line is gone. Try in game: `?life=lively-meadow`
 - [ ] **HUD:** build on #8 Ledger & Leather: more life and shading, nothing clipping out of its
       box; study more indie and real game screenshots
 - [ ] **People (True to Life):** better joints: shoulders, elbows, hips and knees connected, no
@@ -46,6 +48,7 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 
 ## Waiting on the user
 
+- [ ] Lab pick: **World Life** (new)
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
 - [ ] Lab picks still open: Militia round 2 (Warband by Kind, Levy Ranks), People Style
       (Storybook, Heroic, Toy Soldier were offered; True to Life picked)
