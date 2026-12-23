@@ -528,3 +528,15 @@ decision → consequences.
   engraved SVG; a theme variable picks one, so older themes keep their look until picked.
 - **Consequences:** About 70 KB of textures and 300 KB of fonts load with the page. New panels
   should use the shared frame tokens to get the ornament.
+
+## 055: Building looks can follow research; small parts animate themselves
+
+- **Context:** The user asked the Wallwright's Yard to "update the stuff around with technology"
+  and the Woodcutters' Hall to have animations. Building models only knew their level.
+- **Decision:** A model may take the owner's researched techs (`setTechs`, fed by `WorldView`
+  from `world.players[owner].techs`; research only grows, so a count check skips repeats) and
+  show each sample once its topic is learned. Moving parts (`models/moving.ts`, `Kit.moving`)
+  animate themselves in `onBeforeRender` like chimney smoke: spin, slide or swing, page clock.
+- **Consequences:** Render reads research state the way unit views already read `hasTech`
+  (Wicker Shields); nothing in the sim changes. Each moving part is one extra draw call: keep
+  them to two or three per building, and only on buildings there are few of.

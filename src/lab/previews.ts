@@ -342,7 +342,26 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         }
         return { m, x, missile, rate: ranged ? 0.45 : 0.7 };
       });
-      return withUpdate(showcase(s, group, 4.6), (_dt, time) =>
+      // A rank behind them, each man his own way of moving (user: "small variants of
+      // animations"): at ease for a while (some with the weapon grounded), then marching on the spot.
+      const rank = Array.from({ length: 8 }, (_, i) => {
+        const m = variant.build(s.teamColor, MILITIA_KINDS[i % 4] ?? 'clubman');
+        if (m.shield) m.shield.visible = true;
+        m.root.position.set((i - 3.5) * 0.75, 0, -2.7 - (i % 2) * 0.25);
+        group.add(m.root);
+        return m;
+      });
+      return withUpdate(showcase(s, group, 4.6), (_dt, time) => {
+        const marching = time % 12 > 7;
+        rank.forEach((m, i) =>
+          animateHuman(m, {
+            action: marching ? 'walk' : 'idle',
+            walkPhase: time * 1.1 + i * 0.13,
+            swing: 0,
+            time: time + i * 3.7,
+            style: (i * 0.6180339887) % 1,
+          }),
+        );
         soldiers.forEach(({ m, x, missile, rate }, i) => {
           const swing = (time * rate + i * 0.27) % 1;
           animateHuman(m, { action: attackAction(m.tool), walkPhase: 0, swing, time: time + i });
@@ -358,8 +377,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
               0.6,
               swing / flight,
             );
-        }),
-      );
+        });
+      });
     }
     case 'trainingYard':
     case 'throwingRange': {

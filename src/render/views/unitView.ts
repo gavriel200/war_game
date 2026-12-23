@@ -350,8 +350,9 @@ export class UnitView {
       action,
       walkPhase: this.walkPhase,
       swing,
-      // Offset per unit so idle villagers never move in unison.
+      // Offset per unit so idle villagers never move in unison, and each their own way of moving.
       time: time + unit.id * 3.7,
+      style: (unit.id * 0.6180339887) % 1,
       load: unit.cargo?.resource ?? 'wood',
       mounted: this.horse !== null,
       falconer: this.perched?.root.visible === true,

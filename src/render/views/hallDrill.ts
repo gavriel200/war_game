@@ -63,6 +63,7 @@ export class HallDrill {
         walkPhase: 0,
         swing: Math.min(1, ((time * pace + i * 0.37) % pause) / 1.0),
         time: time + i * 2.1,
+        style: (i * 0.6180339887) % 1,
       });
     });
   }

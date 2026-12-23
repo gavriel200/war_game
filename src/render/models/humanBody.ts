@@ -153,9 +153,23 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
       });
   }
   if (o.capelet !== undefined) {
-    part(new CylinderGeometry(0.11, 0.23 * w, 0.17, 12), o.capelet, 0, p.torso - cy - 0.05, 0, chest, {
-      scale: [1, 1, 0.8],
+    // The middle sits on the chest, narrow enough that a raised arm clears it; a drape over
+    // each shoulder rides on the arm, so lifting it lifts the cloth (user: "clothes clip").
+    part(new CylinderGeometry(0.11, 0.145 * w, 0.16, 12), o.capelet, 0, p.torso - cy - 0.05, 0, chest, {
+      scale: [1, 1, 0.9],
     });
+    for (const shoulder of [m.joints.lShoulder, m.joints.rShoulder])
+      part(
+        new SphereGeometry(0.068 * w, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        o.capelet,
+        0,
+        -0.012,
+        0,
+        shoulder,
+        {
+          scale: [1.05, 1.25, 1.2],
+        },
+      );
   }
 
   if (o.strap !== undefined) {
