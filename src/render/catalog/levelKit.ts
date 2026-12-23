@@ -16,6 +16,7 @@ import {
   type Object3D,
 } from 'three';
 import { mergeParts, PAINTED_FLAT, painted, shadeVertical, type Vec3Tuple } from '../models/geometryKit';
+import { type Motion, movingPart } from '../models/moving';
 import { chimneySmoke } from '../models/smoke';
 import { gableRoof } from './townHalls';
 import type { ResourceType } from '../../sim/types';
@@ -46,6 +47,40 @@ export class Kit {
   /** Living smoke rising from a chimney top at (x, y, z) (animates itself; see models/smoke.ts). */
   smoke(x: number, y: number, z: number, color = 0xc8c4bc, size = 1): this {
     this.smokes.push(chimneySmoke(x, y, z, color, size, this.smokes.length + Math.abs(x * 3 + z * 7)));
+    return this;
+  }
+
+  /**
+   * Builds `fn`'s pieces around (0, 0) and sets them down at (x, z) turned by
+   * `yaw`: props placed naturally, not on a grid, still merged into one mesh.
+   */
+  group(x: number, z: number, yaw: number, fn: (k: Kit) => void): this {
+    const sub = new Kit();
+    fn(sub);
+    if (sub.parts.length > 0) {
+      const g = mergeParts(sub.parts.splice(0));
+      g.rotateY(yaw);
+      g.translate(x, 0, z);
+      this.parts.push(g);
+    }
+    if (sub.smokes.length > 0) {
+      const wrap = new Group();
+      wrap.position.set(x, 0, z);
+      wrap.rotation.y = yaw;
+      wrap.add(...sub.smokes.splice(0));
+      this.smokes.push(wrap);
+    }
+    return this;
+  }
+
+  /**
+   * A part that moves by itself (models/moving.ts): `fn` builds it around its
+   * pivot, which stands at (x, y, z). One more draw per part: keep them few.
+   */
+  moving(x: number, y: number, z: number, motion: Motion, fn: (k: Kit) => void, phase = 0): this {
+    const sub = new Kit();
+    fn(sub);
+    this.smokes.push(movingPart(sub.mesh(), x, y, z, motion, phase));
     return this;
   }
 

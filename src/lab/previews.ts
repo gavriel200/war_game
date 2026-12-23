@@ -71,7 +71,7 @@ import { HALL_FLAG_SPOT } from '../render/catalog/townHallLevels';
 import { SCOUT_VARIANTS } from '../render/catalog/scouts';
 import { FAR_FIGURE_STYLES, FAR_ROLES } from '../render/catalog/farFigures';
 import { MAP_STYLES } from '../render/catalog/mapStyles';
-import { WALLWRIGHT_VARIANTS } from '../render/catalog/wallwrights';
+import { SAMPLE_TECHS_BY_LEVEL, WALLWRIGHT_VARIANTS } from '../render/catalog/wallwrights';
 import { WOODCUTTERS_VARIANTS } from '../render/catalog/woodcutters';
 import { MapPainter } from '../ui/mapPainter';
 import { addHerds, createStartingScenario } from '../sim/scenario';
@@ -494,8 +494,18 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
     }
     case 'wallwright': {
+      // Yards that follow research show each level with a little more of it learned.
       const variant = resolveVariant(WALLWRIGHT_VARIANTS, variantId);
-      return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
+      return levelRow(s, 4.8, 5, () => {
+        const m = variant.build(s.teamColor);
+        return {
+          root: m.root,
+          setLevel: (l, up) => {
+            m.setLevel(l, up);
+            m.setTechs?.(SAMPLE_TECHS_BY_LEVEL[l - 1] ?? []);
+          },
+        };
+      });
     }
     case 'woodcutters': {
       const variant = resolveVariant(WOODCUTTERS_VARIANTS, variantId);

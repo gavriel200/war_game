@@ -540,6 +540,237 @@ function fellingCamp(team: number): WoodcuttersModel {
   return { root: done.root as Group, setLevel: done.setLevel };
 }
 
+// ---------------------------------------------------------------- round 3: a lived-in sawyers' camp
+// (user on Camp & Sawpit: "like this one but it needs more natural placement of all the
+// elements, maybe bigger houses and better placement for it, and animations"). The hut
+// fills the back of the plot (bigger, a porch over the door), the yard's work is set down
+// at easy angles instead of in rows, and the work moves: the pit saw saws, the grindstone
+// turns, smoke rises from II on (and a hoisted log sways at the Timber Yard).
+
+/** A grindstone's frame and trough; the wheel turns on its own (see `grindWheel`). */
+function grindstoneFrame(k: Kit): void {
+  for (const s of [-1, 1]) k.box(0.06, 0.55, 0.06, TIMBER_DARK, 0, 0.28, s * 0.14);
+  k.box(0.46, 0.14, 0.2, TIMBER, 0, 0.1, 0);
+  k.box(0.4, 0.03, 0.16, 0x4a6a7a, 0, 0.18, 0);
+  k.box(0.03, 0.16, 0.03, IRON, 0, 0.38, 0.19);
+  k.box(0.03, 0.03, 0.1, TIMBER_FRESH, 0, 0.31, 0.23);
+}
+
+/** The grindstone's wheel and axle, turning slowly (an apprentice at the crank). */
+function grindWheel(k: Kit): void {
+  k.moving(0, 0.45, 0, { kind: 'spin', axis: 'z', speed: 2.4 }, (w) => {
+    w.cyl(0.24, 0.08, 0xa49d90, 0, 0, 0, [Math.PI / 2, 0, 0], 12);
+    w.cyl(0.02, 0.36, IRON, 0, 0, 0, [Math.PI / 2, 0, 0], 5);
+    // A dark notch so the turning shows.
+    w.box(0.06, 0.1, 0.085, 0x7d776c, 0.18, 0, 0);
+  });
+}
+
+/** A sawpit along x with its pit saw going up and down in the cut. */
+function workingSawpit(k: Kit, length = 1.6, phase = 0): void {
+  k.box(length, 0.02, 0.52, PIT, 0, 0.012, 0);
+  for (const s of [-1, 1]) k.box(length + 0.1, 0.08, 0.08, EARTH_RIM, 0, 0.04, s * 0.3);
+  for (const s of [-1, 1]) k.box(0.1, 0.1, 0.72, TIMBER_DARK, s * length * 0.38, 0.12, 0);
+  k.log('x', -length / 2, length / 2, 0.3, 0, 0.13, LOGS[1]);
+  k.box(0.55, 0.012, 0.26, SAWDUST, 0.35, 0.44, 0);
+  k.moving(
+    0.1,
+    0.62,
+    0,
+    { kind: 'slide', axis: 'y', amp: 0.2, period: 1.2 },
+    (saw) => {
+      saw.box(0.02, 1.4, 0.12, STEEL, 0, 0, 0);
+      saw.box(0.04, 0.04, 0.36, TIMBER, 0, 0.72, 0);
+      saw.box(0.04, 0.2, 0.04, TIMBER, 0, -0.62, 0.12);
+    },
+    phase,
+  );
+  sawdust(k, length / 2 + 0.15, -0.32, 0.2);
+}
+
+/** Wood chips around a block. */
+function chips(k: Kit, n = 6): void {
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4;
+    const r = 0.3 + (i % 3) * 0.12;
+    k.box(0.1, 0.02, 0.05, TIMBER_FRESH, Math.cos(a) * r, 0.01, Math.sin(a) * r, [0, a, 0]);
+  }
+}
+
+/**
+ * The sawyers' hut: `w` x `d` log walls `h` high (stone footing IV, stone V), a
+ * porch on two posts over the door, a chimney from II, saws on the side wall.
+ * Built around (0, 0), door toward +z.
+ */
+function sawyersHut(k: Kit, level: number, team: number, w: number, d: number, h: number): void {
+  const front = hutBody(k, level, w, d, 0, h);
+  k.box(0.62, 1.25, 0.05, 0x2a1d12, -w * 0.18, 0.63, front + 0.06);
+  k.window(w * 0.25, h * 0.6, front + 0.06, 'z+', 0.42);
+  k.gable(w + 0.4, d + 0.45, h, 1.0, roofColor(level), 0, 0, 'z');
+  // The porch: a little roof on two posts, a bench under it.
+  for (const s of [-1, 1])
+    k.cyl(0.05, h * 0.82, TIMBER_DARK, -w * 0.18 + s * 0.5, (h * 0.82) / 2, front + 0.62, undefined, 6);
+  k.box(1.3, 0.06, 0.75, roofColor(level), -w * 0.18, h * 0.86, front + 0.34, [0.28, 0, 0]);
+  sign(k, team, w * 0.25, h + 0.05, front + 0.1);
+  sawRack(k, w / 2 + 0.03, 0);
+  if (level >= 2) {
+    k.box(0.34, h + 1.0, 0.34, STONE, -w / 2 + 0.3, (h + 1.0) / 2, -d * 0.2);
+    k.box(0.4, 0.08, 0.4, STONE_DARK, -w / 2 + 0.3, h + 1.0, -d * 0.2);
+    k.smoke(-w / 2 + 0.3, h + 1.05, -d * 0.2, 0xc8c4bc, 0.7);
+  }
+}
+
+/** A log store lean-to (open front toward +z), filling with the levels. */
+function logStore(k: Kit, level: number, w = 1.2, d = 1.0): void {
+  for (const [sx, sz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ] as const)
+    k.box(
+      0.08,
+      sz < 0 ? 1.35 : 1.1,
+      0.08,
+      level >= 4 ? STONE_DARK : TIMBER_DARK,
+      (sx * w) / 2,
+      sz < 0 ? 0.68 : 0.55,
+      (sz * d) / 2,
+    );
+  k.box(w + 0.25, 0.07, d + 0.3, roofColor(level), 0, 1.28, 0, [-0.22, 0, 0]);
+  const rows = Math.min(1 + level, 5);
+  for (let r = 0; r < rows; r++)
+    for (let j = 0; j < 4; j++)
+      k.log(
+        'x',
+        -w / 2 + 0.08,
+        w / 2 - 0.08,
+        0.1 + r * 0.19,
+        -d / 2 + 0.2 + j * 0.2,
+        0.095,
+        LOGS[(r + j) % 3] ?? TIMBER,
+      );
+}
+
+function sawyersScaffold(d: Dressing): void {
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.9, 0.6, -1.6, 0.1, 2.5));
+}
+
+/** Camp & Sawpit, lived in: a bigger hut at the back, the work set down at easy angles, moving. */
+function sawyersLodge(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(-0.5, -0.52, 0.06, (h) => sawyersHut(h, lv, team, 2.4, 1.85, 1.8));
+    k.group(1.38, -0.85, -0.05, (s) => logStore(s, lv, 0.85, 1.0));
+    d.only(lv, k);
+  }
+  const one = new Kit();
+  one.group(0.75, 0.95, 0.38, (k) => workingSawpit(k));
+  one.group(-1.45, 0.98, 0.5, (k) => {
+    choppingBlock(k, 0, 0);
+    chips(k);
+  });
+  one.group(-0.45, 1.25, -0.3, (k) => {
+    grindstoneFrame(k);
+    grindWheel(k);
+  });
+  d.from(1, one);
+  const two = new Kit();
+  two.group(1.5, 0.05, -0.12, (k) => plankStack(k, 0, 0, 3, 0.8));
+  d.from(2, two);
+  const three = new Kit();
+  // Firewood stacked under the porch.
+  three.group(-1.42, 0.62, 0.1, (k) => cordwood(k, 0, 0, 0.6, 3));
+  d.from(3, three);
+  const four = new Kit();
+  four.group(0.1, 1.2, 0.9, (k) => maulAndWedges(k, 0, 0));
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, 0.55, 1.55, 0.35, 0.22, 0.5));
+  const five = new Kit();
+  five.group(1.5, 0.05, -0.12, (k) => plankStack(k, 0, 0, 6, 0.8));
+  d.from(5, five);
+  sawyersScaffold(d);
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+/** Sheerlegs with the hoisted log swaying a little on its rope. */
+function swayingSheerlegs(k: Kit, h = 2.3): void {
+  const R = 0.65;
+  const L = Math.hypot(R, h);
+  const t = Math.atan2(R, h);
+  for (const a of [0.3, 0.3 + (2 * Math.PI) / 3, 0.3 + (4 * Math.PI) / 3]) {
+    const dx = -Math.sin(t) * Math.cos(a);
+    const dy = Math.cos(t);
+    const dz = Math.sin(t) * Math.sin(a);
+    k.cyl(0.05, L, LOGS[0], -(dx * L) / 2, h - (dy * L) / 2, -(dz * L) / 2, [0, a, t], 6);
+  }
+  k.moving(0, h, 0, { kind: 'swing', axis: 'x', amp: 0.08, period: 3.4 }, (rope) => {
+    rope.cyl(0.015, h - 1.3, 0xc9b48a, 0, -(h - 1.3) / 2, 0, undefined, 4);
+    rope.box(0.18, 0.08, 0.08, IRON, 0, -(h - 1.3), 0);
+    rope.log('x', -0.6, 0.6, -(h - 1.18), 0, 0.12, LOGS[2]);
+  });
+}
+
+/** The camp as a timber yard: the hut on the right, a covered sawpit on the left, sheerlegs at the back. */
+function timberYardCamp(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(0.66, -0.58, -0.1, (h) => sawyersHut(h, lv, team, 2.2, 1.8, 1.75));
+    // A shed roof on posts over the sawpit, open on all sides.
+    k.group(-0.95, 0.55, 0.22, (r) => {
+      for (const [x, z] of [
+        [-0.85, -0.45],
+        [0.85, -0.45],
+        [-0.85, 0.5],
+        [0.85, 0.5],
+      ] as const)
+        r.cyl(
+          0.05,
+          z < 0 ? 1.75 : 1.5,
+          lv >= 4 ? STONE_DARK : TIMBER_DARK,
+          x,
+          z < 0 ? 0.88 : 0.75,
+          z,
+          undefined,
+          6,
+        );
+      r.box(2.0, 0.07, 1.25, roofColor(lv), 0, 1.66, 0.03, [0.22, 0, 0]);
+    });
+    d.only(lv, k);
+  }
+  const one = new Kit();
+  one.group(-0.95, 0.55, 0.22, (k) => workingSawpit(k, 1.5, 0.4));
+  one.group(1.45, 1.1, -0.6, (k) => {
+    grindstoneFrame(k);
+    grindWheel(k);
+  });
+  one.group(0.35, 1.3, 0.3, (k) => {
+    choppingBlock(k, 0, 0);
+    chips(k, 5);
+  });
+  d.from(1, one);
+  const two = new Kit();
+  two.group(-1.35, -1.15, 0.08, (k) => logPile(k, 0, 0, 1.1, 2));
+  d.from(2, two);
+  const three = new Kit();
+  three.group(-0.45, -1.05, 0, (k) => swayingSheerlegs(k));
+  d.from(3, three);
+  const four = new Kit();
+  four.group(1.75, 0.2, Math.PI / 2 - 0.1, (k) => cordwood(k, 0, 0, 0.9, 3));
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, -0.2, 1.6, 0.9, 0.22, 0.5));
+  const five = new Kit();
+  five.group(-1.35, -1.15, 0.08, (k) => logPile(k, 0, 0, 1.1, 3));
+  five.group(-1.6, 1.35, 0.4, (k) => plankStack(k, 0, 0, 4, 0.7));
+  d.from(5, five);
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -0.5, 1.9, -1.6, 0.4, 2.5));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
 export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
   {
     id: 'axe-house',
@@ -594,5 +825,23 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     round: 2,
     levels: 5,
     build: fellingCamp,
+  },
+  {
+    id: 'sawyers-lodge',
+    name: "Sawyers' Lodge",
+    description:
+      'Camp & Sawpit lived in: a bigger hut filling the back of the yard with a porch and a smoking chimney, the work set down at easy angles (sawpit, chopping block and chips, grindstone), and it moves: the pit saw saws and the grindstone turns. Planks, cordwood, a maul and the banner come with the levels.',
+    round: 3,
+    levels: 5,
+    build: sawyersLodge,
+  },
+  {
+    id: 'timber-yard-camp',
+    name: 'Timber Yard Camp',
+    description:
+      'The camp turned round: the hut on the right, the sawpit under its own shed roof on the left with the saw going, the grindstone turning by the door, and sheerlegs at the back (III) with a hoisted log swaying on its rope. Logs, cordwood and planks pile up with the levels.',
+    round: 3,
+    levels: 5,
+    build: timberYardCamp,
   },
 ];
