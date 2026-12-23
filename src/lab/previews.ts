@@ -106,7 +106,7 @@ import { UNIT_DEFS } from '../sim/config';
 import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
 import { WORLD_LIFE } from '../render/catalog/worldLife';
-import { COTTAGE_STYLES, COTTAGE_TIERS } from '../render/catalog/cottages';
+import { COTTAGE_SHAPES, COTTAGE_STYLES, COTTAGE_TIERS } from '../render/catalog/cottages';
 import { AmbientLife } from '../render/ambientLife';
 import { setWindStrength } from '../render/wind';
 import { currentPeopleShape, setPeopleShape } from '../render/models/peopleShape';
@@ -902,17 +902,18 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'fog':
       return fogPatch(resolveVariant(FOG_STYLES, variantId), s);
     case 'cottages': {
-      // The four tiers in a row, small to grand, on a strip of grass.
+      // The four tiers left to right (small to grand), one row per shape: cottage, longhouse, winged.
       const style = resolveVariant(COTTAGE_STYLES, variantId);
       const row = new Group();
-      for (let t = 1; t <= COTTAGE_TIERS; t++) {
-        const house = new Mesh(style.build(t), PAINTED_FLAT);
-        house.castShadow = true;
-        house.receiveShadow = true;
-        house.position.set((t - 2.5) * 4.2, 0, 0);
-        row.add(house);
-      }
-      return showcase(s, row, 9, 0.45, 0.85, 0.55);
+      for (let sh = 0; sh < COTTAGE_SHAPES; sh++)
+        for (let t = 1; t <= COTTAGE_TIERS; t++) {
+          const house = new Mesh(style.build(t, sh), PAINTED_FLAT);
+          house.castShadow = true;
+          house.receiveShadow = true;
+          house.position.set((t - 2.5) * 5.2, 0, (sh - 1) * 5.2);
+          row.add(house);
+        }
+      return showcase(s, row, 12, 0.45, 0.85, 0.55);
     }
     case 'worldLife': {
       // A meadow corner: grass, flowers and bushes, a few trees, a cottage with smoke; the life

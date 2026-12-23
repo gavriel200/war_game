@@ -10,3 +10,27 @@
   src: url('/ui/fonts/IMFellEnglishSC.ttf') format('truetype');
   font-display: swap;
 }
+@font-face {
+  font-family: 'Alegreya';
+  src: url('/ui/fonts/Alegreya.ttf') format('truetype');
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya SC';
+  src: url('/ui/fonts/AlegreyaSC-Medium.ttf') format('truetype');
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya SC';
+  src: url('/ui/fonts/AlegreyaSC-Bold.ttf') format('truetype');
+  font-weight: 700 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Grenze Gotisch';
+  src: url('/ui/fonts/GrenzeGotisch.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
