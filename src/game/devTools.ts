@@ -20,6 +20,8 @@
  *   ?stress=300    300 extra units (workers gathering, your soldiers, raiders marching in) to measure performance
  *   ?far=pawns     far units as this far-figure look (lab Far-away People; ?far=0 off)
  *   ?gfx=low       graphics preset (high | medium | low; also in the Dev tab)
+ *   ?debug=1       the debug overlay (fps, draw calls, triangles; the backquote key);
+ *   ?debug=2       plus where the visible meshes are (building, node, unit, batches…)
  *   ?hud=iron-slate a HUD theme (lab HUD Theme) before it is picked
  *   ?life=lively-meadow, ?colors=storybook-tiles, ?people=storybook  World Life, World Colors,
  *                  People Style options before they are picked (designWithTrials)
@@ -225,6 +227,8 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('highlight') === '1') game.showHighlights(true);
   if (params.get('fog') === '0') game.setFog(false);
   if (params.get('fps') === '1') game.setFpsMeter(true);
+  if (params.get('debug') === '1' || params.get('debug') === '2')
+    game.toggleDebugOverlay(params.get('debug') === '2');
   if (params.get('map') === '1') game.openMap();
   const hud = params.get('hud');
   if (hud) game.setHudTheme(hud);

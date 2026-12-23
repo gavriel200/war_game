@@ -5,7 +5,7 @@
 import { ReachRings } from '../render/reachRings';
 import { workforceView, type WorkforceView } from '../ui/workforce';
 import { rulesView, type RulesView } from '../ui/rules';
-import { Group, type Mesh, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { Group, type Mesh, type Object3D, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CameraController } from '../input/cameraController';
 import { InputController } from '../input/inputController';
 import { Picker } from '../input/picking';
@@ -821,6 +821,11 @@ export class Game {
     updateSun(this.ctx.sun, this.camera.focus, this.camera.viewDistance);
     this.ctx.sky.position.copy(this.ctx.camera.position);
     this.highlighter.setTargets(this.view.highlightTargets(this.selection, this.input.hover));
+    // Count the whole frame (the scene, then the outline and the copy to the canvas),
+    // not just the last pass: the debug overlay's draw calls read this.
+    const info = this.ctx.renderer.info;
+    info.autoReset = false;
+    info.reset();
     this.highlighter.render();
     this.renderPortrait();
 
@@ -1335,6 +1340,7 @@ export class Game {
           `triangles  ${info.triangles}`,
           `units      ${this.world.units.size}`,
           `trees      ${this.world.nodes.size}`,
+          ...(this.meshReportOn ? this.meshReport() : []),
         ].join('\n'),
       );
     }
@@ -1534,6 +1540,30 @@ export class Game {
   private homePosition(): { x: number; z: number } {
     const hall = [...this.world.buildings.values()].find((b) => b.owner === LOCAL_PLAYER);
     return hall ? hall.pos : { x: 0, z: 0 };
+  }
+
+  /** Dev: shows the debug overlay (fps, draw calls, triangles), as the backquote key does. */
+  toggleDebugOverlay(detail = false): void {
+    this.hud.toggleDebug();
+    this.meshReportOn = detail;
+  }
+
+  /** Dev (`?debug=2`): where the visible meshes are, by group under the world, most first. */
+  private meshReportOn = false;
+  private meshReport(): string[] {
+    const counts = new Map<string, number>();
+    const walk = (o: Object3D, label: string, depth: number): void => {
+      if (!o.visible) return;
+      const kind = o.userData['pickKind'] as string | undefined;
+      const here = kind ?? (depth <= 2 ? o.name || o.type : label);
+      if ((o as Mesh).isMesh) counts.set(here, (counts.get(here) ?? 0) + 1);
+      for (const c of o.children) walk(c, here, depth + 1);
+    };
+    walk(this.ctx.scene, 'scene', 0);
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([k, n]) => `${k.slice(0, 11).padEnd(11)}${n}`);
   }
 
   /** First launch (no arms chosen yet): opens on the New game page to choose them. */

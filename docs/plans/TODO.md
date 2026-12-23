@@ -17,9 +17,12 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 - [x] **Birds (and butterflies, pollen) move with the camera:** anchor them in the world
 - [x] **Selecting a building is hard:** clicking its base/footprint should select it
 - [x] **Upgradable buildings:** a button on their panel that opens their research tree
-- [ ] **Far-away look sooner and for everything:** Far-away People from a closer zoom, for every
-      unit; simple far looks for buildings and trees too (less to draw when more is on screen);
-      super simple animations for the far figures
+- [~] **Far-away look sooner and for everything:** Far-away People from a closer zoom, for every
+  unit; simple far looks for buildings and trees too (less to draw when more is on screen);
+  super simple animations for the far figures. Done: people turn into far figures from 38 m
+  (was 55; Medium 30, Low 24) and bob when walking, sway when working; still trees drawn as
+  one instanced batch per shape. Wood End at play zoom: 4,368 → 269 draw calls. Still open:
+  low-poly far trees and far buildings (1.35 M triangles, mostly grass and tree detail)
 - [ ] **Town life:** small ordinary houses appear over time around buildings and along paths
       (cosmetic, don't block walking), slowly growing and improving as the player's town grows
 - [ ] **Lab notes still open:**
