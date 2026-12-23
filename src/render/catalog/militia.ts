@@ -285,4 +285,107 @@ export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
           : { shape: 'round', face: team, rim: 0x6a4428, boss: 0x5a5652 },
     ),
   },
+  // Round 3 (user on Hide Warband: "needs even more improving for animations, small variants
+  // of animations, but also the models could be better, nicer to look at"). Every soldier now
+  // moves their own way (gait, idle tempo, a sentry stance with the weapon grounded); these two
+  // keep the warband's hide-and-fur character with friendlier, clearer figures: light faces
+  // (no dark beard or hood hiding them), the team color on bigger areas, the capelet in pieces
+  // that move with the arms, and each kind's own headgear.
+  {
+    id: 'warband-refined',
+    name: 'Hide Warband, Refined',
+    description:
+      'Your Hide Warband made friendlier and clearer: open faces with short brown beards, team tunics down to the thigh, hide capelets over the shoulders that lift with the arms, fur caps for clubmen, a team hood for spearmen, a leather cap for javelineers, a knit cap for slingers. With Wicker Shields: round team shields with a hide rim.',
+    round: 3,
+    build: militia(
+      (team, kind) => {
+        const melee = kind === 'clubman' || kind === 'spearman';
+        return {
+          build: kind === 'clubman' ? 'broad' : melee ? 'normal' : 'slim',
+          skin: SKIN,
+          hair: 0x6a4024,
+          hairStyle: kind === 'slinger' ? 'long' : 'short',
+          ...(melee ? { beard: 0x7a4a28 } : {}),
+          shirt: team,
+          sleeves: melee ? 'long' : 'rolled',
+          tunicSkirt: team,
+          trousers: 0x4a4038,
+          boots: BOOT,
+          belt: LEATHER,
+          legWraps: 0xc8b898,
+          bracers: LEATHER_DARK,
+          ...(kind === 'clubman'
+            ? { capelet: HIDE, furCollar: 0x7a6248, hat: { kind: 'furCap' as const, color: HIDE } }
+            : {}),
+          ...(kind === 'spearman'
+            ? { capelet: HIDE, hood: team, backShield: { face: team, rim: HIDE } }
+            : {}),
+          ...(kind === 'javelineer'
+            ? {
+                vest: HIDE,
+                backJavelins: 0x9a7a4a,
+                strap: LEATHER_DARK,
+                hat: { kind: 'leatherCap' as const, color: HIDE },
+              }
+            : {}),
+          ...(kind === 'slinger'
+            ? {
+                apron: HIDE,
+                pouch: LEATHER,
+                strap: LEATHER_DARK,
+                hat: { kind: 'knitCap' as const, color: team },
+              }
+            : {}),
+        };
+      },
+      (team) => ({ shape: 'round', face: team, rim: HIDE, boss: 0x5a5652 }),
+    ),
+  },
+  {
+    id: 'painted-warband',
+    name: 'Painted Warband',
+    description:
+      'Bright storybook soldiers: big team tunics over pale linen, padded coats for the melee men, a steel kettle hat on clubmen and a nasal helm on spearmen, linen coifs and team capelets on the throwers; everyone clean-faced and easy to read from far. With Wicker Shields: a tall team kite with a gold rim for spearmen, a round team board with a steel rim for clubmen.',
+    round: 3,
+    build: militia(
+      (team, kind) => {
+        const melee = kind === 'clubman' || kind === 'spearman';
+        return {
+          build: kind === 'clubman' ? 'broad' : melee ? 'normal' : 'slim',
+          skin: kind === 'javelineer' ? SKIN_TAN : SKIN,
+          hair: 0x8a5a30,
+          hairStyle: 'short',
+          shirt: melee ? team : LINEN,
+          sleeves: 'long',
+          tunicSkirt: team,
+          quilted: melee,
+          trousers: 0x5a4c3e,
+          boots: BOOT,
+          belt: LEATHER_DARK,
+          ...(kind === 'clubman' ? { hat: { kind: 'kettleHat' as const, color: team } } : {}),
+          ...(kind === 'spearman' ? { hat: { kind: 'nasalHelm' as const, color: team } } : {}),
+          ...(kind === 'javelineer'
+            ? {
+                capelet: team,
+                backJavelins: 0x9a7a4a,
+                strap: LEATHER_DARK,
+                hat: { kind: 'coif' as const, color: LINEN },
+              }
+            : {}),
+          ...(kind === 'slinger'
+            ? {
+                capelet: team,
+                pouch: LEATHER,
+                strap: LEATHER_DARK,
+                hat: { kind: 'coif' as const, color: LINEN },
+              }
+            : {}),
+        };
+      },
+      (team, kind) =>
+        kind === 'spearman'
+          ? { shape: 'kite', face: team, rim: GOLD_TRIM, boss: GOLD_TRIM }
+          : { shape: 'round', face: team, rim: STEEL_RIM, boss: STEEL_RIM },
+    ),
+  },
 ];

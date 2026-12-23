@@ -746,7 +746,22 @@ export interface HumanAnimState {
   mounted?: boolean;
   /** A hawk on the left fist: the forearm held forward and steady (standing or walking). */
   falconer?: boolean;
+  /**
+   * This person's way of moving, 0–1 (from their id): arm swing, stride, lean
+   * and bounce when walking, idle tempo and stance (user: "small variants of
+   * animations" so a group doesn't move in lockstep). Leave out for the plain cycle.
+   */
+  style?: number;
 }
+
+/** An independent 0–1 trait `k` of a style (gait, tempo, stance… differ from one another). */
+function trait(style: number, k: number): number {
+  const v = Math.sin(style * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** Soldiers' weapons that can stand grounded beside them at ease (a sentry's stance). */
+const GROUNDABLE: ReadonlySet<HumanTool> = new Set(['spear', 'club', 'javelin']);
 
 /** The attack animation for what a soldier holds (riders strike and thrust from the saddle too). */
 export function attackAction(tool: HumanTool): HumanAction {
@@ -769,10 +784,13 @@ const scratch = pose({});
 export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   const p = scratch;
   let spin = 0;
+  const style = s.style;
+  let grounded = false;
   if (s.action === 'walk' || s.action === 'carry') {
     const phase = s.walkPhase - Math.floor(s.walkPhase);
     if (phase < 0.5) sample(WALK_KEYS, phase * 2, p);
     else mirrorInPlace(sample(WALK_KEYS, (phase - 0.5) * 2, p));
+    if (style !== undefined) personalGait(p, style);
     if (s.action === 'carry') {
       // Forearms cradle the log bundle from below (hands under the logs, not
       // through them); the upper back leans back a little against the load.
@@ -810,7 +828,12 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
     spin = slingPose(p, s.swing);
   } else {
     if (s.action === 'climb') climbPose(p, s.walkPhase);
-    else idlePose(p, s.time);
+    else if (style === undefined) idlePose(p, s.time);
+    else {
+      // Each at their own tempo, in one of three stances.
+      idlePose(p, s.time * (0.78 + trait(style, 5) * 0.5));
+      grounded = personalStance(p, style, s.time, GROUNDABLE.has(m.tool));
+    }
   }
 
   if (s.mounted) seatedLegs(p);
@@ -862,7 +885,48 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   // Both hands on the spear in the thrust: the left hand follows the shaft.
   if (m.tool === 'spear' && s.action === 'thrust') gripLeftHandOnShaft(m, SPEAR_GRIP.near, SPEAR_GRIP.far);
   // A walking staff stands upright whatever the arm does (held like a spear it read as a weapon).
-  if (m.tool === 'staff') holdUpright(m);
+  if (m.tool === 'staff' || grounded) holdUpright(m);
+}
+
+/** Walk variety: how far the arms swing, how long the stride, a forward lean, the bounce. */
+function personalGait(p: Pose, style: number): void {
+  const arms = 0.72 + trait(style, 1) * 0.6;
+  const stride = 0.86 + trait(style, 2) * 0.26;
+  const lean = (trait(style, 3) - 0.35) * 0.12;
+  for (const j of ['lShoulder', 'rShoulder'] as const) p.angles[j][0] *= arms;
+  for (const j of ['lHip', 'rHip', 'lKnee', 'rKnee'] as const) p.angles[j][0] *= stride;
+  p.angles.torso[0] += lean * 0.4;
+  p.angles.chest[0] += lean * 0.6;
+  p.angles.neck[0] -= lean * 0.5;
+  p.lift *= 0.6 + trait(style, 4) * 0.8;
+}
+
+/**
+ * Idle stances beyond the plain one: soldiers may stand at ease with the
+ * weapon grounded beside them (a sentry); others rest a hand on the hip or
+ * look about more. Returns whether the weapon stands grounded (held upright).
+ */
+function personalStance(p: Pose, style: number, time: number, weapon: boolean): boolean {
+  const pick = trait(style, 6);
+  if (pick > 0.6 && weapon) {
+    // At ease: the weapon grounded by the right foot, the hand on it at chest height.
+    set(p, 'rShoulder', -0.18, 0, 0.18);
+    set(p, 'rElbow', -1.05, 0, 0);
+    p.angles.chest[0] -= 0.03;
+    return true;
+  }
+  if (pick > 0.6) {
+    // A hand on the hip (the free left arm akimbo).
+    set(p, 'lShoulder', 0.12, 0.35, -0.5);
+    set(p, 'lElbow', -1.55, 0, 0);
+    return false;
+  }
+  if (pick > 0.3) {
+    // Restless: looks about further and more often.
+    p.angles.neck[1] += Math.sin(time * 0.47 + style * 9) * 0.35;
+    p.angles.chest[1] += Math.sin(time * 0.47 + style * 9) * 0.08;
+  }
+  return false;
 }
 
 const handQ = new Quaternion();

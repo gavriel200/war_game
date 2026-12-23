@@ -74,6 +74,12 @@ theme:
   (headings' face; body text keeps `--serif`), `--inset-bg` and `--kbd-bg` (stat boxes, footers,
   key chips: dark on wood, light on parchment). New panels: put them in the shared `.frame`
   rule or give them `border-image: var(--frame-border-image, none)` and these tokens.
+  Type: `--ui-font` is the body and label face (default the system sans-serif; round-5 themes
+  set Alegreya) and `--btn-font` the button face; never write a font family into a rule, use
+  these or `--display`. Buttons: a theme with `buttons: 'bevel'` (sets `data-btn="bevel"` on its
+  root) draws raised game buttons, a rim (`--btn-rim`), lit top edge (`--btn-light`), shaded
+  bottom (`--btn-shade`), inner line (`--btn-inner`) and drop edge (`--btn-drop`) that the button
+  sinks into when pressed. New button classes join the bevel selector in `hud.css`.
   Themes live in `render/catalog/hudThemes.ts`; a new shape or palette is a **new theme option**.
 - **Real materials:** round-3 themes use CC0 photo textures and Kenney's CC0 ornament frames
   from `public/ui/` (credits in `public/ui/CREDITS.md`, fonts under the OFL). Add new art there

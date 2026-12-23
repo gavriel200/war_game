@@ -10,6 +10,8 @@ import type { VariantMeta } from './types';
 export interface HudTheme extends VariantMeta {
   /** CSS custom properties (name → value) overriding hud.css's defaults. */
   readonly vars: Readonly<Record<string, string>>;
+  /** Button style: 'bevel' draws raised game buttons (rim, lit edge, drop) instead of flat ones. */
+  readonly buttons?: 'bevel';
 }
 
 const GRAIN = 'var(--grain)';
@@ -300,10 +302,146 @@ export const HUD_THEMES: readonly HudTheme[] = [
       '--glyph-hole': '#e8d6ae',
     },
   },
+  // Round 5 (user on round 4: "it's ok but still something is missing, maybe the buttons
+  // still look too web, the font maybe; play around with it more"). What made it read as a
+  // web page: a system sans-serif for every label and flat buttons with a hairline border.
+  // These use a book face for all text (Alegreya), small capitals on buttons, and raised,
+  // bevelled buttons that press in, the way painted game interfaces do.
+  {
+    id: 'guild-ledger',
+    name: 'Guild Ledger',
+    description:
+      'The leather-bound ledger with game buttons: raised dark-leather buttons with a brass inner line that press in, Alegreya book type everywhere (no more web font), small-capital labels, titles in a sharp blackletter (Grenze Gotisch).',
+    round: 5,
+    buttons: 'bevel',
+    vars: {
+      ...ENGRAVED,
+      '--round': '0.25',
+      '--ui-font': "'Alegreya', 'Book Antiqua', serif",
+      '--btn-font': "'Alegreya SC', 'Alegreya', serif",
+      '--display': "'Grenze Gotisch', 'IM Fell English SC', serif",
+      '--frame-bg':
+        'radial-gradient(ellipse at 50% 40%, rgba(255, 248, 226, 0.28), rgba(120, 76, 32, 0.34) 85%), url(/ui/tex/parchment.jpg) center / 420px',
+      '--card-bg':
+        'linear-gradient(180deg, rgba(255, 252, 240, 0.45), rgba(176, 136, 84, 0.3)), url(/ui/tex/parchment.jpg) 20% 70% / 360px',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(160, 100, 52, 0.5) 0%, rgba(74, 40, 16, 0.9) 100%), url(/ui/tex/leather.jpg) center / 180px',
+      '--btn-text': '#f8e8c6',
+      '--btn-muted': '#dcc59e',
+      '--btn-accent': '#ffd27a',
+      '--btn-hi': '#f8e8c6',
+      '--btn-rim': '#2a160a',
+      '--btn-inner': 'rgba(222, 176, 98, 0.6)',
+      '--kbd-text': '#3a2410',
+      '--frame-border-image': 'url(/ui/frame/ink.png) 64 / 18px / 0 stretch',
+      '--frame-stitch': '1.5px dashed rgba(236, 206, 150, 0.75)',
+      '--frame-stitch-offset': '-6px',
+      '--frame-shadow':
+        'inset 0 0 0 4px #5a3418, inset 0 0 0 5px rgba(0, 0, 0, 0.45), inset 0 0 42px rgba(112, 64, 22, 0.5), 0 3px 0 rgba(40, 20, 8, 0.6), 0 14px 32px rgba(0, 0, 0, 0.55)',
+      '--text': '#24170a',
+      '--muted': '#5a4428',
+      '--accent': '#8a2e0c',
+      '--brass': '#5a3418',
+      '--brass-hi': '#7a2e0e',
+      '--brass-dim': 'rgba(90, 52, 24, 0.5)',
+      '--good': '#2f6418',
+      '--bad': '#a0301a',
+      '--info': '#1e4a78',
+      '--inset-bg': 'rgba(255, 246, 224, 0.5)',
+      '--kbd-bg': 'rgba(255, 246, 224, 0.82)',
+      '--glyph-hole': '#e8d6ae',
+    },
+  },
+  {
+    id: 'oak-and-parchment',
+    name: 'Oak & Parchment',
+    description:
+      'Parchment pages in a carved oak frame, chunky raised oak buttons with an iron rim and cream lettering, Alegreya throughout, titles in IM Fell small capitals: warm and sturdy, like a castle-builder’s workbench.',
+    round: 5,
+    buttons: 'bevel',
+    vars: {
+      ...ENGRAVED,
+      '--round': '0.3',
+      '--ui-font': "'Alegreya', 'Book Antiqua', serif",
+      '--btn-font': "'Alegreya SC', 'Alegreya', serif",
+      '--display': "'IM Fell English SC', 'Book Antiqua', serif",
+      '--frame-bg':
+        'radial-gradient(ellipse at 50% 40%, rgba(255, 250, 232, 0.3), rgba(130, 84, 36, 0.3) 85%), url(/ui/tex/parchment.jpg) center / 420px',
+      '--card-bg':
+        'linear-gradient(180deg, rgba(255, 252, 240, 0.45), rgba(176, 136, 84, 0.28)), url(/ui/tex/parchment.jpg) 20% 70% / 360px',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(150, 104, 62, 0.35) 0%, rgba(52, 32, 16, 0.8) 100%), url(/ui/tex/oak.jpg) center / 160px',
+      '--btn-text': '#fbefd2',
+      '--btn-muted': '#e0cba6',
+      '--btn-accent': '#ffd98a',
+      '--btn-hi': '#fbefd2',
+      '--btn-rim': '#1d1a17',
+      '--btn-inner': 'rgba(150, 150, 150, 0.55)',
+      '--btn-light': 'rgba(255, 226, 170, 0.5)',
+      '--kbd-text': '#3a2410',
+      '--frame-border-image': 'url(/ui/frame/brass.png) 64 / 18px / 0 stretch',
+      '--frame-shadow':
+        'inset 0 0 0 4px #4a2c14, inset 0 0 0 5px rgba(0, 0, 0, 0.5), inset 0 0 40px rgba(112, 64, 22, 0.45), 0 3px 0 rgba(40, 20, 8, 0.6), 0 14px 32px rgba(0, 0, 0, 0.55)',
+      '--text': '#24170a',
+      '--muted': '#5a4428',
+      '--accent': '#8a2e0c',
+      '--brass': '#4a2c14',
+      '--brass-hi': '#7a2e0e',
+      '--brass-dim': 'rgba(74, 44, 20, 0.5)',
+      '--good': '#2f6418',
+      '--bad': '#a0301a',
+      '--info': '#1e4a78',
+      '--inset-bg': 'rgba(255, 246, 224, 0.5)',
+      '--kbd-bg': 'rgba(255, 246, 224, 0.82)',
+      '--glyph-hole': '#e8d6ae',
+    },
+  },
+  {
+    id: 'painted-keep',
+    name: 'Painted Keep',
+    description:
+      'Bright indie: deep oak panels with cream insets, big rounded buttons in your banner blue with a gold rim and a thick drop edge (they click like toy blocks), Alegreya SC lettering. Closest to the cheerful strategy games in your references.',
+    round: 5,
+    buttons: 'bevel',
+    vars: {
+      ...ENGRAVED,
+      '--round': '0.6',
+      '--ui-font': "'Alegreya', 'Book Antiqua', serif",
+      '--btn-font': "'Alegreya SC', 'Alegreya', serif",
+      '--display': "'Alegreya SC', 'Alegreya', serif",
+      '--frame-bg':
+        'linear-gradient(180deg, rgba(120, 78, 42, 0.5) 0%, rgba(46, 28, 14, 0.85) 100%), url(/ui/tex/oak.jpg) center / 220px',
+      '--card-bg': 'linear-gradient(180deg, rgba(255, 240, 210, 0.14), rgba(0, 0, 0, 0.28))',
+      '--btn-bg': 'linear-gradient(180deg, #4f7fc4 0%, #2c5596 55%, #213f72 100%)',
+      '--btn-text': '#fff6df',
+      '--btn-muted': '#d8e2f2',
+      '--btn-accent': '#ffd76e',
+      '--btn-hi': '#fff6df',
+      '--btn-rim': '#1a2440',
+      '--btn-inner': 'rgba(240, 200, 100, 0.85)',
+      '--btn-light': 'rgba(200, 225, 255, 0.6)',
+      '--btn-drop': '#121a30',
+      '--kbd-text': '#2a1e15',
+      '--frame-border-image': 'url(/ui/frame/goldline.png) 64 / 18px / 0 stretch',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 26px rgba(0, 0, 0, 0.55), 0 3px 0 rgba(20, 10, 4, 0.7), 0 12px 28px rgba(0, 0, 0, 0.55)',
+      '--text': '#fbf0d8',
+      '--muted': '#d6c39c',
+      '--accent': '#ffd76e',
+      '--brass': '#c99a42',
+      '--brass-hi': '#ffe39a',
+      '--brass-dim': 'rgba(201, 154, 66, 0.45)',
+      '--inset-bg': 'rgba(255, 240, 210, 0.1)',
+      '--kbd-bg': 'rgba(255, 240, 210, 0.85)',
+      '--glyph-hole': '#2e1d10',
+    },
+  },
 ];
 
 /** Applies a theme's variables to `el` (the page root in the game, a preview host in the lab). */
 export function applyHudTheme(el: HTMLElement, theme: HudTheme): void {
   for (const t of HUD_THEMES) for (const k of Object.keys(t.vars)) el.style.removeProperty(k);
   for (const [k, v] of Object.entries(theme.vars)) el.style.setProperty(k, v);
+  if (theme.buttons) el.dataset.btn = theme.buttons;
+  else delete el.dataset.btn;
 }

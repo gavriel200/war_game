@@ -7,28 +7,33 @@
  *
  * Each town gets as many houses as its size earns (building levels and
  * roads), one more every few seconds of game time, rising from the ground;
- * they reach the tier of the town hall's level, one house at a time. Spots
- * ring the town's buildings and line its roads, away from footprints, roads,
- * resources, steep ground and water. Placement comes from seeded hashes, so
- * it is the same every frame and every run of the same world.
+ * they reach the tier of the town hall's level, one house at a time. Like the
+ * trodden town ground, they spread outward from the hall (user: "grow from
+ * around the town, like the dirt we walk"): each new house takes the free
+ * spot nearest the core, preferring one beside other houses so lanes and
+ * clusters form, never on a worn path. Spots ring the buildings, line the
+ * roads and fan out from earlier houses. Shape (cottage, longhouse, winged),
+ * size, turn and a slight tint vary per house. Placement comes from seeded
+ * hashes, so it is the same every frame and every run of the same world.
  *
- * Drawn as one instanced mesh per tier (catalog/cottages.ts): a whole town of
- * houses costs four draws.
+ * Drawn as one instanced mesh per tier and shape (catalog/cottages.ts): a
+ * whole town of houses costs at most twelve draws.
  */
-import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
+import { Color, Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { footprintOf } from '../sim/buildings';
-import { TICK_SECONDS } from '../sim/config';
+import { GROUND_WEAR, TICK_SECONDS } from '../sim/config';
 import { hash2Unit } from '../sim/core/noise';
 import { footprintBoundingRadius, footprintDistance } from '../sim/footprint';
+import { cellIndex } from '../sim/nav/navGrid';
 import { terrainHeight, terrainSlope, waterDepth } from '../sim/terrain';
 import type { Building, EntityId } from '../sim/types';
 import type { World } from '../sim/world';
-import { COTTAGE_TIERS, type CottageStyle } from './catalog/cottages';
+import { COTTAGE_SHAPES, COTTAGE_TIERS, type CottageStyle } from './catalog/cottages';
 import { PAINTED_FLAT } from './models/geometryKit';
 
 /** Houses a town earns per point of size (a building level, or four road segments). */
-const HOUSES_PER_POINT = 0.6;
-const MAX_HOUSES_PER_TOWN = 60;
+const HOUSES_PER_POINT = 1.0;
+const MAX_HOUSES_PER_TOWN = 80;
 /** Game seconds between new houses in a town, and between tier improvements. */
 const BUILD_EVERY = 6;
 const IMPROVE_EVERY = 9;
@@ -36,7 +41,7 @@ const IMPROVE_EVERY = 9;
 const RISE_SECONDS = 10;
 /** Clear ground around a house (m) from buildings, roads and other houses. */
 const CLEAR_OF_BUILDINGS = 1.8;
-const CLEAR_OF_HOUSES = 4.3;
+const CLEAR_OF_HOUSES = 4.0;
 const CLEAR_OF_NODES = 2.6;
 
 interface House {
@@ -47,6 +52,9 @@ interface House {
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
+  /** Which of COTTAGE_SHAPES, and a brightness/warmth tint (so no two neighbours match). */
+  readonly shape: number;
+  readonly tint: number;
   tier: number;
   /** Game time (s) it was started. */
   readonly born: number;
@@ -110,7 +118,11 @@ function pointSegmentDistSq(px: number, pz: number, ax: number, az: number, bx: 
   return qx * qx + qz * qz;
 }
 
+/** A candidate spot for the next house. */
+type Spot = Omit<House, 'owner' | 'tier' | 'born'>;
+
 const tmpM = new Matrix4();
+const tmpC = new Color();
 const tmpQ = new Quaternion();
 const tmpP = new Vector3();
 const tmpS = new Vector3();
@@ -126,15 +138,16 @@ export class TownLife {
 
   constructor(style: CottageStyle) {
     this.root.name = 'town-houses';
-    for (let t = 1; t <= COTTAGE_TIERS; t++) {
-      const mesh = new InstancedMesh(style.build(t), PAINTED_FLAT, MAX_HOUSES_PER_TOWN * 4);
-      mesh.count = 0;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.name = `houses-${t}`;
-      this.meshes.push(mesh);
-      this.root.add(mesh);
-    }
+    for (let t = 1; t <= COTTAGE_TIERS; t++)
+      for (let sh = 0; sh < COTTAGE_SHAPES; sh++) {
+        const mesh = new InstancedMesh(style.build(t, sh), PAINTED_FLAT, MAX_HOUSES_PER_TOWN * 2);
+        mesh.count = 0;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.name = `houses-${t}-${sh}`;
+        this.meshes.push(mesh);
+        this.root.add(mesh);
+      }
   }
 
   /** Grows the towns (about once a game second) and redraws the houses. */
@@ -174,6 +187,7 @@ export class TownLife {
     const hall = own.find((b) => b.kind === 'townHall');
     this.walls = hall ? wallSegments(lines, world, owner) : [];
     this.hallPos = hall ? hall.pos : null;
+    this.localNodes = this.nodesNear(world, own);
     const target = Math.min(MAX_HOUSES_PER_TOWN, Math.floor(size * HOUSES_PER_POINT));
     const maxTier = Math.min(COTTAGE_TIERS, Math.max(1, hallLevel - 1));
     let town = this.towns.get(owner);
@@ -182,7 +196,7 @@ export class TownLife {
       town = { lastBuild: now, lastImprove: now };
       this.towns.set(owner, town);
       for (let i = this.houses.filter((h) => h.owner === owner).length; i < target; i++) {
-        const spot = this.nextSpot(world, own);
+        const spot = this.nextSpot(world, own, owner);
         if (!spot) break;
         // A town grown over time: some houses a step behind the best.
         const behind = hash2Unit(this.houses.length, 23, world.seed) < 0.35 ? 1 : 0;
@@ -192,7 +206,7 @@ export class TownLife {
     }
     const mine = this.houses.filter((h) => h.owner === owner);
     if (mine.length < target && now - town.lastBuild >= BUILD_EVERY) {
-      const spot = this.nextSpot(world, own);
+      const spot = this.nextSpot(world, own, owner);
       if (spot) {
         this.houses.push({ ...spot, owner, tier: 1, born: now });
         town.lastBuild = now;
@@ -208,8 +222,32 @@ export class TownLife {
     }
   }
 
-  /** The first free spot around the town's buildings and along its roads (stable order). */
-  private nextSpot(world: World, own: readonly Building[]): Omit<House, 'owner' | 'tier' | 'born'> | null {
+  /**
+   * The best free spot for the next house: nearest the hall (the town grows
+   * outward like its trodden ground), better beside other houses (lanes and
+   * clusters), with a seeded jitter so it isn't a perfect ring.
+   */
+  private nextSpot(world: World, own: readonly Building[], owner: number): Spot | null {
+    let best: Spot | null = null;
+    let bestScore = Infinity;
+    const hall = this.hallPos;
+    const consider = (spot: Spot, bias: number): void => {
+      if (!this.tryKey(world, spot.key, spot.x, spot.z)) return;
+      const dx = hall ? spot.x - hall.x : 0;
+      const dz = hall ? spot.z - hall.z : 0;
+      let near = 0;
+      for (const h of this.houses)
+        if (h.owner === owner && (h.x - spot.x) ** 2 + (h.z - spot.z) ** 2 < 7.5 * 7.5) near++;
+      const score =
+        Math.sqrt(dx * dx + dz * dz) +
+        bias -
+        Math.min(2, near) * 3 +
+        hash2Unit(spot.x * 7, spot.z * 13, world.seed) * 7;
+      if (score < bestScore) {
+        bestScore = score;
+        best = spot;
+      }
+    };
     const seed = world.seed;
     for (const b of own) {
       if (b.line && !ROADS.has(b.kind)) continue;
@@ -225,49 +263,115 @@ export class TownLife {
           if (len < 1) continue;
           const nx = -dz / len;
           const nz = dx / len;
-          for (let s = 3; s < len; s += 6) {
+          for (let s = 3; s < len; s += 5) {
             for (const side of [1, -1]) {
-              const x = a.x + (dx * s) / len + nx * side * 3.8;
-              const z = a.z + (dz * s) / len + nz * side * 3.8;
-              // Door toward the road.
-              const yaw = Math.atan2(-nx * side, -nz * side);
+              const off = 3.6 + hash2Unit(b.id * 5 + i, s * side, seed) * 0.8;
+              const x = a.x + (dx * s) / len + nx * side * off;
+              const z = a.z + (dz * s) / len + nz * side * off;
+              // Door toward the road (a street front).
+              const yaw = Math.atan2(-nx * side, -nz * side) + (hash2Unit(i, s, seed) - 0.5) * 0.2;
               const key = `${b.id}:${i}:${s}:${side}`;
-              if (this.tryKey(world, key, x, z))
-                return { key, x, z, yaw, size: this.sizeOf(b.id, i * 31 + s) };
+              consider(this.spotAt(key, x, z, yaw, b.id, i * 31 + s), -4);
             }
           }
         }
         continue;
       }
       const r = footprintBoundingRadius(footprintOf(b));
-      for (let k = 0; k < 8; k++) {
-        const key = `${b.id}:${k}`;
-        const angle = (k / 8) * Math.PI * 2 + hash2Unit(b.id, k, seed) * 0.5;
-        const dist = r + 3.2 + hash2Unit(b.id, k + 11, seed) * 2.5;
+      for (let k = 0; k < 20; k++) {
+        // Three rings: close by, a lane away, and the next street out.
+        const ring = k < 8 ? 0 : k < 14 ? 1 : 2;
+        const first = [0, 8, 14][ring] ?? 0;
+        const per = [8, 6, 6][ring] ?? 8;
+        const angle = ((k - first + ring * 0.5) / per) * Math.PI * 2 + hash2Unit(b.id, k, seed) * 0.5;
+        const dist = r + ([3.2, 7.5, 12][ring] ?? 3.2) + hash2Unit(b.id, k + 11, seed) * 2.5;
         const x = b.pos.x + Math.sin(angle) * dist;
         const z = b.pos.z + Math.cos(angle) * dist;
         // Door toward the building it grew around.
         const yaw = angle + Math.PI + (hash2Unit(b.id, k + 29, seed) - 0.5) * 0.5;
-        if (this.tryKey(world, key, x, z)) return { key, x, z, yaw, size: this.sizeOf(b.id, k) };
+        consider(this.spotAt(`${b.id}:${k}`, x, z, yaw, b.id, k), 0);
       }
     }
-    return null;
+    // Fan out from earlier houses: the town's edge grows a house at a time.
+    for (const h of this.houses) {
+      if (h.owner !== owner) continue;
+      for (let k = 0; k < 5; k++) {
+        const angle = h.yaw + (k - 2) * 1.05 + Math.PI * 0.5 + hash2Unit(h.x, k, seed) * 0.4;
+        const dist = 4.8 + hash2Unit(h.z, k + 3, seed) * 1.6;
+        const x = h.x + Math.sin(angle) * dist;
+        const z = h.z + Math.cos(angle) * dist;
+        // Mostly facing the same way as the neighbour (a lane), sometimes turned.
+        const yaw =
+          h.yaw + (hash2Unit(x, z, seed) < 0.75 ? 0 : Math.PI / 2) + (hash2Unit(z, x, seed) - 0.5) * 0.3;
+        consider(this.spotAt(`${h.key}>${k}`, x, z, yaw, Math.round(h.x * 13 + h.z), k), 1);
+      }
+    }
+    return best;
+  }
+
+  private spotAt(key: string, x: number, z: number, yaw: number, id: number, k: number): Spot {
+    return {
+      key,
+      x,
+      z,
+      yaw,
+      size: this.sizeOf(id, k),
+      shape: Math.floor(hash2Unit(id, k + 53, 11) * COTTAGE_SHAPES) % COTTAGE_SHAPES,
+      tint: hash2Unit(id, k + 67, 5),
+    };
+  }
+
+  /** Resources near the town (spot checks only look at these). */
+  private nodesNear(world: World, own: readonly Building[]): { x: number; z: number }[] {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const b of own) {
+      minX = Math.min(minX, b.pos.x);
+      maxX = Math.max(maxX, b.pos.x);
+      minZ = Math.min(minZ, b.pos.z);
+      maxZ = Math.max(maxZ, b.pos.z);
+    }
+    const pad = 30;
+    const out: { x: number; z: number }[] = [];
+    for (const n of world.nodes.values())
+      if (n.pos.x > minX - pad && n.pos.x < maxX + pad && n.pos.z > minZ - pad && n.pos.z < maxZ + pad)
+        out.push(n.pos);
+    return out;
   }
 
   private sizeOf(id: number, k: number): number {
-    return 0.78 + hash2Unit(id, k + 41, 7) * 0.2;
+    return 0.8 + hash2Unit(id, k + 41, 7) * 0.24;
   }
 
   /** The town being grown: its walls and hall, so new houses stay inside the walls. */
   private walls: readonly Segment[] = [];
   private hallPos: { x: number; z: number } | null = null;
+  private localNodes: readonly { x: number; z: number }[] | null = null;
 
   private tryKey(world: World, key: string, x: number, z: number): boolean {
     if (this.houses.some((h) => h.key === key)) return false;
     // Inside the walls: the way from the hall to the spot crosses none of the town's walls.
     const hall = this.hallPos;
     if (hall && this.walls.some((w) => segmentsCross(hall.x, hall.z, x, z, w))) return false;
+    if (!this.enclosed(x, z)) return false;
     return this.spotFree(world, x, z, null);
+  }
+
+  /**
+   * Whether walls surround (x, z): rays in eight directions nearly all meet a
+   * wall. The hall test alone lets a road through a gate lead houses outside.
+   */
+  private enclosed(x: number, z: number): boolean {
+    if (this.walls.length === 0) return true;
+    let open = 0;
+    for (let k = 0; k < 8; k++) {
+      const ex = x + Math.sin((k / 8) * Math.PI * 2) * 400;
+      const ez = z + Math.cos((k / 8) * Math.PI * 2) * 400;
+      if (!this.walls.some((w) => segmentsCross(x, z, ex, ez, w)) && ++open > 1) return false;
+    }
+    return true;
   }
 
   /** Dry, gentle ground clear of buildings, roads, resources and other houses. */
@@ -275,6 +379,16 @@ export class TownLife {
     const t = world.terrain;
     if (Math.abs(x) > t.playableHalfSize - 4 || Math.abs(z) > t.playableHalfSize - 4) return false;
     if (terrainSlope(t, x, z) > 0.3 || waterDepth(t, x, z) > 0) return false;
+    for (const h of this.houses) {
+      if (h === self) continue;
+      const dx = h.x - x;
+      const dz = h.z - z;
+      if (dx * dx + dz * dz < CLEAR_OF_HOUSES * CLEAR_OF_HOUSES) return false;
+    }
+    // Never on a busy path (packed earth, half the most wear there is): the trodden lanes stay
+    // open. Lighter wear covers a whole lived-in town, and houses belong on it.
+    const cell = cellIndex(world.nav, x, z);
+    if (cell >= 0 && (world.ground.wear[cell] ?? 0) >= GROUND_WEAR.max / 2) return false;
     const p = { x, z };
     for (const b of world.buildings.values())
       if (footprintDistance(footprintOf(b), b.pos, p) < CLEAR_OF_BUILDINGS) return false;
@@ -284,16 +398,10 @@ export class TownLife {
         CLEAR_OF_BUILDINGS * CLEAR_OF_BUILDINGS
       )
         return false;
-    for (const n of world.nodes.values()) {
-      const dx = n.pos.x - x;
-      const dz = n.pos.z - z;
+    for (const n of this.localNodes ?? [...world.nodes.values()].map((v) => v.pos)) {
+      const dx = n.x - x;
+      const dz = n.z - z;
       if (dx * dx + dz * dz < CLEAR_OF_NODES * CLEAR_OF_NODES) return false;
-    }
-    for (const h of this.houses) {
-      if (h === self) continue;
-      const dx = h.x - x;
-      const dz = h.z - z;
-      if (dx * dx + dz * dz < CLEAR_OF_HOUSES * CLEAR_OF_HOUSES) return false;
     }
     return true;
   }
@@ -302,20 +410,28 @@ export class TownLife {
     const counts = this.meshes.map(() => 0);
     for (const h of this.houses) {
       if (fog && !fog.wasSeen(h.x, h.z)) continue;
-      const mesh = this.meshes[h.tier - 1];
+      const slot = (h.tier - 1) * COTTAGE_SHAPES + h.shape;
+      const mesh = this.meshes[slot];
       if (!mesh) continue;
       const rise = Math.min(1, Math.max(0.08, (now - h.born) / RISE_SECONDS));
       tmpP.set(h.x, terrainHeight(world.terrain, h.x, h.z) - 0.05, h.z);
       tmpQ.setFromAxisAngle(UP, h.yaw);
       tmpS.set(h.size, rise * h.size, h.size);
-      const i = counts[h.tier - 1] ?? 0;
+      const i = counts[slot] ?? 0;
       if (i >= mesh.instanceMatrix.count) continue;
       mesh.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS));
-      counts[h.tier - 1] = i + 1;
+      // A slight per-house tint, warm to cool, light to dark (whole house: walls and roof).
+      const v = 0.9 + h.tint * 0.16;
+      mesh.setColorAt(
+        i,
+        tmpC.setRGB(v * (1.0 + (h.tint - 0.5) * 0.06), v, v * (1.0 - (h.tint - 0.5) * 0.08)),
+      );
+      counts[slot] = i + 1;
     }
     this.meshes.forEach((m, i) => {
       m.count = counts[i] ?? 0;
       m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
       m.computeBoundingSphere();
     });
   }
@@ -332,7 +448,7 @@ export class TownLife {
   }
 
   /** Where the houses stand (for tests and tools). */
-  get spots(): readonly { x: number; z: number; owner: number; tier: number }[] {
+  get spots(): readonly { x: number; z: number; owner: number; tier: number; shape: number }[] {
     return this.houses;
   }
 

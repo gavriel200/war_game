@@ -827,11 +827,9 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hide-warband": "needs even more improving for animiations have some small variants of animations a=but also the models could be better nicer to look at"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:10.178Z",
@@ -857,9 +855,19 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Round 2 (art direction): Warband by Kind and Levy Ranks, each kind its own head and outline (fur cap, nasal helm, leather cap, bare head…); Wicker Shields become team-painted round and kite shields"
+        },
+        {
+          "at": "2026-12-23T22:02:23.060Z",
+          "selected": "hide-warband",
+          "notes": "",
+          "variantNotes": {
+            "hide-warband": "needs even more improving for animiations have some small variants of animations a=but also the models could be better nicer to look at"
+          },
+          "resolution": "Every soldier now moves their own way (arm swing, stride, lean, idle tempo; some stand at ease with the weapon grounded, others hand on hip or glance about), shown in a second rank in the preview. Round 3: Hide Warband Refined and Painted Warband, with open faces, bigger team areas and capelets that lift with the arms."
         }
       ],
-      "updatedAt": "2026-12-22T22:46:58.946Z"
+      "changeSummary": "Every soldier now moves their own way (arm swing, stride, lean, idle tempo; some stand at ease with the weapon grounded, others hand on hip or glance about), shown in a second rank in the preview. Round 3: Hide Warband Refined and Painted Warband, with open faces, bigger team areas and capelets that lift with the arms.",
+      "updatedAt": "2026-12-23T22:02:23.060Z"
     },
     "trainingYard": {
       "selected": "drill-square",
@@ -984,8 +992,8 @@
     },
     "baseFlag": {
       "selected": "chevron-banner",
-      "status": "open",
-      "notes": "all good you can close it all designs are ok here and you already did it good from what i checked in game",
+      "status": "closed",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -1021,9 +1029,16 @@
             "chevron-banner": "all look great se them all as options to choose"
           },
           "resolution": "Chevron Banner is your default; every banner stays choosable on the New game page and the town hall's panel"
+        },
+        {
+          "at": "2026-12-23T22:02:17.602Z",
+          "selected": "chevron-banner",
+          "notes": "all good you can close it all designs are ok here and you already did it good from what i checked in game",
+          "variantNotes": {},
+          "resolution": "Approved as is: closed (every banner and symbol stays choosable at a new game)."
         }
       ],
-      "updatedAt": "2026-12-23T21:22:11.380Z"
+      "updatedAt": "2026-12-23T22:02:17.602Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
@@ -1043,11 +1058,9 @@
     },
     "wallwright": {
       "selected": "rampart-section",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "rampart-section": "but it also needs to update the stuff it has around with technoligy look better with each evolution like what it unlocks to use\nand move stuff around it all kinda stacked there one after the other beside each other think abit more of design"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-21T21:16:18.433Z",
@@ -1057,17 +1070,25 @@
             "earthworks-camp": "like this one but missing some more deatils relatted to what is made from this building resurch and stuff"
           },
           "resolution": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row"
+        },
+        {
+          "at": "2026-12-23T22:02:22.172Z",
+          "selected": "rampart-section",
+          "notes": "",
+          "variantNotes": {
+            "rampart-section": "but it also needs to update the stuff it has around with technoligy look better with each evolution like what it unlocks to use\nand move stuff around it all kinda stacked there one after the other beside each other think abit more of design"
+          },
+          "resolution": "Your Rampart Section now follows research (pegs, ditch, staked ditch, fence, palisade, gate that swings, wall-walk, tower). New Defense Practice Yard sets the samples around the yard instead of in a row, stone footing at IV and stone wall at V. The lab shows each level with more research."
         }
       ],
-      "updatedAt": "2026-12-23T21:24:50.949Z"
+      "changeSummary": "Your Rampart Section now follows research (pegs, ditch, staked ditch, fence, palisade, gate that swings, wall-walk, tower). New Defense Practice Yard sets the samples around the yard instead of in a row, stone footing at IV and stone wall at V. The lab shows each level with more research.",
+      "updatedAt": "2026-12-23T22:02:22.172Z"
     },
     "woodcutters": {
       "selected": "camp-sawpit",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "camp-sawpit": "like this one but it needs more natural placement of all the elemts maybe bigger houses and better placement for it and animations or something for it"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-21T21:16:17.771Z",
@@ -1077,9 +1098,19 @@
             "woodcutters-camp": "like this one but please dont just update the house also make sure you update and add abit more stuff in general around related to wood cutting and stuff mabe saw and stuff think more createivly"
           },
           "resolution": "Round 2 from the camp: Camp & Sawpit (sawpit, grindstone, saw rack, cordwood) and Felling Camp (debarking, sawhorse, sheerlegs)"
+        },
+        {
+          "at": "2026-12-23T22:02:21.259Z",
+          "selected": "camp-sawpit",
+          "notes": "",
+          "variantNotes": {
+            "camp-sawpit": "like this one but it needs more natural placement of all the elemts maybe bigger houses and better placement for it and animations or something for it"
+          },
+          "resolution": "Round 3 next to your pick: Sawyers' Lodge (Camp & Sawpit with a bigger hut and porch, the work set at natural angles) and Timber Yard Camp. Both animate: the pit saw saws, the grindstone turns, smoke rises, a hoisted log sways."
         }
       ],
-      "updatedAt": "2026-12-22T22:46:09.803Z"
+      "changeSummary": "Round 3 next to your pick: Sawyers' Lodge (Camp & Sawpit with a bigger hut and porch, the work set at natural angles) and Timber Yard Camp. Both animate: the pit saw saws, the grindstone turns, smoke rises, a hoisted log sways.",
+      "updatedAt": "2026-12-23T22:02:21.259Z"
     },
     "farFigures": {
       "selected": "block-folk",
@@ -1109,8 +1140,8 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "open",
-      "notes": "ok its ok but still something is missing maybe the buttons still look to web the font maybe please play around with it more improve",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -1126,17 +1157,23 @@
           "notes": "needs more improving more life yo it more shads and stuff better ui not ccliping out of bounds like we have here - please again look at more indie games and real games screenshots see how you can improve currently number #8 is the best see if you can build on that better",
           "variantNotes": {},
           "resolution": "Round 4 on #8 Ledger & Leather: Leather-bound Ledger (stitched leather binding, burnt edges, leather buttons) and Illuminated Ledger (gold frame, rubric red); order buttons wrap instead of spilling out; text on buttons always readable"
+        },
+        {
+          "at": "2026-12-23T22:02:20.386Z",
+          "selected": null,
+          "notes": "ok its ok but still something is missing maybe the buttons still look to web the font maybe please play around with it more improve",
+          "variantNotes": {},
+          "resolution": "Round 5: no more web font or flat buttons. Guild Ledger, Oak & Parchment and Painted Keep use Alegreya book type, small-capital button labels and raised bevelled buttons that press in (Grenze Gotisch / IM Fell titles). Try ?hud=guild-ledger in game."
         }
       ],
-      "updatedAt": "2026-12-23T21:21:14.927Z"
+      "changeSummary": "Round 5: no more web font or flat buttons. Guild Ledger, Oak & Parchment and Painted Keep use Alegreya book type, small-capital button labels and raised bevelled buttons that press in (Grenze Gotisch / IM Fell titles). Try ?hud=guild-ledger in game.",
+      "updatedAt": "2026-12-23T22:02:20.386Z"
     },
     "worldColors": {
       "selected": "hearth-timber",
-      "status": "open",
+      "status": "closed",
       "notes": "",
-      "variantNotes": {
-        "hearth-timber": "that is good"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-22T23:09:15.018Z",
@@ -1146,17 +1183,24 @@
             "hearth-timber": "like this one missing some more details and small life to it with some animations of world and partical effects where its relevant"
           },
           "resolution": "Small life and world animation added as the new World Life category: wind in grass/bushes/trees, birds, butterflies, drifting pollen (chimney smoke already there)"
+        },
+        {
+          "at": "2026-12-23T22:02:18.536Z",
+          "selected": "hearth-timber",
+          "notes": "",
+          "variantNotes": {
+            "hearth-timber": "that is good"
+          },
+          "resolution": "Hearth & Timber approved: closed."
         }
       ],
-      "updatedAt": "2026-12-23T21:24:13.877Z"
+      "updatedAt": "2026-12-23T22:02:18.536Z"
     },
     "peopleStyle": {
       "selected": "true-to-life",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "true-to-life": "needs even more improvment both in design and details and human bones and cloths i already said it before dont clip through improve make better shapes look online for ideas or take stuff that was built already"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-22T23:09:16.301Z",
@@ -1166,9 +1210,19 @@
             "true-to-life": "this is the style but it doesn need improving better bones and more connected places no clipping cloths and such"
           },
           "resolution": "Ball joints at elbows, wrists, hips and ankles; tunic skirts and aprons split so each half follows its thigh. Capelet with raised arms still to do"
+        },
+        {
+          "at": "2026-12-23T22:02:23.958Z",
+          "selected": "true-to-life",
+          "notes": "",
+          "variantNotes": {
+            "true-to-life": "needs even more improvment both in design and details and human bones and cloths i already said it before dont clip through improve make better shapes look online for ideas or take stuff that was built already"
+          },
+          "resolution": "Capelets no longer clip: the middle sits narrow on the chest and a drape on each shoulder moves with the arm. Everyone has a personal gait and idle stance. Bigger body rework (rounder shapes or ready-made rigged models) waits on your choice."
         }
       ],
-      "updatedAt": "2026-12-23T21:23:46.029Z"
+      "updatedAt": "2026-12-23T22:02:23.958Z",
+      "changeSummary": "Capelets no longer clip: the middle sits narrow on the chest and a drape on each shoulder moves with the arm. Everyone has a personal gait and idle stance. Bigger body rework (rounder shapes or ready-made rigged models) waits on your choice."
     },
     "worldLife": {
       "selected": "gentle-breeze",
@@ -1180,12 +1234,21 @@
     },
     "cottages": {
       "selected": null,
-      "status": "open",
-      "notes": "needs alot more verayety and randomness and grow from around the built town that we do - kinda like the dirt we walk and growns from the town but houses and nice and cute",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-23T21:22:55.139Z"
+      "history": [
+        {
+          "at": "2026-12-23T22:02:19.437Z",
+          "selected": null,
+          "notes": "needs alot more verayety and randomness and grow from around the built town that we do - kinda like the dirt we walk and growns from the town but houses and nice and cute",
+          "variantNotes": {},
+          "resolution": "Round 2: three house shapes per tier (cottage, longhouse with lean-to, winged house) with their own yards, second roof color on longhouses, per-house size/turn/tint; towns grow outward from the hall in clusters like the trodden ground, never outside the walls (gate leak fixed), denser (about 30 houses in Wood End)."
+        }
+      ],
+      "changeSummary": "Round 2: three house shapes per tier (cottage, longhouse with lean-to, winged house) with their own yards, second roof color on longhouses, per-house size/turn/tint; towns grow outward from the hall in clusters like the trodden ground, never outside the walls (gate leak fixed), denser (about 30 houses in Wood End).",
+      "updatedAt": "2026-12-23T22:02:19.437Z"
     }
   },
-  "updatedAt": "2026-12-23T21:24:52.327Z"
+  "updatedAt": "2026-12-23T22:02:23.959Z"
 }

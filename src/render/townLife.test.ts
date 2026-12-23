@@ -56,6 +56,18 @@ describe('town life (cosmetic houses)', () => {
     }
   });
 
+  it('mixes house shapes and grows out from the hall (nearest spots first)', () => {
+    const world = town();
+    const life = new TownLife(style);
+    life.update(world, null);
+    expect(new Set(life.spots.map((h) => h.shape)).size).toBeGreaterThan(1);
+    const dist = life.spots.map((h) => Math.hypot(h.x, h.z));
+    const firstHalf = dist.slice(0, Math.ceil(dist.length / 2));
+    const secondHalf = dist.slice(Math.ceil(dist.length / 2));
+    const mean = (a: number[]) => a.reduce((p, q) => p + q, 0) / a.length;
+    expect(mean(firstHalf)).toBeLessThanOrEqual(mean(secondHalf));
+  });
+
   it('is the same every time for the same world', () => {
     const a = new TownLife(style);
     const b = new TownLife(style);

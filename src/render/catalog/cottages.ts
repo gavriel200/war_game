@@ -14,8 +14,8 @@ import type { VariantMeta } from './types';
 export const COTTAGE_TIERS = 4;
 
 export interface CottageStyle extends VariantMeta {
-  /** The house at `tier` (1–4), standing on (0, 0), door toward +z. */
-  build(tier: number): BufferGeometry;
+  /** The house at `tier` (1–4) in one of COTTAGE_SHAPES `shape`s, standing on (0, 0), door toward +z. */
+  build(tier: number, shape?: number): BufferGeometry;
 }
 
 const THATCH = 0xc9a24e;
@@ -74,35 +74,129 @@ function garden(k: Kit, x: number, z: number): void {
   for (const s of [-1, 1]) k.box(1.05, 0.2, 0.04, 0xa8844e, x, 0.15, z + s * 0.37);
 }
 
-/** The four tiers in one look: walls, roof and dressing per tier. */
+/** House shapes per tier: a cottage, a longhouse with a lean-to, an L with a side wing. */
+export const COTTAGE_SHAPES = 3;
+
+/** Yard dressing: a woodpile against a wall. */
+function woodpile(k: Kit, x: number, z: number, along: 'x' | 'z'): void {
+  for (let row = 0; row < 3; row++)
+    for (let i = 0; i < 3 - row; i++) {
+      const o = (i - (2 - row) / 2) * 0.2;
+      const y = 0.1 + row * 0.17;
+      if (along === 'x') k.log('x', x - 0.45, x + 0.45, y, z + o, 0.09, LOGS[(i + row) % 3] ?? TIMBER);
+      else k.log('z', z - 0.45, z + 0.45, y, x + o, 0.09, LOGS[(i + row) % 3] ?? TIMBER);
+    }
+}
+
+function barrel(k: Kit, x: number, z: number): void {
+  k.cyl(0.24, 0.5, TIMBER, x, 0.25, z, undefined, 8);
+  k.cyl(0.255, 0.05, TIMBER_DARK, x, 0.12, z, undefined, 8);
+  k.cyl(0.255, 0.05, TIMBER_DARK, x, 0.38, z, undefined, 8);
+}
+
+function bench(k: Kit, x: number, z: number): void {
+  k.box(0.9, 0.06, 0.26, TIMBER, x, 0.38, z);
+  for (const s of [-1, 1]) k.box(0.08, 0.36, 0.22, TIMBER_DARK, x + s * 0.36, 0.18, z);
+}
+
+/** A low wattle fence closing a yard behind the house. */
+function yardFence(k: Kit, w: number, z0: number, z1: number): void {
+  for (const x of [-w / 2 - 0.4, w / 2 + 0.4]) {
+    k.box(0.05, 0.42, z1 - z0, 0xa8844e, x, 0.24, (z0 + z1) / 2);
+    for (let z = z0; z <= z1 + 0.01; z += 0.55) k.cyl(0.04, 0.55, TIMBER_DARK, x, 0.27, z, undefined, 5);
+  }
+  k.box(w + 0.8, 0.42, 0.05, 0xa8844e, 0, 0.24, z0);
+}
+
+/** A sloping lean-to on the house's +x side (a shed for wood, tools or a cow). */
+function leanTo(k: Kit, w: number, d: number, h: number, roof: number): void {
+  const x = w / 2 + 0.55;
+  for (const z of [-d / 2 + 0.15, d / 2 - 0.15])
+    k.cyl(0.06, h * 0.75, TIMBER_DARK, x + 0.45, h * 0.37, z, undefined, 6);
+  k.box(1.25, 0.07, d + 0.2, roof, x, h * 0.82, 0, [0, 0, -0.35]);
+  woodpile(k, x, 0, 'z');
+}
+
+type Walls = (k: Kit, tier: number, w: number, d: number, h: number) => void;
+
+/** A side wing's walls at (cx, cz): logs on huts, framed plaster after, stone on townhouses. */
+function wing(k: Kit, tier: number, w: number, d: number, h: number, cx: number, cz: number): void {
+  const body = tier === 1 ? (LOGS[0] ?? TIMBER) : tier === 4 ? STONE : PLASTER;
+  k.box(w, h, d, body, cx, h / 2, cz);
+  if (tier === 1) {
+    for (let y = 0.15; y < h; y += 0.2) k.box(w + 0.06, 0.05, d + 0.06, LOGS[2] ?? TIMBER, cx, y, cz);
+    return;
+  }
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) k.box(0.11, h, 0.11, TIMBER_DARK, cx + (sx * w) / 2, h / 2, cz + (sz * d) / 2);
+  k.box(w + 0.04, 0.09, d + 0.04, TIMBER_DARK, cx, h - 0.05, cz);
+}
+
+/** The four tiers and three shapes in one look: walls, roof and dressing. */
 function cottages(look: {
   roof: (tier: number) => number;
-  walls: (k: Kit, tier: number, w: number, d: number, h: number) => void;
+  /** The longhouses' roof (a second color in the street). */
+  alt: (tier: number) => number;
+  walls: Walls;
   steep: number;
-}): (tier: number) => BufferGeometry {
-  return (tier) => {
+}): (tier: number, shape?: number) => BufferGeometry {
+  return (tier, shape = 0) => {
     const k = new Kit();
     const t = Math.min(COTTAGE_TIERS, Math.max(1, tier));
-    const w = [2.0, 2.4, 2.8, 3.0][t - 1] ?? 2.4;
+    const sh = ((shape % COTTAGE_SHAPES) + COTTAGE_SHAPES) % COTTAGE_SHAPES;
+    const long = sh === 1 ? 1.4 : 1;
+    const w = ([2.0, 2.4, 2.8, 3.0][t - 1] ?? 2.4) * long;
     const d = [1.6, 1.9, 2.2, 2.4][t - 1] ?? 1.9;
-    const h = [1.1, 1.4, 1.8, 1.2][t - 1] ?? 1.4;
+    const h = ([1.1, 1.4, 1.8, 1.2][t - 1] ?? 1.4) * (sh === 1 ? 0.88 : 1);
+    const roof = sh === 1 ? look.alt(t) : look.roof(t);
     look.walls(k, t, w, d, h);
     let top = h;
     if (t === 4) {
       // A timber upper floor jutting out over the stone ground floor.
       k.box(w + 0.3, 1.3, d + 0.3, PLASTER, 0, h + 0.65, 0);
-      for (const x of [-1, 0, 1])
-        k.box(0.12, 1.3, 0.1, TIMBER_DARK, (x * (w + 0.3)) / 2, h + 0.65, (d + 0.3) / 2 + 0.03);
+      for (let x = -(w + 0.3) / 2; x <= (w + 0.3) / 2 + 0.01; x += (w + 0.3) / (sh === 1 ? 4 : 2))
+        k.box(0.12, 1.3, 0.1, TIMBER_DARK, x, h + 0.65, (d + 0.3) / 2 + 0.03);
       k.box(w + 0.34, 0.12, d + 0.34, TIMBER_DARK, 0, h + 0.02, 0);
-      windowsFront(k, d + 0.3, [-0.75, 0.75], h + 0.7);
+      windowsFront(k, d + 0.3, sh === 1 ? [-1.4, -0.5, 0.5, 1.4] : [-0.75, 0.75], h + 0.7);
       top = h + 1.3;
     }
-    door(k, d, Math.min(1.0, h - 0.05));
-    if (t >= 2) windowsFront(k, d, [w * 0.3], Math.min(0.75, h * 0.55));
-    k.gable(w + 0.45, d + 0.5, top, look.steep * (0.8 + t * 0.15), look.roof(t), 0, 0, 'x');
-    if (t >= 3) chimney(k, w * 0.3, -d * 0.2, top + look.steep + 0.3);
-    if (t >= 2) garden(k, -w / 2 - 0.7, d / 2 + 0.2);
-    if (t >= 3) k.cyl(0.18, 0.4, TIMBER, w / 2 + 0.3, 0.2, d / 2 - 0.2, undefined, 8);
+    const doorX = sh === 1 ? -w * 0.22 : sh === 2 ? w * 0.2 : 0;
+    door(k, d, Math.min(1.0, h - 0.05), doorX);
+    if (t >= 2 && sh !== 2)
+      windowsFront(k, d, sh === 1 ? [w * 0.1, w * 0.32] : [w * 0.3], Math.min(0.75, h * 0.55));
+    const rise = look.steep * (0.8 + t * 0.15) * (sh === 1 ? 0.85 : 1);
+    // Ridge along x: the roof runs the house's length with eaves over the front and back.
+    k.gable(d + 0.5, w + 0.45, top, rise, roof, 0, 0, 'x');
+    if (sh === 2) {
+      // A side wing toward the front, its own gable facing the street.
+      const ww = w * 0.55;
+      const wd = d * 0.8;
+      const wx = -w / 2 + ww / 2;
+      const wz = d / 2 + wd / 2 - 0.1;
+      const wh = Math.min(h, 1.3);
+      wing(k, t, ww, wd, wh, wx, wz);
+      k.gable(ww + 0.4, wd + 0.3, wh, rise * 0.8, roof, wx, wz, 'z');
+      k.window(wx, Math.min(0.7, wh * 0.55), wz + wd / 2 + 0.03, 'z+', 0.36);
+    }
+    if (sh === 1) leanTo(k, w, d, h, roof);
+    if (t >= 3) {
+      const cx = sh === 2 ? w * 0.3 : -w * 0.3;
+      chimney(k, cx, -d * 0.2, top + rise * 0.7 + 0.35);
+    }
+    // Yard life, different per shape so neighbours differ.
+    if (sh === 0) {
+      if (t >= 2) garden(k, -w / 2 - 0.7, d / 2 + 0.2);
+      if (t >= 1) woodpile(k, w / 2 + 0.35, -d * 0.1, 'z');
+      if (t >= 3) bench(k, w * 0.25, d / 2 + 0.35);
+    } else if (sh === 1) {
+      barrel(k, doorX + 0.6, d / 2 + 0.3);
+      if (t >= 2) yardFence(k, w, -d / 2 - 1.5, -d / 2 - 0.1);
+      if (t >= 3) garden(k, 0, -d / 2 - 0.85);
+    } else {
+      if (t >= 2) barrel(k, w / 2 - 0.2, d / 2 + 0.35);
+      if (t >= 2) barrel(k, w / 2 + 0.28, d / 2 + 0.25);
+      if (t >= 3) garden(k, w / 2 + 0.2, -d / 2 - 0.6);
+    }
     return geometryOf(k);
   };
 }
@@ -117,6 +211,7 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     levels: COTTAGE_TIERS,
     build: cottages({
       roof: (t) => (t >= 4 ? SHINGLE : THATCH),
+      alt: (t) => (t >= 3 ? SHINGLE : 0xb8923f),
       walls: (k, t, w, d, h) =>
         t === 1 ? logWalls(k, w, d, h) : t === 4 ? stoneFloor(k, w, d, h) : plasterWalls(k, w, d, h, t >= 3),
       steep: 0.95,
@@ -131,6 +226,7 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     levels: COTTAGE_TIERS,
     build: cottages({
       roof: (t) => (t >= 4 ? SLATE : SHINGLE),
+      alt: (t) => (t >= 3 ? TILE : THATCH),
       walls: (k, t, w, d, h) => (t === 4 ? stoneFloor(k, w, d, h) : plasterWalls(k, w, d, h, true)),
       steep: 0.85,
     }),
@@ -144,6 +240,7 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     levels: COTTAGE_TIERS,
     build: cottages({
       roof: (t) => (t === 1 ? THATCH : TILE),
+      alt: (t) => (t <= 2 ? THATCH : 0xc4683a),
       walls: (k, t, w, d, h) =>
         t === 1 ? logWalls(k, w, d, h) : t === 4 ? stoneFloor(k, w, d, h) : plasterWalls(k, w, d, h, true),
       steep: 1.25,

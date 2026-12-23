@@ -6,7 +6,7 @@
  * wood first (I–III timber, IV a stone footing, V stone). Everything stays
  * inside the sim footprint (3.8 x 3.2 m, `BUILDING_DEFS.wallwright`); door on +z.
  */
-import { CylinderGeometry, type Group, type Object3D } from 'three';
+import { CylinderGeometry, Group, type Object3D } from 'three';
 import {
   banner,
   Dressing,
@@ -20,13 +20,28 @@ import {
   STONE_DARK,
   TIMBER,
   TIMBER_DARK,
+  TIMBER_FRESH,
 } from './levelKit';
 import type { VariantMeta } from './types';
 
 export interface WallwrightModel {
   root: Group;
   setLevel(level: number, upgrading: boolean): void;
+  /**
+   * The owner's researched techs (sim TechIds): yards whose samples follow
+   * the research show each defense once it is learned, better with each step.
+   */
+  setTechs?(techs: readonly string[]): void;
 }
+
+/** The yard's topics in a plausible order, for previews: what is known at each level (lab). */
+export const SAMPLE_TECHS_BY_LEVEL: readonly (readonly string[])[] = [
+  [],
+  ['fences', 'trenches'],
+  ['fences', 'trenches', 'palisades', 'watchtowers'],
+  ['fences', 'trenches', 'palisades', 'watchtowers', 'gates', 'stakedTrenches'],
+  ['fences', 'trenches', 'palisades', 'watchtowers', 'gates', 'stakedTrenches', 'wallWalks'],
+];
 
 export interface WallwrightVariant extends VariantMeta {
   build(teamColor: number): WallwrightModel;
@@ -343,21 +358,6 @@ function wallWalk(k: Kit, x: number, z0: number, z1: number, h: number): void {
     k.box(0.03, 0.03, 0.26, TIMBER, x - 0.3 + y * 0.31 - h * 0.15, y, z1 + 0.1);
 }
 
-/** A gate leaf hanging in a gap, half open: planks with two iron straps. */
-function gateLeaf(k: Kit, x: number, z: number, base: number, open = 0.5): void {
-  k.box(0.08, 1.0, 0.55, PLANKS, x - Math.sin(open) * 0.27, base + 0.55, z - 0.27 + Math.cos(open) * 0.27, [
-    0,
-    open,
-    0,
-  ]);
-  for (const y of [0.3, 0.8])
-    k.box(0.1, 0.05, 0.56, IRON, x - Math.sin(open) * 0.27, base + y, z - 0.27 + Math.cos(open) * 0.27, [
-      0,
-      open,
-      0,
-    ]);
-}
-
 /** A wattle hurdle (a woven fence panel) along x on stakes. */
 function hurdle(k: Kit, x: number, z: number, w = 1.0): void {
   for (let i = 0; i <= 4; i++)
@@ -403,43 +403,59 @@ function hutScaffold(d: Dressing): void {
  * wall-walk behind; a gate in it from III, a wattle fence from II, a tower frame at V.
  */
 function rampartSection(team: number): WallwrightModel {
-  const d = new Dressing();
+  const d = new YardDressing();
   for (let lv = 1; lv <= 5; lv++) {
     const k = new Kit();
     campHut(k, lv, team);
-    d.only(lv, k);
+    d.add((l) => l === lv, k);
   }
   const z0 = -0.6;
   const z1 = 1.45;
+  // The cut-through grows with the research (user: "update with technology"): the ditch with
+  // Trenches (staked with Staked Trenches), the bank and palisade with Palisades (a rail fence
+  // before, with Fences), a gate with Gates, the wall-walk and the tower once learned.
+  const marked = new Kit();
+  pegLine(marked, 1.62, z0, z1);
+  d.add((_l, _u, has) => !has('trenches'), marked);
+  for (const staked of [false, true]) {
+    const ditchKit = new Kit();
+    ditch(ditchKit, 1.62, z0, z1, staked);
+    d.add((_l, _u, has) => has('trenches') && has('stakedTrenches') === staked, ditchKit);
+  }
   const one = new Kit();
-  ditch(one, 1.62, z0, z1, true);
-  earthRidge(one, 1.12, z0, z1, 0.6, 0.35);
   tools(one, -1.55, 0.55);
   one.add(new CylinderGeometry(0.12, 0.45, 0.35, 8), EARTH, [-0.2, 0.17, 0.45]);
-  d.from(1, one);
-  // The palisade on the bank: whole until III, then with a gate.
-  const plain = new Kit();
-  palisadeAlongZ(plain, 1.12, z0, z1, 0.25, null);
-  d.when((lv) => lv < 3, plain);
-  const gated = new Kit();
-  palisadeAlongZ(gated, 1.12, z0, z1, 0.25, [0.25, 0.85]);
-  gateLeaf(gated, 1.12, 0.82, 0.25, 0.7);
-  d.from(3, gated);
+  d.add(() => true, one);
+  for (const gated of [false, true]) {
+    const gap: [number, number] | null = gated ? [0.25, 0.85] : null;
+    const fence = new Kit();
+    railFence(fence, 1.12, z0, z1, gap);
+    d.add((_l, _u, has) => has('fences') && !has('palisades') && has('gates') === gated, fence);
+    const wall = new Kit();
+    earthRidge(wall, 1.12, z0, z1, 0.6, 0.35);
+    palisadeAlongZ(wall, 1.12, z0, z1, 0.25, gap);
+    d.add((_l, _u, has) => has('palisades') && has('gates') === gated, wall);
+  }
+  const leaf = new Kit();
+  swingingGate(leaf, 1.12, 0.85, 0.25, 0.58, 1.0);
+  d.add((_l, _u, has) => has('gates') && (has('fences') || has('palisades')), leaf);
   const two = new Kit();
   hurdle(two, -1.1, 1.3, 1.1);
   gabion(two, 0.05, 1.3);
-  d.from(2, two);
+  d.add((l) => l >= 2, two);
+  const walk = new Kit();
+  wallWalk(walk, 0.72, z0, 0.15, 0.85);
+  d.add((_l, _u, has) => has('wallWalks') && has('palisades'), walk);
   const four = new Kit();
-  wallWalk(four, 0.72, z0, 0.15, 0.85);
   stakes(four, -0.35, 0.95, 3);
-  d.from(4, four);
-  d.from(4, banner(new Kit(), team, -1.7, 1.35, -0.02, 0.22, 0.55));
-  const five = new Kit();
-  towerFrame(five, 1.25, -1.15, 2.4, 0.6);
-  d.from(5, five);
-  hutScaffold(d);
-  const done = d.done();
-  return { root: done.root as Group, setLevel: done.setLevel };
+  d.add((l) => l >= 4, four);
+  d.add((l) => l >= 4, banner(new Kit(), team, -1.7, 1.35, -0.02, 0.22, 0.55));
+  const tower = new Kit();
+  towerFrame(tower, 1.25, -1.15, 2.4, 0.6);
+  d.add((_l, _u, has) => has('watchtowers'), tower);
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -1.9, 0.2, -1.6, 0.0, 2.2));
+  return d.done();
 }
 
 /**
@@ -483,6 +499,214 @@ function sampleRow(team: number): WallwrightModel {
   return { root: done.root as Group, setLevel: done.setLevel };
 }
 
+// ---------------------------------------------------------------- following the research
+// (user on Rampart Section: "it also needs to update the stuff it has around with
+// technology, look better with each evolution, like what it unlocks to use, and move stuff
+// around: it's all kinda stacked one after the other beside each other, think a bit more of
+// design"). The samples show what the town has learned, not the yard's level: a fence becomes
+// a palisade, gains a gate and a wall-walk; a marked line becomes a ditch, then a staked one.
+// The yard's level still sets the hut and the materials (a stone footing at IV, stone at V).
+
+const STONE_LIGHT_WALL = 0xb8b2a6;
+
+type Has = (tech: string) => boolean;
+type Show = (level: number, upgrading: boolean, has: Has) => boolean;
+
+/** Like Dressing, with pieces that can also depend on the owner's research. */
+class YardDressing {
+  readonly root = new Group();
+  private readonly pieces: { obj: Object3D; show: Show }[] = [];
+  private level = 1;
+  private upgrading = false;
+  private techs: readonly string[] = [];
+  private readonly has: Has = (t) => this.techs.includes(t);
+
+  add(show: Show, obj: Object3D | Kit): this {
+    const o = obj instanceof Kit ? obj.mesh() : obj;
+    this.root.add(o);
+    this.pieces.push({ obj: o, show });
+    return this;
+  }
+
+  private refresh(): void {
+    for (const p of this.pieces) p.obj.visible = p.show(this.level, this.upgrading, this.has);
+  }
+
+  done(): WallwrightModel {
+    this.refresh();
+    return {
+      root: this.root,
+      setLevel: (level, upgrading) => {
+        if (level === this.level && upgrading === this.upgrading) return;
+        this.level = level;
+        this.upgrading = upgrading;
+        this.refresh();
+      },
+      setTechs: (techs) => {
+        // Research only grows: the count tells whether anything changed.
+        if (techs.length === this.techs.length) return;
+        this.techs = [...techs];
+        this.refresh();
+      },
+    };
+  }
+}
+
+/** Survey pegs with a string line along z: where a wall will go, before any is learned. */
+function pegLine(k: Kit, x: number, z0: number, z1: number): void {
+  for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / 3)
+    k.cyl(0.025, 0.35, TIMBER_FRESH, x, 0.17, z, undefined, 5);
+  k.box(0.01, 0.01, z1 - z0, ROPE, x, 0.3, (z0 + z1) / 2);
+}
+
+/** A split-rail fence along z (Fences). */
+function railFence(k: Kit, x: number, z0: number, z1: number, gap: readonly [number, number] | null): void {
+  for (let z = z0; z <= z1 + 0.01; z += 0.5) {
+    if (gap && z > gap[0] + 0.05 && z < gap[1] - 0.05) continue;
+    k.cyl(0.045, 0.85, TIMBER_DARK, x, 0.42, z, undefined, 6);
+  }
+  const runs: [number, number][] = gap
+    ? [
+        [z0, gap[0]],
+        [gap[1], z1],
+      ]
+    : [[z0, z1]];
+  for (const [a, b] of runs)
+    for (const y of [0.35, 0.68]) k.box(0.05, 0.07, b - a, LOGS[1] ?? TIMBER, x + 0.03, y, (a + b) / 2);
+}
+
+/** A stone footing course under a wall along z (yard level IV+). */
+function stoneFooting(k: Kit, x: number, z0: number, z1: number, h: number): void {
+  k.box(0.36, h, z1 - z0, STONE, x, h / 2, (z0 + z1) / 2);
+  for (let y = 0.12; y < h; y += 0.14) k.box(0.37, 0.02, z1 - z0 + 0.01, STONE_DARK, x, y, (z0 + z1) / 2);
+}
+
+/** A gate leaf hung on a hinge post at (x, zHinge), swinging slowly open and shut. */
+function swingingGate(k: Kit, x: number, zHinge: number, base: number, width: number, h: number): void {
+  k.cyl(0.06, h + 0.15, TIMBER_DARK, x, base + (h + 0.15) / 2, zHinge + 0.04, undefined, 6);
+  k.cyl(0.06, h + 0.15, TIMBER_DARK, x, base + (h + 0.15) / 2, zHinge - width - 0.04, undefined, 6);
+  k.moving(x, base, zHinge, { kind: 'swing', axis: 'y', amp: 0.5, period: 7, base: -0.55 }, (g) => {
+    g.box(0.07, h, width, PLANKS, 0, h / 2 + 0.05, -width / 2);
+    for (const y of [0.25, h - 0.2]) g.box(0.09, 0.05, width, IRON, 0, y, -width / 2);
+    g.box(0.06, 0.05, width * 1.05, TIMBER_DARK, 0.01, h / 2, -width / 2, [0.6, 0, 0]);
+  });
+}
+
+/**
+ * The wall sample down the right side of the yard, along z from z0 to z1 at x,
+ * as far as the research goes: pegs, a rail fence, a palisade on a bank (stone
+ * footed from yard IV, a stone wall at V); a gate and a wall-walk once learned.
+ */
+function wallSample(d: YardDressing, x: number, z0: number, z1: number): void {
+  const gate: [number, number] = [z0 + (z1 - z0) * 0.48, z0 + (z1 - z0) * 0.48 + 0.6];
+  const pegs = new Kit();
+  pegLine(pegs, x, z0, z1);
+  stakes(pegs, x - 0.55, z0 + 0.4, 4);
+  d.add((_l, _u, has) => !has('fences') && !has('palisades'), pegs);
+  for (const gated of [false, true]) {
+    const fence = new Kit();
+    railFence(fence, x, z0, z1, gated ? gate : null);
+    d.add((_l, _u, has) => has('fences') && !has('palisades') && has('gates') === gated, fence);
+    for (const stone of [0, 1, 2]) {
+      // 0 timber on a bank, 1 on a stone footing (yard IV), 2 a stone wall (yard V).
+      const wall = new Kit();
+      const base = stone === 0 ? 0.22 : 0.35;
+      if (stone === 0) earthRidge(wall, x, z0, z1, 0.55, 0.3);
+      else stoneFooting(wall, x, z0, z1, base);
+      if (stone === 2) {
+        const runs: [number, number][] = gated
+          ? [
+              [z0, gate[0]],
+              [gate[1], z1],
+            ]
+          : [[z0, z1]];
+        for (const [a, b] of runs) {
+          wall.box(0.32, 0.95, b - a, STONE_LIGHT_WALL, x, base + 0.47, (a + b) / 2);
+          for (let z = a + 0.1; z < b - 0.05; z += 0.3)
+            wall.box(0.34, 0.18, 0.16, STONE_LIGHT_WALL, x, base + 1.03, z);
+        }
+      } else palisadeAlongZ(wall, x, z0, z1, base, gated ? gate : null);
+      const show =
+        stone === 0 ? (l: number) => l < 4 : stone === 1 ? (l: number) => l === 4 : (l: number) => l >= 5;
+      d.add((l, _u, has) => has('palisades') && has('gates') === gated && show(l), wall);
+    }
+  }
+  const leaf = new Kit();
+  swingingGate(leaf, x, gate[1], 0.25, 0.58, 1.0);
+  d.add((_l, _u, has) => has('gates') && (has('fences') || has('palisades')), leaf);
+  const walk = new Kit();
+  wallWalk(walk, x - 0.4, z0, gate[0] - 0.05, 0.85);
+  d.add((_l, _u, has) => has('wallWalks') && has('palisades'), walk);
+}
+
+/** A ditch across the front (along x), the spoil bank behind it, stakes leaning out once learned. */
+function trenchSample(d: YardDressing, xc: number, z: number, length: number): void {
+  const line = new Kit();
+  line.group(xc, z, -Math.PI / 2, (g) => pegLine(g, 0, -length / 2, length / 2));
+  line.add(new CylinderGeometry(0.12, 0.45, 0.38, 8), EARTH, [xc + length / 2 - 0.2, 0.19, z - 0.45]);
+  tools(line, xc - length / 2 + 0.25, z - 0.4);
+  d.add((_l, _u, has) => !has('trenches'), line);
+  for (const staked of [false, true]) {
+    const t = new Kit();
+    t.group(xc, z, -Math.PI / 2, (g) => {
+      ditch(g, 0, -length / 2, length / 2, staked);
+      earthRidge(g, -0.42, -length / 2 + 0.1, length / 2 - 0.1, 0.45, 0.22);
+    });
+    tools(t, xc + length / 2 + 0.1, z - 0.55);
+    d.add((_l, _u, has) => has('trenches') && has('stakedTrenches') === staked, t);
+  }
+}
+
+/** Defense Practice Yard: the hut at the back, the samples around the yard, as far as research goes. */
+function practiceYard(team: number): WallwrightModel {
+  const d = new YardDressing();
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(-1.0, -0.9, 0.06, (h) => {
+      const front = shedBody(h, lv, 1.75, 1.3, 0, 1.6);
+      h.box(0.62, 1.2, 0.05, 0x2a1d12, -0.35, 0.6, front + 0.06);
+      h.window(0.45, 0.95, front + 0.06, 'z+', 0.35);
+      h.gable(1.3 + 0.45, 1.75 + 0.35, 1.6, 0.9, lv >= 5 ? SLATE : lv >= 2 ? SHINGLE : THATCH, 0, 0, 'x');
+      sign(h, team, 0.45, 1.75, front + 0.1);
+    });
+    d.add((l) => l === lv, k);
+  }
+  wallSample(d, 1.55, -0.7, 1.45);
+  trenchSample(d, -0.55, 1.28, 1.9);
+  // The tower sample in the back-right corner; beams waiting for it before Watchtowers.
+  const beams = new Kit();
+  beams.group(0.85, -1.15, 0.2, (g) => {
+    for (let i = 0; i < 3; i++)
+      g.log(
+        'x',
+        -0.55,
+        0.55,
+        0.09 + (i === 2 ? 0.16 : 0),
+        (i === 2 ? 0 : i - 0.5) * 0.19,
+        0.09,
+        LOGS[i] ?? TIMBER,
+      );
+  });
+  d.add((_l, _u, has) => !has('watchtowers'), beams);
+  const tower = new Kit();
+  towerFrame(tower, 0.85, -1.05, 2.3, 0.6);
+  d.add((_l, _u, has) => has('watchtowers'), tower);
+  // Work about the hut door: gabions (II), a gate leaf being made on trestles (III), the banner (IV).
+  const two = new Kit();
+  two.group(-0.05, -0.35, 0.3, (g) => {
+    gabion(g, 0, 0);
+    gabion(g, 0.42, 0.12);
+  });
+  d.add((l) => l >= 2, two);
+  const three = new Kit();
+  three.group(0.35, 0.45, -0.35, (g) => gateOnTrestles(g, 0, 0));
+  d.add((l) => l >= 3, three);
+  d.add((l) => l >= 4, banner(new Kit(), team, -1.75, 1.4, -0.12, 0.22, 0.55));
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -1.9, -0.1, -1.6, -0.2, 2.2));
+  return d.done();
+}
+
 export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
   {
     id: 'stake-yard',
@@ -524,7 +748,7 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
     id: 'rampart-section',
     name: 'Rampart Section',
     description:
-      "The digger's camp beside a cut-through sample of the town's defenses: a staked ditch, the earth bank, the palisade on it, a wattle fence (II), a gate in the palisade (III), a wall-walk behind it (IV), a tower frame (V).",
+      "The digger's camp beside a cut-through sample of the town's defenses that follows your research: survey pegs, then a ditch (Trenches, staked with Staked Trenches), a rail fence (Fences) that becomes a palisade on its bank (Palisades), a gate swinging in it (Gates), a wall-walk behind (Wall-walks), a tower frame (Watchtowers). The lab shows each level with more research.",
     round: 2,
     levels: 5,
     build: rampartSection,
@@ -537,5 +761,14 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
     round: 2,
     levels: 5,
     build: sampleRow,
+  },
+  {
+    id: 'practice-yard',
+    name: 'Defense Practice Yard',
+    description:
+      'The samples follow your research, set around the yard instead of in a row: a wall down the right side (survey pegs → rail fence → palisade on a bank → stone footing at IV → stone wall at V), a gate in it that swings open and shut once Gates is learned, a wall-walk behind it; a ditch across the front (marked line → trench → staked trench); a tower frame in the back corner with Watchtowers. The lab shows each level with more research.',
+    round: 3,
+    levels: 5,
+    build: practiceYard,
   },
 ];

@@ -260,9 +260,13 @@ export class WorldView {
       case 'wallwright': {
         const model = this.design.wallwright.build(team);
         model.setLevel(building.level, false);
-        return new ConstructionView(building, world, model.root, team, (b) =>
-          model.setLevel(b.level, b.upgrade !== null),
-        );
+        // Its samples follow the owner's research (catalog/wallwrights.ts).
+        const techs = (b: Building): readonly string[] => world.players[b.owner]?.techs ?? [];
+        model.setTechs?.(techs(building));
+        return new ConstructionView(building, world, model.root, team, (b) => {
+          model.setLevel(b.level, b.upgrade !== null);
+          model.setTechs?.(techs(b));
+        });
       }
       case 'guildHall': {
         const model = this.design.guildHall.build(team);

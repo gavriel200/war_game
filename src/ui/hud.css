@@ -28,6 +28,8 @@
   --round: 1;
   /* Headings' face: themes with an inscription face set it; body text keeps --serif. */
   --display: var(--serif);
+  /* Body and label type; themes swap in a book face (Alegreya) for a less web look. */
+  --ui-font: 'Segoe UI', system-ui, sans-serif;
   /* Insets (stat boxes, footers) and key chips: dark on wood, light on parchment. */
   --inset-bg: rgba(0, 0, 0, 0.22);
   --kbd-bg: rgba(0, 0, 0, 0.35);
@@ -47,7 +49,7 @@ body {
   height: 100%;
   overflow: hidden;
   background: #cfe5f2;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--ui-font);
   user-select: none;
 }
 
@@ -107,9 +109,7 @@ kbd {
   border-radius: 3px;
   background: var(--kbd-bg);
   color: var(--kbd-text, var(--brass-hi));
-  font:
-    600 9.5px/13px 'Segoe UI',
-    sans-serif;
+  font: 600 9.5px/13px var(--ui-font);
   text-align: center;
 }
 
@@ -146,6 +146,37 @@ kbd {
   --muted: var(--btn-muted-r);
   --accent: var(--btn-accent-r);
   --brass-hi: var(--btn-hi-r);
+}
+
+/* Bevelled game buttons (themes with `buttons: 'bevel'`, set as data-btn on the theme's root):
+   a dark rim, a lit top edge, a shaded bottom and a drop edge that the button sinks into when
+   pressed; small capitals from the theme's button face. */
+[data-btn='bevel']
+  :is(.hud-btn, .hud-clock, .hud-speed, .sel-action, .dock-tab, .gm-btn, .tech, .menu-tab.on) {
+  border: 2px solid var(--btn-rim, #24140a);
+  box-shadow:
+    inset 0 1px 0 var(--btn-light, rgba(255, 232, 190, 0.45)),
+    inset 0 -3px 0 var(--btn-shade, rgba(0, 0, 0, 0.38)),
+    inset 0 0 0 1px var(--btn-inner, rgba(214, 168, 92, 0.55)),
+    0 2px 0 var(--btn-drop, rgba(28, 14, 5, 0.9)),
+    0 5px 10px rgba(0, 0, 0, 0.35);
+  font-family: var(--btn-font, var(--ui-font));
+  letter-spacing: 0.02em;
+  text-shadow: var(--btn-text-shadow, 0 1px 0 rgba(0, 0, 0, 0.6));
+}
+[data-btn='bevel'] :is(.hud-btn, .sel-action, .dock-tab, .gm-btn, .tech):hover:not(:disabled) {
+  border-color: var(--btn-rim, #24140a);
+  filter: brightness(1.12) saturate(1.05);
+}
+[data-btn='bevel'] :is(.hud-btn, .sel-action, .dock-tab, .gm-btn, .tech):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px var(--btn-inner, rgba(214, 168, 92, 0.55)),
+    0 0 0 var(--btn-drop, rgba(28, 14, 5, 0.9));
+}
+[data-btn='bevel'] :is(.speed-btn, .menu-tab, .dock-tab span, .sel-action span) {
+  font-family: var(--btn-font, var(--ui-font));
 }
 
 /* A HUD symbol (ui/glyphs.ts): the theme shows the emoji or the engraved glyph. */
@@ -309,9 +340,7 @@ h3 {
     inset 0 1px 0 rgba(255, 230, 180, 0.18),
     0 3px 10px rgba(0, 0, 0, 0.4);
   color: var(--brass-hi);
-  font:
-    600 12px/24px 'Segoe UI',
-    sans-serif;
+  font: 600 12px/24px var(--ui-font);
   text-decoration: none;
 }
 
@@ -350,9 +379,7 @@ h3 {
   border-radius: calc(10px * var(--round));
   background: transparent;
   color: var(--muted);
-  font:
-    700 11px/20px 'Segoe UI',
-    sans-serif;
+  font: 700 11px/20px var(--ui-font);
   cursor: pointer;
 }
 
@@ -377,9 +404,7 @@ h3 {
   top: 28px;
   right: 4px;
   color: var(--bad);
-  font:
-    600 11px 'Segoe UI',
-    sans-serif;
+  font: 600 11px var(--ui-font);
   text-shadow: 0 1px 2px #000;
 }
 
@@ -534,9 +559,7 @@ h3 {
   border-radius: calc(999px * var(--round));
   background: rgba(24, 17, 12, 0.85);
   color: var(--text);
-  font:
-    600 11px 'Segoe UI',
-    sans-serif;
+  font: 600 11px var(--ui-font);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -583,9 +606,7 @@ h3 {
   border-radius: calc(7px * var(--round));
   background: var(--frame-bg);
   color: var(--text);
-  font:
-    700 11px 'Segoe UI',
-    sans-serif;
+  font: 700 11px var(--ui-font);
   cursor: pointer;
   border-image: var(--frame-border-image, none);
   outline: var(--frame-stitch, none);
@@ -795,9 +816,7 @@ h3 {
   border-radius: calc(7px * var(--round));
   background: #1d2a33;
   color: var(--info);
-  font:
-    700 9.5px/13px 'Segoe UI',
-    sans-serif;
+  font: 700 9.5px/13px var(--ui-font);
 }
 
 /* ---------------------------------------------------------------- full-screen menu */
@@ -1254,9 +1273,7 @@ h3 {
   border-radius: calc(7px * var(--round));
   background: rgba(255, 240, 210, 0.06);
   color: var(--text);
-  font:
-    600 12px 'Segoe UI',
-    sans-serif;
+  font: 600 12px var(--ui-font);
   cursor: pointer;
 }
 
@@ -1755,9 +1772,7 @@ h3 {
     inset 0 1px 0 rgba(255, 230, 180, 0.18),
     0 2px 6px rgba(0, 0, 0, 0.35);
   color: var(--btn-text, var(--text));
-  font:
-    600 12px 'Segoe UI',
-    sans-serif;
+  font: 600 12px var(--ui-font);
   cursor: pointer;
   transition:
     transform 0.1s,
@@ -1850,9 +1865,7 @@ h3 {
   width: auto;
   padding: 0 9px;
   color: var(--text);
-  font:
-    600 11.5px 'Segoe UI',
-    sans-serif;
+  font: 600 11.5px var(--ui-font);
 }
 
 .sel-queue {
@@ -2230,9 +2243,7 @@ h3 {
   left: 50%;
   transform: translateX(-50%);
   color: #ffd0c0;
-  font:
-    700 11px 'Segoe UI',
-    sans-serif;
+  font: 700 11px var(--ui-font);
   white-space: nowrap;
   text-shadow: 0 1px 2px #000;
 }
@@ -2358,10 +2369,7 @@ h3 {
   border: 1px solid rgba(240, 212, 138, 0.35);
   border-radius: 3px;
   color: var(--kbd-text, var(--muted));
-  font:
-    600 9.5px/14px 'Segoe UI',
-    system-ui,
-    sans-serif;
+  font: 600 9.5px/14px var(--ui-font);
 }
 
 /* ---------------------------------------------------------------- build palette (side) */
@@ -2418,9 +2426,7 @@ h3 {
   border-radius: calc(3px * var(--round));
   background: var(--kbd-bg);
   color: var(--kbd-text, var(--brass-hi));
-  font:
-    700 10px/14px 'Segoe UI',
-    sans-serif;
+  font: 700 10px/14px var(--ui-font);
   text-align: center;
 }
 
@@ -2652,9 +2658,7 @@ body.no-tips .tip {
   border-left: 1px solid rgba(0, 0, 0, 0.4);
   background: transparent;
   color: var(--muted);
-  font:
-    600 12px 'Segoe UI',
-    sans-serif;
+  font: 600 12px var(--ui-font);
   cursor: pointer;
 }
 

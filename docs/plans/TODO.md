@@ -27,13 +27,12 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       (cosmetic, don't block walking), slowly growing and improving as the player's town grows.
       Done: Town Houses (new lab category: Thatched Cottages, Timber Homes, Storybook Houses; 4
       tiers each), inside the walls, along roads, instanced (4 draws a town); try `?houses=<id>`
-- [ ] **Lab notes still open:**
-  - [ ] Militia (Hide Warband): animation variants so a group doesn't move in lockstep; nicer
-        models
-  - [ ] Woodcutters' Hall (Camp & Sawpit): more natural placement, bigger houses, animation
-  - [ ] Wallwright's Yard (Rampart Section): the samples follow the research (each topic appears
-        and looks better with each step)
-  - [ ] People: the capelet when the arms are raised high
+- [x] **Lab notes (2026-12-24, second batch):** flag and World Colors closed; Town Houses round
+      2 (three shapes, yards, grow outward in clusters, never outside the walls); HUD round 5
+      (book type, bevelled game buttons); Woodcutters round 3 (bigger huts, natural layout,
+      moving saw and grindstone); Wallwright samples follow research (Rampart Section and the new
+      Defense Practice Yard); every person has a personal gait and idle stance; Militia round 3;
+      capelets in pieces so arms no longer clip
 - [x] **Scenarios (Wood End and others):** odd placements; the Horse Ranch outside the walls;
       randomize placement between runs but keep defense logic (behind walls, trenches to slow
       enemies, watchtowers with people in them). Done: a random seed per run (`?seed=N` replays
@@ -61,10 +60,17 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Lab picks: **Town Houses** (new), **HUD** round 4 (Leather-bound Ledger, Illuminated Ledger)
+- [ ] Lab picks (2026-12-24): **Town Houses** (round 2), **HUD** round 5 (Guild Ledger, Oak &
+      Parchment, Painted Keep) or round 4, **Woodcutters** round 3 (Sawyers' Lodge, Timber Yard
+      Camp), **Wallwright** (Rampart Section now follows research; Defense Practice Yard),
+      **Militia** round 3 (Hide Warband Refined, Painted Warband)
+- [ ] Question: **people bodies.** Keep improving our own rig (rounder limbs, more joints), or
+      switch people to ready-made rigged low-poly characters (CC0 packs such as KayKit or
+      Quaternius, skinned and animated)? The second looks much better at once but changes how
+      units are drawn (skinned meshes, a loader, new animation and instancing work)
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
-- [ ] Lab picks still open: Militia round 2 (Warband by Kind, Levy Ranks), People Style
-      (Storybook, Heroic, Toy Soldier were offered; True to Life picked)
+- [ ] Lab picks still open: People Style (True to Life picked; the user wants better bodies:
+      see the question above)
 
 ## Backlog
 
