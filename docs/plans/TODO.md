@@ -34,9 +34,12 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
   - [ ] Wallwright's Yard (Rampart Section): the samples follow the research (each topic appears
         and looks better with each step)
   - [ ] People: the capelet when the arms are raised high
-- [ ] **Scenarios (Wood End and others):** odd placements; the Horse Ranch outside the walls;
+- [x] **Scenarios (Wood End and others):** odd placements; the Horse Ranch outside the walls;
       randomize placement between runs but keep defense logic (behind walls, trenches to slow
-      enemies, watchtowers with people in them)
+      enemies, watchtowers with people in them). Done: a random seed per run (`?seed=N` replays
+      one); the ranch goes inside the wall once it is laid; Wood End ends only when defended
+      (wall, trenches, two towers manned, soldiers posted): seeds 1/7/42/123 all reach it in
+      48–55 min
 - [ ] **Posts:** soldiers can stand on walls with the wall-walk upgrades; scouts can man lookout
       points (view points) to see far
 - [ ] **Jump-in scenarios further into the game** (later ages, bigger towns, armies)

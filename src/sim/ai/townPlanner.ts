@@ -184,7 +184,9 @@ const GROW = 7;
 const GATE_GAP = 2.4;
 
 /** Buildings that belong out by what they work (the forest, the pasture), not inside the wall. */
-export const OUTSIDERS: readonly BuildingKind[] = ['forester', 'ranch'];
+// The ranch keeps its horses inside the walls now (user: "why is the ranch for horses outside
+// the walls…"); only the forester's lodge stands out by its woods.
+export const OUTSIDERS: readonly BuildingKind[] = ['forester'];
 
 /** A tower this close to an outlying building covers it (m). */
 export const OUTPOST_COVER = 11;

@@ -34,7 +34,6 @@ import {
   reserveSpot,
   roadEnds,
   roadLine,
-  spotNear,
   storeSpot,
   type TownWall,
   townWall,
@@ -303,10 +302,16 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
       // Stores keep one resource: gold needs its own.
       const vein = findNearestNode(world, 'gold', hall.pos, 80);
       if (vein) place('storehouse', vein.pos, 2, 'gold', storeSpot(world, me, hall, vein.pos, 30), true);
-    } else if (want('ranch') && hall.level >= 2) {
-      // The ranch on the town's edge toward the nearest herd.
+    } else if (want('ranch') && hall.level >= 3 && bot.wall) {
+      // The ranch inside the walls (laid first around the town's core, so a big pen doesn't
+      // push the wall out into the woods), on the side toward the nearest herd.
       const herd = nearestPasture(world, hall.pos);
-      place('ranch', herd, 2, undefined, spotToward(world, me, 'ranch', hall, herd), true);
+      const d = Math.max(1, Math.sqrt((herd.x - hall.pos.x) ** 2 + (herd.z - hall.pos.z) ** 2));
+      const toward = {
+        x: hall.pos.x + ((herd.x - hall.pos.x) / d) * 14,
+        z: hall.pos.z + ((herd.z - hall.pos.z) / d) * 14,
+      };
+      place('ranch', toward, 2);
     }
   }
 
@@ -564,35 +569,6 @@ function nearestPasture(world: World, from: Vec2): Vec2 {
     }
   }
   return best;
-}
-
-/** A spot for `kind` on the town's edge toward `target` (like a store's). */
-function spotToward(
-  world: World,
-  me: PlayerId,
-  kind: BuildingKind,
-  hall: Building,
-  target: Vec2,
-): Vec2 | undefined {
-  const d = Math.sqrt((target.x - hall.pos.x) ** 2 + (target.z - hall.pos.z) ** 2);
-  // From the town's edge out toward the target, widening the search the further out it goes.
-  for (let t = Math.min(24, d - 5); t <= Math.min(40, d - 4); t += 2) {
-    const p = {
-      x: hall.pos.x + ((target.x - hall.pos.x) / d) * t,
-      z: hall.pos.z + ((target.z - hall.pos.z) / d) * t,
-    };
-    const spot = spotNear(world, me, kind, p, 0, 3 + Math.floor((t - 20) / 4));
-    if (spot) return spot;
-  }
-  for (let t = Math.min(24, d - 5) - 2; t >= 9; t -= 2) {
-    const p = {
-      x: hall.pos.x + ((target.x - hall.pos.x) / d) * t,
-      z: hall.pos.z + ((target.z - hall.pos.z) / d) * t,
-    };
-    const spot = spotNear(world, me, kind, p, 0, 3);
-    if (spot) return spot;
-  }
-  return undefined;
 }
 
 /**
