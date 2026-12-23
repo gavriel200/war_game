@@ -26,6 +26,9 @@ Read these before changing code:
   shapes, one silhouette per building, props tell the trade, people readable at a glance,
   performance budget), from the user's reference pictures in
   [docs/art/references/](docs/art/references/README.md). **Read it before any visual work.**
+  Its one-page summary for modelling (prompt, palette, sizes, a signature per building):
+  [docs/art/STYLE_PROMPT.md](docs/art/STYLE_PROMPT.md); look at the reference pictures again
+  when making a building or a person of that kind.
 
 ## ⚠ The user chooses every look: options first
 

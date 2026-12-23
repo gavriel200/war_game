@@ -18,3 +18,20 @@ them is in [docs/ART_STYLE.md](../../ART_STYLE.md).
 | `09-stylized-tile-town.jpg`          | Stylized town kit: walls, gatehouse, tower, houses, market               | Chunky exaggerated proportions, bold terracotta tiles, wide trims, rounded stone; very readable from the RTS camera                                                                          |
 | `10-stylized-soldiers.jpg`           | Four stylized spearmen                                                   | Unit identity: big kite shield carrying the team color and emblem, helmet shape, mail vs scale vs plain tunic as rank, long spear for silhouette                                             |
 | `11-stylized-peasants.jpg`           | Stylized peasant man and woman                                           | Villagers: one strong garment color with a pale embroidered trim, rope belt, boots; friendly proportions (big head and hands)                                                                |
+
+## RTS buildings collection (`rts-buildings/`, 2026-12-24)
+
+From the OpenGameArt collection "medieval buildings for RTS" (opengameart.org/content/medieval-buildings-for-rts),
+which gathers several authors' work, each under its own license (CC-BY, CC-BY-SA, CC0 and others).
+Kept here **as reference only**, resized; never shipped. What to take:
+
+| Files                                                               | Take                                                                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blacksmith`, `stable`, `archery-range`, `barracks`                 | each trade readable from its props and layout: anvil and forge chimney; stalls and a fenced yard with hay; targets down a fenced lane; a walled yard |
+| `watchtower-wood`, `watchtower-stone`                               | one tower, two tiers: timber then stone with the same outline, the way our levels should grow                                                        |
+| `stilt-house`, `townhouse`, `shingle-house`, `cottage`, `two-homes` | half-timber on stone, mossy shingle and thatch roofs, jutting upper floors: ideas for town houses                                                    |
+| `watermill`, `well`                                                 | small landmarks that give a town life (a mill wheel, a roofed well)                                                                                  |
+| `castle`, `isometric-set`                                           | round towers and crenellations for late walls; a varied set read from one angle                                                                      |
+
+The user's tavern concept (curved red tile roof, crane and pulley, banners, barrels) is described
+in [STYLE_PROMPT.md](../STYLE_PROMPT.md).
