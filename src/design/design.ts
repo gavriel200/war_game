@@ -45,6 +45,7 @@ import { HUD_THEMES, type HudTheme } from '../render/catalog/hudThemes';
 import { WORLD_COLORS, type WorldColors } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES, type PeopleStyle } from '../render/catalog/peopleStyles';
 import { WORLD_LIFE, type WorldLife } from '../render/catalog/worldLife';
+import { COTTAGE_STYLES, type CottageStyle } from '../render/catalog/cottages';
 import { HAWK_VARIANTS, type HawkVariant } from '../render/catalog/hawks';
 import { STONE_DEPOSIT_STYLES, type StoneDepositStyle } from '../render/catalog/stoneDeposits';
 import { STOREHOUSE_VARIANTS, type StorehouseVariant } from '../render/catalog/storehouses';
@@ -118,6 +119,8 @@ export interface ActiveDesign {
   peopleStyle: PeopleStyle;
   /** Wind and ambient life (catalog/worldLife.ts); Still until picked. */
   worldLife: WorldLife;
+  /** The ordinary houses that grow up around towns (catalog/cottages.ts). */
+  cottages: CottageStyle;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -170,5 +173,6 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     worldColors: resolveVariant(WORLD_COLORS, pick('worldColors')),
     peopleStyle: resolveVariant(PEOPLE_STYLES, pick('peopleStyle')),
     worldLife: resolveVariant(WORLD_LIFE, pick('worldLife')),
+    cottages: resolveVariant(COTTAGE_STYLES, pick('cottages')),
   };
 }

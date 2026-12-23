@@ -84,6 +84,7 @@ import { setColorSwap } from '../render/models/geometryKit';
 import { setPeopleShape } from '../render/models/peopleShape';
 import { advanceWind, setWindStrength } from '../render/wind';
 import { AmbientLife } from '../render/ambientLife';
+import { TownLife } from '../render/townLife';
 import type { Vec2 } from '../sim/core/vec2';
 import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
 import {
@@ -329,6 +330,8 @@ export class Game {
   private readonly ctx: SceneContext;
   private readonly view: WorldView;
   private readonly effects: Effects;
+  /** Ordinary houses growing up around the towns (Town Houses pick). */
+  private readonly townLife: TownLife;
   /** Birds, butterflies and motes around the view (World Life pick). */
   private readonly life: AmbientLife;
   /** null on maps without a river. */
@@ -446,6 +449,8 @@ export class Game {
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
     this.life = new AmbientLife(design.worldLife, (x, z) => terrainHeight(this.world.terrain, x, z));
     this.ctx.scene.add(this.life.root);
+    this.townLife = new TownLife(design.cottages);
+    this.ctx.scene.add(this.townLife.root);
     const team = getPlayer(this.world, LOCAL_PLAYER).color;
     this.teamHex = `#${team.toString(16).padStart(6, '0')}`;
     this.hud = new Hud(
@@ -799,6 +804,7 @@ export class Game {
     this.effects.update(dt);
     advanceWind(dt);
     this.life.update(dt, this.camera.focus);
+    this.townLife.update(this.world, this.fog.enabled ? this.fog : null);
     const groundChange = this.groundChanges.poll(this.world);
     this.groundOverlay.update(groundChange);
     this.fences.update(this.world);
