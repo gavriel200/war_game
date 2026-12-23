@@ -87,6 +87,7 @@ Pages: `/` = game, `/lab.html` = Design Lab.
 Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
 `?scenario=hall2|hall3|militia|siege|assault|woodEnd` (start from a town the scripted player built; `siege` = raids on; `assault` = it marches on the enemy village), `?map=1` (strategic map), `?hud=<theme>`, `?far=<look>`, `?gfx=high|medium|low`, `?fps=1`, `?raids=1` (raids from the enemy village, first band at 20 s; a new game has them on, first band at 10 min), `?raids=0` (no raids), `?demo=gather|mine|site|roads|battle`, `?give=300`, `?tab=build|research|dev`, `?skip=40` (seconds), `?highlight=1` (Ctrl highlights), `?cam=x,z,zoom`,
 `?select=hall|workshop|tree|worker`, `?menu=1|settings|controls|newgame` (game menu),
+`?debug=1|2` (overlay: fps, draw calls, triangles; 2 adds where the meshes are),
 `?life=<id>`, `?colors=<id>`, `?people=<id>` (try a World Life, World Colors or People Style option before picking it).
 In dev, `window.game` exposes the game. Lab deep links: `/lab.html#trees`;
 `/lab.html?spin=0&pose=walk&inspect=<variant id>&zoom=0.6&orbit=-0.8#worker`

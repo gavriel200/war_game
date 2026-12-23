@@ -58,7 +58,8 @@ export class Picker implements PickSource {
   building(clientX: number, clientY: number): EntityId | null {
     this.setRay(clientX, clientY);
     const hit = this.raycaster.intersectObjects(this.view.buildingPickTargets(), true)[0];
-    return hit ? (findPickable(hit.object)?.id ?? null) : null;
+    if (hit) return findPickable(hit.object)?.id ?? null;
+    return this.buildingUnderGround();
   }
 
   /** Whatever is under the cursor: units first (screen-space), then the nearest building or node. */
@@ -68,7 +69,15 @@ export class Picker implements PickSource {
     this.setRay(clientX, clientY);
     const targets = [...this.view.buildingPickTargets(), ...this.view.nodePickTargets()];
     const hit = this.raycaster.intersectObjects(targets, true)[0];
-    return hit ? findPickable(hit.object) : null;
+    if (hit) return findPickable(hit.object);
+    const building = this.buildingUnderGround();
+    return building !== null ? { kind: 'building', id: building } : null;
+  }
+
+  /** The building whose footprint holds the ground under the current ray (base, yard, gaps). */
+  private buildingUnderGround(): EntityId | null {
+    const g = this.raycaster.intersectObject(this.terrainMesh, false)[0];
+    return g ? this.view.buildingNear({ x: g.point.x, z: g.point.z }) : null;
   }
 
   /** Closest unit to the cursor within a small screen radius. */

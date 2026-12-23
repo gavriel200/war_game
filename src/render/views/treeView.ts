@@ -1,4 +1,6 @@
-import { type BufferGeometry, Group, Mesh, type Quaternion } from 'three';
+import { type BufferGeometry, Group, type Material, Matrix4, Mesh, type Quaternion } from 'three';
+
+const TMP_LOCAL = new Matrix4();
 import { FOREST } from '../../sim/config';
 import { hash2Unit } from '../../sim/core/noise';
 import { terrainHeight } from '../../sim/terrain';
@@ -167,6 +169,41 @@ export class TreeView implements NodeView {
 
   get settled(): boolean {
     return !this.shown && this.wobble === 0 && this.fall !== 'falling' && this.burst === null;
+  }
+
+  /** Standing still, not hovered or animating: the forest batch can draw it (ForestBatch). */
+  get batchable(): boolean {
+    return this.fall === 'standing' && this.settled;
+  }
+
+  get geometry(): BufferGeometry {
+    return this.tree.geometry;
+  }
+
+  get material(): Material {
+    return this.tree.material as Material;
+  }
+
+  /** Height of the tree as drawn (m), for view tests. */
+  get drawnHeight(): number {
+    return (this.height * this.tree.scale.y) / this.baseScale;
+  }
+
+  /** The tree's own mesh hides while the forest batch draws it. */
+  setBatched(on: boolean): void {
+    this.tree.visible = !on;
+  }
+
+  /**
+   * The tree's world matrix as the batch draws it, composed down the chain
+   * (root → pick target → fall frame → lean → tree) from each part's
+   * position, rotation and scale: settled trees have frozen matrices.
+   */
+  instanceMatrix(out: Matrix4): Matrix4 {
+    out.identity();
+    for (const o of [this.root, this.pickTarget, this.fallFrame, this.lean, this.tree])
+      out.multiply(TMP_LOCAL.compose(o.position, o.quaternion, o.scale));
+    return out;
   }
 
   /** Static stump left behind once the tree is gone. */

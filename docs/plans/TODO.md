@@ -12,30 +12,35 @@ questions; don't guess these) → **Backlog**.
 in [GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md); don't start gameplay work until the user brings it
 back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
-## Now: the lab notes of 2026-12-23
+## Now: the user's notes of 2026-12-24 (in this order)
 
-- [x] **Ground (Sunny Pasture):** a dark line around the mountains (the walkable rim): remove it;
-      more small life: bushes, grass and fields moving in the wind
-- [x] **World (Hearth & Timber):** more detail and small life: world animations (wind in grass and
-      trees) and particle effects where they fit (chimney smoke, birds, butterflies, dust, leaves).
-      Done as World Life (new lab category: Still, Gentle Breeze, Lively Meadow, Blustery); the
-      ground's rim line is gone. Try in game: `?life=lively-meadow`
-- [x] **HUD:** build on #8 Ledger & Leather: more life and shading, nothing clipping out of its
-      box; study more indie and real game screenshots. Round 4: Leather-bound Ledger, Illuminated
-      Ledger; order buttons wrap; button ink scope keeps costs, keys and labels readable
-- [~] **People (True to Life):** better joints: shoulders, elbows, hips and knees connected, no
-  cloth clipping through the body. Done: ball joints at elbows, wrists, hips and ankles; tunic
-  skirt and apron split so each half follows its thigh. Still open: the capelet when the
-  arms are raised high
-- [ ] **Militia (Hide Warband):** a few animation variants (idle, walk, attack) so a group doesn't
-      move in lockstep; nicer models
-- [ ] **Woodcutters' Hall (Camp & Sawpit):** more natural placement of its parts, bigger houses,
-      animation (saw working, smoke)
-- [ ] **Wallwright's Yard (Rampart Section):** the samples around it follow the research: each
-      researched topic (fence, palisade, wall-walk, gate, tower, trenches) appears and looks
-      better with each step
-- [x] **Base Flag:** all banners stay choosable (New game page and the hall's panel), the Chevron
-      Banner is the default
+- [x] **Birds (and butterflies, pollen) move with the camera:** anchor them in the world
+- [x] **Selecting a building is hard:** clicking its base/footprint should select it
+- [x] **Upgradable buildings:** a button on their panel that opens their research tree
+- [~] **Far-away look sooner and for everything:** Far-away People from a closer zoom, for every
+  unit; simple far looks for buildings and trees too (less to draw when more is on screen);
+  super simple animations for the far figures. Done: people turn into far figures from 38 m
+  (was 55; Medium 30, Low 24) and bob when walking, sway when working; still trees drawn as
+  one instanced batch per shape. Wood End at play zoom: 4,368 → 269 draw calls. Still open:
+  low-poly far trees and far buildings (1.35 M triangles, mostly grass and tree detail)
+- [ ] **Town life:** small ordinary houses appear over time around buildings and along paths
+      (cosmetic, don't block walking), slowly growing and improving as the player's town grows
+- [ ] **Lab notes still open:**
+  - [ ] Militia (Hide Warband): animation variants so a group doesn't move in lockstep; nicer
+        models
+  - [ ] Woodcutters' Hall (Camp & Sawpit): more natural placement, bigger houses, animation
+  - [ ] Wallwright's Yard (Rampart Section): the samples follow the research (each topic appears
+        and looks better with each step)
+  - [ ] People: the capelet when the arms are raised high
+- [ ] **Scenarios (Wood End and others):** odd placements; the Horse Ranch outside the walls;
+      randomize placement between runs but keep defense logic (behind walls, trenches to slow
+      enemies, watchtowers with people in them)
+- [ ] **Posts:** soldiers can stand on walls with the wall-walk upgrades; scouts can man lookout
+      points (view points) to see far
+- [ ] **Jump-in scenarios further into the game** (later ages, bigger towns, armies)
+
+Done on 2026-12-23 (lab notes): ground rim line, World Life (wind, birds, butterflies, pollen),
+people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DONE.md).
 
 ## Next
 
@@ -51,7 +56,7 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 
 ## Waiting on the user
 
-- [ ] Lab picks: **World Life** (new), **HUD** round 4 (Leather-bound Ledger, Illuminated Ledger)
+- [ ] Lab picks: **HUD** round 4 (Leather-bound Ledger, Illuminated Ledger)
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
 - [ ] Lab picks still open: Militia round 2 (Warband by Kind, Levy Ranks), People Style
       (Storybook, Heroic, Toy Soldier were offered; True to Life picked)

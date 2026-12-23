@@ -1,7 +1,8 @@
 /**
  * Ambient life around the camera (catalog/worldLife.ts): bird flocks wheeling
  * overhead, butterflies flitting near the ground and motes drifting in the
- * light. Everything lives in a box around the view's focus, so the cost is
+ * light. Each lives at its own place in the world and is drawn within a box
+ * around the view (wrapping to the far side, out of sight), so the cost is
  * fixed however big the world is: one instanced mesh per kind, updated on
  * the CPU each frame (a few hundred matrices at most). Visual only: driven
  * by its own clock and seeded hash, never the World.
@@ -26,7 +27,21 @@ export type HeightAt = (x: number, z: number) => number;
 
 const BIRDS_PER_FLOCK = 7;
 const BUTTERFLY_COLORS = [0xfff6d6, 0xffd85a, 0xf2a0c0, 0xb9a6ff, 0xffffff, 0xf0a040];
-const RANGE = 26;
+/** Half-size (m) of the box around the view that butterflies and motes live in. */
+const RANGE = 40;
+/** Half-size (m) of the box the flocks live in: wide, so their wrap happens out of sight. */
+const SKY_RANGE = 110;
+
+/**
+ * Where a thing that lives at world coordinate `v` shows: itself while it is
+ * within `half` of the view's `center`, else wrapped to the far side (out of
+ * sight). Things stay put in the world as the camera moves (user: "the birds
+ * in the sky seem to move with the camera").
+ */
+function wrapNear(v: number, center: number, half: number): number {
+  const span = half * 2;
+  return center + ((((v - center + half) % span) + span) % span) - half;
+}
 
 const tmpM = new Matrix4();
 const tmpQ = new Quaternion();
@@ -143,12 +158,15 @@ export class AmbientLife {
   private updateBirds(t: number, focus: Vector3): void {
     const mesh = this.birds as InstancedMesh;
     for (let f = 0; f < this.life.flocks; f++) {
-      // Each flock circles its own center near the view, slowly drifting.
+      // Each flock circles its own spot in the world, slowly drifting; shown near the view.
       const radius = (18 + hash(f, 1) * 16) * this.reach;
       const speed = (0.12 + hash(f, 2) * 0.08) * (hash(f, 3) > 0.5 ? 1 : -1);
       const a = t * speed + hash(f, 4) * 6.28;
-      const cx = focus.x + Math.sin(t * 0.03 + f) * 12 * this.reach;
-      const cz = focus.z + Math.cos(t * 0.025 + f * 2) * 12 * this.reach;
+      const sky = SKY_RANGE * this.reach;
+      const homeX = (hash(f, 14) - 0.5) * sky * 1.2 + Math.sin(t * 0.03 + f) * 12 * this.reach;
+      const homeZ = (hash(f, 15) - 0.5) * sky * 1.2 + Math.cos(t * 0.025 + f * 2) * 12 * this.reach;
+      const cx = wrapNear(homeX, focus.x, sky);
+      const cz = wrapNear(homeZ, focus.z, sky);
       const height = focus.y + (16 + hash(f, 5) * 8) * this.reach;
       const heading = a + (speed > 0 ? Math.PI / 2 : -Math.PI / 2);
       for (let b = 0; b < BIRDS_PER_FLOCK; b++) {
@@ -178,10 +196,11 @@ export class AmbientLife {
     const mesh = this.butterflies as InstancedMesh;
     for (let i = 0; i < this.life.butterflies; i++) {
       // Each wanders a lissajous path in its own patch of the view box.
-      const px = (hash(i, 6) - 0.5) * RANGE * 1.6 * this.reach;
-      const pz = (hash(i, 7) - 0.5) * RANGE * 1.6 * this.reach;
-      const x = focus.x + px + Math.sin(t * (0.5 + hash(i, 8) * 0.4) + i) * 2.2;
-      const z = focus.z + pz + Math.cos(t * (0.4 + hash(i, 9) * 0.4) + i * 2) * 2.2;
+      const half = RANGE * this.reach;
+      const homeX = (hash(i, 6) - 0.5) * half * 2;
+      const homeZ = (hash(i, 7) - 0.5) * half * 2;
+      const x = wrapNear(homeX, focus.x, half) + Math.sin(t * (0.5 + hash(i, 8) * 0.4) + i) * 2.2;
+      const z = wrapNear(homeZ, focus.z, half) + Math.cos(t * (0.4 + hash(i, 9) * 0.4) + i * 2) * 2.2;
       const y = this.heightAt(x, z) + 0.45 + Math.abs(Math.sin(t * 1.3 + i)) * 0.7;
       tmpP.set(x, y, z);
       tmpQ.setFromAxisAngle(UP, t * 0.8 + i);
@@ -198,10 +217,9 @@ export class AmbientLife {
     const drift = this.life.wind * 1.4 + 0.3;
     for (let i = 0; i < n; i++) {
       // Drifting downwind through the view box and wrapping round.
-      const span = RANGE * 2 * this.reach;
-      const x0 = (hash(i, 10) - 0.5) * span + t * drift;
-      const x = focus.x + (((x0 % span) + span) % span) - span / 2;
-      const z = focus.z + (hash(i, 11) - 0.5) * span + Math.sin(t * 0.7 + i) * 1.5;
+      const half = RANGE * this.reach;
+      const x = wrapNear((hash(i, 10) - 0.5) * half * 2 + t * drift, focus.x, half);
+      const z = wrapNear((hash(i, 11) - 0.5) * half * 2, focus.z, half) + Math.sin(t * 0.7 + i) * 1.5;
       const y = this.heightAt(x, z) + 0.6 + hash(i, 12) * 4 + Math.sin(t * 1.1 + i * 3) * 0.4;
       tmpP.set(x, y, z);
       tmpQ.setFromAxisAngle(UP, t * 2 + i);

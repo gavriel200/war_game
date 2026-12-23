@@ -24,6 +24,11 @@ const tmpPos = new Vector3();
 /** Far figures match near people's size (People Style), set when the crowd is made. */
 const tmpScale = new Vector3(1, 1, 1);
 const tmpColor = new Color();
+const tmpLean = new Quaternion();
+const SIDE = new Vector3(1, 0, 0);
+
+/** How a far figure moves: standing, walking (bob) or working (sway). */
+export type FarMotion = 'still' | 'walk' | 'work';
 
 export class FarCrowd {
   readonly root = new Group();
@@ -41,11 +46,32 @@ export class FarCrowd {
     for (const b of this.batches.values()) b.count = 0;
   }
 
-  /** One far unit this frame: standing at (x, y, z), facing `yaw` (0 = +z), in `teamColor`. */
-  add(role: FarRole, x: number, y: number, z: number, yaw: number, teamColor: number): void {
+  /**
+   * One far unit this frame: standing at (x, y, z), facing `yaw` (0 = +z), in
+   * `teamColor`. `motion` gives a super simple life (user: "they do need some
+   * super simple animations"): walking bobs up and down, working sways
+   * forward and back; `phase` keeps neighbours out of step.
+   */
+  add(
+    role: FarRole,
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    teamColor: number,
+    motion: FarMotion = 'still',
+    time = 0,
+    phase = 0,
+  ): void {
     let batch = this.batch(role);
     if (batch.count >= batch.plain.instanceMatrix.count) batch = this.grow(role, batch);
-    tmpMatrix.compose(tmpPos.set(x, y, z), tmpQuat.setFromAxisAngle(UP, yaw), tmpScale.setScalar(this.size));
+    let lift = 0;
+    let lean = 0;
+    if (motion === 'walk') lift = Math.abs(Math.sin(time * 7 + phase)) * 0.09 * this.size;
+    else if (motion === 'work') lean = Math.sin(time * 4.5 + phase) * 0.18;
+    tmpQuat.setFromAxisAngle(UP, yaw);
+    if (lean !== 0) tmpQuat.multiply(tmpLean.setFromAxisAngle(SIDE, lean));
+    tmpMatrix.compose(tmpPos.set(x, y + lift, z), tmpQuat, tmpScale.setScalar(this.size));
     batch.plain.setMatrixAt(batch.count, tmpMatrix);
     batch.team.setMatrixAt(batch.count, tmpMatrix);
     batch.team.setColorAt(batch.count, tmpColor.setHex(teamColor));

@@ -4,6 +4,10 @@
  * Each frame it reconciles: creates views for new entities, updates existing
  * ones, removes views whose entity is gone. Views never mutate the World.
  */
+import { ForestBatch } from './forestBatch';
+import { footprintOf } from '../sim/buildings';
+import { footprintDistance } from '../sim/footprint';
+import type { Vec2 } from '../sim/core/vec2';
 import {
   type Camera,
   Frustum,
@@ -124,8 +128,8 @@ export class WorldView {
    * the edge from flickering). Set by the graphics quality; at 55 m a person
    * is ~25 px tall on a 1080p screen.
    */
-  private farEnter = 55;
-  private farLeave = 50;
+  private farEnter = 38;
+  private farLeave = 34;
 
   /** Where units turn into far figures and back (m from the camera). */
   setFarDistance(enter: number, leave: number): void {
@@ -140,6 +144,7 @@ export class WorldView {
   ) {
     this.root.name = 'world';
     scene.add(this.root);
+    this.root.add(this.forest.root);
     this.setFarFigures(design.farFigures);
   }
 
@@ -345,7 +350,15 @@ export class WorldView {
     }
   }
 
+  /** Standing, still trees drawn as instances (render/forestBatch.ts). */
+  private readonly forest = new ForestBatch();
+  private readonly treeMatrix = new Matrix4();
+
+  /** The world of the last sync (for ground-point queries from input). */
+  private lastWorld: World | null = null;
+
   sync(world: World, f: FrameInfo): void {
+    this.lastWorld = world;
     const isHovered = (kind: PickKind, id: EntityId): boolean => f.hover?.kind === kind && f.hover.id === id;
 
     // Units
@@ -387,7 +400,19 @@ export class WorldView {
         view.updateFar(unit, world, f.alpha, f.dt);
         if (view.root.visible && seen) {
           const p = view.root.position;
-          this.crowd.add(unit.kind, p.x, p.y, p.z, view.facing, getPlayer(world, unit.owner).color);
+          const moving = unit.pos.x !== unit.prevPos.x || unit.pos.z !== unit.prevPos.z;
+          const motion = moving ? 'walk' : unit.task.kind === 'idle' ? 'still' : 'work';
+          this.crowd.add(
+            unit.kind,
+            p.x,
+            p.y,
+            p.z,
+            view.facing,
+            getPlayer(world, unit.owner).color,
+            motion,
+            f.time,
+            unit.id * 1.7,
+          );
         }
         view.root.visible = view.root.visible && seen;
         continue;
@@ -409,6 +434,7 @@ export class WorldView {
     }
 
     // Resource nodes (trees, stone and gold deposits)
+    this.forest.begin();
     for (const node of world.nodes.values()) {
       let view = this.nodes.get(node.id);
       if (!view) {
@@ -421,6 +447,18 @@ export class WorldView {
       // A settled node keeps last frame's matrices (most trees, most of the time).
       setMatricesFrozen(view.root, view.settled === true);
       view.root.visible = !f.fog || f.fog.wasSeen(node.pos.x, node.pos.z);
+      if (view instanceof TreeView) {
+        // Still trees are drawn by the forest batch (one draw per tree shape), only those in view.
+        const batched = view.batchable;
+        view.setBatched(batched);
+        if (batched && view.root.visible) {
+          const h = view.drawnHeight;
+          this.cullSphere.center.set(node.pos.x, view.root.position.y + h * 0.5, node.pos.z);
+          this.cullSphere.radius = h * 0.6 + 1;
+          if (this.frustum.intersectsSphere(this.cullSphere))
+            this.forest.add(view.geometry, view.material, view.instanceMatrix(this.treeMatrix));
+        }
+      }
     }
     for (const [id, view] of this.nodes) {
       if (!world.nodes.has(id)) {
@@ -434,6 +472,7 @@ export class WorldView {
       }
     }
 
+    this.forest.end();
     this.ageRemains(f.dt);
 
     // Buildings (new ones appear as construction sites)
@@ -542,6 +581,30 @@ export class WorldView {
 
   nodePickTargets(): Object3D[] {
     return [...this.nodes.values()].map((n) => n.pickTarget);
+  }
+
+  /**
+   * The visible building whose footprint (plus `margin` m) holds ground point
+   * `p`, nearest first (user: "selecting a building should be easier… mostly its
+   * base feels like it should be clickable"): the fallback when the cursor
+   * misses the model itself (gaps between posts, an open yard, the plinth).
+   */
+  buildingNear(p: Vec2, margin = 0.6): EntityId | null {
+    const world = this.lastWorld;
+    if (!world) return null;
+    let best: EntityId | null = null;
+    let bestD = margin;
+    for (const [id, view] of this.buildings) {
+      if (!view.root.visible) continue;
+      const b = world.buildings.get(id);
+      if (!b) continue;
+      const d = footprintDistance(footprintOf(b), b.pos, p);
+      if (d <= bestD) {
+        bestD = d;
+        best = id;
+      }
+    }
+    return best;
   }
 
   buildingPickTargets(): Object3D[] {

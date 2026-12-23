@@ -28,11 +28,11 @@ export const GRAPHICS_QUALITIES: readonly GraphicsQuality[] = ['high', 'medium',
 
 export const QUALITY_SETTINGS: Record<GraphicsQuality, QualitySettings> = {
   // Siege, max zoom, laptop: 36 fps.
-  high: { samples: 4, halfFloat: true, resolution: 1, farEnter: 55, farLeave: 50 },
+  high: { samples: 4, halfFloat: true, resolution: 1, farEnter: 38, farLeave: 34 },
   // 52 fps: half the samples on a buffer half the size.
-  medium: { samples: 2, halfFloat: false, resolution: 1, farEnter: 42, farLeave: 38 },
+  medium: { samples: 2, halfFloat: false, resolution: 1, farEnter: 30, farLeave: 27 },
   // 60 fps (the screen's limit): no smoothing, slightly soft.
-  low: { samples: 0, halfFloat: false, resolution: 0.85, farEnter: 32, farLeave: 28 },
+  low: { samples: 0, halfFloat: false, resolution: 0.85, farEnter: 24, farLeave: 21 },
 };
 
 export const QUALITY_LABELS: Record<GraphicsQuality, string> = {
