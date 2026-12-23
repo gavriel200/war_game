@@ -23,8 +23,10 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
   (was 55; Medium 30, Low 24) and bob when walking, sway when working; still trees drawn as
   one instanced batch per shape. Wood End at play zoom: 4,368 → 269 draw calls. Still open:
   low-poly far trees and far buildings (1.35 M triangles, mostly grass and tree detail)
-- [ ] **Town life:** small ordinary houses appear over time around buildings and along paths
-      (cosmetic, don't block walking), slowly growing and improving as the player's town grows
+- [x] **Town life:** small ordinary houses appear over time around buildings and along paths
+      (cosmetic, don't block walking), slowly growing and improving as the player's town grows.
+      Done: Town Houses (new lab category: Thatched Cottages, Timber Homes, Storybook Houses; 4
+      tiers each), inside the walls, along roads, instanced (4 draws a town); try `?houses=<id>`
 - [ ] **Lab notes still open:**
   - [ ] Militia (Hide Warband): animation variants so a group doesn't move in lockstep; nicer
         models
@@ -56,7 +58,7 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Lab picks: **HUD** round 4 (Leather-bound Ledger, Illuminated Ledger)
+- [ ] Lab picks: **Town Houses** (new), **HUD** round 4 (Leather-bound Ledger, Illuminated Ledger)
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
 - [ ] Lab picks still open: Militia round 2 (Warband by Kind, Levy Ranks), People Style
       (Storybook, Heroic, Toy Soldier were offered; True to Life picked)
