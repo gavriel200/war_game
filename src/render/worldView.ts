@@ -4,6 +4,9 @@
  * Each frame it reconciles: creates views for new entities, updates existing
  * ones, removes views whose entity is gone. Views never mutate the World.
  */
+import { footprintOf } from '../sim/buildings';
+import { footprintDistance } from '../sim/footprint';
+import type { Vec2 } from '../sim/core/vec2';
 import {
   type Camera,
   Frustum,
@@ -345,7 +348,11 @@ export class WorldView {
     }
   }
 
+  /** The world of the last sync (for ground-point queries from input). */
+  private lastWorld: World | null = null;
+
   sync(world: World, f: FrameInfo): void {
+    this.lastWorld = world;
     const isHovered = (kind: PickKind, id: EntityId): boolean => f.hover?.kind === kind && f.hover.id === id;
 
     // Units
@@ -542,6 +549,30 @@ export class WorldView {
 
   nodePickTargets(): Object3D[] {
     return [...this.nodes.values()].map((n) => n.pickTarget);
+  }
+
+  /**
+   * The visible building whose footprint (plus `margin` m) holds ground point
+   * `p`, nearest first (user: "selecting a building should be easier… mostly its
+   * base feels like it should be clickable"): the fallback when the cursor
+   * misses the model itself (gaps between posts, an open yard, the plinth).
+   */
+  buildingNear(p: Vec2, margin = 0.6): EntityId | null {
+    const world = this.lastWorld;
+    if (!world) return null;
+    let best: EntityId | null = null;
+    let bestD = margin;
+    for (const [id, view] of this.buildings) {
+      if (!view.root.visible) continue;
+      const b = world.buildings.get(id);
+      if (!b) continue;
+      const d = footprintDistance(footprintOf(b), b.pos, p);
+      if (d <= bestD) {
+        bestD = d;
+        best = id;
+      }
+    }
+    return best;
   }
 
   buildingPickTargets(): Object3D[] {

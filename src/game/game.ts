@@ -1031,6 +1031,12 @@ export class Game {
       case 'cancelUpgrade':
         this.issue({ type: 'cancelUpgrade', playerId: LOCAL_PLAYER, buildingId: action.buildingId });
         return;
+      case 'openResearch': {
+        const b = this.world.buildings.get(action.buildingId);
+        const branch = b ? BRANCHES.find((x) => x.at === b.kind)?.id : undefined;
+        if (branch) this.hud.dock.showResearch(branch);
+        return;
+      }
       case 'sendScholar': {
         const hall = this.world.buildings.get(action.buildingId);
         const scholar = hall ? chooseScholar(this.world, LOCAL_PLAYER, hall) : null;

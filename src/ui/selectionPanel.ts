@@ -48,6 +48,8 @@ export type PanelAction =
   | { kind: 'cancelUpgrade'; buildingId: EntityId }
   /** Research building: send a worker in to study. */
   | { kind: 'sendScholar'; buildingId: EntityId }
+  /** Opens the Research tab at this building's topics. */
+  | { kind: 'openResearch'; buildingId: EntityId }
   /** Builders: build by themselves, or wait to be sent. */
   | { kind: 'autoBuild'; unitId: EntityId; on: boolean }
   | { kind: 'cancelTrain'; buildingId: EntityId; index: number }
@@ -151,6 +153,9 @@ export class SelectionPanel {
           break;
         case 'sendScholar':
           events.onAction({ kind: 'sendScholar', buildingId });
+          break;
+        case 'openResearch':
+          events.onAction({ kind: 'openResearch', buildingId });
           break;
         case 'autoBuild':
           events.onAction({
@@ -534,8 +539,11 @@ function studyRow(b: BuildingDetail): string {
     s.scholars.length < s.topics.length * RESEARCH.maxPerTopic
       ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a learner', body: `Research only moves while learners study inside, and nobody goes by themselves. More learners go faster (2 learners: 1.7×, 3: 2.2×, 4: 2.5× per topic); practice makes each one faster. They go back to their work when it is done.` })}>${glyph('📜')} + Learner</button>`
       : '';
+  // Every research building opens its own tree (user: "the buildings that allow upgrades should
+  // have the button on them to go to the relevant research tree").
+  const tree = `<button class="sel-action" data-action="openResearch" data-building="${b.id}" ${tipAttr({ title: 'Research tree', body: 'Opens the topics studied here: what each one does, what it costs and what it needs first.', hotkey: 'T' })}>${glyph('✎')} Research tree<kbd>T</kbd></button>`;
   if (s.topics.length === 0)
-    return `<div class="sel-line muted small">Research (T): ${s.slots} topic${s.slots === 1 ? '' : 's'} at a time here. Send learners in once a topic is started.</div>`;
+    return `<div class="sel-actions">${tree}<span class="sel-action-note">${s.slots} topic${s.slots === 1 ? '' : 's'} at a time here; send learners in once one is started.</span></div>`;
   const bars = s.topics.map((t) => bar(t.name, Math.round(t.progress * 100), 100, '')).join('');
   const note = who
     ? `<span class="sel-action-note">Studying: ${who}</span>`
@@ -546,7 +554,7 @@ function studyRow(b: BuildingDetail): string {
       : '';
   return `
     ${bars}
-    <div class="sel-actions">${note}${waiting}${send}</div>`;
+    <div class="sel-actions">${note}${waiting}${send}${tree}</div>`;
 }
 
 function filterRow(b: BuildingDetail): string {

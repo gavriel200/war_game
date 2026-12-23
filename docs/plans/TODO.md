@@ -14,9 +14,9 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 
 ## Now: the user's notes of 2026-12-24 (in this order)
 
-- [ ] **Birds (and butterflies, pollen) move with the camera:** anchor them in the world
-- [ ] **Selecting a building is hard:** clicking its base/footprint should select it
-- [ ] **Upgradable buildings:** a button on their panel that opens their research tree
+- [x] **Birds (and butterflies, pollen) move with the camera:** anchor them in the world
+- [x] **Selecting a building is hard:** clicking its base/footprint should select it
+- [x] **Upgradable buildings:** a button on their panel that opens their research tree
 - [ ] **Far-away look sooner and for everything:** Far-away People from a closer zoom, for every
       unit; simple far looks for buildings and trees too (less to draw when more is on screen);
       super simple animations for the far figures

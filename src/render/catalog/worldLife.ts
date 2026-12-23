@@ -39,7 +39,7 @@ export const WORLD_LIFE: readonly WorldLife[] = [
     round: 1,
     wind: 0.7,
     flocks: 1,
-    butterflies: 10,
+    butterflies: 24,
     motes: 0,
   },
   {
@@ -50,8 +50,8 @@ export const WORLD_LIFE: readonly WorldLife[] = [
     round: 1,
     wind: 1,
     flocks: 2,
-    butterflies: 24,
-    motes: 60,
+    butterflies: 60,
+    motes: 140,
   },
   {
     id: 'blustery',
@@ -61,7 +61,7 @@ export const WORLD_LIFE: readonly WorldLife[] = [
     round: 1,
     wind: 1.6,
     flocks: 3,
-    butterflies: 8,
-    motes: 120,
+    butterflies: 20,
+    motes: 260,
   },
 ];
