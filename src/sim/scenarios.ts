@@ -99,9 +99,13 @@ export const SCENARIOS: readonly ScenarioDef[] = [
   {
     id: 'woodEnd',
     name: 'End of the Wood Age',
-    description: 'About 45 minutes in: Masonry done and the hall at level IV, ~26 people, stone flowing.',
-    minutes: 45,
-    done: (bot) => bot.milestones.hallLevel4 !== undefined,
+    description:
+      'About 50 minutes in: Masonry done and the hall at level IV, ~26 people, stone flowing; the town behind its wall with trenches toward the enemy, two watchtowers manned and soldiers at their posts.',
+    minutes: 50,
+    militia: true,
+    // Defended the way a town should be (user: "the idea of hiding behind a wall, having trenches
+    // to slow enemies, placing watchtowers and having people there"), whatever the seed.
+    done: (bot, world) => bot.milestones.hallLevel4 !== undefined && defended(bot, world),
   },
 ];
 
@@ -117,6 +121,20 @@ function militiaReady(units: readonly Unit[]): boolean {
     units.filter((u) => u.kind === 'clubman' || u.kind === 'spearman').length >= 4 &&
     soldiers.every((u) => u.task.kind === 'guard' || u.task.kind === 'patrol' || u.task.kind === 'garrison')
   );
+}
+
+/**
+ * The town is behind its wall: the wall laid and finished, trenches dug
+ * toward the enemy, two watchtowers standing, and the militia at its posts
+ * (throwers in the towers).
+ */
+function defended(bot: WoodAgeBot, world: World): boolean {
+  if (!bot.wall || !bot.trenched) return false;
+  const mine = [...world.buildings.values()].filter((b) => b.owner === bot.player);
+  if (mine.some((b) => b.line && !b.complete)) return false;
+  if (mine.filter((b) => b.kind === 'watchtower' && b.complete).length < 2) return false;
+  const units = [...world.units.values()].filter((u) => u.owner === bot.player);
+  return militiaReady(units) && units.some((u) => u.task.kind === 'garrison');
 }
 
 export function scenarioDef(id: string): ScenarioDef | undefined {

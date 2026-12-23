@@ -16,7 +16,11 @@ export async function playScenarioFromUrl(
   const id = new URLSearchParams(search).get('scenario');
   const def = id ? scenarioDef(id) : undefined;
   if (!def || def.id === 'start') return undefined;
-  const seed = Number(new URLSearchParams(search).get('seed') ?? 1) || 1;
+  // A new layout every run (user: "add some randomization between runs of placement"):
+  // a random seed unless ?seed=N asks for a particular one (to replay it).
+  const asked = Number(new URLSearchParams(search).get('seed'));
+  const seed = asked > 0 ? asked : 1 + Math.floor(Math.random() * 99_999);
+  console.warn(`[scenario] seed ${seed} (replay with ?seed=${seed})`);
   const player = createScenarioPlayer(def, seed);
   const overlay = document.createElement('div');
   overlay.className = 'scenario-loading';
