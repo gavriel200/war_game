@@ -25,3 +25,10 @@ here is worked on until the user brings gameplay back; then these move into
 - [ ] Sawpits as "buildings cost 10 % less wood" (needs a cost effect)
 - [ ] Jump-in scenarios on the Highlands map; make it the default map once the user has tried it
 - [ ] Diplomacy, trade and limited resources between players (the user's direction for later)
+
+## The user's wishlist (from their `todos` note, 2026-12-24)
+
+- [ ] More kinds of soldiers and siege: trebuchet, battering ram (breaking walls and gates), siege
+      tower, catapult, bow and arrow, crossbow
+- [ ] More from mining: a smithy that makes and uses metals; armor; walls using metal; weapons
+- [ ] A building where commands for soldiers are learned: scout, patrol, group army

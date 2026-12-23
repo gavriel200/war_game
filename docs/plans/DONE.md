@@ -123,3 +123,28 @@ the details; this keeps the "what was asked and delivered" story in one place.
 - [ ] Construction site and sapling looks as lab options
 - [x] Lab picks waiting for the user: Far-away People, Hawk (round 2), Base Flag (review)
 - [ ] Later: flow fields for armies of thousands, instanced skinned units, animation LOD
+
+## 2026-12-23: lab notes (UX and visuals)
+
+- [x] **Ground (Sunny Pasture):** a dark line around the mountains (the walkable rim): remove it;
+      more small life: bushes, grass and fields moving in the wind
+- [x] **World (Hearth & Timber):** more detail and small life: world animations (wind in grass and
+      trees) and particle effects where they fit (chimney smoke, birds, butterflies, dust, leaves).
+      Done as World Life (new lab category: Still, Gentle Breeze, Lively Meadow, Blustery); the
+      ground's rim line is gone. Try in game: `?life=lively-meadow`
+- [x] **HUD:** build on #8 Ledger & Leather: more life and shading, nothing clipping out of its
+      box; study more indie and real game screenshots. Round 4: Leather-bound Ledger, Illuminated
+      Ledger; order buttons wrap; button ink scope keeps costs, keys and labels readable
+- [~] **People (True to Life):** better joints: shoulders, elbows, hips and knees connected, no
+  cloth clipping through the body. Done: ball joints at elbows, wrists, hips and ankles; tunic
+  skirt and apron split so each half follows its thigh. Still open: the capelet when the
+  arms are raised high
+- [ ] **Militia (Hide Warband):** a few animation variants (idle, walk, attack) so a group doesn't
+      move in lockstep; nicer models
+- [ ] **Woodcutters' Hall (Camp & Sawpit):** more natural placement of its parts, bigger houses,
+      animation (saw working, smoke)
+- [ ] **Wallwright's Yard (Rampart Section):** the samples around it follow the research: each
+      researched topic (fence, palisade, wall-walk, gate, tower, trenches) appears and looks
+      better with each step
+- [x] **Base Flag:** all banners stay choosable (New game page and the hall's panel), the Chevron
+      Banner is the default
