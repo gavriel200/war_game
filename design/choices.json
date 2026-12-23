@@ -67,7 +67,7 @@
     },
     "ground": {
       "selected": "sunny-pasture",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -113,8 +113,7 @@
           "resolution": "Rim line round the mountains removed; wind now sways grass, bushes and trees (pick its strength in the new World Life category)"
         }
       ],
-      "changeSummary": "Rim line round the mountains removed; wind now sways grass, bushes and trees (pick its strength in the new World Life category)",
-      "updatedAt": "2026-12-22T23:09:14.347Z"
+      "updatedAt": "2026-12-23T21:24:25.581Z"
     },
     "rocks": {
       "selected": "lowpoly-boulders",
@@ -985,8 +984,8 @@
     },
     "baseFlag": {
       "selected": "chevron-banner",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "all good you can close it all designs are ok here and you already did it good from what i checked in game",
       "variantNotes": {},
       "history": [
         {
@@ -1024,8 +1023,7 @@
           "resolution": "Chevron Banner is your default; every banner stays choosable on the New game page and the town hall's panel"
         }
       ],
-      "changeSummary": "Chevron Banner is your default; every banner stays choosable on the New game page and the town hall's panel",
-      "updatedAt": "2026-12-22T23:09:16.918Z"
+      "updatedAt": "2026-12-23T21:22:11.380Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
@@ -1048,7 +1046,7 @@
       "status": "open",
       "notes": "",
       "variantNotes": {
-        "rampart-section": "but it also needs to update the stuff it has around with technoligy look better with each evolution like what it unlocks to use"
+        "rampart-section": "but it also needs to update the stuff it has around with technoligy look better with each evolution like what it unlocks to use\nand move stuff around it all kinda stacked there one after the other beside each other think abit more of design"
       },
       "history": [
         {
@@ -1061,7 +1059,7 @@
           "resolution": "Round 2 from the earthworks camp showing every topic: Rampart Section (ditch, bank, palisade, gate, wall-walk, tower) and Sample Row"
         }
       ],
-      "updatedAt": "2026-12-22T22:45:19.103Z"
+      "updatedAt": "2026-12-23T21:24:50.949Z"
     },
     "woodcutters": {
       "selected": "camp-sawpit",
@@ -1111,8 +1109,8 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "ok its ok but still something is missing maybe the buttons still look to web the font maybe please play around with it more improve",
       "variantNotes": {},
       "history": [
         {
@@ -1130,14 +1128,15 @@
           "resolution": "Round 4 on #8 Ledger & Leather: Leather-bound Ledger (stitched leather binding, burnt edges, leather buttons) and Illuminated Ledger (gold frame, rubric red); order buttons wrap instead of spilling out; text on buttons always readable"
         }
       ],
-      "changeSummary": "Round 4 on #8 Ledger & Leather: Leather-bound Ledger (stitched leather binding, burnt edges, leather buttons) and Illuminated Ledger (gold frame, rubric red); order buttons wrap instead of spilling out; text on buttons always readable",
-      "updatedAt": "2026-12-22T23:09:15.679Z"
+      "updatedAt": "2026-12-23T21:21:14.927Z"
     },
     "worldColors": {
       "selected": "hearth-timber",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hearth-timber": "that is good"
+      },
       "history": [
         {
           "at": "2026-12-22T23:09:15.018Z",
@@ -1149,14 +1148,15 @@
           "resolution": "Small life and world animation added as the new World Life category: wind in grass/bushes/trees, birds, butterflies, drifting pollen (chimney smoke already there)"
         }
       ],
-      "changeSummary": "Small life and world animation added as the new World Life category: wind in grass/bushes/trees, birds, butterflies, drifting pollen (chimney smoke already there)",
-      "updatedAt": "2026-12-22T23:09:15.018Z"
+      "updatedAt": "2026-12-23T21:24:13.877Z"
     },
     "peopleStyle": {
       "selected": "true-to-life",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "true-to-life": "needs even more improvment both in design and details and human bones and cloths i already said it before dont clip through improve make better shapes look online for ideas or take stuff that was built already"
+      },
       "history": [
         {
           "at": "2026-12-22T23:09:16.301Z",
@@ -1168,8 +1168,7 @@
           "resolution": "Ball joints at elbows, wrists, hips and ankles; tunic skirts and aprons split so each half follows its thigh. Capelet with raised arms still to do"
         }
       ],
-      "changeSummary": "Ball joints at elbows, wrists, hips and ankles; tunic skirts and aprons split so each half follows its thigh. Capelet with raised arms still to do",
-      "updatedAt": "2026-12-22T23:09:16.301Z"
+      "updatedAt": "2026-12-23T21:23:46.029Z"
     },
     "worldLife": {
       "selected": "gentle-breeze",
@@ -1178,7 +1177,15 @@
       "variantNotes": {},
       "history": [],
       "updatedAt": "2026-12-23T18:41:08.514Z"
+    },
+    "cottages": {
+      "selected": null,
+      "status": "open",
+      "notes": "needs alot more verayety and randomness and grow from around the built town that we do - kinda like the dirt we walk and growns from the town but houses and nice and cute",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-23T21:22:55.139Z"
     }
   },
-  "updatedAt": "2026-12-23T18:41:09.022Z"
+  "updatedAt": "2026-12-23T21:24:52.327Z"
 }
