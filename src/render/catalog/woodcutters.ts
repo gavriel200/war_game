@@ -8,7 +8,7 @@
  * timber, IV a stone footing, V stone). Everything stays inside the sim
  * footprint (3.8 x 3.2 m, `BUILDING_DEFS.woodcutters`); door on +z.
  */
-import { type Group, type Object3D, SphereGeometry } from 'three';
+import { type Group, type Object3D, SphereGeometry, TorusGeometry } from 'three';
 import {
   banner,
   Dressing,
@@ -35,7 +35,7 @@ import { DATA as TENT } from '../prebuilt/data/tent';
 import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
 import { PROPS } from '../prebuilt/data/fantasyProps';
 import { paintedProp } from '../prebuilt/paintedProp';
-import { enclosure, fenceFor, hoist, worker } from './yardKit';
+import { enclosure, fenceFor, hoist, walker, worker } from './yardKit';
 import type { VariantMeta } from './types';
 
 export interface WoodcuttersModel {
@@ -1292,4 +1292,306 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     levels: 5,
     build: timberYard,
   },
+  {
+    id: 'water-sawmill',
+    name: 'Water Sawmill',
+    description:
+      'Built onto your Forest Sawmill on the bigger plot: a mill race along the back with a big waterwheel turning on the mill’s side (II on; a sluice gate at IV), a log deck with skids up to the saw floor and a jib crane swinging logs onto it (III on), a log landing, stacks of boards, a drying shed (IV), the mill bigger each level, on stone at IV, slate at V. People at work: a woodsman splitting, carriers walking logs in and boards out, a sawyer at the deck.',
+    round: 7,
+    levels: 5,
+    build: waterSawmill,
+  },
+  {
+    id: 'timber-hall',
+    name: 'Timber Hall',
+    description:
+      'A great timber-framed hall of our own, raised across the levels: the bare frame with braces and king posts (I), the roof on (II), boarded back and half walls with a frame saw working inside (III), a stone plinth and a travelling crane running a log along its beam (IV), slate, a loft door and banner with a jib crane in the yard (V). In front: the log landing, a woodsman, carriers with boards, the sawpit, a log cart.',
+    round: 7,
+    levels: 5,
+    build: timberHall,
+  },
+  {
+    id: 'log-landing',
+    name: 'Log Landing',
+    description:
+      'The yard is a log landing: great piles of logs on the left that grow every level (a second pile from III), a log slide down to the mill with a log sliding down it (II on), a derrick swinging logs off the pile (III on), the sawmill at the back right (a tent at I), woodsmen splitting and hauling, boards stacked and loaded (IV).',
+    round: 7,
+    levels: 5,
+    build: logLanding,
+  },
 ];
+
+// ---------------------------------------------------------------- round 7: the bigger plot
+// (user on Forest Sawmill: "if needed make bigger; it doesn't seem like you changed much of the
+// structure you kept reusing, please think how you can build something like that or on it to
+// improve even more, and add some crane for wood… workers not cubes"). 5.6 x 4.6 m. These build
+// onto the mill (a waterwheel on its race, a log deck up to its saw floor, wings) or raise a
+// timber hall of our own, with cranes that swing logs and people at work.
+
+const WOOD_PLOT = { minX: -2.73, maxX: 2.73, minZ: -2.23, maxZ: 2.23 };
+const WATER = 0x4a7a9a;
+
+/** A mill race (a plank-lined channel of water) along x at z, and a waterwheel turning in it at x. */
+function millRace(k: Kit, x0: number, x1: number, z: number, wheelX: number, r = 0.7): void {
+  k.box(x1 - x0, 0.05, 0.5, WATER, (x0 + x1) / 2, 0.02, z);
+  for (const s of [-1, 1]) k.box(x1 - x0, 0.18, 0.06, PLANKS, (x0 + x1) / 2, 0.09, z + s * 0.28);
+  for (const s of [-1, 1]) k.box(0.1, r + 0.4, 0.1, TIMBER_DARK, wheelX, (r + 0.4) / 2, z + s * 0.32);
+  k.moving(wheelX, r + 0.15, z, { kind: 'spin', axis: 'z', speed: -1.1 }, (w) => {
+    for (const s of [-1, 1]) w.add(new TorusGeometry(r, 0.035, 5, 18), TIMBER, [0, 0, s * 0.14]);
+    for (let i = 0; i < 10; i++) {
+      const t = (i / 10) * Math.PI * 2;
+      w.box(0.08, 0.22, 0.32, PLANKS, Math.cos(t) * r, Math.sin(t) * r, 0, [0, 0, t]);
+      w.box(r * 2, 0.04, 0.04, TIMBER_DARK, 0, 0, 0, [0, 0, t]);
+    }
+    w.cyl(0.08, 0.4, TIMBER_DARK, 0, 0, 0, [Math.PI / 2, 0, 0], 8);
+  });
+}
+
+/**
+ * A jib crane: a mast with a boom that turns to and fro, a log swinging from its tip (the boom
+ * reach `reach`, the log `len` long). Built round (x, z).
+ */
+function jibCrane(k: Kit, x: number, z: number, h: number, reach: number, len = 0.9, yaw = 0): void {
+  k.group(x, z, yaw, (c) => {
+    c.cyl(0.09, h, TIMBER_DARK, 0, h / 2, 0, undefined, 8);
+    for (const s of [-1, 1]) c.box(0.06, h * 0.55, 0.06, TIMBER, s * 0.28, h * 0.27, 0, [0, 0, s * 0.35]);
+    c.moving(0, h, 0, { kind: 'swing', axis: 'y', amp: 1.1, period: 7 }, (b) => {
+      b.box(reach + 0.3, 0.1, 0.1, TIMBER, reach / 2 - 0.15, 0, 0);
+      b.box(0.08, 0.5, 0.08, TIMBER_DARK, 0, 0.2, 0);
+      b.box(reach, 0.02, 0.02, 0xc9b48a, reach / 2, 0.22, 0, [0, 0, -0.38]);
+      b.moving(reach - 0.1, -0.05, 0, { kind: 'swing', axis: 'x', amp: 0.12, period: 2.6 }, (r) => {
+        r.cyl(0.012, h * 0.45, 0xc9b48a, 0, -h * 0.22, 0, undefined, 4);
+        r.log('z', -len / 2, len / 2, -h * 0.46, 0, 0.11, LOGS[0]);
+      });
+    });
+  });
+}
+
+/** A log deck: a ramp of planks up to a raised floor at `y`, logs waiting on it. */
+function logDeck(k: Kit, x: number, z: number, w: number, y: number): void {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(0.1, y, 0.1, TIMBER_DARK, x + sx * (w / 2 - 0.05), y / 2, z + sz * 0.45);
+  k.box(w, 0.08, 1.0, PLANKS, x, y, z);
+  // Skids down to the ground for rolling logs up.
+  for (const s of [-1, 1]) k.box(0.08, 0.08, 1.4, TIMBER, x + s * (w / 2 - 0.2), y / 2, z + 1.15, [Math.atan2(y, 1.4), 0, 0]);
+  for (let i = 0; i < 2; i++) k.log('x', x - w / 2 + 0.15, x + w / 2 - 0.15, y + 0.13, z - 0.2 + i * 0.3, 0.11, LOGS[i] ?? TIMBER);
+}
+
+/** A great stack of logs (the landing). */
+function bigLogPile(k: Kit, x: number, z: number, len: number, rows: number): void {
+  for (let r = 0; r < rows; r++)
+    for (let j = 0; j < rows - r + 1; j++)
+      k.log('x', x - len / 2, x + len / 2, 0.14 + r * 0.24, z - (rows - r) * 0.13 + j * 0.26, 0.13, LOGS[(r + j) % 3] ?? TIMBER);
+}
+
+function waterSawmill(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), WOOD_PLOT, [0.6, 1.5]));
+  // The building: a cabin by the stream (I), the sawmill (II on) bigger each level, slate at V.
+  const cabin = readyBody(HOME_B, team, 1.8, 1.6, { roof: SHINGLE_ROOFS });
+  cabin.position.set(-1.0, 0, -0.9);
+  d.only(1, cabin);
+  const mill = (w: number, roof: readonly number[]): Object3D => {
+    const o = readyBody(LUMBERMILL, team, w, w * 0.88, { roof, motions: SAW_TURNS });
+    o.position.set(-1.0, 0, -0.9);
+    return o;
+  };
+  d.when((l) => l === 2 || l === 3, mill(2.4, SHINGLE_ROOFS));
+  d.only(4, mill(2.7, SHINGLE_ROOFS));
+  d.from(5, mill(2.8, SLATE_ROOFS));
+  d.from(4, (() => {
+    const k = new Kit();
+    k.box(2.9, 0.14, 2.5, STONE, -1.0, 0.07, -0.9);
+    return k;
+  })());
+  // The race along the back and its wheel on the mill's side (II on); a sluice gate at IV.
+  const race = new Kit();
+  millRace(race, -2.7, 2.7, -2.0, 0.55);
+  d.from(2, race);
+  const stream = new Kit();
+  stream.box(5.4, 0.04, 0.5, WATER, 0, 0.02, -2.0);
+  d.only(1, stream);
+  const sluice = new Kit();
+  for (const s of [-1, 1]) sluice.box(0.08, 0.9, 0.08, TIMBER_DARK, 1.8, 0.45, -2.0 + s * 0.3);
+  sluice.box(0.08, 0.5, 0.56, PLANKS, 1.8, 0.4, -2.0);
+  d.from(4, sluice);
+  // The log deck up to the saw floor (III), the jib crane swinging logs onto it (III on).
+  const deck = new Kit();
+  logDeck(deck, 1.0, -0.6, 1.4, 0.55);
+  jibCrane(deck, 2.15, 0.35, 2.2, 1.3, 0.9, Math.PI);
+  d.from(3, deck);
+  // Logs in, boards out: the landing (I on), board stacks (II on), a drying shed (IV).
+  const landing = new Kit();
+  bigLogPile(landing, 1.6, 1.55, 1.6, 3);
+  landing.group(-2.1, 1.3, 0.5, (g) => {
+    choppingBlock(g, 0, 0);
+    chips(g);
+  });
+  d.from(1, landing);
+  const boards = new Kit();
+  plankStack(boards, -0.6, 1.4, 4, 1.0);
+  plankStack(boards, -0.6, 1.85, 3, 1.0);
+  d.from(2, boards);
+  const shed = new Kit();
+  shed.group(-2.2, -0.1, Math.PI / 2, (g) => dryingShed(g, 5));
+  d.from(4, shed);
+  // People: a woodsman splitting (I), carriers walking logs in and boards out (II, IV), a sawyer at the deck (III).
+  const people = new Kit();
+  worker(people, -1.75, 1.2, -Math.PI / 2, 'axe', 1, team);
+  d.from(1, people);
+  const carry = new Kit();
+  walker(carry, [[1.6, 0.9], [0.9, 0.3], [-0.2, 0.7], [-0.6, 1.0]], true, 2, team);
+  d.from(2, carry);
+  const sawyer = new Kit();
+  worker(sawyer, 1.0, 0.35, Math.PI, 'lift', 3, team);
+  d.from(3, sawyer);
+  const carry2 = new Kit();
+  walker(carry2, [[-0.6, 1.6], [0.2, 2.0], [2.4, 2.0], [2.4, 0.9]], true, 4, team);
+  d.from(4, carry2);
+  d.from(4, banner(new Kit(), team, -2.65, 1.5, 0.5, 0.24, 0.6, Math.PI / 2));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.5, 0.5, -2.2, 0.5, 2.6));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+/** A timber-framed hall raised across the levels: frame, roof, half walls, stone plinth, full walls and loft. */
+function timberHallBody(k: Kit, team: number, level: number): void {
+  const x0 = -2.5;
+  const x1 = 1.1;
+  const z0 = -2.05;
+  const z1 = -0.35;
+  const h = 1.9;
+  const stone = level >= 4;
+  if (stone) k.box(x1 - x0 + 0.1, 0.35, z1 - z0 + 0.1, STONE, (x0 + x1) / 2, 0.17, (z0 + z1) / 2);
+  const base = stone ? 0.35 : 0;
+  const bays = 4;
+  for (let i = 0; i <= bays; i++) {
+    const x = x0 + ((x1 - x0) * i) / bays;
+    for (const z of [z0, z1]) k.box(0.14, h - base, 0.14, TIMBER_DARK, x, base + (h - base) / 2, z);
+    // Braces.
+    k.box(0.07, 0.6, 0.07, TIMBER_DARK, x + 0.18, h - 0.3, z0 + 0.02, [0, 0, -0.7]);
+  }
+  for (const z of [z0, z1]) k.box(x1 - x0 + 0.2, 0.14, 0.14, TIMBER_DARK, (x0 + x1) / 2, h, z);
+  // Tie beams and king posts.
+  for (let i = 0; i <= bays; i++) {
+    const x = x0 + ((x1 - x0) * i) / bays;
+    k.box(0.12, 0.12, z1 - z0, TIMBER_DARK, x, h, (z0 + z1) / 2);
+    k.box(0.08, 0.6, 0.08, TIMBER_DARK, x, h + 0.3, (z0 + z1) / 2);
+  }
+  if (level >= 2) k.gable(z1 - z0 + 0.5, x1 - x0 + 0.4, h, 0.85, level >= 5 ? SLATE : SHINGLE, (x0 + x1) / 2, (z0 + z1) / 2, 'x');
+  if (level >= 3) {
+    // Back wall boarded, half walls at the front.
+    k.box(x1 - x0, h - base, 0.06, PLANKS, (x0 + x1) / 2, base + (h - base) / 2, z0);
+    k.box(x1 - x0, 0.6, 0.06, PLANKS, (x0 + x1) / 2, base + 0.3, z1);
+  }
+  if (level >= 5) {
+    // A loft with a hoist door in the gable.
+    k.box(0.5, 0.5, 0.05, 0x2a1d12, x1 + 0.03, h + 0.25, (z0 + z1) / 2, [0, Math.PI / 2, 0]);
+    banner(k, team, (x0 + x1) / 2, h - 0.1, z1 + 0.05, 0.4, 0.8);
+  }
+}
+
+function timberHall(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), WOOD_PLOT, [-0.4, 0.5]));
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    timberHallBody(k, team, lv);
+    d.only(lv, k);
+  }
+  // Inside the hall: a frame saw with its blade going (II on), a log on the travelling crane (IV on).
+  const saw = new Kit();
+  saw.group(-1.2, -1.2, 0, (g) => {
+    for (const s of [-1, 1]) g.box(0.08, 1.4, 0.08, TIMBER_DARK, s * 0.4, 0.7, 0);
+    g.box(0.9, 0.08, 0.08, TIMBER_DARK, 0, 1.4, 0);
+    g.log('x', -0.9, 0.9, 0.35, 0, 0.15, LOGS[1]);
+    g.moving(0, 0.75, 0, { kind: 'slide', axis: 'y', amp: 0.18, period: 0.9 }, (b) => {
+      b.box(0.7, 0.06, 0.04, TIMBER, 0, 0.35, 0);
+      b.box(0.02, 0.7, 0.03, STEEL, 0, 0, 0);
+    });
+  });
+  worker(saw, -0.5, -1.2, -Math.PI / 2, 'saw', 1, team);
+  d.from(2, saw);
+  const crane = new Kit();
+  crane.box(3.6, 0.1, 0.12, TIMBER, -0.7, 1.75, -0.8);
+  crane.moving(-0.7, 1.7, -0.8, { kind: 'slide', axis: 'x', amp: 1.2, period: 8 }, (t) => {
+    t.box(0.3, 0.12, 0.25, TIMBER_DARK, 0, 0, 0);
+    t.cyl(0.012, 0.7, 0xc9b48a, 0, -0.35, 0, undefined, 4);
+    t.log('z', -0.4, 0.4, -0.75, 0, 0.11, LOGS[0]);
+  });
+  d.from(4, crane);
+  // The yard in front: a log landing and sawhorses (I), board stacks (II), the sawpit (III), cart (IV).
+  const yard = new Kit();
+  bigLogPile(yard, 1.9, -1.4, 1.4, 3);
+  yard.group(0.2, 1.2, 0.3, (g) => sawhorse(g, 0, 0));
+  worker(yard, -2.0, 1.0, Math.PI / 2, 'axe', 2, team);
+  yard.group(-2.4, 1.0, 0, (g) => choppingBlock(g, 0, 0));
+  d.from(1, yard);
+  const two = new Kit();
+  plankStack(two, 1.9, 0.4, 4, 1.0);
+  plankStack(two, 1.9, 0.9, 3, 1.0);
+  walker(two, [[1.6, -0.9], [1.6, 0.6], [0.4, 0.4], [0.4, -0.2]], true, 3, team);
+  d.from(2, two);
+  const pit = new Kit();
+  pit.group(-0.3, 1.6, 0.05, (g) => workingSawpit(g, 1.4));
+  d.from(3, pit);
+  d.from(4, prop('Stall_Cart_Empty', 2.2, 1.6, Math.PI / 2, 0.34));
+  d.from(4, readyProp(LUMBER, team, 2.2, 1.65, Math.PI / 2, 0.8));
+  const five = new Kit();
+  jibCrane(five, 1.4, -0.3, 2.2, 1.0);
+  d.from(5, five);
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.65, 1.25, -2.2, -0.2, 2.7));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+function logLanding(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), WOOD_PLOT, [1.4, 2.4]));
+  // The mill at the back right, growing; the landing fills the left.
+  const mill = (w: number, roof: readonly number[]): Object3D => {
+    const o = readyBody(LUMBERMILL, team, w, w * 0.88, { roof, motions: SAW_TURNS });
+    o.position.set(1.3, 0, -1.0);
+    return o;
+  };
+  d.only(1, readyProp(TENT, team, 1.4, -1.2, 0.2, 2.0));
+  d.when((l) => l >= 2 && l <= 4, mill(2.2, SHINGLE_ROOFS));
+  d.from(5, mill(2.4, SLATE_ROOFS));
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    bigLogPile(k, -1.6, -1.4, 1.8, Math.min(5, 2 + lv));
+    if (lv >= 3) bigLogPile(k, -1.6, 0.2, 1.8, lv);
+    d.only(lv, k);
+  }
+  // A log slide down from the landing to the mill (II on), a log sliding down it.
+  const chute = new Kit();
+  chute.box(2.2, 0.06, 0.5, TIMBER, -0.1, 0.5, -0.4, [0, 0, -0.25]);
+  for (const s of [-1, 1]) chute.box(2.2, 0.15, 0.05, TIMBER_DARK, -0.1, 0.56, -0.4 + s * 0.26, [0, 0, -0.25]);
+  for (const x of [-1.0, 0.8]) chute.box(0.08, 0.8, 0.08, TIMBER_DARK, x, 0.4, -0.4);
+  chute.moving(-0.1, 0.62, -0.4, { kind: 'slide', axis: 'x', amp: 0.9, period: 3.5 }, (l) => {
+    l.log('x', -0.35, 0.35, 0, 0, 0.1, LOGS[0]);
+  });
+  d.from(2, chute);
+  // The derrick swinging logs off the pile (III on).
+  const derrick = new Kit();
+  jibCrane(derrick, -0.2, 0.9, 2.4, 1.5, 1.1);
+  d.from(3, derrick);
+  const people = new Kit();
+  worker(people, -0.5, 1.6, Math.PI, 'axe', 1, team);
+  people.group(-0.5, 1.2, 0, (g) => {
+    choppingBlock(g, 0, 0);
+    chips(g);
+  });
+  d.from(1, people);
+  const haul = new Kit();
+  walker(haul, [[-2.3, 1.3], [-0.9, 1.0], [0.6, 1.4], [0.6, 2.0], [-2.3, 2.0]], true, 2, team);
+  d.from(2, haul);
+  const four = new Kit();
+  plankStack(four, 2.0, 1.4, 4, 1.0);
+  worker(four, 1.2, 1.4, Math.PI / 2, 'lift', 5, team);
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, 2.68, 1.5, 0.4, 0.24, 0.6, -Math.PI / 2));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), 0.0, 2.6, -2.2, 0.2, 2.6));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
