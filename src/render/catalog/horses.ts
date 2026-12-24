@@ -1176,7 +1176,10 @@ function walkingHorse(
   body.scale.setScalar(0.8);
   body.add(h.root);
   holder.add(body);
-  const patch = new Mesh(new CircleGeometry(0.4, 8).rotateX(-Math.PI / 2), new MeshLambertMaterial({ color: 0x8a7050 }));
+  const patch = new Mesh(
+    new CircleGeometry(0.4, 8).rotateX(-Math.PI / 2),
+    new MeshLambertMaterial({ color: 0x8a7050 }),
+  );
   patch.position.y = 0.012;
   body.add(patch);
   const batch = new AutoBatch(body, { checkEvery: 3, skin: body });
@@ -1232,11 +1235,21 @@ function jump(k: Kit, team: number, x: number, z: number, yaw = 0): void {
 }
 
 function hayStack(k: Kit, x: number, z: number): void {
-  for (let i = 0; i < 3; i++) k.box(0.55, 0.32, 0.38, 0xd9b765, x + (i % 2) * 0.3, 0.17 + Math.floor(i / 2) * 0.32, z);
+  for (let i = 0; i < 3; i++)
+    k.box(0.55, 0.32, 0.38, 0xd9b765, x + (i % 2) * 0.3, 0.17 + Math.floor(i / 2) * 0.32, z);
 }
 
 /** A person at work with the horses (yard people: real figures). */
-function hand(k: Kit, team: number, job: YardJob, x: number, z: number, yaw: number, look: YardLook, seed: number): void {
+function hand(
+  k: Kit,
+  team: number,
+  job: YardJob,
+  x: number,
+  z: number,
+  yaw: number,
+  look: YardLook,
+  seed: number,
+): void {
   k.attach(yardPerson({ job, look, x, z, yaw, seed, team }));
 }
 
@@ -1366,7 +1379,11 @@ function ridingSchool(team: number, horse: HorseVariant): RanchModel {
   // The track: a sanded oval.
   for (let i = 0; i < 24; i++) {
     const t = (i / 24) * Math.PI * 2;
-    ground.add(new CylinderGeometry(0.5, 0.5, 0.02, 10), 0xb8a07a, [Math.cos(t) * 2.5, 0.02, 0.4 + Math.sin(t) * 1.6]);
+    ground.add(new CylinderGeometry(0.5, 0.5, 0.02, 10), 0xb8a07a, [
+      Math.cos(t) * 2.5,
+      0.02,
+      0.4 + Math.sin(t) * 1.6,
+    ]);
   }
   d.from(1, ground);
   for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), RANCH_PLOT, [-0.6, 0.6]));
@@ -1389,7 +1406,11 @@ function ridingSchool(team: number, horse: HorseVariant): RanchModel {
   most.attach(walkingHorse(horse, team, oval, 5, 10, 1.2));
   d.from(5, most);
   // Jumps in the middle, more with the levels; a trainer watching.
-  for (const [lv, x, yaw] of [[2, -0.8, 0], [3, 0.8, 0], [4, 0, Math.PI / 2]] as const) {
+  for (const [lv, x, yaw] of [
+    [2, -0.8, 0],
+    [3, 0.8, 0],
+    [4, 0, Math.PI / 2],
+  ] as const) {
     const k = new Kit();
     jump(k, team, x, 0.4, yaw);
     d.from(lv, k);

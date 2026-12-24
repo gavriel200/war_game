@@ -401,7 +401,17 @@ const GUILD_PLOT = { minX: -2.43, maxX: 2.43, minZ: -2.03, maxZ: 2.03 };
 function townsfolk(k: Kit, team: number, spots: readonly [number, number, number][], seed0: number): void {
   const looks = ['labourer', 'woman', 'carter', 'smith'] as const;
   spots.forEach(([x, z, yaw], i) =>
-    k.attach(yardPerson({ job: 'idle', look: looks[(i + seed0) % looks.length] ?? 'labourer', x, z, yaw, seed: seed0 + i, team })),
+    k.attach(
+      yardPerson({
+        job: 'idle',
+        look: looks[(i + seed0) % looks.length] ?? 'labourer',
+        x,
+        z,
+        yaw,
+        seed: seed0 + i,
+        team,
+      }),
+    ),
   );
 }
 
@@ -411,7 +421,8 @@ function tableAndBenches(k: Kit, x: number, z: number, yaw = 0): void {
     g.box(1.2, 0.06, 0.5, TIMBER, 0, 0.62, 0);
     for (const s of [-1, 1]) g.box(0.06, 0.6, 0.4, TIMBER_DARK, s * 0.45, 0.31, 0);
     for (const s of [-1, 1]) g.box(1.2, 0.05, 0.22, TIMBER, 0, 0.38, s * 0.45);
-    for (const s of [-1, 1]) for (const e of [-1, 1]) g.box(0.05, 0.36, 0.05, TIMBER_DARK, e * 0.5, 0.18, s * 0.45);
+    for (const s of [-1, 1])
+      for (const e of [-1, 1]) g.box(0.05, 0.36, 0.05, TIMBER_DARK, e * 0.5, 0.18, s * 0.45);
     for (const dx of [-0.3, 0.1, 0.4]) g.cyl(0.035, 0.1, 0x8a6a48, dx, 0.7, 0.05, undefined, 6);
   });
 }
@@ -441,7 +452,8 @@ function mootBody(k: Kit, team: number, level: number): void {
   const up = level >= 3 ? 1.2 : 1.0;
   k.box(x1 - x0 + 0.2, 0.14, z1 - z0 + 0.3, TIMBER_DARK, cx, h + 0.07, cz + 0.1);
   k.box(x1 - x0 + 0.1, up, z1 - z0 + 0.2, PLASTER, cx, h + 0.14 + up / 2, cz + 0.1);
-  for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 6) k.box(0.08, up, 0.05, TIMBER_DARK, x, h + 0.14 + up / 2, z1 + 0.21);
+  for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 6)
+    k.box(0.08, up, 0.05, TIMBER_DARK, x, h + 0.14 + up / 2, z1 + 0.21);
   k.box(x1 - x0 + 0.1, 0.07, 0.05, TIMBER_DARK, cx, h + 0.14 + up / 2, z1 + 0.22);
   for (const x of [-1.2, 0, 1.2]) k.window(x, h + 0.14 + up * 0.55, z1 + 0.22, 'z+', 0.4);
   const top = h + 0.14 + up;
@@ -465,7 +477,8 @@ function mootHall(team: number): GuildHallModel {
   ground.box(4.8, 0.03, 4.0, 0x9a8460, 0, 0.012, 0);
   ground.box(4.0, 0.05, 1.9, STONE_LIGHT, 0, 0.02, -1.0);
   d.from(1, ground);
-  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), GUILD_PLOT, [-0.7, 0.7], ['back']));
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), GUILD_PLOT, [-0.7, 0.7], ['back']));
   for (let lv = 1; lv <= 5; lv++) {
     const k = new Kit();
     mootBody(k, team, lv);
@@ -474,11 +487,27 @@ function mootHall(team: number): GuildHallModel {
   // Under the arcade: tables where gangs are made up, people meeting.
   const under = new Kit();
   tableAndBenches(under, -1.0, -1.0);
-  townsfolk(under, team, [[-1.0, -0.4, Math.PI], [-0.3, -1.1, -Math.PI / 2]], 0);
+  townsfolk(
+    under,
+    team,
+    [
+      [-1.0, -0.4, Math.PI],
+      [-0.3, -1.1, -Math.PI / 2],
+    ],
+    0,
+  );
   d.from(1, under);
   const two = new Kit();
   tableAndBenches(two, 1.0, -1.0);
-  townsfolk(two, team, [[1.0, -0.4, Math.PI], [0.2, -0.6, 0.8]], 3);
+  townsfolk(
+    two,
+    team,
+    [
+      [1.0, -0.4, Math.PI],
+      [0.2, -0.6, 0.8],
+    ],
+    3,
+  );
   d.from(2, two);
   // In front: the notice board where work is posted (I), a well (III), a cart of tools (IV), more people.
   const board = new Kit();
@@ -486,13 +515,31 @@ function mootHall(team: number): GuildHallModel {
     for (const s of [-1, 1]) g.cyl(0.04, 1.3, TIMBER_DARK, s * 0.32, 0.65, 0, undefined, 5);
     g.box(0.72, 0.5, 0.05, TIMBER, 0, 0.95, 0);
     g.box(0.8, 0.08, 0.14, team, 0, 1.24, 0);
-    for (const [px, py] of [[-0.2, 1.0], [0.05, 0.88], [0.22, 1.05]] as const) g.box(0.16, 0.2, 0.01, 0xf0eee0, px, py, 0.03);
+    for (const [px, py] of [
+      [-0.2, 1.0],
+      [0.05, 0.88],
+      [0.22, 1.05],
+    ] as const)
+      g.box(0.16, 0.2, 0.01, 0xf0eee0, px, py, 0.03);
   });
   townsfolk(board, team, [[1.3, 1.5, -2.4]], 6);
   d.from(1, board);
   d.from(3, readyProp(WELL_DATA, team, -1.6, 1.2, 0.3, 0.8));
   const four = new Kit();
-  four.attach(yardPerson({ job: 'walk', look: 'woman', path: [[-2.0, 0.6], [2.0, 0.6], [2.0, 1.7], [-2.0, 1.7]], seed: 9, team }));
+  four.attach(
+    yardPerson({
+      job: 'walk',
+      look: 'woman',
+      path: [
+        [-2.0, 0.6],
+        [2.0, 0.6],
+        [2.0, 1.7],
+        [-2.0, 1.7],
+      ],
+      seed: 9,
+      team,
+    }),
+  );
   d.from(4, four);
   d.from(4, prop('Stall_Cart_Empty', 0.2, 1.6, 0.1, 0.3));
   for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 2.1, -2.0, 0.1, 3.0));
@@ -505,7 +552,8 @@ function guildInn(team: number): GuildHallModel {
   const ground = new Kit();
   ground.box(4.8, 0.03, 4.0, 0x9a8460, 0, 0.012, 0);
   d.from(1, ground);
-  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), GUILD_PLOT, [-0.5, 0.5]));
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), GUILD_PLOT, [-0.5, 0.5]));
   const at = (data: PrebuiltData, w: number, dd: number, slate: boolean): Object3D => {
     const o = readyBody(data, team, w, dd, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS });
     o.position.set(-0.6, 0, -1.0);
@@ -535,11 +583,27 @@ function guildInn(team: number): GuildHallModel {
   // Tables outside with folk (I on: one, III: two, V: under a trellis), a hiring board.
   const one = new Kit();
   tableAndBenches(one, -1.4, 0.9, 0.2);
-  townsfolk(one, team, [[-1.4, 1.45, Math.PI], [-0.6, 0.7, -Math.PI / 2]], 1);
+  townsfolk(
+    one,
+    team,
+    [
+      [-1.4, 1.45, Math.PI],
+      [-0.6, 0.7, -Math.PI / 2],
+    ],
+    1,
+  );
   d.from(1, one);
   const three = new Kit();
   tableAndBenches(three, 0.6, 1.2, -0.1);
-  townsfolk(three, team, [[0.6, 1.75, Math.PI], [1.4, 1.0, -Math.PI / 2]], 4);
+  townsfolk(
+    three,
+    team,
+    [
+      [0.6, 1.75, Math.PI],
+      [1.4, 1.0, -Math.PI / 2],
+    ],
+    4,
+  );
   d.from(3, three);
   const five = new Kit();
   for (const x of [-2.1, -0.2, 1.7]) five.cyl(0.05, 2.0, TIMBER_DARK, x, 1.0, 1.9);
@@ -547,7 +611,19 @@ function guildInn(team: number): GuildHallModel {
   for (let x = -2.0; x < 1.7; x += 0.35) five.box(0.05, 0.05, 1.4, TIMBER, x, 2.0, 1.25);
   d.from(5, five);
   const keeper = new Kit();
-  keeper.attach(yardPerson({ job: 'carry', look: 'woman', path: [[0.8, -0.1], [-1.0, 0.4], [0.4, 0.7]], seed: 8, team }));
+  keeper.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'woman',
+      path: [
+        [0.8, -0.1],
+        [-1.0, 0.4],
+        [0.4, 0.7],
+      ],
+      seed: 8,
+      team,
+    }),
+  );
   d.from(2, keeper);
   d.from(2, readyProp(BARREL_DATA, team, 1.9, 0.1, 0, 0.9));
   d.from(3, readyProp(BARREL_DATA, team, 2.1, 0.5, 0.4, 0.9));

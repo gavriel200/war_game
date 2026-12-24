@@ -784,7 +784,16 @@ function athanor(k: Kit, x: number, z: number): void {
   k.smoke(x, 1.55, z, 0xb8d0c8, 0.45);
 }
 
-function scholar(k: Kit, team: number, job: YardJob, x: number, z: number, yaw: number, look: YardLook, seed: number): void {
+function scholar(
+  k: Kit,
+  team: number,
+  job: YardJob,
+  x: number,
+  z: number,
+  yaw: number,
+  look: YardLook,
+  seed: number,
+): void {
   k.attach(yardPerson({ job, look, x, z, yaw, seed, team }));
 }
 
@@ -792,19 +801,27 @@ function herbBeds(k: Kit, x: number, z: number, n: number): void {
   for (let i = 0; i < n; i++) {
     const bz = z + i * 0.55;
     k.box(1.1, 0.1, 0.4, 0x4a3426, x, 0.05, bz);
-    for (let j = 0; j < 5; j++) k.add(new SphereGeometry(0.07, 5, 4), j % 2 ? 0x4f8a3a : 0x7a9a4a, [x - 0.45 + j * 0.22, 0.13, bz]);
+    for (let j = 0; j < 5; j++)
+      k.add(new SphereGeometry(0.07, 5, 4), j % 2 ? 0x4f8a3a : 0x7a9a4a, [x - 0.45 + j * 0.22, 0.13, bz]);
   }
 }
 
 /** The picked look shifted back on the bigger plot, `more` around it, both following the level. */
-function grownScience(base: ScriptoriumModel, dx: number, dz: number, scale: number, more: (d: Dressing) => void): ScriptoriumModel {
+function grownScience(
+  base: ScriptoriumModel,
+  dx: number,
+  dz: number,
+  scale: number,
+  more: (d: Dressing) => void,
+): ScriptoriumModel {
   base.root.position.set(dx, 0, dz);
   base.root.scale.setScalar(scale);
   const root = new Group();
   root.add(base.root);
   const d = new Dressing();
   root.add(d.root);
-  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), SCI_PLOT, [-0.4, 0.4], ['back']));
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(lv, enclosure(new Kit(), fenceFor(lv), SCI_PLOT, [-0.4, 0.4], ['back']));
   more(d);
   const done = d.done();
   return {
@@ -836,7 +853,20 @@ function alchemistsCourt(team: number): ScriptoriumModel {
     sundial(four, 2.2, 0.2);
     d.from(4, four);
     const five = new Kit();
-    five.attach(yardPerson({ job: 'walk', look: 'scholar', path: [[-2.1, 1.7], [2.1, 1.7], [2.1, 0.6], [-2.1, 0.6]], seed: 5, team }));
+    five.attach(
+      yardPerson({
+        job: 'walk',
+        look: 'scholar',
+        path: [
+          [-2.1, 1.7],
+          [2.1, 1.7],
+          [2.1, 0.6],
+          [-2.1, 0.6],
+        ],
+        seed: 5,
+        team,
+      }),
+    );
     still(five, 0.0, 1.9);
     d.from(5, five);
   });

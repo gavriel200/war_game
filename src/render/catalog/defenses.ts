@@ -642,58 +642,58 @@ function barkLeg(k: Kit, r: number, y0: number, y1: number, x: number, z: number
  */
 /** One level of the logTower look into `k` (shared with the round-7 combined towers). */
 export function logTowerLevel(k: Kit, team: number, level: number): void {
-      const y = TOWER_DECKS[level - 1] ?? 3;
-      const stone = level >= 5;
-      const leg = 0.62;
-      if (stone) {
-        // Coursed blocks, offset each course, a plinth, a door and slits.
-        k.box(1.6, 0.3, 1.6, STONE_DARK, 0, 0.15, 0);
-        for (let q = 0, row = 0; q < y - 0.05; q += 0.36, row++) {
-          k.box(1.5, 0.34, 1.5, row % 2 ? STONE : STONE_LIGHT, 0, q + 0.17 + 0.3, 0);
-          for (let i = 0; i < 3; i++)
-            for (const s of [-1, 1]) {
-              const o = -0.5 + i * 0.5 + (row % 2 ? 0.25 : 0);
-              k.box(0.02, 0.32, 0.03, STONE_DARK, o, q + 0.47, s * 0.76);
-              k.box(0.03, 0.32, 0.02, STONE_DARK, s * 0.76, q + 0.47, o);
-            }
+  const y = TOWER_DECKS[level - 1] ?? 3;
+  const stone = level >= 5;
+  const leg = 0.62;
+  if (stone) {
+    // Coursed blocks, offset each course, a plinth, a door and slits.
+    k.box(1.6, 0.3, 1.6, STONE_DARK, 0, 0.15, 0);
+    for (let q = 0, row = 0; q < y - 0.05; q += 0.36, row++) {
+      k.box(1.5, 0.34, 1.5, row % 2 ? STONE : STONE_LIGHT, 0, q + 0.17 + 0.3, 0);
+      for (let i = 0; i < 3; i++)
+        for (const s of [-1, 1]) {
+          const o = -0.5 + i * 0.5 + (row % 2 ? 0.25 : 0);
+          k.box(0.02, 0.32, 0.03, STONE_DARK, o, q + 0.47, s * 0.76);
+          k.box(0.03, 0.32, 0.02, STONE_DARK, s * 0.76, q + 0.47, o);
         }
-        k.box(0.5, 0.95, 0.06, 0x3a2616, 0, 0.78, 0.77);
-        k.box(0.6, 0.08, 0.08, STONE_LIGHT, 0, 1.28, 0.78);
-        for (let i = 0; i < 3; i++) k.box(0.48, 0.03, 0.07, IRON, 0, 0.45 + i * 0.25, 0.79);
-        for (const sy of [0.45, 0.7]) k.box(0.08, 0.4, 0.04, GLOW, 0, y * sy + 0.6, 0.77);
-        k.box(0.08, 0.4, 0.04, GLOW, 0.77, y * 0.55, 0);
-      } else {
-        const foot = level >= 4 ? 0.8 : 0;
-        for (const sx of [-1, 1])
-          for (const sz of [-1, 1]) {
-            if (foot) {
-              k.box(0.42, foot, 0.42, STONE, sx * leg, foot / 2, sz * leg);
-              k.box(0.46, 0.06, 0.46, STONE_LIGHT, sx * leg, foot, sz * leg);
-            } else k.stone(0.16, sx * leg, 0.05, sz * leg, STONE_DARK);
-            barkLeg(k, 0.1 + level * 0.01, foot, y, sx * leg, sz * leg, LOGS[(sx + sz + 2) % 3] ?? TIMBER);
-          }
-        // X braces on the sides and back, one bay per level, lashed at the crossings.
-        const bays = Math.max(1, level);
-        const bay = (y - foot - 0.4) / bays;
-        for (let b = 0; b < bays; b++) {
-          const by = foot + 0.2 + b * bay + bay / 2;
-          const ang = Math.atan2(bay, leg * 2);
-          const len = Math.hypot(bay, leg * 2);
-          for (const s of [-1, 1]) {
-            k.box(0.06, 0.06, len, TIMBER_DARK, s * leg, by, 0, [ang, 0, 0]);
-            k.box(0.06, 0.06, len, TIMBER_DARK, s * leg, by, 0, [-ang, 0, 0]);
-            k.box(len, 0.06, 0.06, TIMBER_DARK, 0, by, -leg, [0, 0, ang]);
-            k.box(len, 0.06, 0.06, TIMBER_DARK, 0, by, -leg, [0, 0, -ang]);
-            k.box(0.1, 0.1, 0.1, 0xc9b48a, s * leg, by, 0);
-            k.box(0.1, 0.1, 0.1, 0xc9b48a, 0, by, -leg);
-          }
-          // A level tie beam round the legs at the top of each bay.
-          k.box(leg * 2 + 0.1, 0.07, 0.07, TIMBER, 0, foot + 0.2 + (b + 1) * bay, leg);
-        }
-        ladder(k, 0, leg + 0.3, y, 0.1);
+    }
+    k.box(0.5, 0.95, 0.06, 0x3a2616, 0, 0.78, 0.77);
+    k.box(0.6, 0.08, 0.08, STONE_LIGHT, 0, 1.28, 0.78);
+    for (let i = 0; i < 3; i++) k.box(0.48, 0.03, 0.07, IRON, 0, 0.45 + i * 0.25, 0.79);
+    for (const sy of [0.45, 0.7]) k.box(0.08, 0.4, 0.04, GLOW, 0, y * sy + 0.6, 0.77);
+    k.box(0.08, 0.4, 0.04, GLOW, 0.77, y * 0.55, 0);
+  } else {
+    const foot = level >= 4 ? 0.8 : 0;
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) {
+        if (foot) {
+          k.box(0.42, foot, 0.42, STONE, sx * leg, foot / 2, sz * leg);
+          k.box(0.46, 0.06, 0.46, STONE_LIGHT, sx * leg, foot, sz * leg);
+        } else k.stone(0.16, sx * leg, 0.05, sz * leg, STONE_DARK);
+        barkLeg(k, 0.1 + level * 0.01, foot, y, sx * leg, sz * leg, LOGS[(sx + sz + 2) % 3] ?? TIMBER);
       }
-      if (stone) deck(k, team, y, 0.75, 1.5, true);
-      else logDeck(k, team, y, 0.75, level >= 2 ? 0.9 + level * 0.1 : 0);
+    // X braces on the sides and back, one bay per level, lashed at the crossings.
+    const bays = Math.max(1, level);
+    const bay = (y - foot - 0.4) / bays;
+    for (let b = 0; b < bays; b++) {
+      const by = foot + 0.2 + b * bay + bay / 2;
+      const ang = Math.atan2(bay, leg * 2);
+      const len = Math.hypot(bay, leg * 2);
+      for (const s of [-1, 1]) {
+        k.box(0.06, 0.06, len, TIMBER_DARK, s * leg, by, 0, [ang, 0, 0]);
+        k.box(0.06, 0.06, len, TIMBER_DARK, s * leg, by, 0, [-ang, 0, 0]);
+        k.box(len, 0.06, 0.06, TIMBER_DARK, 0, by, -leg, [0, 0, ang]);
+        k.box(len, 0.06, 0.06, TIMBER_DARK, 0, by, -leg, [0, 0, -ang]);
+        k.box(0.1, 0.1, 0.1, 0xc9b48a, s * leg, by, 0);
+        k.box(0.1, 0.1, 0.1, 0xc9b48a, 0, by, -leg);
+      }
+      // A level tie beam round the legs at the top of each bay.
+      k.box(leg * 2 + 0.1, 0.07, 0.07, TIMBER, 0, foot + 0.2 + (b + 1) * bay, leg);
+    }
+    ladder(k, 0, leg + 0.3, y, 0.1);
+  }
+  if (stone) deck(k, team, y, 0.75, 1.5, true);
+  else logDeck(k, team, y, 0.75, level >= 2 ? 0.9 + level * 0.1 : 0);
 }
 
 function logTower(team: number) {
@@ -703,27 +703,27 @@ function logTower(team: number) {
 /** A boarded tower: plank walls up to a lookout room; IV a stone ground floor; V all stone, crenellated. */
 /** One level of the boardedTower look into `k` (shared with the round-7 combined towers). */
 export function boardedTowerLevel(k: Kit, team: number, level: number): void {
-      const y = TOWER_DECKS[level - 1] ?? 3;
-      const stoneBase = level >= 4 ? (level >= 5 ? y : 1.6) : 0;
-      if (stoneBase > 0) {
-        k.box(1.4, stoneBase, 1.4, STONE, 0, stoneBase / 2, 0);
-        for (let q = 0.45; q < stoneBase; q += 0.45) k.box(1.43, 0.03, 1.43, STONE_DARK, 0, q, 0);
+  const y = TOWER_DECKS[level - 1] ?? 3;
+  const stoneBase = level >= 4 ? (level >= 5 ? y : 1.6) : 0;
+  if (stoneBase > 0) {
+    k.box(1.4, stoneBase, 1.4, STONE, 0, stoneBase / 2, 0);
+    for (let q = 0.45; q < stoneBase; q += 0.45) k.box(1.43, 0.03, 1.43, STONE_DARK, 0, q, 0);
+  }
+  if (stoneBase < y) {
+    k.box(1.3, y - stoneBase, 1.3, 0x9a6e44, 0, stoneBase + (y - stoneBase) / 2, 0);
+    for (let x = -0.6; x <= 0.61; x += 0.2)
+      k.box(0.03, y - stoneBase, 1.32, TIMBER_DARK, x, stoneBase + (y - stoneBase) / 2, 0);
+  }
+  k.box(0.08, 0.35, 0.04, GLOW, 0, y - 0.6, 0.67);
+  if (level >= 5) {
+    for (let i = 0; i < 4; i++)
+      for (const s of [-1, 1]) {
+        k.box(0.25, 0.4, 0.2, STONE, -0.55 + i * 0.37, y + 0.25, s * 0.68);
+        k.box(0.2, 0.4, 0.25, STONE, s * 0.68, y + 0.25, -0.55 + i * 0.37);
       }
-      if (stoneBase < y) {
-        k.box(1.3, y - stoneBase, 1.3, 0x9a6e44, 0, stoneBase + (y - stoneBase) / 2, 0);
-        for (let x = -0.6; x <= 0.61; x += 0.2)
-          k.box(0.03, y - stoneBase, 1.32, TIMBER_DARK, x, stoneBase + (y - stoneBase) / 2, 0);
-      }
-      k.box(0.08, 0.35, 0.04, GLOW, 0, y - 0.6, 0.67);
-      if (level >= 5) {
-        for (let i = 0; i < 4; i++)
-          for (const s of [-1, 1]) {
-            k.box(0.25, 0.4, 0.2, STONE, -0.55 + i * 0.37, y + 0.25, s * 0.68);
-            k.box(0.2, 0.4, 0.25, STONE, s * 0.68, y + 0.25, -0.55 + i * 0.37);
-          }
-        k.box(1.5, 0.1, 1.5, STONE_LIGHT, 0, y, 0);
-      } else deck(k, team, y, 0.7, 1.0 + level * 0.12, false);
-      k.box(0.6, 0.4, 0.04, team, 0, y - 1.1, 0.67);
+    k.box(1.5, 0.1, 1.5, STONE_LIGHT, 0, y, 0);
+  } else deck(k, team, y, 0.7, 1.0 + level * 0.12, false);
+  k.box(0.6, 0.4, 0.04, team, 0, y - 1.1, 0.67);
 }
 
 function boardedTower(team: number) {
@@ -733,37 +733,37 @@ function boardedTower(team: number) {
 /** A round tower: a palisade drum that grows, a cone roof; IV a stone drum below; V all stone with a gallery. */
 /** One level of the roundTower look into `k` (shared with the round-7 combined towers). */
 export function roundTowerLevel(k: Kit, team: number, level: number): void {
-      const y = TOWER_DECKS[level - 1] ?? 3;
-      const stone = level >= 4 ? (level >= 5 ? y : 1.8) : 0;
-      if (stone > 0) k.add(new CylinderGeometry(0.75, 0.82, stone, 12), STONE, [0, stone / 2, 0]);
-      if (stone < y) {
-        const n = 14;
-        for (let i = 0; i < n; i++) {
-          const t = (i / n) * Math.PI * 2;
-          k.cyl(
-            0.11,
-            y - stone,
-            LOGS[i % 3] ?? TIMBER,
-            Math.cos(t) * 0.68,
-            stone + (y - stone) / 2,
-            Math.sin(t) * 0.68,
-            undefined,
-            6,
-          );
-        }
-      }
-      k.add(new CylinderGeometry(0.95, 0.95, 0.1, 14), level >= 5 ? STONE_LIGHT : TIMBER, [0, y, 0]);
-      for (let i = 0; i < 10; i++) {
-        const t = (i / 10) * Math.PI * 2;
-        k.box(0.06, 0.6, 0.06, TIMBER_DARK, Math.cos(t) * 0.9, y + 0.3, Math.sin(t) * 0.9);
-      }
-      k.add(new CylinderGeometry(0.92, 0.92, 0.1, 14), team, [0, y + 0.55, 0]);
-      k.add(new CylinderGeometry(0, 1.1, 1.0 + level * 0.15, 14), level >= 5 ? SLATE : SHINGLE, [
-        0,
-        y + 1.3 + level * 0.07,
-        0,
-      ]);
-      k.box(0.08, 0.35, 0.04, GLOW, 0, y - 0.7, 0.76);
+  const y = TOWER_DECKS[level - 1] ?? 3;
+  const stone = level >= 4 ? (level >= 5 ? y : 1.8) : 0;
+  if (stone > 0) k.add(new CylinderGeometry(0.75, 0.82, stone, 12), STONE, [0, stone / 2, 0]);
+  if (stone < y) {
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * Math.PI * 2;
+      k.cyl(
+        0.11,
+        y - stone,
+        LOGS[i % 3] ?? TIMBER,
+        Math.cos(t) * 0.68,
+        stone + (y - stone) / 2,
+        Math.sin(t) * 0.68,
+        undefined,
+        6,
+      );
+    }
+  }
+  k.add(new CylinderGeometry(0.95, 0.95, 0.1, 14), level >= 5 ? STONE_LIGHT : TIMBER, [0, y, 0]);
+  for (let i = 0; i < 10; i++) {
+    const t = (i / 10) * Math.PI * 2;
+    k.box(0.06, 0.6, 0.06, TIMBER_DARK, Math.cos(t) * 0.9, y + 0.3, Math.sin(t) * 0.9);
+  }
+  k.add(new CylinderGeometry(0.92, 0.92, 0.1, 14), team, [0, y + 0.55, 0]);
+  k.add(new CylinderGeometry(0, 1.1, 1.0 + level * 0.15, 14), level >= 5 ? SLATE : SHINGLE, [
+    0,
+    y + 1.3 + level * 0.07,
+    0,
+  ]);
+  k.box(0.08, 0.35, 0.04, GLOW, 0, y - 0.7, 0.76);
 }
 
 function roundTower(team: number) {
@@ -873,7 +873,15 @@ function towerPart(team: number, part: TowerPart): Object3D {
   g.position.set(part.x, 0, part.z);
   // A sentry on the deck (a real person), looking out.
   const deckY = (TOWER_DECKS[part.level - 1] ?? 3) * part.scale;
-  const sentry = yardPerson({ job: 'idle', look: 'soldier', x: part.x, z: part.z + 0.1, yaw: 0, seed: part.level + Math.round(part.x * 7), team });
+  const sentry = yardPerson({
+    job: 'idle',
+    look: 'soldier',
+    x: part.x,
+    z: part.z + 0.1,
+    yaw: 0,
+    seed: part.level + Math.round(part.x * 7),
+    team,
+  });
   sentry.position.y = deckY + 0.05;
   const out = new Group();
   out.add(g, sentry);
@@ -892,7 +900,10 @@ function bridge(team: number, x0: number, x1: number, y: number): Object3D {
   return k.mesh();
 }
 
-function towerSet(team: number, perLevel: (level: number) => { parts: TowerPart[]; bridge?: [number, number, number] }) {
+function towerSet(
+  team: number,
+  perLevel: (level: number) => { parts: TowerPart[]; bridge?: [number, number, number] },
+) {
   const d = new Dressing();
   for (let level = 1; level <= 5; level++) {
     const g = new Group();
@@ -900,7 +911,11 @@ function towerSet(team: number, perLevel: (level: number) => { parts: TowerPart[
     for (const p of spec.parts) g.add(towerPart(team, p));
     if (spec.bridge) g.add(bridge(team, ...spec.bridge));
     d.only(level, g);
-    if (level > 1) d.building(level, scaffold(new Kit(), -1.2, 1.2, -1.2, 1.2, ((TOWER_DECKS[level - 1] ?? 4) * TOWER_SCALE) * 0.9));
+    if (level > 1)
+      d.building(
+        level,
+        scaffold(new Kit(), -1.2, 1.2, -1.2, 1.2, (TOWER_DECKS[level - 1] ?? 4) * TOWER_SCALE * 0.9),
+      );
   }
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };

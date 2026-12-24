@@ -1325,7 +1325,16 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
 const WW_PLOT = { minX: -2.73, maxX: 2.73, minZ: -2.23, maxZ: 2.23 };
 
 /** A crowd-free person at work in the yard (yardPeople). */
-function wright(k: Kit, team: number, job: YardJob, x: number, z: number, yaw: number, look: YardLook, seed: number): void {
+function wright(
+  k: Kit,
+  team: number,
+  job: YardJob,
+  x: number,
+  z: number,
+  yaw: number,
+  look: YardLook,
+  seed: number,
+): void {
   k.attach(yardPerson({ job, look, x, z, yaw, seed, team }));
 }
 
@@ -1366,7 +1375,17 @@ function backWall(k: Kit, team: number, level: number): void {
     for (const x of [gap[0] - 0.1, gap[1] + 0.1])
       for (const dz of [-0.3, 0.3])
         if (level >= 5) k.box(0.32, top, 0.32, STONE_LIGHT_WALL, x, top / 2, z + dz);
-        else k.cyl(0.08, level >= 3 ? top : 1.7, LOGS[1] ?? TIMBER, x, (level >= 3 ? top : 1.7) / 2, z + dz, undefined, 6);
+        else
+          k.cyl(
+            0.08,
+            level >= 3 ? top : 1.7,
+            LOGS[1] ?? TIMBER,
+            x,
+            (level >= 3 ? top : 1.7) / 2,
+            z + dz,
+            undefined,
+            6,
+          );
   if (level >= 3) {
     k.box(1.6, 0.08, 1.0, PLANKS, 0, top, z);
     if (level >= 5) {
@@ -1403,7 +1422,12 @@ function rampartWorks(team: number): WallwrightModel {
   });
   d.add((l) => l >= 2, lodge);
   const masons = new Kit();
-  for (const [x, z, y] of [[-1.2, 1.3, 0.1], [-0.9, 1.3, 0.1], [-1.05, 1.3, 0.3], [-0.7, 1.7, 0.1]] as const)
+  for (const [x, z, y] of [
+    [-1.2, 1.3, 0.1],
+    [-0.9, 1.3, 0.1],
+    [-1.05, 1.3, 0.3],
+    [-0.7, 1.7, 0.1],
+  ] as const)
     masons.box(0.3, 0.2, 0.22, STONE_LIGHT_WALL, x, y, z);
   masons.box(0.4, 0.32, 0.32, STONE, -0.4, 0.16, 0.9);
   wright(masons, team, 'pound', -0.4, 1.3, Math.PI, 'smith', 1);
@@ -1419,7 +1443,20 @@ function rampartWorks(team: number): WallwrightModel {
   treadwheelCrane(crane, 1.6, -0.9, Math.PI);
   d.add((l) => l >= 3, crane);
   const carry = new Kit();
-  carry.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-1.0, 1.6], [0.2, 0.6], [1.0, -0.7], [0.2, 0.2]], seed: 4, team }));
+  carry.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'carter',
+      path: [
+        [-1.0, 1.6],
+        [0.2, 0.6],
+        [1.0, -0.7],
+        [0.2, 0.2],
+      ],
+      seed: 4,
+      team,
+    }),
+  );
   d.add((l) => l >= 2, carry);
   // Research samples: a trench outside the gate line in front (follows research), a tower frame.
   trenchSample(d, 0.2, 1.85, 1.9);
@@ -1427,14 +1464,16 @@ function rampartWorks(team: number): WallwrightModel {
   towerFrame(tower, -2.2, 1.6, 1.9, 0.45);
   d.add((_l, _u, has) => has('watchtowers'), tower);
   d.add((l) => l >= 4, banner(new Kit(), team, 2.65, 1.45, 0.6, 0.22, 0.55, -Math.PI / 2));
-  for (let lv = 2; lv <= 5; lv++) d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -0.8, 0.8, -2.15, -1.35, 2.8));
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -0.8, 0.8, -2.15, -1.35, 2.8));
   return d.done();
 }
 
 /** Engineers' Field: every defense as a full sample round a big yard, as far as research goes. */
 function engineersField(team: number): WallwrightModel {
   const d = new YardDressing();
-  for (let lv = 1; lv <= 5; lv++) d.add((l) => l === lv, enclosure(new Kit(), fenceFor(lv), WW_PLOT, [-2.6, -1.8]));
+  for (let lv = 1; lv <= 5; lv++)
+    d.add((l) => l === lv, enclosure(new Kit(), fenceFor(lv), WW_PLOT, [-2.6, -1.8]));
   // The workshop at the back left, a new one each level.
   for (let lv = 1; lv <= 5; lv++) {
     const k = new Kit();
@@ -1458,14 +1497,36 @@ function engineersField(team: number): WallwrightModel {
   d.add((_l, _u, has) => has('watchtowers'), tower);
   const beams = new Kit();
   beams.group(1.2, -1.5, 0.2, (g) => {
-    for (let i = 0; i < 3; i++) g.log('x', -0.5, 0.5, 0.09 + (i === 2 ? 0.16 : 0), (i === 2 ? 0 : i - 0.5) * 0.19, 0.09, LOGS[i] ?? TIMBER);
+    for (let i = 0; i < 3; i++)
+      g.log(
+        'x',
+        -0.5,
+        0.5,
+        0.09 + (i === 2 ? 0.16 : 0),
+        (i === 2 ? 0 : i - 0.5) * 0.19,
+        0.09,
+        LOGS[i] ?? TIMBER,
+      );
   });
   d.add((_l, _u, has) => !has('watchtowers'), beams);
   // In the middle: people at work on the samples.
   const people = new Kit();
   wright(people, team, 'mine', 0.4, 1.1, Math.PI, 'labourer', 1);
   wright(people, team, 'hammer', 1.6, 0.4, Math.PI / 2, 'labourer', 2);
-  people.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-1.2, -0.4], [1.4, -0.4], [1.4, 0.6], [-1.2, 0.6]], seed: 3, team }));
+  people.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'carter',
+      path: [
+        [-1.2, -0.4],
+        [1.4, -0.4],
+        [1.4, 0.6],
+        [-1.2, 0.6],
+      ],
+      seed: 3,
+      team,
+    }),
+  );
   d.add((l) => l >= 2, people);
   const tools2 = new Kit();
   tools(tools2, -2.3, 0.3);
@@ -1475,38 +1536,66 @@ function engineersField(team: number): WallwrightModel {
   d.add(() => true, tools2);
   d.add((l) => l >= 3, yardProp('Workbench', -0.5, -0.6, 0, 0.5));
   d.add((l) => l >= 4, banner(new Kit(), team, -2.65, 1.45, -0.3, 0.22, 0.55, Math.PI / 2));
-  for (let lv = 2; lv <= 5; lv++) d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -2.6, -0.4, -2.15, -0.8, 2.4));
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -2.6, -0.4, -2.15, -0.8, 2.4));
   return d.done();
 }
 
 /** Stonemasons' Lodge: the stone side of defenses: a ready-made wall and tower base going up, the lodge, the crane. */
 function stonemasonsLodge(team: number): WallwrightModel {
   const d = new YardDressing();
-  for (let lv = 1; lv <= 5; lv++) d.add((l) => l === lv, enclosure(new Kit(), fenceFor(lv), WW_PLOT, [-0.5, 0.5]));
+  for (let lv = 1; lv <= 5; lv++)
+    d.add((l) => l === lv, enclosure(new Kit(), fenceFor(lv), WW_PLOT, [-0.5, 0.5]));
   // The lodge: a KayKit smithy as the masons' lodge (II on), a tent at I.
   d.add((l) => l === 1, readyProp(TENT_DATA, team, -1.8, -1.4, 0.2, 1.9));
   d.add((l) => l >= 2 && l <= 4, readyBodyAt(SMITHY, team, -1.7, -1.35, 1.8, 1.6, false));
   d.add((l) => l >= 5, readyBodyAt(SMITHY, team, -1.7, -1.35, 1.9, 1.65, true));
   // The practice wall: ready-made wall pieces rising on the right (III on), a tower base (IV), the gate (V).
-  const wall = (scale: number): Object3D => readyBodyAt(WALL_STRAIGHT, team, 1.6, -1.6, 2.0 * scale, 0.6, false);
-  d.add((l) => l === 2, (() => {
-    const k = new Kit();
-    for (let x = 0.7; x < 2.5; x += 0.32) k.box(0.28, 0.2, 0.4, STONE_LIGHT_WALL, x, 0.1, -1.6);
-    return k;
-  })());
+  const wall = (scale: number): Object3D =>
+    readyBodyAt(WALL_STRAIGHT, team, 1.6, -1.6, 2.0 * scale, 0.6, false);
+  d.add(
+    (l) => l === 2,
+    (() => {
+      const k = new Kit();
+      for (let x = 0.7; x < 2.5; x += 0.32) k.box(0.28, 0.2, 0.4, STONE_LIGHT_WALL, x, 0.1, -1.6);
+      return k;
+    })(),
+  );
   d.add((l) => l >= 3, wall(1));
   d.add((l) => l >= 4, readyBodyAt(TOWER_BASE, team, 2.2, -0.6, 1.0, 1.0, false));
   d.add((l) => l >= 5, readyBodyAt(WALL_GATE_DATA, team, 0.2, -1.75, 1.6, 0.6, false));
   // Blocks, the crane, masons dressing stone, carriers.
   const yard = new Kit();
-  for (let i = 0; i < 8; i++) yard.box(0.3, 0.2, 0.22, i % 3 ? STONE_LIGHT_WALL : STONE, -0.6 + (i % 4) * 0.34, 0.1 + Math.floor(i / 4) * 0.2, 1.4);
+  for (let i = 0; i < 8; i++)
+    yard.box(
+      0.3,
+      0.2,
+      0.22,
+      i % 3 ? STONE_LIGHT_WALL : STONE,
+      -0.6 + (i % 4) * 0.34,
+      0.1 + Math.floor(i / 4) * 0.2,
+      1.4,
+    );
   wright(yard, team, 'pound', -0.1, 0.85, 0, 'smith', 1);
   d.add(() => true, yard);
   const crane = new Kit();
   treadwheelCrane(crane, 1.2, 0.6, Math.PI);
   d.add((l) => l >= 3, crane);
   const carry = new Kit();
-  carry.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-0.6, 1.0], [1.8, 1.0], [1.8, 0.0], [-0.6, 0.0]], seed: 5, team }));
+  carry.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'carter',
+      path: [
+        [-0.6, 1.0],
+        [1.8, 1.0],
+        [1.8, 0.0],
+        [-0.6, 0.0],
+      ],
+      seed: 5,
+      team,
+    }),
+  );
   d.add((l) => l >= 2, carry);
   const two = new Kit();
   wright(two, team, 'pound', -1.9, 0.6, Math.PI / 2, 'smith', 6);
@@ -1514,12 +1603,21 @@ function stonemasonsLodge(team: number): WallwrightModel {
   d.add((l) => l >= 4, two);
   d.add((l) => l >= 4, yardProp('Chain_Coil', 0.6, 1.8, 0.4, 0.45));
   d.add((l) => l >= 3, banner(new Kit(), team, -2.65, 1.45, 0.4, 0.22, 0.55, Math.PI / 2));
-  for (let lv = 2; lv <= 5; lv++) d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), 0.5, 2.6, -2.15, -1.2, 2.4));
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), 0.5, 2.6, -2.15, -1.2, 2.4));
   return d.done();
 }
 
 /** A ready-made model at (x, z) fitted to w x d. */
-function readyBodyAt(data: PrebuiltData, team: number, x: number, z: number, w: number, dd: number, slate: boolean): Object3D {
+function readyBodyAt(
+  data: PrebuiltData,
+  team: number,
+  x: number,
+  z: number,
+  w: number,
+  dd: number,
+  slate: boolean,
+): Object3D {
   const o = readyBody(data, team, w, dd, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS });
   o.position.set(x, 0, z);
   return o;

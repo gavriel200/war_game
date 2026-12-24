@@ -81,6 +81,8 @@ const RISE_SECONDS = 30;
 const RISE_NEIGHBOURS = 18;
 /** Seconds a house stands in scaffolding while it is improved to the next tier (user: "the small ones should also have animations of upgrading"). */
 const UPGRADE_SECONDS = 14;
+/** Size of a house at each tier relative to the style's own (the first homes smaller). */
+const TIER_SIZE = [0.8, 0.9, 0.96, 1] as const;
 /** Villagers walking between homes: one per this many houses, at most WALKERS. */
 const HOUSES_PER_WALKER = 3;
 const WALKERS = 18;
@@ -344,6 +346,9 @@ export class TownLife {
     let bestScore = Infinity;
     const hall = this.hallPos;
     const consider = (spot: Spot, bias: number): void => {
+      // Some spots stay empty for good (gardens, yards): packed streets with gaps.
+      if (this.growth.gaps && hash2Unit(spot.x * 3.1, spot.z * 5.3, world.seed + 77) < this.growth.gaps)
+        return;
       if (!this.tryKey(world, spot.key, spot.x, spot.z)) return;
       const dx = hall ? spot.x - hall.x : 0;
       const dz = hall ? spot.z - hall.z : 0;
@@ -565,7 +570,8 @@ export class TownLife {
       const rise = Math.min(1, Math.max(0.08, (now - h.born) / h.rise));
       tmpP.set(h.x, terrainHeight(world.terrain, h.x, h.z) - 0.05, h.z);
       tmpQ.setFromAxisAngle(UP, h.yaw);
-      const size = h.size * this.scale;
+      // Each tier a little bigger than the last (the first homes small).
+      const size = h.size * this.scale * (TIER_SIZE[h.tier - 1] ?? 1);
       tmpS.set(size, rise * size, size);
       const i = counts[slot] ?? 0;
       if (i >= mesh.instanceMatrix.count) continue;

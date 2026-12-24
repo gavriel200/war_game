@@ -44,6 +44,8 @@ export interface TownGrowth {
   readonly roadPull: number;
   /** Preference for spots beside houses already standing (bigger: tight clusters). */
   readonly neighbourPull: number;
+  /** Share (0–1) of spots left empty (gardens, yards), so packed streets still have gaps. */
+  readonly gaps?: number;
 }
 
 /** The first towns: houses a lane apart, a few along the roads. */
@@ -387,6 +389,28 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     growth: { spacing: 2.6, perPoint: 1.4, roadStep: 4.5, roadOffset: 3.2, roadPull: 3, neighbourPull: 9 },
     build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
   },
+  // Round 6 (user on Tiny Hamlet: "like number 8 on the streets of the roads, like 9 packed around
+  // the main base and other places; see what is best to have packed and sometimes gaps; add more
+  // levels of evolution, the towns should start super simple and smaller and then grow with time").
+  {
+    id: 'hamlet-town',
+    name: 'Tiny Hamlet · Growing Town',
+    description:
+      'Streets (8) and Close-packed (9) together: houses packed round the hall and the buildings, rows along every road, with a garden left empty here and there so it never looks stamped. And it starts small: the first homes are little thatched log huts, rebuilt (in scaffolding) as cottages, then bigger houses, each step a little bigger than the last.',
+    round: 6,
+    levels: COTTAGE_TIERS,
+    scale: 0.72,
+    growth: {
+      spacing: 2.35,
+      perPoint: 2.1,
+      roadStep: 2.6,
+      roadOffset: 2.5,
+      roadPull: 10,
+      neighbourPull: 6,
+      gaps: 0.18,
+    },
+    build: (tier, shape) => quietGeometry(evolvingHome(tier, shape), 0.22, 0.05),
+  },
 ];
 
 /** A stone ground floor (the townhouse tier). */
@@ -404,6 +428,24 @@ const THATCH_ROOFS = ROOFED(THATCH);
  * Ready-made homes (KayKit Medieval Hexagon, CC0) in our colours: the two
  * house models, each tier a little bigger; roofs tile or thatch by shape.
  */
+/**
+ * Houses that start super simple and small (user: "the towns should start super simple and
+ * smaller and then grow with time"): a thatched log hut at tier 1, then the ready-made homes,
+ * bigger each tier.
+ */
+function evolvingHome(tier: number, shape = 0): BufferGeometry {
+  if (tier > 1) return kaykitHome(tier, shape);
+  const k = new Kit();
+  const w = 1.2 + (shape % 3) * 0.12;
+  for (let i = 0; i < 4; i++) k.log('x', -w / 2, w / 2, 0.1 + i * 0.18, -0.45, 0.09, LOGS[i % 3] ?? TIMBER);
+  for (let i = 0; i < 4; i++)
+    k.log('x', -w / 2, w / 2, 0.1 + i * 0.18, 0.45, 0.09, LOGS[(i + 1) % 3] ?? TIMBER);
+  for (const s of [-1, 1]) k.box(0.12, 0.72, 0.95, LOGS[2] ?? TIMBER, (s * w) / 2, 0.36, 0);
+  k.box(0.3, 0.55, 0.05, DOOR, 0.1, 0.28, 0.48);
+  k.gable(1.3, w + 0.3, 0.72, 0.7, THATCH, 0, 0, 'x');
+  return geometryOf(k);
+}
+
 function kaykitHome(tier: number, shape = 0): BufferGeometry {
   const t = Math.min(COTTAGE_TIERS, Math.max(1, tier));
   const size = [2.3, 2.7, 3.1, 3.5][t - 1] ?? 2.7;

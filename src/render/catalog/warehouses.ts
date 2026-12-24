@@ -620,21 +620,30 @@ const STORE_PLOT = { minX: -2.93, maxX: 2.93, minZ: -2.33, maxZ: 2.33 };
 /** A market stall: a trestle counter under a striped awning, goods on it. */
 function stall(k: Kit, team: number, x: number, z: number, yaw: number, goods: number): void {
   k.group(x, z, yaw, (g) => {
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.06, sz < 0 ? 1.45 : 1.25, 0.06, TIMBER_DARK, sx * 0.5, sz < 0 ? 0.72 : 0.62, sz * 0.3);
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        g.box(0.06, sz < 0 ? 1.45 : 1.25, 0.06, TIMBER_DARK, sx * 0.5, sz < 0 ? 0.72 : 0.62, sz * 0.3);
     g.box(1.1, 0.08, 0.5, TIMBER, 0, 0.7, 0);
-    for (let i = 0; i < 4; i++) g.box(0.28, 0.04, 0.75, i % 2 ? team : 0xf0eee0, -0.42 + i * 0.28, 1.38, 0, [0.25, 0, 0]);
+    for (let i = 0; i < 4; i++)
+      g.box(0.28, 0.04, 0.75, i % 2 ? team : 0xf0eee0, -0.42 + i * 0.28, 1.38, 0, [0.25, 0, 0]);
     for (let i = 0; i < 3; i++) g.add(new SphereGeometry(0.1, 6, 5), goods, [-0.3 + i * 0.3, 0.82, 0]);
   });
 }
 
 /** A Market Hall grown: the picked hall shifted back, with whatever `more` adds around it. */
-function grownMarket(base: WarehouseModel, dx: number, dz: number, more: (d: Dressing) => void): WarehouseModel {
+function grownMarket(
+  base: WarehouseModel,
+  dx: number,
+  dz: number,
+  more: (d: Dressing) => void,
+): WarehouseModel {
   base.root.position.set(dx, 0, dz);
   const root = new Group();
   root.add(base.root);
   const d = new Dressing();
   root.add(d.root);
-  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), STORE_PLOT, [-0.2, 0.8], ['back']));
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), STORE_PLOT, [-0.2, 0.8], ['back']));
   more(d);
   const done = d.done();
   return {
@@ -655,7 +664,20 @@ function marketSquare(team: number): WarehouseModel {
     d.from(1, front);
     const two = new Kit();
     stall(two, team, 0.3, 1.75, -0.1, 0xd9b765);
-    two.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-1.6, 1.0], [1.6, 1.0], [2.4, -0.2], [1.6, -1.6]], seed: 2, team }));
+    two.attach(
+      yardPerson({
+        job: 'carry',
+        look: 'carter',
+        path: [
+          [-1.6, 1.0],
+          [1.6, 1.0],
+          [2.4, -0.2],
+          [1.6, -1.6],
+        ],
+        seed: 2,
+        team,
+      }),
+    );
     d.from(2, two);
     const three = new Kit();
     hoist(three, 2.2, -0.9, 2.0, (g, y) => g.add(new SphereGeometry(0.15, 7, 5), 0xc8b48a, [0, y - 0.15, 0]));
@@ -665,7 +687,20 @@ function marketSquare(team: number): WarehouseModel {
     d.from(3, readyProp(SACK_DATA, team, 2.3, 1.5, 0.2, 1.0));
     const four = new Kit();
     stall(four, team, 1.6, 0.6, -Math.PI / 2, 0x6a8a3a);
-    four.attach(yardPerson({ job: 'walk', look: 'woman', path: [[-2.4, 2.0], [-0.4, 2.0], [-0.4, 1.0], [-2.4, 1.0]], seed: 4, team }));
+    four.attach(
+      yardPerson({
+        job: 'walk',
+        look: 'woman',
+        path: [
+          [-2.4, 2.0],
+          [-0.4, 2.0],
+          [-0.4, 1.0],
+          [-2.4, 1.0],
+        ],
+        seed: 4,
+        team,
+      }),
+    );
     d.from(4, four);
     const five = new Kit();
     five.cyl(0.05, 2.4, TIMBER_DARK, 2.7, 1.2, 2.0);
@@ -679,7 +714,10 @@ function marketAndGranary(team: number): WarehouseModel {
   // The market hall on the left; a store barn with a hoist on the right (II on), roofed in slate at V.
   return grownMarket(marketHall(team), -1.0, -0.6, (d) => {
     const barn = (slate: boolean): Object3D => {
-      const o = readyBody(HOME_A_DATA, team, 1.5, 1.6, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS, yaw: -Math.PI / 2 });
+      const o = readyBody(HOME_A_DATA, team, 1.5, 1.6, {
+        roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS,
+        yaw: -Math.PI / 2,
+      });
       o.position.set(2.15, 0, -1.0);
       return o;
     };
@@ -690,7 +728,18 @@ function marketAndGranary(team: number): WarehouseModel {
     d.from(3, lift);
     const people = new Kit();
     people.attach(
-      yardPerson({ job: 'carry', look: 'carter', path: [[-2.0, 1.3], [1.4, 1.3], [1.4, 0.9], [-2.0, 0.9]], seed: 6, team }),
+      yardPerson({
+        job: 'carry',
+        look: 'carter',
+        path: [
+          [-2.0, 1.3],
+          [1.4, 1.3],
+          [1.4, 0.9],
+          [-2.0, 0.9],
+        ],
+        seed: 6,
+        team,
+      }),
     );
     stall(people, team, -2.2, 1.85, 0.1, 0xc04a2a);
     d.from(1, people);

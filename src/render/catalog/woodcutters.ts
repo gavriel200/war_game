@@ -1369,18 +1369,29 @@ function jibCrane(k: Kit, x: number, z: number, h: number, reach: number, len = 
 
 /** A log deck: a ramp of planks up to a raised floor at `y`, logs waiting on it. */
 function logDeck(k: Kit, x: number, z: number, w: number, y: number): void {
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(0.1, y, 0.1, TIMBER_DARK, x + sx * (w / 2 - 0.05), y / 2, z + sz * 0.45);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) k.box(0.1, y, 0.1, TIMBER_DARK, x + sx * (w / 2 - 0.05), y / 2, z + sz * 0.45);
   k.box(w, 0.08, 1.0, PLANKS, x, y, z);
   // Skids down to the ground for rolling logs up.
-  for (const s of [-1, 1]) k.box(0.08, 0.08, 1.4, TIMBER, x + s * (w / 2 - 0.2), y / 2, z + 1.15, [Math.atan2(y, 1.4), 0, 0]);
-  for (let i = 0; i < 2; i++) k.log('x', x - w / 2 + 0.15, x + w / 2 - 0.15, y + 0.13, z - 0.2 + i * 0.3, 0.11, LOGS[i] ?? TIMBER);
+  for (const s of [-1, 1])
+    k.box(0.08, 0.08, 1.4, TIMBER, x + s * (w / 2 - 0.2), y / 2, z + 1.15, [Math.atan2(y, 1.4), 0, 0]);
+  for (let i = 0; i < 2; i++)
+    k.log('x', x - w / 2 + 0.15, x + w / 2 - 0.15, y + 0.13, z - 0.2 + i * 0.3, 0.11, LOGS[i] ?? TIMBER);
 }
 
 /** A great stack of logs (the landing). */
 function bigLogPile(k: Kit, x: number, z: number, len: number, rows: number): void {
   for (let r = 0; r < rows; r++)
     for (let j = 0; j < rows - r + 1; j++)
-      k.log('x', x - len / 2, x + len / 2, 0.14 + r * 0.24, z - (rows - r) * 0.13 + j * 0.26, 0.13, LOGS[(r + j) % 3] ?? TIMBER);
+      k.log(
+        'x',
+        x - len / 2,
+        x + len / 2,
+        0.14 + r * 0.24,
+        z - (rows - r) * 0.13 + j * 0.26,
+        0.13,
+        LOGS[(r + j) % 3] ?? TIMBER,
+      );
 }
 
 function waterSawmill(team: number): WoodcuttersModel {
@@ -1398,11 +1409,14 @@ function waterSawmill(team: number): WoodcuttersModel {
   d.when((l) => l === 2 || l === 3, mill(2.4, SHINGLE_ROOFS));
   d.only(4, mill(2.7, SHINGLE_ROOFS));
   d.from(5, mill(2.8, SLATE_ROOFS));
-  d.from(4, (() => {
-    const k = new Kit();
-    k.box(2.9, 0.14, 2.5, STONE, -1.0, 0.07, -0.9);
-    return k;
-  })());
+  d.from(
+    4,
+    (() => {
+      const k = new Kit();
+      k.box(2.9, 0.14, 2.5, STONE, -1.0, 0.07, -0.9);
+      return k;
+    })(),
+  );
   // The race along the back and its wheel on the mill's side (II on); a sluice gate at IV.
   const race = new Kit();
   millRace(race, -2.7, 2.7, -2.0, 0.55);
@@ -1439,13 +1453,35 @@ function waterSawmill(team: number): WoodcuttersModel {
   worker(people, -1.75, 1.2, -Math.PI / 2, 'axe', 1, team);
   d.from(1, people);
   const carry = new Kit();
-  walker(carry, [[1.6, 0.9], [0.9, 0.3], [-0.2, 0.7], [-0.6, 1.0]], true, 2, team);
+  walker(
+    carry,
+    [
+      [1.6, 0.9],
+      [0.9, 0.3],
+      [-0.2, 0.7],
+      [-0.6, 1.0],
+    ],
+    true,
+    2,
+    team,
+  );
   d.from(2, carry);
   const sawyer = new Kit();
   worker(sawyer, 1.0, 0.35, Math.PI, 'lift', 3, team);
   d.from(3, sawyer);
   const carry2 = new Kit();
-  walker(carry2, [[-0.6, 1.6], [0.2, 2.0], [2.4, 2.0], [2.4, 0.9]], true, 4, team);
+  walker(
+    carry2,
+    [
+      [-0.6, 1.6],
+      [0.2, 2.0],
+      [2.4, 2.0],
+      [2.4, 0.9],
+    ],
+    true,
+    4,
+    team,
+  );
   d.from(4, carry2);
   d.from(4, banner(new Kit(), team, -2.65, 1.5, 0.5, 0.24, 0.6, Math.PI / 2));
   for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.5, 0.5, -2.2, 0.5, 2.6));
@@ -1477,7 +1513,17 @@ function timberHallBody(k: Kit, team: number, level: number): void {
     k.box(0.12, 0.12, z1 - z0, TIMBER_DARK, x, h, (z0 + z1) / 2);
     k.box(0.08, 0.6, 0.08, TIMBER_DARK, x, h + 0.3, (z0 + z1) / 2);
   }
-  if (level >= 2) k.gable(z1 - z0 + 0.5, x1 - x0 + 0.4, h, 0.85, level >= 5 ? SLATE : SHINGLE, (x0 + x1) / 2, (z0 + z1) / 2, 'x');
+  if (level >= 2)
+    k.gable(
+      z1 - z0 + 0.5,
+      x1 - x0 + 0.4,
+      h,
+      0.85,
+      level >= 5 ? SLATE : SHINGLE,
+      (x0 + x1) / 2,
+      (z0 + z1) / 2,
+      'x',
+    );
   if (level >= 3) {
     // Back wall boarded, half walls at the front.
     k.box(x1 - x0, h - base, 0.06, PLANKS, (x0 + x1) / 2, base + (h - base) / 2, z0);
@@ -1529,7 +1575,18 @@ function timberHall(team: number): WoodcuttersModel {
   const two = new Kit();
   plankStack(two, 1.9, 0.4, 4, 1.0);
   plankStack(two, 1.9, 0.9, 3, 1.0);
-  walker(two, [[1.6, -0.9], [1.6, 0.6], [0.4, 0.4], [0.4, -0.2]], true, 3, team);
+  walker(
+    two,
+    [
+      [1.6, -0.9],
+      [1.6, 0.6],
+      [0.4, 0.4],
+      [0.4, -0.2],
+    ],
+    true,
+    3,
+    team,
+  );
   d.from(2, two);
   const pit = new Kit();
   pit.group(-0.3, 1.6, 0.05, (g) => workingSawpit(g, 1.4));
@@ -1565,7 +1622,8 @@ function logLanding(team: number): WoodcuttersModel {
   // A log slide down from the landing to the mill (II on), a log sliding down it.
   const chute = new Kit();
   chute.box(2.2, 0.06, 0.5, TIMBER, -0.1, 0.5, -0.4, [0, 0, -0.25]);
-  for (const s of [-1, 1]) chute.box(2.2, 0.15, 0.05, TIMBER_DARK, -0.1, 0.56, -0.4 + s * 0.26, [0, 0, -0.25]);
+  for (const s of [-1, 1])
+    chute.box(2.2, 0.15, 0.05, TIMBER_DARK, -0.1, 0.56, -0.4 + s * 0.26, [0, 0, -0.25]);
   for (const x of [-1.0, 0.8]) chute.box(0.08, 0.8, 0.08, TIMBER_DARK, x, 0.4, -0.4);
   chute.moving(-0.1, 0.62, -0.4, { kind: 'slide', axis: 'x', amp: 0.9, period: 3.5 }, (l) => {
     l.log('x', -0.35, 0.35, 0, 0, 0.1, LOGS[0]);
@@ -1583,7 +1641,19 @@ function logLanding(team: number): WoodcuttersModel {
   });
   d.from(1, people);
   const haul = new Kit();
-  walker(haul, [[-2.3, 1.3], [-0.9, 1.0], [0.6, 1.4], [0.6, 2.0], [-2.3, 2.0]], true, 2, team);
+  walker(
+    haul,
+    [
+      [-2.3, 1.3],
+      [-0.9, 1.0],
+      [0.6, 1.4],
+      [0.6, 2.0],
+      [-2.3, 2.0],
+    ],
+    true,
+    2,
+    team,
+  );
   d.from(2, haul);
   const four = new Kit();
   plankStack(four, 2.0, 1.4, 4, 1.0);
@@ -1594,4 +1664,3 @@ function logLanding(team: number): WoodcuttersModel {
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };
 }
-

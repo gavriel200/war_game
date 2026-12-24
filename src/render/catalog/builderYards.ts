@@ -438,7 +438,20 @@ function masterBuilders(team: number): BuilderYardModel {
   builder(crew, team, 'hammer', 1.85, -0.25, Math.PI, 1);
   d.from(1, crew);
   const carry = new Kit();
-  carry.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-2.2, 1.4], [0.9, 1.4], [0.9, 0.2], [-0.4, 0.9]], seed: 2, team }));
+  carry.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'carter',
+      path: [
+        [-2.2, 1.4],
+        [0.9, 1.4],
+        [0.9, 0.2],
+        [-0.4, 0.9],
+      ],
+      seed: 2,
+      team,
+    }),
+  );
   d.from(2, carry);
   const crane = new Kit();
   treadwheelCrane(crane, 0.9, -0.2, -0.6);
@@ -449,7 +462,8 @@ function masterBuilders(team: number): BuilderYardModel {
   builder(four, team, 'pickup', 1.5, 1.6, Math.PI / 2, 3);
   d.from(4, four);
   const five = new Kit();
-  for (let i = 0; i < 6; i++) five.box(0.3, 0.2, 0.22, STONE, -2.2 + (i % 3) * 0.34, 0.1 + Math.floor(i / 3) * 0.2, 1.75);
+  for (let i = 0; i < 6; i++)
+    five.box(0.3, 0.2, 0.22, STONE, -2.2 + (i % 3) * 0.34, 0.1 + Math.floor(i / 3) * 0.2, 1.75);
   builder(five, team, 'hammer', -1.2, 1.4, Math.PI, 4);
   d.from(5, five);
   const done = d.done();
@@ -477,7 +491,9 @@ function scaffoldTower(team: number): BuilderYardModel {
     if (lv >= 3) k.window(tx, h - 0.5, tz + 0.81, 'z+', 0.4, STONE_DARK);
     if (lv < 5) scaffold(k, tx - 0.95, tx + 0.95, tz - 0.95, tz + 0.95, h + 0.6);
     else {
-      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) k.box(0.3, 0.3, 0.3, STONE_LIGHT_B, tx - 0.6 + i * 0.4, h + 0.15, tz + s * 0.65);
+      for (let i = 0; i < 4; i++)
+        for (const s of [-1, 1])
+          k.box(0.3, 0.3, 0.3, STONE_LIGHT_B, tx - 0.6 + i * 0.4, h + 0.15, tz + s * 0.65);
       banner(k, team, tx, h - 0.1, tz + 0.83, 0.4, 0.9);
     }
     d.only(lv, k);
@@ -495,9 +511,23 @@ function scaffoldTower(team: number): BuilderYardModel {
   d.when((l) => l >= 3 && l <= 4, lodge(HOME_B_DATA, 1.9, false));
   d.from(5, lodge(HOME_B_DATA, 1.95, true));
   const yard = new Kit();
-  for (let i = 0; i < 6; i++) yard.box(0.3, 0.2, 0.22, STONE, -0.5 + (i % 3) * 0.34, 0.1 + Math.floor(i / 3) * 0.2, 1.1);
+  for (let i = 0; i < 6; i++)
+    yard.box(0.3, 0.2, 0.22, STONE, -0.5 + (i % 3) * 0.34, 0.1 + Math.floor(i / 3) * 0.2, 1.1);
   builder(yard, team, 'pound', -0.2, 0.6, 0, 1);
-  yard.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-0.4, 1.5], [0.3, 0.2], [0.6, -0.3], [-0.6, 0.4]], seed: 2, team }));
+  yard.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'carter',
+      path: [
+        [-0.4, 1.5],
+        [0.3, 0.2],
+        [0.6, -0.3],
+        [-0.6, 0.4],
+      ],
+      seed: 2,
+      team,
+    }),
+  );
   d.from(1, yard);
   const more = new Kit();
   limeKiln(more, -2.1, 1.3);
