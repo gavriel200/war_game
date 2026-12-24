@@ -14,6 +14,7 @@
  * the body's center.
  */
 import { Quaternion } from 'three';
+import { clipSeconds, currentMotionSet, type MotionSet, type MotionUse, sampleClip } from './motionClips';
 import type { ResourceType } from '../../sim/types';
 import { gripLeftHandOnShaft } from './handGrip';
 import { type HumanModel, type HumanTool, JOINTS, type JointName } from './humanRig';
@@ -786,7 +787,24 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   let spin = 0;
   const style = s.style;
   let grounded = false;
-  if (s.action === 'walk' || s.action === 'carry') {
+  // The Animation pick: a motion clip for this action, when the set has one (riders keep ours).
+  const motion = s.mounted ? null : currentMotionSet();
+  const use = motion ? motionUse(motion, s.action, m.tool, style) : undefined;
+  if (motion && use) {
+    p.lift =
+      sampleClip(motion.library, use.clip, clipTime(motion, use, s), p.angles, clipHands) * m.hipHeight;
+    const keep = motion.posture ?? 1;
+    for (const j of ['torso', 'chest', 'neck'] as const) p.angles[j][0] *= keep;
+    // On the move the tool still rides the shoulder (the javelin trails), as in our own walk.
+    if (s.action === 'walk') {
+      if (m.tool === 'javelin') set(p, 'rElbow', -0.45, 0, 0);
+      else {
+        set(p, 'rShoulder', -0.35, 0, 0.1);
+        set(p, 'rElbow', -2.3, 0, 0);
+        clipHands.rHand.identity();
+      }
+    }
+  } else if (s.action === 'walk' || s.action === 'carry') {
     const phase = s.walkPhase - Math.floor(s.walkPhase);
     if (phase < 0.5) sample(WALK_KEYS, phase * 2, p);
     else mirrorInPlace(sample(WALK_KEYS, (phase - 0.5) * 2, p));
@@ -853,8 +871,16 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   }
 
   if (style !== undefined) {
-    if (s.action === 'walk') liven(p, s.walkPhase, style, m.tool);
+    if (s.action === 'walk' && !use) liven(p, s.walkPhase, style, m.tool);
     followThrough(m, p, s.time, s.action);
+  }
+  // Hands turn only with a clip (our keyed poses keep them straight).
+  if (use) {
+    m.lHand.quaternion.copy(clipHands.lHand);
+    m.rHand.quaternion.copy(clipHands.rHand);
+  } else {
+    m.lHand.quaternion.identity();
+    m.rHand.quaternion.identity();
   }
   for (const j of JOINTS) {
     const [x, y, z] = p.angles[j];
@@ -901,8 +927,49 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   else m.handTool.rotation.set(-1.35, 0, 0);
   // Both hands on the spear in the thrust: the left hand follows the shaft.
   if (m.tool === 'spear' && s.action === 'thrust') gripLeftHandOnShaft(m, SPEAR_GRIP.near, SPEAR_GRIP.far);
+  // A clip's grip for the tool (its hand bone differs from our keyed one).
+  if (use?.tool) m.handTool.rotation.set(use.tool[0], use.tool[1], use.tool[2]);
   // A walking staff stands upright whatever the arm does (held like a spear it read as a weapon).
   if (m.tool === 'staff' || grounded) holdUpright(m);
+}
+
+const clipHands = { lHand: new Quaternion(), rHand: new Quaternion() };
+
+/** The clip an action plays in `set` (rest varies per person; soldiers stand on guard), if any. */
+function motionUse(
+  set: MotionSet,
+  action: HumanAction,
+  tool: HumanTool,
+  style: number | undefined,
+): MotionUse | undefined {
+  if (set.keep?.[tool]?.includes(action)) return undefined;
+  if (action === 'idle') {
+    if (GROUNDABLE.has(tool) && set.guard) return set.guard;
+    const idles = set.idles;
+    if (idles && idles.length > 0 && style !== undefined)
+      return idles[Math.floor(trait(style, 9) * idles.length)];
+  }
+  return set.actions[action];
+}
+
+/** Where in its clip an action is: the walk by distance, blows by the swing (impact at 0), the rest by time. */
+function clipTime(set: MotionSet, use: MotionUse, s: HumanAnimState): number {
+  switch (s.action) {
+    case 'walk':
+    case 'carry':
+      return s.walkPhase;
+    case 'chop':
+    case 'chopLow':
+    case 'strike':
+    case 'throw':
+    case 'pickup':
+    case 'mine':
+    case 'thrust':
+    case 'sling':
+      return s.swing + (use.impact ?? 0);
+    default:
+      return s.time / clipSeconds(set.library, use.clip);
+  }
 }
 
 /** Walk variety: how far the arms swing, how long the stride, a forward lean, the bounce. */

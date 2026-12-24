@@ -44,6 +44,7 @@ import { MAP_STYLES, type MapStyle } from '../render/catalog/mapStyles';
 import { HUD_THEMES, type HudTheme } from '../render/catalog/hudThemes';
 import { WORLD_COLORS, type WorldColors } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES, type PeopleStyle } from '../render/catalog/peopleStyles';
+import { MOTION_STYLES, type MotionStyle } from '../render/catalog/motionSets';
 import { WORLD_LIFE, type WorldLife } from '../render/catalog/worldLife';
 import { COTTAGE_STYLES, type CottageStyle } from '../render/catalog/cottages';
 import { HAWK_VARIANTS, type HawkVariant } from '../render/catalog/hawks';
@@ -117,6 +118,8 @@ export interface ActiveDesign {
   worldColors: WorldColors;
   /** Everyone's proportions (catalog/peopleStyles.ts); True to Life until picked. */
   peopleStyle: PeopleStyle;
+  /** How people move (catalog/motionSets.ts); Hand-keyed until picked. */
+  motion: MotionStyle;
   /** Wind and ambient life (catalog/worldLife.ts); Still until picked. */
   worldLife: WorldLife;
   /** The ordinary houses that grow up around towns (catalog/cottages.ts). */
@@ -172,6 +175,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     hudTheme: resolveVariant(HUD_THEMES, pick('hudTheme')),
     worldColors: resolveVariant(WORLD_COLORS, pick('worldColors')),
     peopleStyle: resolveVariant(PEOPLE_STYLES, pick('peopleStyle')),
+    motion: resolveVariant(MOTION_STYLES, pick('motion')),
     worldLife: resolveVariant(WORLD_LIFE, pick('worldLife')),
     cottages: resolveVariant(COTTAGE_STYLES, pick('cottages')),
   };

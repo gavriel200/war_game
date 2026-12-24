@@ -50,6 +50,7 @@ export type CatalogCategory =
   | 'hudTheme'
   | 'worldColors'
   | 'peopleStyle'
+  | 'motion'
   | 'worldLife'
   | 'cottages';
 

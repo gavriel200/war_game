@@ -64,6 +64,15 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       packs (Quaternius Medieval Village characters, KayKit weapons and shields)
 - [ ] **Far figures:** per-coat horses in the Likeness (herds show one coat far away now)
 
+- [x] **Better animations (2026-12-24):** the Quaternius Universal Animation Library 1 and 2
+      (CC0) retargeted onto our rig through Blender; new lab category Animation (Hand-keyed,
+      Motion Library, Library Work with Our Walk)
+- [ ] **People per job from one kit:** Quaternius Universal Base Characters + Modular Character
+      Outfits – Fantasy (CC0, same skeleton as the animations) give each job its own outfit;
+      they're on itch.io only (pay-what-you-want, free): **the user downloads them** (see
+      Waiting), then convert with tools/models (blenderExport + importRigged)
+- [ ] More clips: deaths and hits for battles, jog for hurrying, sitting and talking for town life
+
 ## Next
 
 1. [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
@@ -93,6 +102,11 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
 - [ ] Lab picks still open: People Style (True to Life picked; the user wants better bodies:
       see the question above)
+
+- [ ] **Download for people (needs the user's browser):** from itch.io, free ("No thanks, just
+      take me to the downloads"): quaternius.itch.io/universal-base-characters and
+      quaternius.itch.io/modular-character-outfits-fantasy; put the zips in a folder and say where
+- [ ] Lab pick: **Animation** (Hand-keyed, Motion Library, Library Work with Our Walk)
 
 ## Backlog
 
