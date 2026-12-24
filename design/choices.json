@@ -827,9 +827,11 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hide-warband": "ok still the animations look to stiff make them better - also the throwing spear guy when walking the spear becomes a long spear like the fighting spear guy not good.\n"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:10.178Z",
@@ -866,8 +868,7 @@
           "resolution": "Every soldier now moves their own way (arm swing, stride, lean, idle tempo; some stand at ease with the weapon grounded, others hand on hip or glance about), shown in a second rank in the preview. Round 3: Hide Warband Refined and Painted Warband, with open faces, bigger team areas and capelets that lift with the arms."
         }
       ],
-      "changeSummary": "Every soldier now moves their own way (arm swing, stride, lean, idle tempo; some stand at ease with the weapon grounded, others hand on hip or glance about), shown in a second rank in the preview. Round 3: Hide Warband Refined and Painted Warband, with open faces, bigger team areas and capelets that lift with the arms.",
-      "updatedAt": "2026-12-23T22:02:23.060Z"
+      "updatedAt": "2026-12-24T09:12:27.448Z"
     },
     "trainingYard": {
       "selected": "drill-square",
@@ -988,7 +989,7 @@
           "resolution": "Kept as is (approved)"
         }
       ],
-      "updatedAt": "2026-12-22T23:09:17.595Z"
+      "updatedAt": "2026-12-24T08:50:37.216Z"
     },
     "baseFlag": {
       "selected": "chevron-banner",
@@ -1058,8 +1059,8 @@
     },
     "wallwright": {
       "selected": "rampart-section",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "nice lookking good but see if you can make the building it self say more that its about fence and stuff maybe just a house isnt the right thing for it",
       "variantNotes": {},
       "history": [
         {
@@ -1081,13 +1082,12 @@
           "resolution": "Your Rampart Section now follows research (pegs, ditch, staked ditch, fence, palisade, gate that swings, wall-walk, tower). New Defense Practice Yard sets the samples around the yard instead of in a row, stone footing at IV and stone wall at V. The lab shows each level with more research."
         }
       ],
-      "changeSummary": "Your Rampart Section now follows research (pegs, ditch, staked ditch, fence, palisade, gate that swings, wall-walk, tower). New Defense Practice Yard sets the samples around the yard instead of in a row, stone footing at IV and stone wall at V. The lab shows each level with more research.",
-      "updatedAt": "2026-12-23T22:02:22.172Z"
+      "updatedAt": "2026-12-24T09:13:45.395Z"
     },
     "woodcutters": {
       "selected": "camp-sawpit",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "i like the ideas please show more but also notes the saw is not spinning right + there is no real evolution of the buildings so check that",
       "variantNotes": {},
       "history": [
         {
@@ -1109,14 +1109,15 @@
           "resolution": "Round 3 next to your pick: Sawyers' Lodge (Camp & Sawpit with a bigger hut and porch, the work set at natural angles) and Timber Yard Camp. Both animate: the pit saw saws, the grindstone turns, smoke rises, a hoisted log sways."
         }
       ],
-      "changeSummary": "Round 3 next to your pick: Sawyers' Lodge (Camp & Sawpit with a bigger hut and porch, the work set at natural angles) and Timber Yard Camp. Both animate: the pit saw saws, the grindstone turns, smoke rises, a hoisted log sways.",
-      "updatedAt": "2026-12-23T22:02:21.259Z"
+      "updatedAt": "2026-12-24T09:13:10.310Z"
     },
     "farFigures": {
       "selected": "block-folk",
-      "status": "final",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "block-folk": "ok looks ok but lets make sure in general they do look like the main figures like armor and colors wize, meaning also horses if here is diff color and stuff just make sure its low poligon and looks the same from a far"
+      },
       "history": [
         {
           "at": "2026-12-22T23:09:18.279Z",
@@ -1128,7 +1129,7 @@
           "resolution": "Kept as is (approved)"
         }
       ],
-      "updatedAt": "2026-12-22T23:09:18.279Z"
+      "updatedAt": "2026-12-24T08:50:30.117Z"
     },
     "strategicMap": {
       "selected": "war-table",
@@ -1140,8 +1141,8 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "no it doesnt look better please again check screenshots of other games such as total war and in genrael other RTS games and games like siv and check how the ui and hud looks in there",
       "variantNotes": {},
       "history": [
         {
@@ -1166,8 +1167,7 @@
           "resolution": "Round 5: no more web font or flat buttons. Guild Ledger, Oak & Parchment and Painted Keep use Alegreya book type, small-capital button labels and raised bevelled buttons that press in (Grenze Gotisch / IM Fell titles). Try ?hud=guild-ledger in game."
         }
       ],
-      "changeSummary": "Round 5: no more web font or flat buttons. Guild Ledger, Oak & Parchment and Painted Keep use Alegreya book type, small-capital button labels and raised bevelled buttons that press in (Grenze Gotisch / IM Fell titles). Try ?hud=guild-ledger in game.",
-      "updatedAt": "2026-12-23T22:02:20.386Z"
+      "updatedAt": "2026-12-24T08:49:27.144Z"
     },
     "worldColors": {
       "selected": "hearth-timber",
@@ -1198,9 +1198,11 @@
     },
     "peopleStyle": {
       "selected": "true-to-life",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "true-to-life": "aleardy told you to go online maybe and in general fix more the cloths and stuff - note to make each figure destict engough to be fast seen that its diff job work and does diff stuff"
+      },
       "history": [
         {
           "at": "2026-12-22T23:09:16.301Z",
@@ -1221,8 +1223,7 @@
           "resolution": "Capelets no longer clip: the middle sits narrow on the chest and a drape on each shoulder moves with the arm. Everyone has a personal gait and idle stance. Bigger body rework (rounder shapes or ready-made rigged models) waits on your choice."
         }
       ],
-      "updatedAt": "2026-12-23T22:02:23.958Z",
-      "changeSummary": "Capelets no longer clip: the middle sits narrow on the chest and a drape on each shoulder moves with the arm. Everyone has a personal gait and idle stance. Bigger body rework (rounder shapes or ready-made rigged models) waits on your choice."
+      "updatedAt": "2026-12-24T09:14:35.599Z"
     },
     "worldLife": {
       "selected": "gentle-breeze",
@@ -1234,8 +1235,8 @@
     },
     "cottages": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "looks in general good but i do want you to show how it will look around other buildings growing and also around roads and stuff and we do want to make it in a way that a player know its not a real building but a background building just for feelings. show me it more in more options and show several senarios",
       "variantNotes": {},
       "history": [
         {
@@ -1246,9 +1247,8 @@
           "resolution": "Round 2: three house shapes per tier (cottage, longhouse with lean-to, winged house) with their own yards, second roof color on longhouses, per-house size/turn/tint; towns grow outward from the hall in clusters like the trodden ground, never outside the walls (gate leak fixed), denser (about 30 houses in Wood End)."
         }
       ],
-      "changeSummary": "Round 2: three house shapes per tier (cottage, longhouse with lean-to, winged house) with their own yards, second roof color on longhouses, per-house size/turn/tint; towns grow outward from the hall in clusters like the trodden ground, never outside the walls (gate leak fixed), denser (about 30 houses in Wood End).",
-      "updatedAt": "2026-12-23T22:02:19.437Z"
+      "updatedAt": "2026-12-24T08:51:44.494Z"
     }
   },
-  "updatedAt": "2026-12-23T22:02:23.959Z"
+  "updatedAt": "2026-12-24T09:14:36.107Z"
 }
