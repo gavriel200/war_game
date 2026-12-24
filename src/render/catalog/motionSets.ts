@@ -32,6 +32,17 @@ const LIBRARY: MotionSet = {
   idles: [{ clip: 'Idle_Loop' }, { clip: 'Idle_FoldArms_Loop' }, { clip: 'Idle_Talking_Loop' }],
   guard: { clip: 'Sword_Idle', tool: [-Math.PI / 2, 0, 0] },
   posture: 0.45,
+  mirror: true,
+  // Blows in turn (user: "2–3 animations for attack… more live"): three club blows, the throw
+  // from the library and ours.
+  variants: {
+    strike: [
+      { clip: 'Sword_Regular_A', impact: 0.5, tool: [-Math.PI / 2, 0, 0] },
+      { clip: 'Sword_Regular_B', impact: 0.5, tool: [-Math.PI / 2, 0, 0] },
+      { clip: 'Sword_Attack', impact: 0.45, tool: [-Math.PI / 2, 0, 0] },
+    ],
+    throw: [{ clip: 'OverhandThrow', impact: 0.55, tool: [-Math.PI / 2, 0, 0] }, null],
+  },
 };
 
 /** The library for work, rest and fighting; our own walk (each person's gait) on the move. */

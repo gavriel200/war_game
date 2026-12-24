@@ -30,6 +30,7 @@ import {
 } from './levelKit';
 import type { VariantMeta } from './types';
 import { readyTower } from './readyMade';
+import { lookoutTower } from './workYards';
 
 // ---------------------------------------------------------------- walls
 
@@ -807,5 +808,14 @@ export const WATCHTOWER_VARIANTS: readonly WatchtowerVariant[] = [
     round: 2,
     levels: 5,
     build: readyTower,
+  },
+  {
+    id: 'lookout-tower',
+    name: 'Lookout Tower',
+    description:
+      'The Timber Yard recipe for the watchtower (no room for a yard, so the life is on top): I a pole lookout with a ladder and a watchman slowly turning to scan the land; II boarded, under a roof; III the ready-made tower; IV a taller tower on a stone footing; V under slate. A team pennant swings at the top at every level.',
+    round: 3,
+    levels: 5,
+    build: lookoutTower,
   },
 ];

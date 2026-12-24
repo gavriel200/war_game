@@ -39,6 +39,16 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       one); the ranch goes inside the wall once it is laid; Wood End ends only when defended
       (wall, trenches, two towers manned, soldiers posted): seeds 1/7/42/123 all reach it in
       48–55 min
+- [x] **Lab notes (2026-12-24, fifth batch), buildings first:** the Woodcutters' Hall style for every
+      building: a work yard (fence growing rope → wattle → rails → palisade → stone, a ready-made
+      building new each level, the trade's stations, small workers with moving tools, one moving
+      machine). Timber Yard, Wallwrights' Compound, Mine Yard, Nursery Yard, Builders' Works,
+      Cloister Garden, Guild Courtyard, Market Yard, Store Yard, Drill Yard, Javelin Field, Stable
+      Yard, Lookout Tower. Town Houses: closer, more, along roads, scaffolding while improved, three
+      growth options. Animation clips mirrored (blows in the weapon hand), attack variants, spear
+      stab and jab. Militia clipping, far horse neck, 14 more HUD themes
+- [ ] **Town Hall yard:** the only building without a work-yard option (its levels dressing is
+      shared with the hall model); ask the user whether they want one
 - [ ] **Posts:** soldiers can stand on walls with the wall-walk upgrades; scouts can man lookout
       points (view points) to see far
 - [ ] **Jump-in scenarios further into the game** (later ages, bigger towns, armies)
@@ -114,6 +124,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       see the question above)
 
 - [ ] Lab pick: **Animation** (Hand-keyed, Motion Library, Library Work with Our Walk)
+- [ ] Lab picks (2026-12-24, fifth batch): the new yard options in 13 building categories (Timber
+      Yard, Wallwrights' Compound, Mine Yard, Nursery Yard, Builders' Works, Cloister Garden, Guild
+      Courtyard, Market Yard, Store Yard, Drill Yard, Javelin Field, Stable Yard, Lookout Tower);
+      Town Houses growth (Streets, Close-packed Town, Village Clusters); HUD round 7 (14 themes)
 
 ## Backlog
 

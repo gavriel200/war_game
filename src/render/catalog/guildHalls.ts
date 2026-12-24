@@ -23,6 +23,7 @@ import {
   TIMBER_DARK,
 } from './levelKit';
 import type { VariantMeta } from './types';
+import { guildCourtyard } from './workYards';
 
 export interface GuildHallModel {
   root: Group;
@@ -351,5 +352,14 @@ export const GUILD_HALL_VARIANTS: readonly GuildHallVariant[] = [
     round: 1,
     levels: 5,
     build: roundLodge,
+  },
+  {
+    id: 'guild-courtyard',
+    name: 'Guild Courtyard',
+    description:
+      "The Timber Yard recipe for the workers' guild: a courtyard round the guild house, where work is posted on a notice board and the gangs are made up. I a cottage, the board, someone sweeping; II the bigger house, a table and bench; III the guild hall (ready-made tavern), a cart of tools, barrels, a porter carrying; IV the well, the banner; V slate, crates, a joiner at work. The fence grows: rope, wattle, rails, palisade, stone.",
+    round: 2,
+    levels: 5,
+    build: guildCourtyard,
   },
 ];

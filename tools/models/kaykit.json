@@ -131,5 +131,58 @@
   {
     "id": "towerBase",
     "file": "buildings/blue/building_tower_base_blue.gltf"
+  },
+  {
+    "id": "church",
+    "file": "buildings/blue/building_church_blue.gltf"
+  },
+  {
+    "id": "castle",
+    "file": "buildings/blue/building_castle_blue.gltf"
+  },
+  {
+    "id": "towerB",
+    "file": "buildings/blue/building_tower_B_blue.gltf"
+  },
+  {
+    "id": "catapult",
+    "file": "buildings/blue/building_tower_catapult_blue.gltf",
+    "parts": ["catapult_arm_blue"]
+  },
+  {
+    "id": "grain",
+    "file": "buildings/neutral/building_grain.gltf"
+  },
+  {
+    "id": "stageA",
+    "file": "buildings/neutral/building_stage_A.gltf"
+  },
+  {
+    "id": "stageB",
+    "file": "buildings/neutral/building_stage_B.gltf"
+  },
+  {
+    "id": "stageC",
+    "file": "buildings/neutral/building_stage_C.gltf"
+  },
+  {
+    "id": "fenceStone",
+    "file": "buildings/neutral/fence_stone_straight.gltf"
+  },
+  {
+    "id": "bucketArrows",
+    "file": "decoration/props/bucket_arrows.gltf"
+  },
+  {
+    "id": "crateOpen",
+    "file": "decoration/props/crate_open.gltf"
+  },
+  {
+    "id": "crateSmall",
+    "file": "decoration/props/crate_A_small.gltf"
+  },
+  {
+    "id": "crateLongB",
+    "file": "decoration/props/crate_long_B.gltf"
   }
 ]

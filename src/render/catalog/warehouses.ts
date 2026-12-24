@@ -26,6 +26,7 @@ import {
 } from './levelKit';
 import { type PileSlot, stockPiles, type StorehouseModel } from './storehouses';
 import type { VariantMeta } from './types';
+import { MARKET_SLOTS, marketYard } from './workYards';
 
 export interface WarehouseModel extends StorehouseModel {
   setLevel(level: number, upgrading: boolean): void;
@@ -569,4 +570,19 @@ export const WAREHOUSE_VARIANTS: readonly WarehouseVariant[] = [
     levels: 5,
     build: palisadeDepot,
   },
+  {
+    id: 'market-yard',
+    name: 'Market Yard',
+    description:
+      'The Timber Yard recipe for the store: a fenced market yard whose piles of goods fill as the store fills. I a stall tent and a trader; II the house, a cart of sacks; III the market hall (ready-made), crates; IV a hoist swinging a sack up to the loft, the banner; V slate, barrels, a second porter. The fence grows: rope, wattle, rails, palisade, stone.',
+    round: 2,
+    levels: 5,
+    build: marketYardStore,
+  },
 ];
+
+/** Market Yard (workYards.ts) with its piles of goods. */
+function marketYardStore(team: number): WarehouseModel {
+  const m = marketYard(team);
+  return { ...m, setStock: stockPiles(m.root, MARKET_SLOTS) };
+}

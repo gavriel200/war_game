@@ -580,3 +580,19 @@ decision → consequences.
 - **Consequences:** Any body on our rig (ours or ready-made) gets the clips. Bundle grows about
   7 KB a clip. The library's stoop is tamed by a posture factor; blows are timed to the sim with a
   per-clip impact offset.
+
+## 059: Every building gets a work-yard option, from one shared kit
+
+- **Context:** The user liked the Woodcutters' Hall (ready-made buildings in our colours, a new
+  building each level, a moving saw) and asked for the same on every building, with animations,
+  and on the Wallwright "a closed area" where the work is done.
+- **Decision:** `render/catalog/yardKit.ts` holds the pieces (a yard fence that improves with the
+  level: rope, wattle, rails, palisade, stone; small workers whose arm and tool move as one
+  moving part; sheerlegs with a swaying load; ready-made props by name) and
+  `render/catalog/workYards.ts` the yard looks per trade, each with one moving machine (windlass,
+  stamp mill, treadwheel crane, armillary sphere, hoist). They are new lab options beside the
+  picks, not replacements. The Mining Workshop and Forester now pass their level to their model;
+  a storehouse look with its own levels skips the Storehouse Growth dressing.
+- **Consequences:** A yard costs a few extra draws (one per worker, machine and pennant), still
+  well inside the building budget; the yard workers are scenery like the town's walkers. The
+  Motion Library is now played mirrored: the retarget had put every clip's working arm on our left.

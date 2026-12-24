@@ -121,8 +121,17 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     // Two overlapping pieces so no shirt shows through when the spine bends.
     torsoPiece(torso, o.vest, 0.145, 0.143 * w, 0.135 * w, 0.17, 0.64);
     torsoPiece(chest, o.vest, 0.29 - cy, 0.172 * w, 0.141 * w, 0.22, 0.64);
-    part(new BoxGeometry(0.05, 0.17, 0.02), o.shirt, 0, 0.145, 0.1 * w, torso);
-    part(new BoxGeometry(0.05, 0.2, 0.02), o.shirt, 0, 0.29 - cy, 0.112 * w, chest);
+    // The lacing down the front, lying on the vest (user: "armor and clothes are clipping
+    // through": a shirt-coloured strip stood proud of the vest like a loose plate).
+    part(new BoxGeometry(0.018, 0.16, 0.008), darken(o.vest, 0.55), 0, 0.145, 0.143 * w * 0.64, torso);
+    part(
+      new BoxGeometry(0.018, 0.19, 0.008),
+      darken(o.vest, 0.55),
+      0,
+      0.29 - cy,
+      0.172 * w * 0.64 - 0.004,
+      chest,
+    );
   }
   if (o.belt !== undefined) {
     torsoPiece(torso, o.belt, 0.005, 0.132 * w, 0.132 * w, 0.045);
@@ -226,7 +235,9 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     part(new SphereGeometry(0.012, 6, 4), 0x2a2220, side * 0.033, head + 0.018, 0.085, neck);
     part(new SphereGeometry(0.02, 6, 4), o.skin, side * 0.088, head, 0, neck, { scale: [0.5, 1, 0.8] });
   }
-  if (o.hairStyle !== 'bald') {
+  // Under a helm or cap only the fringe at the back shows (the crown poked through the helms).
+  const covered = o.hat !== undefined && o.hat.kind !== 'straw';
+  if (o.hairStyle !== 'bald' && !covered) {
     part(
       new SphereGeometry(0.104, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.48),
       o.hair,
@@ -352,7 +363,8 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
         [0.42, -0.25],
         [0.52, 0.25],
       ] as const)
-        part(new CylinderGeometry(0.053 * w, 0.053 * w, 0.018, 12), o.legWraps, 0, -p.shin * t, 0, knee, {
+        // Wide enough to wrap the calf's swell (it poked through).
+        part(new CylinderGeometry(0.06 * w, 0.06 * w, 0.018, 12), o.legWraps, 0, -p.shin * t, -0.004, knee, {
           rotation: [r, 0, 0],
         });
   }

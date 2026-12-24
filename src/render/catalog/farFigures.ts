@@ -192,9 +192,11 @@ function held(kind: ReturnType<typeof tool>, x: number, y: number): BufferGeomet
 function horseBody(coat = HORSE, dark = HORSE_DARK): BufferGeometry[] {
   return [
     box(coat, [0.4, 0.42, 1.2], [0, 1.0, 0]),
-    box(coat, [0.24, 0.52, 0.28], [0, 1.33, 0.58], { rot: [-0.5, 0, 0] }),
-    box(coat, [0.2, 0.22, 0.42], [0, 1.6, 0.8], { rot: [0.35, 0, 0] }),
-    box(dark, [0.06, 0.4, 0.2], [0, 1.4, 0.5], { rot: [-0.5, 0, 0] }),
+    // The neck rises forward from the chest to the head (user: "neck of the horse is weird": it
+    // leaned back over the body), the mane along its top edge.
+    box(coat, [0.24, 0.55, 0.3], [0, 1.32, 0.6], { rot: [0.55, 0, 0] }),
+    box(coat, [0.2, 0.22, 0.42], [0, 1.6, 0.86], { rot: [0.35, 0, 0] }),
+    box(dark, [0.06, 0.46, 0.1], [0, 1.42, 0.5], { rot: [0.55, 0, 0] }),
     ...[-1, 1].flatMap((side) => [-0.45, 0.45].map((z) => box(dark, [0.1, 0.8, 0.1], [side * 0.13, 0.4, z]))),
     box(dark, [0.07, 0.48, 0.09], [0, 1.0, -0.66], { rot: [0.4, 0, 0] }),
   ];

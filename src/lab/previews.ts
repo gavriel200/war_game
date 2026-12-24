@@ -19,6 +19,7 @@ import {
   CanvasTexture,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   PlaneGeometry,
   SRGBColorSpace,
   MeshStandardMaterial,
@@ -111,6 +112,7 @@ import { WORLD_LIFE } from '../render/catalog/worldLife';
 import { COTTAGE_STYLES } from '../render/catalog/cottages';
 import { TownLife } from '../render/townLife';
 import { createTestWorld } from '../sim/testUtils';
+import { lineCenter, lineFootprint } from '../sim/buildings';
 import { spawnBuilding } from '../sim/world';
 import { farSource } from '../render/farSource';
 import { AmbientLife } from '../render/ambientLife';
@@ -153,7 +155,13 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, model.root, 6.5);
     }
     case 'workshop': {
-      const model = resolveVariant(WORKSHOP_VARIANTS, variantId).build(s.teamColor);
+      const shop = resolveVariant(WORKSHOP_VARIANTS, variantId);
+      if (shop.levels)
+        return levelRow(s, 5.0, shop.levels, () => {
+          const m = shop.build(s.teamColor);
+          return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
+        });
+      const model = shop.build(s.teamColor);
       const group = new Group();
       group.add(model.root);
       // A worker by the door for scale.
@@ -529,7 +537,13 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       });
     }
     case 'forester': {
-      const model = resolveVariant(FORESTER_VARIANTS, variantId).build(s.teamColor);
+      const lodge = resolveVariant(FORESTER_VARIANTS, variantId);
+      if (lodge.levels)
+        return levelRow(s, 4.8, lodge.levels, () => {
+          const m = lodge.build(s.teamColor);
+          return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
+        });
+      const model = lodge.build(s.teamColor);
       const group = new Group();
       group.add(model.root);
       const scale = s.design.worker.build(s.teamColor);
@@ -581,7 +595,23 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       });
     }
     case 'storehouse': {
-      const model = resolveVariant(STOREHOUSE_VARIANTS, variantId).build(s.teamColor);
+      const store = resolveVariant(STOREHOUSE_VARIANTS, variantId);
+      if (store.levels)
+        return levelRow(s, 4.8, store.levels, () => {
+          const m = store.build(s.teamColor);
+          return {
+            root: m.root,
+            setLevel: (l, up) => {
+              m.setLevel?.(l, up);
+              const fill = 60 + l * 45;
+              m.setStock(
+                { wood: fill, stone: fill * 0.7, gold: fill * 0.4 },
+                { wood: 300, stone: 300, gold: 300 },
+              );
+            },
+          };
+        });
+      const model = store.build(s.teamColor);
       // Cycles Wood → Stone → Gold Store every 3 s, fairly full, so the
       // resource-specific props and piles all show.
       const kinds = ['wood', 'stone', 'gold'] as const;
@@ -1039,6 +1069,24 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
           group.add(m);
           models.set(p.kind, m);
         }
+        // Roads laid out from the hall as the town grows (houses line them).
+        for (const r of PREVIEW_ROADS) {
+          if (clock < r.at || models.has(r.key)) continue;
+          const center = lineCenter(r.points);
+          spawnBuilding(world, 'roadDirt', 0, center, true, {
+            points: r.points.map((p) => ({ ...p })),
+            length: Math.ceil(Math.hypot(r.points[1].x - r.points[0].x, r.points[1].z - r.points[0].z)),
+            footprint: lineFootprint(r.points, 1.6, center),
+            upgradeShare: 0,
+          });
+          const dx = r.points[1].x - r.points[0].x;
+          const dz = r.points[1].z - r.points[0].z;
+          const strip = new Mesh(new BoxGeometry(1.6, 0.03, Math.hypot(dx, dz)), ROAD_PREVIEW_MATERIAL);
+          strip.position.set(center.x, 0.02, center.z);
+          strip.rotation.y = Math.atan2(dx, dz);
+          group.add(strip);
+          models.set(r.key, strip);
+        }
         life.update(world, null);
       });
     }
@@ -1163,6 +1211,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
             action,
             walkPhase: time * rate,
             swing: (time * rate + k * 0.13) % 1,
+            blow: Math.floor(time * rate + k * 0.13),
             time: time + k * 1.7,
             load: action === 'carry' && k % 2 ? 'stone' : 'wood',
             style: (k * 0.6180339887) % 1,
@@ -1256,6 +1305,35 @@ interface Leveled {
  * its numeral in stones in front. Every few seconds the level I copy shows
  * its upgrade under way, so the scaffolding can be judged too.
  */
+/** Roads the growing-town preview lays (cottages), and when. */
+const PREVIEW_ROADS: readonly { key: string; at: number; points: readonly [Vec2, Vec2] }[] = [
+  {
+    key: 'road-east',
+    at: 20,
+    points: [
+      { x: 4.5, z: 1 },
+      { x: 21, z: 2 },
+    ],
+  },
+  {
+    key: 'road-south',
+    at: 75,
+    points: [
+      { x: -1, z: 4.5 },
+      { x: -2, z: 21 },
+    ],
+  },
+  {
+    key: 'road-west',
+    at: 130,
+    points: [
+      { x: -4.5, z: -1 },
+      { x: -21, z: -3 },
+    ],
+  },
+];
+const ROAD_PREVIEW_MATERIAL = new MeshLambertMaterial({ color: 0xa88a60 });
+
 function levelRow(s: PreviewSettings, spacing: number, count: number, make: () => Leveled): PreviewScene {
   // Seen from where the game's camera starts (+x/+z), the row runs across the view.
   const azimuth = Math.PI / 4;

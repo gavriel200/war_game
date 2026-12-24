@@ -25,6 +25,7 @@ import {
 import { PROPS } from '../prebuilt/data/fantasyProps';
 import { paintedProp } from '../prebuilt/paintedProp';
 import type { VariantMeta } from './types';
+import { enclosure, type FenceKind, hoist, worker } from './yardKit';
 
 export interface WallwrightModel {
   root: Group;
@@ -510,6 +511,7 @@ function sampleRow(team: number): WallwrightModel {
 // The yard's level still sets the hut and the materials (a stone footing at IV, stone at V).
 
 const STONE_LIGHT_WALL = 0xb8b2a6;
+const GLOW_FORGE = 0xff8a3a;
 
 type Has = (tech: string) => boolean;
 type Show = (level: number, upgrading: boolean, has: Has) => boolean;
@@ -1044,6 +1046,139 @@ function gatewrightsYard(team: number): WallwrightModel {
   return d.done();
 }
 
+// ---------------------------------------------------------------- the wallwrights' compound
+// (user on Gatehouse Yard: "needs to be more like a yard, a closed area about the building of this
+// stuff, a workshop / research place with related stuff, improving, building blocks, tools;
+// looking good, needs more improving"). The yard is walled in, its own wall the best the town
+// knows (rails, a palisade once Palisades is learned, a stone footing at IV, stone at V), the
+// gatehouse you liked is its entrance, and inside the forge, the mason and the carpenters work.
+
+/** The compound's own wall at a level, as far as research goes. */
+function compoundFence(level: number, has: Has): FenceKind {
+  if (!has('palisades')) return level >= 2 ? (level >= 3 ? 'rail' : 'wattle') : 'rope';
+  return level >= 5 ? 'stone' : level >= 4 ? 'stoneFoot' : 'palisade';
+}
+
+/** The gate tower over the compound's entrance (III on): posts or stone piers, a platform, a roof. */
+function entranceTower(k: Kit, team: number, level: number, z: number, gap: readonly [number, number]): void {
+  const stone = level >= 5;
+  const top = 1.75;
+  for (const x of [gap[0] - 0.1, gap[1] + 0.1])
+    for (const dz of [-0.22, 0.22])
+      if (stone) k.box(0.26, top, 0.26, STONE_LIGHT_WALL, x, top / 2, z + dz);
+      else k.cyl(0.07, top, LOGS[1] ?? TIMBER, x, top / 2, z + dz, undefined, 6);
+  const w = gap[1] - gap[0] + 0.5;
+  const cx = (gap[0] + gap[1]) / 2;
+  k.box(w, 0.08, 0.75, PLANKS, cx, top, z);
+  if (stone) {
+    merlonsX(k, cx - w / 2, cx + w / 2, z + 0.32, top);
+  } else stakeWallX(k, cx - w / 2 + 0.05, cx + w / 2 - 0.05, z + 0.34, 0.38, top);
+  k.cone(0.72, 0.65, stone ? SLATE : SHINGLE, cx, top + 0.78, z, 4, [0, Math.PI / 4, 0]);
+  for (const x of [cx - 0.35, cx + 0.35]) k.cyl(0.035, 0.48, TIMBER_DARK, x, top + 0.24, z, undefined, 5);
+  sign(k, team, cx, 1.35, z + 0.3);
+}
+
+function wallwrightsCompound(team: number): WallwrightModel {
+  const d = new YardDressing();
+  const yard = { minX: -1.84, maxX: 1.84, minZ: -1.54, maxZ: 1.5 };
+  const gap = [-0.4, 0.4] as const;
+  // The wall round the yard: every level, with and without Palisades learned.
+  for (let lv = 1; lv <= 5; lv++)
+    for (const known of [false, true]) {
+      const kind = compoundFence(lv, () => known);
+      d.add((l, _u, has) => l === lv && has('palisades') === known, enclosure(new Kit(), kind, yard, gap));
+    }
+  for (let lv = 3; lv <= 5; lv++) {
+    const k = new Kit();
+    entranceTower(k, team, lv, yard.maxZ - 0.24, gap);
+    d.add((l) => l === lv, k);
+  }
+  // The gate leaf swinging in the entrance once Gates is learned.
+  const leaf = new Kit();
+  leaf.group(0, yard.maxZ - 0.05, Math.PI / 2, (g) => swingingGate(g, 0, 0.4, 0.02, 0.78, 1.1));
+  d.add((l, _u, has) => l >= 2 && has('gates'), leaf);
+  // The forge at the back left: a lean-to (I), the smithy (II–IV), under slate (V); smoke from II.
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(-0.95, -0.92, 0, (h) => {
+      const hh = lv >= 3 ? 1.5 : 1.3;
+      const front = shedBody(h, lv, 1.5, 1.0, 0, hh);
+      h.box(0.5, 0.95, 0.05, 0x2a1d12, -0.35, 0.48, front + 0.06);
+      h.gable(1.35, 1.85, hh, 0.65, lv >= 5 ? SLATE : lv >= 2 ? SHINGLE : THATCH, 0, 0, 'x');
+      if (lv >= 2) {
+        h.box(0.32, hh + 0.9, 0.32, STONE, 0.55, (hh + 0.9) / 2, -0.25);
+        h.smoke(0.55, hh + 1.0, -0.25, 0x8a847a, 0.55);
+        // The hearth glowing in the open side.
+        h.box(0.36, 0.3, 0.05, GLOW_FORGE, 0.4, 0.3, front + 0.07);
+      }
+      if (lv >= 3) h.window(0.05, hh * 0.62, front + 0.06, 'z+', 0.32);
+    });
+    d.add((l) => l === lv, k);
+  }
+  // The smith at the anvil before the forge (II on), the anvil itself a ready-made piece.
+  d.add((l) => l >= 2, yardProp('Anvil', -0.45, -0.05, 0.2, 0.42));
+  const smith = new Kit();
+  worker(smith, -0.45, 0.32, Math.PI, 'hammer', 3);
+  d.add((l) => l >= 2, smith);
+  // The carpenters, front left: stakes pointed at the block (I on), a gate leaf on trestles (II on).
+  const stakeWork = new Kit();
+  stakes(stakeWork, -1.25, 1.05, 4);
+  stakeWork.cyl(0.16, 0.34, 0x5a4030, -1.45, 0.17, 0.55, undefined, 8);
+  worker(stakeWork, -1.05, 0.55, -Math.PI / 2, 'axe', 1);
+  d.add(() => true, stakeWork);
+  const trestles = new Kit();
+  trestles.group(-0.95, 0.95, 0.12, (g) => gateOnTrestles(g, 0, 0));
+  worker(trestles, -0.25, 0.95, -Math.PI / 2, 'saw', 2);
+  d.add((l) => l >= 2, trestles);
+  // The mason's corner, back right: blocks waiting, a mason dressing one (III on, more at IV–V).
+  const mason = new Kit();
+  for (const [x, z, y] of [
+    [1.15, -1.25, 0.1],
+    [1.45, -1.25, 0.1],
+    [1.3, -1.25, 0.3],
+  ] as const)
+    mason.box(0.28, 0.2, 0.2, STONE_LIGHT_WALL, x, y, z);
+  mason.box(0.36, 0.3, 0.3, STONE, 1.35, 0.15, -0.6);
+  worker(mason, 0.95, -0.6, Math.PI / 2, 'hammer', 4);
+  d.add((l) => l >= 3, mason);
+  const moreStone = new Kit();
+  for (const [x, z] of [
+    [1.55, -0.95],
+    [1.6, -0.25],
+  ] as const)
+    moreStone.box(0.3, 0.22, 0.22, STONE_LIGHT_WALL, x, 0.11, z);
+  d.add((l) => l >= 4, moreStone);
+  // A sample section of the wall going up down the right side, as far as research goes.
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(1.45, 0.75, -Math.PI / 2, (g) =>
+      palisadeGoingUp(g, -0.45, 0.45, 0, [0.3, 0.5, 0.7, 0.9, 1][lv - 1] ?? 1),
+    );
+    d.add((l, _u, has) => l === lv && has('palisades'), k);
+  }
+  const posts = new Kit();
+  posts.group(1.45, 0.75, -Math.PI / 2, (g) => pegLine(g, 0, -0.45, 0.45));
+  d.add((_l, _u, has) => !has('palisades'), posts);
+  // Sheerlegs lifting a beam (III) or a stone block (IV on) in the middle of the yard.
+  const beam = new Kit();
+  hoist(beam, 0.5, 0.3, 1.8, (g, y) => g.log('x', -0.35, 0.35, y - 0.08, 0, 0.08, LOGS[1] ?? TIMBER));
+  d.add((l) => l === 3, beam);
+  const block = new Kit();
+  hoist(block, 0.5, 0.3, 1.8, (g, y) => g.box(0.3, 0.22, 0.22, STONE_LIGHT_WALL, 0, y - 0.12, 0));
+  d.add((l) => l >= 4, block);
+  d.add((l) => l >= 3, yardProp('Rope_1', 0.95, 0.2, 0.3, 0.5));
+  d.add((l) => l >= 4, yardProp('Chain_Coil', 0.85, 1.15, 0.4, 0.42));
+  d.add((l) => l >= 5, yardProp('Workbench_Drawers', -1.45, -0.1, Math.PI / 2, 0.7));
+  d.add((l) => l >= 4, banner(new Kit(), team, -1.8, 1.4, -0.2, 0.22, 0.5, Math.PI / 2));
+  // The tower frame (Watchtowers learned) in the back middle.
+  const tower = new Kit();
+  towerFrame(tower, 0.3, -1.1, 1.7, 0.42);
+  d.add((_l, _u, has) => has('watchtowers'), tower);
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -1.8, -0.15, -1.5, -0.35, 2.2));
+  return d.done();
+}
+
 export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
   {
     id: 'stake-yard',
@@ -1134,5 +1269,14 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
     round: 5,
     levels: 5,
     build: gatewrightsYard,
+  },
+  {
+    id: 'wallwrights-compound',
+    name: "Wallwrights' Compound",
+    description:
+      'Your Gatehouse Yard as a closed work compound: the yard is walled in with the best wall the town knows (pegs and rope, wattle, rails; a palisade once Palisades is learned, on a stone footing at IV, stone at V), and the gatehouse is its entrance (III on), the gate leaf swinging once Gates is learned. Inside, people at work: the forge with its smoke and glowing hearth and the smith at the anvil, carpenters pointing stakes and sawing a gate leaf on trestles, the mason dressing blocks in the back corner (III on), sheerlegs swinging a beam (III) or a stone block (IV–V), a sample wall going up stake by stake, a tower frame once Watchtowers is learned.',
+    round: 6,
+    levels: 5,
+    build: wallwrightsCompound,
   },
 ];

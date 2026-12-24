@@ -50,6 +50,7 @@ const WATER = 0x4a7ab8;
 const PLANKS = 0x8f6a42;
 const ROPE = 0xc9b48a;
 import type { VariantMeta } from './types';
+import { RANCH_YARD_SPOTS, stableYard } from './workYards';
 
 export interface HorseModel {
   root: Group;
@@ -1097,4 +1098,19 @@ export const RANCH_VARIANTS: readonly RanchVariant[] = [
     round: 1,
     build: horseBarn,
   },
+  {
+    id: 'stable-yard',
+    name: 'Stable Yard',
+    description:
+      'The Timber Yard recipe for the ranch: a fenced stable yard with the herd in its own railed paddock. I tents and a rope pen, a groom brushing, hay; II open stalls with a manger, the paddock railed, a bucket; III the stable house beside the stalls, a stable hand carrying hay; IV stone posts, a stone trough, a farrier at the anvil, the banner; V slate, a tack rack. The fence grows: rope, wattle, rails, palisade, stone.',
+    round: 3,
+    levels: 5,
+    build: stableYardRanch,
+  },
 ];
+
+/** Stable Yard (workYards.ts) with the herd in its paddock. */
+function stableYardRanch(team: number, horse: HorseVariant): RanchModel {
+  const m = stableYard(team);
+  return { ...m, setHorses: paddockHorses(m.root, horse, team, RANCH_YARD_SPOTS) };
+}

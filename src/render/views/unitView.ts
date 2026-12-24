@@ -97,6 +97,9 @@ export class UnitView {
   private readonly ring: SelectionRing;
   private yaw = 0;
   private walkPhase = 0;
+  /** Blows struck in the current fight, and the last swing (a wrap means a new blow). */
+  private blows = 0;
+  private lastSwing = 0;
   private lastDip = 0;
   /**
    * Water drops falling from a forester's hands (shown only while watering),
@@ -294,6 +297,9 @@ export class UnitView {
       action = attackAction(this.model.tool);
       const period = secondsToTicks(UNIT_DEFS[unit.kind].attackSeconds);
       swing = Math.min(1, 1 - (unit.cooldown - alpha) / period);
+      // A new blow each time the swing comes round (attacks vary from blow to blow).
+      if (swing < this.lastSwing - 0.5) this.blows++;
+      this.lastSwing = swing;
     } else if (harvesting && task.nodeId !== null) {
       const node = world.nodes.get(task.nodeId);
       const mining = this.model.tool === 'pickaxe';
@@ -350,6 +356,7 @@ export class UnitView {
       action,
       walkPhase: this.walkPhase,
       swing,
+      blow: this.blows,
       // Offset per unit so idle villagers never move in unison, and each their own way of moving.
       time: time + unit.id * 3.7,
       style: (unit.id * 0.6180339887) % 1,

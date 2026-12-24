@@ -75,4 +75,36 @@ describe('town life (cosmetic houses)', () => {
     b.update(town(), null);
     expect(a.spots.map((h) => [h.x, h.z])).toEqual(b.spots.map((h) => [h.x, h.z]));
   });
+
+  it('packs a close town tighter and fuller than a spread one', () => {
+    const spread = new TownLife(style);
+    const close = new TownLife(COTTAGE_STYLES.find((v) => v.id === 'hamlet-close-town')!);
+    spread.update(town(), null);
+    close.update(town(), null);
+    expect(close.spots.length).toBeGreaterThan(spread.spots.length);
+    const gap = (l: TownLife) =>
+      Math.min(
+        ...l.spots.flatMap((a, i) => l.spots.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.z - b.z))),
+      );
+    expect(gap(close)).toBeLessThan(gap(spread));
+  });
+
+  it('improves houses a tier at a time, in scaffolding first', () => {
+    const world = town();
+    const life = new TownLife(style);
+    life.update(world, null);
+    const n = life.spots.length;
+    const tiers = () => life.spots.slice(0, n).reduce((sum, h) => sum + h.tier, 0);
+    const before = tiers();
+    world.buildings.forEach((b) => {
+      if (b.kind === 'townHall') b.level = 5;
+    });
+    // A few game seconds: an improvement starts but the tier holds while it's in scaffolding.
+    world.tick += 20 * 10;
+    life.update(world, null);
+    expect(tiers()).toBe(before);
+    world.tick += 20 * 20;
+    life.update(world, null);
+    expect(tiers()).toBeGreaterThan(before);
+  });
 });

@@ -40,7 +40,13 @@ import { cellIndex } from '../sim/nav/navGrid';
 import { terrainHeight, terrainSlope, waterDepth } from '../sim/terrain';
 import type { Building, EntityId } from '../sim/types';
 import type { World } from '../sim/world';
-import { COTTAGE_SHAPES, COTTAGE_TIERS, type CottageStyle } from './catalog/cottages';
+import {
+  COTTAGE_SHAPES,
+  COTTAGE_TIERS,
+  type CottageStyle,
+  SPREAD_GROWTH,
+  type TownGrowth,
+} from './catalog/cottages';
 import { PAINTED_FLAT } from './models/geometryKit';
 
 const GROUND_DECAL = PAINTED_FLAT.clone();
@@ -63,8 +69,6 @@ function villagerGeometry(): ReturnType<typeof mergeParts> {
   ]);
 }
 
-/** Houses a town earns per point of size (a building level, or four road segments). */
-const HOUSES_PER_POINT = 1.0;
 const MAX_HOUSES_PER_TOWN = 80;
 /** Game seconds between new houses in a town, and between tier improvements. */
 const BUILD_EVERY = 6;
@@ -75,6 +79,8 @@ const IMPROVE_EVERY = 9;
  */
 const RISE_SECONDS = 30;
 const RISE_NEIGHBOURS = 18;
+/** Seconds a house stands in scaffolding while it is improved to the next tier (user: "the small ones should also have animations of upgrading"). */
+const UPGRADE_SECONDS = 14;
 /** Villagers walking between homes: one per this many houses, at most WALKERS. */
 const HOUSES_PER_WALKER = 3;
 const WALKERS = 18;
@@ -82,7 +88,6 @@ const WALKERS = 18;
 const SMOKES = 10;
 /** Clear ground around a house (m) from buildings, roads and other houses. */
 const CLEAR_OF_BUILDINGS = 1.8;
-const CLEAR_OF_HOUSES = 4.0;
 const CLEAR_OF_NODES = 2.6;
 
 interface House {
@@ -101,6 +106,8 @@ interface House {
   readonly born: number;
   /** Seconds it takes to build. */
   readonly rise: number;
+  /** Game time (s) its improvement to the next tier began (in scaffolding), if under way. */
+  upgrading?: number;
 }
 
 interface TownState {
@@ -162,7 +169,7 @@ function pointSegmentDistSq(px: number, pz: number, ax: number, az: number, bx: 
 }
 
 /** A candidate spot for the next house. */
-type Spot = Omit<House, 'owner' | 'tier' | 'born' | 'rise'>;
+type Spot = Omit<House, 'owner' | 'tier' | 'born' | 'rise' | 'upgrading'>;
 
 const tmpM = new Matrix4();
 const tmpC = new Color();
@@ -181,6 +188,7 @@ export class TownLife {
 
   /** The style's background size (smaller than real buildings). */
   private readonly scale: number;
+  private readonly growth: TownGrowth;
 
   /** Scaffolding round houses being built; trodden dirt round houses; paths between them. */
   private readonly scaffolds: InstancedMesh;
@@ -193,6 +201,7 @@ export class TownLife {
 
   constructor(style: CottageStyle) {
     this.scale = style.scale ?? 1;
+    this.growth = style.growth ?? SPREAD_GROWTH;
     this.root.name = 'town-houses';
     const frame = (
       scaffold(new Kit(), -1.25, 1.25, -1.05, 1.05, 2.1).mesh() as unknown as {
@@ -271,7 +280,7 @@ export class TownLife {
     this.walls = hall ? wallSegments(lines, world, owner) : [];
     this.hallPos = hall ? hall.pos : null;
     this.localNodes = this.nodesNear(world, own);
-    const target = Math.min(MAX_HOUSES_PER_TOWN, Math.floor(size * HOUSES_PER_POINT));
+    const target = Math.min(MAX_HOUSES_PER_TOWN, Math.floor(size * this.growth.perPoint));
     const maxTier = Math.min(COTTAGE_TIERS, Math.max(1, hallLevel - 1));
     let town = this.towns.get(owner);
     if (!town) {
@@ -309,11 +318,17 @@ export class TownLife {
         town.lastBuild = now;
       }
     }
-    // Improve one house at a time toward the hall's level (the oldest first).
+    // Improvements under way finish: the scaffolding comes down on the better house.
+    for (const h of mine)
+      if (h.upgrading !== undefined && now - h.upgrading >= UPGRADE_SECONDS) {
+        h.tier++;
+        delete h.upgrading;
+      }
+    // Start improving one more house toward the hall's level (the oldest first).
     if (now - town.lastImprove >= IMPROVE_EVERY) {
-      const behind = mine.find((h) => h.tier < maxTier && now - h.born > h.rise);
+      const behind = mine.find((h) => h.tier < maxTier && now - h.born > h.rise && h.upgrading === undefined);
       if (behind) {
-        behind.tier++;
+        behind.upgrading = now;
         town.lastImprove = now;
       }
     }
@@ -338,7 +353,7 @@ export class TownLife {
       const score =
         Math.sqrt(dx * dx + dz * dz) +
         bias -
-        Math.min(2, near) * 3 +
+        Math.min(2, near) * this.growth.neighbourPull +
         hash2Unit(spot.x * 7, spot.z * 13, world.seed) * 7;
       if (score < bestScore) {
         bestScore = score;
@@ -360,28 +375,33 @@ export class TownLife {
           if (len < 1) continue;
           const nx = -dz / len;
           const nz = dx / len;
-          for (let s = 3; s < len; s += 5) {
+          for (let s = 2; s < len; s += this.growth.roadStep) {
             for (const side of [1, -1]) {
-              const off = 3.6 + hash2Unit(b.id * 5 + i, s * side, seed) * 0.8;
+              const off = this.growth.roadOffset + hash2Unit(b.id * 5 + i, s * side, seed) * 0.6;
               const x = a.x + (dx * s) / len + nx * side * off;
               const z = a.z + (dz * s) / len + nz * side * off;
               // Door toward the road (a street front).
               const yaw = Math.atan2(-nx * side, -nz * side) + (hash2Unit(i, s, seed) - 0.5) * 0.2;
               const key = `${b.id}:${i}:${s}:${side}`;
-              consider(this.spotAt(key, x, z, yaw, b.id, i * 31 + s), -4);
+              consider(this.spotAt(key, x, z, yaw, b.id, Math.round(i * 31 + s)), -this.growth.roadPull);
             }
           }
         }
         continue;
       }
       const r = footprintBoundingRadius(footprintOf(b));
-      for (let k = 0; k < 20; k++) {
-        // Three rings: close by, a lane away, and the next street out.
-        const ring = k < 8 ? 0 : k < 14 ? 1 : 2;
-        const first = [0, 8, 14][ring] ?? 0;
-        const per = [8, 6, 6][ring] ?? 8;
-        const angle = ((k - first + ring * 0.5) / per) * Math.PI * 2 + hash2Unit(b.id, k, seed) * 0.5;
-        const dist = r + ([3.2, 7.5, 12][ring] ?? 3.2) + hash2Unit(b.id, k + 11, seed) * 2.5;
+      // Three rings: close by, a lane away, and the next street out; closer and fuller the
+      // tighter the town packs.
+      const tight = this.growth.spacing / 4;
+      const per = [8, 6, 6].map((n, ring) => Math.round((n + ring * 2 * (1 - tight)) / tight));
+      const firsts = [0, per[0] ?? 8, (per[0] ?? 8) + (per[1] ?? 6)];
+      const total = (firsts[2] ?? 14) + (per[2] ?? 6);
+      for (let k = 0; k < total; k++) {
+        const ring = k < (firsts[1] ?? 8) ? 0 : k < (firsts[2] ?? 14) ? 1 : 2;
+        const first = firsts[ring] ?? 0;
+        const n = per[ring] ?? 8;
+        const angle = ((k - first + ring * 0.5) / n) * Math.PI * 2 + hash2Unit(b.id, k, seed) * 0.5;
+        const dist = r + ([3.2, 7.5, 12][ring] ?? 3.2) * tight + hash2Unit(b.id, k + 11, seed) * 2.5 * tight;
         const x = b.pos.x + Math.sin(angle) * dist;
         const z = b.pos.z + Math.cos(angle) * dist;
         // Door toward the building it grew around.
@@ -414,7 +434,7 @@ export class TownLife {
       if (h.owner !== owner) continue;
       for (let k = 0; k < 5; k++) {
         const angle = h.yaw + (k - 2) * 1.05 + Math.PI * 0.5 + hash2Unit(h.x, k, seed) * 0.4;
-        const dist = 4.8 + hash2Unit(h.z, k + 3, seed) * 1.6;
+        const dist = this.growth.spacing + 0.5 + hash2Unit(h.z, k + 3, seed) * 1.4;
         const x = h.x + Math.sin(angle) * dist;
         const z = h.z + Math.cos(angle) * dist;
         // Mostly facing the same way as the neighbour (a lane), sometimes turned.
@@ -500,7 +520,7 @@ export class TownLife {
       if (h === self) continue;
       const dx = h.x - x;
       const dz = h.z - z;
-      if (dx * dx + dz * dz < CLEAR_OF_HOUSES * CLEAR_OF_HOUSES) return false;
+      if (dx * dx + dz * dz < this.growth.spacing * this.growth.spacing) return false;
     }
     // Never on a busy path (packed earth, half the most wear there is): the trodden lanes stay
     // open. Lighter wear covers a whole lived-in town, and houses belong on it.
@@ -567,7 +587,7 @@ export class TownLife {
       const y = terrainHeight(world.terrain, h.x, h.z);
       const size = h.size * this.scale;
       const built = (now - h.born) / h.rise;
-      if (built < 1 && nScaffold < this.scaffolds.instanceMatrix.count) {
+      if ((built < 1 || h.upgrading !== undefined) && nScaffold < this.scaffolds.instanceMatrix.count) {
         tmpP.set(h.x, y - 0.05, h.z);
         tmpQ.setFromAxisAngle(UP, h.yaw);
         tmpS.set(size, size, size);
