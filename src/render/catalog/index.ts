@@ -25,6 +25,7 @@ import { SCOUT_VARIANTS } from './scouts';
 import { FOG_STYLES } from './fog';
 import { WORLD_COLORS } from './worldColors';
 import { PEOPLE_STYLES } from './peopleStyles';
+import { MOTION_STYLES } from './motionSets';
 import { WORLD_LIFE } from './worldLife';
 import { COTTAGE_STYLES } from './cottages';
 import { FAR_FIGURE_STYLES } from './farFigures';
@@ -305,6 +306,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New (from your reference art): one pick proportions everyone (head, hands, overall size), so jobs and soldiers read at play zoom. The preview lines up your picked people beside a storehouse for scale.',
     variants: PEOPLE_STYLES,
+  },
+  {
+    id: 'motion',
+    label: 'Animation',
+    description:
+      'New (your note: "most important, better animations"): how everyone moves. Hand-keyed is ours; Motion Library plays motion-captured style clips (free, CC0) on our own skeleton. The preview shows your people walking, carrying, chopping, building, watering, picking up, resting and fighting, on a loop.',
+    variants: MOTION_STYLES,
   },
   {
     id: 'worldLife',

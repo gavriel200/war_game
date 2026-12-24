@@ -22,6 +22,7 @@ import {
 import { designFromChoices } from '../design/design';
 import { setColorSwap } from '../render/models/geometryKit';
 import { setPeopleShape } from '../render/models/peopleShape';
+import { setMotionSet } from '../render/models/motionClips';
 import { setWindStrength } from '../render/wind';
 import { CATALOG, type CategoryInfo, categoryInfo } from '../render/catalog/index';
 import type { CatalogCategory, VariantMeta } from '../render/catalog/types';
@@ -205,6 +206,7 @@ export class LabApp {
     // Every preview is painted in the picked World Colors (that category's own previews swap their own).
     setColorSwap(this.settings.design.worldColors.swap);
     setPeopleShape(this.settings.design.peopleStyle.shape);
+    setMotionSet(this.settings.design.motion.set);
     setWindStrength(this.settings.design.worldLife.wind);
     this.renderer = new MultiViewRenderer(this.content, Number(params.get('time') ?? 0) || 0);
 
@@ -282,6 +284,7 @@ export class LabApp {
     this.settings.design = designFromChoices(this.choices);
     setColorSwap(this.settings.design.worldColors.swap);
     setPeopleShape(this.settings.design.peopleStyle.shape);
+    setMotionSet(this.settings.design.motion.set);
     setWindStrength(this.settings.design.worldLife.wind);
   }
 

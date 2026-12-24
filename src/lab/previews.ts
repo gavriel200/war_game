@@ -106,6 +106,8 @@ import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
 import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
+import { MOTION_STYLES } from '../render/catalog/motionSets';
+import { currentMotionSet, setMotionSet } from '../render/models/motionClips';
 import { WORLD_LIFE } from '../render/catalog/worldLife';
 import { COTTAGE_STYLES } from '../render/catalog/cottages';
 import { farSource } from '../render/farSource';
@@ -1093,6 +1095,44 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       preview.scene.onAfterRender = () => setWindStrength(s.design.worldLife.wind);
       const focus = new Vector3();
       return withUpdate(preview, (dt) => life.update(dt, focus));
+    }
+    case 'motion': {
+      // Your people in this animation, each doing one thing on a loop (user: "better animations").
+      const variant = resolveVariant(MOTION_STYLES, variantId);
+      const before = currentMotionSet();
+      const group = new Group();
+      const acts: { m: HumanModel; action: HumanAction; rate: number }[] = [
+        { m: s.design.worker.build(s.teamColor), action: 'walk', rate: 1 },
+        { m: s.design.worker.build(s.teamColor), action: 'carry', rate: 1 },
+        { m: s.design.worker.build(s.teamColor), action: 'chop', rate: 0.6 },
+        { m: s.design.builder.build(s.teamColor), action: 'hammer', rate: 1.2 },
+        { m: s.design.worker.build(s.teamColor), action: 'tend', rate: 1 },
+        { m: s.design.worker.build(s.teamColor), action: 'pickup', rate: 0.5 },
+        { m: s.design.worker.build(s.teamColor), action: 'idle', rate: 1 },
+        { m: s.design.militia.build(s.teamColor, 'clubman'), action: 'strike', rate: 0.7 },
+        { m: s.design.militia.build(s.teamColor, 'javelineer'), action: 'throw', rate: 0.45 },
+        { m: s.design.militia.build(s.teamColor, 'spearman'), action: 'idle', rate: 1 },
+      ];
+      acts.forEach(({ m }, i) => {
+        m.root.position.set((i % 5) * 1.3 - 2.6, 0, Math.floor(i / 5) * 1.6 - 0.8);
+        group.add(m.root);
+      });
+      const preview = showcase(s, group, 4.6, 0.32, 0.85, 0.35);
+      return withUpdate(preview, (_dt, time) => {
+        // This preview plays its own set; the rest of the lab keeps the pick.
+        setMotionSet(variant.set);
+        acts.forEach(({ m, action, rate }, i) =>
+          animateHuman(m, {
+            action,
+            walkPhase: time * 0.9 * rate,
+            swing: (time * rate) % 1,
+            time: time + i * 1.7,
+            load: 'wood',
+            style: (i * 0.6180339887) % 1,
+          }),
+        );
+        setMotionSet(before);
+      });
     }
     case 'peopleStyle': {
       // Everyone in this style, side by side, by a storehouse for scale: the jobs, then the soldiers.

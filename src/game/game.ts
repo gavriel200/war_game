@@ -82,6 +82,7 @@ import { IncomeTracker } from '../ui/income';
 import { applyHudTheme, HUD_THEMES } from '../render/catalog/hudThemes';
 import { setColorSwap } from '../render/models/geometryKit';
 import { setPeopleShape } from '../render/models/peopleShape';
+import { setMotionSet } from '../render/models/motionClips';
 import { advanceWind, setWindStrength } from '../render/wind';
 import { AmbientLife } from '../render/ambientLife';
 import { TownLife } from '../render/townLife';
@@ -418,6 +419,7 @@ export class Game {
     // World Colors: every model built from here on is painted with the pick's materials.
     setColorSwap(design.worldColors.swap);
     setPeopleShape(design.peopleStyle.shape);
+    setMotionSet(design.motion.set);
     setWindStrength(design.worldLife.wind);
     // A jump-in scenario hands over a world already played (sim/scenarios.ts).
     // Your color (New game page) is the player's from the start: buildings, people, banner.

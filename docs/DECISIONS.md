@@ -567,3 +567,16 @@ decision → consequences.
 - **Consequences:** Every animation works unchanged and smooth at the joints; one draw per person
   (our hand-built people use dozens). Far figures bake from them like any model. Head size and
   colour grade are per-option settings, since packs differ in proportions and texture style.
+
+## 058: Motion clips retargeted onto our rig, played through our pose path
+
+- **Context:** The user asked for better animations, taking existing work and adding ours.
+- **Decision:** Clips from the Quaternius Universal Animation Library (CC0) are retargeted in
+  Blender (`tools/models/blenderRetarget.py`): per joint the bone's world turn from rest, limbs
+  re-aimed from the source's rest direction to ours, stored as local quaternions (16 joints, 20
+  fps). At runtime a Motion Set maps actions to clips; `animateHuman` samples them into the same
+  pose it builds by hand, so follow-through, tools, loads, shields and personal styles still
+  apply, and actions without a good clip keep our keyed animation. Picked in the lab (Animation).
+- **Consequences:** Any body on our rig (ours or ready-made) gets the clips. Bundle grows about
+  7 KB a clip. The library's stoop is tamed by a posture factor; blows are timed to the sim with a
+  per-clip impact offset.

@@ -41,6 +41,7 @@
 import type { ActiveDesign } from '../design/design';
 import { COTTAGE_STYLES } from '../render/catalog/cottages';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
+import { MOTION_STYLES } from '../render/catalog/motionSets';
 import { WORLD_COLORS } from '../render/catalog/worldColors';
 import { WORLD_LIFE } from '../render/catalog/worldLife';
 import { isGraphicsQuality } from './graphicsQuality';
@@ -305,12 +306,14 @@ export function designWithTrials(design: ActiveDesign, search: string): ActiveDe
   const life = WORLD_LIFE.find((v) => v.id === params.get('life'));
   const colors = WORLD_COLORS.find((v) => v.id === params.get('colors'));
   const people = PEOPLE_STYLES.find((v) => v.id === params.get('people'));
+  const motion = MOTION_STYLES.find((v) => v.id === params.get('motion'));
   const houses = COTTAGE_STYLES.find((v) => v.id === params.get('houses'));
   return {
     ...design,
     ...(life ? { worldLife: life } : {}),
     ...(colors ? { worldColors: colors } : {}),
     ...(people ? { peopleStyle: people } : {}),
+    ...(motion ? { motion } : {}),
     ...(houses ? { cottages: houses } : {}),
   };
 }

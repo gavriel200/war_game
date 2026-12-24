@@ -40,3 +40,20 @@ People are worn on our own skeleton, so our animations, tools and shields drive 
 4. Use it with `riggedPerson(DATA, team, tool)` (`render/prebuilt/riggedPerson.ts`) in a catalog
    option. Our "l" joints stand at -x; the converter maps bones by side, sums weights onto our 14
    joints and binds in the T-pose.
+
+## Importing animations (Quaternius Universal Animation Library 1 and 2, CC0, needs Blender)
+
+Clips are retargeted onto our own rig, so they play on every body (ours or ready-made).
+
+1. Download `universal_animation_librarystandard.zip` and `universal_animation_library_2standard.zip`
+   from OpenGameArt and unzip them outside the project (use the `.glb` in each).
+2. `blender -b --python tools/models/blenderRetarget.py -- <library.glb> <out.json> 20 <Action> …`
+   samples each action at 20 fps: per joint the bone's world turn from its rest pose; arms and
+   legs also turn our rest direction onto the source's (so a T-pose source fits our hanging arms).
+3. `node tools/models/importClips.ts ual <ual1.json> <ual2.json>` writes
+   `src/render/models/clips/ual.ts`.
+4. Map actions to clips in `render/catalog/motionSets.ts` (`impact` puts a blow on the sim's
+   tick, `tool` turns the tool in the clip's hand, `posture` tames the library's stoop).
+
+Useful clips not used yet: Jog, Sprint, Death01, Hit_Chest, Push_Loop, Sitting, Sword_Block,
+Shield_OneShot, Farm_Harvest, Consume, Chest_Open, Idle_Lantern_Loop, ClimbUp_1m_RM.
