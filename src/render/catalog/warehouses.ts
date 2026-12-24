@@ -6,7 +6,7 @@
  * (I–III timber, IV a stone footing, V stone). Everything stays inside the
  * sim footprint (4.4 x 3.4 m, `BUILDING_DEFS.warehouse`); door on +z.
  */
-import { type Group, SphereGeometry } from 'three';
+import { Group, type Object3D, SphereGeometry } from 'three';
 import {
   banner,
   Dressing,
@@ -26,6 +26,11 @@ import {
 } from './levelKit';
 import { type PileSlot, stockPiles, type StorehouseModel } from './storehouses';
 import type { VariantMeta } from './types';
+import { enclosure, fenceFor, hoist, prop } from './yardKit';
+import { yardPerson } from './yardPeople';
+import { DATA as SACK_DATA } from '../prebuilt/data/sack';
+import { DATA as HOME_A_DATA } from '../prebuilt/data/homeA';
+import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
 import { MARKET_SLOTS, marketYard } from './workYards';
 
 export interface WarehouseModel extends StorehouseModel {
@@ -579,10 +584,120 @@ export const WAREHOUSE_VARIANTS: readonly WarehouseVariant[] = [
     levels: 5,
     build: marketYardStore,
   },
+  {
+    id: 'market-square',
+    name: 'Market Square',
+    description:
+      'Your Market Hall on the bigger plot, a market in front of it that grows with the levels: a stall with a stallholder (I), a second stall and a porter carrying goods round (II), a hoist swinging sacks up to the loft with a man loading it, a cart of sacks (III), a third stall and a townswoman shopping (IV), a market cross and someone waiting (V). The goods still fill the hall as the store fills.',
+    round: 2,
+    levels: 5,
+    build: marketSquare,
+  },
+  {
+    id: 'market-and-granary',
+    name: 'Market & Store Barn',
+    description:
+      'Market Hall on the left of the bigger plot and a store barn on the right (II on, slate at V) with a hoist lifting sacks into its loft (III), a stall and a porter walking goods between them, a man loading a cart of sacks (III–IV).',
+    round: 2,
+    levels: 5,
+    build: marketAndGranary,
+  },
 ];
 
 /** Market Yard (workYards.ts) with its piles of goods. */
 function marketYardStore(team: number): WarehouseModel {
   const m = marketYard(team);
   return { ...m, setStock: stockPiles(m.root, MARKET_SLOTS) };
+}
+
+// ---------------------------------------------------------------- round 2: the bigger plot
+// (user on Market Hall: "think bigger and better, I like the current but think where and how it
+// could be improved both in props and style, and maybe small workers, not cubes"). 6 x 4.8 m:
+// your Market Hall moved back, a market in front of it with stalls, carts and people.
+
+const STORE_PLOT = { minX: -2.93, maxX: 2.93, minZ: -2.33, maxZ: 2.33 };
+
+/** A market stall: a trestle counter under a striped awning, goods on it. */
+function stall(k: Kit, team: number, x: number, z: number, yaw: number, goods: number): void {
+  k.group(x, z, yaw, (g) => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.06, sz < 0 ? 1.45 : 1.25, 0.06, TIMBER_DARK, sx * 0.5, sz < 0 ? 0.72 : 0.62, sz * 0.3);
+    g.box(1.1, 0.08, 0.5, TIMBER, 0, 0.7, 0);
+    for (let i = 0; i < 4; i++) g.box(0.28, 0.04, 0.75, i % 2 ? team : 0xf0eee0, -0.42 + i * 0.28, 1.38, 0, [0.25, 0, 0]);
+    for (let i = 0; i < 3; i++) g.add(new SphereGeometry(0.1, 6, 5), goods, [-0.3 + i * 0.3, 0.82, 0]);
+  });
+}
+
+/** A Market Hall grown: the picked hall shifted back, with whatever `more` adds around it. */
+function grownMarket(base: WarehouseModel, dx: number, dz: number, more: (d: Dressing) => void): WarehouseModel {
+  base.root.position.set(dx, 0, dz);
+  const root = new Group();
+  root.add(base.root);
+  const d = new Dressing();
+  root.add(d.root);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), STORE_PLOT, [-0.2, 0.8], ['back']));
+  more(d);
+  const done = d.done();
+  return {
+    root,
+    setStock: base.setStock,
+    setLevel: (l, up) => {
+      base.setLevel(l, up);
+      done.setLevel(l, up);
+    },
+  };
+}
+
+function marketSquare(team: number): WarehouseModel {
+  return grownMarket(marketHall(team), -0.6, -0.65, (d) => {
+    const front = new Kit();
+    stall(front, team, -2.1, 1.55, 0.2, 0xc04a2a);
+    front.attach(yardPerson({ job: 'idle', look: 'woman', x: -2.1, z: 1.05, yaw: Math.PI, seed: 1, team }));
+    d.from(1, front);
+    const two = new Kit();
+    stall(two, team, 0.3, 1.75, -0.1, 0xd9b765);
+    two.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-1.6, 1.0], [1.6, 1.0], [2.4, -0.2], [1.6, -1.6]], seed: 2, team }));
+    d.from(2, two);
+    const three = new Kit();
+    hoist(three, 2.2, -0.9, 2.0, (g, y) => g.add(new SphereGeometry(0.15, 7, 5), 0xc8b48a, [0, y - 0.15, 0]));
+    three.attach(yardPerson({ job: 'pickup', look: 'carter', x: 2.2, z: -0.3, yaw: Math.PI, seed: 3, team }));
+    d.from(3, three);
+    d.from(2, prop('Stall_Cart_Empty', 2.3, 1.5, -0.4, 0.34));
+    d.from(3, readyProp(SACK_DATA, team, 2.3, 1.5, 0.2, 1.0));
+    const four = new Kit();
+    stall(four, team, 1.6, 0.6, -Math.PI / 2, 0x6a8a3a);
+    four.attach(yardPerson({ job: 'walk', look: 'woman', path: [[-2.4, 2.0], [-0.4, 2.0], [-0.4, 1.0], [-2.4, 1.0]], seed: 4, team }));
+    d.from(4, four);
+    const five = new Kit();
+    five.cyl(0.05, 2.4, TIMBER_DARK, 2.7, 1.2, 2.0);
+    five.box(0.3, 0.3, 0.3, 0xb08a3a, 2.7, 2.3, 2.0);
+    five.attach(yardPerson({ job: 'idle', look: 'labourer', x: 1.0, z: 2.0, yaw: 0, seed: 5, team }));
+    d.from(5, five);
+  });
+}
+
+function marketAndGranary(team: number): WarehouseModel {
+  // The market hall on the left; a store barn with a hoist on the right (II on), roofed in slate at V.
+  return grownMarket(marketHall(team), -1.0, -0.6, (d) => {
+    const barn = (slate: boolean): Object3D => {
+      const o = readyBody(HOME_A_DATA, team, 1.5, 1.6, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS, yaw: -Math.PI / 2 });
+      o.position.set(2.15, 0, -1.0);
+      return o;
+    };
+    d.when((l) => l >= 2 && l <= 4, barn(false));
+    d.from(5, barn(true));
+    const lift = new Kit();
+    hoist(lift, 1.6, 0.4, 2.0, (g, y) => g.add(new SphereGeometry(0.15, 7, 5), 0xc8b48a, [0, y - 0.15, 0]));
+    d.from(3, lift);
+    const people = new Kit();
+    people.attach(
+      yardPerson({ job: 'carry', look: 'carter', path: [[-2.0, 1.3], [1.4, 1.3], [1.4, 0.9], [-2.0, 0.9]], seed: 6, team }),
+    );
+    stall(people, team, -2.2, 1.85, 0.1, 0xc04a2a);
+    d.from(1, people);
+    const more = new Kit();
+    more.attach(yardPerson({ job: 'pickup', look: 'carter', x: 2.3, z: 0.6, yaw: Math.PI, seed: 7, team }));
+    d.from(3, more);
+    d.from(3, prop('Stall_Cart_Empty', 2.3, 1.7, Math.PI / 2, 0.32));
+    d.from(4, readyProp(SACK_DATA, team, 2.3, 1.75, 0.2, 1.0));
+  });
 }
