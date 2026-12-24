@@ -85,7 +85,14 @@ npm run format     # prettier --write
 npm run build      # production build
 ```
 
-Pages: `/` = game, `/lab.html` = Design Lab.
+Pages: `/` = game, `/lab.html` = Design Lab, `/strip.html` = frame strips (dev check).
+
+**Frame strips** (`src/lab/strip.ts`): when unsure how something moves or grows, render its
+key moments side by side as one image and look at it (headless screenshot) before calling it done:
+`/strip.html?unit=clubman&action=strike&frames=6&blows=3[&view=side|front|three]` (rows = blows in
+turn, columns = moments of the swing; `clip=<name>`, `grip=x,y,z`, `posture=`, `mirror=0`,
+`motion=<id>` try one clip or setting), `/strip.html?town=<cottage id>&times=30,90,150,240`
+(the growing town at those game seconds).
 
 Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
 `?scenario=hall2|hall3|militia|siege|assault|woodEnd` (start from a town the scripted player built; `siege` = raids on; `assault` = it marches on the enemy village), `?map=1` (strategic map), `?hud=<theme>`, `?far=<look>`, `?gfx=high|medium|low`, `?fps=1`, `?raids=1` (raids from the enemy village, first band at 20 s; a new game has them on, first band at 10 min), `?raids=0` (no raids), `?demo=gather|mine|site|roads|battle`, `?give=300`, `?tab=build|research|dev`, `?skip=40` (seconds), `?highlight=1` (Ctrl highlights), `?cam=x,z,zoom`,

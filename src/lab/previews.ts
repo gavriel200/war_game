@@ -98,6 +98,7 @@ import {
 import {
   animateHuman,
   attackAction,
+  BLOW_TURN,
   CHOP_STANCE_YAW,
   type HumanAction,
 } from '../render/models/humanAnimation';
@@ -1211,7 +1212,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
             action,
             walkPhase: time * rate,
             swing: (time * rate + k * 0.13) % 1,
-            blow: Math.floor(time * rate + k * 0.13),
+            blow: Math.floor(time * rate + k * 0.13 - BLOW_TURN),
             time: time + k * 1.7,
             load: action === 'carry' && k % 2 ? 'stone' : 'wood',
             style: (k * 0.6180339887) % 1,

@@ -1510,10 +1510,17 @@
             "tiny-hamlet": "looks very very cute  - show more also around town and also around roads and also it should be more like a city be next to each other and stuff and also when buildings are upgraded the samll ones should also have animations of upgrading - also show more options of how its building over time"
           },
           "resolution": "Tiny Hamlet now packs closer, has more houses and lines the roads; every house stands in scaffolding while it is improved to the next tier. Three new ways to grow (round 5): Streets, Close-packed Town, Village Clusters. The lab preview now lays roads as the town grows."
+        },
+        {
+          "at": "2026-12-24T17:08:49.837Z",
+          "selected": "tiny-hamlet",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Checked over time with frame strips: Tiny Hamlet now builds terraces (houses wall to wall either side of a neighbour, facing the same way), packs closer, lines the roads more and keeps growing longer (about 25 houses in the preview town instead of 18); Close-packed Town and Streets build terraces too."
         }
       ],
-      "changeSummary": "Tiny Hamlet now packs closer, has more houses and lines the roads; every house stands in scaffolding while it is improved to the next tier. Three new ways to grow (round 5): Streets, Close-packed Town, Village Clusters. The lab preview now lays roads as the town grows.",
-      "updatedAt": "2026-12-24T16:43:35.427Z"
+      "changeSummary": "Checked over time with frame strips: Tiny Hamlet now builds terraces (houses wall to wall either side of a neighbour, facing the same way), packs closer, lines the roads more and keeps growing longer (about 25 houses in the preview town instead of 18); Close-packed Town and Streets build terraces too.",
+      "updatedAt": "2026-12-24T17:08:49.837Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -1536,11 +1543,18 @@
             "motion-library": "this one very good - few notes - please add like 2 3 animations for attack just to make it abit more live - currently the fighter only attacks with the shield, so fix that.\nthe chop wood is with the wrong hand without the axe\nand spear attack needs improving and also more animations variant"
           },
           "resolution": "Fixed: the library clips were mirrored, so blows and the chop now land with the weapon/axe hand. Clubmen take turns between three sword-style blows, javelineers between the library throw and ours, spearmen between the lunge, an overhand stab and a double jab."
+        },
+        {
+          "at": "2026-12-24T17:08:49.023Z",
+          "selected": "motion-library",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Checked frame by frame and fixed: clubs and axes now held along the forearm (the handle stood straight up at the blow, the axe never met the trunk); each club blow lands at its own clip's impact, with a fourth blow (overhand hook); attacks switch to the next variant during recovery, not at the impact; the spine and hip damping no longer throws a twisting slash onto its back; builders stay kneeling at work instead of standing up every 5 s; the javelin points forward through the wind-up in our own throw; the overhand spear stab points down at the foe."
         }
       ],
-      "changeSummary": "Fixed: the library clips were mirrored, so blows and the chop now land with the weapon/axe hand. Clubmen take turns between three sword-style blows, javelineers between the library throw and ours, spearmen between the lunge, an overhand stab and a double jab.",
-      "updatedAt": "2026-12-24T16:43:36.080Z"
+      "changeSummary": "Checked frame by frame and fixed: clubs and axes now held along the forearm (the handle stood straight up at the blow, the axe never met the trunk); each club blow lands at its own clip's impact, with a fourth blow (overhand hook); attacks switch to the next variant during recovery, not at the impact; the spine and hip damping no longer throws a twisting slash onto its back; builders stay kneeling at work instead of standing up every 5 s; the javelin points forward through the wind-up in our own throw; the overhand spear stab points down at the foe.",
+      "updatedAt": "2026-12-24T17:08:49.023Z"
     }
   },
-  "updatedAt": "2026-12-24T16:43:46.314Z"
+  "updatedAt": "2026-12-24T17:08:49.839Z"
 }

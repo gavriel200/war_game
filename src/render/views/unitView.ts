@@ -24,7 +24,13 @@ import { animateHawk, type HawkModel, type HawkVariant } from '../catalog/hawks'
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
 import type { WorkerVariant } from '../catalog/workers';
-import { animateHuman, attackAction, CHOP_STANCE_YAW, type HumanAction } from '../models/humanAnimation';
+import {
+  animateHuman,
+  BLOW_TURN,
+  attackAction,
+  CHOP_STANCE_YAW,
+  type HumanAction,
+} from '../models/humanAnimation';
 import type { HumanModel } from '../models/humanRig';
 import { type RingState, SelectionRing } from './selectionRing';
 
@@ -297,8 +303,8 @@ export class UnitView {
       action = attackAction(this.model.tool);
       const period = secondsToTicks(UNIT_DEFS[unit.kind].attackSeconds);
       swing = Math.min(1, 1 - (unit.cooldown - alpha) / period);
-      // A new blow each time the swing comes round (attacks vary from blow to blow).
-      if (swing < this.lastSwing - 0.5) this.blows++;
+      // A new blow each time the swing passes the turn (attacks vary from blow to blow).
+      if (this.lastSwing < BLOW_TURN && swing >= BLOW_TURN) this.blows++;
       this.lastSwing = swing;
     } else if (harvesting && task.nodeId !== null) {
       const node = world.nodes.get(task.nodeId);

@@ -432,6 +432,18 @@ export class TownLife {
     // Fan out from earlier houses: the town's edge grows a house at a time.
     for (const h of this.houses) {
       if (h.owner !== owner) continue;
+      // Terraces (user: "more like a city, next to each other"): wall to wall either side of a
+      // house, facing the same way, so streets of houses form.
+      // Only towns that pack close build terraces (a spread hamlet keeps a lane between houses).
+      const d = this.growth.spacing + 0.1;
+      for (const side of d < 3.5 ? [1, -1] : []) {
+        const x = h.x + Math.cos(h.yaw) * d * side;
+        const z = h.z - Math.sin(h.yaw) * d * side;
+        consider(
+          this.spotAt(`${h.key}|${side}`, x, z, h.yaw, Math.round(h.x * 17 + h.z * 3), side + 9),
+          -this.growth.neighbourPull * 0.6,
+        );
+      }
       for (let k = 0; k < 5; k++) {
         const angle = h.yaw + (k - 2) * 1.05 + Math.PI * 0.5 + hash2Unit(h.x, k, seed) * 0.4;
         const dist = this.growth.spacing + 0.5 + hash2Unit(h.z, k + 3, seed) * 1.4;

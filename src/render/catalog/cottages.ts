@@ -348,7 +348,7 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     round: 4,
     levels: COTTAGE_TIERS,
     scale: 0.72,
-    growth: { spacing: 2.9, perPoint: 1.6, roadStep: 3.4, roadOffset: 2.8, roadPull: 5, neighbourPull: 4 },
+    growth: { spacing: 2.4, perPoint: 2.0, roadStep: 2.8, roadOffset: 2.6, roadPull: 8, neighbourPull: 5 },
     build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
   },
   // Round 5 (user on Tiny Hamlet: "show more around town and around roads… more like a city,
