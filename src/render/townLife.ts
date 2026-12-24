@@ -136,7 +136,11 @@ export class TownLife {
   private buildingSig = '';
   private lastCheck = -Infinity;
 
+  /** The style's background size (smaller than real buildings). */
+  private readonly scale: number;
+
   constructor(style: CottageStyle) {
+    this.scale = style.scale ?? 1;
     this.root.name = 'town-houses';
     for (let t = 1; t <= COTTAGE_TIERS; t++)
       for (let sh = 0; sh < COTTAGE_SHAPES; sh++) {
@@ -416,7 +420,8 @@ export class TownLife {
       const rise = Math.min(1, Math.max(0.08, (now - h.born) / RISE_SECONDS));
       tmpP.set(h.x, terrainHeight(world.terrain, h.x, h.z) - 0.05, h.z);
       tmpQ.setFromAxisAngle(UP, h.yaw);
-      tmpS.set(h.size, rise * h.size, h.size);
+      const size = h.size * this.scale;
+      tmpS.set(size, rise * size, size);
       const i = counts[slot] ?? 0;
       if (i >= mesh.instanceMatrix.count) continue;
       mesh.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS));

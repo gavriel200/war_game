@@ -19,6 +19,32 @@ export const COTTAGE_TIERS = 4;
 export interface CottageStyle extends VariantMeta {
   /** The house at `tier` (1–4) in one of COTTAGE_SHAPES `shape`s, standing on (0, 0), door toward +z. */
   build(tier: number, shape?: number): BufferGeometry;
+  /**
+   * Background houses (user: "a player should know it's not a real building, just for
+   * feeling"): drawn this much smaller than the town's real buildings (default 1).
+   */
+  scale?: number;
+}
+
+/**
+ * Quietens a house's colours so it sits back from the real buildings: `mute`
+ * 0–1 toward grey, `lift` 0–1 toward a pale haze (like distance in a painting).
+ */
+export function quietGeometry(geo: BufferGeometry, mute: number, lift: number): BufferGeometry {
+  const col = geo.getAttribute('color');
+  if (!col) return geo;
+  const a = col.array as Float32Array;
+  for (let i = 0; i < a.length; i += 3) {
+    const r = a[i] ?? 0;
+    const g = a[i + 1] ?? 0;
+    const b = a[i + 2] ?? 0;
+    const l = r * 0.3 + g * 0.59 + b * 0.11;
+    a[i] = (r + (l - r) * mute) * (1 - lift) + 0.86 * lift;
+    a[i + 1] = (g + (l - g) * mute) * (1 - lift) + 0.84 * lift;
+    a[i + 2] = (b + (l - b) * mute) * (1 - lift) + 0.8 * lift;
+  }
+  col.needsUpdate = true;
+  return geo;
 }
 
 const THATCH = 0xc9a24e;
@@ -204,6 +230,14 @@ function cottages(look: {
   };
 }
 
+const THATCHED_LOOK: Parameters<typeof cottages>[0] = {
+  roof: (t) => (t >= 4 ? SHINGLE : THATCH),
+  alt: (t) => (t >= 3 ? SHINGLE : 0xb8923f),
+  walls: (k, t, w, d, h) =>
+    t === 1 ? logWalls(k, w, d, h) : t === 4 ? stoneFloor(k, w, d, h) : plasterWalls(k, w, d, h, t >= 3),
+  steep: 0.95,
+};
+
 export const COTTAGE_STYLES: readonly CottageStyle[] = [
   {
     id: 'thatched-cottages',
@@ -212,13 +246,7 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
       'Homely: log huts that become plaster cottages under thick golden thatch, a chimney and a garden patch as the town grows; shingles and a timber upper floor at the top.',
     round: 1,
     levels: COTTAGE_TIERS,
-    build: cottages({
-      roof: (t) => (t >= 4 ? SHINGLE : THATCH),
-      alt: (t) => (t >= 3 ? SHINGLE : 0xb8923f),
-      walls: (k, t, w, d, h) =>
-        t === 1 ? logWalls(k, w, d, h) : t === 4 ? stoneFloor(k, w, d, h) : plasterWalls(k, w, d, h, t >= 3),
-      steep: 0.95,
-    }),
+    build: cottages(THATCHED_LOOK),
   },
   {
     id: 'timber-homes',
@@ -257,6 +285,40 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     round: 3,
     levels: COTTAGE_TIERS,
     build: kaykitHome,
+  },
+  // Round 4 (user: "show how it will look around other buildings and roads… make it so a
+  // player knows it's not a real building but a background building, just for feeling").
+  // Quieter colours (toward grey and a pale haze) and a smaller size set them back from the
+  // real buildings, which keep strong colours, the team banner and the selection outline.
+  {
+    id: 'quiet-homes',
+    name: 'Quiet Homes',
+    description:
+      'The ready-made homes as background: colours half-muted toward a soft haze, a little smaller than real buildings, so the town hall and workshops stand out and these read as the townsfolk’s homes. Shown in three scenes: a first hamlet, a road, a walled town.',
+    round: 4,
+    levels: COTTAGE_TIERS,
+    scale: 0.88,
+    build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.45, 0.12),
+  },
+  {
+    id: 'faded-cottages',
+    name: 'Faded Cottages',
+    description:
+      'Our own thatched cottages, faded like a painted backdrop: muted colours, a pale haze, slightly smaller; the real buildings keep full colour in front of them.',
+    round: 4,
+    levels: COTTAGE_TIERS,
+    scale: 0.9,
+    build: (tier, shape) => quietGeometry(cottages(THATCHED_LOOK)(tier, shape), 0.4, 0.1),
+  },
+  {
+    id: 'tiny-hamlet',
+    name: 'Tiny Hamlet',
+    description:
+      'Ready-made homes at three-quarter size, colours only lightly muted: a dollhouse village between the real buildings, clearly scenery by its size.',
+    round: 4,
+    levels: COTTAGE_TIERS,
+    scale: 0.72,
+    build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
   },
 ];
 
