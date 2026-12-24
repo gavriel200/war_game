@@ -4,7 +4,7 @@
  */
 import { HORSE_VARIANTS, type HorseModel, RANCH_VARIANTS } from '../render/catalog/horses';
 import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from '../render/catalog/defenses';
-import { MILITIA_KINDS, MILITIA_VARIANTS, type MilitiaKind } from '../render/catalog/militia';
+import { GEAR_TIERS, MILITIA_KINDS, MILITIA_VARIANTS, type MilitiaKind } from '../render/catalog/militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from '../render/catalog/militaryHalls';
 import {
   Box3,
@@ -357,7 +357,32 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         group.add(m.root);
         return m;
       });
+      // The look's gear tiers (armour upgrades to come), each kind at Leather and at Mail, labelled.
+      const tiered: HumanModel[] = [];
+      for (let tier = 2; tier <= (variant.tiers ?? 1); tier++)
+        MILITIA_KINDS.forEach((kind, i) => {
+          const m = variant.build(s.teamColor, kind, tier);
+          if (m.shield) m.shield.visible = true;
+          const x = (i - 1.5) * 0.9 + (tier - 2.5) * 4.2;
+          m.root.position.set(x, 0, 1.4);
+          group.add(m.root);
+          tiered.push(m);
+          if (i === 0) {
+            const label = textSprite(`Gear: ${GEAR_TIERS[tier - 1] ?? tier}`, 'armour upgrade');
+            label.position.set(x + 1.35, 0.05, 2.1);
+            group.add(label);
+          }
+        });
       return withUpdate(showcase(s, group, 4.6), (_dt, time) => {
+        tiered.forEach((m, i) =>
+          animateHuman(m, {
+            action: 'idle',
+            walkPhase: 0,
+            swing: 0,
+            time: time + i * 2.3,
+            style: (i * 0.37) % 1,
+          }),
+        );
         const marching = time % 12 > 7;
         rank.forEach((m, i) =>
           animateHuman(m, {

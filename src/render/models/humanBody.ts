@@ -195,7 +195,7 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
       rotation: [Math.PI / 2, 0, 0],
     });
     part(new TorusGeometry(0.2, 0.012, 4, 16), o.backShield.rim, 0, 0.22 - cy, -0.14 * w, chest);
-    part(new SphereGeometry(0.045, 8, 6), o.backShield.rim, 0, 0.22 - cy, -0.15 * w, chest, {
+    part(new SphereGeometry(0.045, 12, 8), o.backShield.rim, 0, 0.22 - cy, -0.15 * w, chest, {
       scale: [1, 1, 0.6],
     });
   }
@@ -210,9 +210,15 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
   }
 
   // ---- neck & head
-  part(new CylinderGeometry(0.038, 0.045, 0.08, 8), o.skin, 0, 0.03, 0, neck);
+  part(new CylinderGeometry(0.038, 0.045, 0.08, 12), o.skin, 0, 0.03, 0, neck);
   const head = 0.155;
-  part(new SphereGeometry(0.1, 14, 10), o.skin, 0, head, 0, neck, { scale: [0.88, 1.05, 0.95] });
+  part(new SphereGeometry(0.1, 20, 14), o.skin, 0, head, 0, neck, { scale: [0.88, 1.05, 0.95] });
+  // A jaw and chin under the skull, a brow over the eyes, a mouth line (user: "better head shape").
+  part(new SphereGeometry(0.068, 14, 10), o.skin, 0, head - 0.052, 0.035, neck, { scale: [1, 0.8, 0.95] });
+  part(new BoxGeometry(0.11, 0.018, 0.03), darken(o.skin, 0.9), 0, head + 0.038, 0.083, neck, {
+    rotation: [0.25, 0, 0],
+  });
+  part(new BoxGeometry(0.035, 0.006, 0.01), darken(o.skin, 0.62), 0, head - 0.05, 0.096, neck);
   part(new ConeGeometry(0.017, 0.045, 4), darken(o.skin, 0.92), 0, head - 0.01, 0.1, neck, {
     rotation: [Math.PI / 2, 0, 0],
   });
@@ -268,18 +274,32 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     [m.joints.lShoulder, m.joints.lElbow, m.lHand],
     [m.joints.rShoulder, m.joints.rElbow, m.rHand],
   ] as const) {
-    part(new CylinderGeometry(0.046 * w, 0.04 * w, p.upperArm, 8), sleeve, 0, -p.upperArm / 2, 0, shoulder);
-    part(new CylinderGeometry(0.04 * w, 0.032 * w, p.forearm, 8), forearmColor, 0, -p.forearm / 2, 0, elbow);
+    part(new CylinderGeometry(0.046 * w, 0.04 * w, p.upperArm, 12), sleeve, 0, -p.upperArm / 2, 0, shoulder);
+    part(new CylinderGeometry(0.04 * w, 0.032 * w, p.forearm, 12), forearmColor, 0, -p.forearm / 2, 0, elbow);
+    // The forearm's swell below the elbow.
+    part(new SphereGeometry(0.041 * w, 12, 8), forearmColor, 0, -p.forearm * 0.28, 0.004, elbow, {
+      scale: [1, 1.7, 1],
+    });
     // Ball joints so a bent elbow or wrist stays closed (user: "more connected places").
-    part(new SphereGeometry(0.044 * w, 8, 6), o.sleeves === 'rolled' ? sleeve : forearmColor, 0, 0, 0, elbow);
-    part(new SphereGeometry(0.033 * w, 8, 6), forearmColor, 0, 0.005, 0, hand);
+    part(
+      new SphereGeometry(0.044 * w, 12, 8),
+      o.sleeves === 'rolled' ? sleeve : forearmColor,
+      0,
+      0,
+      0,
+      elbow,
+    );
+    part(new SphereGeometry(0.033 * w, 12, 8), forearmColor, 0, 0.005, 0, hand);
     if (o.sleeves === 'rolled') {
-      part(new CylinderGeometry(0.046 * w, 0.046 * w, 0.04, 8), sleeve, 0, -0.01, 0, elbow);
+      part(new CylinderGeometry(0.046 * w, 0.046 * w, 0.04, 12), sleeve, 0, -0.01, 0, elbow);
     }
-    part(new SphereGeometry(0.038, 8, 6), o.skin, 0, -0.03, 0.005, hand, { scale: [0.75, 1.1, 0.6] });
+    // A hand: palm and fingers as one rounded block, a thumb toward the front.
+    part(new BoxGeometry(0.05, 0.075, 0.032), o.skin, 0, -0.035, 0.004, hand);
+    part(new SphereGeometry(0.026, 10, 8), o.skin, 0, -0.072, 0.004, hand, { scale: [1, 0.7, 0.65] });
+    part(new BoxGeometry(0.016, 0.04, 0.018), o.skin, 0, -0.03, 0.026, hand, { rotation: [0.5, 0, 0] });
     if (o.bracers !== undefined) {
       part(
-        new CylinderGeometry(0.043 * w, 0.037 * w, p.forearm * 0.5, 8),
+        new CylinderGeometry(0.043 * w, 0.037 * w, p.forearm * 0.5, 12),
         o.bracers,
         0,
         -p.forearm * 0.68,
@@ -288,7 +308,7 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
       );
       for (const t of [0.55, 0.7, 0.85])
         part(
-          new CylinderGeometry(0.045 * w, 0.045 * w, 0.008, 8),
+          new CylinderGeometry(0.045 * w, 0.045 * w, 0.008, 12),
           darken(o.bracers, 0.6),
           0,
           -p.forearm * t,
@@ -303,20 +323,36 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     [m.joints.lHip, m.joints.lKnee, m.joints.lAnkle],
     [m.joints.rHip, m.joints.rKnee, m.joints.rAnkle],
   ] as const) {
-    part(new CylinderGeometry(0.068 * w, 0.052 * w, p.thigh, 8), o.trousers, 0, -p.thigh / 2, 0, hip);
-    part(new SphereGeometry(0.067 * w, 8, 6), o.trousers, 0, 0, 0, hip);
-    part(new SphereGeometry(0.047 * w, 8, 6), o.boots, 0, 0, 0, ankle);
-    part(new SphereGeometry(0.052 * w, 8, 6), o.trousers, 0, 0, 0, knee);
-    part(new CylinderGeometry(0.05 * w, 0.038 * w, p.shin * 0.5, 8), o.trousers, 0, -p.shin * 0.25, 0, knee);
-    part(new CylinderGeometry(0.048 * w, 0.046 * w, p.shin * 0.55, 8), o.boots, 0, -p.shin * 0.73, 0, knee);
-    part(new BoxGeometry(0.085 * w, 0.07, 0.19), o.boots, 0, -p.ankle / 2 + 0.003, 0.035, ankle);
+    part(new CylinderGeometry(0.068 * w, 0.052 * w, p.thigh, 12), o.trousers, 0, -p.thigh / 2, 0, hip);
+    part(new SphereGeometry(0.067 * w, 12, 8), o.trousers, 0, 0, 0, hip);
+    part(new SphereGeometry(0.047 * w, 12, 8), o.boots, 0, 0, 0, ankle);
+    part(new SphereGeometry(0.052 * w, 12, 8), o.trousers, 0, 0, 0, knee);
+    part(new CylinderGeometry(0.05 * w, 0.038 * w, p.shin * 0.5, 12), o.trousers, 0, -p.shin * 0.25, 0, knee);
+    part(new CylinderGeometry(0.048 * w, 0.046 * w, p.shin * 0.55, 12), o.boots, 0, -p.shin * 0.73, 0, knee);
+    // The calf's swell at the back of the leg.
+    part(new SphereGeometry(0.045 * w, 12, 8), o.trousers, 0, -p.shin * 0.3, -0.012, knee, {
+      scale: [1, 1.6, 1],
+    });
+    part(new BoxGeometry(0.085 * w, 0.07, 0.17), o.boots, 0, -p.ankle / 2 + 0.003, 0.025, ankle);
+    // A rounded toe cap.
+    part(
+      new SphereGeometry(0.044 * w, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+      o.boots,
+      0,
+      -p.ankle / 2 - 0.03,
+      0.105,
+      ankle,
+      {
+        scale: [1, 0.9, 1.1],
+      },
+    );
     if (o.legWraps !== undefined)
       for (const [t, r] of [
         [0.32, 0.25],
         [0.42, -0.25],
         [0.52, 0.25],
       ] as const)
-        part(new CylinderGeometry(0.053 * w, 0.053 * w, 0.018, 8), o.legWraps, 0, -p.shin * t, 0, knee, {
+        part(new CylinderGeometry(0.053 * w, 0.053 * w, 0.018, 12), o.legWraps, 0, -p.shin * t, 0, knee, {
           rotation: [r, 0, 0],
         });
   }
@@ -430,7 +466,9 @@ export function armShield(m: HumanModel, s: ShieldSpec): Group {
     part(new TorusGeometry(0.205, 0.014, 4, 18), s.rim, out - 0.012, y, 0.02, elbow, {
       rotation: [0, Math.PI / 2, 0],
     });
-    part(new SphereGeometry(0.05, 8, 6), s.boss ?? s.rim, out - 0.02, y, 0.02, elbow, { scale: [0.6, 1, 1] });
+    part(new SphereGeometry(0.05, 12, 8), s.boss ?? s.rim, out - 0.02, y, 0.02, elbow, {
+      scale: [0.6, 1, 1],
+    });
     return elbow;
   }
   // A kite: one extruded outline (rounded top, pointed foot), a slightly larger
@@ -441,7 +479,7 @@ export function armShield(m: HumanModel, s: ShieldSpec): Group {
   part(rim, s.rim, out + 0.006, y, 0.02, elbow);
   part(new BoxGeometry(0.012, 0.035, 0.5), s.rim, out - 0.03, y, 0.0, elbow);
   part(new BoxGeometry(0.012, 0.26, 0.035), s.rim, out - 0.03, y, 0.08, elbow);
-  if (s.boss !== undefined) part(new SphereGeometry(0.04, 8, 6), s.boss, out - 0.04, y, 0.08, elbow);
+  if (s.boss !== undefined) part(new SphereGeometry(0.04, 12, 8), s.boss, out - 0.04, y, 0.08, elbow);
   return elbow;
 }
 
