@@ -46,6 +46,14 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 Done on 2026-12-23 (lab notes): ground rim line, World Life (wind, birds, butterflies, pollen),
 people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DONE.md).
 
+- [x] **Ready-made models (2026-12-24):** CC0 packs surveyed (KayKit, Kenney, Quaternius;
+      [tools/models/README.md](../../tools/models/README.md)); KayKit converter into our palette and
+      shading; lab options: Ready-made Homes, Lumbermill, Barracks, Archery Range, Tower, Mine
+- [ ] **More ready-made models:** Kenney castle and town kits (walls, gates, towers), KayKit
+      props for yards, nature (trees, rocks) as options; people once the body question is settled
+- [x] **Lab: the Strategic Map category froze the page** (four worlds built at once, 1024 px
+      textures re-uploaded ten times a second): shared world, staggered painting, 3 repaints a second
+
 ## Next
 
 1. [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
@@ -64,10 +72,15 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       Parchment, Painted Keep) or round 4, **Woodcutters** round 3 (Sawyers' Lodge, Timber Yard
       Camp), **Wallwright** (Rampart Section now follows research; Defense Practice Yard),
       **Militia** round 3 (Hide Warband Refined, Painted Warband)
-- [ ] Question: **people bodies.** Keep improving our own rig (rounder limbs, more joints), or
-      switch people to ready-made rigged low-poly characters (CC0 packs such as KayKit or
-      Quaternius, skinned and animated)? The second looks much better at once but changes how
-      units are drawn (skinned meshes, a loader, new animation and instancing work)
+- [ ] Lab picks: the ready-made options (Town Houses, Woodcutters, Training Yard, Throwing Range,
+      Watchtower, Mining Workshop): do they fit the game's look?
+- [ ] New lab notes (2026-12-24, still being written): Far-away People (match the main figures'
+      armour and colours, horses too), HUD (look again at Total War, Civilization and other RTS
+      HUDs), Town Houses (show them around buildings and roads in scenes; make them read as
+      background, not real buildings). Run /design-review when the user says the lab is done
+- [ ] Question: **people bodies.** The user wants ready-made models edited into our style.
+      KayKit's characters are chibi (big heads); Quaternius's are closer to ours but ship as
+      FBX/Blend: installing **Blender** would let us convert them (and any FBX pack)
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
 - [ ] Lab picks still open: People Style (True to Life picked; the user wants better bodies:
       see the question above)
