@@ -19,9 +19,12 @@ import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof, hangingBanner, pennant } from './townHalls';
 import type { VariantMeta } from './types';
 import { readyMine } from './readyMade';
+import { mineYard } from './workYards';
 
 export interface WorkshopModel {
   root: Group;
+  /** Looks that grow with the building's level (the work yards). */
+  setLevel?(level: number, upgrading: boolean): void;
 }
 
 export interface WorkshopVariant extends VariantMeta {
@@ -695,5 +698,14 @@ export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
       'A finished mine entrance model (KayKit, free CC0) in our palette, a stone pile, a barrow, pit props and the banner beside it. A try of building on finished models.',
     round: 4,
     build: readyMine,
+  },
+  {
+    id: 'mine-yard',
+    name: 'Mine Yard',
+    description:
+      "The Woodcutters' Timber Yard recipe for the mine: a fenced yard, a new building each level and miners at work. I a prospector's tent and a shaft with its windlass turning, a miner at the rock face; II the mine entrance (ready-made), a barrow and stone; III a stamp mill thumping ore, an ore cart; IV the mine on a stone footing, a tool smithy corner (anvil, picks, whetstone) and the banner; V a smith at work, crates of ore, a lantern. The fence grows: rope, wattle, rails, palisade, stone.",
+    round: 5,
+    levels: 5,
+    build: mineYard,
   },
 ];

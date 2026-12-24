@@ -11,6 +11,7 @@ import { gableRoof } from './townHalls';
 import { SCRIPTORIUM_SCIENCE } from './scriptoriumScience';
 import { SCRIPTORIUM_TOWERS } from './scriptoriumTowers';
 import type { VariantMeta } from './types';
+import { cloisterGarden } from './workYards';
 
 export interface ScriptoriumModel {
   root: Group;
@@ -288,4 +289,13 @@ export const SCRIPTORIUM_VARIANTS: readonly ScriptoriumVariant[] = [
   },
   ...SCRIPTORIUM_TOWERS,
   ...SCRIPTORIUM_SCIENCE,
+  {
+    id: 'cloister-garden',
+    name: 'Cloister Garden',
+    description:
+      'The Timber Yard recipe for the scholars: a walled garden round their hall, a scholar writing at a lectern from the first day. I a cottage; II the chapel hall (ready-made), herb beds and someone tending them; III more beds, the well and a reading table; IV a study tower, a stone footing and an armillary sphere slowly turning; V slate, a bench, a third herb bed. The fence grows: rope, wattle, rails, palisade, stone.',
+    round: 5,
+    levels: 5,
+    build: cloisterGarden,
+  },
 ];

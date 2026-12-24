@@ -26,6 +26,7 @@ import {
 } from './levelKit';
 import type { VariantMeta } from './types';
 import { readyArcheryRange, readyBarracks } from './readyMade';
+import { drillYard, javelinField } from './workYards';
 
 /** Where a soldier in training drills: a spot, the way they face, what they train as. */
 export interface DrillSpot {
@@ -559,6 +560,15 @@ export const TRAINING_YARD_VARIANTS: readonly HallVariant[] = [
     levels: 5,
     build: readyBarracks,
   },
+  {
+    id: 'drill-yard',
+    name: 'Drill Yard',
+    description:
+      'The Timber Yard recipe for training: a fenced drill yard, soldiers in training striking practice dummies (more each level). I tents; II a house and a weapon rack; III the barracks (ready-made), a weapon stand; IV shields, a barrel, the banner; V slate. The fence grows: rope, wattle, rails, palisade, stone.',
+    round: 3,
+    levels: 5,
+    build: drillYard,
+  },
 ];
 
 export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [
@@ -594,5 +604,14 @@ export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [
     round: 2,
     levels: 5,
     build: readyArcheryRange,
+  },
+  {
+    id: 'javelin-field',
+    name: 'Javelin Field',
+    description:
+      'The Timber Yard recipe for throwing: a fenced range, throwers on a chalked line facing targets down the far side (one more each level), javelins in buckets. I a shelter; II the range house (ready-made); III a lad fetching javelins back; IV straw bale backstops, the banner; V slate, crates. The fence grows: rope, wattle, rails, palisade, stone.',
+    round: 3,
+    levels: 5,
+    build: javelinField,
   },
 ];

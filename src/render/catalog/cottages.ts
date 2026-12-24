@@ -24,7 +24,37 @@ export interface CottageStyle extends VariantMeta {
    * feeling"): drawn this much smaller than the town's real buildings (default 1).
    */
   scale?: number;
+  /** How the town grows (user: "show more options of how it's building over time"); default spread out. */
+  growth?: TownGrowth;
 }
+
+/**
+ * How a town's houses spread (render/townLife.ts): how close they stand,
+ * how many a town earns, how strongly they line the roads and in what step.
+ */
+export interface TownGrowth {
+  /** Clear ground between two houses (m, centre to centre). */
+  readonly spacing: number;
+  /** Houses per point of town size (a building level, or four road segments). */
+  readonly perPoint: number;
+  /** Metres between houses along a road, and how far back from it they stand. */
+  readonly roadStep: number;
+  readonly roadOffset: number;
+  /** Preference for road fronts over spots round buildings (bigger: streets first). */
+  readonly roadPull: number;
+  /** Preference for spots beside houses already standing (bigger: tight clusters). */
+  readonly neighbourPull: number;
+}
+
+/** The first towns: houses a lane apart, a few along the roads. */
+export const SPREAD_GROWTH: TownGrowth = {
+  spacing: 4.0,
+  perPoint: 1.0,
+  roadStep: 5,
+  roadOffset: 3.6,
+  roadPull: 4,
+  neighbourPull: 3,
+};
 
 /**
  * Quietens a house's colours so it sits back from the real buildings: `mute`
@@ -314,10 +344,47 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     id: 'tiny-hamlet',
     name: 'Tiny Hamlet',
     description:
-      'Ready-made homes at three-quarter size, colours only lightly muted: a dollhouse village between the real buildings, clearly scenery by its size.',
+      'Ready-made homes at three-quarter size, colours only lightly muted: a dollhouse village between the real buildings, clearly scenery by its size. Now more like a town: houses closer together, more of them, lining the roads, and each one put in scaffolding while it is improved.',
     round: 4,
     levels: COTTAGE_TIERS,
     scale: 0.72,
+    growth: { spacing: 2.9, perPoint: 1.6, roadStep: 3.4, roadOffset: 2.8, roadPull: 5, neighbourPull: 4 },
+    build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
+  },
+  // Round 5 (user on Tiny Hamlet: "show more around town and around roads… more like a city,
+  // next to each other… show more options of how it's building over time"): the same houses,
+  // three ways for the town to grow.
+  {
+    id: 'hamlet-streets',
+    name: 'Tiny Hamlet · Streets',
+    description:
+      'Tiny Hamlet houses that follow the roads first: shoulder to shoulder in rows down both sides of every road, doors on the street, so each road you lay becomes a street; round the buildings only once the streets are full.',
+    round: 5,
+    levels: COTTAGE_TIERS,
+    scale: 0.72,
+    growth: { spacing: 2.5, perPoint: 1.8, roadStep: 2.6, roadOffset: 2.5, roadPull: 12, neighbourPull: 3 },
+    build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
+  },
+  {
+    id: 'hamlet-close-town',
+    name: 'Tiny Hamlet · Close-packed Town',
+    description:
+      'Tiny Hamlet houses packed like a walled medieval town: many of them, almost touching, filling every gap round the hall and the buildings before the town spreads, narrow lanes between them.',
+    round: 5,
+    levels: COTTAGE_TIERS,
+    scale: 0.72,
+    growth: { spacing: 2.3, perPoint: 2.2, roadStep: 2.6, roadOffset: 2.4, roadPull: 4, neighbourPull: 7 },
+    build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
+  },
+  {
+    id: 'hamlet-villages',
+    name: 'Tiny Hamlet · Village Clusters',
+    description:
+      'Tiny Hamlet houses in little clusters: each new house joins a knot of three or four close round a shared yard, the knots a lane apart, scattered round the town and along the roads like farmsteads becoming a town.',
+    round: 5,
+    levels: COTTAGE_TIERS,
+    scale: 0.72,
+    growth: { spacing: 2.6, perPoint: 1.4, roadStep: 4.5, roadOffset: 3.2, roadPull: 3, neighbourPull: 9 },
     build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
   },
 ];

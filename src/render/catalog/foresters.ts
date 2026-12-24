@@ -18,9 +18,12 @@ import { part, pivot, shade } from '../models/modelKit';
 import { cottage } from './storehouses';
 import { gableRoof, pennant } from './townHalls';
 import type { VariantMeta } from './types';
+import { nurseryYard } from './workYards';
 
 export interface ForesterModel {
   root: Group;
+  /** Looks that grow with the building's level (the work yards). */
+  setLevel?(level: number, upgrading: boolean): void;
 }
 
 export interface ForesterVariant extends VariantMeta {
@@ -478,5 +481,14 @@ export const FORESTER_VARIANTS: readonly ForesterVariant[] = [
     description: "The same shelter; a carved team board with the forester's tree on the store.",
     round: 2,
     build: (team) => woodlandShelterMarked(team, 'board'),
+  },
+  {
+    id: 'nursery-yard',
+    name: 'Nursery Yard',
+    description:
+      'The Timber Yard recipe for the forester: a fenced tree nursery. Seedbeds fill the yard a row a level, the saplings taller the longer it stands; someone watering from the first day. I a tent; II a cottage and the well; III a cart of saplings to plant out; IV the bigger lodge, a seed store with sacks, beehives; V slate, a second hand digging. The fence grows: rope, wattle, rails, palisade, stone.',
+    round: 3,
+    levels: 5,
+    build: nurseryYard,
   },
 ];

@@ -25,6 +25,7 @@ import {
   TIMBER_FRESH,
 } from './levelKit';
 import type { VariantMeta } from './types';
+import { buildersWorks } from './workYards';
 
 export interface BuilderYardModel {
   root: Group;
@@ -355,5 +356,14 @@ export const BUILDER_YARD_VARIANTS: readonly BuilderYardVariant[] = [
       'A fenced yard: a stone-footed plank hut, a tall hoist lifting a beam, a mortar trough with stones, stacked timber and a sawhorse.',
     round: 1,
     build: worksYard,
+  },
+  {
+    id: 'builders-works',
+    name: "Builders' Works",
+    description:
+      'The Timber Yard recipe for the builders: their house at the back and a practice house going up beside it, further along each level (ready-made build stages: timber stacked, the frame, the walls, the roof going on), a builder hammering at it. II someone sawing on trestles, timber and a ladder; III the lime pit being stirred; IV a treadwheel crane, its wheel turning and a stone swinging on the jib, the banner; V stone stacked, a workbench. The fence grows: rope, wattle, rails, palisade, stone.',
+    round: 2,
+    levels: 5,
+    build: buildersWorks,
   },
 ];

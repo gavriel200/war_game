@@ -8,7 +8,7 @@
  * timber, IV a stone footing, V stone). Everything stays inside the sim
  * footprint (3.8 x 3.2 m, `BUILDING_DEFS.woodcutters`); door on +z.
  */
-import { type Group, type Object3D } from 'three';
+import { type Group, type Object3D, SphereGeometry } from 'three';
 import {
   banner,
   Dressing,
@@ -35,6 +35,7 @@ import { DATA as TENT } from '../prebuilt/data/tent';
 import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
 import { PROPS } from '../prebuilt/data/fantasyProps';
 import { paintedProp } from '../prebuilt/paintedProp';
+import { enclosure, fenceFor, hoist, worker } from './yardKit';
 import type { VariantMeta } from './types';
 
 export interface WoodcuttersModel {
@@ -1049,6 +1050,130 @@ function forestSawmillYard(team: number): WoodcuttersModel {
   return { root: done.root as Group, setLevel: done.setLevel };
 }
 
+// ---------------------------------------------------------------- the timber yard, grown step by step
+// (user on Forest Sawmill: "do more steps in the evolution and make it more like a yard… something
+// around it that is wood related, and more changes from 3 to 5"). A fenced yard whose fence and
+// building grow every level, with people at work and a new wood trade at each step.
+
+const CHARCOAL = 0x3a3028;
+const TURF = 0x6a7a3a;
+
+/** A charcoal clamp: a turf-covered mound of stacked wood, smoking (V). */
+function charcoalClamp(k: Kit, x: number, z: number): void {
+  k.add(new SphereGeometry(0.42, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2), TURF, [x, 0, z], undefined, 0.1);
+  k.box(0.18, 0.14, 0.05, CHARCOAL, x, 0.08, z + 0.4);
+  k.smoke(x, 0.45, z, 0x9a948a, 0.5);
+  for (let i = 0; i < 4; i++)
+    k.box(
+      0.1,
+      0.05,
+      0.08,
+      CHARCOAL,
+      x + 0.5 + (i % 2) * 0.1,
+      0.03 + Math.floor(i / 2) * 0.05,
+      z + 0.2 - i * 0.08,
+    );
+}
+
+/** An open drying shed on four posts, boards stacked to season under it (more each level). */
+function dryingShed(k: Kit, level: number): void {
+  for (const [x, z] of [
+    [-0.4, -0.45],
+    [0.4, -0.45],
+    [-0.4, 0.45],
+    [0.4, 0.45],
+  ] as const)
+    k.cyl(0.04, 1.3, level >= 5 ? STONE_DARK : TIMBER_DARK, x, 0.65, z, undefined, 6);
+  k.box(1.0, 0.06, 1.1, roofColor(level), 0, 1.33, 0, [0, 0, 0.2]);
+  for (let layer = 0; layer < (level >= 5 ? 6 : 4); layer++) {
+    for (let j = 0; j < 3; j++)
+      k.box(0.68, 0.035, 0.14, TIMBER_FRESH, 0, 0.1 + layer * 0.075, -0.25 + j * 0.25);
+    k.box(0.05, 0.03, 0.8, TIMBER_DARK, -0.25, 0.08 + layer * 0.075, 0);
+    k.box(0.05, 0.03, 0.8, TIMBER_DARK, 0.25, 0.08 + layer * 0.075, 0);
+  }
+}
+
+function timberYard(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  const yard = { minX: -1.84, maxX: 1.84, minZ: -1.54, maxZ: 1.54 };
+  const gate = [-0.15, 0.55] as const;
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), yard, gate));
+  // The building at the back, a new one each level.
+  d.only(1, readyProp(TENT, team, -1.0, -0.95, 0.3, 1.9));
+  const cabin = readyBody(HOME_B, team, 1.8, 1.6, { roof: SHINGLE_ROOFS });
+  cabin.position.set(-0.95, 0, -0.75);
+  d.only(2, cabin);
+  const mill = (w: number, roof: readonly number[], x: number): Object3D => {
+    const o = readyBody(LUMBERMILL, team, w, w * 0.88, { roof, motions: SAW_TURNS });
+    o.position.set(x, 0, -0.62);
+    return o;
+  };
+  d.only(3, mill(2.1, SHINGLE_ROOFS, -0.75));
+  d.only(4, mill(2.3, SHINGLE_ROOFS, -0.65));
+  d.from(5, mill(2.4, SLATE_ROOFS, -0.6));
+  const footing = new Kit();
+  footing.box(2.5, 0.12, 2.1, STONE, -0.62, 0.06, -0.62);
+  d.from(4, footing);
+  // I: felling camp — the chopping block with a man splitting, logs waiting.
+  const camp = new Kit();
+  camp.group(-1.35, 1.0, 0.5, (k) => {
+    choppingBlock(k, 0, 0);
+    chips(k);
+  });
+  worker(camp, -0.95, 0.95, -Math.PI / 2, 'axe', 1);
+  d.from(1, camp);
+  const logs = new Kit();
+  logs.group(1.3, -1.1, 0.1, (k) => logPile(k, 0, 0, 0.9, 2));
+  d.when((l) => l <= 4, logs);
+  // II: the sawpit with its saw going, a carpenter's bench.
+  const pit = new Kit();
+  pit.group(0.75, 1.0, 0.08, (k) => workingSawpit(k, 1.2));
+  d.from(2, pit);
+  d.from(2, prop('Workbench', 1.5, 0.1, -Math.PI / 2, 0.5));
+  const bench = new Kit();
+  worker(bench, 1.05, 0.1, Math.PI / 2, 'hammer', 2);
+  d.from(2, bench);
+  // III: sharpening at the grindstone, axes on pegs, planks stacked by the mill.
+  const grind = new Kit();
+  grind.group(-0.3, 0.45, 0.2, (k) => {
+    grindstoneFrame(k);
+    grindWheel(k);
+  });
+  worker(grind, -0.3, 0.88, Math.PI, 'lift', 3);
+  d.from(3, grind);
+  const rack = new Kit();
+  axeRack(rack, 1.3, -0.2, 3);
+  d.from(3, rack);
+  const planks = new Kit();
+  plankStack(planks, 0.55, -1.25, 4, 0.9);
+  d.from(3, planks);
+  // IV: a drying shed for the boards, sheerlegs lifting a log onto the pit, the banner, a log cart.
+  const shed = new Kit();
+  shed.group(1.3, -0.85, 0, (k) => dryingShed(k, 4));
+  d.only(4, shed);
+  const shed5 = new Kit();
+  shed5.group(1.3, -0.85, 0, (k) => dryingShed(k, 5));
+  d.from(5, shed5);
+  const lift = new Kit();
+  hoist(lift, 0.25, 1.05, 1.9, (g, y) => g.log('x', -0.4, 0.4, y - 0.1, 0, 0.1, LOGS[0]));
+  d.from(4, lift);
+  d.from(4, banner(new Kit(), team, -1.75, 1.45, -1.35, 0.22, 0.55, Math.PI / 2));
+  d.only(4, prop('Stall_Cart_Empty', -1.4, 0.2, Math.PI / 2, 0.34));
+  d.only(4, readyProp(LUMBER, team, -1.4, 0.25, Math.PI / 2, 0.8));
+  // V: charcoal burning in a smoking clamp, crates of finished boards, a tool bench, a fourth hand.
+  const clamp = new Kit();
+  charcoalClamp(clamp, -1.45, 0.2);
+  d.from(5, clamp);
+  d.from(5, prop('Workbench_Drawers', 1.35, 0.95, -Math.PI / 2, 0.6, 0));
+  d.from(5, prop('Crate_Wooden', -1.55, -1.3, 0.2, 0.4));
+  const sweeper = new Kit();
+  worker(sweeper, -0.7, 1.25, 0.6, 'sweep', 4);
+  d.from(5, sweeper);
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.8, 0.55, -1.5, 0.35, 2.4));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
 export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
   {
     id: 'axe-house',
@@ -1157,5 +1282,14 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     round: 5,
     levels: 5,
     build: forestSawmillYard,
+  },
+  {
+    id: 'timber-yard',
+    name: 'Timber Yard',
+    description:
+      'Your Forest Sawmill grown into a fenced timber yard, a clear step every level and people at work: I a tent camp, pegged out with rope, a man splitting at the chopping block; II the log cabin, a wattle fence, the sawpit with its saw going and a carpenter hammering at the bench; III the sawmill (blade turning), a rail fence with gate posts, a grindstone being turned, axes on pegs, planks stacked; IV the mill on a stone footing behind a palisade, a drying shed of seasoning boards, sheerlegs swinging a log onto the pit, a log cart and the banner; V slate roofs, a stone wall, a smoking charcoal clamp where the cart stood, a tool bench and crates of boards, someone sweeping.',
+    round: 6,
+    levels: 5,
+    build: timberYard,
   },
 ];

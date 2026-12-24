@@ -221,9 +221,15 @@ export class WorldView {
           team,
         );
       case 'miningWorkshop':
-        return new ConstructionView(building, world, this.design.workshop.build(team).root, team);
-      case 'forester':
-        return new ConstructionView(building, world, this.design.forester.build(team).root, team);
+      case 'forester': {
+        const model = (building.kind === 'forester' ? this.design.forester : this.design.workshop).build(
+          team,
+        );
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel?.(b.level, b.upgrade !== null),
+        );
+      }
       case 'builderYard': {
         const model = this.design.builderYard.build(team);
         model.setLevel?.(building.level, false);
