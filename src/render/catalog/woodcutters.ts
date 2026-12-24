@@ -28,7 +28,11 @@ import { DATA as LUMBERMILL } from '../prebuilt/data/lumbermill';
 import { DATA as LUMBER } from '../prebuilt/data/lumber';
 import { DATA as WHEELBARROW } from '../prebuilt/data/wheelbarrow';
 import { prebuiltModel } from '../prebuilt/prebuilt';
-import { SHINGLE_ROOFS } from './readyMade';
+import { DATA as HOME_B } from '../prebuilt/data/homeB';
+import { DATA as LADDER } from '../prebuilt/data/ladder';
+import { DATA as CRATE_LONG } from '../prebuilt/data/crateLong';
+import { DATA as TENT } from '../prebuilt/data/tent';
+import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
 import type { VariantMeta } from './types';
 
 export interface WoodcuttersModel {
@@ -619,9 +623,60 @@ function sawyersHut(k: Kit, level: number, team: number, w: number, d: number, h
   sign(k, team, w * 0.25, h + 0.05, front + 0.1);
   sawRack(k, w / 2 + 0.03, 0);
   if (level >= 2) {
-    k.box(0.34, h + 1.0, 0.34, STONE, -w / 2 + 0.3, (h + 1.0) / 2, -d * 0.2);
-    k.box(0.4, 0.08, 0.4, STONE_DARK, -w / 2 + 0.3, h + 1.0, -d * 0.2);
-    k.smoke(-w / 2 + 0.3, h + 1.05, -d * 0.2, 0xc8c4bc, 0.7);
+    // Taller at V, to clear the upper floor's roof.
+    const top = h + (level >= 5 ? 2.3 : 1.0);
+    k.box(0.34, top, 0.34, STONE, -w / 2 + 0.3, top / 2, -d * 0.2);
+    k.box(0.4, 0.08, 0.4, STONE_DARK, -w / 2 + 0.3, top, -d * 0.2);
+    k.smoke(-w / 2 + 0.3, top + 0.05, -d * 0.2, 0xc8c4bc, 0.7);
+  }
+}
+
+/**
+ * The sawyers' home growing with the hall (user: "there is no real evolution of
+ * the buildings"): an open lean-to at I, a small log hut at II, the porch hut
+ * with a chimney at III, taller on a stone footing with a dormer at IV, a
+ * jettied plaster upper floor under slate at V. Built around (0, 0), door +z.
+ */
+function growingHut(k: Kit, level: number, team: number): void {
+  if (level === 1) {
+    for (const [x, z, h] of [
+      [-0.9, -0.6, 1.7],
+      [0.6, -0.6, 1.7],
+      [-0.9, 0.55, 1.25],
+      [0.6, 0.55, 1.25],
+    ] as const)
+      k.cyl(0.06, h, LOGS[0], x, h / 2, z, undefined, 6);
+    k.box(1.8, 0.08, 1.45, THATCH, -0.15, 1.5, 0, [-0.33, 0, 0]);
+    k.box(1.4, 0.06, 0.3, TIMBER, -0.15, 0.4, -0.35);
+    for (const x of [-0.65, 0.35]) k.box(0.06, 0.4, 0.26, TIMBER_DARK, x, 0.2, -0.35);
+    axeRack(k, -0.15, -0.62, 2);
+    sign(k, team, 0.35, 1.2, 0.6);
+    return;
+  }
+  if (level === 2) {
+    const front = hutBody(k, 2, 1.9, 1.5, -0.2, 1.5, -0.2);
+    k.box(0.6, 1.2, 0.05, 0x2a1d12, -0.45, 0.6, front + 0.06);
+    k.gable(1.9 + 0.35, 1.5 + 0.4, 1.5, 0.9, roofColor(2), -0.2, -0.2, 'z');
+    sign(k, team, 0.25, 1.3, front + 0.08);
+    sawRack(k, 0.78, -0.2);
+    return;
+  }
+  const h = level >= 4 ? 2.0 : 1.8;
+  sawyersHut(k, level, team, 2.4, 1.85, h);
+  if (level === 4) {
+    // A dormer window in the roof's front slope.
+    k.box(0.5, 0.45, 0.4, PLANKS, 0.25, h + 0.45, 0.45);
+    k.window(0.25, h + 0.45, 0.66, 'z+', 0.3);
+    k.gable(0.6, 0.55, h + 0.67, 0.3, roofColor(level), 0.25, 0.48, 'z');
+  }
+  if (level >= 5) {
+    // A jettied upper floor: plaster in a timber frame, out over the logs, slate on top.
+    k.box(2.6, 1.0, 2.05, 0xece2c8, 0, h + 0.5, 0);
+    for (const x of [-1.3, -0.45, 0.45, 1.3]) k.box(0.1, 1.0, 0.08, TIMBER_DARK, x, h + 0.5, 1.04);
+    k.box(2.64, 0.1, 2.09, TIMBER_DARK, 0, h + 0.03, 0);
+    k.window(-0.85, h + 0.55, 1.05, 'z+', 0.38);
+    k.window(0.85, h + 0.55, 1.05, 'z+', 0.38);
+    k.gable(2.6 + 0.4, 2.05 + 0.45, h + 1.0, 1.0, roofColor(level), 0, 0, 'z');
   }
 }
 
@@ -666,7 +721,7 @@ function sawyersLodge(team: number): WoodcuttersModel {
   const d = new Dressing();
   for (let lv = 1; lv <= 5; lv++) {
     const k = new Kit();
-    k.group(-0.5, -0.52, 0.06, (h) => sawyersHut(h, lv, team, 2.4, 1.85, 1.8));
+    k.group(-0.5, -0.52, 0.06, (h) => growingHut(h, lv, team));
     k.group(1.38, -0.85, -0.05, (s) => logStore(s, lv, 0.85, 1.0));
     d.only(lv, k);
   }
@@ -790,7 +845,7 @@ function readyLumbermill(team: number): WoodcuttersModel {
       team,
       { fit: { w: 3.3, d: 2.9 }, yaw: READY_YAW, swatches: SHINGLE_ROOFS },
       {
-        building_lumbermill_saw_blue: { kind: 'spin', axis: 'z', speed: 5 },
+        building_lumbermill_saw_blue: { kind: 'spin', axis: 'x', speed: 5 },
       },
     ),
   );
@@ -815,6 +870,119 @@ function readyLumbermill(team: number): WoodcuttersModel {
 
 /** Turns KayKit's buildings so their front faces +z (our door side). */
 const READY_YAW = 0;
+
+// ---------------------------------------------------------------- more ideas that grow
+// (user: "I like the ideas, please show more… the saw is not spinning right, and there is no
+// real evolution of the buildings").
+
+const SAW_TURNS = { building_lumbermill_saw_blue: { kind: 'spin', axis: 'x', speed: 5 } } as const;
+
+/**
+ * Forest Sawmill (ready-made, KayKit CC0, in our colours), a new building each level: a tent
+ * camp (I), a log cabin with a sawpit (II), the sawmill with its blade turning (III), bigger
+ * on a stone footing (IV), under slate with crates and a ladder (V).
+ */
+function forestSawmill(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  const tent = readyProp(TENT, team, -0.9, -0.6, 0.3, 2.3);
+  d.only(1, tent);
+  const camp = new Kit();
+  camp.group(0.6, 0.6, 0.4, (k) => {
+    choppingBlock(k, 0, 0);
+    chips(k);
+  });
+  camp.group(0.9, -0.9, 0.1, (k) => logPile(k, 0, 0, 1.2, 2));
+  d.when((l) => l <= 2, camp);
+  const cabin = readyBody(HOME_B, team, 2.2, 2.0, { roof: SHINGLE_ROOFS });
+  cabin.position.set(-0.75, 0, -0.5);
+  d.only(2, cabin);
+  const pit = new Kit();
+  pit.group(0.75, 0.95, 0.3, (k) => workingSawpit(k, 1.4));
+  d.only(2, pit);
+  const mill = (w: number, roof: readonly number[]): Object3D =>
+    readyBody(LUMBERMILL, team, w, w * 0.88, { roof, motions: SAW_TURNS });
+  d.only(3, mill(2.9, SHINGLE_ROOFS));
+  d.only(4, mill(3.3, SHINGLE_ROOFS));
+  d.from(5, mill(3.4, SLATE_ROOFS));
+  const footing = new Kit();
+  footing.box(3.5, 0.14, 3.0, STONE, 0, 0.07, 0);
+  for (let x = -1.6; x <= 1.61; x += 0.4) footing.box(0.02, 0.15, 3.02, STONE_DARK, x, 0.075, 0);
+  d.from(4, footing);
+  d.from(3, readyProp(LUMBER, team, 1.4, 1.2, 0.3, 1.3));
+  d.from(4, readyProp(WHEELBARROW, team, -1.35, 1.2, -0.5, 1.3));
+  d.from(4, banner(new Kit(), team, -1.75, 1.55, -0.4, 0.22, 0.55));
+  d.from(5, readyProp(CRATE_LONG, team, -1.35, -1.2, 0.1, 1.1));
+  d.from(5, readyProp(LADDER, team, 1.5, -1.0, -0.4, 1.4));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.7, 1.7, -1.5, 1.0, 2.6));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+/**
+ * Woodsmen's Longhouse: a log longhouse along the back that grows a bay longer every level
+ * (and a stone footing at IV, a hoist and slate at V), an open sawing shed in front that
+ * fills with work as the hall learns.
+ */
+function woodsmensLonghouse(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  const lengths = [1.5, 2.1, 2.7, 3.2, 3.5];
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    const w = lengths[lv - 1] ?? 2;
+    const cx = -1.9 + 0.12 + w / 2;
+    const h = lv >= 4 ? 1.7 : 1.5;
+    const front = hutBody(k, lv, w, 1.5, -0.8, h, cx);
+    k.box(0.6, 1.15, 0.05, 0x2a1d12, cx - w / 2 + 0.55, 0.58, front + 0.06);
+    for (let x = cx - w / 2 + 1.2; x < cx + w / 2 - 0.3; x += 0.75)
+      k.window(x, h * 0.6, front + 0.06, 'z+', 0.36);
+    k.gable(1.5 + 0.45, w + 0.35, h, 0.95, roofColor(lv), cx, -0.8, 'x');
+    sign(k, team, cx - w / 2 + 0.55, 1.35, front + 0.1);
+    if (lv >= 5) {
+      // A hoist beam over a loft door at the gable end.
+      k.box(0.5, 0.4, 0.06, PLANKS, cx + w / 2 - 0.4, h + 0.35, front + 0.04);
+      k.box(0.1, 0.1, 0.8, TIMBER_DARK, cx + w / 2 - 0.4, h + 0.75, front + 0.3);
+      k.cyl(0.012, 0.6, 0xc9b48a, cx + w / 2 - 0.4, h + 0.42, front + 0.65, undefined, 4);
+    }
+    if (lv >= 2) k.smoke(cx - w / 2 + 0.35, h + 1.05, -1.0, 0xc8c4bc, 0.6);
+    if (lv >= 2) {
+      k.box(0.3, h + 1.0, 0.3, STONE, cx - w / 2 + 0.35, (h + 1.0) / 2, -1.0);
+    }
+    d.only(lv, k);
+  }
+  // The open sawing shed out front: posts and a roof from II, the work under it.
+  const shed = (lv: number): Kit => {
+    const k = new Kit();
+    k.group(0.75, 0.85, 0.12, (g) => {
+      for (const [x, z] of [
+        [-0.85, -0.5],
+        [0.85, -0.5],
+        [-0.85, 0.5],
+        [0.85, 0.5],
+      ] as const)
+        g.cyl(0.05, 1.45, lv >= 4 ? STONE_DARK : TIMBER_DARK, x, 0.72, z, undefined, 6);
+      g.box(2.0, 0.07, 1.3, roofColor(lv), 0, 1.5, 0, [0.18, 0, 0]);
+    });
+    return k;
+  };
+  for (let lv = 2; lv <= 5; lv++) d.only(lv, shed(lv));
+  const one = new Kit();
+  one.group(0.75, 0.85, 0.12, (k) => sawhorse(k, -0.3, 0));
+  one.group(-1.3, 1.1, 0.4, (k) => {
+    choppingBlock(k, 0, 0);
+    chips(k, 5);
+  });
+  d.from(1, one);
+  const three = new Kit();
+  three.group(0.75, 0.85, 0.12, (k) => workingSawpit(k, 1.3, 0.2));
+  d.from(3, three);
+  const four = new Kit();
+  four.group(-0.45, 1.35, 0, (k) => cordwood(k, 0, 0, 0.8, 3));
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, -1.75, 1.4, 0.2, 0.22, 0.5));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.9, 1.7, -1.6, 0.0, 2.3));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
 
 export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
   {
@@ -875,7 +1043,7 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     id: 'sawyers-lodge',
     name: "Sawyers' Lodge",
     description:
-      'Camp & Sawpit lived in: a bigger hut filling the back of the yard with a porch and a smoking chimney, the work set down at easy angles (sawpit, chopping block and chips, grindstone), and it moves: the pit saw saws and the grindstone turns. Planks, cordwood, a maul and the banner come with the levels.',
+      'Camp & Sawpit lived in, and the hut grows: an open lean-to (I), a small log hut (II), the porch hut with a smoking chimney (III), taller on stone with a dormer (IV), a jettied upper floor under slate (V); the work set down at easy angles (sawpit, chopping block and chips, grindstone), and it moves: the pit saw saws and the grindstone turns. Planks, cordwood, a maul and the banner come with the levels.',
     round: 3,
     levels: 5,
     build: sawyersLodge,
@@ -897,5 +1065,23 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     round: 4,
     levels: 5,
     build: readyLumbermill,
+  },
+  {
+    id: 'forest-sawmill',
+    name: 'Forest Sawmill',
+    description:
+      'Ready-made (KayKit, CC0) in our colours, and a new building every level: a tent camp with a chopping block (I), a log cabin with a sawpit (II), the sawmill with its blade turning (III), bigger on a stone footing with the banner (IV), under slate with crates and a ladder (V).',
+    round: 4,
+    levels: 5,
+    build: forestSawmill,
+  },
+  {
+    id: 'woodsmens-longhouse',
+    name: "Woodsmen's Longhouse",
+    description:
+      'A log longhouse along the back that grows a bay longer every level (a stone footing at IV, a hoist over the loft door and slate at V), and an open sawing shed in front: a sawhorse at I, the roof at II, a working sawpit at III, cordwood and the banner at IV.',
+    round: 4,
+    levels: 5,
+    build: woodsmensLonghouse,
   },
 ];

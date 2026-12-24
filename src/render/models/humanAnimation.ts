@@ -761,7 +761,7 @@ function trait(style: number, k: number): number {
 }
 
 /** Soldiers' weapons that can stand grounded beside them at ease (a sentry's stance). */
-const GROUNDABLE: ReadonlySet<HumanTool> = new Set(['spear', 'club', 'javelin']);
+const GROUNDABLE: ReadonlySet<HumanTool> = new Set(['spear', 'club']);
 
 /** The attack animation for what a soldier holds (riders strike and thrust from the saddle too). */
 export function attackAction(tool: HumanTool): HumanAction {
@@ -801,6 +801,11 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
       p.angles.torso[0] = 0;
       p.angles.chest[0] = -0.07;
       p.angles.chest[1] *= 0.4;
+    } else if (m.tool === 'javelin') {
+      // A thrower trails his javelin low in the hand, point forward (user: carried over the
+      // shoulder it read as the spearman's long spear); the arm still swings a little.
+      p.angles.rShoulder[0] *= 0.45;
+      set(p, 'rElbow', -0.45, 0, 0);
     } else {
       // Axe resting on the right shoulder; only the left arm swings.
       set(p, 'rShoulder', -0.35, 0, 0.1);
@@ -834,6 +839,11 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
       idlePose(p, s.time * (0.78 + trait(style, 5) * 0.5));
       grounded = personalStance(p, style, s.time, GROUNDABLE.has(m.tool));
     }
+    if (m.tool === 'javelin' && s.action === 'idle') {
+      // The javelin hangs trailed in the hand at rest too (not over the shoulder like a spear).
+      set(p, 'rShoulder', 0.04, 0, 0.08);
+      set(p, 'rElbow', -0.5, 0, 0);
+    }
   }
 
   if (s.mounted) seatedLegs(p);
@@ -842,6 +852,10 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
     set(p, 'lElbow', -1.3, 0, 0);
   }
 
+  if (style !== undefined) {
+    if (s.action === 'walk') liven(p, s.walkPhase, style, m.tool);
+    followThrough(m, p, s.time, s.action);
+  }
   for (const j of JOINTS) {
     const [x, y, z] = p.angles[j];
     m.joints[j].rotation.set(x, y, z);
@@ -881,7 +895,10 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
     m.handTool.rotation.order = 'YXZ';
     const out = s.swing >= 0.36 && s.swing < 0.99 ? 1.35 : 0.2;
     m.handTool.rotation.set(out, spin, 0);
-  } else m.handTool.rotation.set(-1.35, 0, 0);
+  } else if (m.tool === 'javelin' && (s.action === 'walk' || s.action === 'idle'))
+    // Trailed low, point forward and a little down (see the walk above).
+    m.handTool.rotation.set(-1.4, 0, 0);
+  else m.handTool.rotation.set(-1.35, 0, 0);
   // Both hands on the spear in the thrust: the left hand follows the shaft.
   if (m.tool === 'spear' && s.action === 'thrust') gripLeftHandOnShaft(m, SPEAR_GRIP.near, SPEAR_GRIP.far);
   // A walking staff stands upright whatever the arm does (held like a spear it read as a weapon).
@@ -1115,3 +1132,63 @@ function idlePose(p: Pose, time: number): void {
   set(p, 'rAnkle', -0.03 - left * 0.15, 0, 0);
   p.lift = -0.004 - Math.abs(shift) * 0.008 + breathe * 0.002;
 }
+
+/**
+ * Secondary motion in the walk (user: "the animations look too stiff"): the
+ * arm holding a weapon on the shoulder bobs with each step instead of being
+ * frozen, the shoulders roll against the hips, and the head nods gently
+ * against the bounce so it stays level.
+ */
+function liven(p: Pose, walkPhase: number, style: number, tool: HumanTool): void {
+  const a = (walkPhase - Math.floor(walkPhase)) * Math.PI * 2;
+  const step = Math.sin(a * 2);
+  if (tool !== 'javelin' && tool !== 'sling') {
+    p.angles.rShoulder[0] += Math.sin(a) * 0.07;
+    p.angles.rElbow[0] += step * 0.05;
+  }
+  p.angles.chest[2] += Math.sin(a) * 0.035;
+  p.angles.chest[1] += Math.sin(a) * 0.04;
+  p.angles.neck[0] -= step * 0.03 + p.lift * 0.6;
+  p.angles.neck[1] -= p.angles.chest[1] * 0.6;
+  p.lift += Math.max(0, step) * 0.008 * (0.6 + trait(style, 8));
+}
+
+interface Follow {
+  time: number;
+  angles: Float32Array;
+  lift: number;
+}
+
+const follow = new WeakMap<HumanModel, Follow>();
+
+/**
+ * Joints ease toward their pose instead of snapping to it: going from rest to
+ * walk, or into a strike, the limbs follow through like real ones. Quick for
+ * work and attacks, softer otherwise. Restarts on a
+ * time jump (a new preview, a paused game).
+ */
+function followThrough(m: HumanModel, p: Pose, time: number, action: HumanAction): void {
+  let f = follow.get(m);
+  const dt = f ? time - f.time : Infinity;
+  if (!f) {
+    f = { time, angles: new Float32Array(JOINTS.length * 3), lift: p.lift };
+    follow.set(m, f);
+  }
+  const fresh = !(dt > 0 && dt < 0.25);
+  // Work and attack swings follow quickly (the blow still lands on its tick); rest and walk softly.
+  const swing = action !== 'idle' && action !== 'walk' && action !== 'carry';
+  const k = fresh ? 1 : 1 - Math.exp(-dt * (swing ? 28 : 11));
+  JOINTS.forEach((j, i) => {
+    const a = p.angles[j];
+    for (let c = 0; c < 3; c++) {
+      const prev = f.angles[i * 3 + c] ?? 0;
+      const next = prev + ((a[c] ?? 0) - prev) * k;
+      f.angles[i * 3 + c] = next;
+      a[c] = next;
+    }
+  });
+  f.lift += (p.lift - f.lift) * k;
+  p.lift = f.lift;
+  f.time = time;
+}
+
