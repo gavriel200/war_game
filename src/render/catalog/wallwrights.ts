@@ -707,6 +707,217 @@ function practiceYard(team: number): WallwrightModel {
   return d.done();
 }
 
+// ---------------------------------------------------------------- the building is a defense
+// (user on Rampart Section: "see if you can make the building itself say more that it's about
+// fences and stuff; maybe just a house isn't the right thing for it").
+
+/** Vertical pointed stakes along x from x0 to x1 at z, `h` tall (a wall of the building itself). */
+function stakeWallX(k: Kit, x0: number, x1: number, z: number, h: number, base = 0): void {
+  let i = 0;
+  for (let x = x0; x <= x1 + 0.01; x += 0.15, i++) {
+    const hh = h + (i % 2) * 0.1;
+    k.cyl(0.075, hh, LOGS[i % 3] ?? TIMBER, x, base + hh / 2, z, undefined, 6);
+    k.cone(0.075, 0.18, TIMBER_DARK, x, base + hh + 0.09, z, 6);
+  }
+  k.box(x1 - x0, 0.06, 0.05, TIMBER_DARK, (x0 + x1) / 2, base + h * 0.7, z + 0.09);
+}
+
+/** The same along z at x. */
+function stakeWallZ(k: Kit, x: number, z0: number, z1: number, h: number, base = 0): void {
+  k.group(x, (z0 + z1) / 2, Math.PI / 2, (g) => stakeWallX(g, -(z1 - z0) / 2, (z1 - z0) / 2, 0, h, base));
+}
+
+/** Battlements on top of a stone block along x: merlons every 0.3 m. */
+function merlonsX(k: Kit, x0: number, x1: number, z: number, y: number, color = STONE_LIGHT_WALL): void {
+  for (let x = x0 + 0.1; x < x1 - 0.05; x += 0.3) k.box(0.17, 0.2, 0.2, color, x, y + 0.1, z);
+}
+
+/**
+ * Gatehouse Yard: the yard's building is a gatehouse in a stretch of palisade across the back.
+ * I: bare stakes with the wall-builders' lean-to against them; II: a gate frame in the gap;
+ * III: a gate tower with a fighting platform and roof; IV: on a stone footing; V: in stone with
+ * battlements. The samples in front follow the research (a trench, a wall-walk, a tower frame).
+ */
+function gatehouseYard(team: number): WallwrightModel {
+  const d = new YardDressing();
+  const back = -1.2;
+  const gap: [number, number] = [-0.45, 0.45];
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    const stone = lv >= 5;
+    const footing = lv >= 4 ? 0.3 : 0;
+    // The wings either side of the gate: palisade, on stone from IV, stone at V.
+    if (stone) {
+      for (const [a, b] of [
+        [-1.85, gap[0]],
+        [gap[1], 1.85],
+      ] as const) {
+        k.box(b - a, 1.25, 0.34, STONE_LIGHT_WALL, (a + b) / 2, 0.62, back);
+        merlonsX(k, a, b, back, 1.25);
+      }
+    } else {
+      if (footing > 0) {
+        k.box(3.7, footing, 0.36, STONE, 0, footing / 2, back);
+        k.box(3.71, 0.02, 0.37, STONE_DARK, 0, footing * 0.5, back);
+      }
+      stakeWallX(k, -1.85, gap[0], back, 1.25, footing);
+      stakeWallX(k, gap[1], 1.85, back, 1.25, footing);
+    }
+    if (lv === 1) {
+      // The wall-builders' lean-to against the stakes, left of the gap.
+      for (const x of [-1.6, -0.75]) k.cyl(0.05, 1.05, TIMBER_DARK, x, 0.52, back + 0.85, undefined, 6);
+      k.box(1.1, 0.07, 1.0, THATCH, -1.17, 1.12, back + 0.45, [0.3, 0, 0]);
+    }
+    if (lv >= 2) {
+      // Gate posts and a lintel; the leaf stands open.
+      for (const x of [gap[0] - 0.05, gap[1] + 0.05])
+        k.cyl(0.09, 1.7 + footing, TIMBER_DARK, x, (1.7 + footing) / 2, back, undefined, 7);
+      k.box(1.1, 0.12, 0.14, TIMBER_DARK, 0, 1.6 + footing, back);
+    }
+    if (lv >= 3) {
+      // The gate tower: four posts (stone piers at V), a platform over the gate, a roof.
+      const top = 2.0 + footing;
+      for (const [x, z] of [
+        [gap[0] - 0.12, back - 0.3],
+        [gap[1] + 0.12, back - 0.3],
+        [gap[0] - 0.12, back + 0.3],
+        [gap[1] + 0.12, back + 0.3],
+      ] as const)
+        if (stone) k.box(0.3, top, 0.3, STONE_LIGHT_WALL, x, top / 2, z);
+        else k.cyl(0.08, top, LOGS[1] ?? TIMBER, x, top / 2, z, undefined, 6);
+      k.box(1.35, 0.08, 1.0, PLANKS, 0, top, back);
+      // Breastwork round the platform: stakes, or merlons at V.
+      if (stone) {
+        merlonsX(k, -0.7, 0.7, back + 0.45, top);
+        merlonsX(k, -0.7, 0.7, back - 0.45, top);
+      } else {
+        stakeWallX(k, -0.62, 0.62, back + 0.48, 0.45, top);
+      }
+      k.cone(0.95, 0.8, stone ? SLATE : SHINGLE, 0, top + 0.95, back, 4, [0, Math.PI / 4, 0]);
+      for (const x of [-0.5, 0.5]) k.cyl(0.04, 0.55, TIMBER_DARK, x, top + 0.28, back, undefined, 5);
+      sign(k, team, 0, 1.35 + footing, back + 0.12);
+    } else sign(k, team, -1.17, 0.95, back + 0.12);
+    d.add((l) => l === lv, k);
+  }
+  // A gate leaf swinging in the gateway once there's a frame (and Gates is learned).
+  const leaf = new Kit();
+  // The gate helper hangs a leaf in a wall along z; this wall runs along x, so turn it.
+  leaf.group(0, back, Math.PI / 2, (g) => swingingGate(g, 0, 0.45, 0.02, 0.85, 1.35));
+  d.add((l, _u, has) => l >= 2 && has('gates'), leaf);
+  // The research samples in front, as in the Practice Yard.
+  trenchSample(d, -0.4, 1.3, 2.1);
+  const beams = new Kit();
+  beams.group(1.3, 0.1, 0.25, (g) => {
+    for (let i = 0; i < 3; i++)
+      g.log(
+        'x',
+        -0.45,
+        0.45,
+        0.09 + (i === 2 ? 0.16 : 0),
+        (i === 2 ? 0 : i - 0.5) * 0.19,
+        0.09,
+        LOGS[i] ?? TIMBER,
+      );
+  });
+  d.add((_l, _u, has) => !has('watchtowers'), beams);
+  const tower = new Kit();
+  towerFrame(tower, 1.35, 0.05, 2.0, 0.55);
+  d.add((_l, _u, has) => has('watchtowers'), tower);
+  const walk = new Kit();
+  // Along the back wall (the helper runs along z: turned a quarter).
+  walk.group(-1.15, back + 0.42, Math.PI / 2, (g) => wallWalk(g, 0, -0.55, 0.55, 0.85));
+  d.add((_l, _u, has) => has('wallWalks'), walk);
+  const tools2 = new Kit();
+  tools(tools2, -1.5, 0.35);
+  gabion(tools2, -1.05, 0.2);
+  d.add((l) => l >= 2, tools2);
+  d.add((l) => l >= 4, banner(new Kit(), team, 1.75, 1.45, 0.9, 0.22, 0.55));
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -0.8, 0.8, -1.6, -0.9, 2.8));
+  return d.done();
+}
+
+/**
+ * Palisade Fort: the workshop is a little fort, its walls pointed stakes with a walkway behind,
+ * a doorway in front. I: a stake ring round a tent; II: the stake-walled workshop with a roof;
+ * III: a corner tower; IV: on a stone base; V: the tower rebuilt in stone with battlements.
+ * The samples in front follow the research.
+ */
+function palisadeFort(team: number): WallwrightModel {
+  const d = new YardDressing();
+  const x0 = -1.85;
+  const x1 = 0.55;
+  const z0 = -1.5;
+  const z1 = -0.05;
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    const base = lv >= 4 ? 0.3 : 0;
+    if (base > 0) {
+      k.box(x1 - x0 + 0.1, base, z1 - z0 + 0.1, STONE, (x0 + x1) / 2, base / 2, (z0 + z1) / 2);
+      for (let y = 0.12; y < base; y += 0.14)
+        k.box(x1 - x0 + 0.12, 0.02, z1 - z0 + 0.12, STONE_DARK, (x0 + x1) / 2, y, (z0 + z1) / 2);
+    }
+    const h = lv === 1 ? 0.9 : 1.35;
+    stakeWallX(k, x0, x1, z0, h, base);
+    stakeWallZ(k, x0, z0, z1, h, base);
+    stakeWallZ(k, x1, z0, z1, h, base);
+    // The front, with a doorway.
+    stakeWallX(k, x0, -0.95, z1, h, base);
+    stakeWallX(k, -0.25, x1, z1, h, base);
+    if (lv === 1) {
+      k.cone(0.65, 1.1, 0xd9cdb0, -0.65, 0.55, -0.75, 6);
+    } else {
+      // A roof inside the stakes, and the walkway behind them.
+      k.gable(
+        z1 - z0 - 0.1,
+        x1 - x0 - 0.1,
+        base + h - 0.15,
+        0.75,
+        lv >= 5 ? SLATE : lv >= 2 ? SHINGLE : THATCH,
+        (x0 + x1) / 2,
+        (z0 + z1) / 2,
+        'x',
+      );
+      k.box(0.6, 1.1, 0.05, 0x2a1d12, -0.6, base + 0.55, z1 - 0.05);
+    }
+    if (lv >= 3) {
+      // The corner tower at the back right, stone with battlements at V.
+      const tx = x1 + 0.05;
+      const tz = z0 + 0.3;
+      const top = 2.3 + base;
+      if (lv >= 5) {
+        k.box(0.75, top, 0.75, STONE_LIGHT_WALL, tx, top / 2, tz);
+        merlonsX(k, tx - 0.38, tx + 0.38, tz + 0.3, top);
+        merlonsX(k, tx - 0.38, tx + 0.38, tz - 0.3, top);
+      } else {
+        for (const [dx, dz] of [
+          [-0.3, -0.3],
+          [0.3, -0.3],
+          [-0.3, 0.3],
+          [0.3, 0.3],
+        ] as const)
+          k.cyl(0.07, top, LOGS[0], tx + dx, top / 2, tz + dz, undefined, 6);
+        k.box(0.8, 0.07, 0.8, PLANKS, tx, top, tz);
+        stakeWallX(k, tx - 0.35, tx + 0.35, tz + 0.38, 0.4, top);
+        k.cone(0.65, 0.6, SHINGLE, tx, top + 0.75, tz, 4, [0, Math.PI / 4, 0]);
+        for (const dx of [-0.3, 0.3]) k.cyl(0.035, 0.45, TIMBER_DARK, tx + dx, top + 0.22, tz, undefined, 5);
+      }
+    }
+    sign(k, team, -0.6, base + h + 0.05, z1 + 0.08);
+    d.add((l) => l === lv, k);
+  }
+  // The samples in front: the wall sample down the right side and the trench across the front.
+  wallSample(d, 1.55, -0.2, 1.45);
+  trenchSample(d, -0.75, 1.3, 1.6);
+  const leaf = new Kit();
+  leaf.group(0, z1, Math.PI / 2, (g) => swingingGate(g, 0, -0.25, 0, 0.62, 1.05));
+  d.add((l, _u, has) => l >= 2 && has('gates'), leaf);
+  d.add((l) => l >= 4, banner(new Kit(), team, -1.75, 1.45, 0.4, 0.22, 0.55));
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -1.9, 0.6, -1.6, 0.0, 2.6));
+  return d.done();
+}
+
 export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
   {
     id: 'stake-yard',
@@ -770,5 +981,23 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
     round: 3,
     levels: 5,
     build: practiceYard,
+  },
+  {
+    id: 'gatehouse-yard',
+    name: 'Gatehouse Yard',
+    description:
+      "The building is a gatehouse in a stretch of palisade, so it says walls at a glance: bare stakes with the wall-builders' lean-to (I), a gate frame (II), a gate tower with a fighting platform and roof (III), on a stone footing (IV), stone with battlements (V); the gate leaf swings once Gates is learned. In front, samples that follow research: a trench, a wall-walk, a tower frame.",
+    round: 4,
+    levels: 5,
+    build: gatehouseYard,
+  },
+  {
+    id: 'palisade-fort',
+    name: 'Palisade Fort',
+    description:
+      'The workshop is a little fort: its own walls are pointed stakes, a doorway in front. A stake ring round a tent (I), the stake-walled workshop under a roof (II), a corner tower (III), on a stone base (IV), the tower in stone with battlements (V). The wall and trench samples in front follow research.',
+    round: 4,
+    levels: 5,
+    build: palisadeFort,
   },
 ];
