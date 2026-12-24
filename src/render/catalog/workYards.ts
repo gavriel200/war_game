@@ -9,7 +9,7 @@
  * machine of the trade (a windlass, a stamp mill, a treadwheel crane, an
  * armillary sphere, a hoist). Everything stays inside the sim footprint.
  */
-import { type Group, type Object3D, SphereGeometry, TorusGeometry } from 'three';
+import { Box3, type Group, type Object3D, SphereGeometry, TorusGeometry } from 'three';
 import { DATA as ARCHERY } from '../prebuilt/data/archeryrange';
 import { DATA as BARRACKS } from '../prebuilt/data/barracks';
 import { DATA as BARREL } from '../prebuilt/data/barrel';
@@ -32,6 +32,7 @@ import { DATA as STONE_PILE } from '../prebuilt/data/stonePile';
 import { DATA as TARGET } from '../prebuilt/data/target';
 import { DATA as TAVERN } from '../prebuilt/data/tavern';
 import { DATA as TENT } from '../prebuilt/data/tent';
+import { DATA as TOWER_A } from '../prebuilt/data/towerA';
 import { DATA as TOWER_B } from '../prebuilt/data/towerB';
 import { DATA as WEAPON_RACK } from '../prebuilt/data/weaponrack';
 import { DATA as WELL } from '../prebuilt/data/well';
@@ -69,6 +70,7 @@ const LEAF_DARK = 0x3a6a2c;
 const STRAW = 0xd9b765;
 const ORE = 0x6a6a72;
 const BRASS = 0xc9a24e;
+const LOGS_TOWER = 0x7a5232;
 
 interface Leveled {
   root: Group;
@@ -584,4 +586,211 @@ export function javelinField(team: number): HallModel & Leveled {
       { x: -1.45, z: 0.65, yaw: Math.PI / 2, kind: 'javelineer' },
     ],
   };
+}
+
+// ---------------------------------------------------------------- Storehouse: the store yard
+
+/** Piles in the store yard, dealt among the goods it keeps (storehouses.ts adds them). */
+export const STORE_SLOTS: readonly PileSlot[] = [
+  [-1.3, 0.75, 0.1],
+  [-0.45, 1.05, 0],
+  [0.45, 1.05, 0],
+  [1.3, 0.75, -0.1],
+  [1.3, -0.05, 0],
+];
+
+/** The store yard's look: the store a new building each level, porters, a hoist (IV on). */
+export function storeYard(team: number): Leveled {
+  const d = new Dressing();
+  const yard = inset(1.8, 1.5);
+  fences(d, yard, [-0.2, 0.4]);
+  d.only(1, readyProp(TENT, team, -0.75, -0.85, 0.1, 1.8));
+  d.only(2, body(HOME_A, team, -0.75, -0.8, 1.5, 1.3));
+  d.only(3, body(HOME_B, team, -0.7, -0.75, 1.75, 1.45));
+  d.only(4, body(HOME_B, team, -0.7, -0.75, 1.8, 1.5));
+  d.from(5, body(HOME_B, team, -0.7, -0.75, 1.85, 1.5, true));
+  d.from(4, footing(-0.7, -0.75, 1.95, 1.4));
+  const porter = new Kit();
+  worker(porter, 0.35, 0.2, Math.PI * 0.8, 'lift', 1);
+  d.from(1, porter);
+  d.from(2, readyProp(WHEELBARROW, team, 1.25, -1.0, 0.4, 1.1));
+  d.from(3, readyProp(BARREL, team, 0.55, -1.2, 0, 0.9));
+  d.from(3, readyProp(CRATE_SMALL, team, 0.85, -1.25, 0.4, 0.9));
+  const lift = new Kit();
+  hoist(lift, 0.55, -0.45, 1.75, (g, y) => g.add(new SphereGeometry(0.14, 7, 5), 0xc8b48a, [0, y - 0.14, 0]));
+  d.from(4, lift);
+  d.from(4, banner(new Kit(), team, -1.72, 1.4, 0.3, 0.2, 0.5, Math.PI / 2));
+  const sweeper = new Kit();
+  worker(sweeper, -0.9, 0.35, 0.8, 'sweep', 3);
+  d.from(5, sweeper);
+  return finish(d, [-1.75, 0.35, -1.45, 0.05, 2.2]);
+}
+
+// ---------------------------------------------------------------- Horse Ranch: the stable yard
+
+/** An open row of stalls (a lean-to on posts, partitions, a manger), facing +z. */
+function stalls(k: Kit, w: number, level: number): void {
+  const n = Math.max(2, Math.round(w / 0.7));
+  for (let i = 0; i <= n; i++) {
+    const x = -w / 2 + (w * i) / n;
+    k.box(0.07, 1.3, 0.07, level >= 4 ? STONE_DARK : TIMBER_DARK, x, 0.65, 0.4);
+    k.box(0.05, 0.75, 0.75, TIMBER, x, 0.38, 0);
+  }
+  k.box(w + 0.1, 1.45, 0.08, TIMBER, 0, 0.72, -0.4);
+  k.box(w + 0.4, 0.07, 1.15, level >= 5 ? 0x56606a : 0x4a3a2c, 0, 1.42, 0, [0.22, 0, 0]);
+  k.box(w, 0.18, 0.16, TIMBER_FRESH, 0, 0.5, -0.28);
+}
+
+/** A water trough (log or stone). */
+function trough(k: Kit, x: number, z: number, stone: boolean): void {
+  k.box(0.75, 0.25, 0.3, stone ? STONE : TIMBER, x, 0.13, z);
+  k.box(0.68, 0.02, 0.22, 0x4a7a9a, x, 0.25, z);
+}
+
+/** The stable yard's look; horses.ts adds the herd in the paddock (RANCH_YARD_SPOTS). */
+export function stableYard(team: number): Leveled {
+  const d = new Dressing();
+  const yard = inset(2.6, 2.2);
+  fences(d, yard, [-1.5, -0.7]);
+  // The stable at the back left: tents and a tether line (I), open stalls (II), the house and
+  // stalls (III), a stone-footed house (IV), slate (V).
+  d.only(1, readyProp(TENT, team, -1.6, -1.45, 0.2, 1.8));
+  for (let lv = 2; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(-0.75, -1.6, 0, (g) => stalls(g, lv >= 3 ? 1.6 : 1.3, lv));
+    d.only(lv, k);
+  }
+  d.when((l) => l >= 3 && l <= 4, body(HOME_B, team, -1.85, -1.1, 1.2, 1.4, false, Math.PI / 2));
+  d.from(5, body(HOME_B, team, -1.85, -1.1, 1.25, 1.45, true, Math.PI / 2));
+  // The paddock on the right, its own rails (stone posts at V).
+  const pad = { minX: -0.1, maxX: 2.4, minZ: -0.75, maxZ: 2.0 };
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(
+      lv,
+      enclosure(
+        new Kit(),
+        lv >= 5 ? 'stoneFoot' : lv >= 2 ? 'rail' : 'rope',
+        pad,
+        [0.2, 0.9],
+        lv >= 4 ? ['front'] : [],
+      ),
+    );
+  // A groom brushing (I on), hay stacked, a trough; a stable hand with hay (III); a farrier (IV).
+  const groom = new Kit();
+  worker(groom, 0.55, 0.0, -Math.PI / 2, 'sweep', 2);
+  d.from(1, groom);
+  const hay = new Kit();
+  hay.box(0.5, 0.35, 0.4, STRAW, -1.9, 0.18, 0.6);
+  hay.box(0.5, 0.35, 0.4, STRAW, -1.9, 0.52, 0.6);
+  d.from(1, hay);
+  for (const stone of [false, true]) {
+    const k = new Kit();
+    trough(k, 1.6, -0.45, stone);
+    d.when((l) => l >= 4 === stone, k);
+  }
+  const hand = new Kit();
+  worker(hand, -1.4, 1.0, 0.5, 'lift', 3);
+  d.from(3, hand);
+  d.from(4, prop('Anvil', -0.6, 0.9, 0.3, 0.42));
+  const farrier = new Kit();
+  worker(farrier, -0.6, 1.3, Math.PI, 'hammer', 4);
+  d.from(4, farrier);
+  d.from(2, prop('Bucket_Wooden_1', -0.25, -0.65, 0, 0.55));
+  d.from(4, banner(new Kit(), team, -2.52, 1.45, 0.0, 0.24, 0.6, Math.PI / 2));
+  d.from(5, prop('Peg_Rack', -0.75, -1.15, 0, 0.6, 0.85));
+  return finish(d, [-2.5, 0.2, -2.1, -1.0, 2.2]);
+}
+
+/** Where the herd stands in the stable yard's paddock. */
+export const RANCH_YARD_SPOTS: readonly [number, number, number][] = [
+  [0.9, 0.5, 0.6],
+  [1.7, 1.3, -2.2],
+  [0.6, 1.5, 2.6],
+  [1.8, 0.3, 1.4],
+  [1.2, 1.0, -0.8],
+  [0.4, 0.9, 1.9],
+];
+
+// ---------------------------------------------------------------- Watchtower: the lookout
+
+/** A pennant on a pole whose cloth swings in the wind, standing at (x, y, z). */
+function pennant(k: Kit, team: number, x: number, y: number, z: number): void {
+  k.cyl(0.02, 0.8, TIMBER_DARK, x, y + 0.4, z, undefined, 5);
+  k.moving(x, y + 0.72, z, { kind: 'swing', axis: 'y', amp: 0.5, period: 2.6 }, (f) => {
+    f.box(0.38, 0.18, 0.02, team, 0.2, 0, 0);
+  });
+}
+
+/** A watchman on a deck at height `y`, slowly turning to look all round. */
+function watchman(k: Kit, y: number): void {
+  k.moving(0, y, 0, { kind: 'swing', axis: 'y', amp: 1.4, period: 9 }, (g) => {
+    for (const s of [-1, 1]) g.box(0.09, 0.45, 0.1, 0x3b3029, s * 0.06, 0.23, 0);
+    g.box(0.28, 0.42, 0.18, 0x6f7a4a, 0, 0.66, 0);
+    g.box(0.18, 0.2, 0.18, 0xd9a87e, 0, 0.98, 0);
+    g.box(0.2, 0.07, 0.2, IRON, 0, 1.1, 0);
+    g.box(0.03, 1.3, 0.03, TIMBER, 0.2, 0.65, 0.05);
+    g.box(0.04, 0.15, 0.04, IRON, 0.2, 1.35, 0.05);
+  });
+}
+
+/**
+ * Lookout Tower: the Timber Yard recipe for the watchtower (it has no room for a yard, so the
+ * life is on top): a pole lookout with a ladder and a watchman turning to scan (I), boarded with a
+ * roof (II), the ready-made tower (III), taller on stone (IV), slate (V); a pennant swinging up top.
+ */
+export function lookoutTower(team: number): Leveled {
+  const d = new Dressing();
+  for (const lv of [1, 2]) {
+    const k = new Kit();
+    const h = lv === 1 ? 2.2 : 2.5;
+    for (const [x, z] of [
+      [-0.6, -0.6],
+      [0.6, -0.6],
+      [-0.6, 0.6],
+      [0.6, 0.6],
+    ] as const)
+      k.cyl(0.07, h, LOGS_TOWER, x, h / 2, z, undefined, 6);
+    for (const y of [0.8, 1.6])
+      for (const s of [-1, 1]) k.box(1.25, 0.05, 0.05, TIMBER, 0, y, s * 0.6, [0, 0, s * 0.5]);
+    k.box(1.5, 0.1, 1.5, TIMBER_FRESH, 0, h, 0);
+    for (const s of [-1, 1]) {
+      k.box(1.5, lv === 1 ? 0.08 : 0.55, 0.06, TIMBER, 0, h + (lv === 1 ? 0.5 : 0.3), s * 0.72);
+      k.box(0.06, lv === 1 ? 0.08 : 0.55, 1.5, TIMBER, s * 0.72, h + (lv === 1 ? 0.5 : 0.3), 0);
+    }
+    if (lv === 2) k.cone(1.15, 0.8, 0x4a3a2c, 0, h + 1.55, 0, 4, [0, Math.PI / 4, 0]);
+    if (lv === 2)
+      for (const [x, z] of [
+        [-0.68, -0.68],
+        [0.68, -0.68],
+        [-0.68, 0.68],
+        [0.68, 0.68],
+      ] as const)
+        k.cyl(0.035, 1.15, TIMBER_DARK, x, h + 0.6, z, undefined, 5);
+    for (const dx of [-0.15, 0.15]) k.box(0.04, h, 0.04, TIMBER, 0.35 + dx, h / 2, 0.82);
+    for (let y = 0.3; y < h; y += 0.3) k.box(0.3, 0.03, 0.03, TIMBER, 0.35, y, 0.82);
+    watchman(k, h + 0.05);
+    pennant(k, team, -0.68, h + (lv === 2 ? 1.4 : 0.55), -0.68);
+    d.only(lv, k);
+  }
+  const tower = (data: PrebuiltData, w: number, slate: boolean): Object3D =>
+    body(data, team, 0, 0, w, w, slate);
+  const three = tower(TOWER_A, 1.6, false);
+  d.only(3, three);
+  const fourBody = tower(TOWER_B, 1.7, false);
+  d.only(4, fourBody);
+  const fiveBody = tower(TOWER_B, 1.75, true);
+  d.from(5, fiveBody);
+  d.from(4, footing(0, 0, 1.75, 1.75));
+  for (const [lv, o] of [
+    [3, three],
+    [4, fourBody],
+    [5, fiveBody],
+  ] as const) {
+    const top = new Box3().setFromObject(o).max.y;
+    const k = new Kit();
+    pennant(k, team, 0, top - 0.05, 0);
+    if (lv === 5) d.from(lv, k);
+    else d.only(lv, k);
+  }
+  return finish(d, [-0.85, 0.85, -0.85, 0.85, 3.0]);
 }

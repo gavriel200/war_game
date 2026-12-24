@@ -296,8 +296,11 @@ export class WorldView {
       }
       case 'storehouse': {
         const model = this.design.storehouse.build(team);
-        const levels = this.design.storehouseLevels.build(team);
-        model.root.add(levels.root);
+        // A store that grows by itself (the store yard) takes no Storehouse Growth dressing.
+        const levels = model.setLevel
+          ? { root: model.root, setLevel: model.setLevel, setFocus: undefined }
+          : this.design.storehouseLevels.build(team);
+        if (levels.root !== model.root) model.root.add(levels.root);
         const focus = (b: Building): readonly ResourceType[] => b.accepts ?? ['wood', 'stone', 'gold'];
         model.setFocus?.(focus(building));
         levels.setFocus?.(focus(building));

@@ -595,7 +595,23 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       });
     }
     case 'storehouse': {
-      const model = resolveVariant(STOREHOUSE_VARIANTS, variantId).build(s.teamColor);
+      const store = resolveVariant(STOREHOUSE_VARIANTS, variantId);
+      if (store.levels)
+        return levelRow(s, 4.8, store.levels, () => {
+          const m = store.build(s.teamColor);
+          return {
+            root: m.root,
+            setLevel: (l, up) => {
+              m.setLevel?.(l, up);
+              const fill = 60 + l * 45;
+              m.setStock(
+                { wood: fill, stone: fill * 0.7, gold: fill * 0.4 },
+                { wood: 300, stone: 300, gold: 300 },
+              );
+            },
+          };
+        });
+      const model = store.build(s.teamColor);
       // Cycles Wood → Stone → Gold Store every 3 s, fairly full, so the
       // resource-specific props and piles all show.
       const kinds = ['wood', 'stone', 'gold'] as const;
@@ -1195,6 +1211,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
             action,
             walkPhase: time * rate,
             swing: (time * rate + k * 0.13) % 1,
+            blow: Math.floor(time * rate + k * 0.13),
             time: time + k * 1.7,
             load: action === 'carry' && k % 2 ? 'stone' : 'wood',
             style: (k * 0.6180339887) % 1,

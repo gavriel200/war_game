@@ -11,6 +11,7 @@ import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof, hangingBanner, pennant } from './townHalls';
 import type { VariantMeta } from './types';
 import { barrel, shed } from './workshops';
+import { STORE_SLOTS, storeYard } from './workYards';
 
 export interface StorehouseModel {
   root: Group;
@@ -18,6 +19,8 @@ export interface StorehouseModel {
   setStock(stock: Stockpile, capacity: Stockpile): void;
   /** Shows the props for the resources it keeps (a lumber rack, a stone crane…), if the style has them. */
   setFocus?(resources: readonly ResourceType[]): void;
+  /** Looks that grow with the level on their own (the store yard): Storehouse Growth is skipped. */
+  setLevel?(level: number, upgrading: boolean): void;
 }
 
 export interface StorehouseVariant extends VariantMeta {
@@ -553,4 +556,19 @@ export const STOREHOUSE_VARIANTS: readonly StorehouseVariant[] = [
     round: 2,
     build: palisadeYardLodge,
   },
+  {
+    id: 'store-yard',
+    name: 'Store Yard',
+    description:
+      'The Timber Yard recipe for the storehouse: a fenced store yard whose piles of wood, stone and gold fill as the store fills, a new store building each level (a tent, a shed, the house, on a stone footing, under slate), a porter carrying from the first day, a barrow (II), barrels and crates (III), a hoist swinging a sack up to the loft and the banner (IV), someone sweeping (V). It grows on its own, so Storehouse Growth doesn’t apply to it.',
+    round: 3,
+    levels: 5,
+    build: storeYardStore,
+  },
 ];
+
+/** Store Yard (workYards.ts) with its piles of goods. */
+function storeYardStore(team: number): StorehouseModel {
+  const m = storeYard(team);
+  return { ...m, setStock: stockPiles(m.root, STORE_SLOTS) };
+}

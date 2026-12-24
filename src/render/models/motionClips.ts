@@ -49,6 +49,17 @@ export interface MotionSet {
   readonly posture?: number;
   /** Tools whose own (hand-keyed) animation is kept for these actions. */
   readonly keep?: Readonly<Partial<Record<HumanTool, readonly string[]>>>;
+  /**
+   * Plays the clips mirrored, left for right. The retargeted library came out with its working
+   * arm on our left (user: "the fighter only attacks with the shield… the chop is with the wrong
+   * hand, without the axe"); mirrored, the blow lands with the weapon hand.
+   */
+  readonly mirror?: boolean;
+  /**
+   * Several blows for an action, taken in turn one blow after another (user: "add like 2–3
+   * animations for attack, just to make it a bit more live"); null = our hand-keyed one.
+   */
+  readonly variants?: Readonly<Partial<Record<string, readonly (MotionUse | null)[]>>>;
 }
 
 let current: MotionSet | null = null;

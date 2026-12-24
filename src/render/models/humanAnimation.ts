@@ -522,6 +522,63 @@ const THRUST_KEYS: readonly Key[] = [
   key(1, { ...THRUST_LAND, rShoulder: [-0.5, 0, -0.6], rElbow: [-0.85, 0, 0] }, 'in'),
 ];
 
+/**
+ * An overhand stab (user: "spear attack needs improving and also more animation variants"): the
+ * spear raised over the shoulder, point down, and driven down and forward at the foe's chest.
+ */
+const THRUST_HIGH_KEYS: readonly Key[] = [
+  key(0, { ...THRUST_LAND, rShoulder: [-2.1, 0, -0.2], rElbow: [-0.35, 0, 0] }),
+  key(0.25, {
+    ...THRUST_LAND,
+    ...spine(0.2, -0.2),
+    rShoulder: [-2.3, 0, -0.3],
+    rElbow: [-0.7, 0, 0],
+    lift: -0.08,
+  }),
+  key(0.6, {
+    ...spine(-0.05, 0.3),
+    neck: [-0.05, -0.25, 0],
+    rShoulder: [-2.9, 0, -0.5],
+    rElbow: [-1.6, 0, 0],
+    lHip: [-0.3, 0, 0],
+    lKnee: [0.25, 0, 0],
+    rHip: [0.15, 0, 0],
+    rKnee: [0.3, 0, 0],
+    lift: -0.03,
+  }),
+  key(1, { ...THRUST_LAND, rShoulder: [-2.1, 0, -0.2], rElbow: [-0.35, 0, 0] }, 'in'),
+];
+
+/** A quick double jab: two short pokes from the hip, the feet planted. */
+const THRUST_JAB_KEYS: readonly Key[] = [
+  key(0, { ...THRUST_LAND, rShoulder: [-0.7, 0, -0.55], rElbow: [-0.6, 0, 0] }),
+  key(0.18, {
+    ...THRUST_LAND,
+    ...spine(0.15, -0.1),
+    rShoulder: [-0.3, 0, -0.65],
+    rElbow: [-1.3, 0, 0],
+    lift: -0.07,
+  }),
+  key(0.38, {
+    ...THRUST_LAND,
+    ...spine(0.25, -0.3),
+    rShoulder: [-0.6, 0, -0.55],
+    rElbow: [-0.6, 0, 0],
+    lift: -0.09,
+  }),
+  key(0.6, {
+    ...THRUST_LAND,
+    ...spine(0.1, 0.2),
+    rShoulder: [0.1, 0, -0.5],
+    rElbow: [-1.6, 0, 0],
+    lift: -0.06,
+  }),
+  key(1, { ...THRUST_LAND, rShoulder: [-0.7, 0, -0.55], rElbow: [-0.6, 0, 0] }, 'in'),
+];
+
+/** The spear's blows in turn: the lunge, the overhand stab, the double jab. */
+const THRUSTS: readonly (readonly Key[])[] = [THRUST_KEYS, THRUST_HIGH_KEYS, THRUST_JAB_KEYS];
+
 /** The left hand holds the spear this far along the shaft ahead of the right hand (sliding as it thrusts). */
 export const SPEAR_GRIP = { near: 0.14, far: 0.36 } as const;
 
@@ -537,11 +594,15 @@ const THRUST_WRIST: readonly (readonly [number, number, number])[] = [
   [1, -0.5, 0],
 ];
 
-function thrustWrist(t: number, out: { pitch: number; yaw: number }): void {
-  for (let i = 1; i < THRUST_WRIST.length; i++) {
-    const b = THRUST_WRIST[i] ?? [1, 0, 0];
-    if (t > b[0] && i < THRUST_WRIST.length - 1) continue;
-    const a = THRUST_WRIST[i - 1] ?? b;
+function thrustWrist(
+  t: number,
+  out: { pitch: number; yaw: number },
+  table: readonly (readonly [number, number, number])[],
+): void {
+  for (let i = 1; i < table.length; i++) {
+    const b = table[i] ?? [1, 0, 0];
+    if (t > b[0] && i < table.length - 1) continue;
+    const a = table[i - 1] ?? b;
     const f = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0] || 1)));
     out.pitch = a[1] + (b[1] - a[1]) * f;
     out.yaw = a[2] + (b[2] - a[2]) * f;
@@ -549,6 +610,24 @@ function thrustWrist(t: number, out: { pitch: number; yaw: number }): void {
   }
 }
 const wrist = { pitch: 0, yaw: 0 };
+
+/** The wrist for each of THRUSTS: the overhand stab points the shaft down at the foe. */
+const THRUST_WRISTS: readonly (readonly (readonly [number, number, number])[])[] = [
+  THRUST_WRIST,
+  [
+    [0, 1.2, 0],
+    [0.25, 1.3, 0],
+    [0.6, 1.0, -0.3],
+    [1, 1.2, 0],
+  ],
+  [
+    [0, -0.4, 0],
+    [0.18, -0.1, -0.1],
+    [0.38, -0.4, 0],
+    [0.6, 0.05, -0.3],
+    [1, -0.4, 0],
+  ],
+];
 
 const THROW_RELEASE: PoseInput = {
   ...spine(0.35, -0.4),
@@ -741,6 +820,8 @@ export interface HumanAnimState {
   swing: number;
   /** Seconds, for idle breathing. */
   time: number;
+  /** Blows struck so far in this fight (attacks vary from one blow to the next). */
+  blow?: number;
   /** What is carried during 'carry' (default wood). */
   load?: ResourceType;
   /** Sitting a horse: legs astride the saddle whatever the arms do. */
@@ -789,10 +870,19 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   let grounded = false;
   // The Animation pick: a motion clip for this action, when the set has one (riders keep ours).
   const motion = s.mounted ? null : currentMotionSet();
-  const use = motion ? motionUse(motion, s.action, m.tool, style) : undefined;
+  const use = motion ? motionUse(motion, s, m.tool, style) : undefined;
   if (motion && use) {
     p.lift =
       sampleClip(motion.library, use.clip, clipTime(motion, use, s), p.angles, clipHands) * m.hipHeight;
+    if (motion.mirror) {
+      mirrorInPlace(p);
+      // The hands swap sides too, each mirrored (x stays, y and z turn the other way).
+      const l = clipHands.lHand;
+      const r = clipHands.rHand;
+      tmpHand.set(l.x, -l.y, -l.z, l.w);
+      l.set(r.x, -r.y, -r.z, r.w);
+      r.copy(tmpHand);
+    }
     const keep = motion.posture ?? 1;
     for (const j of ['torso', 'chest', 'neck'] as const) p.angles[j][0] *= keep;
     // On the move the tool still rides the shoulder (the javelin trails), as in our own walk.
@@ -844,7 +934,7 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   } else if (s.action === 'strike') {
     sample(STRIKE_KEYS, s.swing, p);
   } else if (s.action === 'thrust') {
-    sample(THRUST_KEYS, s.swing, p);
+    sample(THRUSTS[blowIndex(s, THRUSTS.length)] ?? THRUST_KEYS, s.swing, p);
   } else if (s.action === 'throw') {
     sample(THROW_KEYS, s.swing, p);
   } else if (s.action === 'sling') {
@@ -908,7 +998,7 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   )
     m.handTool.rotation.set(0, 0, 0);
   else if (s.action === 'thrust') {
-    thrustWrist(s.swing, wrist);
+    thrustWrist(s.swing, wrist, THRUST_WRISTS[blowIndex(s, THRUSTS.length)] ?? THRUST_WRIST);
     m.handTool.rotation.set(wrist.pitch, 0, wrist.yaw);
   }
   // The javelin lies along the throw, across the forearm; it's gone from the hand while in the air.
@@ -934,15 +1024,25 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
 }
 
 const clipHands = { lHand: new Quaternion(), rHand: new Quaternion() };
+const tmpHand = new Quaternion();
+
+/** Which of `n` blows this one is: in turn, each person starting at their own. */
+function blowIndex(s: HumanAnimState, n: number): number {
+  const start = s.style === undefined ? 0 : Math.floor(trait(s.style, 8) * n);
+  return ((((s.blow ?? 0) + start) % n) + n) % n;
+}
 
 /** The clip an action plays in `set` (rest varies per person; soldiers stand on guard), if any. */
 function motionUse(
   set: MotionSet,
-  action: HumanAction,
+  s: HumanAnimState,
   tool: HumanTool,
   style: number | undefined,
 ): MotionUse | undefined {
+  const action = s.action;
   if (set.keep?.[tool]?.includes(action)) return undefined;
+  const turns = set.variants?.[action];
+  if (turns && turns.length > 0) return turns[blowIndex(s, turns.length)] ?? undefined;
   if (action === 'idle') {
     if (GROUNDABLE.has(tool) && set.guard) return set.guard;
     const idles = set.idles;

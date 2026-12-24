@@ -21,6 +21,354 @@ const GRAIN = 'var(--grain)';
 /** Engraved one-color symbols instead of colored emoji (ui/glyphs.ts). */
 const ENGRAVED = { '--glyph-svg': 'inline-flex', '--glyph-emoji': 'none' } as const;
 
+// Round 7 (user: "please generate a lot lot more options for me to choose from"). The edge-fixed
+// bar layout of round 6 in a dozen materials and moods, built from one recipe so each differs in
+// what matters at a glance: the band's material and colour, the trim, the buttons, the lettering.
+
+interface BarLook {
+  id: string;
+  name: string;
+  description: string;
+  /** The band's colour (top, bottom) and an optional texture under it. */
+  band: [string, string];
+  tex?: 'oak' | 'iron' | 'leather' | 'parchment';
+  trim: string;
+  /** Panels: dark (light text) or light (dark text). */
+  panel: 'dark' | 'light';
+  panelBg: [string, string];
+  btn: [string, string];
+  btnText: string;
+  accent: string;
+  metal: string;
+  metalHi: string;
+  round: number;
+  display: string;
+  frame: 'goldline' | 'steel' | 'brass' | 'gold' | 'ink';
+}
+
+function barTheme(b: BarLook): HudTheme {
+  const tex = b.tex ? `, url(/ui/tex/${b.tex}.jpg) center / 260px` : '';
+  const dark = b.panel === 'dark';
+  return {
+    id: b.id,
+    name: b.name,
+    description: b.description,
+    round: 7,
+    buttons: 'bevel',
+    layout: 'bar',
+    vars: {
+      ...ENGRAVED,
+      '--round': String(b.round),
+      '--ui-font': "'Alegreya', 'Book Antiqua', serif",
+      '--btn-font': "'Alegreya SC', 'Alegreya', serif",
+      '--display': b.display,
+      '--bar-bg': `linear-gradient(180deg, ${b.band[0]}, ${b.band[1]})${tex}`,
+      '--bar-trim': b.trim,
+      '--bar-trim-dark': 'rgba(0, 0, 0, 0.85)',
+      '--bar-divider': `color-mix(in srgb, ${b.metal} 30%, transparent)`,
+      '--medallion': b.metal,
+      '--medallion-outer': b.band[1],
+      '--frame-bg': `linear-gradient(180deg, ${b.panelBg[0]}, ${b.panelBg[1]})${b.panel === 'light' ? ', url(/ui/tex/parchment.jpg) center / 420px' : tex}`,
+      '--card-bg': dark
+        ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.28))'
+        : 'linear-gradient(180deg, rgba(255, 252, 240, 0.5), rgba(176, 136, 84, 0.25))',
+      '--btn-bg': `linear-gradient(180deg, ${b.btn[0]} 0%, ${b.btn[1]} 100%)${b.tex === 'oak' || b.tex === 'iron' ? `, url(/ui/tex/${b.tex}.jpg) center / 180px` : ''}`,
+      '--btn-text': b.btnText,
+      '--btn-muted': `color-mix(in srgb, ${b.btnText} 75%, transparent)`,
+      '--btn-accent': b.accent,
+      '--btn-hi': b.btnText,
+      '--btn-rim': 'rgba(0, 0, 0, 0.85)',
+      '--btn-inner': `color-mix(in srgb, ${b.metal} 75%, transparent)`,
+      '--kbd-text': '#1e1408',
+      '--frame-border-image': `url(/ui/frame/${b.frame}.png) 64 / 18px / 0 stretch`,
+      '--frame-shadow': 'inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 10px 28px rgba(0, 0, 0, 0.5)',
+      '--text': dark ? '#f1ead8' : '#24170a',
+      '--muted': dark ? '#bfb39a' : '#5a4428',
+      '--accent': dark ? b.accent : '#8a2e0c',
+      '--brass': b.metal,
+      '--brass-hi': b.metalHi,
+      '--brass-dim': `color-mix(in srgb, ${b.metal} 45%, transparent)`,
+      '--good': dark ? '#8fd67a' : '#2f6418',
+      '--bad': dark ? '#ff8a66' : '#a0301a',
+      '--info': dark ? '#9fd4ff' : '#1e4a78',
+      '--inset-bg': dark ? 'rgba(0, 0, 0, 0.28)' : 'rgba(255, 246, 224, 0.5)',
+      '--kbd-bg': 'rgba(240, 230, 210, 0.9)',
+      '--glyph-hole': dark ? b.band[1] : '#e8d6ae',
+    },
+  };
+}
+
+const GOTHIC = "'Grenze Gotisch', 'IM Fell English SC', serif";
+const FELL = "'IM Fell English SC', 'Book Antiqua', serif";
+const CINZEL = "'Cinzel', 'Alegreya SC', serif";
+const SMALLCAPS = "'Alegreya SC', 'Alegreya', serif";
+
+const MORE_BARS: readonly HudTheme[] = [
+  barTheme({
+    id: 'bloodstone-gold',
+    name: 'Bloodstone & Gold',
+    description:
+      'A deep crimson band with heavy gold trim and gold-rimmed buttons, Cinzel capitals: a king’s war tent, rich and bold.',
+    band: ['rgba(110, 22, 26, 0.95)', 'rgba(52, 8, 12, 0.98)'],
+    tex: 'leather',
+    trim: '3px solid #d9b45a',
+    panel: 'dark',
+    panelBg: ['rgba(92, 24, 28, 0.95)', 'rgba(40, 10, 12, 0.97)'],
+    btn: ['#8c2a2c', '#4a0f12'],
+    btnText: '#fbe9c4',
+    accent: '#ffd27a',
+    metal: '#d9b45a',
+    metalHi: '#ffe39a',
+    round: 0.3,
+    display: CINZEL,
+    frame: 'gold',
+  }),
+  barTheme({
+    id: 'greenwood',
+    name: 'Greenwood',
+    description:
+      'Forest green over oak with bronze trim and leaf-green buttons, IM Fell lettering: the outlaws’ camp, calm and natural over grass and trees.',
+    band: ['rgba(38, 70, 40, 0.9)', 'rgba(16, 34, 18, 0.97)'],
+    tex: 'oak',
+    trim: '3px solid #b08a4a',
+    panel: 'dark',
+    panelBg: ['rgba(34, 62, 36, 0.95)', 'rgba(14, 30, 16, 0.97)'],
+    btn: ['#3f6e3a', '#1c3a1c'],
+    btnText: '#f0ecd0',
+    accent: '#e8d070',
+    metal: '#b08a4a',
+    metalHi: '#e8c47a',
+    round: 0.5,
+    display: FELL,
+    frame: 'brass',
+  }),
+  barTheme({
+    id: 'northern-frost',
+    name: 'Northern Frost',
+    description:
+      'Cold blue-grey iron with silver trim and pale steel buttons, Cinzel capitals: a northern keep in winter, crisp and high-contrast.',
+    band: ['rgba(70, 86, 100, 0.94)', 'rgba(26, 34, 44, 0.98)'],
+    tex: 'iron',
+    trim: '3px solid #c8d4de',
+    panel: 'dark',
+    panelBg: ['rgba(56, 70, 84, 0.95)', 'rgba(22, 30, 40, 0.97)'],
+    btn: ['#6c8296', '#2a3a4a'],
+    btnText: '#f2f6fa',
+    accent: '#bfe4ff',
+    metal: '#c8d4de',
+    metalHi: '#ffffff',
+    round: 0,
+    display: CINZEL,
+    frame: 'steel',
+  }),
+  barTheme({
+    id: 'sandstone-copper',
+    name: 'Sandstone & Copper',
+    description:
+      'Warm sandstone panels with dark ink, a copper band and copper buttons: sunlit and friendly, bright like a southern market town.',
+    band: ['rgba(150, 86, 46, 0.95)', 'rgba(86, 44, 20, 0.98)'],
+    tex: 'leather',
+    trim: '3px solid #e0a060',
+    panel: 'light',
+    panelBg: ['rgba(240, 220, 182, 0.55)', 'rgba(200, 160, 110, 0.5)'],
+    btn: ['#b2683a', '#6a3418'],
+    btnText: '#fff0d8',
+    accent: '#ffe09a',
+    metal: '#e0a060',
+    metalHi: '#ffd2a0',
+    round: 0.6,
+    display: SMALLCAPS,
+    frame: 'brass',
+  }),
+  barTheme({
+    id: 'ebony-ivory',
+    name: 'Ebony & Ivory',
+    description:
+      'Near-black lacquered wood with ivory trim and ivory lettering, square edges and Grenze Gotisch titles: stark, elegant, nothing competes with the map.',
+    band: ['rgba(30, 26, 24, 0.95)', 'rgba(8, 6, 6, 0.98)'],
+    trim: '2px solid #eee4cc',
+    panel: 'dark',
+    panelBg: ['rgba(28, 24, 22, 0.96)', 'rgba(10, 8, 8, 0.97)'],
+    btn: ['#3a3430', '#141010'],
+    btnText: '#f4ecd6',
+    accent: '#f4ecd6',
+    metal: '#eee4cc',
+    metalHi: '#ffffff',
+    round: 0,
+    display: GOTHIC,
+    frame: 'ink',
+  }),
+  barTheme({
+    id: 'heraldic-azure',
+    name: 'Heraldic Azure',
+    description:
+      'Royal blue with silver trim and round silver-rimmed buttons, Cinzel capitals: a herald’s tabard, clean and noble.',
+    band: ['rgba(30, 56, 120, 0.95)', 'rgba(12, 24, 62, 0.98)'],
+    trim: '3px solid #d0d6dc',
+    panel: 'dark',
+    panelBg: ['rgba(28, 50, 104, 0.95)', 'rgba(12, 22, 54, 0.97)'],
+    btn: ['#3a5ca8', '#1a2c60'],
+    btnText: '#f4f2ea',
+    accent: '#ffe08a',
+    metal: '#d0d6dc',
+    metalHi: '#ffffff',
+    round: 1,
+    display: CINZEL,
+    frame: 'steel',
+  }),
+  barTheme({
+    id: 'monastery-vellum',
+    name: 'Monastery Vellum',
+    description:
+      'Pale vellum panels and a light band with red-ink rules and gold leaf, IM Fell lettering: an illuminated manuscript, the brightest of all.',
+    band: ['rgba(236, 222, 190, 0.97)', 'rgba(204, 182, 140, 0.98)'],
+    tex: 'parchment',
+    trim: '3px solid #a8322a',
+    panel: 'light',
+    panelBg: ['rgba(255, 248, 226, 0.6)', 'rgba(220, 196, 150, 0.5)'],
+    btn: ['#f6ecd2', '#cdb486'],
+    btnText: '#2a1a0a',
+    accent: '#a8322a',
+    metal: '#b8862e',
+    metalHi: '#a8322a',
+    round: 0.4,
+    display: FELL,
+    frame: 'goldline',
+  }),
+  barTheme({
+    id: 'ashwood',
+    name: 'Ashwood',
+    description:
+      'Pale ash timber with dark iron trim and wooden buttons, dark lettering: light, warm and handmade, like a carpenter’s sign.',
+    band: ['rgba(196, 160, 112, 0.92)', 'rgba(146, 108, 66, 0.96)'],
+    tex: 'oak',
+    trim: '3px solid #3a3634',
+    panel: 'light',
+    panelBg: ['rgba(240, 222, 188, 0.6)', 'rgba(196, 158, 108, 0.55)'],
+    btn: ['#c8a272', '#8a643a'],
+    btnText: '#1e1408',
+    accent: '#5a2a0c',
+    metal: '#3a3634',
+    metalHi: '#7a2e0e',
+    round: 0.3,
+    display: SMALLCAPS,
+    frame: 'steel',
+  }),
+  barTheme({
+    id: 'iron-crown',
+    name: 'Iron Crown',
+    description:
+      'Gunmetal plate with red enamel trim and riveted iron buttons, Grenze Gotisch titles: a warlord’s armour, hard and martial.',
+    band: ['rgba(64, 66, 70, 0.95)', 'rgba(22, 22, 26, 0.98)'],
+    tex: 'iron',
+    trim: '3px solid #a8282a',
+    panel: 'dark',
+    panelBg: ['rgba(54, 56, 60, 0.95)', 'rgba(20, 20, 24, 0.97)'],
+    btn: ['#5a5c62', '#202226'],
+    btnText: '#f2eee6',
+    accent: '#ff6a5a',
+    metal: '#a8282a',
+    metalHi: '#ff8a7a',
+    round: 0.1,
+    display: GOTHIC,
+    frame: 'steel',
+  }),
+  barTheme({
+    id: 'tyrian-purple',
+    name: 'Tyrian Purple',
+    description:
+      'Imperial purple with gold trim and round gold-rimmed buttons, Cinzel capitals: an emperor’s court, rich and unusual.',
+    band: ['rgba(78, 30, 92, 0.95)', 'rgba(34, 10, 44, 0.98)'],
+    tex: 'leather',
+    trim: '3px solid #e0bc62',
+    panel: 'dark',
+    panelBg: ['rgba(66, 26, 80, 0.95)', 'rgba(30, 10, 38, 0.97)'],
+    btn: ['#6e3384', '#33123e'],
+    btnText: '#fbeedc',
+    accent: '#ffd76e',
+    metal: '#e0bc62',
+    metalHi: '#fff0b0',
+    round: 0.8,
+    display: CINZEL,
+    frame: 'gold',
+  }),
+  barTheme({
+    id: 'forge-glow',
+    name: 'Forge Glow',
+    description:
+      'Blackened iron lit from below with an ember-orange trim and glowing copper buttons: the smithy at night, warm and dramatic.',
+    band: ['rgba(50, 34, 26, 0.95)', 'rgba(16, 10, 8, 0.98)'],
+    tex: 'iron',
+    trim: '3px solid #f08a3a',
+    panel: 'dark',
+    panelBg: ['rgba(46, 32, 24, 0.95)', 'rgba(16, 10, 8, 0.97)'],
+    btn: ['#8a4a26', '#2a160c'],
+    btnText: '#ffe8c8',
+    accent: '#ffb35a',
+    metal: '#f08a3a',
+    metalHi: '#ffc88a',
+    round: 0.2,
+    display: FELL,
+    frame: 'brass',
+  }),
+  barTheme({
+    id: 'mossy-keep',
+    name: 'Mossy Keep',
+    description:
+      'Grey castle stone with a moss-green trim and stone-block buttons, IM Fell lettering: an old fortress overgrown, quiet and earthy.',
+    band: ['rgba(96, 98, 92, 0.94)', 'rgba(44, 46, 42, 0.98)'],
+    tex: 'iron',
+    trim: '3px solid #6a8a46',
+    panel: 'dark',
+    panelBg: ['rgba(82, 84, 78, 0.95)', 'rgba(38, 40, 36, 0.97)'],
+    btn: ['#7a7c74', '#3a3c36'],
+    btnText: '#f0f0e4',
+    accent: '#c8e08a',
+    metal: '#6a8a46',
+    metalHi: '#b8d48a',
+    round: 0,
+    display: FELL,
+    frame: 'steel',
+  }),
+  barTheme({
+    id: 'night-watch',
+    name: 'Night Watch',
+    description:
+      'Midnight navy with a lantern-amber trim and dark buttons that glow amber, small capitals: the town walls at night, easy on the eyes.',
+    band: ['rgba(20, 26, 44, 0.95)', 'rgba(6, 8, 16, 0.98)'],
+    trim: '2px solid #f0b34a',
+    panel: 'dark',
+    panelBg: ['rgba(20, 26, 44, 0.95)', 'rgba(6, 8, 16, 0.97)'],
+    btn: ['#2a3456', '#0c1022'],
+    btnText: '#fbe6bc',
+    accent: '#f0b34a',
+    metal: '#f0b34a',
+    metalHi: '#ffd88a',
+    round: 0.6,
+    display: SMALLCAPS,
+    frame: 'goldline',
+  }),
+  barTheme({
+    id: 'harvest-home',
+    name: 'Harvest Home',
+    description:
+      'Autumn straw-gold and russet with a brown leather trim and rounded wheat-coloured buttons: a village fair, cheerful and warm.',
+    band: ['rgba(170, 110, 40, 0.95)', 'rgba(104, 56, 20, 0.98)'],
+    tex: 'leather',
+    trim: '3px solid #5a3418',
+    panel: 'light',
+    panelBg: ['rgba(250, 230, 180, 0.6)', 'rgba(214, 170, 100, 0.5)'],
+    btn: ['#d8a650', '#8a5a20'],
+    btnText: '#2a1606',
+    accent: '#7a2a0a',
+    metal: '#5a3418',
+    metalHi: '#a0441a',
+    round: 1,
+    display: SMALLCAPS,
+    frame: 'brass',
+  }),
+];
+
 export const HUD_THEMES: readonly HudTheme[] = [
   {
     id: 'dark-oak',
@@ -589,6 +937,7 @@ export const HUD_THEMES: readonly HudTheme[] = [
       '--glyph-hole': '#1a1c1f',
     },
   },
+  ...MORE_BARS,
 ];
 
 /** Applies a theme's variables to `el` (the page root in the game, a preview host in the lab). */
