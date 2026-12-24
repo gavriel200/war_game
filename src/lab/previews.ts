@@ -101,13 +101,13 @@ import {
   CHOP_STANCE_YAW,
   type HumanAction,
 } from '../render/models/humanAnimation';
-import type { HumanModel } from '../render/models/humanRig';
+import type { HumanModel, HumanTool } from '../render/models/humanRig';
 import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
 import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
 import { MOTION_STYLES } from '../render/catalog/motionSets';
-import { currentMotionSet, setMotionSet } from '../render/models/motionClips';
+import { currentMotionSet, type MotionSet, setMotionSet } from '../render/models/motionClips';
 import { WORLD_LIFE } from '../render/catalog/worldLife';
 import { COTTAGE_STYLES } from '../render/catalog/cottages';
 import { farSource } from '../render/farSource';
@@ -1097,40 +1097,79 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return withUpdate(preview, (dt) => life.update(dt, focus));
     }
     case 'motion': {
-      // Your people in this animation, each doing one thing on a loop (user: "better animations").
+      // Every unit doing each of its actions, a label under each (user: "show all animations for
+      // all units, and explain each one"): which action, and whether a library clip or ours plays.
       const variant = resolveVariant(MOTION_STYLES, variantId);
       const before = currentMotionSet();
       const group = new Group();
-      const acts: { m: HumanModel; action: HumanAction; rate: number }[] = [
-        { m: s.design.worker.build(s.teamColor), action: 'walk', rate: 1 },
-        { m: s.design.worker.build(s.teamColor), action: 'carry', rate: 1 },
-        { m: s.design.worker.build(s.teamColor), action: 'chop', rate: 0.6 },
-        { m: s.design.builder.build(s.teamColor), action: 'hammer', rate: 1.2 },
-        { m: s.design.worker.build(s.teamColor), action: 'tend', rate: 1 },
-        { m: s.design.worker.build(s.teamColor), action: 'pickup', rate: 0.5 },
-        { m: s.design.worker.build(s.teamColor), action: 'idle', rate: 1 },
-        { m: s.design.militia.build(s.teamColor, 'clubman'), action: 'strike', rate: 0.7 },
-        { m: s.design.militia.build(s.teamColor, 'javelineer'), action: 'throw', rate: 0.45 },
-        { m: s.design.militia.build(s.teamColor, 'spearman'), action: 'idle', rate: 1 },
+      const rows: { who: string; make: () => HumanModel; acts: HumanAction[] }[] = [
+        {
+          who: 'Worker',
+          make: () => s.design.worker.build(s.teamColor),
+          acts: ['walk', 'carry', 'chop', 'pickup', 'idle'],
+        },
+        {
+          who: 'Miner',
+          make: () => s.design.miner.build(s.teamColor),
+          acts: ['walk', 'mine', 'carry', 'idle'],
+        },
+        { who: 'Builder', make: () => s.design.builder.build(s.teamColor), acts: ['walk', 'hammer', 'idle'] },
+        { who: 'Forester', make: () => s.design.worker.build(s.teamColor), acts: ['tend'] },
+        { who: 'Scout', make: () => s.design.scout.build(s.teamColor), acts: ['walk', 'idle'] },
+        {
+          who: 'Clubman',
+          make: () => s.design.militia.build(s.teamColor, 'clubman'),
+          acts: ['walk', 'strike', 'idle'],
+        },
+        {
+          who: 'Spearman',
+          make: () => s.design.militia.build(s.teamColor, 'spearman'),
+          acts: ['walk', 'thrust', 'idle'],
+        },
+        {
+          who: 'Slinger',
+          make: () => s.design.militia.build(s.teamColor, 'slinger'),
+          acts: ['walk', 'sling', 'idle'],
+        },
+        {
+          who: 'Javelineer',
+          make: () => s.design.militia.build(s.teamColor, 'javelineer'),
+          acts: ['walk', 'throw', 'idle'],
+        },
       ];
-      acts.forEach(({ m }, i) => {
-        m.root.position.set((i % 5) * 1.3 - 2.6, 0, Math.floor(i / 5) * 1.6 - 0.8);
-        group.add(m.root);
-      });
-      const preview = showcase(s, group, 4.6, 0.32, 0.85, 0.35);
+      const figures: { m: HumanModel; action: HumanAction; i: number }[] = [];
+      let i = 0;
+      rows.forEach((row, r) =>
+        row.acts.forEach((action, c) => {
+          const m = row.make();
+          if (m.shield) m.shield.visible = true;
+          const x = (c - 2) * 1.5;
+          const z = (r - 4) * 1.55;
+          m.root.position.set(x, 0, z);
+          group.add(m.root);
+          const clip = motionLabel(variant.set, action, m.tool);
+          const label = textSprite(`${row.who} · ${action}`, clip);
+          label.position.set(x, 0.05, z + 0.55);
+          group.add(label);
+          figures.push({ m, action, i: i++ });
+        }),
+      );
+      const preview = showcase(s, group, 9, 0.62, 0.95, 0.2);
       return withUpdate(preview, (_dt, time) => {
         // This preview plays its own set; the rest of the lab keeps the pick.
         setMotionSet(variant.set);
-        acts.forEach(({ m, action, rate }, i) =>
+        for (const { m, action, i: k } of figures) {
+          const rate =
+            action === 'walk' || action === 'carry' ? 0.9 : action === 'idle' || action === 'tend' ? 1 : 0.6;
           animateHuman(m, {
             action,
-            walkPhase: time * 0.9 * rate,
-            swing: (time * rate) % 1,
-            time: time + i * 1.7,
-            load: 'wood',
-            style: (i * 0.6180339887) % 1,
-          }),
-        );
+            walkPhase: time * rate,
+            swing: (time * rate + k * 0.13) % 1,
+            time: time + k * 1.7,
+            load: action === 'carry' && k % 2 ? 'stone' : 'wood',
+            style: (k * 0.6180339887) % 1,
+          });
+        }
         setMotionSet(before);
       });
     }
@@ -1776,4 +1815,37 @@ function mapPaintSlotFree(): boolean {
   if (now - lastMapPaint < 250) return false;
   lastMapPaint = now;
   return true;
+}
+
+/** What plays for an action in a set: the library clip's name, or "ours" (hand-keyed). */
+function motionLabel(set: MotionSet | null, action: HumanAction, tool: HumanTool): string {
+  if (!set || set.keep?.[tool]?.includes(action)) return 'ours';
+  if (action === 'idle' && (tool === 'spear' || tool === 'club') && set.guard)
+    return `library: ${set.guard.clip}`;
+  const use = set.actions[action];
+  return use ? `library: ${use.clip}` : 'ours';
+}
+
+/** A flat label lying on the ground: a title and a smaller second line. */
+function textSprite(title: string, sub: string): Mesh {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = 'rgba(20, 14, 8, 0.72)';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = '#f6e6c4';
+    ctx.font = 'bold 46px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, 256, 56);
+    ctx.fillStyle = sub === 'ours' ? '#ffd27a' : '#9fd4ff';
+    ctx.font = '34px Georgia, serif';
+    ctx.fillText(sub, 256, 104);
+  }
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  const mesh = new Mesh(new PlaneGeometry(1.4, 0.35), new MeshBasicMaterial({ map: tex, transparent: true }));
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
 }

@@ -53,7 +53,7 @@ export const MOTION_STYLES: readonly MotionStyle[] = [
     id: 'motion-library',
     name: 'Motion Library',
     description:
-      'Motion-captured style animation from the Quaternius Universal Animation Library (free CC0), retargeted onto our own skeleton: a natural walk, carrying in both arms, real tree chopping, kneeling to build, watering, picking up, resting with arms folded or talking, sword-style club blows and an overhand javelin throw. Our own animation stays where the library has nothing better (spear lunge, sling, pickaxe, riding). Works on every body, ours or ready-made.',
+      'Motion-captured style clips (Quaternius Universal Animation Library, free CC0) on our own skeleton. The preview shows every unit doing each action, labelled. Walk: Walk_Loop, a natural stride, tool on the shoulder. Carry: Walk_Carry_Loop, the load held in both arms. Chop: TreeChopping_Loop, a full two-handed swing at the trunk. Pick up: PickUp_Table, bending to lift. Rest: Idle_Loop, arms folded or talking, a different one per person. Build: Fixing_Kneeling, kneeling and working at the wall. Forester: Farm_Watering. Clubman: Sword_Regular_A, a slashing blow. Javelineer: OverhandThrow. Spear, club and sling soldiers at rest: Sword_Idle (on guard). Ours (yellow label) where the library has nothing better: the miner’s pickaxe, the spear lunge, the sling whirl and riding.',
     round: 1,
     set: LIBRARY,
   },
