@@ -32,6 +32,11 @@ export interface MotionUse {
   readonly impact?: number;
   /** The tool's turn in the hand for this clip (the hand bone differs from our keyed grip). */
   readonly tool?: readonly [number, number, number];
+  /**
+   * The part of the clip (0–1) a timed action keeps working in, played back and forth: a clip
+   * that kneels down first and stands up at the end loops only its kneeling work.
+   */
+  readonly span?: readonly [number, number];
 }
 
 export interface MotionSet {

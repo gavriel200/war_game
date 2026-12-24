@@ -527,26 +527,26 @@ const THRUST_KEYS: readonly Key[] = [
  * spear raised over the shoulder, point down, and driven down and forward at the foe's chest.
  */
 const THRUST_HIGH_KEYS: readonly Key[] = [
-  key(0, { ...THRUST_LAND, rShoulder: [-2.1, 0, -0.2], rElbow: [-0.35, 0, 0] }),
-  key(0.25, {
+  key(0, { ...THRUST_LAND, rShoulder: [-1.9, 0, -0.25], rElbow: [-0.2, 0, 0] }),
+  key(0.3, {
     ...THRUST_LAND,
-    ...spine(0.2, -0.2),
-    rShoulder: [-2.3, 0, -0.3],
-    rElbow: [-0.7, 0, 0],
-    lift: -0.08,
+    ...spine(0.15, -0.15),
+    rShoulder: [-2.0, 0, -0.3],
+    rElbow: [-0.6, 0, 0],
+    lift: -0.07,
   }),
-  key(0.6, {
+  key(0.65, {
     ...spine(-0.05, 0.3),
     neck: [-0.05, -0.25, 0],
-    rShoulder: [-2.9, 0, -0.5],
-    rElbow: [-1.6, 0, 0],
+    rShoulder: [-2.6, 0, -0.45],
+    rElbow: [-1.2, 0, 0],
     lHip: [-0.3, 0, 0],
     lKnee: [0.25, 0, 0],
     rHip: [0.15, 0, 0],
     rKnee: [0.3, 0, 0],
     lift: -0.03,
   }),
-  key(1, { ...THRUST_LAND, rShoulder: [-2.1, 0, -0.2], rElbow: [-0.35, 0, 0] }, 'in'),
+  key(1, { ...THRUST_LAND, rShoulder: [-1.9, 0, -0.25], rElbow: [-0.2, 0, 0] }, 'in'),
 ];
 
 /** A quick double jab: two short pokes from the hip, the feet planted. */
@@ -615,10 +615,12 @@ const wrist = { pitch: 0, yaw: 0 };
 const THRUST_WRISTS: readonly (readonly (readonly [number, number, number])[])[] = [
   THRUST_WRIST,
   [
-    [0, 1.2, 0],
-    [0.25, 1.3, 0],
-    [0.6, 1.0, -0.3],
-    [1, 1.2, 0],
+    [0, 0.77, 0],
+    [0.3, 1.07, 0],
+    [0.65, 2.17, -0.2],
+    // The arm eases in late (key 'in'): the wrist holds the point down until it drives.
+    [0.9, 2.0, -0.1],
+    [1, 0.77, 0],
   ],
   [
     [0, -0.4, 0],
@@ -884,7 +886,20 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
       r.copy(tmpHand);
     }
     const keep = motion.posture ?? 1;
-    for (const j of ['torso', 'chest', 'neck'] as const) p.angles[j][0] *= keep;
+    // Only a joint's plain forward lean is damped: on a joint twisted round (a spinning slash)
+    // scaling the Euler x tips the body over sideways or backward (it threw a slashing clubman
+    // flat on his back), so the damping fades out as the twist grows.
+    const damp = (a: [number, number, number], k: number): number => {
+      const straight = Math.cos(a[1]) ** 2 * Math.cos(a[2]) ** 2;
+      return a[0] * (1 - k) * straight;
+    };
+    for (const j of ['torso', 'chest', 'neck'] as const) p.angles[j][0] -= damp(p.angles[j], keep);
+    // The hips lean less too (the library's lunges read as dives on our people), the legs
+    // turning back by as much so the feet stay where they were.
+    const lean = damp(p.angles.hips, (1 + keep) / 2);
+    p.angles.hips[0] -= lean;
+    p.angles.lHip[0] += lean;
+    p.angles.rHip[0] += lean;
     // On the move the tool still rides the shoulder (the javelin trails), as in our own walk.
     if (s.action === 'walk') {
       if (m.tool === 'javelin') set(p, 'rElbow', -0.45, 0, 0);
@@ -1003,7 +1018,8 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   }
   // The javelin lies along the throw, across the forearm; it's gone from the hand while in the air.
   else if (s.action === 'throw') {
-    m.handTool.rotation.set(-Math.PI / 2, 0, 0);
+    // Point forward through the wind-up (a frame strip showed it held tip-backward).
+    m.handTool.rotation.set(Math.PI / 2, 0, 0);
     m.handTool.visible = s.swing >= THROWN_UNTIL;
   }
   // The sling: whirled flat round the hand (cords thrown out), hanging slack otherwise.
@@ -1025,6 +1041,12 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
 
 const clipHands = { lHand: new Quaternion(), rHand: new Quaternion() };
 const tmpHand = new Quaternion();
+
+/**
+ * Where in the swing the next blow takes over (callers count a blow as the swing passes it):
+ * in the recovery after the impact, not at the impact itself, so a blow lands in its own pose.
+ */
+export const BLOW_TURN = 0.4;
 
 /** Which of `n` blows this one is: in turn, each person starting at their own. */
 function blowIndex(s: HumanAnimState, n: number): number {
@@ -1067,8 +1089,14 @@ function clipTime(set: MotionSet, use: MotionUse, s: HumanAnimState): number {
     case 'thrust':
     case 'sling':
       return s.swing + (use.impact ?? 0);
-    default:
-      return s.time / clipSeconds(set.library, use.clip);
+    default: {
+      const secs = clipSeconds(set.library, use.clip);
+      if (!use.span) return s.time / secs;
+      // Back and forth inside the span, at the clip's own pace.
+      const [a, b] = use.span;
+      const u = (s.time / (secs * (b - a))) % 2;
+      return a + (u < 1 ? u : 2 - u) * (b - a);
+    }
   }
 }
 

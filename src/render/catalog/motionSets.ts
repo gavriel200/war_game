@@ -15,18 +15,27 @@ export interface MotionStyle extends VariantMeta {
   readonly set: MotionSet | null;
 }
 
+/**
+ * Axe and club held along the forearm in the clips (frame strips showed the old quarter turn
+ * stood the handle straight up at the blow, the axe never meeting the trunk); the javelin keeps
+ * its quarter turn so it lies along the throw.
+ */
+const GRIP_ALONG = [0, 0, 0] as const;
+
 const LIBRARY: MotionSet = {
   library: CLIPS,
   actions: {
     walk: { clip: 'Walk_Loop' },
     carry: { clip: 'Walk_Carry_Loop' },
     idle: { clip: 'Idle_Loop' },
-    chop: { clip: 'TreeChopping_Loop', impact: 0.45, tool: [-Math.PI / 2, 0, 0] },
-    chopLow: { clip: 'TreeChopping_Loop', impact: 0.45, tool: [-Math.PI / 2, 0, 0] },
-    hammer: { clip: 'Fixing_Kneeling', tool: [-Math.PI / 2, 0, 0] },
+    chop: { clip: 'TreeChopping_Loop', impact: 0.45, tool: GRIP_ALONG },
+    chopLow: { clip: 'TreeChopping_Loop', impact: 0.45, tool: GRIP_ALONG },
+    // Kneeling at the work: the clip kneels down first and stands at the end (strips showed
+    // builders bobbing up and down every 5 s), so only its kneeling part loops.
+    hammer: { clip: 'Fixing_Kneeling', tool: [-Math.PI / 2, 0, 0], span: [0.2, 0.78] },
     pickup: { clip: 'PickUp_Table' },
     tend: { clip: 'Farm_Watering' },
-    strike: { clip: 'Sword_Regular_A', impact: 0.5, tool: [-Math.PI / 2, 0, 0] },
+    strike: { clip: 'Sword_Regular_A', impact: 0.63, tool: GRIP_ALONG },
     throw: { clip: 'OverhandThrow', impact: 0.55, tool: [-Math.PI / 2, 0, 0] },
   },
   idles: [{ clip: 'Idle_Loop' }, { clip: 'Idle_FoldArms_Loop' }, { clip: 'Idle_Talking_Loop' }],
@@ -36,10 +45,12 @@ const LIBRARY: MotionSet = {
   // Blows in turn (user: "2–3 animations for attack… more live"): three club blows, the throw
   // from the library and ours.
   variants: {
+    // Impacts read off frame strips (/strip.html): where in each clip the club meets the foe.
     strike: [
-      { clip: 'Sword_Regular_A', impact: 0.5, tool: [-Math.PI / 2, 0, 0] },
-      { clip: 'Sword_Regular_B', impact: 0.5, tool: [-Math.PI / 2, 0, 0] },
-      { clip: 'Sword_Attack', impact: 0.45, tool: [-Math.PI / 2, 0, 0] },
+      { clip: 'Sword_Regular_A', impact: 0.63, tool: GRIP_ALONG },
+      { clip: 'Melee_Hook', impact: 0.85, tool: GRIP_ALONG },
+      { clip: 'Sword_Regular_B', impact: 0, tool: GRIP_ALONG },
+      { clip: 'Sword_Attack', impact: 0.75, tool: GRIP_ALONG },
     ],
     throw: [{ clip: 'OverhandThrow', impact: 0.55, tool: [-Math.PI / 2, 0, 0] }, null],
   },
