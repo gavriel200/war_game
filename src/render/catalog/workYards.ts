@@ -178,7 +178,7 @@ export function mineYard(team: number): WorkshopModel & Leveled {
   d.only(1, readyProp(TENT, team, -1.1, -0.9, 0.2, 1.7));
   const shaft = new Kit();
   windlass(shaft, 0.9, -0.85);
-  worker(shaft, 0.9, -0.35, Math.PI, 'lift', 2);
+  worker(shaft, 0.9, -0.35, Math.PI, 'lift', 2, team);
   d.from(1, shaft);
   d.when((l) => l >= 2 && l <= 3, body(MINE, team, -0.75, -0.75, 2.1, 1.8));
   d.when((l) => l >= 4, body(MINE, team, -0.7, -0.62, 2.3, 1.95));
@@ -187,7 +187,7 @@ export function mineYard(team: number): WorkshopModel & Leveled {
   const face = new Kit();
   face.stone(0.32, -1.45, 0.2, 0.9, STONE_DARK);
   face.stone(0.22, -1.2, 0.12, 1.2, STONE);
-  worker(face, -1.0, 0.85, -Math.PI / 2, 'pick', 1);
+  worker(face, -1.0, 0.85, -Math.PI / 2, 'pick', 1, team);
   oreHeap(face, 0.2, 1.1, 0.25);
   d.from(1, face);
   // II: a barrow and stone piled; III: an ore cart on its planks, the stamp mill crushing.
@@ -195,7 +195,7 @@ export function mineYard(team: number): WorkshopModel & Leveled {
   d.from(2, readyProp(STONE_PILE, team, 1.5, 1.15, 0.3, 1.2));
   const mill = new Kit();
   stampMill(mill, 1.35, 0.2);
-  worker(mill, 0.75, 0.2, Math.PI / 2, 'lift', 3);
+  worker(mill, 0.75, 0.2, Math.PI / 2, 'lift', 3, team);
   d.from(3, mill);
   d.from(3, prop('Stall_Cart_Empty', -0.35, 0.45, 0.2, 0.32));
   const ore = new Kit();
@@ -209,7 +209,7 @@ export function mineYard(team: number): WorkshopModel & Leveled {
   d.from(5, readyProp(CRATE_OPEN, team, 1.45, -1.25, 0.2, 1.0));
   d.from(5, prop('Lantern_Wall', 0.25, -0.15, 0, 0.5, 1.0));
   const smith = new Kit();
-  worker(smith, -1.0, 0.05, -Math.PI / 2, 'hammer', 4);
+  worker(smith, -1.0, 0.05, -Math.PI / 2, 'hammer', 4, team);
   d.from(5, smith);
   return finish(d, [-1.85, 0.45, -1.55, 0.25, 2.2]);
 }
@@ -259,7 +259,7 @@ export function nurseryYard(team: number): ForesterModel & Leveled {
   }
   // Someone watering from the first day; the well from II; a cart of saplings to plant out (III).
   const water = new Kit();
-  worker(water, 0.15, 1.15, Math.PI / 2, 'water', 1);
+  worker(water, 0.15, 1.15, Math.PI / 2, 'water', 1, team);
   d.from(1, water);
   d.from(2, readyProp(WELL, team, -1.35, 0.1, 0.3, 0.9));
   d.from(3, prop('Stall_Cart_Empty', 1.35, -1.05, 0.1, 0.3));
@@ -275,7 +275,7 @@ export function nurseryYard(team: number): ForesterModel & Leveled {
   skep(hives, -1.15, 1.2);
   d.from(4, hives);
   const digger = new Kit();
-  worker(digger, -0.55, 0.3, 0.4, 'pick', 3);
+  worker(digger, -0.55, 0.3, 0.4, 'pick', 3, team);
   d.from(5, digger);
   d.from(4, banner(new Kit(), team, 1.68, 1.4, 0.3, 0.2, 0.5, -Math.PI / 2));
   return finish(d, [-1.75, -0.2, -1.45, -0.05, 2.1]);
@@ -327,19 +327,19 @@ export function buildersWorks(team: number): BuilderYardModel & Leveled {
   d.from(4, body(STAGE_C, team, 0.85, -0.85, 1.6, 1.5));
   // Hands at work: one hammering at the frame, one sawing on trestles.
   const crew = new Kit();
-  worker(crew, 0.85, 0.05, Math.PI, 'hammer', 1);
+  worker(crew, 0.85, 0.05, Math.PI, 'hammer', 1, team);
   d.from(1, crew);
   const saw = new Kit();
   saw.box(0.9, 0.05, 0.2, TIMBER_FRESH, -0.55, 0.5, 0.75);
   for (const s of [-1, 1]) saw.box(0.06, 0.48, 0.3, TIMBER_DARK, -0.55 + s * 0.35, 0.24, 0.75);
-  worker(saw, -0.55, 1.15, Math.PI, 'saw', 2);
+  worker(saw, -0.55, 1.15, Math.PI, 'saw', 2, team);
   d.from(2, saw);
   // Timber and stone stacked by the gate; a ladder; the lime pit (III); the crane (IV); stone (V).
   d.from(2, readyProp(LUMBER, team, 1.45, 0.75, 0.4, 1.0));
   d.from(2, readyProp(LADDER, team, 1.6, -0.15, -0.3, 1.1));
   const lime = new Kit();
   limePit(lime, -1.35, 0.35);
-  worker(lime, -1.35, 0.85, Math.PI, 'lift', 3);
+  worker(lime, -1.35, 0.85, Math.PI, 'lift', 3, team);
   d.from(3, lime);
   const crane = new Kit();
   treadwheelCrane(crane, 0.15, -0.35, 0.3);
@@ -397,7 +397,7 @@ export function cloisterGarden(team: number): ScriptoriumModel & Leveled {
   // A scholar at the lectern from the first day; herb beds (II on); the well (III).
   const study = new Kit();
   lectern(study, 0.95, 0.75, -0.3);
-  worker(study, 0.8, 1.15, Math.PI - 0.3, 'write', 2);
+  worker(study, 0.8, 1.15, Math.PI - 0.3, 'write', 2, team);
   d.from(1, study);
   for (let lv = 2; lv <= 5; lv++) {
     const k = new Kit();
@@ -407,7 +407,7 @@ export function cloisterGarden(team: number): ScriptoriumModel & Leveled {
     d.only(lv, k);
   }
   const gardener = new Kit();
-  worker(gardener, -0.75, 0.6, -Math.PI / 2, 'water', 1);
+  worker(gardener, -0.75, 0.6, -Math.PI / 2, 'water', 1, team);
   d.from(2, gardener);
   d.from(3, readyProp(WELL, team, 0.15, 0.3, 0.3, 0.85));
   d.from(3, prop('Table_Large', 1.4, 0.0, Math.PI / 2, 0.42));
@@ -449,7 +449,7 @@ export function guildCourtyard(team: number): GuildHallModel {
   // The board where work is posted, a master and an apprentice (I on).
   const board = new Kit();
   noticeBoard(board, team, 1.2, 0.95, -0.4);
-  worker(board, 0.8, 0.4, 2.4, 'sweep', 1);
+  worker(board, 0.8, 0.4, 2.4, 'sweep', 1, team);
   d.from(1, board);
   // II: a table and benches where the gangs are made up; III: a cart of tools, barrels.
   d.from(2, prop('Table_Large', -0.85, 0.85, 0, 0.42));
@@ -457,14 +457,14 @@ export function guildCourtyard(team: number): GuildHallModel {
   d.from(3, prop('Stall_Cart_Empty', 1.35, -0.85, 0.1, 0.3));
   d.from(3, readyProp(BARREL, team, 1.55, -0.15, 0, 1.0));
   const porter = new Kit();
-  worker(porter, 0.65, -0.5, -0.6, 'lift', 2);
+  worker(porter, 0.65, -0.5, -0.6, 'lift', 2, team);
   d.from(3, porter);
   // IV: the well and the banner; V: crates of tools, a second hand hammering a bench.
   d.from(4, readyProp(WELL, team, 0.25, 0.55, 0.2, 0.8));
   d.from(4, banner(new Kit(), team, -1.82, 1.45, -0.1, 0.22, 0.55, Math.PI / 2));
   d.from(5, readyProp(CRATE_SMALL, team, 1.55, 0.3, 0.3, 1.0));
   const joiner = new Kit();
-  worker(joiner, -1.4, 0.4, Math.PI / 2, 'hammer', 3);
+  worker(joiner, -1.4, 0.4, Math.PI / 2, 'hammer', 3, team);
   d.from(5, joiner);
   return finish(d, [-1.85, 0.45, -1.55, 0.2, 2.4]);
 }
@@ -493,7 +493,7 @@ export function marketYard(team: number): Leveled {
   d.from(5, body(MARKET, team, -0.6, -0.85, 2.7, 1.65, true));
   // A trader weighing and stacking from day one; carts and crates come and go.
   const trader = new Kit();
-  worker(trader, 0.2, 0.25, Math.PI, 'lift', 1);
+  worker(trader, 0.2, 0.25, Math.PI, 'lift', 1, team);
   d.from(1, trader);
   d.from(2, prop('Stall_Cart_Empty', 1.45, -0.75, 0.1, 0.32));
   d.from(2, readyProp(SACK, team, 1.45, -0.7, 0, 1.0));
@@ -505,7 +505,7 @@ export function marketYard(team: number): Leveled {
   d.from(4, banner(new Kit(), team, -2.12, 1.45, -0.1, 0.22, 0.55, Math.PI / 2));
   d.from(5, readyProp(BARREL, team, -1.95, -0.2, 0, 1.0));
   const porter = new Kit();
-  worker(porter, -0.4, 0.55, -2.2, 'lift', 4);
+  worker(porter, -0.4, 0.55, -2.2, 'lift', 4, team);
   d.from(5, porter);
   for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 0.75, -1.6, -0.1, 2.3));
   const fin = d.done();
@@ -570,7 +570,7 @@ export function javelinField(team: number): HallModel & Leveled {
   d.from(4, readyProp(BUCKET_ARROWS, team, -0.85, -0.3, 0.1, 1.2));
   // A lad fetching javelins back from the targets (III on), a straw bale backstop (IV), the banner.
   const fetch = new Kit();
-  worker(fetch, 1.05, 0.4, Math.PI / 2, 'lift', 2);
+  worker(fetch, 1.05, 0.4, Math.PI / 2, 'lift', 2, team);
   d.from(3, fetch);
   const bales = new Kit();
   for (const z of [-0.7, 0.4]) bales.box(0.3, 0.3, 0.6, STRAW, 1.85, 0.15, z);
@@ -611,7 +611,7 @@ export function storeYard(team: number): Leveled {
   d.from(5, body(HOME_B, team, -0.7, -0.75, 1.85, 1.5, true));
   d.from(4, footing(-0.7, -0.75, 1.95, 1.4));
   const porter = new Kit();
-  worker(porter, 0.35, 0.2, Math.PI * 0.8, 'lift', 1);
+  worker(porter, 0.35, 0.2, Math.PI * 0.8, 'lift', 1, team);
   d.from(1, porter);
   d.from(2, readyProp(WHEELBARROW, team, 1.25, -1.0, 0.4, 1.1));
   d.from(3, readyProp(BARREL, team, 0.55, -1.2, 0, 0.9));
@@ -621,7 +621,7 @@ export function storeYard(team: number): Leveled {
   d.from(4, lift);
   d.from(4, banner(new Kit(), team, -1.72, 1.4, 0.3, 0.2, 0.5, Math.PI / 2));
   const sweeper = new Kit();
-  worker(sweeper, -0.9, 0.35, 0.8, 'sweep', 3);
+  worker(sweeper, -0.9, 0.35, 0.8, 'sweep', 3, team);
   d.from(5, sweeper);
   return finish(d, [-1.75, 0.35, -1.45, 0.05, 2.2]);
 }
@@ -677,7 +677,7 @@ export function stableYard(team: number): Leveled {
     );
   // A groom brushing (I on), hay stacked, a trough; a stable hand with hay (III); a farrier (IV).
   const groom = new Kit();
-  worker(groom, 0.55, 0.0, -Math.PI / 2, 'sweep', 2);
+  worker(groom, 0.55, 0.0, -Math.PI / 2, 'sweep', 2, team);
   d.from(1, groom);
   const hay = new Kit();
   hay.box(0.5, 0.35, 0.4, STRAW, -1.9, 0.18, 0.6);
@@ -689,11 +689,11 @@ export function stableYard(team: number): Leveled {
     d.when((l) => l >= 4 === stone, k);
   }
   const hand = new Kit();
-  worker(hand, -1.4, 1.0, 0.5, 'lift', 3);
+  worker(hand, -1.4, 1.0, 0.5, 'lift', 3, team);
   d.from(3, hand);
   d.from(4, prop('Anvil', -0.6, 0.9, 0.3, 0.42));
   const farrier = new Kit();
-  worker(farrier, -0.6, 1.3, Math.PI, 'hammer', 4);
+  worker(farrier, -0.6, 1.3, Math.PI, 'hammer', 4, team);
   d.from(4, farrier);
   d.from(2, prop('Bucket_Wooden_1', -0.25, -0.65, 0, 0.55));
   d.from(4, banner(new Kit(), team, -2.52, 1.45, 0.0, 0.24, 0.6, Math.PI / 2));

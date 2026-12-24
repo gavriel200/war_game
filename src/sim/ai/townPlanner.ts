@@ -275,13 +275,30 @@ export function townWall(world: World, me: PlayerId, hall: Building, reach = 26)
   // Each side's own margin (north, east, south, west): a side with something in the
   // way (trees, rocks) moves out on its own until every stretch can be laid.
   // Room to grow: later buildings must fit inside (user: buildings outside the walls make no sense).
-  const m = [GROW, GROW, GROW, GROW];
-  const MAX = GROW + 10;
-  for (let tries = 0; tries < 48; tries++) {
-    const x0 = Math.round(minX - (m[3] ?? GROW));
-    const x1 = Math.round(maxX + (m[1] ?? GROW));
-    const z0 = Math.round(minZ - (m[2] ?? GROW));
-    const z1 = Math.round(maxZ + (m[0] ?? GROW));
+  // Several starting margins: sides only ever move out, so a start that meets a blocked band
+  // (trees, rocks, another building) can miss a fit a little closer in.
+  for (const start of [GROW, GROW - 1, GROW - 2, GROW - 3, GROW + 3]) {
+    const found = wallAt(world, start, { minX, maxX, minZ, maxZ }, width, gap);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function wallAt(
+  world: World,
+  start: number,
+  box: { minX: number; maxX: number; minZ: number; maxZ: number },
+  width: number,
+  gap: number,
+): TownWall | undefined {
+  const { minX, maxX, minZ, maxZ } = box;
+  const m = [start, start, start, start];
+  const MAX = start + 12;
+  for (let tries = 0; tries < 60; tries++) {
+    const x0 = Math.round(minX - (m[3] ?? start));
+    const x1 = Math.round(maxX + (m[1] ?? start));
+    const z0 = Math.round(minZ - (m[2] ?? start));
+    const z1 = Math.round(maxZ + (m[0] ?? start));
     const gx = Math.round((x0 + x1) / 2);
     // North and south in two halves round a gate-wide gap (gates go in the gaps, so
     // nobody is ever walled in while the gates are built).
@@ -342,7 +359,7 @@ export function townWall(world: World, me: PlayerId, hall: Building, reach = 26)
           { x: gx, z: z0 },
         ],
       };
-    const next = (m[bad.side] ?? GROW) + 1;
+    const next = (m[bad.side] ?? start) + 1;
     if (next > MAX) return undefined;
     m[bad.side] = next;
   }

@@ -1,0 +1,207 @@
+/**
+ * People at work in the building yards (user: "workers not cubes please… if
+ * you are adding people who help the horse, make sure they look better than
+ * cubes… have them walk"). Real people on our rig, dressed for their trade,
+ * doing our real animations (the picked Animation option) by themselves,
+ * some at a station, some walking a round of the yard with a load.
+ *
+ * Each figure batches itself into one skinned draw (AutoBatch skin mode) and
+ * is marked `noBatch`, so the building's own batch leaves it alone. Scenery
+ * only: nothing in the World knows about them.
+ */
+import { CircleGeometry, Group, Mesh, MeshLambertMaterial, type Object3D } from 'three';
+import { AutoBatch } from '../batching/autoBatch';
+import { animateHuman, type HumanAction } from '../models/humanAnimation';
+import { dressHuman, type Outfit } from '../models/humanBody';
+import { createHumanRig, DEFAULT_PROPORTIONS, type HumanTool } from '../models/humanRig';
+
+/** What a yard person does: a station job, or walking a round (carrying or not). */
+export type YardJob =
+  'chop' | 'chopLow' | 'hammer' | 'pound' | 'mine' | 'tend' | 'pickup' | 'idle' | 'walk' | 'carry';
+
+/** Who they are: the clothes of their trade. */
+export type YardLook = 'labourer' | 'smith' | 'scholar' | 'groom' | 'carter' | 'woman' | 'soldier';
+
+export interface YardPersonSpec {
+  job: YardJob;
+  look?: YardLook;
+  /** Where they stand and which way they face (0 = +z); walkers start at the first path point. */
+  x?: number;
+  z?: number;
+  yaw?: number;
+  /** A closed round walked at a stroll (walk / carry). */
+  path?: readonly (readonly [number, number])[];
+  seed?: number;
+  team?: number;
+}
+
+const SKINS = [0xe2b48c, 0xc99670, 0xd8a47a] as const;
+const HAIRS = [0x4a3020, 0x6a4a2a, 0x2a2018, 0x8a6a3a] as const;
+const DIRT = new MeshLambertMaterial({ color: 0x8a7050 });
+/** People in the yards are a little smaller than units, so they read as scenery. */
+const SCALE = 0.9;
+const STRIDE = 1.15;
+const SPEED = 0.8;
+
+function outfit(look: YardLook, team: number, seed: number): Outfit {
+  const skin = SKINS[seed % SKINS.length] ?? 0xe2b48c;
+  const hair = HAIRS[seed % HAIRS.length] ?? 0x4a3020;
+  const base: Outfit = {
+    build: seed % 3 === 0 ? 'broad' : 'normal',
+    skin,
+    hair,
+    hairStyle: 'short',
+    shirt: 0xd9cdb0,
+    sleeves: 'rolled',
+    trousers: 0x5a4a3a,
+    boots: 0x3b2a1e,
+    belt: 0x4a3426,
+  };
+  switch (look) {
+    case 'smith':
+      return { ...base, build: 'broad', hairStyle: 'bald', beard: hair, apron: 0x5a3a22, shirt: 0x8a7a64 };
+    case 'scholar':
+      return { ...base, shirt: 0x6a5a48, sleeves: 'long', dress: 0x5a4a3a, hood: team, belt: 0x3a2a1e };
+    case 'groom':
+      return { ...base, shirt: team, vest: 0x6a4428, hat: { kind: 'straw', color: 0xd9b765 } };
+    case 'carter':
+      return { ...base, shirt: 0x8a6a48, vest: 0x5e3d24, hat: { kind: 'knitCap', color: team } };
+    case 'woman':
+      return {
+        ...base,
+        build: 'slim',
+        hairStyle: 'long',
+        shirt: team,
+        sleeves: 'long',
+        dress: 0x6a5a48,
+        apron: 0xefe6d0,
+        hat: { kind: 'kerchief', color: 0xece0c4 },
+      };
+    case 'soldier':
+      return {
+        ...base,
+        shirt: team,
+        sleeves: 'long',
+        tunicSkirt: team,
+        vest: 0x6a4428,
+        hat: { kind: 'coif', color: team },
+      };
+    case 'labourer':
+      return seed % 2
+        ? { ...base, shirt: team, hat: { kind: 'leatherCap', color: 0x6a4428 } }
+        : { ...base, vest: 0x6a4428, hat: { kind: 'knitCap', color: team } };
+  }
+}
+
+function toolFor(job: YardJob): HumanTool {
+  switch (job) {
+    case 'chop':
+    case 'chopLow':
+      return 'axe';
+    case 'mine':
+      return 'pickaxe';
+    case 'hammer':
+    case 'pound':
+      return 'hammer';
+    default:
+      return 'none';
+  }
+}
+
+/** The animation for a job (a smith pounds with the pick swing, the hammer in hand). */
+function actionFor(job: YardJob): HumanAction {
+  switch (job) {
+    case 'pound':
+      return 'mine';
+    case 'walk':
+      return 'walk';
+    default:
+      return job;
+  }
+}
+
+/** Length of a closed path and the point/heading at distance `d` along it. */
+function along(
+  path: readonly (readonly [number, number])[],
+  d: number,
+): { x: number; z: number; yaw: number } {
+  let total = 0;
+  const legs: number[] = [];
+  for (let i = 0; i < path.length; i++) {
+    const a = path[i] ?? [0, 0];
+    const b = path[(i + 1) % path.length] ?? [0, 0];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    legs.push(len);
+    total += len;
+  }
+  let rest = ((d % total) + total) % total;
+  for (let i = 0; i < path.length; i++) {
+    const len = legs[i] ?? 0;
+    const a = path[i] ?? [0, 0];
+    const b = path[(i + 1) % path.length] ?? [0, 0];
+    if (rest <= len || i === path.length - 1) {
+      const t = len > 0 ? rest / len : 0;
+      return {
+        x: a[0] + (b[0] - a[0]) * t,
+        z: a[1] + (b[1] - a[1]) * t,
+        yaw: Math.atan2(b[0] - a[0], b[1] - a[1]),
+      };
+    }
+    rest -= len;
+  }
+  return { x: 0, z: 0, yaw: 0 };
+}
+
+/** A working person for a yard (see the module comment). */
+export function yardPerson(spec: YardPersonSpec): Object3D {
+  const seed = spec.seed ?? 0;
+  const team = spec.team ?? 0x3a6fd8;
+  const job = spec.job;
+  const model = createHumanRig(DEFAULT_PROPORTIONS, toolFor(job));
+  dressHuman(model, outfit(spec.look ?? 'labourer', team, seed));
+  const holder = new Group();
+  holder.userData['noBatch'] = true;
+  const body = new Group();
+  body.scale.setScalar(SCALE);
+  body.add(model.root);
+  holder.add(body);
+  const path = spec.path && spec.path.length > 1 ? spec.path : null;
+  if (!path) {
+    holder.position.set(spec.x ?? 0, 0, spec.z ?? 0);
+    body.rotation.y = spec.yaw ?? 0;
+  }
+  // A worn patch under the feet; its draw drives the animation once a frame.
+  const patch = new Mesh(new CircleGeometry(0.32, 8).rotateX(-Math.PI / 2), DIRT);
+  patch.position.y = 0.012;
+  patch.receiveShadow = true;
+  body.add(patch);
+  const batch = new AutoBatch(body, {
+    scopes: [model.root, model.lHand, model.rHand, ...Object.values(model.joints)],
+    checkEvery: 3,
+    skin: body,
+  });
+  const style = (((seed * 0.6180339887) % 1) + 1) % 1;
+  const offset = seed * 1.7;
+  const action = actionFor(job);
+  let last = -1;
+  patch.onBeforeRender = () => {
+    const now = performance.now() / 1000;
+    if (now === last) return;
+    last = now;
+    const time = now + offset;
+    let walkPhase = 0;
+    if (path) {
+      const d = time * SPEED;
+      const p = along(path, d);
+      body.position.set(p.x, 0, p.z);
+      body.rotation.y = p.yaw;
+      walkPhase = d / STRIDE;
+    }
+    // Station work swings at about a blow a second and a half.
+    const swing = (time / 1.5) % 1;
+    animateHuman(model, { action, walkPhase, swing, time, style, load: 'wood' });
+    body.updateMatrixWorld(true);
+    batch.update();
+  };
+  return holder;
+}

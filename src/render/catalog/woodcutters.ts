@@ -1120,7 +1120,7 @@ function timberYard(team: number): WoodcuttersModel {
     choppingBlock(k, 0, 0);
     chips(k);
   });
-  worker(camp, -0.95, 0.95, -Math.PI / 2, 'axe', 1);
+  worker(camp, -0.95, 0.95, -Math.PI / 2, 'axe', 1, team);
   d.from(1, camp);
   const logs = new Kit();
   logs.group(1.3, -1.1, 0.1, (k) => logPile(k, 0, 0, 0.9, 2));
@@ -1131,7 +1131,7 @@ function timberYard(team: number): WoodcuttersModel {
   d.from(2, pit);
   d.from(2, prop('Workbench', 1.5, 0.1, -Math.PI / 2, 0.5));
   const bench = new Kit();
-  worker(bench, 1.05, 0.1, Math.PI / 2, 'hammer', 2);
+  worker(bench, 1.05, 0.1, Math.PI / 2, 'hammer', 2, team);
   d.from(2, bench);
   // III: sharpening at the grindstone, axes on pegs, planks stacked by the mill.
   const grind = new Kit();
@@ -1139,7 +1139,7 @@ function timberYard(team: number): WoodcuttersModel {
     grindstoneFrame(k);
     grindWheel(k);
   });
-  worker(grind, -0.3, 0.88, Math.PI, 'lift', 3);
+  worker(grind, -0.3, 0.88, Math.PI, 'lift', 3, team);
   d.from(3, grind);
   const rack = new Kit();
   axeRack(rack, 1.3, -0.2, 3);
@@ -1167,7 +1167,7 @@ function timberYard(team: number): WoodcuttersModel {
   d.from(5, prop('Workbench_Drawers', 1.35, 0.95, -Math.PI / 2, 0.6, 0));
   d.from(5, prop('Crate_Wooden', -1.55, -1.3, 0.2, 0.4));
   const sweeper = new Kit();
-  worker(sweeper, -0.7, 1.25, 0.6, 'sweep', 4);
+  worker(sweeper, -0.7, 1.25, 0.6, 'sweep', 4, team);
   d.from(5, sweeper);
   for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.8, 0.55, -1.5, 0.35, 2.4));
   const done = d.done();

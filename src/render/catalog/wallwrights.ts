@@ -1118,17 +1118,17 @@ function wallwrightsCompound(team: number): WallwrightModel {
   // The smith at the anvil before the forge (II on), the anvil itself a ready-made piece.
   d.add((l) => l >= 2, yardProp('Anvil', -0.45, -0.05, 0.2, 0.42));
   const smith = new Kit();
-  worker(smith, -0.45, 0.32, Math.PI, 'hammer', 3);
+  worker(smith, -0.45, 0.32, Math.PI, 'hammer', 3, team);
   d.add((l) => l >= 2, smith);
   // The carpenters, front left: stakes pointed at the block (I on), a gate leaf on trestles (II on).
   const stakeWork = new Kit();
   stakes(stakeWork, -1.25, 1.05, 4);
   stakeWork.cyl(0.16, 0.34, 0x5a4030, -1.45, 0.17, 0.55, undefined, 8);
-  worker(stakeWork, -1.05, 0.55, -Math.PI / 2, 'axe', 1);
+  worker(stakeWork, -1.05, 0.55, -Math.PI / 2, 'axe', 1, team);
   d.add(() => true, stakeWork);
   const trestles = new Kit();
   trestles.group(-0.95, 0.95, 0.12, (g) => gateOnTrestles(g, 0, 0));
-  worker(trestles, -0.25, 0.95, -Math.PI / 2, 'saw', 2);
+  worker(trestles, -0.25, 0.95, -Math.PI / 2, 'saw', 2, team);
   d.add((l) => l >= 2, trestles);
   // The mason's corner, back right: blocks waiting, a mason dressing one (III on, more at IV–V).
   const mason = new Kit();
@@ -1139,7 +1139,7 @@ function wallwrightsCompound(team: number): WallwrightModel {
   ] as const)
     mason.box(0.28, 0.2, 0.2, STONE_LIGHT_WALL, x, y, z);
   mason.box(0.36, 0.3, 0.3, STONE, 1.35, 0.15, -0.6);
-  worker(mason, 0.95, -0.6, Math.PI / 2, 'hammer', 4);
+  worker(mason, 0.95, -0.6, Math.PI / 2, 'hammer', 4, team);
   d.add((l) => l >= 3, mason);
   const moreStone = new Kit();
   for (const [x, z] of [
