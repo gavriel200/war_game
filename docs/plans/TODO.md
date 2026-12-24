@@ -54,6 +54,16 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 - [x] **Lab: the Strategic Map category froze the page** (four worlds built at once, 1024 px
       textures re-uploaded ten times a second): shared world, staggered painting, 3 repaints a second
 
+- [x] **Lab notes (2026-12-24, third batch):** javelin carry and livelier animation
+      (follow-through, weapon arm, head); woodcutters that grow every level (saw fixed);
+      wallwright buildings that are defenses (gatehouse, palisade fort); background town houses
+      and town scenes; Likeness far figures baked from the real models; HUD round 6 (edge-fixed
+      layout after Total War, Civ, AoE); ready-made people via Blender on our own rig
+- [ ] **Ready-made people, next:** jobs distinct at a glance (one character per job: worker,
+      miner, builder, scout, each soldier kind), tune colours and hands per character, more
+      packs (Quaternius Medieval Village characters, KayKit weapons and shields)
+- [ ] **Far figures:** per-coat horses in the Likeness (herds show one coat far away now)
+
 ## Next
 
 1. [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
@@ -72,15 +82,14 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       Parchment, Painted Keep) or round 4, **Woodcutters** round 3 (Sawyers' Lodge, Timber Yard
       Camp), **Wallwright** (Rampart Section now follows research; Defense Practice Yard),
       **Militia** round 3 (Hide Warband Refined, Painted Warband)
-- [ ] Lab picks: the ready-made options (Town Houses, Woodcutters, Training Yard, Throwing Range,
-      Watchtower, Mining Workshop): do they fit the game's look?
-- [ ] New lab notes (2026-12-24, still being written): Far-away People (match the main figures'
-      armour and colours, horses too), HUD (look again at Total War, Civilization and other RTS
-      HUDs), Town Houses (show them around buildings and roads in scenes; make them read as
-      background, not real buildings). Run /design-review when the user says the lab is done
-- [ ] Question: **people bodies.** The user wants ready-made models edited into our style.
-      KayKit's characters are chibi (big heads); Quaternius's are closer to ours but ship as
-      FBX/Blend: installing **Blender** would let us convert them (and any FBX pack)
+- [ ] Lab picks (2026-12-24, third batch): Militia (incl. ready-made Men-at-arms, Knights,
+      Northmen), Woodcutters (Forest Sawmill, Woodsmen's Longhouse, growing Sawyers' Lodge),
+      Wallwright (Gatehouse Yard, Palisade Fort), Town Houses (Quiet Homes, Faded Cottages, Tiny
+      Hamlet), Far-away People (Likeness), HUD round 6 (Warlord's Bar, Imperial Atlas, Keep &
+      Banner), People (ready-made Peasant, Ranger); plus the earlier ready-made buildings
+- [ ] Question: **ready-made people.** Which way for all people: our own figures improved, or
+      ready-made characters on our rig (Men-at-arms look best; KayKit/Quaternius chibi ones need
+      their heads shrunk)? If ready-made, which pack's look?
 - [ ] Question: may the camera keys be remapped so selected units get command-card hotkeys?
 - [ ] Lab picks still open: People Style (True to Life picked; the user wants better bodies:
       see the question above)
