@@ -11,7 +11,7 @@ import { createHumanRig, DEFAULT_PROPORTIONS, type HumanModel, type HumanTool } 
 import { shade } from '../models/modelKit';
 import type { VariantMeta } from './types';
 
-import { DATA as MONK } from '../prebuilt/data/monk';
+import { DATA as VILLAGER } from '../prebuilt/data/peasant';
 import { riggedPerson } from '../prebuilt/riggedPerson';
 
 export interface WorkerVariant extends VariantMeta {
@@ -145,11 +145,11 @@ export const WORKER_VARIANTS: readonly WorkerVariant[] = [
     })),
   },
   {
-    id: 'ready-peasant',
-    name: 'Ready-made Peasant',
+    id: 'ready-villager',
+    name: 'Ready-made Villager',
     description:
-      'A ready-made character (Quaternius RPG Characters, free CC0) on our own skeleton: a monk-like peasant in a plain wrapped tunic and rope belt, the sash in your team colour, our axe in hand and our animations. A try of ready-made people for the workers.',
-    round: 3,
-    build: (team) => riggedPerson(MONK, team, 'axe', { head: 0.72 }),
+      'A ready-made villager with true-to-life proportions (Quaternius Universal Base Character in the Peasant outfit, free CC0): linen shirt, laced jerkin, wrapped trousers and boots, hair and beard, worn on our own skeleton with our axe and our animations. The tunic takes your team colour.',
+    round: 5,
+    build: (team) => riggedPerson(VILLAGER, team, 'axe', { head: 1, lift: 0.2, sat: 0.15 }),
   },
 ];

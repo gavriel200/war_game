@@ -28,6 +28,8 @@ interface Job {
   team?: string[];
   recolor?: Record<string, string>;
   hue?: [number, number];
+  /** Object-name fragment of the garment to wear the team colour: its main fabric (most triangles) only. */
+  teamPart?: string;
 }
 
 const [file = '', id = ''] = process.argv.slice(2);
@@ -37,6 +39,43 @@ const job: Job = jobs.find((j) => j.id === id) ?? { id };
 const hueFrom = job.hue?.[0];
 const hueTo = job.hue?.[1];
 const data = JSON.parse(readFileSync(file, 'utf8')) as Export;
+// Unreal-style skeletons (Quaternius Universal Base Characters and outfits): bone names to the
+// RPG-pack names used below; fingers ride the fist, the ball of the foot the foot.
+const UE: [RegExp, string][] = [
+  [/^root$/, 'Root'],
+  [/^pelvis$/, 'Hips'],
+  [/^spine_0[12]$/, 'Abdomen'],
+  [/^spine_03$/, 'Torso'],
+  [/^neck_01$/, 'Neck'],
+  [/^Head$/, 'Head'],
+  [/^clavicle_([lr])$/, 'Shoulder.$1'],
+  [/^upperarm_([lr])$/, 'UpperArm.$1'],
+  [/^lowerarm_([lr])$/, 'LowerArm.$1'],
+  [/^(hand|index|middle|ring|pinky|thumb)\w*_([lr])$/, 'Fist.$2'],
+  [/^thigh_([lr])$/, 'UpperLeg.$1'],
+  [/^calf_([lr])$/, 'LowerLeg.$1'],
+  [/^(foot|ball)\w*_([lr])$/, 'Foot.$2'],
+];
+const rename = (n: string): string => {
+  for (const [re, to] of UE)
+    if (re.test(n)) return n.replace(re, to).replace(/\.l$/, '.L').replace(/\.r$/, '.R');
+  return n;
+};
+if (data.bones.pelvis) {
+  const bones: Export['bones'] = {};
+  // The first bone of each new name wins (hand_l over the fingers), with its own head and tail.
+  for (const [n, b] of Object.entries(data.bones)) {
+    const to = rename(n);
+    if (!bones[to] || n.startsWith('hand') || n.startsWith('foot'))
+      bones[to] = { ...b, parent: b.parent && rename(b.parent) };
+  }
+  data.bones = bones;
+  for (const t of data.tris) {
+    t.b = rename(t.b);
+    for (const vw of t.w ?? []) for (const e of vw) e[0] = rename(e[0]);
+  }
+}
+
 const bone = (n: string): V3 => {
   const b = data.bones[n];
   if (!b) throw new Error(`no bone ${n}`);
@@ -162,6 +201,7 @@ const byMaterial =
 let centers: V3[];
 let of: number[];
 let teamCluster: boolean[];
+let teamOnly: string | null = null;
 if (byMaterial) {
   const names = [...new Set(kept.map((t) => t.m ?? ''))];
   centers = names.map((n) => {
@@ -181,6 +221,18 @@ if (byMaterial) {
     const { h, sat, lum } = hue(m);
     return h0 >= 0 && sat > 0.2 && lum > 0.08 && (h0 <= h1 ? h >= h0 && h <= h1 : h >= h0 || h <= h1);
   });
+}
+if (job.teamPart) {
+  // The garment's own main colour, and nothing else, becomes the team's.
+  const counts = new Map<number, number>();
+  kept.forEach((t, i) => {
+    if (t.o.includes(job.teamPart ?? '')) counts.set(of[i] ?? 0, (counts.get(of[i] ?? 0) ?? 0) + 1);
+  });
+  // Every colour making up a good share of the garment (a hood is light and shade of one cloth).
+  const total = [...counts.values()].reduce((n, c) => n + c, 0);
+  teamCluster = centers.map((_, k) => (counts.get(k) ?? 0) >= total * 0.15);
+  // Only on that garment: the same colour elsewhere (boots, a belt) keeps its own.
+  teamOnly = job.teamPart;
 }
 // Our joints, in render/models/humanRig.ts JOINTS order (the skin indices point into it).
 const JOINTS = [
@@ -253,7 +305,7 @@ kept.forEach((t, i) => {
   const cluster = of[i] ?? 0;
   const col = centers[cluster] ?? [0.5, 0.5, 0.5];
   colors.push(Math.round(col[0] * 255), Math.round(col[1] * 255), Math.round(col[2] * 255));
-  team.push(teamCluster[cluster] ? 1 : 0);
+  team.push(teamCluster[cluster] && (teamOnly === null || t.o.includes(teamOnly)) ? 1 : 0);
 });
 
 let max = 0;

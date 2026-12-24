@@ -21,7 +21,8 @@ import {
   OctahedronGeometry,
 } from 'three';
 import { mergeParts, painted, type PaintOptions } from '../models/geometryKit';
-import { bakeFigure, FAR_MARKER, type FarSource } from '../farBake';
+import type { Object3D } from 'three';
+import { bakeFigure, coatColors, FAR_HORSE, FAR_MARKER, type FarSource } from '../farBake';
 import type { VariantMeta } from './types';
 
 /** What a far figure shows: its trade or weapon, and whether it rides. */
@@ -187,17 +188,27 @@ function held(kind: ReturnType<typeof tool>, x: number, y: number): BufferGeomet
   }
 }
 
-/** A blocky horse, nose toward +z (back at y ≈ 1.15). */
-function horseBody(): BufferGeometry[] {
+/** A blocky horse, nose toward +z (back at y ≈ 1.15), in a coat and a darker mane and legs. */
+function horseBody(coat = HORSE, dark = HORSE_DARK): BufferGeometry[] {
   return [
-    box(HORSE, [0.42, 0.45, 1.25], [0, 1.0, 0]),
-    box(HORSE, [0.26, 0.55, 0.3], [0, 1.35, 0.6], { rot: [-0.5, 0, 0] }),
-    box(HORSE, [0.22, 0.24, 0.45], [0, 1.62, 0.82], { rot: [0.35, 0, 0] }),
-    ...[-1, 1].flatMap((side) =>
-      [-0.45, 0.45].map((z) => box(HORSE_DARK, [0.12, 0.8, 0.12], [side * 0.14, 0.4, z])),
-    ),
-    box(HORSE_DARK, [0.08, 0.5, 0.1], [0, 1.0, -0.68], { rot: [0.4, 0, 0] }),
+    box(coat, [0.4, 0.42, 1.2], [0, 1.0, 0]),
+    box(coat, [0.24, 0.52, 0.28], [0, 1.33, 0.58], { rot: [-0.5, 0, 0] }),
+    box(coat, [0.2, 0.22, 0.42], [0, 1.6, 0.8], { rot: [0.35, 0, 0] }),
+    box(dark, [0.06, 0.4, 0.2], [0, 1.4, 0.5], { rot: [-0.5, 0, 0] }),
+    ...[-1, 1].flatMap((side) => [-0.45, 0.45].map((z) => box(dark, [0.1, 0.8, 0.1], [side * 0.13, 0.4, z]))),
+    box(dark, [0.07, 0.48, 0.09], [0, 1.0, -0.66], { rot: [0.4, 0, 0] }),
   ];
+}
+
+/** The chosen horse as the far horse shape, in its coat (largest colour) and darkest common colour. */
+function likenessHorse(model: Object3D): BufferGeometry[] {
+  const horse = model.getObjectByName(FAR_HORSE);
+  if (!horse) return [];
+  const colors = coatColors(horse);
+  const coat = colors[0] ?? HORSE;
+  const lum = (h: number): number => ((h >> 16) & 255) * 0.3 + ((h >> 8) & 255) * 0.59 + (h & 255) * 0.11;
+  const dark = colors.slice(1, 5).sort((a, b) => lum(a) - lum(b))[0] ?? HORSE_DARK;
+  return horseBody(coat, lum(dark) < lum(coat) ? dark : HORSE_DARK);
 }
 
 /** Lifts a figure built for the ground into the saddle (legs straddling, shown shorter). */
@@ -332,7 +343,11 @@ export const FAR_FIGURE_STYLES: readonly FarFigureStyle[] = [
     round: 2,
     build: (role, source) => {
       const model = source?.(role, FAR_MARKER);
-      return model ? bakeFigure(model) : blockFolk(role);
+      if (!model) return blockFolk(role);
+      const baked = bakeFigure(model);
+      const horse = likenessHorse(model);
+      if (horse.length === 0) return baked;
+      return figure([...horse, baked.plain], [baked.team]);
     },
   },
 ];

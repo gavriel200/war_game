@@ -6,6 +6,8 @@
  * `--glyph-emoji` in hud.css), so the older themes keep their look.
  */
 
+import { gameIcon, type GameIconName } from './gameIcons';
+
 const svg = (body: string): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${body}</svg>`;
 
@@ -97,6 +99,30 @@ const GLYPHS: Record<string, string> = {
   // Menu.
   '☰': svg('<path d="M3 5h18v2.6H3zM3 10.7h18v2.6H3zM3 16.4h18V19H3z"/>'),
 };
+
+// The game-icons.net drawings (user: "better icons") take over where they have one; ours stay for
+// the rest (put down, sledge, close, check, menu).
+const GAME: Readonly<Record<string, GameIconName>> = {
+  '🛡': 'shield',
+  '🔁': 'patrol',
+  '✋': 'stop',
+  '📦': 'storage',
+  '⬆': 'upgrade',
+  '🪓': 'axe',
+  '🌱': 'sprout',
+  '📜': 'scroll',
+  '🦅': 'hawk',
+  '⚒': 'hammers',
+  '⚔': 'swords',
+  '✎': 'quill',
+  '☺': 'person',
+  '✦': 'spark',
+  '⚙': 'cog',
+  '🔓': 'unlock',
+  '🌫': 'fog',
+  '⛰': 'mountain',
+};
+for (const [emoji, name] of Object.entries(GAME)) GLYPHS[emoji] = gameIcon(name);
 
 /** A HUD symbol: the emoji and its engraved glyph; the theme shows one (see the module comment). */
 export function glyph(emoji: string): string {

@@ -12,23 +12,6 @@ import { armShield, type Outfit, type ShieldSpec } from '../models/humanBody';
 import type { UnitKind } from '../../sim/types';
 import type { VariantMeta } from './types';
 import { person } from './workers';
-import { DATA as KNIGHT } from '../prebuilt/data/knight';
-import { DATA as VIKING } from '../prebuilt/data/viking';
-import { DATA as WARRIOR } from '../prebuilt/data/warrior';
-import { type RiggedData, riggedPerson } from '../prebuilt/riggedPerson';
-
-/** A militia of ready-made people (Quaternius, CC0) on our rig, our weapons and shields in hand. */
-function readyMilitia(data: RiggedData, shield: (team: number, kind: MilitiaKind) => ShieldSpec) {
-  return (team: number, kind: MilitiaKind): HumanModel => {
-    const m = riggedPerson(data, team, TOOLS[kind], { lift: 0.15, sat: 0.1, head: 0.62 });
-    if (kind === 'clubman' || kind === 'spearman') {
-      const s = armShield(m, shield(team, kind));
-      s.visible = false;
-      m.shield = s;
-    }
-    return m;
-  };
-}
 
 /** The soldier kinds a militia look dresses. */
 export type MilitiaKind = Extract<UnitKind, 'clubman' | 'spearman' | 'slinger' | 'javelineer'>;
@@ -36,8 +19,19 @@ export type MilitiaKind = Extract<UnitKind, 'clubman' | 'spearman' | 'slinger' |
 export const MILITIA_KINDS: readonly MilitiaKind[] = ['clubman', 'spearman', 'slinger', 'javelineer'];
 
 export interface MilitiaVariant extends VariantMeta {
-  build(teamColor: number, kind: MilitiaKind): HumanModel;
+  /**
+   * `tier` is the soldiers' gear (1 as raised; 2 and 3 for later armour upgrades, user: "later
+   * each unit will start to have upgrades, more and better armour… keep that in mind"). Looks
+   * without tiers dress everyone alike.
+   */
+  build(teamColor: number, kind: MilitiaKind, tier?: number): HumanModel;
+  /** How many gear tiers this look draws (1 when it has none). */
+  readonly tiers?: number;
 }
+
+/** Gear tier names, for the lab. */
+export const GEAR_TIERS = ['Raised', 'Leather', 'Mail'] as const;
+const MAIL = 0x8d949c;
 
 const TOOLS: Record<MilitiaKind, HumanTool> = {
   clubman: 'club',
@@ -86,11 +80,11 @@ function wickerShield(m: HumanModel, team: number): Group {
  * without it, the woven wicker shield.
  */
 function militia(
-  outfit: (team: number, kind: MilitiaKind) => Outfit,
+  outfit: (team: number, kind: MilitiaKind, tier: number) => Outfit,
   upgradeShield?: (team: number, kind: MilitiaKind) => ShieldSpec,
 ) {
-  return (team: number, kind: MilitiaKind): HumanModel => {
-    const m = person((t) => outfit(t, kind), DEFAULT_PROPORTIONS, TOOLS[kind])(team);
+  return (team: number, kind: MilitiaKind, tier = 1): HumanModel => {
+    const m = person((t) => outfit(t, kind, tier), DEFAULT_PROPORTIONS, TOOLS[kind])(team);
     if (kind === 'clubman' || kind === 'spearman') {
       if (upgradeShield) {
         const shield = armShield(m, upgradeShield(team, kind));
@@ -104,6 +98,70 @@ function militia(
 
 const STEEL_RIM = 0x9aa2a8;
 const GOLD_TRIM = 0xd9b04a;
+
+/** The Hide Warband as raised (gear tier 1). */
+function hideWarband(team: number, kind: MilitiaKind): Outfit {
+  return {
+    build: kind === 'clubman' ? 'broad' : 'normal',
+    skin: SKIN_TAN,
+    hair: 0x2e2018,
+    hairStyle: 'long',
+    ...(kind === 'clubman' || kind === 'spearman' ? { beard: 0x2e2018 } : {}),
+    shirt: team,
+    sleeves: 'rolled',
+    apron: HIDE,
+    trousers: 0x3e3a34,
+    boots: BOOT,
+    belt: LEATHER,
+    ...(kind === 'clubman' || kind === 'spearman'
+      ? { hood: team, capelet: team }
+      : { hat: { kind: 'knitCap' as const, color: team } }),
+    // Detail (user: "each one needs a bit more detail"): wrapped shins
+    // and leather bracers on all; a fur collar and a team-faced shield on
+    // the back for the melee men; a stone pouch and strap for the
+    // slinger, spare javelins for the javelineer.
+    legWraps: 0xb8a888,
+    bracers: LEATHER_DARK,
+    ...(kind === 'clubman' || kind === 'spearman'
+      ? { furCollar: 0x6a5440, backShield: { face: team, rim: 0x5a4a3a } }
+      : {}),
+    ...(kind === 'slinger' ? { pouch: LEATHER, strap: LEATHER_DARK } : {}),
+    ...(kind === 'javelineer' ? { backJavelins: 0x9a7a4a, strap: LEATHER_DARK, pouch: LEATHER } : {}),
+  };
+}
+
+/**
+ * Better gear on any outfit (upgrades to come): tier 2 a leather jerkin, padded coat and caps;
+ * tier 3 a mail shirt under a team surcoat, a nasal helm for the melee men, a mail coif for
+ * the throwers. The team colour stays on the biggest garment at every tier.
+ */
+function gearUp(o: Outfit, team: number, kind: MilitiaKind, tier: number): Outfit {
+  if (tier <= 1) return o;
+  const melee = kind === 'clubman' || kind === 'spearman';
+  // The hood and capelet come off under a cap or helm.
+  const rest: Outfit = { ...o };
+  delete rest.hood;
+  delete rest.capelet;
+  if (tier === 2)
+    return {
+      ...rest,
+      vest: LEATHER_DARK,
+      quilted: melee,
+      bracers: LEATHER_DARK,
+      tunicSkirt: team,
+      hat: { kind: melee ? ('leatherCap' as const) : ('furCap' as const), color: melee ? team : LEATHER },
+    };
+  return {
+    ...rest,
+    shirt: MAIL,
+    vest: team,
+    tunicSkirt: team,
+    bracers: MAIL,
+    legWraps: MAIL,
+    belt: LEATHER_DARK,
+    hat: { kind: melee ? ('nasalHelm' as const) : ('coif' as const), color: melee ? team : MAIL },
+  };
+}
 
 export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
   {
@@ -133,33 +191,8 @@ export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
     description:
       'Rough and ready: hide jerkins over team shirts, wrapped shins and leather bracers. Clubmen and spearmen in a team hood, capelet and fur collar with a team shield on the back; slingers with a stone pouch, javelineers with spare javelins on the back.',
     round: 1,
-    build: militia((team, kind) => ({
-      build: kind === 'clubman' ? 'broad' : 'normal',
-      skin: SKIN_TAN,
-      hair: 0x2e2018,
-      hairStyle: 'long',
-      ...(kind === 'clubman' || kind === 'spearman' ? { beard: 0x2e2018 } : {}),
-      shirt: team,
-      sleeves: 'rolled',
-      apron: HIDE,
-      trousers: 0x3e3a34,
-      boots: BOOT,
-      belt: LEATHER,
-      ...(kind === 'clubman' || kind === 'spearman'
-        ? { hood: team, capelet: team }
-        : { hat: { kind: 'knitCap' as const, color: team } }),
-      // Detail (user: "each one needs a bit more detail"): wrapped shins
-      // and leather bracers on all; a fur collar and a team-faced shield on
-      // the back for the melee men; a stone pouch and strap for the
-      // slinger, spare javelins for the javelineer.
-      legWraps: 0xb8a888,
-      bracers: LEATHER_DARK,
-      ...(kind === 'clubman' || kind === 'spearman'
-        ? { furCollar: 0x6a5440, backShield: { face: team, rim: 0x5a4a3a } }
-        : {}),
-      ...(kind === 'slinger' ? { pouch: LEATHER, strap: LEATHER_DARK } : {}),
-      ...(kind === 'javelineer' ? { backJavelins: 0x9a7a4a, strap: LEATHER_DARK, pouch: LEATHER } : {}),
-    })),
+    tiers: 3,
+    build: militia((team, kind, tier) => gearUp(hideWarband(team, kind), team, kind, tier)),
   },
   {
     id: 'watchmen',
@@ -404,32 +437,5 @@ export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
           ? { shape: 'kite', face: team, rim: GOLD_TRIM, boss: GOLD_TRIM }
           : { shape: 'round', face: team, rim: STEEL_RIM, boss: STEEL_RIM },
     ),
-  },
-  // Ready-made (user: "go online, take stuff that was built already"): characters from
-  // Quaternius' Ultimate Animated Character Pack (CC0), worn on our own skeleton so every
-  // animation, weapon and shield works; skin repainted to ours, the team on their tabard or tunic.
-  {
-    id: 'ready-knights',
-    name: 'Ready-made Knights',
-    description:
-      'Ready-made armoured men (Quaternius, free CC0) on our own skeleton: steel helm and plate, a tabard in your team colour, our weapons in hand; kite shields with Wicker Shields. A first try of ready-made people (these are knights: maybe for later soldiers).',
-    round: 4,
-    build: readyMilitia(KNIGHT, (team) => ({ shape: 'kite', face: team, rim: STEEL_RIM, boss: STEEL_RIM })),
-  },
-  {
-    id: 'ready-vikings',
-    name: 'Ready-made Northmen',
-    description:
-      'Ready-made bearded warriors (Quaternius, free CC0) on our own skeleton: team tunic, leather trousers and belt, long hair and beard, our weapons in hand; round team shields with Wicker Shields.',
-    round: 4,
-    build: readyMilitia(VIKING, (team) => ({ shape: 'round', face: team, rim: 0x6a4428, boss: 0x5a5652 })),
-  },
-  {
-    id: 'ready-warriors',
-    name: 'Ready-made Men-at-arms',
-    description:
-      'Ready-made soldiers (Quaternius RPG Characters, free CC0) on our own skeleton: mail and plate pieces, a tabard in your team colour, leather boots, our weapons in hand; round team shields with Wicker Shields. Closer to true-to-life proportions than the other ready-made ones.',
-    round: 4,
-    build: readyMilitia(WARRIOR, (team) => ({ shape: 'round', face: team, rim: STEEL_RIM, boss: STEEL_RIM })),
   },
 ];

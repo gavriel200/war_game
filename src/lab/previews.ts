@@ -4,7 +4,7 @@
  */
 import { HORSE_VARIANTS, type HorseModel, RANCH_VARIANTS } from '../render/catalog/horses';
 import { GATE_VARIANTS, WALL_STYLES, WATCHTOWER_VARIANTS } from '../render/catalog/defenses';
-import { MILITIA_KINDS, MILITIA_VARIANTS, type MilitiaKind } from '../render/catalog/militia';
+import { GEAR_TIERS, MILITIA_KINDS, MILITIA_VARIANTS, type MilitiaKind } from '../render/catalog/militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from '../render/catalog/militaryHalls';
 import {
   Box3,
@@ -19,7 +19,6 @@ import {
   CanvasTexture,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   PlaneGeometry,
   SRGBColorSpace,
   MeshStandardMaterial,
@@ -101,15 +100,18 @@ import {
   CHOP_STANCE_YAW,
   type HumanAction,
 } from '../render/models/humanAnimation';
-import type { HumanModel } from '../render/models/humanRig';
+import type { HumanModel, HumanTool } from '../render/models/humanRig';
 import { mergeParts, painted } from '../render/models/geometryKit';
 import { UNIT_DEFS } from '../sim/config';
 import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
 import { MOTION_STYLES } from '../render/catalog/motionSets';
-import { currentMotionSet, setMotionSet } from '../render/models/motionClips';
+import { currentMotionSet, type MotionSet, setMotionSet } from '../render/models/motionClips';
 import { WORLD_LIFE } from '../render/catalog/worldLife';
 import { COTTAGE_STYLES } from '../render/catalog/cottages';
+import { TownLife } from '../render/townLife';
+import { createTestWorld } from '../sim/testUtils';
+import { spawnBuilding } from '../sim/world';
 import { farSource } from '../render/farSource';
 import { AmbientLife } from '../render/ambientLife';
 import { setWindStrength } from '../render/wind';
@@ -355,7 +357,32 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         group.add(m.root);
         return m;
       });
+      // The look's gear tiers (armour upgrades to come), each kind at Leather and at Mail, labelled.
+      const tiered: HumanModel[] = [];
+      for (let tier = 2; tier <= (variant.tiers ?? 1); tier++)
+        MILITIA_KINDS.forEach((kind, i) => {
+          const m = variant.build(s.teamColor, kind, tier);
+          if (m.shield) m.shield.visible = true;
+          const x = (i - 1.5) * 0.9 + (tier - 2.5) * 4.2;
+          m.root.position.set(x, 0, 1.4);
+          group.add(m.root);
+          tiered.push(m);
+          if (i === 0) {
+            const label = textSprite(`Gear: ${GEAR_TIERS[tier - 1] ?? tier}`, 'armour upgrade');
+            label.position.set(x + 1.35, 0.05, 2.1);
+            group.add(label);
+          }
+        });
       return withUpdate(showcase(s, group, 4.6), (_dt, time) => {
+        tiered.forEach((m, i) =>
+          animateHuman(m, {
+            action: 'idle',
+            walkPhase: 0,
+            swing: 0,
+            time: time + i * 2.3,
+            style: (i * 0.37) % 1,
+          }),
+        );
         const marching = time % 12 > 7;
         rank.forEach((m, i) =>
           animateHuman(m, {
@@ -942,106 +969,77 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'fog':
       return fogPatch(resolveVariant(FOG_STYLES, variantId), s);
     case 'cottages': {
-      // Three scenes with your chosen town hall and storehouse (user: "show how it will look
-      // around other buildings growing, and around roads… several scenarios"): a first hamlet,
-      // a road lined with homes, a walled town grown dense. Houses rise one after another on a
-      // loop, the way the town grows them.
+      // A town growing by itself with the real town-life code (user: "show it around other
+      // buildings growing… the wood scaffolding while building… dirt between houses… people
+      // walking, chimneys… more levels as the town evolves"): your hall goes from II to V and the
+      // town gains buildings; houses go up in scaffolding, the dirt and paths spread, smoke rises.
       const style = resolveVariant(COTTAGE_STYLES, variantId);
-      const size = style.scale ?? 1;
+      const world = createTestWorld(7);
       const group = new Group();
-      const houses: { mesh: Mesh; born: number }[] = [];
-      const geos = new Map<string, BufferGeometry>();
-      const home = (x: number, z: number, yaw: number, tier: number, shape: number, born: number): void => {
-        const key = `${tier}:${shape}`;
-        let g = geos.get(key);
-        if (!g) geos.set(key, (g = style.build(tier, shape)));
-        const mesh = new Mesh(g, PAINTED_FLAT);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        mesh.position.set(x, 0, z);
-        mesh.rotation.y = yaw;
-        mesh.scale.setScalar(size);
-        group.add(mesh);
-        houses.push({ mesh, born });
-      };
-      const dirt = (x: number, z: number, w: number, d: number, yaw = 0): void => {
-        const m = new Mesh(new BoxGeometry(w, 0.03, d), new MeshLambertMaterial({ color: 0xb39466 }));
-        m.position.set(x, 0.015, z);
-        m.rotation.y = yaw;
-        m.receiveShadow = true;
-        group.add(m);
-      };
-      const hall = (x: number, z: number, level: number): void => {
-        const m = s.design.townHall.build(s.teamColor);
-        const levels = s.design.townHallLevels.build(s.teamColor);
-        m.root.add(levels.root);
-        levels.setLevel(level, false);
-        m.root.position.set(x, 0, z);
-        group.add(m.root);
-      };
-      // 1. A first hamlet: the hall at II and its first huts.
-      hall(-17, 0, 2);
-      dirt(-17, 4.5, 1.4, 5);
-      [
-        [-21.5, 3.5, 2.6],
-        [-12.6, 3.2, -2.5],
-        [-21, -3.8, 0.6],
-      ].forEach(([x = 0, z = 0, yaw = 0], i) => home(x, z, yaw, 1, i, 1 + i * 1.5));
-      // 2. A road through town with homes along both sides, doors toward it.
-      dirt(0, 0, 2.2, 20);
-      for (let i = 0; i < 6; i++)
-        for (const side of [-1, 1]) {
-          const z = -8 + i * 3.4 + (side > 0 ? 1.2 : 0);
-          home(
-            side * 3.7,
-            z,
-            side > 0 ? -Math.PI / 2 : Math.PI / 2,
-            2 + ((i + (side > 0 ? 1 : 0)) % 2),
-            (i * 2 + side + 3) % 3,
-            5 + i * 0.7 + (side > 0 ? 0.35 : 0),
-          );
-        }
-      // 3. A walled town grown dense round its hall at IV and a storehouse.
-      hall(18, -2, 4);
-      const store = s.design.storehouse.build(s.teamColor);
-      store.root.position.set(22.5, 0, 4);
-      group.add(store.root);
-      const fence = new Mesh(new BoxGeometry(17, 1.1, 0.25), new MeshLambertMaterial({ color: 0x6b4a2f }));
-      for (const [x, z, yaw] of [
-        [18, -10.5, 0],
-        [18, 9.5, 0],
-        [9.5, -0.5, Math.PI / 2],
-        [26.5, -0.5, Math.PI / 2],
-      ] as const) {
-        const f = fence.clone();
-        f.position.set(x, 0.55, z);
-        f.rotation.y = yaw;
-        f.castShadow = true;
-        group.add(f);
-      }
-      dirt(18, 4, 1.6, 11);
-      [
-        [12.5, -7, 0.3, 3],
-        [12.4, -2.5, 1.4, 4],
-        [12.6, 2.5, 1.7, 3],
-        [12.8, 7, 2.6, 2],
-        [16, 7.2, 3.1, 3],
-        [22, 8, 3.3, 4],
-        [25, 0, -1.6, 3],
-        [24.5, -7.2, -0.4, 2],
-        [20.5, -8.2, 0.1, 3],
-        [15.5, -8.3, -0.2, 4],
-      ].forEach(([x = 0, z = 0, yaw = 0, tier = 1], i) => home(x, z, yaw, tier, i % 3, 10 + i * 0.6));
-      // Starts with the towns grown (a still view shows them whole), then regrows on a loop.
-      const loop = 22;
-      const preview = showcase(s, group, 31, 0.5, 0.9, 0.55);
+      const placed: {
+        kind: 'townHall' | 'storehouse' | 'woodcutters' | 'miningWorkshop';
+        x: number;
+        z: number;
+        at: number;
+      }[] = [
+        { kind: 'townHall', x: 0, z: 0, at: 0 },
+        { kind: 'storehouse', x: 10, z: 4, at: 30 },
+        { kind: 'woodcutters', x: -10, z: 5, at: 60 },
+        { kind: 'miningWorkshop', x: 3, z: -11, at: 90 },
+      ];
+      const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+      hall.level = 2;
+      const hallModel = s.design.townHall.build(s.teamColor);
+      const hallLevels = s.design.townHallLevels.build(s.teamColor);
+      hallModel.root.add(hallLevels.root);
+      hallLevels.setLevel(2, false);
+      group.add(hallModel.root);
+      const models = new Map<string, Object3D>();
+      const modelOf = (kind: string): Object3D =>
+        kind === 'storehouse'
+          ? s.design.storehouse.build(s.teamColor).root
+          : kind === 'woodcutters'
+            ? s.design.woodcutters.build(s.teamColor).root
+            : s.design.workshop.build(s.teamColor).root;
+      // The whole town's ground, unseen, so the view frames where the town will grow.
+      const bounds = new Mesh(new BoxGeometry(44, 0.01, 44), new MeshBasicMaterial({ visible: false }));
+      group.add(bounds);
+      let life = new TownLife(style);
+      group.add(life.root);
+      let clock = 0;
+      const preview = showcase(s, group, 24, 0.55, 0.9, 0.5);
       return withUpdate(preview, (_dt, time) => {
-        const t = (time + 19) % loop;
-        for (const h of houses) {
-          const rise = Math.min(1, Math.max(0.02, (t - h.born) / 2.5));
-          h.mesh.scale.set(size, size * rise, size);
-          h.mesh.visible = t >= h.born;
+        // Game time runs four times faster here, and the story starts over after four minutes.
+        const next = (time * 4) % 240;
+        const restart = next < clock;
+        clock = next;
+        if (restart) {
+          for (const b of [...world.buildings.values()])
+            if (b.kind !== 'townHall') world.buildings.delete(b.id);
+          for (const m of models.values()) group.remove(m);
+          models.clear();
+          group.remove(life.root);
+          life.dispose();
+          life = new TownLife(style);
+          group.add(life.root);
+          world.tick = 0;
         }
+        world.tick = Math.floor(clock * 20);
+        const level = Math.min(5, 2 + Math.floor(clock / 45));
+        if (hall.level !== level) {
+          hall.level = level;
+          hallLevels.setLevel(level, false);
+        }
+        for (const p of placed) {
+          if (p.kind === 'townHall' || clock < p.at || models.has(p.kind)) continue;
+          const b = spawnBuilding(world, p.kind, 0, { x: p.x, z: p.z });
+          b.level = 2;
+          const m = modelOf(p.kind);
+          m.position.set(p.x, 0, p.z);
+          group.add(m);
+          models.set(p.kind, m);
+        }
+        life.update(world, null);
       });
     }
     case 'worldLife': {
@@ -1097,40 +1095,79 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return withUpdate(preview, (dt) => life.update(dt, focus));
     }
     case 'motion': {
-      // Your people in this animation, each doing one thing on a loop (user: "better animations").
+      // Every unit doing each of its actions, a label under each (user: "show all animations for
+      // all units, and explain each one"): which action, and whether a library clip or ours plays.
       const variant = resolveVariant(MOTION_STYLES, variantId);
       const before = currentMotionSet();
       const group = new Group();
-      const acts: { m: HumanModel; action: HumanAction; rate: number }[] = [
-        { m: s.design.worker.build(s.teamColor), action: 'walk', rate: 1 },
-        { m: s.design.worker.build(s.teamColor), action: 'carry', rate: 1 },
-        { m: s.design.worker.build(s.teamColor), action: 'chop', rate: 0.6 },
-        { m: s.design.builder.build(s.teamColor), action: 'hammer', rate: 1.2 },
-        { m: s.design.worker.build(s.teamColor), action: 'tend', rate: 1 },
-        { m: s.design.worker.build(s.teamColor), action: 'pickup', rate: 0.5 },
-        { m: s.design.worker.build(s.teamColor), action: 'idle', rate: 1 },
-        { m: s.design.militia.build(s.teamColor, 'clubman'), action: 'strike', rate: 0.7 },
-        { m: s.design.militia.build(s.teamColor, 'javelineer'), action: 'throw', rate: 0.45 },
-        { m: s.design.militia.build(s.teamColor, 'spearman'), action: 'idle', rate: 1 },
+      const rows: { who: string; make: () => HumanModel; acts: HumanAction[] }[] = [
+        {
+          who: 'Worker',
+          make: () => s.design.worker.build(s.teamColor),
+          acts: ['walk', 'carry', 'chop', 'pickup', 'idle'],
+        },
+        {
+          who: 'Miner',
+          make: () => s.design.miner.build(s.teamColor),
+          acts: ['walk', 'mine', 'carry', 'idle'],
+        },
+        { who: 'Builder', make: () => s.design.builder.build(s.teamColor), acts: ['walk', 'hammer', 'idle'] },
+        { who: 'Forester', make: () => s.design.worker.build(s.teamColor), acts: ['tend'] },
+        { who: 'Scout', make: () => s.design.scout.build(s.teamColor), acts: ['walk', 'idle'] },
+        {
+          who: 'Clubman',
+          make: () => s.design.militia.build(s.teamColor, 'clubman'),
+          acts: ['walk', 'strike', 'idle'],
+        },
+        {
+          who: 'Spearman',
+          make: () => s.design.militia.build(s.teamColor, 'spearman'),
+          acts: ['walk', 'thrust', 'idle'],
+        },
+        {
+          who: 'Slinger',
+          make: () => s.design.militia.build(s.teamColor, 'slinger'),
+          acts: ['walk', 'sling', 'idle'],
+        },
+        {
+          who: 'Javelineer',
+          make: () => s.design.militia.build(s.teamColor, 'javelineer'),
+          acts: ['walk', 'throw', 'idle'],
+        },
       ];
-      acts.forEach(({ m }, i) => {
-        m.root.position.set((i % 5) * 1.3 - 2.6, 0, Math.floor(i / 5) * 1.6 - 0.8);
-        group.add(m.root);
-      });
-      const preview = showcase(s, group, 4.6, 0.32, 0.85, 0.35);
+      const figures: { m: HumanModel; action: HumanAction; i: number }[] = [];
+      let i = 0;
+      rows.forEach((row, r) =>
+        row.acts.forEach((action, c) => {
+          const m = row.make();
+          if (m.shield) m.shield.visible = true;
+          const x = (c - 2) * 1.5;
+          const z = (r - 4) * 1.55;
+          m.root.position.set(x, 0, z);
+          group.add(m.root);
+          const clip = motionLabel(variant.set, action, m.tool);
+          const label = textSprite(`${row.who} · ${action}`, clip);
+          label.position.set(x, 0.05, z + 0.55);
+          group.add(label);
+          figures.push({ m, action, i: i++ });
+        }),
+      );
+      const preview = showcase(s, group, 9, 0.62, 0.95, 0.2);
       return withUpdate(preview, (_dt, time) => {
         // This preview plays its own set; the rest of the lab keeps the pick.
         setMotionSet(variant.set);
-        acts.forEach(({ m, action, rate }, i) =>
+        for (const { m, action, i: k } of figures) {
+          const rate =
+            action === 'walk' || action === 'carry' ? 0.9 : action === 'idle' || action === 'tend' ? 1 : 0.6;
           animateHuman(m, {
             action,
-            walkPhase: time * 0.9 * rate,
-            swing: (time * rate) % 1,
-            time: time + i * 1.7,
-            load: 'wood',
-            style: (i * 0.6180339887) % 1,
-          }),
-        );
+            walkPhase: time * rate,
+            swing: (time * rate + k * 0.13) % 1,
+            time: time + k * 1.7,
+            load: action === 'carry' && k % 2 ? 'stone' : 'wood',
+            style: (k * 0.6180339887) % 1,
+          });
+        }
         setMotionSet(before);
       });
     }
@@ -1776,4 +1813,37 @@ function mapPaintSlotFree(): boolean {
   if (now - lastMapPaint < 250) return false;
   lastMapPaint = now;
   return true;
+}
+
+/** What plays for an action in a set: the library clip's name, or "ours" (hand-keyed). */
+function motionLabel(set: MotionSet | null, action: HumanAction, tool: HumanTool): string {
+  if (!set || set.keep?.[tool]?.includes(action)) return 'ours';
+  if (action === 'idle' && (tool === 'spear' || tool === 'club') && set.guard)
+    return `library: ${set.guard.clip}`;
+  const use = set.actions[action];
+  return use ? `library: ${use.clip}` : 'ours';
+}
+
+/** A flat label lying on the ground: a title and a smaller second line. */
+function textSprite(title: string, sub: string): Mesh {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = 'rgba(20, 14, 8, 0.72)';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = '#f6e6c4';
+    ctx.font = 'bold 46px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, 256, 56);
+    ctx.fillStyle = sub === 'ours' ? '#ffd27a' : '#9fd4ff';
+    ctx.font = '34px Georgia, serif';
+    ctx.fillText(sub, 256, 104);
+  }
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  const mesh = new Mesh(new PlaneGeometry(1.4, 0.35), new MeshBasicMaterial({ map: tex, transparent: true }));
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
 }

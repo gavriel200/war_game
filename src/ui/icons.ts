@@ -1,19 +1,10 @@
-/** Inline SVG icons for the HUD. */
+/** Inline SVG icons for the HUD (resources, dock and rules from game-icons.net: ui/gameIcons.ts). */
 import type { ResourceType } from '../sim/types';
+import { gameIcon } from './gameIcons';
 
-export const WOOD_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <rect x="2" y="7" width="17" height="10" rx="2" fill="#8a5a32"/>
-  <ellipse cx="19" cy="12" rx="3.2" ry="5" fill="#dcbc8a" stroke="#8a5a32" stroke-width="1.2"/>
-  <ellipse cx="19" cy="12" rx="1.4" ry="2.3" fill="none" stroke="#a9824f" stroke-width="0.9"/>
-  <path d="M5 10h8M7 14h7" stroke="#6b4325" stroke-width="1.2" stroke-linecap="round"/>
-</svg>`;
+export const WOOD_ICON = gameIcon('wood', '#c08850');
 
-export const STONE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M3 17l3-7 5-3 6 2 4 6-2 4H5z" fill="#a9a59c"/>
-  <path d="M6 10l5-3 6 2-4 4z" fill="#c8c4bb"/>
-  <path d="M13 13l4-4 4 6z" fill="#8e8a82"/>
-  <path d="M3 17l10-4 6 6H5z" fill="#7d7972"/>
-</svg>`;
+export const STONE_ICON = gameIcon('stone', '#c2beb5');
 
 /** Big round portrait of a stone deposit for the selection panel. */
 export const STONE_NODE_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
@@ -77,13 +68,7 @@ export function activityIcon(activity: string): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${ACTIVITY_PATHS[activity] ?? ''}</svg>`;
 }
 
-export const GOLD_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M3 16l3-6 5-2 6 2 4 5-3 4H5z" fill="#8f877c"/>
-  <path d="M7 11l3-2 3 1-2 3z" fill="#ffd65a"/>
-  <path d="M13 13l3-2 2 2-3 2z" fill="#f2c23a"/>
-  <path d="M8 16l2-1 2 1-2 2z" fill="#e8b02a"/>
-  <path d="M3 16l9-1 6 4H5z" fill="#6f685e"/>
-</svg>`;
+export const GOLD_ICON = gameIcon('gold', '#f2c23a');
 
 /** Big round portrait of a gold deposit for the selection panel. */
 export const GOLD_NODE_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
@@ -147,17 +132,10 @@ export function scriptoriumIcon(teamColor: string): string {
 }
 
 /** A scroll with a quill: the Rules tab. */
-export const RULES_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <rect x="5" y="4" width="13" height="16" rx="2" fill="#e8d9b0"/>
-  <path d="M8 8h7M8 11h7M8 14h5" stroke="#7a5a38" stroke-width="1.4"/>
-  <path d="M15 19l5-9" stroke="#c98d4a" stroke-width="1.6" stroke-linecap="round"/>
-</svg>`;
+export const RULES_ICON = gameIcon('rules');
 
 /** Hammer, for the Build tab. */
-export const HAMMER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M5 20l9-9" stroke="#c98d4a" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M11 5l4-2 6 6-2 4-3-3-2 1-4-4z" fill="#b8c0c6"/>
-</svg>`;
+export const HAMMER_ICON = gameIcon('hammers');
 
 export const RESOURCE_ICONS: Record<ResourceType, string> = {
   wood: WOOD_ICON,
@@ -166,12 +144,7 @@ export const RESOURCE_ICONS: Record<ResourceType, string> = {
 };
 
 /** Two little people: population. */
-export const POP_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <circle cx="9" cy="7" r="3" fill="#e2c9a0"/>
-  <path d="M3 20c0-4 3-7 6-7s6 3 6 7z" fill="#c9a46a"/>
-  <circle cx="16.5" cy="8.5" r="2.5" fill="#d8bd92"/>
-  <path d="M12 20c.4-3.4 2.4-5.8 4.5-5.8S20.6 16.6 21 20z" fill="#a8844f"/>
-</svg>`;
+export const POP_ICON = gameIcon('pop', '#e8d6ae');
 
 export function storehouseIcon(teamColor: string): string {
   return `<svg viewBox="0 0 48 48" aria-hidden="true">
@@ -186,12 +159,7 @@ export function storehouseIcon(teamColor: string): string {
 }
 
 /** Open book, for the Research tab. */
-export const BOOK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z" fill="#e8dcc0"/>
-  <path d="M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z" fill="#d6c7a4"/>
-  <path d="M12 6v14" stroke="#8a6a3e" stroke-width="1.2"/>
-  <path d="M5 9h5M5 12h5M14 9h5M14 12h5" stroke="#a88a5a" stroke-width="0.9"/>
-</svg>`;
+export const BOOK_ICON = gameIcon('book');
 
 /** Builder bust with a hammer and a straw hat, in the team color. */
 export function builderPortrait(teamColor: string): string {

@@ -13,7 +13,7 @@
  * (+x) side backward. Positive z on the left shoulder swings that arm toward
  * the body's center.
  */
-import { Quaternion } from 'three';
+import { Euler, Quaternion } from 'three';
 import { clipSeconds, currentMotionSet, type MotionSet, type MotionUse, sampleClip } from './motionClips';
 import type { ResourceType } from '../../sim/types';
 import { gripLeftHandOnShaft } from './handGrip';
@@ -1222,23 +1222,26 @@ function liven(p: Pose, walkPhase: number, style: number, tool: HumanTool): void
 
 interface Follow {
   time: number;
-  angles: Float32Array;
+  /** Each joint's eased rotation (quaternions: easing Euler angles jumps when one wraps round). */
+  rot: Quaternion[];
   lift: number;
 }
 
 const follow = new WeakMap<HumanModel, Follow>();
+const fq = new Quaternion();
+const fe = new Euler();
 
 /**
  * Joints ease toward their pose instead of snapping to it: going from rest to
  * walk, or into a strike, the limbs follow through like real ones. Quick for
- * work and attacks, softer otherwise. Restarts on a
- * time jump (a new preview, a paused game).
+ * work and attacks, softer otherwise. Restarts on a time jump (a new preview,
+ * a paused game). Eased as rotations, so a joint never swings the long way round.
  */
 function followThrough(m: HumanModel, p: Pose, time: number, action: HumanAction): void {
   let f = follow.get(m);
   const dt = f ? time - f.time : Infinity;
   if (!f) {
-    f = { time, angles: new Float32Array(JOINTS.length * 3), lift: p.lift };
+    f = { time, rot: JOINTS.map(() => new Quaternion()), lift: p.lift };
     follow.set(m, f);
   }
   const fresh = !(dt > 0 && dt < 0.25);
@@ -1247,12 +1250,15 @@ function followThrough(m: HumanModel, p: Pose, time: number, action: HumanAction
   const k = fresh ? 1 : 1 - Math.exp(-dt * (swing ? 28 : 11));
   JOINTS.forEach((j, i) => {
     const a = p.angles[j];
-    for (let c = 0; c < 3; c++) {
-      const prev = f.angles[i * 3 + c] ?? 0;
-      const next = prev + ((a[c] ?? 0) - prev) * k;
-      f.angles[i * 3 + c] = next;
-      a[c] = next;
-    }
+    const q = f.rot[i];
+    if (!q) return;
+    fq.setFromEuler(fe.set(a[0], a[1], a[2], 'XYZ'));
+    if (k >= 1) q.copy(fq);
+    else q.slerp(fq, k);
+    fe.setFromQuaternion(q, 'XYZ');
+    a[0] = fe.x;
+    a[1] = fe.y;
+    a[2] = fe.z;
   });
   f.lift += (p.lift - f.lift) * k;
   p.lift = f.lift;

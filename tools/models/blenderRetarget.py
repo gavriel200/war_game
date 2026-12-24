@@ -41,6 +41,11 @@ J = [
     ('rHip', TH[1], 'hips', DOWN), ('rKnee', SH[1], 'rHip', DOWN), ('rAnkle', FO[1], 'rKnee', FWD),
 ]
 mw = arm.matrix_world.to_quaternion()
+def basis(d, ref):
+    # Columns: the bone direction, the reference made square to it, and their cross.
+    d = d.normalized()
+    f = (ref - d * ref.dot(d)).normalized()
+    return Matrix((d, f, d.cross(f))).transposed()
 rest = {}
 B = {}
 for joint, bone, parent, ours in J:
@@ -50,8 +55,11 @@ for joint, bone, parent, ours in J:
     if ours is None:
         B[joint] = Quaternion()
     else:
+        # Full frame, not just direction: our bone direction and a reference across it (forward
+        # for arms and legs, up for feet) onto the source's, so the twist (palms, tool grip) matches.
         d = (arm.matrix_world @ b.tail_local - arm.matrix_world @ b.head_local).normalized()
-        B[joint] = ours.rotation_difference(d)
+        ref = UP if ours == FWD else FWD
+        B[joint] = (basis(d, ref) @ basis(ours, ref).inverted()).to_quaternion()
 hipsBone = arm.data.bones[J[0][1]]
 restHipZ = (arm.matrix_world @ hipsBone.head_local).z
 def to_three(q):  # Blender (x, y, z) -> three (x, z, -y)

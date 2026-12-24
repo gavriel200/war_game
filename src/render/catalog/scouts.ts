@@ -10,7 +10,7 @@ import { DEFAULT_PROPORTIONS, type HumanModel } from '../models/humanRig';
 import type { VariantMeta } from './types';
 import { person } from './workers';
 
-import { DATA as RANGER } from '../prebuilt/data/ranger';
+import { DATA as RANGER } from '../prebuilt/data/rangerUe';
 import { riggedPerson } from '../prebuilt/riggedPerson';
 
 export interface ScoutVariant extends VariantMeta {
@@ -134,11 +134,11 @@ export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
     ),
   },
   {
-    id: 'ready-ranger',
+    id: 'ready-hooded-ranger',
     name: 'Ready-made Ranger',
     description:
-      "A ready-made character (Quaternius RPG Characters, free CC0) worn on our own skeleton, so it walks, rides and carries the hawk with our animations: a ranger's hood and cloak in your team colour, leather jerkin, bracers and a belt pouch. A first try of ready-made people.",
-    round: 3,
-    build: (team) => riggedPerson(RANGER, team, 'staff'),
+      'A ready-made scout with true-to-life proportions (Quaternius Universal Base Character in the Ranger outfit, free CC0): a deep hood in your team colour, leather jerkin with belts, a pauldron, bracers, knee pads and tall boots, on our own skeleton with our animations, staff and hawk.',
+    round: 4,
+    build: (team) => riggedPerson(RANGER, team, 'staff', { head: 1, lift: 0.2, sat: 0.15 }),
   },
 ];

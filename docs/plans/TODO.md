@@ -73,6 +73,16 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       Waiting), then convert with tools/models (blenderExport + importRigged)
 - [ ] More clips: deaths and hits for battles, jog for hurrying, sitting and talking for town life
 
+- [x] **Lab notes (2026-12-24, fourth batch):** Active hides final; animation jumps and grips fixed
+      plus a labelled gallery; far horses; Forest Sawmill Yard and Gatewrights' Yard (ready-made
+      props); town houses build in scaffolding with dirt, paths, smoke and villagers; Hide Warband
+      gear tiers; rounder bodies; HUD icons (game-icons.net) and heraldic art
+- [x] **Find characters and modules without the user:** `tools/models/itchFetch.sh` downloads free
+      itch.io packs; Quaternius base characters, outfits and Fantasy Props MegaKit imported;
+      ready-made Villager and Ranger
+- [ ] More from the same kits: the female base characters and outfits, more props per building,
+      soldiers from the outfit kit once armour upgrades are designed
+
 ## Next
 
 1. [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
@@ -103,9 +113,6 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 - [ ] Lab picks still open: People Style (True to Life picked; the user wants better bodies:
       see the question above)
 
-- [ ] **Download for people (needs the user's browser):** from itch.io, free ("No thanks, just
-      take me to the downloads"): quaternius.itch.io/universal-base-characters and
-      quaternius.itch.io/modular-character-outfits-fantasy; put the zips in a folder and say where
 - [ ] Lab pick: **Animation** (Hand-keyed, Motion Library, Library Work with Our Walk)
 
 ## Backlog

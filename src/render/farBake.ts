@@ -26,6 +26,9 @@ import { mergeParts, painted } from './models/geometryKit';
 /** Builds the full model a far role stands for, in team colour `team` (null: nothing to bake). */
 export type FarSource = (role: FarRole, team: number) => Object3D | null;
 
+/** The name of a source's horse: drawn as a horse shape in its colours, not baked part by part. */
+export const FAR_HORSE = 'far-horse';
+
 /** A colour no outfit uses: parts in it are the team's. */
 export const FAR_MARKER = 0xff00fe;
 
@@ -59,6 +62,9 @@ export function bakeFigure(model: Object3D): FarFigure {
     const isTeam = isMarker(color);
     (isTeam ? team : plain).push(painted(g, isTeam ? 0xffffff : color, { jitter: 0 }));
   };
+  const horse = model.getObjectByName(FAR_HORSE);
+  const horseWasVisible = horse?.visible ?? false;
+  if (horse) horse.visible = false;
   model.traverseVisible((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh) return;
@@ -92,7 +98,44 @@ export function bakeFigure(model: Object3D): FarFigure {
       addBox(FAR_MARKER, teamBox.getSize(size), teamBox.getCenter(center), false);
     }
   });
+  if (horse) horse.visible = horseWasVisible;
   return { plain: mergeAll(plain), team: mergeAll(team) };
+}
+
+/**
+ * A model's colours by the area they cover, largest first (team-marker colours left out):
+ * a horse's coat, then its mane and legs.
+ */
+export function coatColors(obj: Object3D): number[] {
+  const area = new Map<number, number>();
+  obj.updateMatrixWorld(true);
+  obj.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const m = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as
+      MeshStandardMaterial | undefined;
+    if (!m) return;
+    const geo = mesh.geometry;
+    const pos = geo.getAttribute('position');
+    const col = geo.getAttribute('color');
+    const index = geo.getIndex();
+    const count = index ? index.count : pos.count;
+    for (let t = 0; t + 2 < count; t += 3) {
+      const i0 = index ? index.getX(t) : t;
+      for (let v = 0; v < 3; v++) tri[v]?.fromBufferAttribute(pos, index ? index.getX(t + v) : t + v);
+      const [p0, p1, p2] = tri as [Vector3, Vector3, Vector3];
+      const a = ab.subVectors(p1, p0).cross(ac.subVectors(p2, p0)).length();
+      const hex = (
+        m.vertexColors && col
+          ? c.setRGB(col.getX(i0), col.getY(i0), col.getZ(i0)).multiply(m.color)
+          : c.copy(m.color)
+      ).getHex();
+      if (isMarker(hex)) continue;
+      const key = hex & 0xf0f0f0;
+      area.set(key, (area.get(key) ?? 0) + a);
+    }
+  });
+  return [...area].sort((p, q) => q[1] - p[1]).map(([k]) => k | 0x080808);
 }
 
 /** Marker magenta, also shaded darker or lighter (models shade the team colour): no outfit uses it. */

@@ -198,6 +198,7 @@ export class Hud {
   constructor(container: HTMLElement, events: HudEvents, devTools = false) {
     this.root = el('div', 'hud');
     this.root.innerHTML = `
+      <div class="hud-ornaments" aria-hidden="true"><span class="hud-pennant l"></span><span class="hud-crest"></span><span class="hud-pennant r"></span></div>
       <div class="hud-top">
         <div class="ribbon">
           ${RESOURCE_TYPES.map(

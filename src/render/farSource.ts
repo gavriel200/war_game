@@ -5,7 +5,7 @@
  */
 import { Group, type Object3D } from 'three';
 import type { FarRole } from './catalog/farFigures';
-import type { FarSource } from './farBake';
+import { FAR_HORSE, type FarSource } from './farBake';
 import { animateHuman } from './models/humanAnimation';
 import { buildUnitModel, type UnitLooks } from './views/unitView';
 
@@ -25,6 +25,8 @@ export function farSource(looks: UnitLooks): FarSource {
     if (role === 'horse' || riding) {
       const horse = looks.horse.build(team, 0);
       horse.animate(0, false);
+      // Named so the far figure can draw it as a horse shape in its colours (render/farBake.ts).
+      horse.root.name = FAR_HORSE;
       root.add(horse.root);
       if (role === 'horse') return root;
       const man = buildUnitModel(looks, role, team);

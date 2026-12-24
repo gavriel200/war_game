@@ -1383,6 +1383,17 @@ export class Game {
           : others[i % Math.max(1, others.length)];
       if (flag) this.view.setFlag(this.world, p.id, flag);
     });
+    this.showArmsInHud();
+  }
+
+  /** The player's colour and banner for the HUD's ornaments (pennants, crest: ui/hud.css). */
+  private showArmsInHud(): void {
+    const team = this.world.players[LOCAL_PLAYER]?.color ?? 0x3a6fd8;
+    const root = document.documentElement.style;
+    root.setProperty('--team', `#${team.toString(16).padStart(6, '0')}`);
+    const flag = FLAG_VARIANTS.find((f) => f.id === this.arms.flag);
+    const picture = flag ? bannerPicture(flag, team, this.symbol(this.arms.symbol)) : '';
+    if (picture) root.setProperty('--crest', `url(${picture})`);
   }
 
   private symbol(id: string): FlagSymbol {
@@ -1396,6 +1407,7 @@ export class Game {
     this.arms = { ...this.arms, flag: id };
     this.view.setFlag(this.world, LOCAL_PLAYER, withSymbol(flag, this.symbol(this.arms.symbol)));
     saveArms(this.arms);
+    this.showArmsInHud();
     this.hudModels = null;
   }
 

@@ -19,7 +19,19 @@
  * Drawn as one instanced mesh per tier and shape (catalog/cottages.ts): a
  * whole town of houses costs at most twelve draws.
  */
-import { Color, Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
+import {
+  BoxGeometry,
+  CircleGeometry,
+  Color,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Quaternion,
+  Vector3,
+} from 'three';
+import { Kit, scaffold } from './catalog/levelKit';
+import { chimneySmoke } from './models/smoke';
+import { mergeParts, painted } from './models/geometryKit';
 import { footprintOf } from '../sim/buildings';
 import { GROUND_WEAR, TICK_SECONDS } from '../sim/config';
 import { hash2Unit } from '../sim/core/noise';
@@ -31,14 +43,43 @@ import type { World } from '../sim/world';
 import { COTTAGE_SHAPES, COTTAGE_TIERS, type CottageStyle } from './catalog/cottages';
 import { PAINTED_FLAT } from './models/geometryKit';
 
+const GROUND_DECAL = PAINTED_FLAT.clone();
+GROUND_DECAL.polygonOffset = true;
+GROUND_DECAL.polygonOffsetFactor = -2;
+GROUND_DECAL.polygonOffsetUnits = -2;
+
+/** A small villager (legs, tunic, arms, head, cap), standing on y = 0, facing +z. */
+function villagerGeometry(): ReturnType<typeof mergeParts> {
+  const b = (c: number, w: number, h: number, d: number, x: number, y: number, z: number) =>
+    painted(new BoxGeometry(w, h, d), c, { at: [x, y, z], jitter: 0 });
+  return mergeParts([
+    b(0x3b3029, 0.1, 0.55, 0.12, -0.07, 0.28, 0),
+    b(0x3b3029, 0.1, 0.55, 0.12, 0.07, 0.28, 0),
+    b(0x8a6a48, 0.32, 0.5, 0.2, 0, 0.8, 0),
+    b(0xd9cdb0, 0.08, 0.42, 0.1, -0.2, 0.82, 0),
+    b(0xd9cdb0, 0.08, 0.42, 0.1, 0.2, 0.82, 0),
+    b(0xd9a87e, 0.2, 0.22, 0.2, 0, 1.18, 0),
+    b(0x6a4428, 0.22, 0.07, 0.22, 0, 1.31, 0),
+  ]);
+}
+
 /** Houses a town earns per point of size (a building level, or four road segments). */
 const HOUSES_PER_POINT = 1.0;
 const MAX_HOUSES_PER_TOWN = 80;
 /** Game seconds between new houses in a town, and between tier improvements. */
 const BUILD_EVERY = 6;
 const IMPROVE_EVERY = 9;
-/** Seconds a new house takes to rise. */
-const RISE_SECONDS = 10;
+/**
+ * Seconds a new house takes to build, inside its scaffolding (user: "make sure it takes time");
+ * beside other houses it goes faster (a street being filled in).
+ */
+const RISE_SECONDS = 30;
+const RISE_NEIGHBOURS = 18;
+/** Villagers walking between homes: one per this many houses, at most WALKERS. */
+const HOUSES_PER_WALKER = 3;
+const WALKERS = 18;
+/** Chimneys that smoke at once (the better houses, first built first). */
+const SMOKES = 10;
 /** Clear ground around a house (m) from buildings, roads and other houses. */
 const CLEAR_OF_BUILDINGS = 1.8;
 const CLEAR_OF_HOUSES = 4.0;
@@ -58,6 +99,8 @@ interface House {
   tier: number;
   /** Game time (s) it was started. */
   readonly born: number;
+  /** Seconds it takes to build. */
+  readonly rise: number;
 }
 
 interface TownState {
@@ -119,7 +162,7 @@ function pointSegmentDistSq(px: number, pz: number, ax: number, az: number, bx: 
 }
 
 /** A candidate spot for the next house. */
-type Spot = Omit<House, 'owner' | 'tier' | 'born'>;
+type Spot = Omit<House, 'owner' | 'tier' | 'born' | 'rise'>;
 
 const tmpM = new Matrix4();
 const tmpC = new Color();
@@ -139,9 +182,44 @@ export class TownLife {
   /** The style's background size (smaller than real buildings). */
   private readonly scale: number;
 
+  /** Scaffolding round houses being built; trodden dirt round houses; paths between them. */
+  private readonly scaffolds: InstancedMesh;
+  private readonly dirt: InstancedMesh;
+  private readonly paths: InstancedMesh;
+  private readonly walkers: InstancedMesh;
+  private readonly smokes: Group[] = [];
+  /** Walks between homes: from house a to house b (indices into the path list). */
+  private links: { ax: number; az: number; bx: number; bz: number; owner: number }[] = [];
+
   constructor(style: CottageStyle) {
     this.scale = style.scale ?? 1;
     this.root.name = 'town-houses';
+    const frame = (
+      scaffold(new Kit(), -1.25, 1.25, -1.05, 1.05, 2.1).mesh() as unknown as {
+        geometry: ReturnType<typeof mergeParts>;
+      }
+    ).geometry;
+    this.scaffolds = new InstancedMesh(frame, PAINTED_FLAT, 40);
+    this.scaffolds.castShadow = true;
+    const disc = painted(new CircleGeometry(1, 9).rotateX(-Math.PI / 2), 0x9c7c55, { jitter: 0.08 });
+    this.dirt = new InstancedMesh(disc, GROUND_DECAL, MAX_HOUSES_PER_TOWN * 3);
+    this.dirt.receiveShadow = true;
+    const strip = painted(new BoxGeometry(1, 0.01, 1), 0xa88a60, { jitter: 0.06 });
+    this.paths = new InstancedMesh(strip, GROUND_DECAL, MAX_HOUSES_PER_TOWN * 3);
+    this.paths.receiveShadow = true;
+    this.walkers = new InstancedMesh(villagerGeometry(), PAINTED_FLAT, WALKERS * 2);
+    this.walkers.castShadow = true;
+    for (const m of [this.scaffolds, this.dirt, this.paths, this.walkers]) {
+      m.count = 0;
+      m.frustumCulled = false;
+      this.root.add(m);
+    }
+    for (let i = 0; i < SMOKES; i++) {
+      const smoke = chimneySmoke(0, 0, 0, 0xc8c4bc, 0.8, i * 3.1);
+      smoke.visible = false;
+      this.smokes.push(smoke);
+      this.root.add(smoke);
+    }
     for (let t = 1; t <= COTTAGE_TIERS; t++)
       for (let sh = 0; sh < COTTAGE_SHAPES; sh++) {
         const mesh = new InstancedMesh(style.build(t, sh), PAINTED_FLAT, MAX_HOUSES_PER_TOWN * 2);
@@ -157,6 +235,7 @@ export class TownLife {
   /** Grows the towns (about once a game second) and redraws the houses. */
   update(world: World, fog: SeenTest | null): void {
     const now = world.tick * TICK_SECONDS;
+    this.walk(world, fog, performance.now() / 1000);
     if (now - this.lastCheck < 1 && now >= this.lastCheck) return;
     this.lastCheck = now;
     const sig = this.signature(world);
@@ -204,7 +283,13 @@ export class TownLife {
         if (!spot) break;
         // A town grown over time: some houses a step behind the best.
         const behind = hash2Unit(this.houses.length, 23, world.seed) < 0.35 ? 1 : 0;
-        this.houses.push({ ...spot, owner, tier: Math.max(1, maxTier - behind), born: now - RISE_SECONDS });
+        this.houses.push({
+          ...spot,
+          owner,
+          tier: Math.max(1, maxTier - behind),
+          born: now - RISE_SECONDS,
+          rise: RISE_SECONDS,
+        });
       }
       return;
     }
@@ -212,13 +297,21 @@ export class TownLife {
     if (mine.length < target && now - town.lastBuild >= BUILD_EVERY) {
       const spot = this.nextSpot(world, own, owner);
       if (spot) {
-        this.houses.push({ ...spot, owner, tier: 1, born: now });
+        // Beside other houses a new one goes up faster (the street already has its builders).
+        const near = mine.filter((h) => (h.x - spot.x) ** 2 + (h.z - spot.z) ** 2 < 7.5 * 7.5).length;
+        this.houses.push({
+          ...spot,
+          owner,
+          tier: 1,
+          born: now,
+          rise: near >= 2 ? RISE_NEIGHBOURS : RISE_SECONDS,
+        });
         town.lastBuild = now;
       }
     }
     // Improve one house at a time toward the hall's level (the oldest first).
     if (now - town.lastImprove >= IMPROVE_EVERY) {
-      const behind = mine.find((h) => h.tier < maxTier && now - h.born > RISE_SECONDS);
+      const behind = mine.find((h) => h.tier < maxTier && now - h.born > h.rise);
       if (behind) {
         behind.tier++;
         town.lastImprove = now;
@@ -296,6 +389,26 @@ export class TownLife {
         consider(this.spotAt(`${b.id}:${k}`, x, z, yaw, b.id, k), 0);
       }
     }
+    // Between neighbouring buildings (user: "houses between and around the town in general"):
+    // the gap halfway, a little to either side.
+    const solid = own.filter((b) => !b.line);
+    for (let i = 0; i < solid.length; i++)
+      for (let j = i + 1; j < solid.length; j++) {
+        const a = solid[i];
+        const b = solid[j];
+        if (!a || !b) continue;
+        const dx = b.pos.x - a.pos.x;
+        const dz = b.pos.z - a.pos.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 9 * 9 || d2 > 20 * 20) continue;
+        const len = Math.sqrt(d2);
+        for (const side of [-1, 1]) {
+          const x = (a.pos.x + b.pos.x) / 2 + (-dz / len) * side * 2.4;
+          const z = (a.pos.z + b.pos.z) / 2 + (dx / len) * side * 2.4;
+          const yaw = Math.atan2(dx, dz) + (side > 0 ? Math.PI / 2 : -Math.PI / 2);
+          consider(this.spotAt(`${a.id}~${b.id}:${side}`, x, z, yaw, a.id * 31 + b.id, side + 5), -1.5);
+        }
+      }
     // Fan out from earlier houses: the town's edge grows a house at a time.
     for (const h of this.houses) {
       if (h.owner !== owner) continue;
@@ -417,7 +530,7 @@ export class TownLife {
       const slot = (h.tier - 1) * COTTAGE_SHAPES + h.shape;
       const mesh = this.meshes[slot];
       if (!mesh) continue;
-      const rise = Math.min(1, Math.max(0.08, (now - h.born) / RISE_SECONDS));
+      const rise = Math.min(1, Math.max(0.08, (now - h.born) / h.rise));
       tmpP.set(h.x, terrainHeight(world.terrain, h.x, h.z) - 0.05, h.z);
       tmpQ.setFromAxisAngle(UP, h.yaw);
       const size = h.size * this.scale;
@@ -433,12 +546,124 @@ export class TownLife {
       );
       counts[slot] = i + 1;
     }
+    this.drawGround(world, fog, now);
     this.meshes.forEach((m, i) => {
       m.count = counts[i] ?? 0;
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
       m.computeBoundingSphere();
     });
+  }
+
+  /** Scaffolding round houses still building, dirt round every house, paths to the nearest neighbour; smoke. */
+  private drawGround(world: World, fog: SeenTest | null, now: number): void {
+    let nScaffold = 0;
+    let nDirt = 0;
+    let nPath = 0;
+    let nSmoke = 0;
+    this.links = [];
+    const seen = this.houses.filter((h) => !fog || fog.wasSeen(h.x, h.z));
+    for (const h of seen) {
+      const y = terrainHeight(world.terrain, h.x, h.z);
+      const size = h.size * this.scale;
+      const built = (now - h.born) / h.rise;
+      if (built < 1 && nScaffold < this.scaffolds.instanceMatrix.count) {
+        tmpP.set(h.x, y - 0.05, h.z);
+        tmpQ.setFromAxisAngle(UP, h.yaw);
+        tmpS.set(size, size, size);
+        this.scaffolds.setMatrixAt(nScaffold++, tmpM.compose(tmpP, tmpQ, tmpS));
+      }
+      // Trodden earth round the house, growing as it is lived in.
+      if (nDirt < this.dirt.instanceMatrix.count) {
+        const r = size * (1.5 + Math.min(1, Math.max(0, built)) * 0.7) * (0.9 + h.tint * 0.25);
+        tmpP.set(h.x, y + 0.03, h.z);
+        tmpQ.setFromAxisAngle(UP, h.yaw + h.tint);
+        tmpS.set(r * 1.15, 1, r);
+        this.dirt.setMatrixAt(nDirt++, tmpM.compose(tmpP, tmpQ, tmpS));
+      }
+      // A path to the nearest other house (or the nearest building), so the town knits together.
+      let best: { x: number; z: number } | null = null;
+      let bestD = 11 * 11;
+      for (const o of seen) {
+        if (o === h || o.owner !== h.owner) continue;
+        const d = (o.x - h.x) ** 2 + (o.z - h.z) ** 2;
+        if (d < bestD && d > 4) {
+          bestD = d;
+          best = o;
+        }
+      }
+      if (!best)
+        for (const b of world.buildings.values()) {
+          if (b.owner !== h.owner || b.line) continue;
+          const d = (b.pos.x - h.x) ** 2 + (b.pos.z - h.z) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = b.pos;
+          }
+        }
+      if (best && built > 0.5 && nPath < this.paths.instanceMatrix.count) {
+        const dx = best.x - h.x;
+        const dz = best.z - h.z;
+        const len = Math.sqrt(dx * dx + dz * dz);
+        const mx = (h.x + best.x) / 2;
+        const mz = (h.z + best.z) / 2;
+        tmpP.set(mx, terrainHeight(world.terrain, mx, mz) + 0.035, mz);
+        tmpQ.setFromAxisAngle(UP, Math.atan2(dx, dz));
+        tmpS.set(0.6, 1, len);
+        this.paths.setMatrixAt(nPath++, tmpM.compose(tmpP, tmpQ, tmpS));
+        this.links.push({ ax: h.x, az: h.z, bx: best.x, bz: best.z, owner: h.owner });
+      }
+      // Smoke from the better houses' chimneys (the first ones built).
+      const smoke = this.smokes[nSmoke];
+      if (smoke && h.tier >= 2 && built >= 1) {
+        const c = Math.cos(h.yaw);
+        const sn = Math.sin(h.yaw);
+        const ox = 0.55 * size;
+        const oz = -0.35 * size;
+        smoke.position.set(h.x + ox * c + oz * sn, y + (1.9 + h.tier * 0.35) * size, h.z - ox * sn + oz * c);
+        smoke.visible = true;
+        nSmoke++;
+      }
+    }
+    for (let i = nSmoke; i < this.smokes.length; i++) {
+      const smoke = this.smokes[i];
+      if (smoke) smoke.visible = false;
+    }
+    for (const [m, n] of [
+      [this.scaffolds, nScaffold],
+      [this.dirt, nDirt],
+      [this.paths, nPath],
+    ] as const) {
+      m.count = n;
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /** Villagers walking the paths between homes, there and back (each frame). */
+  private walk(world: World, fog: SeenTest | null, time: number): void {
+    const links = this.links;
+    const want = Math.min(WALKERS, Math.floor(this.houses.length / HOUSES_PER_WALKER), links.length);
+    let n = 0;
+    for (let i = 0; i < want; i++) {
+      const l = links[(i * 7) % links.length];
+      if (!l) continue;
+      const dx = l.bx - l.ax;
+      const dz = l.bz - l.az;
+      const len = Math.sqrt(dx * dx + dz * dz) || 1;
+      // There and back at a stroll (1 m/s), each on its own phase.
+      const t = ((time + i * 3.7) / len) % 2;
+      const k = t < 1 ? t : 2 - t;
+      const x = l.ax + dx * k;
+      const z = l.az + dz * k;
+      if (fog && !fog.wasSeen(x, z)) continue;
+      const bob = Math.abs(Math.sin((time + i) * 6)) * 0.04;
+      tmpP.set(x, terrainHeight(world.terrain, x, z) + bob, z);
+      tmpQ.setFromAxisAngle(UP, Math.atan2(dx, dz) + (t < 1 ? 0 : Math.PI));
+      tmpS.setScalar(0.95);
+      this.walkers.setMatrixAt(n++, tmpM.compose(tmpP, tmpQ, tmpS));
+    }
+    this.walkers.count = n;
+    this.walkers.instanceMatrix.needsUpdate = true;
   }
 
   /** Changes when buildings are added, removed or finished. */
@@ -458,6 +683,10 @@ export class TownLife {
   }
 
   dispose(): void {
+    for (const m of [this.scaffolds, this.dirt, this.paths, this.walkers]) {
+      m.geometry.dispose();
+      m.dispose();
+    }
     for (const m of this.meshes) {
       m.geometry.dispose();
       m.dispose();
