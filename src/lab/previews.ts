@@ -658,15 +658,15 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       // A real starting map (your town, the forests, the enemy village)
       // painted in the style, seen flat from above.
       const style = resolveVariant(MAP_STYLES, variantId);
-      const world = createStartingScenario(1);
-      addHerds(world);
-      addEnemyVillage(world);
+      // One world for every style's preview (each used to build its own: a long stall on opening).
+      const world = mapPreviewWorld();
       const size = 1024;
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
-      const painter = new MapPainter(world, s.design, style);
+      // Painting the land takes a few hundred ms: done on a later frame, one preview at a time.
+      let painter: MapPainter | null = null;
       const half = world.terrain.playableHalfSize;
       const hall = [...world.buildings.values()].find((b) => b.owner === 0 && b.kind === 'townHall');
       const view = { cx: 0, cz: 0, scale: size / (half * 2), width: size, height: size };
@@ -683,7 +683,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       camera.lookAt(target);
       let since = Infinity;
       const paint = (time: number): void => {
-        if (!ctx) return;
+        if (!ctx || !painter) return;
         const selected = new Set(
           [...world.units.values()]
             .filter((u) => u.owner === 0)
@@ -719,14 +719,20 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         });
         texture.needsUpdate = true;
       };
-      paint(0);
       return {
         scene,
         camera,
         target,
         update(dt, time) {
+          if (!painter) {
+            if (!mapPaintSlotFree()) return;
+            painter = new MapPainter(world, s.design, style);
+            since = Infinity;
+          }
+          // A few repaints a second are enough (the alert pulses); each one re-uploads the
+          // whole 1024 px texture, and four previews doing it ten times a second froze the lab.
           since += dt;
-          if (since < 0.1) return;
+          if (since < 0.33) return;
           since = 0;
           paint(time);
         },
@@ -1616,4 +1622,26 @@ function strawTarget(x: number, z: number): Group {
     g.add(leg);
   }
   return g;
+}
+
+let mapWorld: ReturnType<typeof createStartingScenario> | null = null;
+
+/** The starting map every Strategic Map preview paints (built once). */
+function mapPreviewWorld(): ReturnType<typeof createStartingScenario> {
+  if (!mapWorld) {
+    mapWorld = createStartingScenario(1);
+    addHerds(mapWorld);
+    addEnemyVillage(mapWorld);
+  }
+  return mapWorld;
+}
+
+let lastMapPaint = -Infinity;
+
+/** Lets one map preview paint its land per quarter second, so opening the category doesn't freeze. */
+function mapPaintSlotFree(): boolean {
+  const now = performance.now();
+  if (now - lastMapPaint < 250) return false;
+  lastMapPaint = now;
+  return true;
 }

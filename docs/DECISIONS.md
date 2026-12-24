@@ -540,3 +540,17 @@ decision → consequences.
 - **Consequences:** Render reads research state the way unit views already read `hasTech`
   (Wicker Shields); nothing in the sim changes. Each moving part is one extra draw call: keep
   them to two or three per building, and only on buildings there are few of.
+
+## 056: Ready-made models (CC0) are converted into our painted style
+
+- **Context:** The user asked to use prebuilt models for current and future models, but to keep
+  our look ("I love what we have in terms of style"), editing them where needed.
+- **Decision:** Free CC0 packs only (KayKit, Kenney, Quaternius). A converter
+  (`tools/models/importKayKit.ts`) keeps each triangle's palette swatch, not its texture; at
+  runtime (`render/prebuilt/prebuilt.ts`) swatches become our palette colours with our jitter and
+  shading, World Colors applies, and the source's team colour moves to our banners. Converted
+  models are offered as lab options next to the hand-built ones, with our level dressing on top.
+- **Consequences:** No textures or loaders at runtime; models are synchronous data modules
+  (about 40 KB per building in the bundle; load them lazily if the set grows large). FBX-only
+  packs need Blender to convert. Credits and licences live beside the data
+  (`render/prebuilt/LICENSE-*`, `tools/models/README.md`).

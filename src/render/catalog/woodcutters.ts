@@ -24,6 +24,11 @@ import {
   TIMBER_DARK,
   TIMBER_FRESH,
 } from './levelKit';
+import { DATA as LUMBERMILL } from '../prebuilt/data/lumbermill';
+import { DATA as LUMBER } from '../prebuilt/data/lumber';
+import { DATA as WHEELBARROW } from '../prebuilt/data/wheelbarrow';
+import { prebuiltModel } from '../prebuilt/prebuilt';
+import { SHINGLE_ROOFS } from './readyMade';
 import type { VariantMeta } from './types';
 
 export interface WoodcuttersModel {
@@ -771,6 +776,46 @@ function timberYardCamp(team: number): WoodcuttersModel {
   return { root: done.root as Group, setLevel: done.setLevel };
 }
 
+// ---------------------------------------------------------------- ready-made (user: "check out
+// prebuilt models… keep our style; take a prebuilt model and edit it"). KayKit's lumbermill (CC0)
+// in our colours, its saw blade turning, with our level dressing on top: timber piles, a
+// barrow, the banner, stone at the higher levels.
+
+function readyLumbermill(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  d.from(
+    1,
+    prebuiltModel(
+      LUMBERMILL,
+      team,
+      { fit: { w: 3.3, d: 2.9 }, yaw: READY_YAW, swatches: SHINGLE_ROOFS },
+      {
+        building_lumbermill_saw_blue: { kind: 'spin', axis: 'z', speed: 5 },
+      },
+    ),
+  );
+  const pile = (x: number, z: number, yaw: number): Object3D => {
+    const o = prebuiltModel(LUMBER, team, { scale: 1.4, yaw, swatches: SHINGLE_ROOFS });
+    o.position.set(x, 0, z);
+    return o;
+  };
+  d.from(2, pile(1.35, 1.15, 0.3));
+  const barrow = prebuiltModel(WHEELBARROW, team, { scale: 1.5, yaw: -0.6, swatches: SHINGLE_ROOFS });
+  barrow.position.set(-1.3, 0, 1.2);
+  d.from(3, barrow);
+  d.from(4, banner(new Kit(), team, -1.7, 1.4, 0.9, 0.22, 0.55));
+  const footing = new Kit();
+  footing.box(3.5, 0.12, 0.5, STONE, 0, 0.06, -1.3);
+  d.from(4, footing);
+  d.from(5, pile(-1.35, -1.15, -0.2));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.6, 1.6, -1.4, 0.6, 2.6));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+/** Turns KayKit's buildings so their front faces +z (our door side). */
+const READY_YAW = 0;
+
 export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
   {
     id: 'axe-house',
@@ -843,5 +888,14 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     round: 3,
     levels: 5,
     build: timberYardCamp,
+  },
+  {
+    id: 'ready-lumbermill',
+    name: 'Ready-made Lumbermill',
+    description:
+      'A finished lumbermill model (KayKit, free CC0) repainted in our palette, its big saw blade turning, with our level dressing added: a timber pile (II), a barrow (III), the banner and a stone footing (IV), a second pile (V). A first try of building on finished models.',
+    round: 4,
+    levels: 5,
+    build: readyLumbermill,
   },
 ];
