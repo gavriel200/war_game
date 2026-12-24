@@ -46,7 +46,9 @@ import {
   GOLD,
   IRON,
   Kit,
+  LOGS,
   scaffold,
+  SHINGLE,
   STONE,
   STONE_DARK,
   STONE_LIGHT,
@@ -60,6 +62,7 @@ import type { ScriptoriumModel } from './scriptoria';
 import type { PileSlot } from './storehouses';
 import type { WorkshopModel } from './workshops';
 import { enclosure, fenceFor, hoist, litter, prop, worker, type YardBounds } from './yardKit';
+import { type YardJob, type YardLook, yardPerson } from './yardPeople';
 
 const ROPE = 0xc9b48a;
 const SOIL = 0x5a4030;
@@ -69,6 +72,8 @@ const LEAF_DARK = 0x3a6a2c;
 const STRAW = 0xd9b765;
 const ORE = 0x6a6a72;
 const BRASS = 0xc9a24e;
+const SLATE_COLOR = 0x56606a;
+const THATCH_COLOR = 0xc9a24e;
 const LOGS_TOWER = 0x7a5232;
 
 interface Leveled {
@@ -794,3 +799,261 @@ export function lookoutTower(team: number): Leveled {
   }
   return finish(d, [-0.85, 0.85, -0.85, 0.85, 3.0]);
 }
+
+// ---------------------------------------------------------------- round 8: more ideas for the small plots
+// (user: "think more options" on the Mining Workshop — "later there will be mining and smithing,
+// so don't waste stuff here that is like that" —, the Storehouse and the Forester's Lodge).
+
+const STAFF = (k: Kit, team: number, job: YardJob, look: YardLook, x: number, z: number, yaw: number, seed: number): void => {
+  k.attach(yardPerson({ job, look, x, z, yaw, seed, team }));
+};
+
+/** A survey table: maps weighted with stones, a compass, rolled charts. */
+function surveyTable(k: Kit, x: number, z: number): void {
+  k.box(1.0, 0.06, 0.6, TIMBER, x, 0.72, z);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(0.06, 0.7, 0.06, TIMBER_DARK, x + sx * 0.42, 0.35, z + sz * 0.24);
+  k.box(0.7, 0.01, 0.45, 0xe8dcc0, x, 0.76, z);
+  k.box(0.3, 0.012, 0.2, 0x8a6a3a, x - 0.1, 0.77, z);
+  for (const [dx, dz] of [[-0.3, -0.18], [0.3, 0.18]] as const) k.stone(0.04, x + dx, 0.8, z + dz, STONE_DARK);
+  for (let i = 0; i < 3; i++) k.cyl(0.03, 0.4, 0xe8dcc0, x + 0.42, 0.8, z - 0.15 + i * 0.08, [0, 0, Math.PI / 2], 6);
+}
+
+/** A rack of ore samples on shelves, labelled with team tags. */
+function sampleShelves(k: Kit, team: number, x: number, z: number): void {
+  for (const sx of [-1, 1]) k.box(0.05, 1.1, 0.3, TIMBER_DARK, x + sx * 0.45, 0.55, z);
+  for (const y of [0.3, 0.65, 1.0]) {
+    k.box(0.9, 0.04, 0.3, TIMBER, x, y, z);
+    for (let i = 0; i < 4; i++) k.stone(0.06, x - 0.3 + i * 0.2, y + 0.07, z, i % 2 ? ORE : i === 2 ? GOLD : STONE);
+  }
+  k.box(0.9, 0.06, 0.02, team, x, 1.12, z + 0.15);
+}
+
+/** Survey poles stuck in the ground with team flags. */
+function surveyPoles(k: Kit, team: number, pts: readonly [number, number][]): void {
+  for (const [x, z] of pts) {
+    k.cyl(0.02, 1.3, 0xf0eee0, x, 0.65, z, undefined, 5);
+    k.box(0.18, 0.12, 0.01, team, x + 0.09, 1.2, z);
+  }
+}
+
+export function prospectorsLodge(team: number): Leveled {
+  const d = new Dressing();
+  fences(d, inset(1.9, 1.6), [-0.2, 0.6]);
+  d.only(1, readyProp(TENT, team, -0.95, -0.85, 0.2, 1.8));
+  d.when((l) => l === 2 || l === 3, body(HOME_A, team, -0.95, -0.85, 1.6, 1.4));
+  d.only(4, body(HOME_B, team, -0.9, -0.8, 1.8, 1.5));
+  d.from(5, body(HOME_B, team, -0.9, -0.8, 1.85, 1.55, true));
+  // Maps on a table under the sky (I), a prospector at it; a test pit with its windlass (II);
+  // sample shelves (III); survey poles marking a vein (IV); an assayer with scales (V).
+  const one = new Kit();
+  surveyTable(one, 0.9, 0.3);
+  STAFF(one, team, 'idle', 'carter', 0.9, 0.8, Math.PI, 1);
+  d.from(1, one);
+  const two = new Kit();
+  windlass(two, 1.2, -1.0);
+  oreHeap(two, 0.5, -1.2, 0.2);
+  d.from(2, two);
+  const three = new Kit();
+  sampleShelves(three, team, -1.35, 0.6);
+  d.from(3, three);
+  const four = new Kit();
+  surveyPoles(four, team, [[-0.4, 1.2], [0.4, 1.1], [1.3, 1.2]]);
+  d.from(4, four);
+  const walker4 = new Kit();
+  walker4.attach(yardPerson({ job: 'walk', look: 'labourer', path: [[-0.6, 1.1], [1.5, 1.1], [1.5, 0.6], [-0.6, 0.6]], seed: 3, team }));
+  d.from(4, walker4);
+  const five = new Kit();
+  five.box(0.5, 0.06, 0.35, TIMBER, -0.1, 0.7, -0.2);
+  for (const s of [-1, 1]) five.box(0.12, 0.02, 0.12, BRASS, -0.1 + s * 0.15, 0.85, -0.2);
+  five.box(0.02, 0.15, 0.02, BRASS, -0.1, 0.8, -0.2);
+  STAFF(five, team, 'idle', 'scholar', -0.1, 0.25, Math.PI, 4);
+  d.from(5, five);
+  d.from(3, banner(new Kit(), team, 1.82, 1.4, -0.3, 0.2, 0.5, -Math.PI / 2));
+  return finish(d, [-1.85, 0.0, -1.55, -0.1, 2.2]);
+}
+
+/** A practice quarry face: stepped stone with wedges and a crane (no smithing here). */
+export function quarryOffice(team: number): Leveled {
+  const d = new Dressing();
+  fences(d, inset(1.9, 1.6), [-0.6, 0.2]);
+  // The quarry face across the back, cut deeper each level.
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    const steps = Math.min(4, lv);
+    for (let i = 0; i < steps; i++) k.box(3.6 - i * 0.4, 0.45, 0.6, i % 2 ? STONE : STONE_LIGHT, 0, 0.22 + i * 0.45, -1.25 + i * 0.05);
+    for (let i = 0; i < lv; i++) k.box(0.05, 0.15, 0.1, IRON, -1.4 + i * 0.6, 0.47, -0.95);
+    d.only(lv, k);
+  }
+  // The office: a shed on the right (I–II), a cottage (III–V).
+  const shed = new Kit();
+  shed.group(1.3, 0.2, -Math.PI / 2, (g) => {
+    for (const [x, z] of [[-0.45, -0.4], [0.45, -0.4], [-0.45, 0.4], [0.45, 0.4]] as const) g.box(0.07, 1.4, 0.07, TIMBER_DARK, x, 0.7, z);
+    g.box(1.1, 0.06, 1.0, SHINGLE, 0, 1.42, 0, [0.15, 0, 0]);
+    g.box(0.9, 0.06, 0.5, TIMBER, 0, 0.75, -0.1);
+  });
+  d.when((l) => l <= 2, shed);
+  d.when((l) => l >= 3 && l <= 4, body(HOME_A, team, 1.3, 0.45, 1.1, 1.3, false, -Math.PI / 2));
+  d.from(5, body(HOME_A, team, 1.3, 0.45, 1.15, 1.35, true, -Math.PI / 2));
+  // A quarryman with a pick (I), blocks cut and a sledge (II), the crane (III), a carrier (IV).
+  const one = new Kit();
+  STAFF(one, team, 'mine', 'labourer', -0.6, -0.4, Math.PI, 1);
+  d.from(1, one);
+  const two = new Kit();
+  for (let i = 0; i < 4; i++) two.box(0.3, 0.2, 0.22, STONE_LIGHT, -1.4 + (i % 2) * 0.34, 0.1 + Math.floor(i / 2) * 0.2, 0.9);
+  d.from(2, two);
+  const three = new Kit();
+  hoist(three, 0.4, -0.3, 1.9, (g, y) => g.box(0.3, 0.22, 0.22, STONE_LIGHT, 0, y - 0.12, 0));
+  d.from(3, three);
+  const four = new Kit();
+  four.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-1.3, 1.2], [0.3, 0.5], [0.3, 1.2]], seed: 2, team }));
+  d.from(4, four);
+  d.from(4, banner(new Kit(), team, -1.82, 1.4, 0.4, 0.2, 0.5, Math.PI / 2));
+  return finish(d, [-1.85, 1.85, -1.55, -0.6, 2.4]);
+}
+
+/** A forester's young tree that grows with the levels (a sapling at I, a tall tree at V). */
+function growingTree(k: Kit, x: number, z: number, level: number): void {
+  const h = 0.6 + level * 0.45;
+  k.cyl(0.04 + level * 0.025, h * 0.5, 0x5a4030, x, h * 0.25, z, undefined, 6);
+  k.cone(0.25 + level * 0.12, h * 0.6, LEAF_DARK, x, h * 0.55, z, 7);
+  k.cone(0.2 + level * 0.09, h * 0.45, LEAF, x, h * 0.85, z, 7);
+}
+
+export function wardensNursery(team: number): Leveled {
+  const d = new Dressing();
+  fences(d, inset(1.8, 1.5), [-0.2, 0.5]);
+  d.only(1, readyProp(TENT, team, -1.0, -0.8, 0.2, 1.7));
+  d.when((l) => l >= 2 && l <= 4, body(HOME_A, team, -1.0, -0.8, 1.4, 1.3));
+  d.from(5, body(HOME_A, team, -1.0, -0.8, 1.45, 1.35, true));
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    seedbed(k, 0.9, 0.2, 1.3, 0.25 + lv * 0.08, 5);
+    if (lv >= 3) seedbed(k, 0.9, -0.5, 1.3, 0.2 + lv * 0.07, 5);
+    d.only(lv, k);
+  }
+  const one = new Kit();
+  STAFF(one, team, 'tend', 'woman', 0.3, 0.8, Math.PI / 2, 1);
+  d.from(1, one);
+  d.from(2, prop('Stall_Cart_Empty', -1.3, 0.9, 0.3, 0.28));
+  const saplings = new Kit();
+  for (let i = 0; i < 4; i++) saplings.cone(0.08, 0.3, LEAF, -1.45 + (i % 2) * 0.2, 0.5, 0.85 + Math.floor(i / 2) * 0.12, 6);
+  d.from(2, saplings);
+  const four = new Kit();
+  four.attach(yardPerson({ job: 'carry', look: 'groom', path: [[-1.3, 1.2], [0.4, 1.2], [0.4, -1.1], [-0.2, -1.1]], seed: 2, team }));
+  d.from(4, four);
+  d.from(3, readyProp(WELL, team, 1.45, -1.1, 0.3, 0.7));
+  return finish(d, [-1.75, -0.2, -1.45, -0.05, 2.0]);
+}
+
+export function groveKeeper(team: number): Leveled {
+  const d = new Dressing();
+  fences(d, inset(1.8, 1.5), [-1.2, -0.5]);
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    growingTree(k, 0.5, -0.3, lv);
+    // A ring of stones round it, then a low wattle (III), a bench (V).
+    for (let i = 0; i < 10; i++) {
+      const t = (i / 10) * Math.PI * 2;
+      k.stone(0.07, 0.5 + Math.cos(t) * 0.55, 0.04, -0.3 + Math.sin(t) * 0.55, STONE);
+    }
+    d.only(lv, k);
+  }
+  // The keeper's lean-to (I–II), a small hut (III on); seedlings in pots, a watering keeper.
+  const leanTo = new Kit();
+  leanTo.group(-1.2, -0.9, 0, (g) => {
+    for (const x of [-0.5, 0.5]) g.cyl(0.05, 1.2, TIMBER_DARK, x, 0.6, 0.3, undefined, 6);
+    g.box(1.3, 0.07, 0.9, 0xc9a24e, 0, 1.15, 0, [0.35, 0, 0]);
+  });
+  d.when((l) => l <= 2, leanTo);
+  d.when((l) => l >= 3 && l <= 4, body(HOME_A, team, -1.15, -0.9, 1.2, 1.1));
+  d.from(5, body(HOME_A, team, -1.15, -0.9, 1.25, 1.15, true));
+  const pots = new Kit();
+  for (let i = 0; i < 5; i++) {
+    pots.cyl(0.08, 0.14, 0xa0583a, 1.1 + (i % 3) * 0.22, 0.07, 0.7 + Math.floor(i / 3) * 0.25, undefined, 7);
+    pots.cone(0.07, 0.2, LEAF, 1.1 + (i % 3) * 0.22, 0.25, 0.7 + Math.floor(i / 3) * 0.25, 6);
+  }
+  STAFF(pots, team, 'tend', 'groom', 0.5, 0.5, Math.PI, 1);
+  d.from(1, pots);
+  const four = new Kit();
+  skep(four, -1.4, 0.7);
+  skep(four, -1.05, 0.75);
+  d.from(4, four);
+  d.from(3, banner(new Kit(), team, 1.72, 1.35, -0.5, 0.2, 0.5, -Math.PI / 2));
+  return finish(d, [-1.75, 1.75, -1.45, 0.5, 3.0]);
+}
+
+/** Staddle stones: stone mushrooms that keep a granary dry and the rats out. */
+function staddles(k: Kit, x: number, z: number, w: number, dd: number): void {
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      k.cyl(0.07, 0.45, STONE, x + sx * w, 0.22, z + sz * dd, undefined, 7);
+      k.cyl(0.16, 0.08, STONE_LIGHT, x + sx * w, 0.47, z + sz * dd, undefined, 9);
+    }
+}
+
+export function staddleGranary(team: number): Leveled {
+  const d = new Dressing();
+  fences(d, inset(1.8, 1.5), [0.3, 1.0]);
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    const w = 0.55 + lv * 0.1;
+    staddles(k, -0.7, -0.7, w, 0.5);
+    k.box(w * 2 + 0.3, 0.1, 1.3, TIMBER_DARK, -0.7, 0.55, -0.7);
+    const h = 1.0 + (lv >= 3 ? 0.2 : 0);
+    if (lv === 1) for (let i = 0; i < 4; i++) k.log('x', -0.7 - w, -0.7 + w, 0.7 + i * 0.2, -0.7, 0.1, LOGS[i % 3] ?? TIMBER);
+    else {
+      k.box(w * 2 + 0.2, h, 1.2, lv >= 4 ? 0xc8b890 : TIMBER, -0.7, 0.6 + h / 2, -0.7);
+      for (let x = -0.7 - w; x <= -0.7 + w + 0.01; x += 0.3) k.box(0.05, h, 1.22, TIMBER_DARK, x, 0.6 + h / 2, -0.7);
+      k.box(0.5, 0.7, 0.05, 0x3a2616, -0.7, 0.95, -0.08);
+    }
+    k.gable(1.5, w * 2 + 0.5, 0.6 + h, 0.7, lv >= 5 ? SLATE_COLOR : lv >= 2 ? SHINGLE : THATCH_COLOR, -0.7, -0.7, 'x');
+    for (let y = 0.15; y < 0.6; y += 0.15) k.box(0.3, 0.03, 0.03, TIMBER, -0.7, y, 0.0 + (0.6 - y) * 0.3);
+    d.only(lv, k);
+  }
+  const people = new Kit();
+  people.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-0.7, 0.2], [0.9, 0.5], [1.4, 1.1], [-0.2, 1.1]], seed: 1, team }));
+  d.from(1, people);
+  d.from(2, readyProp(WHEELBARROW, team, 1.3, -0.9, 0.5, 1.0));
+  d.from(3, banner(new Kit(), team, -1.72, 1.4, 0.4, 0.2, 0.5, Math.PI / 2));
+  return finish(d, [-1.75, 0.35, -1.45, -0.05, 2.4]);
+}
+
+export function storeBays(team: number): Leveled {
+  const d = new Dressing();
+  fences(d, inset(1.8, 1.5), [-0.4, 0.4]);
+  // A row of open bays across the back, one more each level (to five), stone posts at IV, slate at V.
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    const n = Math.min(5, 1 + lv);
+    const bw = 3.4 / 5;
+    const x0 = -1.7;
+    for (let i = 0; i <= n; i++) k.box(0.1, 1.4, 0.1, lv >= 4 ? STONE : TIMBER_DARK, x0 + i * bw, 0.7, -0.7);
+    for (let i = 0; i <= n; i++) k.box(0.08, 1.6, 0.08, lv >= 4 ? STONE : TIMBER_DARK, x0 + i * bw, 0.8, -1.4);
+    k.box(n * bw + 0.2, 0.07, 0.95, lv >= 5 ? SLATE_COLOR : SHINGLE, x0 + (n * bw) / 2, 1.55, -1.05, [-0.2, 0, 0]);
+    k.box(n * bw, 1.5, 0.06, TIMBER, x0 + (n * bw) / 2, 0.75, -1.42);
+    d.only(lv, k);
+  }
+  const people = new Kit();
+  people.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-1.4, 0.1], [1.4, 0.1], [1.4, 1.0], [-1.4, 1.0]], seed: 1, team }));
+  d.from(1, people);
+  const two = new Kit();
+  STAFF(two, team, 'pickup', 'labourer', 0.6, -0.2, Math.PI, 2);
+  d.from(3, two);
+  d.from(2, banner(new Kit(), team, 0, 1.45, -0.62, 0.3, 0.6));
+  return finish(d, [-1.75, 1.75, -1.45, -0.6, 2.0]);
+}
+
+/** Pile spots in front of the granary and in the store bays. */
+export const STADDLE_SLOTS: readonly PileSlot[] = [
+  [0.8, -0.8, 0],
+  [1.3, -0.2, 0.2],
+  [-1.3, 0.6, 0],
+  [0.6, 0.6, 0],
+];
+export const BAY_SLOTS: readonly PileSlot[] = [
+  [-1.36, -1.0, 0],
+  [-0.68, -1.0, 0],
+  [0, -1.0, 0],
+  [0.68, -1.0, 0],
+  [1.36, -1.0, 0],
+];

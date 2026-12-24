@@ -18,7 +18,7 @@ import { part, pivot, shade } from '../models/modelKit';
 import { cottage } from './storehouses';
 import { gableRoof, pennant } from './townHalls';
 import type { VariantMeta } from './types';
-import { nurseryYard } from './workYards';
+import { groveKeeper, nurseryYard, wardensNursery } from './workYards';
 
 export interface ForesterModel {
   root: Group;
@@ -490,5 +490,23 @@ export const FORESTER_VARIANTS: readonly ForesterVariant[] = [
     round: 3,
     levels: 5,
     build: nurseryYard,
+  },
+  {
+    id: 'wardens-nursery',
+    name: "Warden's Nursery",
+    description:
+      "The forest warden's lodge with a nursery that fills and grows: seedbeds of young trees (taller each level, a second bed at III), a gardener watering (I), a cart of saplings to plant out (II), the well (III), someone carrying saplings round (IV); a tent, then a cottage, slate at V.",
+    round: 4,
+    levels: 5,
+    build: wardensNursery,
+  },
+  {
+    id: 'grove-keeper',
+    name: 'Grove Keeper',
+    description:
+      'A young tree planted in the middle of the yard that grows with the levels (a sapling at I, a tall tree at V) in a ring of stones, the keeper watering seedlings in pots beside it, a lean-to (I–II), then a small hut (III), beehives (IV), slate (V).',
+    round: 4,
+    levels: 5,
+    build: groveKeeper,
   },
 ];
