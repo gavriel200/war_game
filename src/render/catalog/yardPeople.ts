@@ -17,7 +17,21 @@ import { createHumanRig, DEFAULT_PROPORTIONS, type HumanTool } from '../models/h
 
 /** What a yard person does: a station job, or walking a round (carrying or not). */
 export type YardJob =
-  'chop' | 'chopLow' | 'hammer' | 'pound' | 'mine' | 'tend' | 'pickup' | 'idle' | 'walk' | 'carry';
+  | 'chop'
+  | 'chopLow'
+  | 'hammer'
+  | 'pound'
+  | 'mine'
+  | 'tend'
+  | 'pickup'
+  | 'idle'
+  | 'walk'
+  | 'carry'
+  /** Soldiers at drill: club, spear, javelin, sling. */
+  | 'strike'
+  | 'thrust'
+  | 'throw'
+  | 'sling';
 
 /** Who they are: the clothes of their trade. */
 export type YardLook = 'labourer' | 'smith' | 'scholar' | 'groom' | 'carter' | 'woman' | 'soldier';
@@ -103,6 +117,14 @@ function toolFor(job: YardJob): HumanTool {
     case 'hammer':
     case 'pound':
       return 'hammer';
+    case 'strike':
+      return 'club';
+    case 'thrust':
+      return 'spear';
+    case 'throw':
+      return 'javelin';
+    case 'sling':
+      return 'sling';
     default:
       return 'none';
   }
@@ -199,7 +221,15 @@ export function yardPerson(spec: YardPersonSpec): Object3D {
     }
     // Station work swings at about a blow a second and a half.
     const swing = (time / 1.5) % 1;
-    animateHuman(model, { action, walkPhase, swing, time, style, load: 'wood' });
+    animateHuman(model, {
+      action,
+      walkPhase,
+      swing,
+      time,
+      style,
+      load: 'wood',
+      blow: Math.floor(time / 1.5 - 0.4),
+    });
     body.updateMatrixWorld(true);
     batch.update();
   };
