@@ -143,7 +143,7 @@ function actionFor(job: YardJob): HumanAction {
 }
 
 /** Length of a closed path and the point/heading at distance `d` along it. */
-function along(
+export function along(
   path: readonly (readonly [number, number])[],
   d: number,
 ): { x: number; z: number; yaw: number } {

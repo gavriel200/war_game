@@ -8,11 +8,13 @@
  */
 import {
   BoxGeometry,
+  CircleGeometry,
   type BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
   Group,
   Mesh,
+  MeshLambertMaterial,
   type Object3D,
   SphereGeometry,
   TorusGeometry,
@@ -51,6 +53,11 @@ const PLANKS = 0x8f6a42;
 const ROPE = 0xc9b48a;
 import type { VariantMeta } from './types';
 import { RANCH_YARD_SPOTS, stableYard } from './workYards';
+import { enclosure, fenceFor, fenceRun, prop } from './yardKit';
+import { along, type YardJob, type YardLook, yardPerson } from './yardPeople';
+import { AutoBatch } from '../batching/autoBatch';
+import { readyProp } from './readyMade';
+import { DATA as GRAIN } from '../prebuilt/data/grain';
 
 export interface HorseModel {
   root: Group;
@@ -1107,10 +1114,305 @@ export const RANCH_VARIANTS: readonly RanchVariant[] = [
     levels: 5,
     build: stableYardRanch,
   },
+  {
+    id: 'horse-farm',
+    name: 'Horse Farm',
+    description:
+      'Your Stable & Paddock on the bigger plot, with what was missing around it: a round training ring where a horse walks round on its own while the trainer stands in the middle (II on), a groom at work (real people, not blocks), hay, a hay barn (III), a farrier at the anvil (IV); the whole plot fenced as it grows. The herd still stands in the paddock.',
+    round: 3,
+    levels: 5,
+    build: horseFarm,
+  },
+  {
+    id: 'stud-farm',
+    name: 'Stud Farm',
+    description:
+      'Stable & Paddock and Stable Yard combined: a long row of open stalls across the back with horses standing in them (two at I, four at III, six at V; the row grows longer at III, stone posts IV, slate V), the herd in a railed paddock on the left, a training ring on the right with two horses walking round it and a trainer, a groom carrying hay, a farrier at the anvil (IV), the banner (III).',
+    round: 3,
+    levels: 5,
+    build: studFarm,
+  },
+  {
+    id: 'riding-school',
+    name: 'Riding School',
+    description:
+      'An oval sanded track round the plot with horses walking it (one at I, two at III, three at V), jumps in the middle (one more at II, III and IV), a trainer watching, the stall row across the back (longer from III), the herd waiting by the stalls.',
+    round: 3,
+    levels: 5,
+    build: ridingSchool,
+  },
 ];
 
 /** Stable Yard (workYards.ts) with the herd in its paddock. */
 function stableYardRanch(team: number, horse: HorseVariant): RanchModel {
   const m = stableYard(team);
   return { ...m, setHorses: paddockHorses(m.root, horse, team, RANCH_YARD_SPOTS) };
+}
+
+// ---------------------------------------------------------------- round 3: the bigger plot
+// (user on Stable & Paddock: "if needed make the whole thing bigger, combine both, think of more
+// stuff… people who help the horse should look better than cubes… a place for training horses…
+// have them walk, and some stay in the ranch"). 7.2 x 6 m: the stable and paddock you picked,
+// a training ring where a horse is walked round, real grooms and a farrier.
+
+const RANCH_PLOT = { minX: -3.53, maxX: 3.53, minZ: -2.93, maxZ: 2.93 };
+
+/**
+ * A horse walking a closed path by itself (a training round), its own walk cycle; scenery.
+ * Batched into one skinned draw and left out of the building's batch.
+ */
+function walkingHorse(
+  horse: HorseVariant,
+  team: number,
+  path: readonly (readonly [number, number])[],
+  coat: number,
+  offset: number,
+  speed = 1.0,
+): Object3D {
+  const h = horse.build(team, coat);
+  const holder = new Group();
+  holder.userData['noBatch'] = true;
+  const body = new Group();
+  body.scale.setScalar(0.8);
+  body.add(h.root);
+  holder.add(body);
+  const patch = new Mesh(new CircleGeometry(0.4, 8).rotateX(-Math.PI / 2), new MeshLambertMaterial({ color: 0x8a7050 }));
+  patch.position.y = 0.012;
+  body.add(patch);
+  const batch = new AutoBatch(body, { checkEvery: 3, skin: body });
+  let last = -1;
+  patch.onBeforeRender = () => {
+    const now = performance.now() / 1000;
+    if (now === last) return;
+    last = now;
+    const dist = (now + offset) * speed;
+    const p = along(path, dist);
+    body.position.set(p.x, 0, p.z);
+    body.rotation.y = p.yaw;
+    h.animate(dist / 1.6, true);
+    body.updateMatrixWorld(true);
+    batch.update();
+  };
+  return holder;
+}
+
+/** A circle path (a training ring) of radius r round (x, z), `n` points. */
+function ringPath(x: number, z: number, r: number, n = 12): [number, number][] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * Math.PI * 2;
+    return [x + Math.cos(t) * r, z + Math.sin(t) * r] as [number, number];
+  });
+}
+
+/** A round training ring of rails (a lunging ring) at (x, z). */
+function trainingRing(k: Kit, x: number, z: number, r: number): void {
+  k.add(new CylinderGeometry(r, r, 0.02, 20), 0xb8a07a, [x, 0.012, z]);
+  const n = 14;
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    const t2 = ((i + 1) / n) * Math.PI * 2;
+    const ax = x + Math.cos(t) * (r + 0.12);
+    const az = z + Math.sin(t) * (r + 0.12);
+    const bx = x + Math.cos(t2) * (r + 0.12);
+    const bz = z + Math.sin(t2) * (r + 0.12);
+    k.box(0.07, 0.9, 0.07, TIMBER_DARK, ax, 0.45, az);
+    const len = Math.hypot(bx - ax, bz - az);
+    const yaw = -Math.atan2(bz - az, bx - ax);
+    for (const y of [0.45, 0.8]) k.box(len, 0.05, 0.05, TIMBER, (ax + bx) / 2, y, (az + bz) / 2, [0, yaw, 0]);
+  }
+}
+
+/** A jump: two wings and a team-striped pole. */
+function jump(k: Kit, team: number, x: number, z: number, yaw = 0): void {
+  k.group(x, z, yaw, (g) => {
+    for (const s of [-1, 1]) g.box(0.08, 0.7, 0.08, 0xf0eee0, s * 0.55, 0.35, 0);
+    g.box(1.1, 0.05, 0.05, team, 0, 0.45, 0);
+    g.box(1.1, 0.05, 0.05, 0xf0eee0, 0, 0.25, 0);
+  });
+}
+
+function hayStack(k: Kit, x: number, z: number): void {
+  for (let i = 0; i < 3; i++) k.box(0.55, 0.32, 0.38, 0xd9b765, x + (i % 2) * 0.3, 0.17 + Math.floor(i / 2) * 0.32, z);
+}
+
+/** A person at work with the horses (yard people: real figures). */
+function hand(k: Kit, team: number, job: YardJob, x: number, z: number, yaw: number, look: YardLook, seed: number): void {
+  k.attach(yardPerson({ job, look, x, z, yaw, seed, team }));
+}
+
+/** Horse Farm: your Stable & Paddock at the back left, a training ring with a horse walked round it. */
+function horseFarm(team: number, horse: HorseVariant): RanchModel {
+  const base = stablePaddock(team, horse);
+  base.root.position.set(-0.9, 0, -0.4);
+  const root = new Group();
+  root.add(base.root);
+  const d = new Dressing();
+  root.add(d.root);
+  const ring = new Kit();
+  trainingRing(ring, 2.5, 1.6, 0.95);
+  ring.attach(walkingHorse(horse, team, ringPath(2.5, 1.6, 0.62), 2, 0, 0.9));
+  hand(ring, team, 'idle', 2.5, 1.6, 0, 'groom', 1);
+  d.from(2, ring);
+  const groom = new Kit();
+  hand(groom, team, 'tend', 2.4, -0.4, -Math.PI / 2, 'groom', 2);
+  hayStack(groom, 1.95, -1.3);
+  d.from(1, groom);
+  const smith = new Kit();
+  hand(smith, team, 'pound', 2.9, 0.35, Math.PI, 'smith', 3);
+  d.from(4, prop('Anvil', 2.9, -0.05, 0.3, 0.42));
+  d.from(4, smith);
+  d.from(3, readyProp(GRAIN, team, 2.75, -2.2, 0.2, 0.8));
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(lv, enclosure(new Kit(), lv <= 3 ? fenceFor(lv) : 'rail', RANCH_PLOT, [-0.6, 0.6], ['back']));
+  const done = d.done();
+  return {
+    root,
+    setHorses: base.setHorses,
+    setLevel: (l, up) => {
+      base.setLevel?.(l, up);
+      done.setLevel(l, up);
+    },
+  };
+}
+
+/** A long row of open stalls along the back, horses standing in them. */
+function stallRow(k: Kit, x0: number, x1: number, z: number, level: number): void {
+  const n = Math.round((x1 - x0) / 0.75);
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n;
+    k.box(0.08, 1.4, 0.08, level >= 4 ? STONE_DARK : TIMBER_DARK, x, 0.7, z + 0.5);
+    if (i < n) k.box(0.05, 0.8, 0.9, TIMBER, x, 0.4, z);
+  }
+  k.box(x1 - x0 + 0.1, 1.5, 0.08, level >= 5 ? STONE : TIMBER, (x0 + x1) / 2, 0.75, z - 0.45);
+  k.box(x1 - x0 + 0.4, 0.07, 1.3, level >= 5 ? SLATE : SHINGLE, (x0 + x1) / 2, 1.5, z, [0.22, 0, 0]);
+  k.box(x1 - x0, 0.18, 0.16, TIMBER, (x0 + x1) / 2, 0.55, z - 0.3);
+}
+
+/** Stud Farm: stalls across the back with horses in them, a paddock with the herd, a training ring. */
+function studFarm(team: number, horse: HorseVariant): RanchModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  ground.box(7.0, 0.02, 5.8, 0x7a6244, 0, 0.01, 0);
+  d.from(1, ground);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), RANCH_PLOT, [-0.5, 0.5]));
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    stallRow(k, -3.3, lv >= 3 ? 1.2 : -0.3, -2.3, lv);
+    d.only(lv, k);
+  }
+  // Horses standing in the stalls (two from I, more from III).
+  const stalled: Object3D[] = [];
+  for (const [i, x] of [-2.9, -2.15, -1.4, -0.65, 0.1, 0.85].entries()) {
+    const h = horse.build(team, i + 3);
+    h.root.position.set(x, 0, -2.2);
+    h.root.rotation.y = Math.PI;
+    h.root.scale.setScalar(0.75);
+    h.animate(0, false);
+    stalled.push(h.root);
+    d.from(i < 2 ? 1 : i < 4 ? 3 : 5, h.root);
+  }
+  // The paddock on the left (the herd), the ring on the right with a horse walked round it.
+  const pad = new Kit();
+  const corners: [number, number][] = [
+    [-3.3, -1.1],
+    [-3.3, 2.6],
+    [-0.4, 2.6],
+    [-0.4, -1.1],
+    [-3.3, -1.1],
+  ];
+  for (let i = 1; i < corners.length; i++) {
+    const [ax, az] = corners[i - 1] ?? [0, 0];
+    const [bx, bz] = corners[i] ?? [0, 0];
+    fenceRun(pad, 'rail', ax, az, bx, bz);
+  }
+  d.from(1, pad);
+  const ring = new Kit();
+  trainingRing(ring, 1.9, 1.0, 1.1);
+  ring.attach(walkingHorse(horse, team, ringPath(1.9, 1.0, 0.75), 1, 0, 1.0));
+  hand(ring, team, 'idle', 1.9, 1.0, 0, 'groom', 4);
+  d.from(2, ring);
+  const two = new Kit();
+  ring.attach(walkingHorse(horse, team, ringPath(1.9, 1.0, 0.75), 4, 2.4, 1.0));
+  hayStack(two, 2.6, -2.3);
+  hand(two, team, 'pickup', 2.2, -1.5, Math.PI, 'groom', 5);
+  d.from(1, two);
+  const smith = new Kit();
+  hand(smith, team, 'pound', 3.0, 2.2, Math.PI, 'smith', 6);
+  d.from(4, prop('Anvil', 3.0, 1.8, 0.3, 0.42));
+  d.from(4, smith);
+  d.from(3, banner(new Kit(), team, 3.45, 1.5, -1.0, 0.28, 0.7, -Math.PI / 2));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -3.4, 1.3, -2.9, -1.6, 2.2));
+  const done = d.done();
+  const root = done.root as Group;
+  return {
+    root,
+    setHorses: paddockHorses(root, horse, team, [
+      [-2.6, -0.3, 0.6],
+      [-1.2, 0.6, -2.2],
+      [-2.3, 1.6, 2.6],
+      [-1.0, 1.9, 1.4],
+      [-2.8, 0.7, -0.8],
+      [-1.5, -0.6, 1.9],
+    ]),
+    setLevel: done.setLevel,
+  };
+}
+
+/** Riding School: an oval track round the plot with horses walking it, jumps in the middle, the stable at the back. */
+function ridingSchool(team: number, horse: HorseVariant): RanchModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  ground.box(7.0, 0.02, 5.8, 0x6f8a46, 0, 0.01, 0);
+  // The track: a sanded oval.
+  for (let i = 0; i < 24; i++) {
+    const t = (i / 24) * Math.PI * 2;
+    ground.add(new CylinderGeometry(0.5, 0.5, 0.02, 10), 0xb8a07a, [Math.cos(t) * 2.5, 0.02, 0.4 + Math.sin(t) * 1.6]);
+  }
+  d.from(1, ground);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), RANCH_PLOT, [-0.6, 0.6]));
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    stallRow(k, -2.6, lv >= 3 ? 2.6 : 0.4, -2.45, lv);
+    d.only(lv, k);
+  }
+  const oval = Array.from({ length: 16 }, (_, i) => {
+    const t = (i / 16) * Math.PI * 2;
+    return [Math.cos(t) * 2.5, 0.4 + Math.sin(t) * 1.6] as [number, number];
+  });
+  const walkers = new Kit();
+  walkers.attach(walkingHorse(horse, team, oval, 0, 0, 1.2));
+  d.from(1, walkers);
+  const more = new Kit();
+  more.attach(walkingHorse(horse, team, oval, 2, 5, 1.2));
+  d.from(3, more);
+  const most = new Kit();
+  most.attach(walkingHorse(horse, team, oval, 5, 10, 1.2));
+  d.from(5, most);
+  // Jumps in the middle, more with the levels; a trainer watching.
+  for (const [lv, x, yaw] of [[2, -0.8, 0], [3, 0.8, 0], [4, 0, Math.PI / 2]] as const) {
+    const k = new Kit();
+    jump(k, team, x, 0.4, yaw);
+    d.from(lv, k);
+  }
+  const trainer = new Kit();
+  hand(trainer, team, 'idle', 0, 1.2, Math.PI, 'groom', 7);
+  hayStack(trainer, 3.0, -1.0);
+  d.from(1, trainer);
+  d.from(4, banner(new Kit(), team, 0, 1.5, 2.9, 0.4, 0.8));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.7, 2.7, -2.9, -1.8, 2.2));
+  const done = d.done();
+  const root = done.root as Group;
+  return {
+    root,
+    // The herd waits by the stalls (the walkers are the school's own).
+    setHorses: paddockHorses(root, horse, team, [
+      [-2.0, -1.4, 0.3],
+      [-1.2, -1.5, -0.2],
+      [1.2, -1.4, 0.2],
+      [2.0, -1.5, -0.3],
+      [-3.0, 1.6, 1.4],
+      [3.0, 1.7, -1.4],
+    ]),
+    setLevel: done.setLevel,
+  };
 }
