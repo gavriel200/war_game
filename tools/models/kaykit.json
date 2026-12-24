@@ -10,9 +10,7 @@
   {
     "id": "lumbermill",
     "file": "buildings/blue/building_lumbermill_blue.gltf",
-    "parts": [
-      "building_lumbermill_saw_blue"
-    ]
+    "parts": ["building_lumbermill_saw_blue"]
   },
   {
     "id": "mine",
@@ -45,16 +43,12 @@
   {
     "id": "windmill",
     "file": "buildings/blue/building_windmill_blue.gltf",
-    "parts": [
-      "building_windmill_top_fan_blue"
-    ]
+    "parts": ["building_windmill_top_fan_blue"]
   },
   {
     "id": "watermill",
     "file": "buildings/blue/building_watermill_blue.gltf",
-    "parts": [
-      "building_watermill_wheel_blue"
-    ]
+    "parts": ["building_watermill_wheel_blue"]
   },
   {
     "id": "well",
@@ -123,9 +117,7 @@
   {
     "id": "fenceWoodGate",
     "file": "buildings/neutral/fence_wood_straight_gate.gltf",
-    "parts": [
-      "fence_wood_straight_door"
-    ]
+    "parts": ["fence_wood_straight_door"]
   },
   {
     "id": "wallStraight",
@@ -134,10 +126,7 @@
   {
     "id": "wallGate",
     "file": "buildings/neutral/wall_straight_gate.gltf",
-    "parts": [
-      "wall_straight_gate_door_left",
-      "wall_straight_gate_door_right"
-    ]
+    "parts": ["wall_straight_gate_door_left", "wall_straight_gate_door_right"]
   },
   {
     "id": "towerBase",

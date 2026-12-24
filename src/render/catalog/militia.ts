@@ -12,6 +12,23 @@ import { armShield, type Outfit, type ShieldSpec } from '../models/humanBody';
 import type { UnitKind } from '../../sim/types';
 import type { VariantMeta } from './types';
 import { person } from './workers';
+import { DATA as KNIGHT } from '../prebuilt/data/knight';
+import { DATA as VIKING } from '../prebuilt/data/viking';
+import { DATA as WARRIOR } from '../prebuilt/data/warrior';
+import { type RiggedData, riggedPerson } from '../prebuilt/riggedPerson';
+
+/** A militia of ready-made people (Quaternius, CC0) on our rig, our weapons and shields in hand. */
+function readyMilitia(data: RiggedData, shield: (team: number, kind: MilitiaKind) => ShieldSpec) {
+  return (team: number, kind: MilitiaKind): HumanModel => {
+    const m = riggedPerson(data, team, TOOLS[kind], { lift: 0.15, sat: 0.1, head: 0.62 });
+    if (kind === 'clubman' || kind === 'spearman') {
+      const s = armShield(m, shield(team, kind));
+      s.visible = false;
+      m.shield = s;
+    }
+    return m;
+  };
+}
 
 /** The soldier kinds a militia look dresses. */
 export type MilitiaKind = Extract<UnitKind, 'clubman' | 'spearman' | 'slinger' | 'javelineer'>;
@@ -387,5 +404,32 @@ export const MILITIA_VARIANTS: readonly MilitiaVariant[] = [
           ? { shape: 'kite', face: team, rim: GOLD_TRIM, boss: GOLD_TRIM }
           : { shape: 'round', face: team, rim: STEEL_RIM, boss: STEEL_RIM },
     ),
+  },
+  // Ready-made (user: "go online, take stuff that was built already"): characters from
+  // Quaternius' Ultimate Animated Character Pack (CC0), worn on our own skeleton so every
+  // animation, weapon and shield works; skin repainted to ours, the team on their tabard or tunic.
+  {
+    id: 'ready-knights',
+    name: 'Ready-made Knights',
+    description:
+      'Ready-made armoured men (Quaternius, free CC0) on our own skeleton: steel helm and plate, a tabard in your team colour, our weapons in hand; kite shields with Wicker Shields. A first try of ready-made people (these are knights: maybe for later soldiers).',
+    round: 4,
+    build: readyMilitia(KNIGHT, (team) => ({ shape: 'kite', face: team, rim: STEEL_RIM, boss: STEEL_RIM })),
+  },
+  {
+    id: 'ready-vikings',
+    name: 'Ready-made Northmen',
+    description:
+      'Ready-made bearded warriors (Quaternius, free CC0) on our own skeleton: team tunic, leather trousers and belt, long hair and beard, our weapons in hand; round team shields with Wicker Shields.',
+    round: 4,
+    build: readyMilitia(VIKING, (team) => ({ shape: 'round', face: team, rim: 0x6a4428, boss: 0x5a5652 })),
+  },
+  {
+    id: 'ready-warriors',
+    name: 'Ready-made Men-at-arms',
+    description:
+      'Ready-made soldiers (Quaternius RPG Characters, free CC0) on our own skeleton: mail and plate pieces, a tabard in your team colour, leather boots, our weapons in hand; round team shields with Wicker Shields. Closer to true-to-life proportions than the other ready-made ones.',
+    round: 4,
+    build: readyMilitia(WARRIOR, (team) => ({ shape: 'round', face: team, rim: STEEL_RIM, boss: STEEL_RIM })),
   },
 ];

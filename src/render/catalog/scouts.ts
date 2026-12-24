@@ -10,6 +10,9 @@ import { DEFAULT_PROPORTIONS, type HumanModel } from '../models/humanRig';
 import type { VariantMeta } from './types';
 import { person } from './workers';
 
+import { DATA as RANGER } from '../prebuilt/data/ranger';
+import { riggedPerson } from '../prebuilt/riggedPerson';
+
 export interface ScoutVariant extends VariantMeta {
   build(teamColor: number): HumanModel;
 }
@@ -129,5 +132,13 @@ export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
       SLIM,
       'none',
     ),
+  },
+  {
+    id: 'ready-ranger',
+    name: 'Ready-made Ranger',
+    description:
+      "A ready-made character (Quaternius RPG Characters, free CC0) worn on our own skeleton, so it walks, rides and carries the hawk with our animations: a ranger's hood and cloak in your team colour, leather jerkin, bracers and a belt pouch. A first try of ready-made people.",
+    round: 3,
+    build: (team) => riggedPerson(RANGER, team, 'staff'),
   },
 ];

@@ -23,3 +23,20 @@ model and edit it"). They are converted to data the game draws in its own painte
    writes `src/render/prebuilt/data/<id>.ts`.
 4. Use it from a catalog option with `prebuiltModel` / `prebuiltGeometry`
    (`render/prebuilt/prebuilt.ts`, helpers in `render/catalog/readyMade.ts`), as a new lab option.
+
+## Importing rigged people (Quaternius, needs Blender)
+
+People are worn on our own skeleton, so our animations, tools and shields drive them.
+
+1. Download a character pack (OpenGameArt hosts Quaternius' zips: RPG Characters, Ultimate
+   Animated Character Pack) and unzip it outside the project.
+2. Export with Blender (5.x):
+   `blender -b --python tools/models/blenderExport.py -- <Character.fbx> <textures folder> <out.json> [triangle budget]`
+   (rest-pose triangles, texture or material colour, up to four bone weights per vertex;
+   decimated to the budget, about 2,400 for a person).
+3. Add the character to `rigged.json` (team materials or a team hue range, recoloured materials
+   such as skin), then `node tools/models/importRigged.ts <out.json> <id>` writes
+   `src/render/prebuilt/data/<id>.ts`.
+4. Use it with `riggedPerson(DATA, team, tool)` (`render/prebuilt/riggedPerson.ts`) in a catalog
+   option. Our "l" joints stand at -x; the converter maps bones by side, sums weights onto our 14
+   joints and binds in the T-pose.

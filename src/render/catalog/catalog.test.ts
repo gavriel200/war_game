@@ -1,4 +1,4 @@
-import { Box3, type Mesh, Scene, Vector3 } from 'three';
+import { Box3, type Mesh, Scene, Vector3, type SkinnedMesh } from 'three';
 import { HORSE_VARIANTS, RANCH_VARIANTS } from './horses';
 import { SLEDGE_VARIANTS } from './sledges';
 import { WATCHTOWER_VARIANTS, GATE_VARIANTS } from './defenses';
@@ -447,8 +447,13 @@ describe('catalog', () => {
     const actions = ['idle', 'walk', 'carry', 'chop', 'mine', 'hammer'] as const;
     for (const v of [...WORKER_VARIANTS, ...MINER_VARIANTS, ...BUILDER_VARIANTS]) {
       const m = v.build(0x3a6fd8);
+      // Parts hang on the joints, or (ready-made people) one skinned mesh is bound to them.
+      let skinned = false;
+      m.root.traverse((o) => {
+        if ((o as SkinnedMesh).isSkinnedMesh) skinned = true;
+      });
       for (const joint of ['lKnee', 'rElbow', 'lAnkle', 'neck'] as const) {
-        expect(m.joints[joint].children.length, `${v.id}/${joint}`).toBeGreaterThan(0);
+        if (!skinned) expect(m.joints[joint].children.length, `${v.id}/${joint}`).toBeGreaterThan(0);
       }
       animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: 0 });
       const height = new Box3().setFromObject(m.root).max.y;
