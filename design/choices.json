@@ -827,9 +827,11 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hide-warband": "not a fan of what you tried to add they dont look very good so inastead please work on this one evne more make sure you improve where and what is possiable, note - later each unit will start to have upgrades more and better armor and stuff suit of armr better wepons and stuff so keep that in mind you can already start working on it if you need "
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:10.178Z",
@@ -875,8 +877,7 @@
           "resolution": "Javelins trailed low, point forward (no longer like the spear) at rest and marching; joints ease into poses (follow-through), the weapon arm bobs, shoulders roll, head stays level. New ready-made soldiers on our skeleton: Men-at-arms, Knights, Northmen."
         }
       ],
-      "changeSummary": "Javelins trailed low, point forward (no longer like the spear) at rest and marching; joints ease into poses (follow-through), the weapon arm bobs, shoulders roll, head stays level. New ready-made soldiers on our skeleton: Men-at-arms, Knights, Northmen.",
-      "updatedAt": "2026-12-24T09:59:18.294Z"
+      "updatedAt": "2026-12-24T12:31:16.898Z"
     },
     "trainingYard": {
       "selected": "drill-square",
@@ -1066,10 +1067,12 @@
       "updatedAt": "2026-12-21T20:53:03.106Z"
     },
     "wallwright": {
-      "selected": "rampart-section",
-      "status": "review",
+      "selected": "gatehouse-yard",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "gatehouse-yard": "like this but just a gate in the middle looks wierd maybe have like a working yard where they are working on it and have parts of the rlevant parts?"
+      },
       "history": [
         {
           "at": "2026-12-21T21:16:18.433Z",
@@ -1097,14 +1100,15 @@
           "resolution": "The building itself is a defense now: Gatehouse Yard (a gatehouse in a palisade, lean-to, gate frame, gate tower, stone, battlements) and Palisade Fort (stake-walled workshop, corner tower, stone keep). Both keep the research samples."
         }
       ],
-      "changeSummary": "The building itself is a defense now: Gatehouse Yard (a gatehouse in a palisade, lean-to, gate frame, gate tower, stone, battlements) and Palisade Fort (stake-walled workshop, corner tower, stone keep). Both keep the research samples.",
-      "updatedAt": "2026-12-24T09:59:19.663Z"
+      "updatedAt": "2026-12-24T12:28:47.693Z"
     },
     "woodcutters": {
-      "selected": "camp-sawpit",
-      "status": "review",
+      "selected": "forest-sawmill",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "forest-sawmill": "i really like this type but just like the wallwrights yard make it like a yard of tools and working stations that are related to wood and improve on that"
+      },
       "history": [
         {
           "at": "2026-12-21T21:16:17.771Z",
@@ -1132,14 +1136,15 @@
           "resolution": "Saw blade fixed (turns on its axle). Real growth every level: Sawyers' Lodge hut (lean-to, hut, porch, dormer on stone, jettied floor); new Forest Sawmill (tent, cabin, mill, bigger on stone, slate) and Woodsmen's Longhouse (a bay longer each level)."
         }
       ],
-      "changeSummary": "Saw blade fixed (turns on its axle). Real growth every level: Sawyers' Lodge hut (lean-to, hut, porch, dormer on stone, jettied floor); new Forest Sawmill (tent, cabin, mill, bigger on stone, slate) and Woodsmen's Longhouse (a bay longer each level).",
-      "updatedAt": "2026-12-24T09:59:20.926Z"
+      "updatedAt": "2026-12-24T12:29:36.990Z"
     },
     "farFigures": {
-      "selected": "block-folk",
-      "status": "review",
+      "selected": "likeness",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "likeness": "horsses too blunk big please check "
+      },
       "history": [
         {
           "at": "2026-12-22T23:09:18.279Z",
@@ -1160,8 +1165,7 @@
           "resolution": "New option Likeness: far figures baked from your chosen people, soldiers and horses (hats, armour, tunics, shields, weapons, horse coat), about 200 triangles each, following any look you pick."
         }
       ],
-      "changeSummary": "New option Likeness: far figures baked from your chosen people, soldiers and horses (hats, armour, tunics, shields, weapons, horse coat), about 200 triangles each, following any look you pick.",
-      "updatedAt": "2026-12-24T09:59:22.155Z"
+      "updatedAt": "2026-12-24T12:38:13.106Z"
     },
     "strategicMap": {
       "selected": "war-table",
@@ -1173,8 +1177,8 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "its better but needs abit more art around it and in it better icons and stuff",
       "variantNotes": {},
       "history": [
         {
@@ -1206,8 +1210,7 @@
           "resolution": "Round 6 changes the layout, not just colours: like Total War, Civilization and Age of Empires, a strip across the top and a command band along the bottom holding the selection (medallion portrait), orders and minimap. Warlord's Bar, Imperial Atlas, Keep & Banner. Try ?hud=imperial-atlas."
         }
       ],
-      "changeSummary": "Round 6 changes the layout, not just colours: like Total War, Civilization and Age of Empires, a strip across the top and a command band along the bottom holding the selection (medallion portrait), orders and minimap. Warlord's Bar, Imperial Atlas, Keep & Banner. Try ?hud=imperial-atlas.",
-      "updatedAt": "2026-12-24T09:59:23.379Z"
+      "updatedAt": "2026-12-24T12:39:27.511Z"
     },
     "worldColors": {
       "selected": "hearth-timber",
@@ -1238,9 +1241,11 @@
     },
     "peopleStyle": {
       "selected": "true-to-life",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "true-to-life": "still need some improving with the body shape and head shape make it abit better add more poligons where needed make sre the cloths and wepons and all look great dont clip throught and the cloths /armor looks good on each"
+      },
       "history": [
         {
           "at": "2026-12-22T23:09:16.301Z",
@@ -1270,8 +1275,7 @@
           "resolution": "Ready-made people through Blender: Quaternius characters worn on our own skeleton (skinned, smooth joints, our animations and tools). To judge: Ready-made Peasant (Worker), Ranger (Scout), Men-at-arms, Knights and Northmen (Militia). Jobs distinct: next step."
         }
       ],
-      "changeSummary": "Ready-made people through Blender: Quaternius characters worn on our own skeleton (skinned, smooth joints, our animations and tools). To judge: Ready-made Peasant (Worker), Ranger (Scout), Men-at-arms, Knights and Northmen (Militia). Jobs distinct: next step.",
-      "updatedAt": "2026-12-24T09:59:24.609Z"
+      "updatedAt": "2026-12-24T12:32:39.380Z"
     },
     "worldLife": {
       "selected": "gentle-breeze",
@@ -1282,10 +1286,12 @@
       "updatedAt": "2026-12-23T18:41:08.514Z"
     },
     "cottages": {
-      "selected": null,
-      "status": "review",
+      "selected": "tiny-hamlet",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "tiny-hamlet": "love this so much - note please add like the build animations the wood walls for support while building with time - make sure it takes time and around the houses the dirst and stuff starts to be created and connecting with other houses and stuff - make sure maybe some more effects small people walking working/chimines and stuff - and add more examples of levels of houess when we evolv the town \nand there should be between houses - also note that when you build they dont efffect buiding restrictions they can build on them - if you do around the new house the new buildings should grow faster since they used to be around something like that - add logic to have houses around and between the town in general - think of the logic of the town - more town verayity - make sure it doesnt effect preformance too much but very good"
+      },
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1302,9 +1308,16 @@
           "resolution": "Background treatment: Quiet Homes, Faded Cottages, Tiny Hamlet (muted, hazier, smaller than real buildings). The preview is three scenes with your town hall and storehouse: a first hamlet, a road, a walled town, houses regrowing on a loop."
         }
       ],
-      "updatedAt": "2026-12-24T09:59:25.876Z",
-      "changeSummary": "Background treatment: Quiet Homes, Faded Cottages, Tiny Hamlet (muted, hazier, smaller than real buildings). The preview is three scenes with your town hall and storehouse: a first hamlet, a road, a walled town, houses regrowing on a loop."
+      "updatedAt": "2026-12-24T12:37:30.354Z"
+    },
+    "motion": {
+      "selected": null,
+      "status": "open",
+      "notes": "ok you did some progress in the animations they do look better - but some of the parts go crazy and jumy, some attacks are not even with the wepons - wood carry is amazing love it, please show all animations for all units, and explain one each what it is so i know",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-24T12:34:09.163Z"
     }
   },
-  "updatedAt": "2026-12-24T09:59:25.877Z"
+  "updatedAt": "2026-12-24T12:39:28.026Z"
 }
