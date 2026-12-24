@@ -302,7 +302,7 @@
     },
     "workshop": {
       "selected": "timbered-lean-to",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -324,13 +324,21 @@
             "forge-timbered": "add more wood in the structure, make sure there are more mining elements like card more rocks and or stuff abit smaller more deatil adn texture better detail in roof and walls and stuff"
           },
           "resolution": "Two new round-3 options built on Timbered: smaller and woodier (plank-clad ground floor, crossed timbers), a shingle roof with courses, bargeboards and ridge beam, ore cart on rails, rock heaps with gold, pick rack, lantern; one adds a plank lean-to over an ore sorting table"
+        },
+        {
+          "at": "2026-12-24T16:43:38.930Z",
+          "selected": "timbered-lean-to",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Mine Yard (round 5), in the Woodcutters Timber Yard style: a fenced yard, a new building each level, a windlass and a stamp mill working, miners at the rock face and the anvil. It grows with the workshop level in game now."
         }
       ],
-      "updatedAt": "2026-11-17T17:26:05.785Z"
+      "changeSummary": "New option Mine Yard (round 5), in the Woodcutters Timber Yard style: a fenced yard, a new building each level, a windlass and a stamp mill working, miners at the rock face and the anvil. It grows with the workshop level in game now.",
+      "updatedAt": "2026-12-24T16:43:38.930Z"
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -360,9 +368,17 @@
             "palisade-yard-detailed": "amazing just remove the flag and the chimney"
           },
           "resolution": "Palisade Yard Detailed: no flag, no chimney (team shows on the shutters and gate)"
+        },
+        {
+          "at": "2026-12-24T16:43:42.971Z",
+          "selected": "palisade-yard-detailed",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Store Yard (round 2), in the Timber Yard style: a fenced yard with the store growing each level, piles filling as it fills, porters and a hoist. It grows by itself, so Storehouse Growth does not apply to it."
         }
       ],
-      "updatedAt": "2026-11-17T17:51:16.613Z"
+      "changeSummary": "New option Store Yard (round 2), in the Timber Yard style: a fenced yard with the store growing each level, piles filling as it fills, porters and a hoist. It grows by itself, so Storehouse Growth does not apply to it.",
+      "updatedAt": "2026-12-24T16:43:42.971Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -456,7 +472,7 @@
     },
     "forester": {
       "selected": "woodland-shelter",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -468,9 +484,17 @@
             "woodland-shelter": "missing abit more color in general dont like the flag to show the player color think of better ways"
           },
           "resolution": "Woodland Shelter: no flag; more color (moss, clay pots, wildflowers, stepping stones, watering can) and a team-dyed cloth along the eave. Two round-2 alternatives mark the team with ribbons and a painted cart, or a carved board"
+        },
+        {
+          "at": "2026-12-24T16:43:39.610Z",
+          "selected": "woodland-shelter",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Nursery Yard (round 3), in the Timber Yard style: seedbeds filling the yard row by row with saplings growing, someone watering, the well, beehives, the lodge growing each level."
         }
       ],
-      "updatedAt": "2026-11-17T17:51:37.671Z"
+      "changeSummary": "New option Nursery Yard (round 3), in the Timber Yard style: seedbeds filling the yard row by row with saplings growing, someone watering, the well, beehives, the lodge growing each level.",
+      "updatedAt": "2026-12-24T16:43:39.610Z"
     },
     "trenches": {
       "selected": "wattle-soft",
@@ -551,7 +575,7 @@
     },
     "scriptorium": {
       "selected": "science-alchemist",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -593,9 +617,17 @@
             "science-alchemist": "add animation for the chimny clouds"
           },
           "resolution": "Chimney smoke now rises, drifts and thins out on a loop (green puffs from every chimney at every level)."
+        },
+        {
+          "at": "2026-12-24T16:43:40.966Z",
+          "selected": "science-alchemist",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Cloister Garden (round 5), in the Timber Yard style: a walled herb garden round the chapel hall, a scholar writing at a lectern, a study tower and a turning armillary sphere."
         }
       ],
-      "updatedAt": "2026-11-22T16:29:03.907Z"
+      "changeSummary": "New option Cloister Garden (round 5), in the Timber Yard style: a walled herb garden round the chapel hall, a scholar writing at a lectern, a study tower and a turning armillary sphere.",
+      "updatedAt": "2026-12-24T16:43:40.966Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
@@ -678,7 +710,7 @@
     },
     "watchtower": {
       "selected": "log-tower",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -690,13 +722,21 @@
             "log-tower": "but it needs abit more texture and detail where is the way to get up where is the ladder"
           },
           "resolution": "Log Tower: a real ladder up the front through a gap in the rail, bark-banded legs on footing stones, lashed X braces and tie beams, a planked deck with balusters, shingle courses and a pennant on the roof; V coursed stone with a door."
+        },
+        {
+          "at": "2026-12-24T16:43:45.633Z",
+          "selected": "log-tower",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Lookout Tower (round 3): a pole lookout with a watchman slowly turning to scan (I), boarded (II), then the ready-made towers; a team pennant swinging on top."
         }
       ],
-      "updatedAt": "2026-11-22T11:08:12.736Z"
+      "changeSummary": "New option Lookout Tower (round 3): a pole lookout with a watchman slowly turning to scan (I), boarded (II), then the ready-made towers; a team pennant swinging on top.",
+      "updatedAt": "2026-12-24T16:43:45.633Z"
     },
     "builderYard": {
       "selected": "timber-shed",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -708,9 +748,17 @@
             "timber-shed": "but it also needs evolution that unlocks more skills to learn over time for better wood related stuff"
           },
           "resolution": "Timber Shed now has five levels, each showing the wood skill it opens to study there: II a sawpit (Sawpits: build faster), III a timber loft (Timber Lofts: stores hold more wood), IV a guild sign and treadwheel crane (Guild Tools), V stone. The research menu shows them locked until the yard reaches that level."
+        },
+        {
+          "at": "2026-12-24T16:43:40.299Z",
+          "selected": "timber-shed",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Builders' Works (round 2), in the Timber Yard style: a practice house going up further each level, builders hammering and sawing, a lime pit, a treadwheel crane turning."
         }
       ],
-      "updatedAt": "2026-11-22T11:05:18.055Z"
+      "changeSummary": "New option Builders' Works (round 2), in the Timber Yard style: a practice house going up further each level, builders hammering and sawing, a lime pit, a treadwheel crane turning.",
+      "updatedAt": "2026-12-24T16:43:40.299Z"
     },
     "sledge": {
       "selected": "sledges-to-handcart",
@@ -764,7 +812,7 @@
     },
     "ranch": {
       "selected": "stable-paddock",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -776,9 +824,17 @@
             "stable-paddock": "but improve it make more detail and also evolution updates and more texture"
           },
           "resolution": "Stable & Paddock: more detail (tack, hay bales, saddle, bucket, pitchfork, horseshoe over the gate, stall dividers, mangers) and five levels: hayloft and tack shed, timber-framed loft with louvre and weathervane, stone ground floor and stone trough, stone stable with arched stalls, cupola and banners."
+        },
+        {
+          "at": "2026-12-24T16:43:44.979Z",
+          "selected": "stable-paddock",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Stable Yard (round 2), in the Timber Yard style: stalls and a stable house, the herd in its railed paddock, a groom, a stable hand with hay and a farrier at the anvil."
         }
       ],
-      "updatedAt": "2026-11-22T11:07:20.903Z"
+      "changeSummary": "New option Stable Yard (round 2), in the Timber Yard style: stalls and a stable house, the herd in its railed paddock, a groom, a stable hand with hay and a farrier at the anvil.",
+      "updatedAt": "2026-12-24T16:43:44.979Z"
     },
     "walls": {
       "selected": "timber-walls",
@@ -827,11 +883,9 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hide-warband": "armor and cloths are clipping throught the people please note that and fix it "
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:10.178Z",
@@ -884,13 +938,23 @@
             "hide-warband": "not a fan of what you tried to add they dont look very good so inastead please work on this one evne more make sure you improve where and what is possiable, note - later each unit will start to have upgrades more and better armor and stuff suit of armr better wepons and stuff so keep that in mind you can already start working on it if you need "
           },
           "resolution": "Hide Warband improved and ready for armour upgrades: gear tiers Raised, Leather (jerkin, padded coat, caps) and Mail (mail under a team surcoat, nasal helms), shown labelled in the preview; rounder bodies (see People). The ready-made soldiers you didn't like are removed."
+        },
+        {
+          "at": "2026-12-24T16:43:36.772Z",
+          "selected": "hide-warband",
+          "notes": "",
+          "variantNotes": {
+            "hide-warband": "armor and cloths are clipping throught the people please note that and fix it "
+          },
+          "resolution": "Clipping fixed: hair no longer pokes through helms and caps, the vest front is flat lacing instead of a strip standing proud, shin wraps clear the calf."
         }
       ],
-      "updatedAt": "2026-12-24T16:12:00.898Z"
+      "changeSummary": "Clipping fixed: hair no longer pokes through helms and caps, the vest front is flat lacing instead of a strip standing proud, shin wraps clear the calf.",
+      "updatedAt": "2026-12-24T16:43:36.772Z"
     },
     "trainingYard": {
       "selected": "drill-square",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -911,13 +975,21 @@
             "drill-square": "love it, add shilds for later upgrade for fighters - make sure the animation for training is with the right fighter type and level dont just far"
           },
           "resolution": "Wicker shields on the melee men's forearms once Wicker Shields is researched (the lab shows them from level IV). The drill shows whoever really trains there, as what they train as, recruits slow and drilled men quick (the lab shows recruits at I up to drilled men at V)."
+        },
+        {
+          "at": "2026-12-24T16:43:43.643Z",
+          "selected": "drill-square",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Drill Yard (round 3), in the Timber Yard style: a fenced yard with practice dummies (more each level), weapon racks and the barracks growing; trainees drill at the dummies."
         }
       ],
-      "updatedAt": "2026-11-22T16:28:23.005Z"
+      "changeSummary": "New option Drill Yard (round 3), in the Timber Yard style: a fenced yard with practice dummies (more each level), weapon racks and the barracks growing; trainees drill at the dummies.",
+      "updatedAt": "2026-12-24T16:43:43.643Z"
     },
     "throwingRange": {
       "selected": "target-lane",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -929,21 +1001,38 @@
             "target-lane": "more detail and also show more evolutions\nand need to show animation of training while its training someone"
           },
           "resolution": "Target Lane: javelins stuck in the targets, distance marks, a bench, and five levels (shelter over the line, swinging target and instructor stand, stone butts, crenellated backstop). While anyone trains there, throwers practise on the line."
+        },
+        {
+          "at": "2026-12-24T16:43:44.307Z",
+          "selected": "target-lane",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Javelin Field (round 3), in the Timber Yard style: a fenced range, throwers on a chalked line, targets added each level, a lad fetching javelins, straw backstops."
         }
       ],
-      "updatedAt": "2026-11-22T11:10:15.295Z"
+      "changeSummary": "New option Javelin Field (round 3), in the Timber Yard style: a fenced range, throwers on a chalked line, targets added each level, a lad fetching javelins, straw backstops.",
+      "updatedAt": "2026-12-24T16:43:44.307Z"
     },
     "guildHall": {
       "selected": "guild-house",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-11-22T16:26:39.703Z"
+      "history": [
+        {
+          "at": "2026-12-24T16:43:41.636Z",
+          "selected": "guild-house",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Guild Courtyard (round 2), in the Timber Yard style: a notice board where work is posted, tables, carts of tools, porters and a joiner at work, the guild hall growing each level."
+        }
+      ],
+      "changeSummary": "New option Guild Courtyard (round 2), in the Timber Yard style: a notice board where work is posted, tables, carts of tools, porters and a joiner at work, the guild hall growing each level.",
+      "updatedAt": "2026-12-24T16:43:41.636Z"
     },
     "warehouse": {
       "selected": "market-hall",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -964,9 +1053,17 @@
             "market-hall": "more like that but please improve even more"
           },
           "resolution": "Market hall, more of it: knee braces, flagstone floor, rafter tails; II striped awning and a market stall; III jettied upper floor on joists; IV lanterns; V a bell turret on the ridge"
+        },
+        {
+          "at": "2026-12-24T16:43:42.295Z",
+          "selected": "market-hall",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Market Yard (round 2), in the Timber Yard style: piles of goods filling the yard as the store fills, a hoist swinging sacks to the loft, traders and porters."
         }
       ],
-      "updatedAt": "2026-11-23T21:53:25.674Z"
+      "changeSummary": "New option Market Yard (round 2), in the Timber Yard style: piles of goods filling the yard as the store fills, a hoist swinging sacks to the loft, traders and porters.",
+      "updatedAt": "2026-12-24T16:43:42.295Z"
     },
     "scout": {
       "selected": "hooded-ranger",
@@ -1077,11 +1174,9 @@
     },
     "wallwright": {
       "selected": "gatehouse-yard",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "gatehouse-yard": "needs to be more like a yard a closed area that is about doing the building of this stuff so more like workshop reasurch place with related stuff and improving and building blocks and stuff tools and stuff  - looking good need more improving\n"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-21T21:16:18.433Z",
@@ -1116,17 +1211,25 @@
             "gatehouse-yard": "like this but just a gate in the middle looks wierd maybe have like a working yard where they are working on it and have parts of the rlevant parts?"
           },
           "resolution": "New Gatewrights' Yard: your Gatehouse Yard as a working yard where defenses are made (palisade going up stake by stake, gate leaf on the bench, stakes, sheerlegs swinging a beam, stone work at IV-V), ready-made props in our colours."
+        },
+        {
+          "at": "2026-12-24T16:43:34.779Z",
+          "selected": "gatehouse-yard",
+          "notes": "",
+          "variantNotes": {
+            "gatehouse-yard": "needs to be more like a yard a closed area that is about doing the building of this stuff so more like workshop reasurch place with related stuff and improving and building blocks and stuff tools and stuff  - looking good need more improving\n"
+          },
+          "resolution": "New option Wallwrights' Compound (round 6): a closed work compound walled with the best wall the town knows, your gatehouse as its entrance, the forge (smoke, glowing hearth, smith at the anvil), carpenters, the mason's corner and a hoist inside; samples still follow research."
         }
       ],
-      "updatedAt": "2026-12-24T16:13:49.465Z"
+      "changeSummary": "New option Wallwrights' Compound (round 6): a closed work compound walled with the best wall the town knows, your gatehouse as its entrance, the forge (smoke, glowing hearth, smith at the anvil), carpenters, the mason's corner and a hoist inside; samples still follow research.",
+      "updatedAt": "2026-12-24T16:43:34.779Z"
     },
     "woodcutters": {
       "selected": "forest-sawmill",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "forest-sawmill": "please do more steps in the evolution and make it more lake a yard woodcutter hall like something more around it that its wood related and add more changes updates from 3 - 5 "
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-21T21:16:17.771Z",
@@ -1161,17 +1264,25 @@
             "forest-sawmill": "i really like this type but just like the wallwrights yard make it like a yard of tools and working stations that are related to wood and improve on that"
           },
           "resolution": "New Forest Sawmill Yard: your pick with wood stations in front that grow by level (chopping block, working sawpit, carpenter's bench, grindstone, axe rack, log cart, tool bench, crates)."
+        },
+        {
+          "at": "2026-12-24T16:43:34.103Z",
+          "selected": "forest-sawmill",
+          "notes": "",
+          "variantNotes": {
+            "forest-sawmill": "please do more steps in the evolution and make it more lake a yard woodcutter hall like something more around it that its wood related and add more changes updates from 3 - 5 "
+          },
+          "resolution": "New option Timber Yard (round 6): your Forest Sawmill grown into a fenced timber yard with a clear step every level up to V (drying shed, sheerlegs swinging a log, charcoal clamp, tool bench) and people at work. Your pick is unchanged; choose Timber Yard if you like it."
         }
       ],
-      "updatedAt": "2026-12-24T16:12:57.351Z"
+      "changeSummary": "New option Timber Yard (round 6): your Forest Sawmill grown into a fenced timber yard with a clear step every level up to V (drying shed, sheerlegs swinging a log, charcoal clamp, tool bench) and people at work. Your pick is unchanged; choose Timber Yard if you like it.",
+      "updatedAt": "2026-12-24T16:43:34.103Z"
     },
     "farFigures": {
       "selected": "likeness",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "likeness": "neck of the horse is wierd other then that looking good"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-22T23:09:18.279Z",
@@ -1199,9 +1310,19 @@
             "likeness": "horsses too blunk big please check "
           },
           "resolution": "Likeness horses fixed: a proper horse shape (head, neck, legs, mane) in the chosen horse's coat, slimmer; only the rider is baked."
+        },
+        {
+          "at": "2026-12-24T16:43:37.475Z",
+          "selected": "likeness",
+          "notes": "",
+          "variantNotes": {
+            "likeness": "neck of the horse is wierd other then that looking good"
+          },
+          "resolution": "The horse neck now rises forward from the chest to the head (it leaned back over the body), mane along its top."
         }
       ],
-      "updatedAt": "2026-12-24T16:10:58.412Z"
+      "changeSummary": "The horse neck now rises forward from the chest to the head (it leaned back over the body), mane along its top.",
+      "updatedAt": "2026-12-24T16:43:37.475Z"
     },
     "strategicMap": {
       "selected": "war-table",
@@ -1213,8 +1334,8 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "open",
-      "notes": "please generate alot lot more options for me to choose frmo",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -1251,9 +1372,17 @@
           "notes": "its better but needs abit more art around it and in it better icons and stuff",
           "variantNotes": {},
           "resolution": "Better icons (game-icons.net, credited) for resources, dock and orders; heraldic art on the bar themes: your pennants swaying from the top strip, a crest with your banner, brass end caps; readable strip text."
+        },
+        {
+          "at": "2026-12-24T16:43:38.169Z",
+          "selected": null,
+          "notes": "please generate alot lot more options for me to choose frmo",
+          "variantNotes": {},
+          "resolution": "Fourteen new options (round 7), all on the edge-fixed bar layout in different materials, trims, buttons and lettering: Bloodstone & Gold, Greenwood, Northern Frost, Sandstone & Copper, Ebony & Ivory, Heraldic Azure, Monastery Vellum, Ashwood, Iron Crown, Tyrian Purple, Forge Glow, Mossy Keep, Night Watch, Harvest Home."
         }
       ],
-      "updatedAt": "2026-12-24T14:42:11.736Z"
+      "changeSummary": "Fourteen new options (round 7), all on the edge-fixed bar layout in different materials, trims, buttons and lettering: Bloodstone & Gold, Greenwood, Northern Frost, Sandstone & Copper, Ebony & Ivory, Heraldic Azure, Monastery Vellum, Ashwood, Iron Crown, Tyrian Purple, Forge Glow, Mossy Keep, Night Watch, Harvest Home.",
+      "updatedAt": "2026-12-24T16:43:38.169Z"
     },
     "worldColors": {
       "selected": "hearth-timber",
@@ -1286,9 +1415,7 @@
       "selected": "true-to-life",
       "status": "open",
       "notes": "",
-      "variantNotes": {
-        "true-to-life": "its ok for now we will return to it"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-22T23:09:16.301Z",
@@ -1325,9 +1452,18 @@
             "true-to-life": "still need some improving with the body shape and head shape make it abit better add more poligons where needed make sre the cloths and wepons and all look great dont clip throught and the cloths /armor looks good on each"
           },
           "resolution": "Rounder bodies and heads for everyone (12-sided limbs, jaw, brow, calf and forearm, hands with a thumb, boot toes). New ready-made people with true-to-life proportions: Villager (Worker) and Ranger (Scout), Quaternius base characters and outfits."
+        },
+        {
+          "at": "2026-12-24T16:43:46.313Z",
+          "selected": "true-to-life",
+          "notes": "",
+          "variantNotes": {
+            "true-to-life": "its ok for now we will return to it"
+          },
+          "resolution": "Noted: leaving True to Life as it is for now, to return to later."
         }
       ],
-      "updatedAt": "2026-12-24T16:11:26.558Z"
+      "updatedAt": "2026-12-24T16:43:46.313Z"
     },
     "worldLife": {
       "selected": "gentle-breeze",
@@ -1339,11 +1475,9 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "tiny-hamlet": "looks very very cute  - show more also around town and also around roads and also it should be more like a city be next to each other and stuff and also when buildings are upgraded the samll ones should also have animations of upgrading - also show more options of how its building over time"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1367,17 +1501,25 @@
             "tiny-hamlet": "love this so much - note please add like the build animations the wood walls for support while building with time - make sure it takes time and around the houses the dirst and stuff starts to be created and connecting with other houses and stuff - make sure maybe some more effects small people walking working/chimines and stuff - and add more examples of levels of houess when we evolv the town \nand there should be between houses - also note that when you build they dont efffect buiding restrictions they can build on them - if you do around the new house the new buildings should grow faster since they used to be around something like that - add logic to have houses around and between the town in general - think of the logic of the town - more town verayity - make sure it doesnt effect preformance too much but very good"
           },
           "resolution": "Houses now build over time inside wooden scaffolding (faster beside other houses), trodden dirt grows round them and paths join them, the better ones smoke, villagers stroll between homes, houses also grow between buildings; buildings placed on a house remove it. The preview grows a whole town by itself."
+        },
+        {
+          "at": "2026-12-24T16:43:35.427Z",
+          "selected": "tiny-hamlet",
+          "notes": "",
+          "variantNotes": {
+            "tiny-hamlet": "looks very very cute  - show more also around town and also around roads and also it should be more like a city be next to each other and stuff and also when buildings are upgraded the samll ones should also have animations of upgrading - also show more options of how its building over time"
+          },
+          "resolution": "Tiny Hamlet now packs closer, has more houses and lines the roads; every house stands in scaffolding while it is improved to the next tier. Three new ways to grow (round 5): Streets, Close-packed Town, Village Clusters. The lab preview now lays roads as the town grows."
         }
       ],
-      "updatedAt": "2026-12-24T16:10:39.579Z"
+      "changeSummary": "Tiny Hamlet now packs closer, has more houses and lines the roads; every house stands in scaffolding while it is improved to the next tier. Three new ways to grow (round 5): Streets, Close-packed Town, Village Clusters. The lab preview now lays roads as the town grows.",
+      "updatedAt": "2026-12-24T16:43:35.427Z"
     },
     "motion": {
       "selected": "motion-library",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "motion-library": "this one very good - few notes - please add like 2 3 animations for attack just to make it abit more live - currently the fighter only attacks with the shield, so fix that.\nthe chop wood is with the wrong hand without the axe\nand spear attack needs improving and also more animations variant"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-24T13:18:29.741Z",
@@ -1385,10 +1527,20 @@
           "notes": "ok you did some progress in the animations they do look better - but some of the parts go crazy and jumy, some attacks are not even with the wepons - wood carry is amazing love it, please show all animations for all units, and explain one each what it is so i know",
           "variantNotes": {},
           "resolution": "Jumps and twisted grips fixed (full-frame retarget, smoother easing). The preview is now a labelled gallery: every unit doing each of its actions, each saying which clip plays (blue) or ours (yellow); the description explains each animation."
+        },
+        {
+          "at": "2026-12-24T16:43:36.080Z",
+          "selected": "motion-library",
+          "notes": "",
+          "variantNotes": {
+            "motion-library": "this one very good - few notes - please add like 2 3 animations for attack just to make it abit more live - currently the fighter only attacks with the shield, so fix that.\nthe chop wood is with the wrong hand without the axe\nand spear attack needs improving and also more animations variant"
+          },
+          "resolution": "Fixed: the library clips were mirrored, so blows and the chop now land with the weapon/axe hand. Clubmen take turns between three sword-style blows, javelineers between the library throw and ours, spearmen between the lunge, an overhand stab and a double jab."
         }
       ],
-      "updatedAt": "2026-12-24T16:08:51.947Z"
+      "changeSummary": "Fixed: the library clips were mirrored, so blows and the chop now land with the weapon/axe hand. Clubmen take turns between three sword-style blows, javelineers between the library throw and ours, spearmen between the lunge, an overhand stab and a double jab.",
+      "updatedAt": "2026-12-24T16:43:36.080Z"
     }
   },
-  "updatedAt": "2026-12-24T16:13:50.006Z"
+  "updatedAt": "2026-12-24T16:43:46.314Z"
 }
