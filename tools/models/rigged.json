@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ranger",
+    "hue": [70, 170]
+  },
+  {
+    "id": "knight",
+    "team": ["Red"],
+    "recolor": {
+      "Skin": "#e0b48c"
+    }
+  },
+  {
+    "id": "viking",
+    "team": ["Light"],
+    "recolor": {
+      "Skin": "#e0b48c",
+      "Face": "#2a2220",
+      "Main": "#6a4428"
+    }
+  },
+  {
+    "id": "warrior",
+    "hue": [335, 20]
+  },
+  {
+    "id": "monk",
+    "hue": [60, 100]
+  }
+]

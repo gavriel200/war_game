@@ -11,6 +11,9 @@ import { createHumanRig, DEFAULT_PROPORTIONS, type HumanModel, type HumanTool } 
 import { shade } from '../models/modelKit';
 import type { VariantMeta } from './types';
 
+import { DATA as MONK } from '../prebuilt/data/monk';
+import { riggedPerson } from '../prebuilt/riggedPerson';
+
 export interface WorkerVariant extends VariantMeta {
   build(teamColor: number): HumanModel;
 }
@@ -140,5 +143,13 @@ export const WORKER_VARIANTS: readonly WorkerVariant[] = [
       belt: LEATHER,
       hat: { kind: 'coif', color: 0xe6dcc6 },
     })),
+  },
+  {
+    id: 'ready-peasant',
+    name: 'Ready-made Peasant',
+    description:
+      'A ready-made character (Quaternius RPG Characters, free CC0) on our own skeleton: a monk-like peasant in a plain wrapped tunic and rope belt, the sash in your team colour, our axe in hand and our animations. A try of ready-made people for the workers.',
+    round: 3,
+    build: (team) => riggedPerson(MONK, team, 'axe', { head: 0.72 }),
   },
 ];

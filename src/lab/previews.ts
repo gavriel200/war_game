@@ -19,6 +19,7 @@ import {
   CanvasTexture,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   PlaneGeometry,
   SRGBColorSpace,
   MeshStandardMaterial,
@@ -106,7 +107,8 @@ import { UNIT_DEFS } from '../sim/config';
 import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
 import { WORLD_LIFE } from '../render/catalog/worldLife';
-import { COTTAGE_SHAPES, COTTAGE_STYLES, COTTAGE_TIERS } from '../render/catalog/cottages';
+import { COTTAGE_STYLES } from '../render/catalog/cottages';
+import { farSource } from '../render/farSource';
 import { AmbientLife } from '../render/ambientLife';
 import { setWindStrength } from '../render/wind';
 import { currentPeopleShape, setPeopleShape } from '../render/models/peopleShape';
@@ -627,8 +629,9 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       for (const [team, z] of rows) {
         const teamMaterial = PAINTED_FLAT.clone();
         teamMaterial.color.setHex(team);
+        const source = farSource(s.design);
         FAR_ROLES.forEach((role, i) => {
-          const figure = style.build(role);
+          const figure = style.build(role, source);
           const x = (i - (FAR_ROLES.length - 1) / 2) * 1.05;
           for (const [geometry, material] of [
             [figure.plain, PAINTED_FLAT],
@@ -937,18 +940,107 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'fog':
       return fogPatch(resolveVariant(FOG_STYLES, variantId), s);
     case 'cottages': {
-      // The four tiers left to right (small to grand), one row per shape: cottage, longhouse, winged.
+      // Three scenes with your chosen town hall and storehouse (user: "show how it will look
+      // around other buildings growing, and around roads… several scenarios"): a first hamlet,
+      // a road lined with homes, a walled town grown dense. Houses rise one after another on a
+      // loop, the way the town grows them.
       const style = resolveVariant(COTTAGE_STYLES, variantId);
-      const row = new Group();
-      for (let sh = 0; sh < COTTAGE_SHAPES; sh++)
-        for (let t = 1; t <= COTTAGE_TIERS; t++) {
-          const house = new Mesh(style.build(t, sh), PAINTED_FLAT);
-          house.castShadow = true;
-          house.receiveShadow = true;
-          house.position.set((t - 2.5) * 5.2, 0, (sh - 1) * 5.2);
-          row.add(house);
+      const size = style.scale ?? 1;
+      const group = new Group();
+      const houses: { mesh: Mesh; born: number }[] = [];
+      const geos = new Map<string, BufferGeometry>();
+      const home = (x: number, z: number, yaw: number, tier: number, shape: number, born: number): void => {
+        const key = `${tier}:${shape}`;
+        let g = geos.get(key);
+        if (!g) geos.set(key, (g = style.build(tier, shape)));
+        const mesh = new Mesh(g, PAINTED_FLAT);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.position.set(x, 0, z);
+        mesh.rotation.y = yaw;
+        mesh.scale.setScalar(size);
+        group.add(mesh);
+        houses.push({ mesh, born });
+      };
+      const dirt = (x: number, z: number, w: number, d: number, yaw = 0): void => {
+        const m = new Mesh(new BoxGeometry(w, 0.03, d), new MeshLambertMaterial({ color: 0xb39466 }));
+        m.position.set(x, 0.015, z);
+        m.rotation.y = yaw;
+        m.receiveShadow = true;
+        group.add(m);
+      };
+      const hall = (x: number, z: number, level: number): void => {
+        const m = s.design.townHall.build(s.teamColor);
+        const levels = s.design.townHallLevels.build(s.teamColor);
+        m.root.add(levels.root);
+        levels.setLevel(level, false);
+        m.root.position.set(x, 0, z);
+        group.add(m.root);
+      };
+      // 1. A first hamlet: the hall at II and its first huts.
+      hall(-17, 0, 2);
+      dirt(-17, 4.5, 1.4, 5);
+      [
+        [-21.5, 3.5, 2.6],
+        [-12.6, 3.2, -2.5],
+        [-21, -3.8, 0.6],
+      ].forEach(([x = 0, z = 0, yaw = 0], i) => home(x, z, yaw, 1, i, 1 + i * 1.5));
+      // 2. A road through town with homes along both sides, doors toward it.
+      dirt(0, 0, 2.2, 20);
+      for (let i = 0; i < 6; i++)
+        for (const side of [-1, 1]) {
+          const z = -8 + i * 3.4 + (side > 0 ? 1.2 : 0);
+          home(
+            side * 3.7,
+            z,
+            side > 0 ? -Math.PI / 2 : Math.PI / 2,
+            2 + ((i + (side > 0 ? 1 : 0)) % 2),
+            (i * 2 + side + 3) % 3,
+            5 + i * 0.7 + (side > 0 ? 0.35 : 0),
+          );
         }
-      return showcase(s, row, 12, 0.45, 0.85, 0.55);
+      // 3. A walled town grown dense round its hall at IV and a storehouse.
+      hall(18, -2, 4);
+      const store = s.design.storehouse.build(s.teamColor);
+      store.root.position.set(22.5, 0, 4);
+      group.add(store.root);
+      const fence = new Mesh(new BoxGeometry(17, 1.1, 0.25), new MeshLambertMaterial({ color: 0x6b4a2f }));
+      for (const [x, z, yaw] of [
+        [18, -10.5, 0],
+        [18, 9.5, 0],
+        [9.5, -0.5, Math.PI / 2],
+        [26.5, -0.5, Math.PI / 2],
+      ] as const) {
+        const f = fence.clone();
+        f.position.set(x, 0.55, z);
+        f.rotation.y = yaw;
+        f.castShadow = true;
+        group.add(f);
+      }
+      dirt(18, 4, 1.6, 11);
+      [
+        [12.5, -7, 0.3, 3],
+        [12.4, -2.5, 1.4, 4],
+        [12.6, 2.5, 1.7, 3],
+        [12.8, 7, 2.6, 2],
+        [16, 7.2, 3.1, 3],
+        [22, 8, 3.3, 4],
+        [25, 0, -1.6, 3],
+        [24.5, -7.2, -0.4, 2],
+        [20.5, -8.2, 0.1, 3],
+        [15.5, -8.3, -0.2, 4],
+      ].forEach(([x = 0, z = 0, yaw = 0, tier = 1], i) => home(x, z, yaw, tier, i % 3, 10 + i * 0.6));
+      // Starts with the towns grown (a still view shows them whole), then regrows on a loop.
+      const loop = 22;
+      const preview = showcase(s, group, 31, 0.5, 0.9, 0.55);
+      return withUpdate(preview, (_dt, time) => {
+        const t = (time + 19) % loop;
+        for (const h of houses) {
+          const rise = Math.min(1, Math.max(0.02, (t - h.born) / 2.5));
+          h.mesh.scale.set(size, size * rise, size);
+          h.mesh.visible = t >= h.born;
+        }
+      });
     }
     case 'worldLife': {
       // A meadow corner: grass, flowers and bushes, a few trees, a cottage with smoke; the life

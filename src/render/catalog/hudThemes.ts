@@ -12,6 +12,8 @@ export interface HudTheme extends VariantMeta {
   readonly vars: Readonly<Record<string, string>>;
   /** Button style: 'bevel' draws raised game buttons (rim, lit edge, drop) instead of flat ones. */
   readonly buttons?: 'bevel';
+  /** Layout: 'bar' anchors the HUD to the screen edges (a top strip, a bottom command band). */
+  readonly layout?: 'bar';
 }
 
 const GRAIN = 'var(--grain)';
@@ -436,6 +438,157 @@ export const HUD_THEMES: readonly HudTheme[] = [
       '--glyph-hole': '#2e1d10',
     },
   },
+  // Round 6 (user on round 5: "no, it doesn't look better; check screenshots of other games
+  // such as Total War and RTS games and games like Civ"). What sets those apart is structure, not
+  // colour: the HUD is fixed to the screen's edges (a strip across the top, a command band along
+  // the bottom holding the selection, the orders and the minimap), heavy trim, a big portrait
+  // medallion, icon tiles. These three use that layout, each after one of those games.
+  {
+    id: 'warlords-bar',
+    name: "Warlord's Bar",
+    description:
+      'After Total War: the HUD fixed to the screen edges, a dark bronze band along the bottom holding the selection (a big medallion portrait), the orders and a heavily framed minimap, a matching strip across the top for resources; gold trim, parchment insets for text, Grenze Gotisch titles, raised metal buttons.',
+    round: 6,
+    buttons: 'bevel',
+    layout: 'bar',
+    vars: {
+      ...ENGRAVED,
+      '--round': '0.2',
+      '--ui-font': "'Alegreya', 'Book Antiqua', serif",
+      '--btn-font': "'Alegreya SC', 'Alegreya', serif",
+      '--display': "'Grenze Gotisch', 'IM Fell English SC', serif",
+      '--bar-bg':
+        'linear-gradient(180deg, rgba(70, 52, 32, 0.92), rgba(28, 20, 12, 0.97)), url(/ui/tex/iron.jpg) center / 300px',
+      '--bar-trim': '3px solid #c9a050',
+      '--bar-trim-dark': '#140d06',
+      '--bar-divider': 'rgba(201, 160, 80, 0.3)',
+      '--medallion': '#e3c06a',
+      '--medallion-outer': '#8a6a2a',
+      '--frame-bg':
+        'linear-gradient(180deg, rgba(255, 246, 220, 0.2), rgba(150, 110, 60, 0.28)), url(/ui/tex/parchment.jpg) center / 420px',
+      '--card-bg':
+        'linear-gradient(180deg, rgba(255, 252, 240, 0.45), rgba(176, 136, 84, 0.3)), url(/ui/tex/parchment.jpg) 20% 70% / 360px',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(110, 96, 78, 0.55) 0%, rgba(30, 24, 18, 0.92) 100%), url(/ui/tex/iron.jpg) center / 200px',
+      '--btn-text': '#f3e2b8',
+      '--btn-muted': '#cdb88c',
+      '--btn-accent': '#ffd27a',
+      '--btn-hi': '#f3e2b8',
+      '--btn-rim': '#140d06',
+      '--btn-inner': 'rgba(227, 192, 106, 0.7)',
+      '--kbd-text': '#2a1a0a',
+      '--frame-border-image': 'url(/ui/frame/goldline.png) 64 / 18px / 0 stretch',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(80, 50, 20, 0.6), inset 0 0 36px rgba(110, 70, 30, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5)',
+      '--text': '#24170a',
+      '--muted': '#5a4428',
+      '--accent': '#8a2e0c',
+      '--brass': '#c9a050',
+      '--brass-hi': '#7a2e0e',
+      '--brass-dim': 'rgba(150, 110, 50, 0.5)',
+      '--good': '#2f6418',
+      '--bad': '#a0301a',
+      '--info': '#1e4a78',
+      '--inset-bg': 'rgba(255, 246, 224, 0.5)',
+      '--kbd-bg': 'rgba(255, 236, 190, 0.9)',
+      '--glyph-hole': '#e8d6ae',
+    },
+  },
+  {
+    id: 'imperial-atlas',
+    name: 'Imperial Atlas',
+    description:
+      'After Civilization VI: the same edge-fixed layout in deep sea blue with a fine gold line, round buttons and portrait, clean light lettering (Alegreya, small-capital labels), the top strip like an atlas ribbon. Calm and readable over a busy map.',
+    round: 6,
+    buttons: 'bevel',
+    layout: 'bar',
+    vars: {
+      ...ENGRAVED,
+      '--round': '1',
+      '--ui-font': "'Alegreya', 'Book Antiqua', serif",
+      '--btn-font': "'Alegreya SC', 'Alegreya', serif",
+      '--display': "'Alegreya SC', 'Alegreya', serif",
+      '--bar-bg': 'linear-gradient(180deg, rgba(22, 52, 74, 0.95), rgba(10, 26, 40, 0.98))',
+      '--bar-trim': '2px solid #d8b55e',
+      '--bar-trim-dark': '#06121c',
+      '--bar-divider': 'rgba(216, 181, 94, 0.28)',
+      '--medallion': '#d8b55e',
+      '--medallion-outer': '#2d6a8a',
+      '--frame-bg': 'linear-gradient(180deg, rgba(26, 60, 84, 0.96), rgba(12, 30, 46, 0.97))',
+      '--card-bg': 'linear-gradient(180deg, rgba(120, 190, 230, 0.12), rgba(0, 0, 0, 0.25))',
+      '--btn-bg': 'linear-gradient(180deg, #2f6f96 0%, #1c4c6c 55%, #143a54 100%)',
+      '--btn-text': '#f2ecd8',
+      '--btn-muted': '#bcd2e0',
+      '--btn-accent': '#ffd76e',
+      '--btn-hi': '#f2ecd8',
+      '--btn-rim': '#0a1a26',
+      '--btn-inner': 'rgba(216, 181, 94, 0.8)',
+      '--btn-light': 'rgba(170, 220, 250, 0.5)',
+      '--btn-drop': '#06121c',
+      '--kbd-text': '#0e2232',
+      '--frame-border-image': 'url(/ui/frame/goldline.png) 64 / 18px / 0 stretch',
+      '--frame-shadow': 'inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 10px 28px rgba(0, 0, 0, 0.5)',
+      '--text': '#eef2f2',
+      '--muted': '#a9c2d0',
+      '--accent': '#ffd76e',
+      '--brass': '#d8b55e',
+      '--brass-hi': '#ffe39a',
+      '--brass-dim': 'rgba(216, 181, 94, 0.4)',
+      '--good': '#8fe07a',
+      '--bad': '#ff8a66',
+      '--info': '#9fd4ff',
+      '--inset-bg': 'rgba(0, 0, 0, 0.25)',
+      '--kbd-bg': 'rgba(240, 230, 200, 0.9)',
+      '--glyph-hole': '#14324a',
+    },
+  },
+  {
+    id: 'keep-and-banner',
+    name: 'Keep & Banner',
+    description:
+      'After Age of Empires IV and Stronghold: the edge-fixed layout in carved oak with an iron-riveted trim, stone-grey insets, chunky square oak buttons with iron rims, IM Fell titles; sturdy and medieval, the minimap framed like a shield.',
+    round: 6,
+    buttons: 'bevel',
+    layout: 'bar',
+    vars: {
+      ...ENGRAVED,
+      '--round': '0',
+      '--ui-font': "'Alegreya', 'Book Antiqua', serif",
+      '--btn-font': "'Alegreya SC', 'Alegreya', serif",
+      '--display': "'IM Fell English SC', 'Book Antiqua', serif",
+      '--bar-bg':
+        'linear-gradient(180deg, rgba(120, 80, 44, 0.55) 0%, rgba(40, 24, 12, 0.9) 100%), url(/ui/tex/oak.jpg) center / 240px',
+      '--bar-trim': '4px solid #5d6066',
+      '--bar-trim-dark': '#15100b',
+      '--bar-divider': 'rgba(200, 190, 170, 0.22)',
+      '--medallion': '#9aa0a8',
+      '--medallion-outer': '#4a3020',
+      '--frame-bg':
+        'linear-gradient(180deg, rgba(90, 90, 92, 0.6), rgba(40, 40, 44, 0.85)), url(/ui/tex/iron.jpg) center / 340px',
+      '--card-bg': 'linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.3))',
+      '--btn-bg':
+        'linear-gradient(180deg, rgba(150, 104, 62, 0.35) 0%, rgba(52, 32, 16, 0.85) 100%), url(/ui/tex/oak.jpg) center / 160px',
+      '--btn-text': '#fbefd2',
+      '--btn-muted': '#e0cba6',
+      '--btn-accent': '#ffd98a',
+      '--btn-hi': '#fbefd2',
+      '--btn-rim': '#15100b',
+      '--btn-inner': 'rgba(160, 165, 172, 0.7)',
+      '--kbd-text': '#2a1a0a',
+      '--frame-border-image': 'url(/ui/frame/steel.png) 64 / 18px / 0 stretch',
+      '--frame-shadow':
+        'inset 0 0 0 1px rgba(0, 0, 0, 0.8), inset 0 0 26px rgba(0, 0, 0, 0.6), 0 10px 28px rgba(0, 0, 0, 0.55)',
+      '--text': '#efe9dc',
+      '--muted': '#bdb5a4',
+      '--accent': '#f0c860',
+      '--brass': '#8d949c',
+      '--brass-hi': '#ecc66c',
+      '--brass-dim': 'rgba(141, 148, 156, 0.45)',
+      '--inset-bg': 'rgba(0, 0, 0, 0.28)',
+      '--kbd-bg': 'rgba(240, 230, 210, 0.88)',
+      '--glyph-hole': '#1a1c1f',
+    },
+  },
 ];
 
 /** Applies a theme's variables to `el` (the page root in the game, a preview host in the lab). */
@@ -444,4 +597,6 @@ export function applyHudTheme(el: HTMLElement, theme: HudTheme): void {
   for (const [k, v] of Object.entries(theme.vars)) el.style.setProperty(k, v);
   if (theme.buttons) el.dataset.btn = theme.buttons;
   else delete el.dataset.btn;
+  if (theme.layout) el.dataset.layout = theme.layout;
+  else delete el.dataset.layout;
 }

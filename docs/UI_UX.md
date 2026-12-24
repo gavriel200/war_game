@@ -79,7 +79,10 @@ theme:
   these or `--display`. Buttons: a theme with `buttons: 'bevel'` (sets `data-btn="bevel"` on its
   root) draws raised game buttons, a rim (`--btn-rim`), lit top edge (`--btn-light`), shaded
   bottom (`--btn-shade`), inner line (`--btn-inner`) and drop edge (`--btn-drop`) that the button
-  sinks into when pressed. New button classes join the bevel selector in `hud.css`.
+  sinks into when pressed. New button classes join the bevel selector in `hud.css`. Layout: a theme with `layout: 'bar'`
+  (`data-layout="bar"`) fixes the HUD to the screen edges: a strip across the top (`--bar-bg`,
+  `--bar-trim`, its own light ink `--bar-text`) and a band along the bottom that the dock,
+  selection panel (medallion portrait, `--medallion`) and minimap sit in.
   Themes live in `render/catalog/hudThemes.ts`; a new shape or palette is a **new theme option**.
 - **Real materials:** round-3 themes use CC0 photo textures and Kenney's CC0 ornament frames
   from `public/ui/` (credits in `public/ui/CREDITS.md`, fonts under the OFL). Add new art there

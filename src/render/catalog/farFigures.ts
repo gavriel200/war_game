@@ -21,6 +21,7 @@ import {
   OctahedronGeometry,
 } from 'three';
 import { mergeParts, painted, type PaintOptions } from '../models/geometryKit';
+import { bakeFigure, FAR_MARKER, type FarSource } from '../farBake';
 import type { VariantMeta } from './types';
 
 /** What a far figure shows: its trade or weapon, and whether it rides. */
@@ -65,7 +66,8 @@ export interface FarFigure {
 }
 
 export interface FarFigureStyle extends VariantMeta {
-  build(role: FarRole): FarFigure;
+  /** `source` builds the full model a role stands for (styles baked from the real looks use it). */
+  build(role: FarRole, source?: FarSource): FarFigure;
 }
 
 const SKIN = 0xd9a87e;
@@ -169,12 +171,13 @@ function held(kind: ReturnType<typeof tool>, x: number, y: number): BufferGeomet
         painted(new ConeGeometry(0.05, 0.18, 4), IRON, { ...NO_JITTER, at: [x, y + 1.5, 0.1] }),
       ];
     case 'javelin':
+      // Trailed low, point forward (a spear stands upright): short and level, not a pole.
       return [
-        stick(WOOD, 1.3, [x, y + 0.45, 0.05], [0.5, 0, 0]),
+        stick(WOOD, 1.0, [x, y - 0.12, 0.22], [Math.PI / 2 - 0.15, 0, 0]),
         painted(new ConeGeometry(0.04, 0.14, 4), IRON, {
           ...NO_JITTER,
-          at: [x, y + 1.0, 0.38],
-          rot: [0.5, 0, 0],
+          at: [x, y - 0.05, 0.78],
+          rot: [Math.PI / 2 - 0.15, 0, 0],
         }),
       ];
     case 'sling':
@@ -320,5 +323,16 @@ export const FAR_FIGURE_STYLES: readonly FarFigureStyle[] = [
       'Block Folk with a small team pennant above the head, so whose they are reads even at the farthest zoom.',
     round: 1,
     build: bannerFolk,
+  },
+  {
+    id: 'likeness',
+    name: 'Likeness',
+    description:
+      'Baked from your chosen people, soldiers and horses: every part of the real figure as one block in its own colour, so far away they wear the same hats, armour, tunics, shields and weapons, and the same horse. About 200 triangles each; changes by itself when you pick another look.',
+    round: 2,
+    build: (role, source) => {
+      const model = source?.(role, FAR_MARKER);
+      return model ? bakeFigure(model) : blockFolk(role);
+    },
   },
 ];

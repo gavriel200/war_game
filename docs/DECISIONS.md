@@ -554,3 +554,16 @@ decision → consequences.
   (about 40 KB per building in the bundle; load them lazily if the set grows large). FBX-only
   packs need Blender to convert. Credits and licences live beside the data
   (`render/prebuilt/LICENSE-*`, `tools/models/README.md`).
+
+## 057: Ready-made people are skinned onto our own rig
+
+- **Context:** The user wants ready-made characters (Quaternius, CC0) but our animations, tools,
+  loads, shields and far figures all work through our 14-joint rig.
+- **Decision:** Blender exports a character's rest-pose triangles with colours and bone weights
+  (`tools/models/blenderExport.py`, decimated to about 2,400 triangles); `importRigged.ts` maps
+  its bones onto our joints by side, sums the weights, derives our proportions from its skeleton
+  and reduces colours to a flat palette with a team colour; `riggedPerson` binds one
+  `SkinnedMesh` to our joints in a T-pose. Our joint groups serve as the skeleton's bones.
+- **Consequences:** Every animation works unchanged and smooth at the joints; one draw per person
+  (our hand-built people use dozens). Far figures bake from them like any model. Head size and
+  colour grade are per-option settings, since packs differ in proportions and texture style.

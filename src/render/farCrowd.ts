@@ -6,6 +6,7 @@
  */
 import { Color, Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import type { FarFigure, FarFigureStyle, FarRole } from './catalog/farFigures';
+import type { FarSource } from './farBake';
 import { PAINTED_FLAT } from './models/geometryKit';
 import { currentPeopleShape } from './models/peopleShape';
 
@@ -37,7 +38,10 @@ export class FarCrowd {
   /** People Style's overall scale, so far figures match the near models. */
   private readonly size = currentPeopleShape().scale;
 
-  constructor(private readonly style: FarFigureStyle) {
+  constructor(
+    private readonly style: FarFigureStyle,
+    private readonly source?: FarSource,
+  ) {
     this.root.name = 'far-crowd';
   }
 
@@ -104,7 +108,7 @@ export class FarCrowd {
   private batch(role: FarRole): RoleBatch {
     let b = this.batches.get(role);
     if (b) return b;
-    const figure = this.style.build(role);
+    const figure = this.style.build(role, this.source);
     b = { figure, ...this.meshes(figure, FIRST_CAPACITY), count: 0 };
     this.batches.set(role, b);
     return b;

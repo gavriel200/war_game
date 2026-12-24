@@ -1,18 +1,45 @@
 [
-  { "id": "homeA", "file": "buildings/blue/building_home_A_blue.gltf" },
-  { "id": "homeB", "file": "buildings/blue/building_home_B_blue.gltf" },
+  {
+    "id": "homeA",
+    "file": "buildings/blue/building_home_A_blue.gltf"
+  },
+  {
+    "id": "homeB",
+    "file": "buildings/blue/building_home_B_blue.gltf"
+  },
   {
     "id": "lumbermill",
     "file": "buildings/blue/building_lumbermill_blue.gltf",
     "parts": ["building_lumbermill_saw_blue"]
   },
-  { "id": "mine", "file": "buildings/blue/building_mine_blue.gltf" },
-  { "id": "barracks", "file": "buildings/blue/building_barracks_blue.gltf" },
-  { "id": "archeryrange", "file": "buildings/blue/building_archeryrange_blue.gltf" },
-  { "id": "blacksmith", "file": "buildings/blue/building_blacksmith_blue.gltf" },
-  { "id": "market", "file": "buildings/blue/building_market_blue.gltf" },
-  { "id": "tavern", "file": "buildings/blue/building_tavern_blue.gltf" },
-  { "id": "towerA", "file": "buildings/blue/building_tower_A_blue.gltf" },
+  {
+    "id": "mine",
+    "file": "buildings/blue/building_mine_blue.gltf"
+  },
+  {
+    "id": "barracks",
+    "file": "buildings/blue/building_barracks_blue.gltf"
+  },
+  {
+    "id": "archeryrange",
+    "file": "buildings/blue/building_archeryrange_blue.gltf"
+  },
+  {
+    "id": "blacksmith",
+    "file": "buildings/blue/building_blacksmith_blue.gltf"
+  },
+  {
+    "id": "market",
+    "file": "buildings/blue/building_market_blue.gltf"
+  },
+  {
+    "id": "tavern",
+    "file": "buildings/blue/building_tavern_blue.gltf"
+  },
+  {
+    "id": "towerA",
+    "file": "buildings/blue/building_tower_A_blue.gltf"
+  },
   {
     "id": "windmill",
     "file": "buildings/blue/building_windmill_blue.gltf",
@@ -23,13 +50,86 @@
     "file": "buildings/blue/building_watermill_blue.gltf",
     "parts": ["building_watermill_wheel_blue"]
   },
-  { "id": "well", "file": "buildings/blue/building_well_blue.gltf" },
-  { "id": "barrel", "file": "decoration/props/barrel.gltf" },
-  { "id": "crateBig", "file": "decoration/props/crate_A_big.gltf" },
-  { "id": "sack", "file": "decoration/props/sack.gltf" },
-  { "id": "wheelbarrow", "file": "decoration/props/wheelbarrow.gltf" },
-  { "id": "lumber", "file": "decoration/props/resource_lumber.gltf" },
-  { "id": "stonePile", "file": "decoration/props/resource_stone.gltf" },
-  { "id": "weaponrack", "file": "decoration/props/weaponrack.gltf" },
-  { "id": "target", "file": "decoration/props/target.gltf" }
+  {
+    "id": "well",
+    "file": "buildings/blue/building_well_blue.gltf"
+  },
+  {
+    "id": "barrel",
+    "file": "decoration/props/barrel.gltf"
+  },
+  {
+    "id": "crateBig",
+    "file": "decoration/props/crate_A_big.gltf"
+  },
+  {
+    "id": "sack",
+    "file": "decoration/props/sack.gltf"
+  },
+  {
+    "id": "wheelbarrow",
+    "file": "decoration/props/wheelbarrow.gltf"
+  },
+  {
+    "id": "lumber",
+    "file": "decoration/props/resource_lumber.gltf"
+  },
+  {
+    "id": "stonePile",
+    "file": "decoration/props/resource_stone.gltf"
+  },
+  {
+    "id": "weaponrack",
+    "file": "decoration/props/weaponrack.gltf"
+  },
+  {
+    "id": "target",
+    "file": "decoration/props/target.gltf"
+  },
+  {
+    "id": "tent",
+    "file": "decoration/props/tent.gltf"
+  },
+  {
+    "id": "pallet",
+    "file": "decoration/props/pallet.gltf"
+  },
+  {
+    "id": "ladder",
+    "file": "decoration/props/ladder.gltf"
+  },
+  {
+    "id": "crateLong",
+    "file": "decoration/props/crate_long_A.gltf"
+  },
+  {
+    "id": "bucketWater",
+    "file": "decoration/props/bucket_water.gltf"
+  },
+  {
+    "id": "scaffolding",
+    "file": "buildings/neutral/building_scaffolding.gltf"
+  },
+  {
+    "id": "fenceWood",
+    "file": "buildings/neutral/fence_wood_straight.gltf"
+  },
+  {
+    "id": "fenceWoodGate",
+    "file": "buildings/neutral/fence_wood_straight_gate.gltf",
+    "parts": ["fence_wood_straight_door"]
+  },
+  {
+    "id": "wallStraight",
+    "file": "buildings/neutral/wall_straight.gltf"
+  },
+  {
+    "id": "wallGate",
+    "file": "buildings/neutral/wall_straight_gate.gltf",
+    "parts": ["wall_straight_gate_door_left", "wall_straight_gate_door_right"]
+  },
+  {
+    "id": "towerBase",
+    "file": "buildings/blue/building_tower_base_blue.gltf"
+  }
 ]
