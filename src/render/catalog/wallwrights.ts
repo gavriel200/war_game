@@ -25,7 +25,16 @@ import {
 import { PROPS } from '../prebuilt/data/fantasyProps';
 import { paintedProp } from '../prebuilt/paintedProp';
 import type { VariantMeta } from './types';
-import { enclosure, type FenceKind, hoist, worker } from './yardKit';
+import { enclosure, fenceFor, type FenceKind, hoist, worker } from './yardKit';
+import { type YardJob, type YardLook, yardPerson } from './yardPeople';
+import { treadwheelCrane } from './workYards';
+import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
+import type { PrebuiltData } from '../prebuilt/prebuilt';
+import { DATA as SMITHY } from '../prebuilt/data/blacksmith';
+import { DATA as TENT_DATA } from '../prebuilt/data/tent';
+import { DATA as WALL_STRAIGHT } from '../prebuilt/data/wallStraight';
+import { DATA as WALL_GATE_DATA } from '../prebuilt/data/wallGate';
+import { DATA as TOWER_BASE } from '../prebuilt/data/towerBase';
 
 export interface WallwrightModel {
   root: Group;
@@ -1279,4 +1288,239 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
     levels: 5,
     build: wallwrightsCompound,
   },
+  {
+    id: 'rampart-works',
+    name: 'Rampart Works',
+    description:
+      'Your Gatehouse Yard on the bigger plot, building a real stretch of town wall across the back, raised level by level round the gatehouse: pegged out with the first stakes (I), a palisade going up beside the gate posts (II, scaffolding on the right), the whole palisade with the gate tower (III), a stone footing and a wall-walk (IV), stone with battlements and stone gate piers (V); the gate leaf swings once Gates is learned. In the yard below: the masons’ lodge, a mason dressing blocks, carpenters at a gate on trestles and pointing stakes, a treadwheel crane lifting stone (III on), a carrier walking blocks to the wall, a trench sample in front and a tower frame (both follow research).',
+    round: 7,
+    levels: 5,
+    build: rampartWorks,
+  },
+  {
+    id: 'engineers-field',
+    name: "Engineers' Field",
+    description:
+      'Every defense as a full sample round a big yard, as far as research goes: the wall down the right side (pegs → rail fence → palisade → stone footing at IV → stone at V, a swinging gate and wall-walk once learned), the ditch across the front (marked → dug → staked), a tower frame in the back corner (Watchtowers). The workshop at the back left grows a level at a time, smoke from its forge; people dig, hammer and carry; gabions, stakes and tools lie about.',
+    round: 7,
+    levels: 5,
+    build: engineersField,
+  },
+  {
+    id: 'stonemasons-lodge',
+    name: "Stonemasons' Lodge",
+    description:
+      'The stone side of the defenses: a ready-made smithy as the masons’ lodge (a tent at I), a practice wall of ready-made wall pieces rising on the right (footing blocks at II, the wall at III), a tower base (IV) and a stone gateway (V); stone blocks stacked, masons dressing stone, a carrier walking blocks over, a treadwheel crane (III on), chain for the gates.',
+    round: 7,
+    levels: 5,
+    build: stonemasonsLodge,
+  },
 ];
+
+// ---------------------------------------------------------------- round 7: the bigger plot
+// (user on Gatehouse Yard: "make bigger and improve more, still not my tempo"). 5.6 x 4.6 m. The
+// wall the yard is building is a real stretch of town wall across the back, raised level by level
+// round your gatehouse; masons, carpenters and carriers work in the yard below it.
+
+const WW_PLOT = { minX: -2.73, maxX: 2.73, minZ: -2.23, maxZ: 2.23 };
+
+/** A crowd-free person at work in the yard (yardPeople). */
+function wright(k: Kit, team: number, job: YardJob, x: number, z: number, yaw: number, look: YardLook, seed: number): void {
+  k.attach(yardPerson({ job, look, x, z, yaw, seed, team }));
+}
+
+/** The wall across the back at a level, round a gateway at x 0: stakes → palisade → stone footing → stone. */
+function backWall(k: Kit, team: number, level: number): void {
+  const z = -1.75;
+  const gap: [number, number] = [-0.55, 0.55];
+  const runs: [number, number][] = [
+    [-2.7, gap[0]],
+    [gap[1], 2.7],
+  ];
+  if (level === 1) {
+    // Pegged out, the first stakes going in on the left.
+    k.group(0, z, Math.PI / 2, (g) => pegLine(g, 0, -2.6, 2.6));
+    stakeWallX(k, -2.7, -1.5, z, 1.1);
+    stakes(k, -0.9, z + 0.6, 6);
+    return;
+  }
+  const footing = level >= 4 ? 0.4 : 0;
+  for (const [a, b] of runs) {
+    if (level >= 5) {
+      k.box(b - a, 1.5, 0.4, STONE_LIGHT_WALL, (a + b) / 2, 0.75, z);
+      merlonsX(k, a, b, z, 1.5);
+      for (let x = a + 0.3; x < b; x += 0.6) k.box(0.02, 1.5, 0.41, STONE, x, 0.75, z);
+    } else {
+      if (footing > 0) {
+        k.box(b - a, footing, 0.42, STONE, (a + b) / 2, footing / 2, z);
+        k.box(b - a + 0.01, 0.02, 0.43, STONE_DARK, (a + b) / 2, footing * 0.5, z);
+      }
+      // II: the palisade half built on the right; III on: whole.
+      const end = level === 2 ? a + (b - a) * (a < 0 ? 1 : 0.4) : b;
+      stakeWallX(k, a, end, z, 1.3, footing);
+    }
+  }
+  // The gatehouse in the gap (your Gatehouse Yard's tower): posts (II), the tower (III on).
+  const top = 2.1 + footing;
+  if (level >= 2)
+    for (const x of [gap[0] - 0.1, gap[1] + 0.1])
+      for (const dz of [-0.3, 0.3])
+        if (level >= 5) k.box(0.32, top, 0.32, STONE_LIGHT_WALL, x, top / 2, z + dz);
+        else k.cyl(0.08, level >= 3 ? top : 1.7, LOGS[1] ?? TIMBER, x, (level >= 3 ? top : 1.7) / 2, z + dz, undefined, 6);
+  if (level >= 3) {
+    k.box(1.6, 0.08, 1.0, PLANKS, 0, top, z);
+    if (level >= 5) {
+      merlonsX(k, -0.75, 0.75, z + 0.45, top);
+      merlonsX(k, -0.75, 0.75, z - 0.45, top);
+    } else stakeWallX(k, -0.72, 0.72, z + 0.48, 0.45, top);
+    k.cone(1.0, 0.85, level >= 5 ? SLATE : SHINGLE, 0, top + 1.0, z, 4, [0, Math.PI / 4, 0]);
+    sign(k, team, 0, 1.45 + footing, z + 0.2);
+  }
+  // A wall-walk behind the left run from IV.
+  if (level >= 4) k.group(-1.65, z + 0.42, Math.PI / 2, (g) => wallWalk(g, 0, -0.9, 0.9, footing + 0.95));
+}
+
+function rampartWorks(team: number): WallwrightModel {
+  const d = new YardDressing();
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    backWall(k, team, lv);
+    enclosure(k, fenceFor(Math.min(lv, 3)), WW_PLOT, [-0.4, 0.5], ['back']);
+    d.add((l) => l === lv, k);
+  }
+  // Scaffolding against the wall on the right while it goes up (II–IV).
+  d.add((l) => l >= 2 && l <= 4, scaffold(new Kit(), 0.9, 2.5, -1.5, -1.25, 1.8));
+  // The leaf swinging in the gateway once Gates is learned.
+  const leaf = new Kit();
+  leaf.group(0, -1.75, -Math.PI / 2, (g) => swingingGate(g, 0, 0.5, 0.02, 0.95, 1.4));
+  d.add((l, _u, has) => l >= 2 && has('gates'), leaf);
+  // The yard: the mason's lodge on the left (II on), the carpenters on the right.
+  const lodge = new Kit();
+  lodge.group(-1.85, 0.0, Math.PI / 2, (h) => {
+    const front = shedBody(h, 3, 1.4, 0.95, 0, 1.4);
+    h.box(0.5, 0.95, 0.05, 0x2a1d12, -0.25, 0.48, front + 0.06);
+    h.gable(1.35, 1.75, 1.4, 0.6, SHINGLE, 0, 0, 'x');
+  });
+  d.add((l) => l >= 2, lodge);
+  const masons = new Kit();
+  for (const [x, z, y] of [[-1.2, 1.3, 0.1], [-0.9, 1.3, 0.1], [-1.05, 1.3, 0.3], [-0.7, 1.7, 0.1]] as const)
+    masons.box(0.3, 0.2, 0.22, STONE_LIGHT_WALL, x, y, z);
+  masons.box(0.4, 0.32, 0.32, STONE, -0.4, 0.16, 0.9);
+  wright(masons, team, 'pound', -0.4, 1.3, Math.PI, 'smith', 1);
+  d.add((l) => l >= 2, masons);
+  const carp = new Kit();
+  carp.group(1.4, 0.9, 0.1, (g) => gateOnTrestles(g, 0, 0));
+  wright(carp, team, 'hammer', 1.4, 1.5, Math.PI, 'labourer', 2);
+  stakes(carp, 2.1, -0.3, 5);
+  wright(carp, team, 'chopLow', 1.6, -0.2, -Math.PI / 2, 'labourer', 3);
+  d.add(() => true, carp);
+  // The crane lifting blocks onto the wall (III on), carriers bringing them (II on).
+  const crane = new Kit();
+  treadwheelCrane(crane, 1.6, -0.9, Math.PI);
+  d.add((l) => l >= 3, crane);
+  const carry = new Kit();
+  carry.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-1.0, 1.6], [0.2, 0.6], [1.0, -0.7], [0.2, 0.2]], seed: 4, team }));
+  d.add((l) => l >= 2, carry);
+  // Research samples: a trench outside the gate line in front (follows research), a tower frame.
+  trenchSample(d, 0.2, 1.85, 1.9);
+  const tower = new Kit();
+  towerFrame(tower, -2.2, 1.6, 1.9, 0.45);
+  d.add((_l, _u, has) => has('watchtowers'), tower);
+  d.add((l) => l >= 4, banner(new Kit(), team, 2.65, 1.45, 0.6, 0.22, 0.55, -Math.PI / 2));
+  for (let lv = 2; lv <= 5; lv++) d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -0.8, 0.8, -2.15, -1.35, 2.8));
+  return d.done();
+}
+
+/** Engineers' Field: every defense as a full sample round a big yard, as far as research goes. */
+function engineersField(team: number): WallwrightModel {
+  const d = new YardDressing();
+  for (let lv = 1; lv <= 5; lv++) d.add((l) => l === lv, enclosure(new Kit(), fenceFor(lv), WW_PLOT, [-2.6, -1.8]));
+  // The workshop at the back left, a new one each level.
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(-1.5, -1.5, 0, (h) => {
+      const hh = lv >= 3 ? 1.6 : 1.4;
+      const front = shedBody(h, lv, 2.0, 1.1, 0, hh);
+      h.box(0.55, 1.0, 0.05, 0x2a1d12, -0.45, 0.5, front + 0.06);
+      h.window(0.45, hh * 0.6, front + 0.06, 'z+', 0.36);
+      h.gable(1.5, 2.35, hh, 0.7, lv >= 5 ? SLATE : lv >= 2 ? SHINGLE : THATCH, 0, 0, 'x');
+      if (lv >= 2) h.smoke(0.8, hh + 1.0, -0.3, 0x8a847a, 0.5);
+      if (lv >= 2) h.box(0.3, hh + 0.9, 0.3, STONE, 0.8, (hh + 0.9) / 2, -0.3);
+      sign(h, team, 0.2, 1.2, front + 0.08);
+    });
+    d.add((l) => l === lv, k);
+  }
+  // Samples: the wall down the right side, the ditch across the front, a tower frame back right.
+  wallSample(d, 2.2, -1.9, 1.3);
+  trenchSample(d, 0.2, 1.75, 2.6);
+  const tower = new Kit();
+  towerFrame(tower, 1.2, -1.5, 2.1, 0.55);
+  d.add((_l, _u, has) => has('watchtowers'), tower);
+  const beams = new Kit();
+  beams.group(1.2, -1.5, 0.2, (g) => {
+    for (let i = 0; i < 3; i++) g.log('x', -0.5, 0.5, 0.09 + (i === 2 ? 0.16 : 0), (i === 2 ? 0 : i - 0.5) * 0.19, 0.09, LOGS[i] ?? TIMBER);
+  });
+  d.add((_l, _u, has) => !has('watchtowers'), beams);
+  // In the middle: people at work on the samples.
+  const people = new Kit();
+  wright(people, team, 'mine', 0.4, 1.1, Math.PI, 'labourer', 1);
+  wright(people, team, 'hammer', 1.6, 0.4, Math.PI / 2, 'labourer', 2);
+  people.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-1.2, -0.4], [1.4, -0.4], [1.4, 0.6], [-1.2, 0.6]], seed: 3, team }));
+  d.add((l) => l >= 2, people);
+  const tools2 = new Kit();
+  tools(tools2, -2.3, 0.3);
+  gabion(tools2, -2.0, 0.9);
+  gabion(tools2, -2.4, 1.0);
+  stakes(tools2, -0.8, 0.0, 5);
+  d.add(() => true, tools2);
+  d.add((l) => l >= 3, yardProp('Workbench', -0.5, -0.6, 0, 0.5));
+  d.add((l) => l >= 4, banner(new Kit(), team, -2.65, 1.45, -0.3, 0.22, 0.55, Math.PI / 2));
+  for (let lv = 2; lv <= 5; lv++) d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -2.6, -0.4, -2.15, -0.8, 2.4));
+  return d.done();
+}
+
+/** Stonemasons' Lodge: the stone side of defenses: a ready-made wall and tower base going up, the lodge, the crane. */
+function stonemasonsLodge(team: number): WallwrightModel {
+  const d = new YardDressing();
+  for (let lv = 1; lv <= 5; lv++) d.add((l) => l === lv, enclosure(new Kit(), fenceFor(lv), WW_PLOT, [-0.5, 0.5]));
+  // The lodge: a KayKit smithy as the masons' lodge (II on), a tent at I.
+  d.add((l) => l === 1, readyProp(TENT_DATA, team, -1.8, -1.4, 0.2, 1.9));
+  d.add((l) => l >= 2 && l <= 4, readyBodyAt(SMITHY, team, -1.7, -1.35, 1.8, 1.6, false));
+  d.add((l) => l >= 5, readyBodyAt(SMITHY, team, -1.7, -1.35, 1.9, 1.65, true));
+  // The practice wall: ready-made wall pieces rising on the right (III on), a tower base (IV), the gate (V).
+  const wall = (scale: number): Object3D => readyBodyAt(WALL_STRAIGHT, team, 1.6, -1.6, 2.0 * scale, 0.6, false);
+  d.add((l) => l === 2, (() => {
+    const k = new Kit();
+    for (let x = 0.7; x < 2.5; x += 0.32) k.box(0.28, 0.2, 0.4, STONE_LIGHT_WALL, x, 0.1, -1.6);
+    return k;
+  })());
+  d.add((l) => l >= 3, wall(1));
+  d.add((l) => l >= 4, readyBodyAt(TOWER_BASE, team, 2.2, -0.6, 1.0, 1.0, false));
+  d.add((l) => l >= 5, readyBodyAt(WALL_GATE_DATA, team, 0.2, -1.75, 1.6, 0.6, false));
+  // Blocks, the crane, masons dressing stone, carriers.
+  const yard = new Kit();
+  for (let i = 0; i < 8; i++) yard.box(0.3, 0.2, 0.22, i % 3 ? STONE_LIGHT_WALL : STONE, -0.6 + (i % 4) * 0.34, 0.1 + Math.floor(i / 4) * 0.2, 1.4);
+  wright(yard, team, 'pound', -0.1, 0.85, 0, 'smith', 1);
+  d.add(() => true, yard);
+  const crane = new Kit();
+  treadwheelCrane(crane, 1.2, 0.6, Math.PI);
+  d.add((l) => l >= 3, crane);
+  const carry = new Kit();
+  carry.attach(yardPerson({ job: 'carry', look: 'carter', path: [[-0.6, 1.0], [1.8, 1.0], [1.8, 0.0], [-0.6, 0.0]], seed: 5, team }));
+  d.add((l) => l >= 2, carry);
+  const two = new Kit();
+  wright(two, team, 'pound', -1.9, 0.6, Math.PI / 2, 'smith', 6);
+  two.box(0.4, 0.3, 0.3, STONE, -1.5, 0.15, 0.6);
+  d.add((l) => l >= 4, two);
+  d.add((l) => l >= 4, yardProp('Chain_Coil', 0.6, 1.8, 0.4, 0.45));
+  d.add((l) => l >= 3, banner(new Kit(), team, -2.65, 1.45, 0.4, 0.22, 0.55, Math.PI / 2));
+  for (let lv = 2; lv <= 5; lv++) d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), 0.5, 2.6, -2.15, -1.2, 2.4));
+  return d.done();
+}
+
+/** A ready-made model at (x, z) fitted to w x d. */
+function readyBodyAt(data: PrebuiltData, team: number, x: number, z: number, w: number, dd: number, slate: boolean): Object3D {
+  const o = readyBody(data, team, w, dd, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS });
+  o.position.set(x, 0, z);
+  return o;
+}

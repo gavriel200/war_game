@@ -284,7 +284,7 @@ export function nurseryYard(team: number): ForesterModel & Leveled {
 // ---------------------------------------------------------------- Builder's Yard: the builders' works
 
 /** A treadwheel crane: a big wheel turning (someone walking in it), a jib with a block on its rope. */
-function treadwheelCrane(k: Kit, x: number, z: number, yaw: number): void {
+export function treadwheelCrane(k: Kit, x: number, z: number, yaw: number): void {
   k.group(x, z, yaw, (g) => {
     for (const s of [-1, 1]) g.box(0.08, 1.2, 0.08, TIMBER_DARK, s * 0.32, 0.6, 0);
     g.box(0.72, 0.08, 0.08, TIMBER_DARK, 0, 0.62, 0);
