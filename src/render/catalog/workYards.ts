@@ -30,7 +30,6 @@ import { DATA as STAGE_B } from '../prebuilt/data/stageB';
 import { DATA as STAGE_C } from '../prebuilt/data/stageC';
 import { DATA as STONE_PILE } from '../prebuilt/data/stonePile';
 import { DATA as TARGET } from '../prebuilt/data/target';
-import { DATA as TAVERN } from '../prebuilt/data/tavern';
 import { DATA as TENT } from '../prebuilt/data/tent';
 import { DATA as TOWER_A } from '../prebuilt/data/towerA';
 import { DATA as TOWER_B } from '../prebuilt/data/towerB';
@@ -444,8 +443,9 @@ export function guildCourtyard(team: number): GuildHallModel {
   // The guild house: a cottage (I), the bigger house (II), the tavern-hall (III–IV), slate (V).
   d.only(1, body(HOME_A, team, -0.85, -0.85, 1.4, 1.3));
   d.only(2, body(HOME_B, team, -0.8, -0.8, 1.65, 1.5));
-  d.when((l) => l === 3 || l === 4, body(TAVERN, team, -0.7, -0.75, 2.2, 1.8));
-  d.from(5, body(TAVERN, team, -0.7, -0.75, 2.3, 1.85, true));
+  // The bigger house, not the ready-made tavern (a barrel house the user didn't want).
+  d.when((l) => l === 3 || l === 4, body(HOME_B, team, -0.7, -0.75, 2.2, 1.8));
+  d.from(5, body(HOME_B, team, -0.7, -0.75, 2.3, 1.85, true));
   // The board where work is posted, a master and an apprentice (I on).
   const board = new Kit();
   noticeBoard(board, team, 1.2, 0.95, -0.4);
