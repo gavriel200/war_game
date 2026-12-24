@@ -29,6 +29,7 @@ import {
   TIMBER_DARK,
 } from './levelKit';
 import type { VariantMeta } from './types';
+import { readyTower } from './readyMade';
 
 // ---------------------------------------------------------------- walls
 
@@ -797,5 +798,14 @@ export const WATCHTOWER_VARIANTS: readonly WatchtowerVariant[] = [
     round: 1,
     levels: 5,
     build: roundTower,
+  },
+  {
+    id: 'ready-tower',
+    name: 'Ready-made Tower',
+    description:
+      'A finished watchtower model (KayKit, free CC0) in our palette, wood shingle roof (slate from IV), the banner from II and a stone footing at IV. A try of building on finished models.',
+    round: 2,
+    levels: 5,
+    build: readyTower,
   },
 ];

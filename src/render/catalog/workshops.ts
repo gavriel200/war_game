@@ -18,6 +18,7 @@ import {
 import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof, hangingBanner, pennant } from './townHalls';
 import type { VariantMeta } from './types';
+import { readyMine } from './readyMade';
 
 export interface WorkshopModel {
   root: Group;
@@ -686,5 +687,13 @@ export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
       'The timbered mine house with a plank lean-to over an ore sorting table and sacks, a cart on rails across the yard and heaps of rock.',
     round: 3,
     build: timberedLeanTo,
+  },
+  {
+    id: 'ready-mine',
+    name: 'Ready-made Mine',
+    description:
+      'A finished mine entrance model (KayKit, free CC0) in our palette, a stone pile, a barrow, pit props and the banner beside it. A try of building on finished models.',
+    round: 4,
+    build: readyMine,
   },
 ];

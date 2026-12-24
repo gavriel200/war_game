@@ -25,6 +25,7 @@ import {
   TIMBER_FRESH,
 } from './levelKit';
 import type { VariantMeta } from './types';
+import { readyArcheryRange, readyBarracks } from './readyMade';
 
 /** Where a soldier in training drills: a spot, the way they face, what they train as. */
 export interface DrillSpot {
@@ -549,6 +550,15 @@ export const TRAINING_YARD_VARIANTS: readonly HallVariant[] = [
     round: 1,
     build: palisadeCourt,
   },
+  {
+    id: 'ready-barracks',
+    name: 'Ready-made Barracks',
+    description:
+      'A finished barracks model (KayKit, free CC0) in our palette and roofs (slate from IV), with the banner, then a weapon rack (II), barrels (III) and crates (V). A try of building on finished models.',
+    round: 2,
+    levels: 5,
+    build: readyBarracks,
+  },
 ];
 
 export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [
@@ -575,5 +585,14 @@ export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [
       'A raised plank platform on posts (throwing from higher up reaches further), targets below on the grass.',
     round: 1,
     build: towerRange,
+  },
+  {
+    id: 'ready-archery-range',
+    name: 'Ready-made Archery Range',
+    description:
+      'A finished archery range model (KayKit, free CC0) in our palette and roofs (slate from IV), the banner, a straw target out front (II) and sacks of shot (IV). A try of building on finished models.',
+    round: 2,
+    levels: 5,
+    build: readyArcheryRange,
   },
 ];

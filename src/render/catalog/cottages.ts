@@ -9,6 +9,9 @@
  */
 import type { BufferGeometry, Mesh } from 'three';
 import { Kit, LOGS, PLASTER, SHINGLE, SLATE, STONE, STONE_DARK, TIMBER, TIMBER_DARK } from './levelKit';
+import { DATA as HOME_A } from '../prebuilt/data/homeA';
+import { DATA as HOME_B } from '../prebuilt/data/homeB';
+import { OUR_SWATCHES, prebuiltGeometry, TEAM } from '../prebuilt/prebuilt';
 import type { VariantMeta } from './types';
 
 export const COTTAGE_TIERS = 4;
@@ -246,10 +249,38 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
       steep: 1.25,
     }),
   },
+  {
+    id: 'kaykit-homes',
+    name: 'Ready-made Homes',
+    description:
+      'Ready-made house models (KayKit Medieval, free CC0) repainted in our palette: red tile and golden thatch roofs, cream walls and timber; bigger with every tier. A first try of building on finished models instead of making every piece ourselves.',
+    round: 3,
+    levels: COTTAGE_TIERS,
+    build: kaykitHome,
+  },
 ];
 
 /** A stone ground floor (the townhouse tier). */
 function stoneFloor(k: Kit, w: number, d: number, h: number): void {
   k.box(w, h, d, STONE, 0, h / 2, 0);
   for (let y = 0.3; y < h; y += 0.3) k.box(w + 0.02, 0.025, d + 0.02, STONE_DARK, 0, y, 0);
+}
+
+/** KayKit's homes with their blue (team) roofs repainted: red tile, or golden thatch. */
+const ROOFED = (roof: number): number[] => OUR_SWATCHES.map((c) => (c === TEAM ? roof : c));
+const TILE_ROOFS = ROOFED(TILE);
+const THATCH_ROOFS = ROOFED(THATCH);
+
+/**
+ * Ready-made homes (KayKit Medieval Hexagon, CC0) in our colours: the two
+ * house models, each tier a little bigger; roofs tile or thatch by shape.
+ */
+function kaykitHome(tier: number, shape = 0): BufferGeometry {
+  const t = Math.min(COTTAGE_TIERS, Math.max(1, tier));
+  const size = [2.3, 2.7, 3.1, 3.5][t - 1] ?? 2.7;
+  const model = shape % 2 === 0 ? HOME_A : HOME_B;
+  return prebuiltGeometry(model, 0, {
+    fit: { w: size, d: size },
+    swatches: shape === 1 ? THATCH_ROOFS : TILE_ROOFS,
+  });
 }
