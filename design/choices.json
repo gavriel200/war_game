@@ -827,9 +827,11 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hide-warband": "armor and cloths are clipping throught the people please note that and fix it "
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:10.178Z",
@@ -884,8 +886,7 @@
           "resolution": "Hide Warband improved and ready for armour upgrades: gear tiers Raised, Leather (jerkin, padded coat, caps) and Mail (mail under a team surcoat, nasal helms), shown labelled in the preview; rounder bodies (see People). The ready-made soldiers you didn't like are removed."
         }
       ],
-      "changeSummary": "Hide Warband improved and ready for armour upgrades: gear tiers Raised, Leather (jerkin, padded coat, caps) and Mail (mail under a team surcoat, nasal helms), shown labelled in the preview; rounder bodies (see People). The ready-made soldiers you didn't like are removed.",
-      "updatedAt": "2026-12-24T13:18:23.813Z"
+      "updatedAt": "2026-12-24T16:12:00.898Z"
     },
     "trainingYard": {
       "selected": "drill-square",
@@ -1076,9 +1077,11 @@
     },
     "wallwright": {
       "selected": "gatehouse-yard",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "gatehouse-yard": "needs to be more like a yard a closed area that is about doing the building of this stuff so more like workshop reasurch place with related stuff and improving and building blocks and stuff tools and stuff  - looking good need more improving\n"
+      },
       "history": [
         {
           "at": "2026-12-21T21:16:18.433Z",
@@ -1115,14 +1118,15 @@
           "resolution": "New Gatewrights' Yard: your Gatehouse Yard as a working yard where defenses are made (palisade going up stake by stake, gate leaf on the bench, stakes, sheerlegs swinging a beam, stone work at IV-V), ready-made props in our colours."
         }
       ],
-      "changeSummary": "New Gatewrights' Yard: your Gatehouse Yard as a working yard where defenses are made (palisade going up stake by stake, gate leaf on the bench, stakes, sheerlegs swinging a beam, stone work at IV-V), ready-made props in our colours.",
-      "updatedAt": "2026-12-24T13:18:24.674Z"
+      "updatedAt": "2026-12-24T16:13:49.465Z"
     },
     "woodcutters": {
       "selected": "forest-sawmill",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "forest-sawmill": "please do more steps in the evolution and make it more lake a yard woodcutter hall like something more around it that its wood related and add more changes updates from 3 - 5 "
+      },
       "history": [
         {
           "at": "2026-12-21T21:16:17.771Z",
@@ -1159,14 +1163,15 @@
           "resolution": "New Forest Sawmill Yard: your pick with wood stations in front that grow by level (chopping block, working sawpit, carpenter's bench, grindstone, axe rack, log cart, tool bench, crates)."
         }
       ],
-      "changeSummary": "New Forest Sawmill Yard: your pick with wood stations in front that grow by level (chopping block, working sawpit, carpenter's bench, grindstone, axe rack, log cart, tool bench, crates).",
-      "updatedAt": "2026-12-24T13:18:25.527Z"
+      "updatedAt": "2026-12-24T16:12:57.351Z"
     },
     "farFigures": {
       "selected": "likeness",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "likeness": "neck of the horse is wierd other then that looking good"
+      },
       "history": [
         {
           "at": "2026-12-22T23:09:18.279Z",
@@ -1196,8 +1201,7 @@
           "resolution": "Likeness horses fixed: a proper horse shape (head, neck, legs, mane) in the chosen horse's coat, slimmer; only the rider is baked."
         }
       ],
-      "changeSummary": "Likeness horses fixed: a proper horse shape (head, neck, legs, mane) in the chosen horse's coat, slimmer; only the rider is baked.",
-      "updatedAt": "2026-12-24T13:18:26.352Z"
+      "updatedAt": "2026-12-24T16:10:58.412Z"
     },
     "strategicMap": {
       "selected": "war-table",
@@ -1209,8 +1213,8 @@
     },
     "hudTheme": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "please generate alot lot more options for me to choose frmo",
       "variantNotes": {},
       "history": [
         {
@@ -1249,8 +1253,7 @@
           "resolution": "Better icons (game-icons.net, credited) for resources, dock and orders; heraldic art on the bar themes: your pennants swaying from the top strip, a crest with your banner, brass end caps; readable strip text."
         }
       ],
-      "changeSummary": "Better icons (game-icons.net, credited) for resources, dock and orders; heraldic art on the bar themes: your pennants swaying from the top strip, a crest with your banner, brass end caps; readable strip text.",
-      "updatedAt": "2026-12-24T13:18:27.190Z"
+      "updatedAt": "2026-12-24T14:42:11.736Z"
     },
     "worldColors": {
       "selected": "hearth-timber",
@@ -1281,9 +1284,11 @@
     },
     "peopleStyle": {
       "selected": "true-to-life",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "true-to-life": "its ok for now we will return to it"
+      },
       "history": [
         {
           "at": "2026-12-22T23:09:16.301Z",
@@ -1322,8 +1327,7 @@
           "resolution": "Rounder bodies and heads for everyone (12-sided limbs, jaw, brow, calf and forearm, hands with a thumb, boot toes). New ready-made people with true-to-life proportions: Villager (Worker) and Ranger (Scout), Quaternius base characters and outfits."
         }
       ],
-      "changeSummary": "Rounder bodies and heads for everyone (12-sided limbs, jaw, brow, calf and forearm, hands with a thumb, boot toes). New ready-made people with true-to-life proportions: Villager (Worker) and Ranger (Scout), Quaternius base characters and outfits.",
-      "updatedAt": "2026-12-24T13:18:28.041Z"
+      "updatedAt": "2026-12-24T16:11:26.558Z"
     },
     "worldLife": {
       "selected": "gentle-breeze",
@@ -1335,9 +1339,11 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "tiny-hamlet": "looks very very cute  - show more also around town and also around roads and also it should be more like a city be next to each other and stuff and also when buildings are upgraded the samll ones should also have animations of upgrading - also show more options of how its building over time"
+      },
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1363,14 +1369,15 @@
           "resolution": "Houses now build over time inside wooden scaffolding (faster beside other houses), trodden dirt grows round them and paths join them, the better ones smoke, villagers stroll between homes, houses also grow between buildings; buildings placed on a house remove it. The preview grows a whole town by itself."
         }
       ],
-      "changeSummary": "Houses now build over time inside wooden scaffolding (faster beside other houses), trodden dirt grows round them and paths join them, the better ones smoke, villagers stroll between homes, houses also grow between buildings; buildings placed on a house remove it. The preview grows a whole town by itself.",
-      "updatedAt": "2026-12-24T13:18:28.895Z"
+      "updatedAt": "2026-12-24T16:10:39.579Z"
     },
     "motion": {
-      "selected": null,
-      "status": "review",
+      "selected": "motion-library",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "motion-library": "this one very good - few notes - please add like 2 3 animations for attack just to make it abit more live - currently the fighter only attacks with the shield, so fix that.\nthe chop wood is with the wrong hand without the axe\nand spear attack needs improving and also more animations variant"
+      },
       "history": [
         {
           "at": "2026-12-24T13:18:29.741Z",
@@ -1380,9 +1387,8 @@
           "resolution": "Jumps and twisted grips fixed (full-frame retarget, smoother easing). The preview is now a labelled gallery: every unit doing each of its actions, each saying which clip plays (blue) or ours (yellow); the description explains each animation."
         }
       ],
-      "updatedAt": "2026-12-24T13:18:29.741Z",
-      "changeSummary": "Jumps and twisted grips fixed (full-frame retarget, smoother easing). The preview is now a labelled gallery: every unit doing each of its actions, each saying which clip plays (blue) or ours (yellow); the description explains each animation."
+      "updatedAt": "2026-12-24T16:08:51.947Z"
     }
   },
-  "updatedAt": "2026-12-24T13:18:29.742Z"
+  "updatedAt": "2026-12-24T16:13:50.006Z"
 }
