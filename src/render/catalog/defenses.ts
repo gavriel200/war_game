@@ -9,7 +9,7 @@
  * Gates sit across a wall running along x (doors face +z); watchtowers grow
  * a storey's worth per level, timber to stone, inside their 1.8 m footprint.
  */
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, type Group } from 'three';
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, Group, type Object3D } from 'three';
 import { mergeParts, painted, shadeVertical } from '../models/geometryKit';
 import {
   banner,
@@ -30,6 +30,7 @@ import {
 } from './levelKit';
 import type { VariantMeta } from './types';
 import { readyTower } from './readyMade';
+import { yardPerson } from './yardPeople';
 import { lookoutTower } from './workYards';
 
 // ---------------------------------------------------------------- walls
@@ -639,10 +640,8 @@ function barkLeg(k: Kit, r: number, y0: number, y1: number, x: number, z: number
  * through a gap in the rail, a planked deck that rises each level (roof
  * from II); IV on stone footings; V a coursed stone tower with a door.
  */
-function logTower(team: number) {
-  return levels(
-    team,
-    (k, level) => {
+/** One level of the logTower look into `k` (shared with the round-7 combined towers). */
+export function logTowerLevel(k: Kit, team: number, level: number): void {
       const y = TOWER_DECKS[level - 1] ?? 3;
       const stone = level >= 5;
       const leg = 0.62;
@@ -695,16 +694,15 @@ function logTower(team: number) {
       }
       if (stone) deck(k, team, y, 0.75, 1.5, true);
       else logDeck(k, team, y, 0.75, level >= 2 ? 0.9 + level * 0.1 : 0);
-    },
-    TOWER_DECKS,
-  );
+}
+
+function logTower(team: number) {
+  return levels(team, (k, level) => logTowerLevel(k, team, level), TOWER_DECKS);
 }
 
 /** A boarded tower: plank walls up to a lookout room; IV a stone ground floor; V all stone, crenellated. */
-function boardedTower(team: number) {
-  return levels(
-    team,
-    (k, level) => {
+/** One level of the boardedTower look into `k` (shared with the round-7 combined towers). */
+export function boardedTowerLevel(k: Kit, team: number, level: number): void {
       const y = TOWER_DECKS[level - 1] ?? 3;
       const stoneBase = level >= 4 ? (level >= 5 ? y : 1.6) : 0;
       if (stoneBase > 0) {
@@ -726,16 +724,15 @@ function boardedTower(team: number) {
         k.box(1.5, 0.1, 1.5, STONE_LIGHT, 0, y, 0);
       } else deck(k, team, y, 0.7, 1.0 + level * 0.12, false);
       k.box(0.6, 0.4, 0.04, team, 0, y - 1.1, 0.67);
-    },
-    TOWER_DECKS,
-  );
+}
+
+function boardedTower(team: number) {
+  return levels(team, (k, level) => boardedTowerLevel(k, team, level), TOWER_DECKS);
 }
 
 /** A round tower: a palisade drum that grows, a cone roof; IV a stone drum below; V all stone with a gallery. */
-function roundTower(team: number) {
-  return levels(
-    team,
-    (k, level) => {
+/** One level of the roundTower look into `k` (shared with the round-7 combined towers). */
+export function roundTowerLevel(k: Kit, team: number, level: number): void {
       const y = TOWER_DECKS[level - 1] ?? 3;
       const stone = level >= 4 ? (level >= 5 ? y : 1.8) : 0;
       if (stone > 0) k.add(new CylinderGeometry(0.75, 0.82, stone, 12), STONE, [0, stone / 2, 0]);
@@ -767,9 +764,10 @@ function roundTower(team: number) {
         0,
       ]);
       k.box(0.08, 0.35, 0.04, GLOW, 0, y - 0.7, 0.76);
-    },
-    TOWER_DECKS,
-  );
+}
+
+function roundTower(team: number) {
+  return levels(team, (k, level) => roundTowerLevel(k, team, level), TOWER_DECKS);
 }
 
 export const WATCHTOWER_VARIANTS: readonly WatchtowerVariant[] = [
@@ -818,4 +816,131 @@ export const WATCHTOWER_VARIANTS: readonly WatchtowerVariant[] = [
     levels: 5,
     build: lookoutTower,
   },
+  {
+    id: 'log-to-round-stone',
+    name: 'Log to Round Stone',
+    description:
+      'Your Log Tower’s levels I, II and IV (the bare lookout, the roofed deck, on stone footings at III), then the round tower in stone: a stone drum under a log top (IV), all stone with its gallery and slate cone (V). 1.3x bigger than before, so it stands tall over people, a sentry on the deck at every level.',
+    round: 3,
+    levels: 5,
+    build: logToRoundStone,
+  },
+  {
+    id: 'twin-lookouts',
+    name: 'Twin Lookouts',
+    description:
+      'One tower that becomes two: the Log Tower (I–III, 1.3x bigger), then a pair of log towers joined by a railed bridge between their decks (IV), both round and stone at V; a sentry on every deck.',
+    round: 3,
+    levels: 5,
+    build: twinLookouts,
+  },
+  {
+    id: 'stone-watch',
+    name: 'Stone Watch',
+    description:
+      'The Log Tower at I and II, then a boarded tower on a stone base (III–IV), all stone and crenellated at V; 1.3x bigger, a sentry on top.',
+    round: 3,
+    levels: 5,
+    build: stoneWatch,
+  },
 ];
+
+// ---------------------------------------------------------------- round 3 towers: bigger, combined
+// (user: "I do like number 1 but also the circle one, maybe do number 1's levels 1, 2, 4, then new
+// combined stone ones, nice and better; make sure they are all big for a human and do get bigger;
+// maybe could have more than one"). The plot is now 2.6 x 2.6 m; towers stand 1.3x as big.
+
+type TowerLook = 'log' | 'round' | 'boarded';
+
+interface TowerPart {
+  look: TowerLook;
+  level: number;
+  x: number;
+  z: number;
+  scale: number;
+}
+
+const TOWER_SCALE = 1.3;
+
+function towerPart(team: number, part: TowerPart): Object3D {
+  const k = new Kit();
+  if (part.look === 'log') logTowerLevel(k, team, part.level);
+  else if (part.look === 'round') roundTowerLevel(k, team, part.level);
+  else boardedTowerLevel(k, team, part.level);
+  const g = new Group();
+  g.add(k.mesh());
+  g.scale.setScalar(part.scale);
+  g.position.set(part.x, 0, part.z);
+  // A sentry on the deck (a real person), looking out.
+  const deckY = (TOWER_DECKS[part.level - 1] ?? 3) * part.scale;
+  const sentry = yardPerson({ job: 'idle', look: 'soldier', x: part.x, z: part.z + 0.1, yaw: 0, seed: part.level + Math.round(part.x * 7), team });
+  sentry.position.y = deckY + 0.05;
+  const out = new Group();
+  out.add(g, sentry);
+  return out;
+}
+
+/** A plank bridge between two tower decks along x, at height y. */
+function bridge(team: number, x0: number, x1: number, y: number): Object3D {
+  const k = new Kit();
+  k.box(x1 - x0, 0.1, 0.55, TIMBER, (x0 + x1) / 2, y, 0);
+  for (const s of [-1, 1]) {
+    k.box(x1 - x0, 0.06, 0.06, TIMBER_DARK, (x0 + x1) / 2, y + 0.55, s * 0.27);
+    for (let x = x0; x <= x1 + 0.01; x += 0.25) k.box(0.05, 0.55, 0.05, TIMBER, x, y + 0.28, s * 0.27);
+  }
+  k.box(x1 - x0, 0.1, 0.07, team, (x0 + x1) / 2, y + 0.45, 0.28);
+  return k.mesh();
+}
+
+function towerSet(team: number, perLevel: (level: number) => { parts: TowerPart[]; bridge?: [number, number, number] }) {
+  const d = new Dressing();
+  for (let level = 1; level <= 5; level++) {
+    const g = new Group();
+    const spec = perLevel(level);
+    for (const p of spec.parts) g.add(towerPart(team, p));
+    if (spec.bridge) g.add(bridge(team, ...spec.bridge));
+    d.only(level, g);
+    if (level > 1) d.building(level, scaffold(new Kit(), -1.2, 1.2, -1.2, 1.2, ((TOWER_DECKS[level - 1] ?? 4) * TOWER_SCALE) * 0.9));
+  }
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+/** Log, then round stone: the Log Tower's levels I, II and IV, then the round tower in stone (IV, V). */
+function logToRoundStone(team: number) {
+  return towerSet(team, (level) => {
+    const s = TOWER_SCALE;
+    if (level === 1) return { parts: [{ look: 'log', level: 1, x: 0, z: 0, scale: s }] };
+    if (level === 2) return { parts: [{ look: 'log', level: 2, x: 0, z: 0, scale: s }] };
+    if (level === 3) return { parts: [{ look: 'log', level: 4, x: 0, z: 0, scale: s }] };
+    return { parts: [{ look: 'round', level, x: 0, z: 0, scale: s }] };
+  });
+}
+
+/** Twin Lookouts: one log tower that becomes two joined by a bridge (IV), both round stone at V. */
+function twinLookouts(team: number) {
+  return towerSet(team, (level) => {
+    // Each level stands taller than the last: one tower growing (I–III), then two.
+    if (level <= 3) return { parts: [{ look: 'log', level, x: 0, z: 0, scale: 1.05 }] };
+    const look: TowerLook = level >= 5 ? 'round' : 'log';
+    const sc = level >= 5 ? 0.92 : 1.0;
+    const x = level >= 5 ? 0.6 : 0.55;
+    const y = (TOWER_DECKS[level - 1] ?? 4) * sc;
+    return {
+      parts: [
+        { look, level, x: -x, z: 0, scale: sc },
+        { look, level, x, z: 0, scale: sc },
+      ],
+      bridge: [-x + 0.3, x - 0.3, y],
+    };
+  });
+}
+
+/** Stone Watch: the Log Tower's levels I and II, then a boarded tower on a stone base, all stone at V. */
+function stoneWatch(team: number) {
+  return towerSet(team, (level) => {
+    const s = TOWER_SCALE;
+    if (level <= 2) return { parts: [{ look: 'log', level, x: 0, z: 0, scale: s }] };
+    return { parts: [{ look: 'boarded', level: level === 3 ? 4 : level, x: 0, z: 0, scale: s }] };
+  });
+}
