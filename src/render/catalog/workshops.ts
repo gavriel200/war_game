@@ -19,7 +19,7 @@ import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof, hangingBanner, pennant } from './townHalls';
 import type { VariantMeta } from './types';
 import { readyMine } from './readyMade';
-import { mineYard } from './workYards';
+import { mineYard, prospectorsLodge, quarryOffice } from './workYards';
 
 export interface WorkshopModel {
   root: Group;
@@ -707,5 +707,23 @@ export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
     round: 5,
     levels: 5,
     build: mineYard,
+  },
+  {
+    id: 'prospectors-lodge',
+    name: "Prospectors' Lodge",
+    description:
+      'Where miners learn to find and judge ore (no smithing: that gets its own building later): maps weighted on a survey table with a prospector reading them (I), a test pit with its windlass turning (II), shelves of ore samples (III), survey poles flagging a vein and a surveyor walking the line (IV), an assayer at his scales (V); a tent, then a cottage, then the bigger house.',
+    round: 6,
+    levels: 5,
+    build: prospectorsLodge,
+  },
+  {
+    id: 'quarry-office',
+    name: 'Quarry Office',
+    description:
+      'A practice quarry face across the back, cut a step deeper each level, wedges driven into it, a quarryman with his pick (I), cut blocks stacked (II), sheerlegs lifting a block (III), a carrier walking stone out (IV); the office a shed, then a cottage (III), slate at V.',
+    round: 6,
+    levels: 5,
+    build: quarryOffice,
   },
 ];

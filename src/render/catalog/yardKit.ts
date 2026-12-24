@@ -12,23 +12,13 @@
  */
 import type { Object3D } from 'three';
 import { PROPS } from '../prebuilt/data/fantasyProps';
+import { type YardJob, type YardLook, yardPerson } from './yardPeople';
 import { paintedProp } from '../prebuilt/paintedProp';
-import {
-  IRON,
-  Kit,
-  LOGS,
-  STONE,
-  STONE_DARK,
-  STONE_LIGHT,
-  TIMBER,
-  TIMBER_DARK,
-  TIMBER_FRESH,
-} from './levelKit';
+import { Kit, LOGS, STONE, STONE_DARK, STONE_LIGHT, TIMBER, TIMBER_DARK, TIMBER_FRESH } from './levelKit';
 
 const ROPE = 0xc9b48a;
 const WICKER = 0xa8844e;
 const WICKER_DARK = 0x8a6a3a;
-const SKIN = 0xd9a87e;
 
 /** A ready-made prop if the kit has it (an empty group otherwise, so a missing piece can't break a build). */
 export function prop(name: string, x: number, z: number, yaw = 0, scale = 0.6, y = 0): Object3D {
@@ -158,84 +148,48 @@ export function enclosure(
 /** Tools a worker can be busy with: each moves its own way. */
 export type Task = 'hammer' | 'axe' | 'saw' | 'pick' | 'water' | 'sweep' | 'write' | 'lift';
 
-const TUNICS = [0x8a6a48, 0x6f7a4a, 0x7a5a6a, 0x9a7a4a, 0x5a6a7a] as const;
+/** The job and clothes of a worker busy with `task` (yardPeople.ts). */
+const JOBS: Record<Task, { job: YardJob; look: YardLook }> = {
+  hammer: { job: 'pound', look: 'smith' },
+  axe: { job: 'chopLow', look: 'labourer' },
+  saw: { job: 'hammer', look: 'labourer' },
+  pick: { job: 'mine', look: 'labourer' },
+  water: { job: 'tend', look: 'woman' },
+  sweep: { job: 'pickup', look: 'woman' },
+  write: { job: 'idle', look: 'scholar' },
+  lift: { job: 'pickup', look: 'carter' },
+};
 
 /**
- * A small worker (the town villagers' size, 1.35 m) at (x, z) facing `yaw`
- * (0 = +z), busy with `task`: the working arm and its tool move by themselves
- * (one draw), the body is merged into the kit. `seed` picks the tunic and
- * desyncs neighbours.
+ * A worker at (x, z) facing `yaw` (0 = +z), busy with `task`: a real person on
+ * our rig doing our animation (user: "workers not cubes please"), dressed for the
+ * trade; `look` overrides the clothes.
  */
-export function worker(k: Kit, x: number, z: number, yaw: number, task: Task, seed = 0): Kit {
-  const tunic = TUNICS[seed % TUNICS.length] ?? TUNICS[0];
-  const bend = task === 'pick' || task === 'water' || task === 'sweep' ? 0.25 : task === 'saw' ? 0.15 : 0;
-  k.group(x, z, yaw, (g) => {
-    for (const s of [-1, 1]) g.box(0.1, 0.55, 0.12, 0x3b3029, s * 0.07, 0.28, 0);
-    g.box(0.32, 0.5, 0.2, tunic, 0, 0.8, 0.02, [bend, 0, 0]);
-    g.box(0.34, 0.06, 0.22, 0x4a3426, 0, 0.6, 0.02);
-    // The idle arm, a little forward (steadying the work).
-    g.box(0.08, 0.42, 0.1, tunic, 0.2, 0.84, 0.08, [-0.4, 0, 0]);
-    g.box(0.2, 0.22, 0.2, SKIN, 0, 1.18, 0.04 + bend * 0.3);
-    g.box(0.22, 0.07, 0.22, seed % 2 ? 0x6a4428 : 0xb89a6a, 0, 1.31, 0.04 + bend * 0.3);
-    const motion =
-      task === 'saw'
-        ? ({ kind: 'slide', axis: 'z', amp: 0.12, period: 1.1 } as const)
-        : task === 'sweep'
-          ? ({ kind: 'swing', axis: 'y', amp: 0.6, period: 1.6, base: 0 } as const)
-          : task === 'water'
-            ? ({ kind: 'swing', axis: 'x', amp: 0.18, period: 2.4, base: -1.0 } as const)
-            : task === 'write'
-              ? ({ kind: 'swing', axis: 'y', amp: 0.25, period: 0.9, base: 0 } as const)
-              : task === 'lift'
-                ? ({ kind: 'swing', axis: 'x', amp: 0.35, period: 2.2, base: -0.9 } as const)
-                : task === 'axe' || task === 'pick'
-                  ? ({ kind: 'swing', axis: 'x', amp: 0.85, period: 1.3, base: -1.75 } as const)
-                  : ({ kind: 'swing', axis: 'x', amp: 0.6, period: 0.75, base: -1.6 } as const);
-    const shoulder: [number, number, number] = task === 'saw' ? [-0.2, 0.95, 0.12] : [-0.2, 1.02, 0.04];
-    g.moving(
-      ...shoulder,
-      motion,
-      (arm) => {
-        const down = task === 'saw' || task === 'write' ? [-1.3, 0, 0] : [0, 0, 0];
-        arm.box(0.08, 0.42, 0.1, tunic, 0, -0.2, 0, down as [number, number, number]);
-        const hand =
-          task === 'saw' || task === 'write' ? ([0, -0.12, 0.38] as const) : ([0, -0.42, 0] as const);
-        arm.box(0.07, 0.07, 0.07, SKIN, hand[0], hand[1], hand[2]);
-        switch (task) {
-          case 'hammer':
-            arm.box(0.03, 0.03, 0.3, TIMBER_DARK, 0, -0.42, 0.12);
-            arm.box(0.06, 0.12, 0.06, IRON, 0, -0.42, 0.28);
-            break;
-          case 'axe':
-            arm.box(0.035, 0.035, 0.55, TIMBER, 0, -0.42, 0.24);
-            arm.box(0.02, 0.16, 0.12, IRON, 0, -0.38, 0.48);
-            break;
-          case 'pick':
-            arm.box(0.035, 0.035, 0.5, TIMBER, 0, -0.42, 0.22);
-            arm.box(0.03, 0.34, 0.04, IRON, 0, -0.42, 0.45, [0.25, 0, 0]);
-            break;
-          case 'saw':
-            arm.box(0.02, 0.1, 0.5, IRON, 0, -0.16, 0.62);
-            break;
-          case 'water':
-            arm.cyl(0.07, 0.14, 0x6a7680, 0, -0.48, 0.06, undefined, 7);
-            arm.box(0.02, 0.02, 0.2, 0x6a7680, 0, -0.45, 0.2, [-0.5, 0, 0]);
-            break;
-          case 'sweep':
-            arm.box(0.03, 0.75, 0.03, TIMBER, 0, -0.55, 0.12, [0.5, 0, 0]);
-            arm.box(0.16, 0.08, 0.06, 0xc9a24e, 0, -0.88, 0.3);
-            break;
-          case 'write':
-            arm.box(0.01, 0.12, 0.01, 0xf0eee0, 0, -0.06, 0.4, [0.5, 0, 0]);
-            break;
-          case 'lift':
-            arm.box(0.28, 0.2, 0.2, 0xc8b48a, 0.1, -0.45, 0.1);
-            break;
-        }
-      },
-      seed * 0.37,
-    );
-  });
+export function worker(
+  k: Kit,
+  x: number,
+  z: number,
+  yaw: number,
+  task: Task,
+  seed = 0,
+  team = 0x3a6fd8,
+  look?: YardLook,
+): Kit {
+  const j = JOBS[task];
+  k.attach(yardPerson({ job: j.job, look: look ?? j.look, x, z, yaw, seed, team }));
+  return k;
+}
+
+/** Someone walking a round of the yard (closed `path`), carrying a load when `carry`. */
+export function walker(
+  k: Kit,
+  path: readonly (readonly [number, number])[],
+  carry: boolean,
+  seed = 0,
+  team = 0x3a6fd8,
+  look: YardLook = 'carter',
+): Kit {
+  k.attach(yardPerson({ job: carry ? 'carry' : 'walk', look, path, seed, team }));
   return k;
 }
 

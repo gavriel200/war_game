@@ -21,6 +21,8 @@ export interface MotionStyle extends VariantMeta {
  * its quarter turn so it lies along the throw.
  */
 const GRIP_ALONG = [0, 0, 0] as const;
+/** The axe along the forearm and turned half round, so the edge leads (user: "it uses the dull side"). */
+const GRIP_EDGE = [0, Math.PI, 0] as const;
 
 const LIBRARY: MotionSet = {
   library: CLIPS,
@@ -28,8 +30,8 @@ const LIBRARY: MotionSet = {
     walk: { clip: 'Walk_Loop' },
     carry: { clip: 'Walk_Carry_Loop' },
     idle: { clip: 'Idle_Loop' },
-    chop: { clip: 'TreeChopping_Loop', impact: 0.45, tool: GRIP_ALONG },
-    chopLow: { clip: 'TreeChopping_Loop', impact: 0.45, tool: GRIP_ALONG },
+    chop: { clip: 'TreeChopping_Loop', impact: 0.45, tool: GRIP_EDGE },
+    chopLow: { clip: 'TreeChopping_Loop', impact: 0.45, tool: GRIP_EDGE },
     // Kneeling at the work: the clip kneels down first and stands at the end (strips showed
     // builders bobbing up and down every 5 s), so only its kneeling part loops.
     hammer: { clip: 'Fixing_Kneeling', tool: [-Math.PI / 2, 0, 0], span: [0.2, 0.78] },

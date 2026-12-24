@@ -6,7 +6,7 @@
  * quadrant, star charts, an alchemist's still, a copper dome. Walls stay
  * inside the sim footprint (4.0 x 3.4 m); door on +z.
  */
-import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'three';
+import { CylinderGeometry, Group, SphereGeometry, TorusGeometry } from 'three';
 import {
   banner,
   Dressing,
@@ -26,6 +26,8 @@ import {
   TIMBER_DARK,
 } from './levelKit';
 import type { ScriptoriumModel, ScriptoriumVariant } from './scriptoria';
+import { enclosure, fenceFor } from './yardKit';
+import { type YardJob, type YardLook, yardPerson } from './yardPeople';
 
 const BRASS = 0xc9a24a;
 const COPPER = 0xb8693a;
@@ -746,4 +748,154 @@ export const SCRIPTORIUM_SCIENCE: readonly ScriptoriumVariant[] = [
     levels: 5,
     build: observatoryHall,
   },
+  {
+    id: 'alchemists-court',
+    name: "Alchemist's Court",
+    description:
+      'Your Alchemist’s House on the bigger plot, its court round it and people at the work: herb beds with someone tending them (I), the athanor (the alchemist’s tower furnace) glowing and smoking with a scholar watching it (II), a turning armillary sphere and a table of flasks with a scholar at it (III), more beds and a sundial (IV), a still and a scholar walking the court (V). The house itself grows as before.',
+    round: 5,
+    levels: 5,
+    build: alchemistsCourt,
+  },
+  {
+    id: 'scholars-quarter',
+    name: "Scholars' Quarter",
+    description:
+      'The Alchemist’s House and the Stargazer’s Tower side by side on the bigger plot, both growing with the levels, a court between them: herb beds and a gardener, the athanor furnace smoking (II), a telescope on its stand with a scholar (III).',
+    round: 5,
+    levels: 5,
+    build: scholarsQuarter,
+  },
 ];
+
+// ---------------------------------------------------------------- round 5: the bigger plot
+// (user on Alchemist's House: "I do like the current one, think more options of what and if to
+// improve, and again it can go bigger"). 5.2 x 4.4 m: the house you picked, its garden and work
+// round it, scholars at work.
+
+const SCI_PLOT = { minX: -2.53, maxX: 2.53, minZ: -2.13, maxZ: 2.13 };
+
+/** An athanor: the alchemist's tower furnace, glowing, smoking, a flask on top. */
+function athanor(k: Kit, x: number, z: number): void {
+  k.cyl(0.3, 1.0, STONE, x, 0.5, z, undefined, 10);
+  k.cone(0.3, 0.35, STONE_DARK, x, 1.17, z, 10);
+  k.box(0.22, 0.2, 0.05, GLOW, x, 0.3, z + 0.29);
+  k.add(new SphereGeometry(0.09, 8, 6), 0x7ac0b0, [x, 1.42, z]);
+  k.smoke(x, 1.55, z, 0xb8d0c8, 0.45);
+}
+
+function scholar(
+  k: Kit,
+  team: number,
+  job: YardJob,
+  x: number,
+  z: number,
+  yaw: number,
+  look: YardLook,
+  seed: number,
+): void {
+  k.attach(yardPerson({ job, look, x, z, yaw, seed, team }));
+}
+
+function herbBeds(k: Kit, x: number, z: number, n: number): void {
+  for (let i = 0; i < n; i++) {
+    const bz = z + i * 0.55;
+    k.box(1.1, 0.1, 0.4, 0x4a3426, x, 0.05, bz);
+    for (let j = 0; j < 5; j++)
+      k.add(new SphereGeometry(0.07, 5, 4), j % 2 ? 0x4f8a3a : 0x7a9a4a, [x - 0.45 + j * 0.22, 0.13, bz]);
+  }
+}
+
+/** The picked look shifted back on the bigger plot, `more` around it, both following the level. */
+function grownScience(
+  base: ScriptoriumModel,
+  dx: number,
+  dz: number,
+  scale: number,
+  more: (d: Dressing) => void,
+): ScriptoriumModel {
+  base.root.position.set(dx, 0, dz);
+  base.root.scale.setScalar(scale);
+  const root = new Group();
+  root.add(base.root);
+  const d = new Dressing();
+  root.add(d.root);
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(lv, enclosure(new Kit(), fenceFor(lv), SCI_PLOT, [-0.4, 0.4], ['back']));
+  more(d);
+  const done = d.done();
+  return {
+    root,
+    setLevel: (l, up) => {
+      base.setLevel?.(l, up);
+      done.setLevel(l, up);
+    },
+  };
+}
+
+function alchemistsCourt(team: number): ScriptoriumModel {
+  return grownScience(alchemistsHouse(team), -0.35, -0.5, 1, (d) => {
+    const one = new Kit();
+    herbBeds(one, -1.7, 0.9, 2);
+    scholar(one, team, 'tend', -1.0, 1.1, -Math.PI / 2, 'woman', 1);
+    d.from(1, one);
+    const two = new Kit();
+    athanor(two, 1.9, 1.3);
+    scholar(two, team, 'idle', 1.5, 1.6, 2.4, 'scholar', 2);
+    d.from(2, two);
+    const three = new Kit();
+    armillaryOn(three, 2.0, 0, -1.2, 0.3);
+    flaskTable(three, 0.6, 1.5);
+    scholar(three, team, 'idle', 0.6, 1.0, Math.PI, 'scholar', 3);
+    d.from(3, three);
+    const four = new Kit();
+    herbBeds(four, -1.7, 2.0, 1);
+    sundial(four, 2.2, 0.2);
+    d.from(4, four);
+    const five = new Kit();
+    five.attach(
+      yardPerson({
+        job: 'walk',
+        look: 'scholar',
+        path: [
+          [-2.1, 1.7],
+          [2.1, 1.7],
+          [2.1, 0.6],
+          [-2.1, 0.6],
+        ],
+        seed: 5,
+        team,
+      }),
+    );
+    still(five, 0.0, 1.9);
+    d.from(5, five);
+  });
+}
+
+function scholarsQuarter(team: number): ScriptoriumModel {
+  const tower = stargazersTower(team);
+  tower.root.position.set(1.25, 0, -0.85);
+  tower.root.scale.setScalar(0.62);
+  const model = grownScience(alchemistsHouse(team), -0.9, -0.55, 0.82, (d) => {
+    d.from(1, tower.root);
+    const yard = new Kit();
+    herbBeds(yard, -1.6, 1.2, 2);
+    scholar(yard, team, 'tend', -0.9, 1.4, -Math.PI / 2, 'woman', 6);
+    d.from(1, yard);
+    const two = new Kit();
+    athanor(two, 0.4, 1.4);
+    scholar(two, team, 'idle', 0.9, 1.6, -2.0, 'scholar', 7);
+    d.from(2, two);
+    const three = new Kit();
+    telescope(three, 1.9, 0, 1.2, 0.8);
+    scholar(three, team, 'idle', 1.5, 1.4, Math.PI / 2, 'scholar', 8);
+    d.from(3, three);
+  });
+  return {
+    root: model.root,
+    setLevel: (l, up) => {
+      model.setLevel?.(l, up);
+      tower.setLevel?.(l, up);
+    },
+  };
+}

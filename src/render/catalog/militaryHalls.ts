@@ -5,7 +5,7 @@
  * color. The yard has practice posts and weapon racks; the range has straw
  * targets and a throwing line.
  */
-import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'three';
+import { CylinderGeometry, type Group, type Object3D, SphereGeometry, TorusGeometry } from 'three';
 import type { MilitiaKind } from './militia';
 import {
   banner,
@@ -25,8 +25,20 @@ import {
   TIMBER_FRESH,
 } from './levelKit';
 import type { VariantMeta } from './types';
-import { readyArcheryRange, readyBarracks } from './readyMade';
+import {
+  readyArcheryRange,
+  readyBarracks,
+  readyBody,
+  readyProp,
+  SHINGLE_ROOFS,
+  SLATE_ROOFS,
+} from './readyMade';
+import { DATA as ARCHERY } from '../prebuilt/data/archeryrange';
+import { DATA as BUCKET_ARROWS_DATA } from '../prebuilt/data/bucketArrows';
+import type { PrebuiltData } from '../prebuilt/prebuilt';
 import { drillYard, javelinField } from './workYards';
+import { enclosure, fenceFor } from './yardKit';
+import { yardPerson } from './yardPeople';
 
 /** Where a soldier in training drills: a spot, the way they face, what they train as. */
 export interface DrillSpot {
@@ -569,6 +581,33 @@ export const TRAINING_YARD_VARIANTS: readonly HallVariant[] = [
     levels: 5,
     build: drillYard,
   },
+  {
+    id: 'drill-ground',
+    name: 'Drill Ground',
+    description:
+      'Your Drill Square on the bigger plot, combined and grown: the barracks across the back (a second block from III), a line of practice posts that gets one longer every level (two at I, six at V), soldiers in training at them, racks of clubs and spears and a water barrel; shields (II), a sparring ring with two men fighting (III), an obstacle run of logs and a balance beam with armour stands (IV), a turning quintain and banners (V); a sergeant walks the line from II. The fence grows: rope, wattle, rails, palisade, stone.',
+    round: 4,
+    levels: 5,
+    build: drillGround,
+  },
+  {
+    id: 'palisade-barracks',
+    name: 'Palisade Barracks',
+    description:
+      'Drill Square and Palisade Court combined: a court walled in stakes (stone footing at IV, stone at V) with barracks along the back and down the left side (II on), practice posts and racks in the court, a sparring ring with a spearman and a clubman going at it (III), and from IV a lookout tower each side of the gate with a sentry on it.',
+    round: 4,
+    levels: 5,
+    build: palisadeBarracks,
+  },
+  {
+    id: 'tilting-ground',
+    name: 'Tilting Ground',
+    description:
+      'A long sanded list across the plot with quintains (a post with a turning arm, shield on one end, sandbag on the other) that swing round as they are struck: one at I, two at III, three at V, soldiers striking at them; a team-painted tilt rail (II), weapon racks and armour, a roofed stand for onlookers (IV), the barracks behind.',
+    round: 4,
+    levels: 5,
+    build: tiltingGround,
+  },
 ];
 
 export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [
@@ -614,4 +653,612 @@ export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [
     levels: 5,
     build: javelinField,
   },
+  {
+    id: 'long-range',
+    name: 'Long Range',
+    description:
+      'Your Target Lane on the bigger plot, with more each level: the throwing line along the front, straw men to throw at down the back (plainly targets: a straw figure on a post with a painted ring on the chest), two at I and one more each level, a near row from IV; bales behind (II), a swinging target (III), a target pulled across the lane on a rope (V); the shelter over the line (II), the range house on the right, an instructor on a railed stand (III, a real person, no more block man), a lad walking down to fetch the javelins; javelin racks and baskets of sling stones. Butts: planks, stone (IV), crenellated (V).',
+    round: 3,
+    levels: 5,
+    build: longRange,
+  },
+  {
+    id: 'range-and-shed',
+    name: 'Range & Sling Shed',
+    description:
+      'Target Lane and Throwing Shed combined: the throwing shed down the left (open at I, boarded, stone-footed at IV, slate at V) with racks of javelins and sling stones, straw-man targets across the far side, one more each level, bales behind them (II), the instructor on his stand (III), a sliding target across the lane (IV), the banner (V).',
+    round: 3,
+    levels: 5,
+    build: rangeAndShed,
+  },
+  {
+    id: 'hunting-range',
+    name: 'Hunting Range',
+    description:
+      'Throwing at game: painted plank deer and boar at the woodland edge (bushes, a stump), one more each level, and from III a deer running across the lane on a rope track; the line shelter (II on), the instructor on his stand, javelin racks and sling stones.',
+    round: 3,
+    levels: 5,
+    build: huntingRange,
+  },
 ];
+
+// ---------------------------------------------------------------- round 4: the bigger plot
+// (user on Drill Square: "love it, combine more of them… make it bigger so you could have more
+// stuff inside, more training places and people and props, better sizes… now the place looks very
+// small"). The plot is now 6.4 x 5.2 m: the barracks across the back, a yard of training places
+// that fills as it grows, and people training in them.
+
+const PLOT = { minX: -3.13, maxX: 3.13, minZ: -2.53, maxZ: 2.53 };
+const SAND = 0xb8a07a;
+
+/** Soldiers drilling in the yard (scenery: the real trainees stand on the drill spots). */
+function trainee(
+  k: Kit,
+  team: number,
+  job: 'strike' | 'thrust' | 'throw' | 'sling' | 'idle',
+  x: number,
+  z: number,
+  yaw: number,
+  seed: number,
+): void {
+  k.attach(yardPerson({ job, look: 'soldier', x, z, yaw, seed, team }));
+}
+
+/** A sanded ring with a log edge (a sparring ring), centre (x, z), radius r. */
+function sparringRing(k: Kit, x: number, z: number, r: number): void {
+  k.add(new CylinderGeometry(r, r, 0.02, 18), SAND, [x, 0.012, z]);
+  for (let a = 0; a < 14; a++) {
+    const t = (a / 14) * Math.PI * 2;
+    if (Math.abs(t - Math.PI / 2) < 0.35) continue;
+    k.cyl(0.06, 0.22, LOGS[a % 3] ?? TIMBER, x + Math.cos(t) * r, 0.11, z + Math.sin(t) * r);
+  }
+}
+
+/** Logs laid across the ground to step over at a run, and a beam to balance on. */
+function obstacleRun(k: Kit, x: number, z: number): void {
+  for (let i = 0; i < 4; i++)
+    k.log('x', x - 0.45, x + 0.45, 0.1 + (i % 2) * 0.12, z - 0.6 + i * 0.4, 0.09, LOGS[i % 3] ?? TIMBER);
+  k.box(0.12, 0.08, 1.6, TIMBER, x + 0.8, 0.35, z);
+  for (const dz of [-0.7, 0, 0.7]) k.box(0.08, 0.35, 0.08, TIMBER_DARK, x + 0.8, 0.17, z + dz);
+}
+
+/** An armour stand: a post with a padded coat and a helm. */
+function armourStand(k: Kit, x: number, z: number): void {
+  k.cyl(0.04, 1.3, TIMBER_DARK, x, 0.65, z);
+  k.box(0.4, 0.06, 0.06, TIMBER_DARK, x, 1.15, z);
+  k.box(0.34, 0.45, 0.22, 0x8a8a8a, x, 0.95, z);
+  k.add(new SphereGeometry(0.11, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), IRON, [x, 1.3, z]);
+}
+
+/**
+ * A quintain: a post with a turning arm, a shield on one end and a sandbag on the other,
+ * that spins round when struck (it turns here by itself).
+ */
+function quintain(k: Kit, team: number, x: number, z: number): void {
+  k.cyl(0.09, 1.5, LOGS[1] ?? TIMBER, x, 0.75, z);
+  k.moving(x, 1.45, z, { kind: 'swing', axis: 'y', amp: 1.6, period: 3.2 }, (a) => {
+    a.box(1.3, 0.07, 0.07, TIMBER_DARK, 0, 0, 0);
+    a.box(0.05, 0.42, 0.34, team, 0.62, -0.12, 0);
+    a.cyl(0.012, 0.3, 0xc9b48a, -0.62, -0.15, 0, undefined, 4);
+    a.add(new SphereGeometry(0.11, 7, 5), 0xa08a62, [-0.62, -0.36, 0]);
+  });
+}
+
+/** The barracks across the back at a level (the Drill Square's, wider), at x = cx. */
+function backBarracks(k: Kit, team: number, level: number, cx: number): void {
+  k.group(cx + 0.75, -0.8, 0, (g) => drillBarracks(g, team, level));
+}
+
+function drillGround(team: number): HallModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  ground.box(6.2, 0.03, 5.0, 0x7a6244, 0, 0.015, 0);
+  d.from(1, ground);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), PLOT, [-0.5, 0.5]));
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    backBarracks(k, team, lv, -1.6);
+    // A second block on the right from III, the barracks of a bigger garrison.
+    if (lv >= 3) backBarracks(k, team, lv, 1.75);
+    d.only(lv, k);
+  }
+  // The post line: two posts at I, one more each level, on trodden sand.
+  for (let n = 2; n <= 6; n++) {
+    const k = new Kit();
+    for (let i = 0; i < n; i++) {
+      const x = -2.6 + i * 0.75;
+      k.add(new CylinderGeometry(0.4, 0.4, 0.02, 12), SAND, [x, 0.035, 0.5]);
+      pell(k, x, 0.5);
+    }
+    d.only(n - 1, k);
+  }
+  // Racks and a water barrel from the start; shields (II); the sparring ring with two at it (III);
+  // the obstacle run and armour (IV); a quintain and banners (V).
+  const racks = new Kit();
+  weaponRack(racks, 2.4, 0.4);
+  barrel(racks, 2.85, -0.3);
+  bench(racks, -2.6, 2.1, 1.0);
+  d.from(1, racks);
+  const two = new Kit();
+  shieldRack(two, team, 2.45, 1.4);
+  d.from(2, two);
+  const three = new Kit();
+  sparringRing(three, 1.2, 1.4, 0.85);
+  trainee(three, team, 'strike', 0.95, 1.4, Math.PI / 2, 3);
+  trainee(three, team, 'strike', 1.45, 1.4, -Math.PI / 2, 4);
+  d.from(3, three);
+  const four = new Kit();
+  obstacleRun(four, -1.9, 1.75);
+  armourStand(four, 2.85, 0.95);
+  armourStand(four, 2.85, 2.0);
+  d.from(4, four);
+  const five = new Kit();
+  quintain(five, team, -0.1, 1.9);
+  banner(five, team, -0.55, 1.6, 2.45, 0.3, 0.7);
+  banner(five, team, 0.55, 1.6, 2.45, 0.3, 0.7);
+  d.from(5, five);
+  // A sergeant walking the line from II.
+  const sergeant = new Kit();
+  sergeant.attach(
+    yardPerson({
+      job: 'walk',
+      look: 'soldier',
+      path: [
+        [-2.7, 1.1],
+        [1.6, 1.1],
+        [1.6, -0.1],
+        [-2.7, -0.1],
+      ],
+      seed: 7,
+      team,
+    }),
+  );
+  d.from(2, sergeant);
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -3.0, 3.0, -2.45, -0.6, 2.3));
+  const done = d.done();
+  return {
+    root: done.root as Group,
+    setLevel: done.setLevel,
+    drill: [
+      { x: -2.6, z: 1.05, yaw: Math.PI, kind: 'clubman' },
+      { x: -1.85, z: 1.05, yaw: Math.PI, kind: 'spearman' },
+      { x: -1.1, z: 1.05, yaw: Math.PI, kind: 'clubman' },
+      { x: -0.35, z: 1.05, yaw: Math.PI, kind: 'spearman' },
+    ],
+  };
+}
+
+/** Palisade Barracks: a court walled in stakes, barracks along the back and the left, corner towers (IV). */
+function palisadeBarracks(team: number): HallModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  ground.box(6.2, 0.03, 5.0, 0x7a6244, 0, 0.015, 0);
+  d.from(1, ground);
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(
+      lv,
+      enclosure(
+        new Kit(),
+        lv <= 2 ? fenceFor(lv) : lv >= 5 ? 'stone' : lv === 4 ? 'stoneFoot' : 'palisade',
+        PLOT,
+        [-0.55, 0.55],
+      ),
+    );
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    backBarracks(k, team, lv, 0.6);
+    // The side block along the left wall, turned to face the court (II on).
+    if (lv >= 2) k.group(-1.3, -1.25, Math.PI / 2, (g) => drillBarracks(g, team, Math.max(2, lv - 1)));
+    d.only(lv, k);
+  }
+  // Corner towers from IV: a log lookout each side of the gate.
+  for (const lv of [4, 5]) {
+    const k = new Kit();
+    for (const x of [-1.25, 1.25]) {
+      for (const [dx, dz] of [
+        [-0.3, -0.3],
+        [0.3, -0.3],
+        [-0.3, 0.3],
+        [0.3, 0.3],
+      ] as const)
+        if (lv >= 5) k.box(0.18, 2.0, 0.18, STONE, x + dx, 1.0, 2.05 + dz);
+        else k.cyl(0.07, 2.0, LOGS[1] ?? TIMBER, x + dx, 1.0, 2.05 + dz);
+      k.box(0.85, 0.08, 0.85, PLANK, x, 2.0, 2.05);
+      k.cone(0.6, 0.5, lv >= 5 ? SLATE : SHINGLE, x, 2.5, 2.05, 4, [0, Math.PI / 4, 0]);
+      k.attach(yardPerson({ job: 'idle', look: 'soldier', x, z: 2.05, yaw: 0, seed: x > 0 ? 11 : 12, team }));
+    }
+    d.only(lv, k);
+  }
+  // In the court: posts, a sparring ring, spearmen drilling, racks.
+  const court = new Kit();
+  pell(court, 0.6, 0.6);
+  pell(court, 1.5, 0.6);
+  weaponRack(court, 2.4, -0.2);
+  d.from(1, court);
+  const three = new Kit();
+  sparringRing(three, 1.0, 1.55, 0.7);
+  trainee(three, team, 'thrust', 0.75, 1.55, Math.PI / 2, 5);
+  trainee(three, team, 'strike', 1.25, 1.55, -Math.PI / 2, 6);
+  d.from(3, three);
+  const two = new Kit();
+  shieldRack(two, team, 2.45, 0.8);
+  barrel(two, 2.85, 1.6);
+  d.from(2, two);
+  d.from(4, banner(new Kit(), team, 0, 2.0, 2.5, 0.45, 0.9));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -3.0, 3.0, -2.45, -0.6, 2.3));
+  const done = d.done();
+  return {
+    root: done.root as Group,
+    setLevel: done.setLevel,
+    drill: [
+      { x: 0.6, z: 1.15, yaw: Math.PI, kind: 'clubman' },
+      { x: 1.5, z: 1.15, yaw: Math.PI, kind: 'spearman' },
+      { x: -0.4, z: 0.4, yaw: Math.PI / 2, kind: 'clubman' },
+    ],
+  };
+}
+
+/** Tilting Ground: a long sanded list with quintains (turning targets), a stand, the barracks behind. */
+function tiltingGround(team: number): HallModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  ground.box(6.2, 0.03, 5.0, 0x7a6244, 0, 0.015, 0);
+  ground.box(5.4, 0.035, 1.4, SAND, 0, 0.02, 0.8);
+  d.from(1, ground);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), PLOT, [2.0, 2.9]));
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    backBarracks(k, team, lv, -1.4);
+    d.only(lv, k);
+  }
+  // A tilt rail down the list (II), quintains: one at I, two at III, three at V.
+  const rail = new Kit();
+  for (let x = -2.5; x <= 2.5; x += 0.7) rail.box(0.07, 0.8, 0.07, TIMBER_DARK, x, 0.4, 0.8);
+  rail.box(5.0, 0.07, 0.07, team, 0, 0.78, 0.8);
+  d.from(2, rail);
+  for (const [lv, x] of [
+    [1, -1.2],
+    [3, 0.3],
+    [5, 1.8],
+  ] as const) {
+    const k = new Kit();
+    quintain(k, team, x, 1.4);
+    d.from(lv, k);
+  }
+  // A stand for onlookers on the right (IV), striking soldiers at the quintains.
+  const four = new Kit();
+  four.group(2.2, -0.9, 0, (g) => {
+    for (const [x, z] of [
+      [-0.7, -0.5],
+      [0.7, -0.5],
+      [-0.7, 0.5],
+      [0.7, 0.5],
+    ] as const)
+      g.box(0.08, 1.3, 0.08, TIMBER_DARK, x, 0.65, z);
+    for (let i = 0; i < 3; i++) g.box(1.5, 0.08, 0.3, PLANK, 0, 0.3 + i * 0.3, 0.35 - i * 0.3);
+    g.box(1.7, 0.06, 1.2, team, 0, 1.55, 0, [0.15, 0, 0]);
+  });
+  d.from(4, four);
+  const fighters = new Kit();
+  trainee(fighters, team, 'strike', -1.2, 2.05, Math.PI, 8);
+  d.from(1, fighters);
+  const more = new Kit();
+  trainee(more, team, 'thrust', 0.3, 2.05, Math.PI, 9);
+  d.from(3, more);
+  const racks = new Kit();
+  weaponRack(racks, -2.6, 2.1);
+  armourStand(racks, 2.85, 0.4);
+  d.from(2, racks);
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -3.0, 0.2, -2.45, -0.6, 2.3));
+  const done = d.done();
+  return {
+    root: done.root as Group,
+    setLevel: done.setLevel,
+    drill: [
+      { x: -1.2, z: 0.6, yaw: 0, kind: 'clubman' },
+      { x: 0.3, z: 0.6, yaw: 0, kind: 'spearman' },
+      { x: 1.8, z: 0.6, yaw: 0, kind: 'clubman' },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- round 3 ranges: the bigger plot
+// (user on Target Lane: "combine both somehow, with evolutions more targets… what is the cube man
+// there, remove or make it better understood that it's a target… more relevant props with
+// evolutions"). 6.8 x 4.8 m: the line at the front, targets down the back, more each level.
+
+const RANGE = { minX: -3.33, maxX: 3.33, minZ: -2.33, maxZ: 2.33 };
+
+/** A straw man on a post, a painted ring on his chest: plainly a target. */
+function strawMan(k: Kit, team: number, x: number, z: number): void {
+  k.cyl(0.04, 1.5, TIMBER_DARK, x, 0.75, z);
+  k.add(new CylinderGeometry(0.17, 0.2, 0.62, 9), STRAW, [x, 1.0, z]);
+  k.add(new SphereGeometry(0.13, 8, 6), STRAW, [x, 1.45, z]);
+  k.box(0.7, 0.07, 0.07, TIMBER, x, 1.18, z);
+  for (const s of [-1, 1]) k.add(new SphereGeometry(0.07, 6, 5), STRAW_DARK, [x + s * 0.35, 1.18, z]);
+  k.add(new CylinderGeometry(0.12, 0.12, 0.02, 12), team, [x, 1.05, z + 0.18], [Math.PI / 2, 0, 0]);
+  k.add(new CylinderGeometry(0.05, 0.05, 0.025, 10), 0xf0eee0, [x, 1.05, z + 0.19], [Math.PI / 2, 0, 0]);
+}
+
+/** A deer cut from planks and painted, standing on stakes: the hunters' target. */
+function deerTarget(k: Kit, team: number, x: number, z: number, boar = false): void {
+  const c = boar ? 0x5a4030 : 0x9a6a3a;
+  const h = boar ? 0.45 : 0.75;
+  k.box(boar ? 0.75 : 0.85, boar ? 0.4 : 0.38, 0.05, c, x, h, z);
+  k.box(0.22, boar ? 0.25 : 0.4, 0.05, c, x + (boar ? 0.45 : 0.48), h + (boar ? 0 : 0.28), z);
+  for (const dx of [-0.3, 0.3]) k.box(0.06, h - 0.1, 0.05, c, x + dx, (h - 0.1) / 2, z);
+  if (!boar) for (const s of [-1, 1]) k.box(0.03, 0.22, 0.03, 0xd9c8a8, x + 0.48 + s * 0.06, h + 0.58, z);
+  k.add(new CylinderGeometry(0.1, 0.1, 0.02, 10), team, [x - 0.05, h, z + 0.035], [Math.PI / 2, 0, 0]);
+}
+
+/** A raised instructor's stand with a rail, and the instructor on it (a real person, not a block). */
+function instructorStand(k: Kit, team: number, x: number, z: number): void {
+  k.box(0.8, 0.08, 0.8, PLANK, x, 0.55, z);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) k.box(0.07, 1.25, 0.07, TIMBER_DARK, x + sx * 0.35, 0.62, z + sz * 0.35);
+  for (const sz of [-1, 1]) k.box(0.8, 0.05, 0.05, TIMBER, x, 1.05, z + sz * 0.35);
+  for (let y = 0.12; y < 0.55; y += 0.14) k.box(0.3, 0.03, 0.03, TIMBER, x, y, z + 0.47);
+  k.attach(yardPerson({ job: 'idle', look: 'soldier', x, z, yaw: Math.PI, seed: 21, team }));
+}
+
+/** A target that slides across the lane on a rope between two posts (a running deer, a pulled shield). */
+function slidingTarget(k: Kit, team: number, z: number, deer: boolean): void {
+  for (const x of [-2.4, 2.4]) k.cyl(0.06, 1.4, TIMBER_DARK, x, 0.7, z);
+  k.box(4.8, 0.015, 0.015, 0xc9b48a, 0, 1.3, z);
+  k.moving(0, 0, z, { kind: 'slide', axis: 'x', amp: 1.8, period: 6 }, (t) => {
+    if (deer) deerTarget(t, team, 0, 0);
+    else {
+      t.cyl(0.008, 0.3, 0xc9b48a, 0, 1.15, 0, undefined, 4);
+      t.add(new CylinderGeometry(0.25, 0.25, 0.06, 12), STRAW, [0, 0.85, 0], [Math.PI / 2, 0, 0]);
+      t.add(new CylinderGeometry(0.12, 0.12, 0.07, 10), team, [0, 0.85, 0.01], [Math.PI / 2, 0, 0]);
+    }
+  });
+}
+
+/** Javelins standing in a rack, and a basket of sling stones. */
+function throwersKit(k: Kit, x: number, z: number): void {
+  for (let i = 0; i < 6; i++)
+    k.box(0.02, 1.25, 0.02, 0x9a7a4a, x - 0.2 + i * 0.08, 0.62, z, [0.08, 0, (i - 2.5) * 0.04]);
+  k.box(0.6, 0.06, 0.06, TIMBER_DARK, x, 0.5, z);
+  k.add(new CylinderGeometry(0.2, 0.16, 0.3, 10), STRAW_DARK, [x + 0.55, 0.15, z]);
+  for (let i = 0; i < 4; i++) k.stone(0.05, x + 0.5 + (i % 2) * 0.1, 0.32, z - 0.05 + (i % 3) * 0.05, STONE);
+}
+
+/** The throwing line's shelter along the front (roof from II, stone piers IV, slate V). */
+function lineShelter(k: Kit, team: number, level: number, x0: number, x1: number): void {
+  if (level < 2) return;
+  const stone = level >= 4;
+  for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 4) {
+    if (stone) k.box(0.22, 0.5, 0.22, STONE, x, 0.25, 2.1);
+    k.cyl(0.06, stone ? 1.6 : 2.1, TIMBER_DARK, x, stone ? 1.3 : 1.05, 2.1);
+  }
+  k.box(x1 - x0 + 0.1, 0.1, 0.1, TIMBER, (x0 + x1) / 2, 2.1, 2.1);
+  k.box(x1 - x0 + 0.2, 0.06, 0.8, level >= 5 ? SLATE : SHINGLE, (x0 + x1) / 2, 2.15, 1.85, [0.3, 0, 0]);
+  k.box(x1 - x0 + 0.2, 0.1, 0.05, team, (x0 + x1) / 2, 2.0, 2.16);
+}
+
+/** The butts behind the targets: planks, then stone (IV), crenellated (V). */
+function butts(d: Dressing, team: number, x0: number, x1: number): void {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  const board = new Kit();
+  board.box(w, 1.3, 0.06, PLANK, cx, 0.65, -2.2);
+  for (let x = x0 + 0.2; x < x1; x += 0.3) board.box(0.02, 1.3, 0.07, TIMBER_DARK, x, 0.65, -2.2);
+  d.when((l) => l <= 3, board);
+  const stone = new Kit();
+  stone.box(w, 1.2, 0.26, STONE, cx, 0.6, -2.18);
+  stone.box(w + 0.04, 0.08, 0.3, STONE_LIGHT, cx, 1.22, -2.18);
+  d.from(4, stone);
+  const cren = new Kit();
+  for (let x = x0 + 0.2; x < x1; x += 0.6) cren.box(0.3, 0.32, 0.26, STONE, x, 1.42, -2.18);
+  banner(cren, team, cx, 1.25, -2.02, 0.4, 0.9);
+  d.from(5, cren);
+}
+
+function longRange(team: number): HallModel {
+  const d = new Dressing();
+  const base = new Kit();
+  base.box(6.6, 0.03, 4.6, 0x6f8a46, 0, 0.012, 0);
+  base.box(5.6, 0.04, 0.12, 0xe8dcc0, -0.4, 0.03, 1.6);
+  for (const z of [0.6, -0.4]) for (const x of [-3.1, 2.3]) base.box(0.12, 0.04, 0.12, 0xe8dcc0, x, 0.03, z);
+  throwersKit(base, -2.6, 2.0);
+  d.from(1, base);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), RANGE, [2.7, 3.3]));
+  butts(d, team, -3.2, 2.0);
+  // Targets: straw men at the back, two at I and one more each level (six at V), a near row from IV.
+  const spots: [number, number][] = [
+    [-2.3, -1.6],
+    [-0.3, -1.6],
+    [1.4, -1.6],
+    [-1.3, -1.6],
+    [-1.8, -0.5],
+    [0.6, -0.5],
+  ];
+  spots.forEach(([x, z], i) => {
+    const k = new Kit();
+    strawMan(k, team, x, z);
+    stuck(k, x, z);
+    d.from(Math.max(1, i), k);
+  });
+  // Bales behind (II), a swinging target (III), a sliding target across the lane (V).
+  const bales = new Kit();
+  for (const x of [-2.3, -0.3, 1.4])
+    for (const s of [-1, 1]) bales.box(0.5, 0.35, 0.35, STRAW, x + s * 0.27, 0.18, -1.95);
+  d.from(2, bales);
+  const swing = new Kit();
+  for (const s of [-1, 1]) swing.box(0.07, 1.7, 0.07, TIMBER_DARK, 1.4 + s * 0.4, 0.85, -0.4);
+  swing.box(0.9, 0.07, 0.07, TIMBER_DARK, 1.4, 1.7, -0.4);
+  swing.moving(1.4, 1.68, -0.4, { kind: 'swing', axis: 'z', amp: 0.5, period: 2.4 }, (t) => {
+    t.box(0.01, 0.55, 0.01, 0xc9b48a, 0, -0.28, 0);
+    t.add(new CylinderGeometry(0.2, 0.2, 0.1, 12), STRAW, [0, -0.6, 0], [Math.PI / 2, 0, 0]);
+    t.add(new CylinderGeometry(0.1, 0.1, 0.11, 10), team, [0, -0.6, 0.01], [Math.PI / 2, 0, 0]);
+  });
+  d.from(3, swing);
+  const slide = new Kit();
+  slidingTarget(slide, team, 0.25, false);
+  d.from(5, slide);
+  // The shelter over the line, the range house on the right (II on), the instructor (III on).
+  for (let lv = 2; lv <= 5; lv++) {
+    const k = new Kit();
+    lineShelter(k, team, lv, -3.1, 1.9);
+    d.only(lv, k);
+  }
+  d.when((l) => l >= 2 && l <= 4, readyBodyAt(ARCHERY, team, 2.75, -0.9, 1.3, 2.4, false, -Math.PI / 2));
+  d.from(5, readyBodyAt(ARCHERY, team, 2.75, -0.9, 1.3, 2.4, true, -Math.PI / 2));
+  const stand = new Kit();
+  instructorStand(stand, team, 2.5, 1.3);
+  d.from(3, stand);
+  // A lad walking down to fetch the javelins and back (II on).
+  const fetch = new Kit();
+  fetch.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'carter',
+      path: [
+        [-2.8, 1.0],
+        [-2.8, -1.0],
+        [1.8, -1.0],
+        [1.8, 1.0],
+      ],
+      seed: 23,
+      team,
+    }),
+  );
+  d.from(2, fetch);
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -3.2, 2.0, 1.8, 2.3, 2.2));
+  const done = d.done();
+  return {
+    root: done.root as Group,
+    setLevel: done.setLevel,
+    drill: [
+      { x: -2.3, z: 1.4, yaw: Math.PI, kind: 'slinger' },
+      { x: -1.0, z: 1.4, yaw: Math.PI, kind: 'javelineer' },
+      { x: 0.3, z: 1.4, yaw: Math.PI, kind: 'slinger' },
+      { x: 1.4, z: 1.4, yaw: Math.PI, kind: 'javelineer' },
+    ],
+  };
+}
+
+/** Range & Sling Shed: the throwing shed down the left, the target lane across the right. */
+function rangeAndShed(team: number): HallModel {
+  const d = new Dressing();
+  const base = new Kit();
+  base.box(6.6, 0.03, 4.6, 0x6f8a46, 0, 0.012, 0);
+  base.box(0.12, 0.04, 4.2, 0xe8dcc0, -1.2, 0.03, 0);
+  d.from(1, base);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), RANGE, [-2.9, -1.8]));
+  // The shed: an open lean-to (I), boarded (II–III), stone-footed (IV), slate (V); throwers face +x.
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(-2.4, 0, -Math.PI / 2, (g) => backShed(g, -2.0, 2.0, team));
+    if (lv >= 4) k.box(0.3, 0.4, 4.2, STONE, -3.1, 0.2, 0);
+    if (lv >= 2) for (const z of [-1.4, 1.4]) throwersKit(k, -2.5, z);
+    d.only(lv, k);
+  }
+  // Targets across the far side (+x), facing the shed: one more each level.
+  const spots: [number, number][] = [
+    [2.6, -0.8],
+    [2.6, 0.8],
+    [1.6, 0],
+    [2.6, -1.8],
+    [2.6, 1.8],
+    [1.6, 1.3],
+  ];
+  spots.forEach(([x, z], i) => {
+    const k = new Kit();
+    k.group(x, z, -Math.PI / 2, (g) => strawMan(g, team, 0, 0));
+    d.from(Math.max(1, i), k);
+  });
+  const bales = new Kit();
+  for (const z of [-1.3, 0, 1.3]) bales.box(0.35, 0.35, 0.9, STRAW, 3.05, 0.18, z);
+  d.from(2, bales);
+  const slide = new Kit();
+  slide.group(0.6, 0, -Math.PI / 2, (g) => slidingTarget(g, team, 0, false));
+  d.from(4, slide);
+  const stand = new Kit();
+  instructorStand(stand, team, -0.6, -1.7);
+  d.from(3, stand);
+  d.from(3, readyProp(BUCKET_ARROWS_DATA, team, -0.8, 1.9, 0.3, 1.1));
+  d.from(5, banner(new Kit(), team, 0.5, 1.6, -2.25, 0.4, 0.9));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -3.2, -1.6, -2.2, 2.2, 2.2));
+  const done = d.done();
+  return {
+    root: done.root as Group,
+    setLevel: done.setLevel,
+    drill: [
+      { x: -1.6, z: -0.8, yaw: Math.PI / 2, kind: 'slinger' },
+      { x: -1.6, z: 0.4, yaw: Math.PI / 2, kind: 'javelineer' },
+      { x: -1.6, z: 1.4, yaw: Math.PI / 2, kind: 'slinger' },
+    ],
+  };
+}
+
+/** Hunting Range: painted deer and boar to throw at, one running across on a track (III on). */
+function huntingRange(team: number): HallModel {
+  const d = new Dressing();
+  const base = new Kit();
+  base.box(6.6, 0.03, 4.6, 0x6f8a46, 0, 0.012, 0);
+  base.box(5.6, 0.04, 0.12, 0xe8dcc0, 0, 0.03, 1.6);
+  // A few bushes and a stump: a woodland edge to hunt at.
+  for (const [x, z, r] of [
+    [-2.9, -1.9, 0.35],
+    [2.9, -1.6, 0.3],
+    [-0.2, -2.0, 0.28],
+  ] as const)
+    base.add(new SphereGeometry(r, 7, 5), 0x4f7a3a, [x, r * 0.7, z]);
+  base.cyl(0.18, 0.3, LOGS[0] ?? TIMBER, 1.0, 0.15, -1.95);
+  throwersKit(base, 2.4, 2.0);
+  d.from(1, base);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), RANGE, [-3.3, -2.6]));
+  const spots: [number, number, boolean][] = [
+    [-1.6, -1.5, false],
+    [0.6, -1.5, true],
+    [2.0, -0.9, false],
+    [-2.4, -0.7, true],
+    [1.6, -1.8, false],
+  ];
+  spots.forEach(([x, z, boar], i) => {
+    const k = new Kit();
+    deerTarget(k, team, x, z, boar);
+    d.from(i + 1, k);
+  });
+  const run = new Kit();
+  slidingTarget(run, team, 0.2, true);
+  d.from(3, run);
+  for (let lv = 2; lv <= 5; lv++) {
+    const k = new Kit();
+    lineShelter(k, team, lv, -2.0, 2.4);
+    d.only(lv, k);
+  }
+  const stand = new Kit();
+  instructorStand(stand, team, -2.6, 1.4);
+  d.from(2, stand);
+  d.from(4, banner(new Kit(), team, 0, 1.4, -2.3, 0.4, 0.8));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 2.5, 1.8, 2.3, 2.2));
+  const done = d.done();
+  return {
+    root: done.root as Group,
+    setLevel: done.setLevel,
+    drill: [
+      { x: -1.2, z: 1.4, yaw: Math.PI, kind: 'javelineer' },
+      { x: 0.2, z: 1.4, yaw: Math.PI, kind: 'slinger' },
+      { x: 1.6, z: 1.4, yaw: Math.PI, kind: 'javelineer' },
+    ],
+  };
+}
+
+/** A ready-made building at (x, z) fitted to w x d (KayKit, our roofs). */
+function readyBodyAt(
+  data: PrebuiltData,
+  team: number,
+  x: number,
+  z: number,
+  w: number,
+  dd: number,
+  slate: boolean,
+  yaw = 0,
+): Object3D {
+  const o = readyBody(data, team, w, dd, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS, yaw });
+  o.position.set(x, 0, z);
+  return o;
+}

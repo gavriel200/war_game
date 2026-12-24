@@ -11,7 +11,7 @@ import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof, hangingBanner, pennant } from './townHalls';
 import type { VariantMeta } from './types';
 import { barrel, shed } from './workshops';
-import { STORE_SLOTS, storeYard } from './workYards';
+import { BAY_SLOTS, STADDLE_SLOTS, STORE_SLOTS, staddleGranary, storeBays, storeYard } from './workYards';
 
 export interface StorehouseModel {
   root: Group;
@@ -565,10 +565,40 @@ export const STOREHOUSE_VARIANTS: readonly StorehouseVariant[] = [
     levels: 5,
     build: storeYardStore,
   },
+  {
+    id: 'staddle-granary',
+    name: 'Staddle Granary',
+    description:
+      'A store raised on staddle stones (stone mushrooms that keep it dry and the rats out), a log crib at I, a boarded granary from II that grows wider each level, plastered at IV, slate at V, a ladder up to its door; a porter carrying, a barrow (II); goods piled in the yard as it fills. It grows by itself (Storehouse Growth doesn’t apply).',
+    round: 3,
+    levels: 5,
+    build: staddleStore,
+  },
+  {
+    id: 'store-bays',
+    name: 'Store Bays',
+    description:
+      'A row of open store bays across the back, one more each level (two at I, five at IV), goods piled in each bay as it fills, stone posts at IV, slate at V; a porter carrying, a labourer stacking (III). It grows by itself (Storehouse Growth doesn’t apply).',
+    round: 3,
+    levels: 5,
+    build: bayStore,
+  },
 ];
 
 /** Store Yard (workYards.ts) with its piles of goods. */
 function storeYardStore(team: number): StorehouseModel {
   const m = storeYard(team);
   return { ...m, setStock: stockPiles(m.root, STORE_SLOTS) };
+}
+
+/** Staddle Granary (workYards.ts) with its piles of goods. */
+function staddleStore(team: number): StorehouseModel {
+  const m = staddleGranary(team);
+  return { ...m, setStock: stockPiles(m.root, STADDLE_SLOTS) };
+}
+
+/** Store Bays (workYards.ts) with goods piled in the bays. */
+function bayStore(team: number): StorehouseModel {
+  const m = storeBays(team);
+  return { ...m, setStock: stockPiles(m.root, BAY_SLOTS) };
 }

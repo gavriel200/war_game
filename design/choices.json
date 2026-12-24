@@ -331,10 +331,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Mine Yard (round 5), in the Woodcutters Timber Yard style: a fenced yard, a new building each level, a windlass and a stamp mill working, miners at the rock face and the anvil. It grows with the workshop level in game now."
+        },
+        {
+          "at": "2026-12-24T18:18:32.057Z",
+          "selected": "timbered-lean-to",
+          "notes": "think more options note later will be mining and smithing so dont waist stuff here that is like that",
+          "variantNotes": {},
+          "resolution": "Two new options with no smithing (that will get its own building): Prospectors Lodge (maps on a survey table, a test pit with its windlass, shelves of ore samples, survey poles, an assayer) and Quarry Office (a practice quarry face cut deeper each level, blocks, a hoist)."
         }
       ],
-      "changeSummary": "New option Mine Yard (round 5), in the Woodcutters Timber Yard style: a fenced yard, a new building each level, a windlass and a stamp mill working, miners at the rock face and the anvil. It grows with the workshop level in game now.",
-      "updatedAt": "2026-12-24T16:43:38.930Z"
+      "changeSummary": "Two new options with no smithing (that will get its own building): Prospectors Lodge (maps on a survey table, a test pit with its windlass, shelves of ore samples, survey poles, an assayer) and Quarry Office (a practice quarry face cut deeper each level, blocks, a hoist).",
+      "updatedAt": "2026-12-24T18:18:32.057Z"
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
@@ -375,10 +382,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Store Yard (round 2), in the Timber Yard style: a fenced yard with the store growing each level, piles filling as it fills, porters and a hoist. It grows by itself, so Storehouse Growth does not apply to it."
+        },
+        {
+          "at": "2026-12-24T18:18:32.719Z",
+          "selected": "palisade-yard-detailed",
+          "notes": "think more options pelase",
+          "variantNotes": {},
+          "resolution": "Two new options that grow by themselves: Staddle Granary (a store raised on staddle stones, wider each level, a ladder, a porter) and Store Bays (a row of open bays across the back, one more each level, goods piled in them)."
         }
       ],
-      "changeSummary": "New option Store Yard (round 2), in the Timber Yard style: a fenced yard with the store growing each level, piles filling as it fills, porters and a hoist. It grows by itself, so Storehouse Growth does not apply to it.",
-      "updatedAt": "2026-12-24T16:43:42.971Z"
+      "changeSummary": "Two new options that grow by themselves: Staddle Granary (a store raised on staddle stones, wider each level, a ladder, a porter) and Store Bays (a row of open bays across the back, one more each level, goods piled in them).",
+      "updatedAt": "2026-12-24T18:18:32.719Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -491,10 +505,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Nursery Yard (round 3), in the Timber Yard style: seedbeds filling the yard row by row with saplings growing, someone watering, the well, beehives, the lodge growing each level."
+        },
+        {
+          "at": "2026-12-24T18:18:33.393Z",
+          "selected": "woodland-shelter",
+          "notes": "try to think about more ideas - current is cute understand its idea maybe ",
+          "variantNotes": {},
+          "resolution": "Two new options: Warden's Nursery (seedbeds growing taller, a gardener watering, a sapling cart, the well) and Grove Keeper (a young tree in the middle that grows each level in a ring of stones, seedlings in pots, beehives)."
         }
       ],
-      "changeSummary": "New option Nursery Yard (round 3), in the Timber Yard style: seedbeds filling the yard row by row with saplings growing, someone watering, the well, beehives, the lodge growing each level.",
-      "updatedAt": "2026-12-24T16:43:39.610Z"
+      "changeSummary": "Two new options: Warden's Nursery (seedbeds growing taller, a gardener watering, a sapling cart, the well) and Grove Keeper (a young tree in the middle that grows each level in a ring of stones, seedlings in pots, beehives).",
+      "updatedAt": "2026-12-24T18:18:33.393Z"
     },
     "trenches": {
       "selected": "wattle-soft",
@@ -624,10 +645,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Cloister Garden (round 5), in the Timber Yard style: a walled herb garden round the chapel hall, a scholar writing at a lectern, a study tower and a turning armillary sphere."
+        },
+        {
+          "at": "2026-12-24T18:18:34.048Z",
+          "selected": "science-alchemist",
+          "notes": "i do like current one think more options of what and if to improve and again can go bigger ",
+          "variantNotes": {},
+          "resolution": "Bigger plot (5.2 x 4.4 m) and two options built on your Alchemist's House: Alchemist's Court (herb beds, a smoking furnace, a turning armillary sphere, scholars at work) and Scholars' Quarter (the house and the Stargazer's Tower side by side)."
         }
       ],
-      "changeSummary": "New option Cloister Garden (round 5), in the Timber Yard style: a walled herb garden round the chapel hall, a scholar writing at a lectern, a study tower and a turning armillary sphere.",
-      "updatedAt": "2026-12-24T16:43:40.966Z"
+      "changeSummary": "Bigger plot (5.2 x 4.4 m) and two options built on your Alchemist's House: Alchemist's Court (herb beds, a smoking furnace, a turning armillary sphere, scholars at work) and Scholars' Quarter (the house and the Stargazer's Tower side by side).",
+      "updatedAt": "2026-12-24T18:18:34.048Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
@@ -729,10 +757,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Lookout Tower (round 3): a pole lookout with a watchman slowly turning to scan (I), boarded (II), then the ready-made towers; a team pennant swinging on top."
+        },
+        {
+          "at": "2026-12-24T18:18:34.746Z",
+          "selected": "log-tower",
+          "notes": "i do like number 1 but also do like the cyrcle one maybe do:\nnumbers 1 - 1, 2, 4\nthen new combines stone ones but nice and better - make sure they are all bug for human and do get bigger maybe could have more then one",
+          "variantNotes": {},
+          "resolution": "Three new towers, 1.3x bigger, with a sentry on the deck: Log to Round Stone (your Log Tower's levels I, II and IV, then the round tower in stone), Twin Lookouts (a second tower joined by a bridge at IV, both stone at V) and Stone Watch."
         }
       ],
-      "changeSummary": "New option Lookout Tower (round 3): a pole lookout with a watchman slowly turning to scan (I), boarded (II), then the ready-made towers; a team pennant swinging on top.",
-      "updatedAt": "2026-12-24T16:43:45.633Z"
+      "changeSummary": "Three new towers, 1.3x bigger, with a sentry on the deck: Log to Round Stone (your Log Tower's levels I, II and IV, then the round tower in stone), Twin Lookouts (a second tower joined by a bridge at IV, both stone at V) and Stone Watch.",
+      "updatedAt": "2026-12-24T18:18:34.746Z"
     },
     "builderYard": {
       "selected": "timber-shed",
@@ -755,10 +790,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Builders' Works (round 2), in the Timber Yard style: a practice house going up further each level, builders hammering and sawing, a lime pit, a treadwheel crane turning."
+        },
+        {
+          "at": "2026-12-24T18:18:35.458Z",
+          "selected": "timber-shed",
+          "notes": "i like the 4 ideas but lets think even more like the added animations and buildings - if bigger maybe will help",
+          "variantNotes": {},
+          "resolution": "Bigger plot (5.6 x 4.6 m) and two options: Master Builders' Yard (your Timber Shed with a practice house going up beside it, a treadwheel crane, a lime kiln, carriers) and Scaffold Tower (a stone tower rising a storey each level inside its scaffolding)."
         }
       ],
-      "changeSummary": "New option Builders' Works (round 2), in the Timber Yard style: a practice house going up further each level, builders hammering and sawing, a lime pit, a treadwheel crane turning.",
-      "updatedAt": "2026-12-24T16:43:40.299Z"
+      "changeSummary": "Bigger plot (5.6 x 4.6 m) and two options: Master Builders' Yard (your Timber Shed with a practice house going up beside it, a treadwheel crane, a lime kiln, carriers) and Scaffold Tower (a stone tower rising a storey each level inside its scaffolding).",
+      "updatedAt": "2026-12-24T18:18:35.458Z"
     },
     "sledge": {
       "selected": "sledges-to-handcart",
@@ -831,10 +873,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Stable Yard (round 2), in the Timber Yard style: stalls and a stable house, the herd in its railed paddock, a groom, a stable hand with hay and a farrier at the anvil."
+        },
+        {
+          "at": "2026-12-24T18:18:36.128Z",
+          "selected": "stable-paddock",
+          "notes": "if needed make the whole thing bigger and have what is needed combine both think of more stuff - if you are adding like people who help the horse make sure they look better then cubes\ncould have place like training horses and stuff if bigger have them walk and some stay in the ranch thingi",
+          "variantNotes": {},
+          "resolution": "Bigger plot (7.2 x 6 m) and three options with horses walking and real grooms: Horse Farm (your Stable and Paddock plus a training ring with a horse walked round it), Stud Farm (stalls with horses in them, a paddock, a ring) and Riding School (an oval track with horses walking it, jumps)."
         }
       ],
-      "changeSummary": "New option Stable Yard (round 2), in the Timber Yard style: stalls and a stable house, the herd in its railed paddock, a groom, a stable hand with hay and a farrier at the anvil.",
-      "updatedAt": "2026-12-24T16:43:44.979Z"
+      "changeSummary": "Bigger plot (7.2 x 6 m) and three options with horses walking and real grooms: Horse Farm (your Stable and Paddock plus a training ring with a horse walked round it), Stud Farm (stalls with horses in them, a paddock, a ring) and Riding School (an oval track with horses walking it, jumps).",
+      "updatedAt": "2026-12-24T18:18:36.128Z"
     },
     "walls": {
       "selected": "timber-walls",
@@ -883,7 +932,7 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -949,8 +998,7 @@
           "resolution": "Clipping fixed: hair no longer pokes through helms and caps, the vest front is flat lacing instead of a strip standing proud, shin wraps clear the calf."
         }
       ],
-      "changeSummary": "Clipping fixed: hair no longer pokes through helms and caps, the vest front is flat lacing instead of a strip standing proud, shin wraps clear the calf.",
-      "updatedAt": "2026-12-24T16:43:36.772Z"
+      "updatedAt": "2026-12-24T17:29:21.690Z"
     },
     "trainingYard": {
       "selected": "drill-square",
@@ -982,10 +1030,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Drill Yard (round 3), in the Timber Yard style: a fenced yard with practice dummies (more each level), weapon racks and the barracks growing; trainees drill at the dummies."
+        },
+        {
+          "at": "2026-12-24T18:18:36.797Z",
+          "selected": "drill-square",
+          "notes": "love it - make sure you combine more of them - also if needed note for all buildings make it bigger so that you could have more stuff inside - like more training places and people and more props and better sizes of stuff inside - now the palace looks very small please think of it more",
+          "variantNotes": {},
+          "resolution": "Bigger plot (6.4 x 5.2 m) and three options: Drill Ground (your Drill Square grown: more posts each level, a sparring ring with two fighting, an obstacle run, a quintain, a sergeant walking the line), Palisade Barracks and Tilting Ground."
         }
       ],
-      "changeSummary": "New option Drill Yard (round 3), in the Timber Yard style: a fenced yard with practice dummies (more each level), weapon racks and the barracks growing; trainees drill at the dummies.",
-      "updatedAt": "2026-12-24T16:43:43.643Z"
+      "changeSummary": "Bigger plot (6.4 x 5.2 m) and three options: Drill Ground (your Drill Square grown: more posts each level, a sparring ring with two fighting, an obstacle run, a quintain, a sergeant walking the line), Palisade Barracks and Tilting Ground.",
+      "updatedAt": "2026-12-24T18:18:36.797Z"
     },
     "throwingRange": {
       "selected": "target-lane",
@@ -1008,10 +1063,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Javelin Field (round 3), in the Timber Yard style: a fenced range, throwers on a chalked line, targets added each level, a lad fetching javelins, straw backstops."
+        },
+        {
+          "at": "2026-12-24T18:18:37.464Z",
+          "selected": "target-lane",
+          "notes": "i woudl combine both some how - make with evolutions more target - what is the cube man there - remove or make it better understood that its a target or something\nmake sure ther are more relevant props with evolutions ",
+          "variantNotes": {},
+          "resolution": "Bigger plot (6.8 x 4.8 m) and three options with more targets each level: Long Range (your Target Lane grown; the block man is now an instructor on a railed stand; straw-man targets; swinging and sliding targets), Range and Sling Shed (both combined) and Hunting Range (deer and boar, one running across)."
         }
       ],
-      "changeSummary": "New option Javelin Field (round 3), in the Timber Yard style: a fenced range, throwers on a chalked line, targets added each level, a lad fetching javelins, straw backstops.",
-      "updatedAt": "2026-12-24T16:43:44.307Z"
+      "changeSummary": "Bigger plot (6.8 x 4.8 m) and three options with more targets each level: Long Range (your Target Lane grown; the block man is now an instructor on a railed stand; straw-man targets; swinging and sliding targets), Range and Sling Shed (both combined) and Hunting Range (deer and boar, one running across).",
+      "updatedAt": "2026-12-24T18:18:37.464Z"
     },
     "guildHall": {
       "selected": "guild-house",
@@ -1025,10 +1087,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Guild Courtyard (round 2), in the Timber Yard style: a notice board where work is posted, tables, carts of tools, porters and a joiner at work, the guild hall growing each level."
+        },
+        {
+          "at": "2026-12-24T18:18:38.112Z",
+          "selected": "guild-house",
+          "notes": "i like the idea sorta like a bar towns hole but the barrel house is not the right thing please think other and better",
+          "variantNotes": {},
+          "resolution": "Bigger plot (5 x 4.2 m) and two options without the barrel house: Moot Hall (a hall on an open arcade, tables under it, people meeting, a bell turret) and Guild Inn (an inn with tables outside and a swinging sign). The Guild Courtyard no longer uses the barrel house either."
         }
       ],
-      "changeSummary": "New option Guild Courtyard (round 2), in the Timber Yard style: a notice board where work is posted, tables, carts of tools, porters and a joiner at work, the guild hall growing each level.",
-      "updatedAt": "2026-12-24T16:43:41.636Z"
+      "changeSummary": "Bigger plot (5 x 4.2 m) and two options without the barrel house: Moot Hall (a hall on an open arcade, tables under it, people meeting, a bell turret) and Guild Inn (an inn with tables outside and a swinging sign). The Guild Courtyard no longer uses the barrel house either.",
+      "updatedAt": "2026-12-24T18:18:38.112Z"
     },
     "warehouse": {
       "selected": "market-hall",
@@ -1060,10 +1129,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Market Yard (round 2), in the Timber Yard style: piles of goods filling the yard as the store fills, a hoist swinging sacks to the loft, traders and porters."
+        },
+        {
+          "at": "2026-12-24T18:18:38.764Z",
+          "selected": "market-hall",
+          "notes": "think bigger and better and stuff i do like the current but think where and how it could be improved both in props and style and maybe small workers - not cubes tho please",
+          "variantNotes": {},
+          "resolution": "Bigger plot (6 x 4.8 m) and two options built on your Market Hall: Market Square (stalls, porters, a hoist, townsfolk) and Market and Store Barn."
         }
       ],
-      "changeSummary": "New option Market Yard (round 2), in the Timber Yard style: piles of goods filling the yard as the store fills, a hoist swinging sacks to the loft, traders and porters.",
-      "updatedAt": "2026-12-24T16:43:42.295Z"
+      "changeSummary": "Bigger plot (6 x 4.8 m) and two options built on your Market Hall: Market Square (stalls, porters, a hoist, townsfolk) and Market and Store Barn.",
+      "updatedAt": "2026-12-24T18:18:38.764Z"
     },
     "scout": {
       "selected": "hooded-ranger",
@@ -1220,10 +1296,17 @@
             "gatehouse-yard": "needs to be more like a yard a closed area that is about doing the building of this stuff so more like workshop reasurch place with related stuff and improving and building blocks and stuff tools and stuff  - looking good need more improving\n"
           },
           "resolution": "New option Wallwrights' Compound (round 6): a closed work compound walled with the best wall the town knows, your gatehouse as its entrance, the forge (smoke, glowing hearth, smith at the anvil), carpenters, the mason's corner and a hoist inside; samples still follow research."
+        },
+        {
+          "at": "2026-12-24T18:18:39.448Z",
+          "selected": "gatehouse-yard",
+          "notes": "make bigger and improve more still not my tempo",
+          "variantNotes": {},
+          "resolution": "Bigger plot (5.6 x 4.6 m) and three options: Rampart Works (a real stretch of town wall raised level by level round your gatehouse, masons, carpenters and a crane below it), Engineers' Field (every defense as a full sample round a big yard) and Stonemasons' Lodge."
         }
       ],
-      "changeSummary": "New option Wallwrights' Compound (round 6): a closed work compound walled with the best wall the town knows, your gatehouse as its entrance, the forge (smoke, glowing hearth, smith at the anvil), carpenters, the mason's corner and a hoist inside; samples still follow research.",
-      "updatedAt": "2026-12-24T16:43:34.779Z"
+      "changeSummary": "Bigger plot (5.6 x 4.6 m) and three options: Rampart Works (a real stretch of town wall raised level by level round your gatehouse, masons, carpenters and a crane below it), Engineers' Field (every defense as a full sample round a big yard) and Stonemasons' Lodge.",
+      "updatedAt": "2026-12-24T18:18:39.448Z"
     },
     "woodcutters": {
       "selected": "forest-sawmill",
@@ -1273,14 +1356,21 @@
             "forest-sawmill": "please do more steps in the evolution and make it more lake a yard woodcutter hall like something more around it that its wood related and add more changes updates from 3 - 5 "
           },
           "resolution": "New option Timber Yard (round 6): your Forest Sawmill grown into a fenced timber yard with a clear step every level up to V (drying shed, sheerlegs swinging a log, charcoal clamp, tool bench) and people at work. Your pick is unchanged; choose Timber Yard if you like it."
+        },
+        {
+          "at": "2026-12-24T18:18:40.121Z",
+          "selected": "forest-sawmill",
+          "notes": "if needed make bigger + it doesnt seem like you changed much of the structure that you kept reusing - please think how you can build something like that or on it to improve even more and add some crane for wood or something\nalso workers  not cubes please",
+          "variantNotes": {},
+          "resolution": "Bigger plot (5.6 x 4.6 m) and three options that build on the mill instead of reusing it: Water Sawmill (a waterwheel on a mill race, a log deck and a jib crane swinging logs), Timber Hall (a timber-framed hall raised across the levels with a travelling crane) and Log Landing (log piles, a log slide, a derrick). Workers are real people now."
         }
       ],
-      "changeSummary": "New option Timber Yard (round 6): your Forest Sawmill grown into a fenced timber yard with a clear step every level up to V (drying shed, sheerlegs swinging a log, charcoal clamp, tool bench) and people at work. Your pick is unchanged; choose Timber Yard if you like it.",
-      "updatedAt": "2026-12-24T16:43:34.103Z"
+      "changeSummary": "Bigger plot (5.6 x 4.6 m) and three options that build on the mill instead of reusing it: Water Sawmill (a waterwheel on a mill race, a log deck and a jib crane swinging logs), Timber Hall (a timber-framed hall raised across the levels with a travelling crane) and Log Landing (log piles, a log slide, a derrick). Workers are real people now.",
+      "updatedAt": "2026-12-24T18:18:40.121Z"
     },
     "farFigures": {
       "selected": "likeness",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1321,8 +1411,7 @@
           "resolution": "The horse neck now rises forward from the chest to the head (it leaned back over the body), mane along its top."
         }
       ],
-      "changeSummary": "The horse neck now rises forward from the chest to the head (it leaned back over the body), mane along its top.",
-      "updatedAt": "2026-12-24T16:43:37.475Z"
+      "updatedAt": "2026-12-24T17:21:35.259Z"
     },
     "strategicMap": {
       "selected": "war-table",
@@ -1333,8 +1422,8 @@
       "updatedAt": "2026-12-21T20:58:42.210Z"
     },
     "hudTheme": {
-      "selected": null,
-      "status": "review",
+      "selected": "ebony-ivory",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1381,8 +1470,7 @@
           "resolution": "Fourteen new options (round 7), all on the edge-fixed bar layout in different materials, trims, buttons and lettering: Bloodstone & Gold, Greenwood, Northern Frost, Sandstone & Copper, Ebony & Ivory, Heraldic Azure, Monastery Vellum, Ashwood, Iron Crown, Tyrian Purple, Forge Glow, Mossy Keep, Night Watch, Harvest Home."
         }
       ],
-      "changeSummary": "Fourteen new options (round 7), all on the edge-fixed bar layout in different materials, trims, buttons and lettering: Bloodstone & Gold, Greenwood, Northern Frost, Sandstone & Copper, Ebony & Ivory, Heraldic Azure, Monastery Vellum, Ashwood, Iron Crown, Tyrian Purple, Forge Glow, Mossy Keep, Night Watch, Harvest Home.",
-      "updatedAt": "2026-12-24T16:43:38.169Z"
+      "updatedAt": "2026-12-24T17:21:26.242Z"
     },
     "worldColors": {
       "selected": "hearth-timber",
@@ -1413,7 +1501,7 @@
     },
     "peopleStyle": {
       "selected": "true-to-life",
-      "status": "open",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1463,7 +1551,7 @@
           "resolution": "Noted: leaving True to Life as it is for now, to return to later."
         }
       ],
-      "updatedAt": "2026-12-24T16:43:46.313Z"
+      "updatedAt": "2026-12-24T17:26:08.072Z"
     },
     "worldLife": {
       "selected": "gentle-breeze",
@@ -1517,10 +1605,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Checked over time with frame strips: Tiny Hamlet now builds terraces (houses wall to wall either side of a neighbour, facing the same way), packs closer, lines the roads more and keeps growing longer (about 25 houses in the preview town instead of 18); Close-packed Town and Streets build terraces too."
+        },
+        {
+          "at": "2026-12-24T18:18:40.788Z",
+          "selected": "tiny-hamlet",
+          "notes": "like number 8 on the streets of the roads like the 9 packed around the main base and other places - see waht is the best do have packed and sometimes gaps and stuff - add more levels of evolution to the towns should start supepr simple and smaller and then grow with time best",
+          "variantNotes": {},
+          "resolution": "New option Growing Town: Streets and Close-packed together (packed round the hall, rows along the roads, gardens left empty here and there), starting with little thatched huts that are rebuilt as cottages and bigger houses. Every style's houses are now smaller at first and grow a little with each tier."
         }
       ],
-      "changeSummary": "Checked over time with frame strips: Tiny Hamlet now builds terraces (houses wall to wall either side of a neighbour, facing the same way), packs closer, lines the roads more and keeps growing longer (about 25 houses in the preview town instead of 18); Close-packed Town and Streets build terraces too.",
-      "updatedAt": "2026-12-24T17:08:49.837Z"
+      "changeSummary": "New option Growing Town: Streets and Close-packed together (packed round the hall, rows along the roads, gardens left empty here and there), starting with little thatched huts that are rebuilt as cottages and bigger houses. Every style's houses are now smaller at first and grow a little with each tier.",
+      "updatedAt": "2026-12-24T18:18:40.788Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -1550,11 +1645,20 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Checked frame by frame and fixed: clubs and axes now held along the forearm (the handle stood straight up at the blow, the axe never met the trunk); each club blow lands at its own clip's impact, with a fourth blow (overhand hook); attacks switch to the next variant during recovery, not at the impact; the spine and hip damping no longer throws a twisting slash onto its back; builders stay kneeling at work instead of standing up every 5 s; the javelin points forward through the wind-up in our own throw; the overhand spear stab points down at the foe."
+        },
+        {
+          "at": "2026-12-24T18:18:41.653Z",
+          "selected": "motion-library",
+          "notes": "",
+          "variantNotes": {
+            "motion-library": "looks good just fix the axe when chop beacuse it uses the dull side now"
+          },
+          "resolution": "The axe now strikes with its edge (it was turned the wrong way round in the chop)."
         }
       ],
-      "changeSummary": "Checked frame by frame and fixed: clubs and axes now held along the forearm (the handle stood straight up at the blow, the axe never met the trunk); each club blow lands at its own clip's impact, with a fourth blow (overhand hook); attacks switch to the next variant during recovery, not at the impact; the spine and hip damping no longer throws a twisting slash onto its back; builders stay kneeling at work instead of standing up every 5 s; the javelin points forward through the wind-up in our own throw; the overhand spear stab points down at the foe.",
-      "updatedAt": "2026-12-24T17:08:49.023Z"
+      "updatedAt": "2026-12-24T18:18:41.653Z",
+      "changeSummary": "The axe now strikes with its edge (it was turned the wrong way round in the chop)."
     }
   },
-  "updatedAt": "2026-12-24T17:08:49.839Z"
+  "updatedAt": "2026-12-24T18:18:41.654Z"
 }

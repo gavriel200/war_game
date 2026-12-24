@@ -5,7 +5,7 @@
  * its door or open side on +z and shows the team color. Stacked timber,
  * a hoist and tools tell it apart from a house.
  */
-import { CylinderGeometry, type Group, TorusGeometry } from 'three';
+import { CylinderGeometry, Group, type Object3D, TorusGeometry } from 'three';
 import {
   banner,
   Dressing,
@@ -26,6 +26,17 @@ import {
 } from './levelKit';
 import type { VariantMeta } from './types';
 import { buildersWorks } from './workYards';
+import { enclosure, fenceFor, hoist as yardHoist, prop } from './yardKit';
+import { type YardJob, yardPerson } from './yardPeople';
+import { treadwheelCrane } from './workYards';
+import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
+import type { PrebuiltData } from '../prebuilt/prebuilt';
+import { DATA as LUMBER_DATA } from '../prebuilt/data/lumber';
+import { DATA as STAGE_A_DATA } from '../prebuilt/data/stageA';
+import { DATA as STAGE_B_DATA } from '../prebuilt/data/stageB';
+import { DATA as STAGE_C_DATA } from '../prebuilt/data/stageC';
+import { DATA as HOME_A_DATA } from '../prebuilt/data/homeA';
+import { DATA as HOME_B_DATA } from '../prebuilt/data/homeB';
 
 export interface BuilderYardModel {
   root: Group;
@@ -366,4 +377,170 @@ export const BUILDER_YARD_VARIANTS: readonly BuilderYardVariant[] = [
     levels: 5,
     build: buildersWorks,
   },
+  {
+    id: 'master-builders',
+    name: "Master Builders' Yard",
+    description:
+      'Your Timber Shed on the bigger plot, with the builders’ real work round it: a practice house going up on the right, further each level (timber stacked, the frame, the walls, the roof on; ready-made build stages) with a builder hammering at it, a carrier walking timber over (II), a treadwheel crane turning (III), a smoking lime kiln and someone mixing mortar (IV), stone stacked and a second builder (V).',
+    round: 3,
+    levels: 5,
+    build: masterBuilders,
+  },
+  {
+    id: 'scaffold-tower',
+    name: 'Scaffold Tower',
+    description:
+      'The builders practise on a stone tower that rises a storey every level inside its scaffolding, sheerlegs swinging blocks up (II on), finished with battlements and the banner at V; their lodge on the left (a cottage, then the bigger house, slate at V), a mason dressing stone and a carrier in the yard, a lime kiln (III).',
+    round: 3,
+    levels: 5,
+    build: scaffoldTower,
+  },
 ];
+
+// ---------------------------------------------------------------- round 3: the bigger plot
+// (user on the Builder's Yard: "I like the 4 ideas, but let's think even more, like the added
+// animations and buildings; if bigger maybe will help"). 5.6 x 4.6 m.
+
+const BY_PLOT = { minX: -2.73, maxX: 2.73, minZ: -2.23, maxZ: 2.23 };
+
+/** A lime kiln: a squat stone drum smoking at the top (lime for mortar). */
+function limeKiln(k: Kit, x: number, z: number): void {
+  k.cyl(0.45, 0.9, STONE, x, 0.45, z, undefined, 10);
+  k.cyl(0.3, 0.1, 0x3a3028, x, 0.92, z, undefined, 10);
+  k.box(0.3, 0.3, 0.06, 0xff8a3a, x, 0.2, z + 0.44);
+  k.smoke(x, 1.0, z, 0xd8d4cc, 0.6);
+}
+
+function builder(k: Kit, team: number, job: YardJob, x: number, z: number, yaw: number, seed: number): void {
+  k.attach(yardPerson({ job, look: 'labourer', x, z, yaw, seed, team }));
+}
+
+function masterBuilders(team: number): BuilderYardModel {
+  const base = timberShed(team);
+  base.root.position.set(-0.75, 0, -0.55);
+  const root = new Group();
+  root.add(base.root);
+  const d = new Dressing();
+  root.add(d.root);
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), BY_PLOT, [-0.3, 0.6]));
+  // The practice house going up on the right: timber stacked (I), the frame, the walls, the roof.
+  const stage = (data: PrebuiltData, w: number): Object3D => {
+    const o = readyBody(data, team, w, w * 0.9, { roof: SHINGLE_ROOFS });
+    o.position.set(1.85, 0, -1.2);
+    return o;
+  };
+  d.only(1, readyProp(LUMBER_DATA, team, 1.9, -1.3, 0.1, 1.2));
+  d.only(2, stage(STAGE_A_DATA, 1.5));
+  d.only(3, stage(STAGE_B_DATA, 1.5));
+  d.from(4, stage(STAGE_C_DATA, 1.6));
+  // Builders hammering at it (I on), a carrier with timber (II on), the crane (III on).
+  const crew = new Kit();
+  builder(crew, team, 'hammer', 1.85, -0.25, Math.PI, 1);
+  d.from(1, crew);
+  const carry = new Kit();
+  carry.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'carter',
+      path: [
+        [-2.2, 1.4],
+        [0.9, 1.4],
+        [0.9, 0.2],
+        [-0.4, 0.9],
+      ],
+      seed: 2,
+      team,
+    }),
+  );
+  d.from(2, carry);
+  const crane = new Kit();
+  treadwheelCrane(crane, 0.9, -0.2, -0.6);
+  d.from(3, crane);
+  // Lime kiln and mortar (IV), stone stacked and a second builder (V).
+  const four = new Kit();
+  limeKiln(four, 2.2, 1.4);
+  builder(four, team, 'pickup', 1.5, 1.6, Math.PI / 2, 3);
+  d.from(4, four);
+  const five = new Kit();
+  for (let i = 0; i < 6; i++)
+    five.box(0.3, 0.2, 0.22, STONE, -2.2 + (i % 3) * 0.34, 0.1 + Math.floor(i / 3) * 0.2, 1.75);
+  builder(five, team, 'hammer', -1.2, 1.4, Math.PI, 4);
+  d.from(5, five);
+  const done = d.done();
+  return {
+    root,
+    setLevel: (l, up) => {
+      base.setLevel?.(l, up);
+      done.setLevel(l, up);
+    },
+  };
+}
+
+/** A stone tower rising a storey each level inside its scaffolding, a hoist lifting blocks. */
+function scaffoldTower(team: number): BuilderYardModel {
+  const d = new Dressing();
+  for (let lv = 1; lv <= 5; lv++) d.only(lv, enclosure(new Kit(), fenceFor(lv), BY_PLOT, [-0.5, 0.5]));
+  const tx = 1.3;
+  const tz = -1.0;
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    const h = 0.4 + lv * 0.75;
+    k.box(1.6, h, 1.6, STONE, tx, h / 2, tz);
+    for (let y = 0.35; y < h; y += 0.35) k.box(1.62, 0.025, 1.62, STONE_DARK, tx, y, tz);
+    k.box(0.4, 0.9, 0.05, 0x2a1d12, tx, 0.45, tz + 0.81);
+    if (lv >= 3) k.window(tx, h - 0.5, tz + 0.81, 'z+', 0.4, STONE_DARK);
+    if (lv < 5) scaffold(k, tx - 0.95, tx + 0.95, tz - 0.95, tz + 0.95, h + 0.6);
+    else {
+      for (let i = 0; i < 4; i++)
+        for (const s of [-1, 1])
+          k.box(0.3, 0.3, 0.3, STONE_LIGHT_B, tx - 0.6 + i * 0.4, h + 0.15, tz + s * 0.65);
+      banner(k, team, tx, h - 0.1, tz + 0.83, 0.4, 0.9);
+    }
+    d.only(lv, k);
+  }
+  const lift = new Kit();
+  hoistY(lift, tx - 1.3, tz + 0.7, 2.6);
+  d.from(2, lift);
+  // The builders' lodge on the left (a shed, then the house), the yard between.
+  const lodge = (data: PrebuiltData, w: number, slate: boolean): Object3D => {
+    const o = readyBody(data, team, w, w * 0.85, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS });
+    o.position.set(-1.6, 0, -1.1);
+    return o;
+  };
+  d.when((l) => l <= 2, lodge(HOME_A_DATA, 1.6, false));
+  d.when((l) => l >= 3 && l <= 4, lodge(HOME_B_DATA, 1.9, false));
+  d.from(5, lodge(HOME_B_DATA, 1.95, true));
+  const yard = new Kit();
+  for (let i = 0; i < 6; i++)
+    yard.box(0.3, 0.2, 0.22, STONE, -0.5 + (i % 3) * 0.34, 0.1 + Math.floor(i / 3) * 0.2, 1.1);
+  builder(yard, team, 'pound', -0.2, 0.6, 0, 1);
+  yard.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'carter',
+      path: [
+        [-0.4, 1.5],
+        [0.3, 0.2],
+        [0.6, -0.3],
+        [-0.6, 0.4],
+      ],
+      seed: 2,
+      team,
+    }),
+  );
+  d.from(1, yard);
+  const more = new Kit();
+  limeKiln(more, -2.1, 1.3);
+  builder(more, team, 'pickup', -1.5, 1.5, -Math.PI / 2, 3);
+  d.from(3, more);
+  d.from(2, prop('Workbench', 2.1, 1.4, -Math.PI / 2, 0.5));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+const STONE_LIGHT_B = 0xb8b2a6;
+
+/** Sheerlegs lifting a stone block (yardKit hoist with a block load). */
+function hoistY(k: Kit, x: number, z: number, h: number): void {
+  yardHoist(k, x, z, h, (g, y) => g.box(0.3, 0.22, 0.22, STONE_LIGHT_B, 0, y - 0.12, 0));
+}

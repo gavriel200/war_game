@@ -270,7 +270,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'ranch': {
       const variant = resolveVariant(RANCH_VARIANTS, variantId);
       if (variant.levels)
-        return levelRow(s, 6.6, variant.levels, () => {
+        return levelRow(s, 8.4, variant.levels, () => {
           const m = variant.build(s.teamColor, s.design.horse);
           m.setHorses(4);
           return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
@@ -333,7 +333,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'watchtower': {
       const variant = resolveVariant(WATCHTOWER_VARIANTS, variantId);
-      return levelRow(s, 3.2, 5, () => variant.build(s.teamColor));
+      return levelRow(s, 3.6, 5, () => variant.build(s.teamColor));
     }
     case 'militia': {
       // Each kind in its attack (club, spear, javelin, sling), offset so they don't move in step.
@@ -433,7 +433,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         drills.push(drill);
         return { root: model.root, setLevel: (l, up) => model.setLevel?.(l, up) };
       };
-      const preview = variant.levels ? levelRow(s, 5.4, variant.levels, make) : showcase(s, make().root, 4.6);
+      const preview = variant.levels ? levelRow(s, 7.6, variant.levels, make) : showcase(s, make().root, 4.6);
       // Each level shows its trainees further along: recruits at I, drilled men by V, shields from IV.
       const kinds: readonly MilitiaKind[] =
         category === 'trainingYard'
@@ -484,7 +484,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'builderYard': {
       const yard = resolveVariant(BUILDER_YARD_VARIANTS, variantId);
       if (yard.levels)
-        return levelRow(s, 5.2, yard.levels, () => {
+        return levelRow(s, 6.6, yard.levels, () => {
           const m = yard.build(s.teamColor);
           return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
         });
@@ -501,7 +501,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'scriptorium': {
       const variant = resolveVariant(SCRIPTORIUM_VARIANTS, variantId);
       if (variant.build(s.teamColor).setLevel) {
-        return levelRow(s, 5.2, variant.levels ?? 3, () => {
+        return levelRow(s, 6.2, variant.levels ?? 3, () => {
           const m = variant.build(s.teamColor);
           return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
         });
@@ -556,12 +556,12 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'guildHall': {
       const variant = resolveVariant(GUILD_HALL_VARIANTS, variantId);
-      return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
+      return levelRow(s, 5.9, 5, () => variant.build(s.teamColor));
     }
     case 'wallwright': {
       // Yards that follow research show each level with a little more of it learned.
       const variant = resolveVariant(WALLWRIGHT_VARIANTS, variantId);
-      return levelRow(s, 4.8, 5, () => {
+      return levelRow(s, 6.6, 5, () => {
         const m = variant.build(s.teamColor);
         return {
           root: m.root,
@@ -574,12 +574,12 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'woodcutters': {
       const variant = resolveVariant(WOODCUTTERS_VARIANTS, variantId);
-      return levelRow(s, 4.8, 5, () => variant.build(s.teamColor));
+      return levelRow(s, 6.6, 5, () => variant.build(s.teamColor));
     }
     case 'warehouse': {
       // Five levels, each fuller than the last (all three goods), so the piles show.
       const variant = resolveVariant(WAREHOUSE_VARIANTS, variantId);
-      return levelRow(s, 6.0, 5, () => {
+      return levelRow(s, 7.0, 5, () => {
         const m = variant.build(s.teamColor);
         return {
           root: m.root,

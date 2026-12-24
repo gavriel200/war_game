@@ -6,7 +6,7 @@
  * V stone). Walls and props stay inside the sim footprint (3.8 x 3.2 m,
  * `BUILDING_DEFS.guildHall`); door on +z.
  */
-import { CylinderGeometry, type Group, TorusGeometry } from 'three';
+import { CylinderGeometry, type Group, type Object3D, TorusGeometry } from 'three';
 import {
   banner,
   Dressing,
@@ -19,11 +19,20 @@ import {
   SLATE,
   STONE,
   STONE_DARK,
+  STONE_LIGHT,
   TIMBER,
   TIMBER_DARK,
 } from './levelKit';
 import type { VariantMeta } from './types';
 import { guildCourtyard } from './workYards';
+import { enclosure, fenceFor, prop } from './yardKit';
+import { yardPerson } from './yardPeople';
+import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
+import type { PrebuiltData } from '../prebuilt/prebuilt';
+import { DATA as HOME_A_DATA } from '../prebuilt/data/homeA';
+import { DATA as HOME_B_DATA } from '../prebuilt/data/homeB';
+import { DATA as WELL_DATA } from '../prebuilt/data/well';
+import { DATA as BARREL_DATA } from '../prebuilt/data/barrel';
 
 export interface GuildHallModel {
   root: Group;
@@ -357,9 +366,268 @@ export const GUILD_HALL_VARIANTS: readonly GuildHallVariant[] = [
     id: 'guild-courtyard',
     name: 'Guild Courtyard',
     description:
-      "The Timber Yard recipe for the workers' guild: a courtyard round the guild house, where work is posted on a notice board and the gangs are made up. I a cottage, the board, someone sweeping; II the bigger house, a table and bench; III the guild hall (ready-made tavern), a cart of tools, barrels, a porter carrying; IV the well, the banner; V slate, crates, a joiner at work. The fence grows: rope, wattle, rails, palisade, stone.",
+      "The Timber Yard recipe for the workers' guild: a courtyard round the guild house, where work is posted on a notice board and the gangs are made up. I a cottage, the board, someone sweeping; II the bigger house, a table and bench; III the guild hall (the house grown bigger), a cart of tools, barrels, a porter carrying; IV the well, the banner; V slate, crates, a joiner at work. The fence grows: rope, wattle, rails, palisade, stone.",
     round: 2,
     levels: 5,
     build: guildCourtyard,
   },
+  {
+    id: 'moot-hall',
+    name: 'Moot Hall',
+    description:
+      'The town’s meeting hall instead of a barrel house: a hall raised on an open arcade where the workers meet and are hired, tables and benches under it with people round them. An open-sided shelter (I), the plastered, timbered upper floor jettied out over the arcade (II), taller with a bell turret on the ridge (III), stone piers and banners (IV), slate (V). In front: the notice board where work is posted, a well (III), a cart of tools and townsfolk walking by (IV).',
+    round: 3,
+    levels: 5,
+    build: mootHall,
+  },
+  {
+    id: 'guild-inn',
+    name: 'Guild Inn',
+    description:
+      'The workers’ inn, where gangs are hired over a drink: a cottage (I), a bigger house with a swinging sign (II), the inn (the house grown bigger, III), a side wing (IV), slate (V); tables outside with people at them (one at I, two at III), the innkeeper carrying round, barrels, a vine trellis over the tables (V).',
+    round: 3,
+    levels: 5,
+    build: guildInn,
+  },
 ];
+
+// ---------------------------------------------------------------- round 3: the bigger plot
+// (user on Guild House: "I like the idea, sort of like a bar / town hall, but the barrel house is
+// not the right thing, please think other and better"). 5 x 4.2 m: where the town's workers meet,
+// are hired and drink after work, with townsfolk round it.
+
+const GUILD_PLOT = { minX: -2.43, maxX: 2.43, minZ: -2.03, maxZ: 2.03 };
+
+function townsfolk(k: Kit, team: number, spots: readonly [number, number, number][], seed0: number): void {
+  const looks = ['labourer', 'woman', 'carter', 'smith'] as const;
+  spots.forEach(([x, z, yaw], i) =>
+    k.attach(
+      yardPerson({
+        job: 'idle',
+        look: looks[(i + seed0) % looks.length] ?? 'labourer',
+        x,
+        z,
+        yaw,
+        seed: seed0 + i,
+        team,
+      }),
+    ),
+  );
+}
+
+/** A trestle table with benches either side (and mugs on it). */
+function tableAndBenches(k: Kit, x: number, z: number, yaw = 0): void {
+  k.group(x, z, yaw, (g) => {
+    g.box(1.2, 0.06, 0.5, TIMBER, 0, 0.62, 0);
+    for (const s of [-1, 1]) g.box(0.06, 0.6, 0.4, TIMBER_DARK, s * 0.45, 0.31, 0);
+    for (const s of [-1, 1]) g.box(1.2, 0.05, 0.22, TIMBER, 0, 0.38, s * 0.45);
+    for (const s of [-1, 1])
+      for (const e of [-1, 1]) g.box(0.05, 0.36, 0.05, TIMBER_DARK, e * 0.5, 0.18, s * 0.45);
+    for (const dx of [-0.3, 0.1, 0.4]) g.cyl(0.035, 0.1, 0x8a6a48, dx, 0.7, 0.05, undefined, 6);
+  });
+}
+
+/** The moot hall at a level: an upper floor on an open arcade, the town's meeting place. */
+function mootBody(k: Kit, team: number, level: number): void {
+  const x0 = -1.9;
+  const x1 = 1.9;
+  const z0 = -1.85;
+  const z1 = -0.15;
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  const stone = level >= 4;
+  const h = level >= 2 ? 1.5 : 1.7;
+  // The arcade: posts (I–III), stone piers (IV–V).
+  for (let i = 0; i <= 4; i++) {
+    const x = x0 + ((x1 - x0) * i) / 4;
+    for (const z of [z0, z1])
+      if (stone) k.box(0.26, h, 0.26, STONE, x, h / 2, z);
+      else k.cyl(0.1, h, TIMBER, x, h / 2, z, undefined, 8);
+  }
+  if (level === 1) {
+    k.gable(z1 - z0 + 0.5, x1 - x0 + 0.4, h, 0.8, SHINGLE, cx, cz, 'x');
+    return;
+  }
+  // The upper floor, jettied out at the front, plaster and timber.
+  const up = level >= 3 ? 1.2 : 1.0;
+  k.box(x1 - x0 + 0.2, 0.14, z1 - z0 + 0.3, TIMBER_DARK, cx, h + 0.07, cz + 0.1);
+  k.box(x1 - x0 + 0.1, up, z1 - z0 + 0.2, PLASTER, cx, h + 0.14 + up / 2, cz + 0.1);
+  for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 6)
+    k.box(0.08, up, 0.05, TIMBER_DARK, x, h + 0.14 + up / 2, z1 + 0.21);
+  k.box(x1 - x0 + 0.1, 0.07, 0.05, TIMBER_DARK, cx, h + 0.14 + up / 2, z1 + 0.22);
+  for (const x of [-1.2, 0, 1.2]) k.window(x, h + 0.14 + up * 0.55, z1 + 0.22, 'z+', 0.4);
+  const top = h + 0.14 + up;
+  k.gable(z1 - z0 + 0.6, x1 - x0 + 0.4, top, 0.95, level >= 5 ? SLATE : SHINGLE, cx, cz + 0.1, 'x');
+  // A bell turret on the ridge (III on).
+  if (level >= 3) {
+    k.box(0.4, 0.45, 0.4, TIMBER, cx, top + 1.1, cz + 0.1);
+    k.cone(0.35, 0.5, level >= 5 ? SLATE : SHINGLE, cx, top + 1.55, cz + 0.1, 4, [0, Math.PI / 4, 0]);
+    k.add(new CylinderGeometry(0.08, 0.12, 0.16, 8), 0xb08a3a, [cx, top + 1.05, cz + 0.1]);
+  }
+  guildSign(k, team, cx, h + 0.14 + up * 0.25, z1 + 0.25);
+  if (level >= 4) {
+    banner(k, team, x0 + 0.3, h - 0.05, z1 + 0.15, 0.3, 0.75);
+    banner(k, team, x1 - 0.3, h - 0.05, z1 + 0.15, 0.3, 0.75);
+  }
+}
+
+function mootHall(team: number): GuildHallModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  ground.box(4.8, 0.03, 4.0, 0x9a8460, 0, 0.012, 0);
+  ground.box(4.0, 0.05, 1.9, STONE_LIGHT, 0, 0.02, -1.0);
+  d.from(1, ground);
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), GUILD_PLOT, [-0.7, 0.7], ['back']));
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    mootBody(k, team, lv);
+    d.only(lv, k);
+  }
+  // Under the arcade: tables where gangs are made up, people meeting.
+  const under = new Kit();
+  tableAndBenches(under, -1.0, -1.0);
+  townsfolk(
+    under,
+    team,
+    [
+      [-1.0, -0.4, Math.PI],
+      [-0.3, -1.1, -Math.PI / 2],
+    ],
+    0,
+  );
+  d.from(1, under);
+  const two = new Kit();
+  tableAndBenches(two, 1.0, -1.0);
+  townsfolk(
+    two,
+    team,
+    [
+      [1.0, -0.4, Math.PI],
+      [0.2, -0.6, 0.8],
+    ],
+    3,
+  );
+  d.from(2, two);
+  // In front: the notice board where work is posted (I), a well (III), a cart of tools (IV), more people.
+  const board = new Kit();
+  board.group(1.7, 1.1, -0.5, (g) => {
+    for (const s of [-1, 1]) g.cyl(0.04, 1.3, TIMBER_DARK, s * 0.32, 0.65, 0, undefined, 5);
+    g.box(0.72, 0.5, 0.05, TIMBER, 0, 0.95, 0);
+    g.box(0.8, 0.08, 0.14, team, 0, 1.24, 0);
+    for (const [px, py] of [
+      [-0.2, 1.0],
+      [0.05, 0.88],
+      [0.22, 1.05],
+    ] as const)
+      g.box(0.16, 0.2, 0.01, 0xf0eee0, px, py, 0.03);
+  });
+  townsfolk(board, team, [[1.3, 1.5, -2.4]], 6);
+  d.from(1, board);
+  d.from(3, readyProp(WELL_DATA, team, -1.6, 1.2, 0.3, 0.8));
+  const four = new Kit();
+  four.attach(
+    yardPerson({
+      job: 'walk',
+      look: 'woman',
+      path: [
+        [-2.0, 0.6],
+        [2.0, 0.6],
+        [2.0, 1.7],
+        [-2.0, 1.7],
+      ],
+      seed: 9,
+      team,
+    }),
+  );
+  d.from(4, four);
+  d.from(4, prop('Stall_Cart_Empty', 0.2, 1.6, 0.1, 0.3));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.1, 2.1, -2.0, 0.1, 3.0));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
+function guildInn(team: number): GuildHallModel {
+  const d = new Dressing();
+  const ground = new Kit();
+  ground.box(4.8, 0.03, 4.0, 0x9a8460, 0, 0.012, 0);
+  d.from(1, ground);
+  for (let lv = 1; lv <= 5; lv++)
+    d.only(lv, enclosure(new Kit(), fenceFor(Math.min(lv, 3)), GUILD_PLOT, [-0.5, 0.5]));
+  const at = (data: PrebuiltData, w: number, dd: number, slate: boolean): Object3D => {
+    const o = readyBody(data, team, w, dd, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS });
+    o.position.set(-0.6, 0, -1.0);
+    return o;
+  };
+  d.only(1, at(HOME_A_DATA, 1.6, 1.5, false));
+  d.only(2, at(HOME_B_DATA, 2.0, 1.7, false));
+  // Not the ready-made tavern (a barrel house: the user's note); the house grows a wing instead.
+  d.when((l) => l === 3 || l === 4, at(HOME_B_DATA, 2.4, 1.9, false));
+  d.from(5, at(HOME_B_DATA, 2.5, 1.95, true));
+  const wing = (slate: boolean): Object3D => {
+    const o = readyBody(HOME_A_DATA, team, 1.3, 1.4, { roof: slate ? SLATE_ROOFS : SHINGLE_ROOFS });
+    o.position.set(1.55, 0, -1.2);
+    return o;
+  };
+  d.only(4, wing(false));
+  d.from(5, wing(true));
+  // A hanging sign at the door, swinging (II on).
+  const sign = new Kit();
+  sign.cyl(0.04, 2.0, TIMBER_DARK, 1.0, 1.0, 0.15);
+  sign.box(0.6, 0.05, 0.05, TIMBER_DARK, 1.25, 1.95, 0.15);
+  sign.moving(1.45, 1.9, 0.15, { kind: 'swing', axis: 'z', amp: 0.15, period: 3.4 }, (s) => {
+    s.box(0.4, 0.3, 0.04, team, 0, -0.25, 0);
+    s.add(new CylinderGeometry(0.06, 0.06, 0.1, 8), 0xb08a3a, [0, -0.25, 0.04], [Math.PI / 2, 0, 0]);
+  });
+  d.from(2, sign);
+  // Tables outside with folk (I on: one, III: two, V: under a trellis), a hiring board.
+  const one = new Kit();
+  tableAndBenches(one, -1.4, 0.9, 0.2);
+  townsfolk(
+    one,
+    team,
+    [
+      [-1.4, 1.45, Math.PI],
+      [-0.6, 0.7, -Math.PI / 2],
+    ],
+    1,
+  );
+  d.from(1, one);
+  const three = new Kit();
+  tableAndBenches(three, 0.6, 1.2, -0.1);
+  townsfolk(
+    three,
+    team,
+    [
+      [0.6, 1.75, Math.PI],
+      [1.4, 1.0, -Math.PI / 2],
+    ],
+    4,
+  );
+  d.from(3, three);
+  const five = new Kit();
+  for (const x of [-2.1, -0.2, 1.7]) five.cyl(0.05, 2.0, TIMBER_DARK, x, 1.0, 1.9);
+  five.box(4.0, 0.06, 0.06, TIMBER_DARK, -0.2, 2.0, 1.9);
+  for (let x = -2.0; x < 1.7; x += 0.35) five.box(0.05, 0.05, 1.4, TIMBER, x, 2.0, 1.25);
+  d.from(5, five);
+  const keeper = new Kit();
+  keeper.attach(
+    yardPerson({
+      job: 'carry',
+      look: 'woman',
+      path: [
+        [0.8, -0.1],
+        [-1.0, 0.4],
+        [0.4, 0.7],
+      ],
+      seed: 8,
+      team,
+    }),
+  );
+  d.from(2, keeper);
+  d.from(2, readyProp(BARREL_DATA, team, 1.9, 0.1, 0, 0.9));
+  d.from(3, readyProp(BARREL_DATA, team, 2.1, 0.5, 0.4, 0.9));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.0, 0.8, -2.0, -0.1, 2.8));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}

@@ -84,6 +84,12 @@ export class Kit {
     return this;
   }
 
+  /** A live object (a moving person…) carried along with the kit's pieces, placed by `group`. */
+  attach(obj: Object3D): this {
+    this.smokes.push(obj);
+    return this;
+  }
+
   add(geo: BufferGeometry, color: number, at: Vec3Tuple, rot?: Vec3Tuple, jitter = 0.06): this {
     this.parts.push(painted(geo, color, rot ? { at, rot, jitter, seed: this.parts.length } : { at, jitter }));
     return this;
