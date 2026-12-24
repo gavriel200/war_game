@@ -2836,6 +2836,8 @@ body.no-tips .tip {
   /* Text on the strip itself: the bar's own ink (light on a dark strip). */
   --text: var(--bar-text, #f3e7cf);
   --muted: var(--bar-muted, #cdb88c);
+  /* Re-applied here: text inherits the colour the HUD worked out, not the variable. */
+  color: var(--text);
 }
 
 /* The resources sit in the strip itself: no floating card. */
@@ -2903,4 +2905,103 @@ body.no-tips .tip {
 [data-layout='bar'] .sel-big-portrait.live canvas.portrait-live {
   width: 96px;
   height: 96px;
+}
+
+/* Ornaments for the edge-fixed layout (user: "needs a bit more art around it and in it"):
+   swallowtail pennants in the player's colour hanging from the top strip, a shield-shaped crest
+   with their banner at its centre, brass end caps on both bars. */
+.hud-ornaments {
+  display: none;
+}
+
+[data-layout='bar'] .hud-ornaments {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+[data-layout='bar'] .hud-pennant {
+  position: absolute;
+  top: 38px;
+  width: 26px;
+  height: 62px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.28),
+      transparent 35%,
+      rgba(255, 255, 255, 0.14) 55%,
+      rgba(0, 0, 0, 0.22)
+    ),
+    var(--team, #3a6fd8);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  transform-origin: 50% 0;
+  animation: pennant-sway 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+}
+
+[data-layout='bar'] .hud-pennant::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: var(--brass, #c9a050);
+}
+
+[data-layout='bar'] .hud-pennant.l {
+  left: calc(50% - 120px);
+}
+
+[data-layout='bar'] .hud-pennant.r {
+  right: calc(50% - 120px);
+  animation-delay: -2.4s;
+}
+
+@keyframes pennant-sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+[data-layout='bar'] .hud-crest {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 54px;
+  height: 66px;
+  transform: translateX(-50%);
+  background:
+    var(--crest, none) center 42% / 70% auto no-repeat,
+    radial-gradient(ellipse at 50% 30%, rgba(255, 240, 200, 0.25), transparent 70%),
+    var(--bar-bg, var(--frame-bg));
+  clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+  box-shadow: inset 0 0 0 3px var(--medallion, var(--brass));
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.55));
+}
+
+/* Brass end caps where the bars meet the screen's edges. */
+[data-layout='bar'] .hud-ornaments::before,
+[data-layout='bar'] .hud-ornaments::after {
+  content: '';
+  position: absolute;
+  top: 30px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c8, var(--brass, #c9a050) 45%, #4a3410);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+[data-layout='bar'] .hud-ornaments::before {
+  left: 6px;
+}
+
+[data-layout='bar'] .hud-ornaments::after {
+  right: 6px;
 }

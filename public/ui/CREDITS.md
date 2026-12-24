@@ -11,3 +11,16 @@
   (`fonts/OFL-Alegreya.txt`).
 - `fonts/GrenzeGotisch.ttf`: Grenze Gotisch by Omnibus-Type, SIL Open Font License 1.1
   (`fonts/OFL-GrenzeGotisch.txt`).
+
+## Icons
+
+- HUD icons (resources, dock, rules, orders and symbols; `src/ui/gameIcons.ts`) from
+  [game-icons.net](https://game-icons.net) by **Lorc** and **Delapouite**, licensed under
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Paths used as published, drawn in the
+  HUD theme's colours.
+
+## Models
+
+- Buildings, props and nature: KayKit Medieval Hexagon Pack by Kay Lousberg (CC0).
+- People, outfits, props and animations: Quaternius (CC0): Universal Base Characters, Modular
+  Character Outfits – Fantasy, Fantasy Props MegaKit, Universal Animation Library 1 and 2.
