@@ -68,7 +68,8 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
 type NavState = 'review' | 'notes' | 'unpicked' | 'open' | 'final' | 'closed';
 
 const NAV_FILTERS = {
-  active: { label: 'Active (hide closed)', test: (s: NavState) => s !== 'closed' },
+  // Final and closed are done (user: "it still shows stuff I closed already"): Active hides both.
+  active: { label: 'Active (hide final and closed)', test: (s: NavState) => s !== 'closed' && s !== 'final' },
   attention: {
     label: 'Needs my attention',
     test: (s: NavState) => s === 'review' || s === 'unpicked' || s === 'open',

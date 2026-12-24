@@ -26,5 +26,13 @@
   {
     "id": "monk",
     "hue": [60, 100]
+  },
+  {
+    "id": "peasant",
+    "teamPart": "Peasant_Body"
+  },
+  {
+    "id": "rangerUe",
+    "teamPart": "Head_Hood"
   }
 ]
