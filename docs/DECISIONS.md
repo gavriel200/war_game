@@ -596,3 +596,15 @@ decision → consequences.
 - **Consequences:** A yard costs a few extra draws (one per worker, machine and pennant), still
   well inside the building budget; the yard workers are scenery like the town's walkers. The
   Motion Library is now played mirrored: the retarget had put every clip's working arm on our left.
+
+## 060: Buildings are sized by their work, not one size for all
+
+- **Context:** The user: "make the buildings area bigger if you need more space… not all buildings
+  need to be the same size, think smart"; the yards were cramped.
+- **Decision:** Footprints grew for the buildings whose work spreads out (training yard 6.4x5.2,
+  throwing range 6.8x4.8, ranch 7.2x6, woodcutters/wallwright/builder's yard 5.6x4.6, general
+  store 6x4.8, scriptorium 5.2x4.4, guild 5x4.2, watchtower 2.6x2.6); stores, the workshop and the
+  forester keep their size. The wall planner tries several start margins so bigger plots still get
+  walled. Yard people are real figures on our rig (`yardPeople.ts`), one skinned draw each.
+- **Consequences:** Older (small) looks still fit but sit on bigger plots until a bigger option is
+  picked. Scripted towns spread a little wider.

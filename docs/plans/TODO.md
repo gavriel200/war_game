@@ -47,6 +47,12 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       Yard, Lookout Tower. Town Houses: closer, more, along roads, scaffolding while improved, three
       growth options. Animation clips mirrored (blows in the weapon hand), attack variants, spear
       stab and jab. Militia clipping, far horse neck, 14 more HUD themes
+- [x] **Lab notes (sixth batch):** bigger plots where the work needs room (training yard, range,
+      ranch, woodcutters, wallwright, builders, store, scriptorium, guild, watchtower); real people
+      in every yard (no cubes); 2–3 new options in each noted category; axe edge; Growing Town
+- [ ] **Defense simulations (user, 2026-12-24):** run many randomized base layouts attacked from
+      random directions, find the best placement/defense strategy, fast replay of runs, and turn
+      the findings into AI settings for enemies and allies → [plans/DEFENSE_SIMS.md](DEFENSE_SIMS.md)
 - [ ] **Town Hall yard:** the only building without a work-yard option (its levels dressing is
       shared with the hall model); ask the user whether they want one
 - [ ] **Posts:** soldiers can stand on walls with the wall-walk upgrades; scouts can man lookout
@@ -106,6 +112,11 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 5. [ ] UI sounds (clicks, alerts) with a volume setting
 
 ## Waiting on the user
+
+- [ ] Lab picks (sixth batch): bigger-plot options in Training Yard, Throwing Range, Horse Ranch,
+      Woodcutters, Wallwright, Builder's Yard, General Store, Workers' Guild, Scriptorium,
+      Watchtower; new ideas for Forester, Storehouse, Mining Workshop; Town Houses Growing Town.
+      Note: the picks still showing are the small ones, so in game they now sit on bigger plots
 
 - [ ] Lab picks (2026-12-24): **Town Houses** (round 2), **HUD** round 5 (Guild Ledger, Oak &
       Parchment, Painted Keep) or round 4, **Woodcutters** round 3 (Sawyers' Lodge, Timber Yard
