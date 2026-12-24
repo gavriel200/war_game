@@ -1619,7 +1619,7 @@
     },
     "motion": {
       "selected": "motion-library",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1656,9 +1656,8 @@
           "resolution": "The axe now strikes with its edge (it was turned the wrong way round in the chop)."
         }
       ],
-      "updatedAt": "2026-12-24T18:18:41.653Z",
-      "changeSummary": "The axe now strikes with its edge (it was turned the wrong way round in the chop)."
+      "updatedAt": "2026-12-24T18:33:26.007Z"
     }
   },
-  "updatedAt": "2026-12-24T18:18:41.654Z"
+  "updatedAt": "2026-12-24T18:33:28.238Z"
 }

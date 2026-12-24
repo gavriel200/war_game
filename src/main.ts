@@ -4,13 +4,18 @@ import { loadActiveDesign } from './design/activeDesign';
 import { designWithTrials, installDevTools, mapLayoutFromUrl } from './game/devTools';
 import { Game, LOCAL_PLAYER } from './game/game';
 import { playScenarioFromUrl } from './game/scenarioLoader';
+import { trialWorldFromUrl } from './game/trialLoader';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
 
 const layout = import.meta.env.DEV ? mapLayoutFromUrl(window.location.search) : undefined;
 // ?scenario=hall2 … starts from a town the scripted player built (dev only).
-const world = import.meta.env.DEV ? await playScenarioFromUrl(window.location.search, container) : undefined;
+// ?trial=<defense>~<attack>&seed=N plays a defense trial (sim/trials) in the real game (dev only).
+const world = import.meta.env.DEV
+  ? (trialWorldFromUrl(window.location.search) ??
+    (await playScenarioFromUrl(window.location.search, container)))
+  : undefined;
 const picked = await loadActiveDesign();
 const design = import.meta.env.DEV ? designWithTrials(picked, window.location.search) : picked;
 const game = new Game(container, design, {

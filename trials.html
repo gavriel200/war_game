@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Defense Trials</title>
+    <style>
+      body {
+        margin: 0;
+        background: #1c1712;
+        color: #eadfc8;
+        font:
+          14px/1.4 Georgia,
+          serif;
+      }
+      header {
+        padding: 12px 20px;
+        border-bottom: 1px solid #3a2e22;
+      }
+      header h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        color: #f0c860;
+      }
+      header p {
+        margin: 0;
+        color: #b8a888;
+      }
+      main {
+        display: flex;
+        gap: 20px;
+        padding: 16px 20px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .tables {
+        flex: 1 1 560px;
+        min-width: 0;
+        overflow-x: auto;
+      }
+      .replay {
+        flex: 0 0 auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-bottom: 14px;
+      }
+      th,
+      td {
+        padding: 4px 8px;
+        border-bottom: 1px solid #2e251c;
+        text-align: right;
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        color: #f0c860;
+        font-weight: normal;
+        position: sticky;
+        top: 0;
+        background: #1c1712;
+      }
+      tr[data-def],
+      tr[data-run] {
+        cursor: pointer;
+      }
+      tr[data-def]:hover,
+      tr[data-run]:hover {
+        outline: 1px solid #f0c860;
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin: 6px 0;
+      }
+      .bar input[type='range'] {
+        flex: 1;
+      }
+      select,
+      input,
+      button {
+        background: #2a2119;
+        color: #eadfc8;
+        border: 1px solid #5a4630;
+        padding: 3px 6px;
+        font: inherit;
+      }
+      canvas {
+        display: block;
+        border: 1px solid #3a2e22;
+        max-width: 100%;
+      }
+      #status {
+        color: #b8a888;
+        max-width: 720px;
+      }
+      a {
+        color: #f0c860;
+      }
+      .note {
+        color: #8a7a60;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="trials"></div>
+    <script type="module" src="/src/lab/trials.ts"></script>
+  </body>
+</html>

@@ -40,6 +40,7 @@ import type {
   Unit,
   UnitKind,
 } from './types';
+import type { ScriptedWave } from './systems/waves';
 
 export interface World {
   readonly seed: number;
@@ -61,6 +62,8 @@ export interface World {
   readonly pastures: { center: Vec2; count: number }[];
   /** Raids from the enemy village (systems/raids.ts): off unless switched on. */
   raids: RaidState;
+  /** Scripted attack waves (systems/waves.ts): empty unless a trial or scenario sets some. */
+  readonly waves: ScriptedWave[];
   /** Commands applied at the start of the next tick. */
   commandQueue: Command[];
   /** Events emitted during the most recent tick. */
@@ -114,6 +117,7 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
       think: 0,
       retreatUntil: 0,
     },
+    waves: [],
     commandQueue: [],
     events: [],
   };

@@ -51,6 +51,7 @@ import { findNearestNode, hallLevel, isInside, type World } from '../world';
 import { isSeedTree } from '../systems/gathering';
 import { areaOf } from '../areas';
 import { researchSlots } from '../buildings';
+import { DEFENSE_DOCTRINE } from './doctrine';
 
 /** Seconds into the game when each moment was first reached. */
 export interface Milestones {
@@ -642,7 +643,11 @@ function townWorks(
     return;
   }
   const towers = mine.filter((b) => b.kind === 'watchtower');
-  if (isUnlocked(world, me, 'watchtowers') && towers.length < 2 && towers.every((t) => t.complete)) {
+  if (
+    isUnlocked(world, me, 'watchtowers') &&
+    towers.length < DEFENSE_DOCTRINE.gateTowers &&
+    towers.every((t) => t.complete)
+  ) {
     const spot = towerSpots(
       world,
       me,
@@ -763,7 +768,8 @@ function defend(
       unitIds: keep.map((u) => u.id),
       post: 'guard',
       points: [wall ? reserveSpot(wall, hall, threat) : toward(hall.pos, threat, 8)],
-      radius: wall ? Math.max(12, (wall.maxX - wall.minX) / 2) : 14,
+      // Together, and not drawn far out (ai/doctrine.ts: chasing far did worse in the trials).
+      radius: wall ? Math.min(DEFENSE_DOCTRINE.reserveReach, Math.max(12, (wall.maxX - wall.minX) / 2)) : 14,
     });
   }
   // An outlying building with no tower yet: one soldier from the reserve guards it.

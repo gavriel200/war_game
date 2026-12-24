@@ -19,6 +19,7 @@ export default defineConfig({
       input: {
         game: resolve(import.meta.dirname, 'index.html'),
         lab: resolve(import.meta.dirname, 'lab.html'),
+        trials: resolve(import.meta.dirname, 'trials.html'),
       },
     },
   },
