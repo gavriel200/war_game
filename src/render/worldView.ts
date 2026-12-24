@@ -48,6 +48,7 @@ import type { FlagVariant } from './catalog/flags';
 import { TreeView } from './views/treeView';
 import { UnitView } from './views/unitView';
 import { FarCrowd } from './farCrowd';
+import { farSource } from './farSource';
 import type { FarFigureStyle } from './catalog/farFigures';
 import { AutoBatch } from './batching/autoBatch';
 import { refreshMatrices, setMatricesFrozen } from './batching/freeze';
@@ -154,7 +155,7 @@ export class WorldView {
       this.root.remove(this.crowd.root);
       this.crowd.dispose();
     }
-    this.crowd = style ? new FarCrowd(style) : null;
+    this.crowd = style ? new FarCrowd(style, farSource(this.design)) : null;
     if (this.crowd) this.root.add(this.crowd.root);
     if (!this.crowd) for (const view of this.units.values()) view.setFar(false);
   }

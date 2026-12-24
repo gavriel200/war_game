@@ -1191,4 +1191,3 @@ function followThrough(m: HumanModel, p: Pose, time: number, action: HumanAction
   p.lift = f.lift;
   f.time = time;
 }
-

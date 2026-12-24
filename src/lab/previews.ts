@@ -108,6 +108,7 @@ import { WORLD_COLORS, type Daylight } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
 import { WORLD_LIFE } from '../render/catalog/worldLife';
 import { COTTAGE_STYLES } from '../render/catalog/cottages';
+import { farSource } from '../render/farSource';
 import { AmbientLife } from '../render/ambientLife';
 import { setWindStrength } from '../render/wind';
 import { currentPeopleShape, setPeopleShape } from '../render/models/peopleShape';
@@ -628,8 +629,9 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       for (const [team, z] of rows) {
         const teamMaterial = PAINTED_FLAT.clone();
         teamMaterial.color.setHex(team);
+        const source = farSource(s.design);
         FAR_ROLES.forEach((role, i) => {
-          const figure = style.build(role);
+          const figure = style.build(role, source);
           const x = (i - (FAR_ROLES.length - 1) / 2) * 1.05;
           for (const [geometry, material] of [
             [figure.plain, PAINTED_FLAT],
