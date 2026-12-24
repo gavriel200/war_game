@@ -23,6 +23,7 @@ import { POSTS, RAIDS, secondsToTicks } from '../config';
 import { rngRange } from '../core/rng';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { bandPower, ids, isFighter, reachableBuildings, threatNear } from '../ai/military';
+import { alongBearing, weakestBearing } from '../ai/doctrine';
 import type { Building, PlayerId, Unit, UnitKind } from '../types';
 import { addPlayer, isInside, type World, spawnBuilding, spawnUnit } from '../world';
 
@@ -177,7 +178,11 @@ function raidGoal(world: World, hall: Building, goalHall: Building): Vec2 {
     (b) => b.kind !== 'townHall' && b.kind !== 'watchtower',
   );
   const first = open[0];
-  return first ? { x: first.pos.x, z: first.pos.z } : { x: goalHall.pos.x, z: goalHall.pos.z + 6 };
+  if (first) return { x: first.pos.x, z: first.pos.z };
+  // At the town itself: come in from the side it covers worst (the trials' strongest attack,
+  // ai/doctrine.ts), up to its edge; from there the band goes on at what it can reach.
+  const side = weakestBearing(world, world.raids.target, goalHall.pos);
+  return alongBearing(goalHall.pos, side, 8);
 }
 
 /** Every few seconds: defend the village, steer or call back the raid, regroup the beaten. */

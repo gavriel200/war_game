@@ -50,9 +50,13 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
 - [x] **Lab notes (sixth batch):** bigger plots where the work needs room (training yard, range,
       ranch, woodcutters, wallwright, builders, store, scriptorium, guild, watchtower); real people
       in every yard (no cubes); 2–3 new options in each noted category; axe edge; Growing Town
-- [ ] **Defense simulations (user, 2026-12-24):** run many randomized base layouts attacked from
+- [x] **Defense simulations (user, 2026-12-24):** run many randomized base layouts attacked from
       random directions, find the best placement/defense strategy, fast replay of runs, and turn
-      the findings into AI settings for enemies and allies → [plans/DEFENSE_SIMS.md](DEFENSE_SIMS.md)
+      the findings into AI settings for enemies and allies → [plans/DEFENSE_SIMS.md](DEFENSE_SIMS.md).
+      Done: trials harness, /trials.html replay, 1,344 battles, ai/doctrine.ts applied to the bot
+      and raids
+- [ ] **Allied AI** (from the trials): a friendly town sends its reserve to a neighbour under attack;
+      trial how much and when; rival towns using the defense doctrine
 - [ ] **Town Hall yard:** the only building without a work-yard option (its levels dressing is
       shared with the hall model); ask the user whether they want one
 - [ ] **Posts:** soldiers can stand on walls with the wall-walk upgrades; scouts can man lookout

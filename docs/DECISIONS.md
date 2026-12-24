@@ -608,3 +608,15 @@ decision → consequences.
   walled. Yard people are real figures on our rig (`yardPeople.ts`), one skinned draw each.
 - **Consequences:** Older (small) looks still fit but sit on bigger plots until a bigger option is
   picked. Scripted towns spread a little wider.
+
+## 061: AI doctrine comes from randomized defense trials
+
+- **Context:** The user wants the AI's placement and fighting decided by simulation ("random
+  directions, a lot of randomness… find configurations for the AI").
+- **Decision:** `src/sim/trials` plays doctrines against each other in the real sim (scripted
+  waves as World data, paired random streams per seed); `/trials.html` shows the results and
+  replays any battle; `src/sim/ai/doctrine.ts` holds what won (keep the army together, towers by
+  the gates, trenches all round, don't chase far; attackers concentrate on the weakest side).
+- **Consequences:** Changing a doctrine means re-running `npm run trials` and updating
+  `doctrine.ts`. The trial setup uses trigonometry for positions (rounded to the metre), so a
+  replay matches the batch in practice but isn't guaranteed bit-identical across browsers.
