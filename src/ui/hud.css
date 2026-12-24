@@ -2791,3 +2791,116 @@ body.no-tips .tip {
 .gm-one {
   grid-template-columns: 1fr;
 }
+
+/* ---------------------------------------------------------------- command-bar layout
+   Themes with `layout: 'bar'` (data-layout on the theme's root; user: "check Total War, other
+   RTS games and Civ"): the HUD is anchored to the screen's edges like theirs. A full-width strip
+   across the top holds the resources and the clock; a framed band along the bottom holds the
+   dock, the selection panel (docked into it, the portrait a big medallion) and the minimap. */
+[data-layout='bar'] .hud::before,
+[data-layout='bar'] .hud::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  background: var(--bar-bg, var(--frame-bg));
+  pointer-events: none;
+}
+
+[data-layout='bar'] .hud::before {
+  bottom: 0;
+  height: var(--bar-h, 104px);
+  border-top: var(--bar-trim, 3px solid var(--brass));
+  box-shadow:
+    0 -1px 0 var(--bar-trim-dark, rgba(0, 0, 0, 0.6)),
+    0 -10px 22px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 240, 200, 0.18);
+}
+
+[data-layout='bar'] .hud::after {
+  top: 0;
+  height: 42px;
+  border-bottom: var(--bar-trim, 3px solid var(--brass));
+  box-shadow:
+    0 1px 0 var(--bar-trim-dark, rgba(0, 0, 0, 0.6)),
+    0 8px 18px rgba(0, 0, 0, 0.4),
+    inset 0 -1px 0 rgba(255, 240, 200, 0.14);
+}
+
+[data-layout='bar'] .hud-top {
+  top: 5px;
+  left: 14px;
+  right: 14px;
+  z-index: 1;
+  /* Text on the strip itself: the bar's own ink (light on a dark strip). */
+  --text: var(--bar-text, #f3e7cf);
+  --muted: var(--bar-muted, #cdb88c);
+}
+
+/* The resources sit in the strip itself: no floating card. */
+[data-layout='bar'] .hud-top > .frame,
+[data-layout='bar'] .hud-top .ribbon {
+  border: 0;
+  border-image: none;
+  outline: none;
+  background: none;
+  box-shadow: none;
+}
+
+[data-layout='bar'] .res {
+  padding: 3px 16px 6px 10px;
+  border-right: 1px solid var(--bar-divider, rgba(255, 230, 180, 0.18));
+}
+
+[data-layout='bar'] .res-text b {
+  font-size: 17px;
+}
+
+[data-layout='bar'] .dock {
+  left: 14px;
+  bottom: 14px;
+}
+
+[data-layout='bar'] .dock-tab {
+  width: 64px;
+  height: 64px;
+}
+
+[data-layout='bar'] .minimap {
+  right: 8px;
+  bottom: 6px;
+  padding: 7px;
+  box-shadow:
+    0 0 0 3px var(--bar-trim-dark, rgba(0, 0, 0, 0.6)),
+    0 0 0 6px var(--brass),
+    0 -8px 22px rgba(0, 0, 0, 0.5);
+}
+
+/* The selection docks into the band, its top edge raised over it like a command card. */
+[data-layout='bar'] .sel {
+  bottom: 0;
+  min-width: 460px;
+  padding: 12px 16px 12px;
+  border-bottom: 0;
+  border-radius: calc(10px * var(--round)) calc(10px * var(--round)) 0 0;
+}
+
+[data-layout='bar'] .sel-big-portrait svg {
+  width: 72px;
+  height: 72px;
+}
+
+[data-layout='bar'] .sel-big-portrait svg,
+[data-layout='bar'] .sel-big-portrait.live canvas.portrait-live {
+  box-shadow:
+    0 0 0 3px var(--medallion, var(--brass)),
+    0 0 0 6px var(--bar-trim-dark, rgba(0, 0, 0, 0.6)),
+    0 0 0 8px var(--medallion-outer, var(--brass-dim)),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+[data-layout='bar'] .sel-big-portrait.live canvas.portrait-live {
+  width: 96px;
+  height: 96px;
+}
