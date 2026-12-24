@@ -33,6 +33,8 @@ import { DATA as LADDER } from '../prebuilt/data/ladder';
 import { DATA as CRATE_LONG } from '../prebuilt/data/crateLong';
 import { DATA as TENT } from '../prebuilt/data/tent';
 import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
+import { PROPS } from '../prebuilt/data/fantasyProps';
+import { paintedProp } from '../prebuilt/paintedProp';
 import type { VariantMeta } from './types';
 
 export interface WoodcuttersModel {
@@ -984,6 +986,69 @@ function woodsmensLonghouse(team: number): WoodcuttersModel {
   return { root: done.root as Group, setLevel: done.setLevel };
 }
 
+// ---------------------------------------------------------------- the sawmill as a work yard
+// (user on Forest Sawmill: "I really like this type, but like the wallwright's yard make it a
+// yard of tools and working stations related to wood, and improve on that"). The mill stands
+// at the back; the yard in front fills with stations as the hall grows, ready-made pieces
+// (Quaternius Fantasy Props, CC0) beside our own moving ones.
+
+/** A ready-made prop if the kit has it (an empty group otherwise, so a missing piece can't break a build). */
+function prop(name: string, x: number, z: number, yaw = 0, scale = 0.6, y = 0): Object3D {
+  const data = PROPS[name];
+  return data ? paintedProp(data, x, z, yaw, scale, y) : new Kit().mesh();
+}
+
+function forestSawmillYard(team: number): WoodcuttersModel {
+  const d = new Dressing();
+  // The building, a new one each level, at the back of the yard.
+  const tent = readyProp(TENT, team, -0.9, -0.95, 0.3, 2.0);
+  d.only(1, tent);
+  const cabin = readyBody(HOME_B, team, 1.9, 1.7, { roof: SHINGLE_ROOFS });
+  cabin.position.set(-0.85, 0, -0.75);
+  d.only(2, cabin);
+  const mill = (w: number, roof: readonly number[]): Object3D => {
+    const o = readyBody(LUMBERMILL, team, w, w * 0.88, { roof, motions: SAW_TURNS });
+    o.position.set(-0.55, 0, -0.55);
+    return o;
+  };
+  d.only(3, mill(2.3, SHINGLE_ROOFS));
+  d.only(4, mill(2.5, SHINGLE_ROOFS));
+  d.from(5, mill(2.6, SLATE_ROOFS));
+  // Stations, from the first camp on: the chopping block and logs waiting.
+  const camp = new Kit();
+  camp.group(-1.45, 1.1, 0.5, (k) => {
+    choppingBlock(k, 0, 0);
+    chips(k);
+  });
+  camp.group(1.3, -1.15, 0.12, (k) => logPile(k, 0, 0, 1.0, 2));
+  d.from(1, camp);
+  // II: the sawpit with its saw going, a carpenter's workbench.
+  const pit = new Kit();
+  pit.group(0.55, 1.05, 0.12, (k) => workingSawpit(k, 1.3));
+  d.from(2, pit);
+  d.from(2, prop('Workbench', 1.45, 0.05, -Math.PI / 2, 0.55));
+  d.from(2, prop('Axe_Bronze', 1.42, 0.1, 0.3, 0.55, 0.5));
+  // III: sharpening (the grindstone) and an axe rack on pegs.
+  d.from(3, prop('Whetstone', -0.25, 1.35, 0.4, 0.5));
+  d.from(3, prop('Peg_Rack', 1.75, -0.45, -Math.PI / 2, 0.6, 0.85));
+  const posts = new Kit();
+  for (const z of [-0.8, -0.1]) posts.cyl(0.04, 1.0, TIMBER_DARK, 1.82, 0.5, z, undefined, 5);
+  d.from(3, posts);
+  // IV: a log cart, rope and a barrel; the banner.
+  d.from(4, prop('Stall_Cart_Empty', -1.45, 0.1, Math.PI / 2, 0.38));
+  d.from(4, readyProp(LUMBER, team, -1.45, 0.15, Math.PI / 2, 0.9));
+  d.from(4, prop('Rope_1', 0.35, 0.45, 0.3, 0.6));
+  d.from(4, prop('Barrel', 1.6, 1.25, 0, 0.5));
+  d.from(4, banner(new Kit(), team, 1.0, 1.55, -1.35, 0.22, 0.55));
+  // V: a second bench with drawers of tools, crates of finished boards.
+  d.from(5, prop('Workbench_Drawers', 1.45, 0.05, -Math.PI / 2, 0.9, 0.5));
+  d.from(5, prop('Crate_Wooden', 1.55, -1.25, 0.2, 0.45));
+  d.from(5, readyProp(LUMBER, team, 0.4, -1.3, 0.05, 1.0));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.8, 0.7, -1.55, 0.4, 2.4));
+  const done = d.done();
+  return { root: done.root as Group, setLevel: done.setLevel };
+}
+
 export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
   {
     id: 'axe-house',
@@ -1083,5 +1148,14 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     round: 4,
     levels: 5,
     build: woodsmensLonghouse,
+  },
+  {
+    id: 'forest-sawmill-yard',
+    name: 'Forest Sawmill Yard',
+    description:
+      'Your Forest Sawmill as a work yard: the building (tent, cabin, then the mill with its saw turning) at the back, and wood stations in front that come with the levels: chopping block and logs (I), a working sawpit and a carpenter’s workbench (II), a grindstone and an axe rack (III), a log cart, rope and barrel with the banner (IV), a tool bench and crates of boards (V). Ready-made props (Quaternius, CC0) in our colours.',
+    round: 5,
+    levels: 5,
+    build: forestSawmillYard,
   },
 ];

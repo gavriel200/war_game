@@ -22,6 +22,8 @@ import {
   TIMBER_DARK,
   TIMBER_FRESH,
 } from './levelKit';
+import { PROPS } from '../prebuilt/data/fantasyProps';
+import { paintedProp } from '../prebuilt/paintedProp';
 import type { VariantMeta } from './types';
 
 export interface WallwrightModel {
@@ -918,6 +920,130 @@ function palisadeFort(team: number): WallwrightModel {
   return d.done();
 }
 
+// ---------------------------------------------------------------- a yard where defenses are made
+// (user on Gatehouse Yard: "like this, but just a gate in the middle looks weird; maybe a working
+// yard where they are working on it, with parts of the relevant pieces"). The defenses are being
+// made here, not standing finished: a palisade section going up, a gate leaf on the bench,
+// stakes being sharpened, a beam on the sheerlegs; stone work from IV.
+
+function yardProp(name: string, x: number, z: number, yaw = 0, scale = 0.6, y = 0): Object3D {
+  const data = PROPS[name];
+  return data ? paintedProp(data, x, z, yaw, scale, y) : new Kit().mesh();
+}
+
+/** A palisade section half built: stakes of growing height, gaps still open, a rail tying them. */
+function palisadeGoingUp(k: Kit, x0: number, x1: number, z: number, done: number): void {
+  let i = 0;
+  for (let x = x0; x <= x1 + 0.01; x += 0.15, i++) {
+    const t = (x - x0) / (x1 - x0);
+    if (t > done) {
+      // Holes dug for the stakes still to come.
+      k.box(0.12, 0.02, 0.12, DITCH, x, 0.011, z);
+      continue;
+    }
+    const hh = 1.15 + (i % 2) * 0.1;
+    k.cyl(0.07, hh, LOGS[i % 3] ?? TIMBER, x, hh / 2, z, undefined, 6);
+    k.cone(0.07, 0.18, TIMBER_DARK, x, hh + 0.09, z, 6);
+  }
+  k.box((x1 - x0) * done, 0.06, 0.05, TIMBER_DARK, x0 + ((x1 - x0) * done) / 2, 0.8, z + 0.09);
+}
+
+function gatewrightsYard(team: number): WallwrightModel {
+  const d = new YardDressing();
+  // The workshop: a lean-to shed at the back left, growing with the levels.
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    k.group(-1.02, -0.97, 0.05, (h) => {
+      const front = shedBody(h, lv, 1.4, 0.95, 0, lv >= 3 ? 1.6 : 1.35);
+      h.box(0.55, 1.0, 0.05, 0x2a1d12, -0.25, 0.5, front + 0.06);
+      h.gable(
+        0.95 + 0.4,
+        1.4 + 0.35,
+        lv >= 3 ? 1.6 : 1.35,
+        0.7,
+        lv >= 5 ? SLATE : lv >= 2 ? SHINGLE : THATCH,
+        0,
+        0,
+        'x',
+      );
+      sign(h, team, 0.35, 1.2, front + 0.08);
+    });
+    d.add((l) => l === lv, k);
+  }
+  // The palisade section going up at the back right: further along each level.
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    palisadeGoingUp(k, 0.15, 1.75, -1.3, [0.35, 0.55, 0.75, 0.9, 1][lv - 1] ?? 1);
+    if (lv >= 4) {
+      // A stone footing being laid under it.
+      k.box(1.65, 0.22, 0.32, STONE, 0.95, 0.11, -1.3);
+      for (let x = 0.2; x < 1.75; x += 0.35) k.box(0.02, 0.23, 0.33, STONE_DARK, x, 0.115, -1.3);
+    }
+    d.add((l) => l === lv, k);
+  }
+  // A beam on the sheerlegs at the section's open end (from III), scaffold poles beside it.
+  const lift = new Kit();
+  lift.group(1.45, -0.75, 0, (g) => {
+    const R = 0.5;
+    const h = 2.0;
+    for (const a of [0.3, 0.3 + (2 * Math.PI) / 3, 0.3 + (4 * Math.PI) / 3]) {
+      const L = Math.hypot(R, h);
+      const t = Math.atan2(R, h);
+      g.cyl(
+        0.04,
+        L,
+        LOGS[0],
+        -(-Math.sin(t) * Math.cos(a) * L) / 2,
+        h - (Math.cos(t) * L) / 2,
+        -(Math.sin(t) * Math.sin(a) * L) / 2,
+        [0, a, t],
+        6,
+      );
+    }
+    g.moving(0, h, 0, { kind: 'swing', axis: 'x', amp: 0.07, period: 3.6 }, (r) => {
+      r.cyl(0.012, 0.9, ROPE, 0, -0.45, 0, undefined, 4);
+      r.cyl(0.07, 1.25, LOGS[1] ?? TIMBER, 0, -0.95, 0, undefined, 7);
+    });
+  });
+  d.add((l) => l >= 3, lift);
+  // The gate leaf on trestles at the bench, front left (Gates learned: a finished leaf beside it).
+  const gate = new Kit();
+  gate.group(-0.95, 0.75, 0.15, (g) => gateOnTrestles(g, 0, 0));
+  d.add(() => true, gate);
+  d.add((l) => l >= 2, yardProp('Workbench', -1.35, 1.35, 0.1, 0.42));
+  d.add((l) => l >= 2, yardProp('Axe_Bronze', -1.6, 1.3, 0.6, 0.5, 0.38));
+  // Stakes: a bundle waiting, sharpened ones stacked, the chopping block they're pointed on.
+  const stakesKit = new Kit();
+  stakes(stakesKit, 0.45, 0.85, 5);
+  stakesKit.cyl(0.18, 0.38, 0x5a4030, 0.0, 0.19, 0.25, undefined, 8);
+  d.add(() => true, stakesKit);
+  const more = new Kit();
+  stakes(more, 0.55, 1.3, 4);
+  d.add((l) => l >= 2, more);
+  d.add((l) => l >= 3, yardProp('Rope_1', 1.15, 0.2, 0.3, 0.55));
+  d.add((l) => l >= 3, yardProp('Bucket_Wooden_1', 1.55, 0.35, 0, 0.6));
+  // IV–V: stone work, blocks waiting and a mason's bench; chain for the gate.
+  const blocks = new Kit();
+  for (const [x, z, y] of [
+    [1.25, 1.05, 0.1],
+    [1.55, 1.05, 0.1],
+    [1.4, 1.05, 0.3],
+    [1.6, 1.35, 0.1],
+  ] as const)
+    blocks.box(0.28, 0.2, 0.2, STONE_LIGHT_WALL, x, y, z);
+  d.add((l) => l >= 4, blocks);
+  d.add((l) => l >= 4, yardProp('Chain_Coil', 0.15, 1.35, 0.4, 0.45));
+  d.add((l) => l >= 5, yardProp('Anvil', -0.15, -0.2, 0.3, 0.45));
+  d.add((l) => l >= 4, banner(new Kit(), team, -1.75, 1.45, 0.1, 0.22, 0.55));
+  // The research samples still show here: the tower frame in the back corner once learned.
+  const tower = new Kit();
+  towerFrame(tower, -0.15, -1.2, 1.8, 0.45);
+  d.add((_l, _u, has) => has('watchtowers'), tower);
+  for (let lv = 2; lv <= 5; lv++)
+    d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -1.9, -0.4, -1.55, -0.5, 2.2));
+  return d.done();
+}
+
 export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
   {
     id: 'stake-yard',
@@ -999,5 +1125,14 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
     round: 4,
     levels: 5,
     build: palisadeFort,
+  },
+  {
+    id: 'gatewrights-yard',
+    name: "Gatewrights' Yard",
+    description:
+      "Your Gatehouse Yard as a working yard where the town's defenses are made, not a finished gate standing alone: a palisade section going up stake by stake (further each level, a stone footing at IV), a gate leaf on trestles by the workbench, bundles of sharpened stakes and the block they're pointed on, sheerlegs swinging a beam into place (III), rope and buckets, stone blocks, chain and an anvil for the stone work (IV–V); a tower frame once Watchtowers is learned. Ready-made props (Quaternius, CC0) in our colours.",
+    round: 5,
+    levels: 5,
+    build: gatewrightsYard,
   },
 ];
