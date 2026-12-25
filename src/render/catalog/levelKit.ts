@@ -244,7 +244,11 @@ export class Kit {
  * walk their rounds, `s` times further out.
  */
 export function enlarged(k: Kit, s: number): Object3D {
-  const obj = k.mesh();
+  return enlargeObject(k.mesh(), s);
+}
+
+/** enlarged() for any built piece (a kit's mesh, a ready-made prop, a group of them). */
+export function enlargeObject(obj: Object3D, s: number): Object3D {
   const grow = (o: Object3D): void => {
     if (o instanceof Mesh) {
       o.geometry.scale(s, s, s);

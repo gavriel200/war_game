@@ -15,10 +15,10 @@ import { ConeGeometry, CylinderGeometry, type Group, SphereGeometry } from 'thre
 import type { ForesterModel } from './foresters';
 import {
   Dressing,
+  enlarged,
   IRON,
   Kit,
   LOGS,
-  PLASTER,
   scaffold,
   SHINGLE,
   STONE,
@@ -26,6 +26,7 @@ import {
   TIMBER,
   TIMBER_DARK,
 } from './levelKit';
+import { tradeSign } from './signs';
 import { enclosure, fenceFor } from './yardKit';
 import { type YardJob, type YardLook, yardPerson } from './yardPeople';
 
@@ -157,14 +158,20 @@ function bedsLook(k: Kit, team: number): void {
 // ------------------------------------------------------------------ III: the forester's lodge
 
 function lodgeLook(k: Kit, team: number): void {
-  // A timber-framed lodge on a stone footing, an antler sign over the door.
+  // A bigger log cabin on a stone footing (user: "the 3rd should stay a wood cabin"), a porch roof
+  // over the door and an antler sign over it.
   const cx = -0.75;
   const cz = -1.0;
-  k.box(1.9, 0.35, 1.0, STONE, cx, 0.17, cz);
-  k.box(1.8, 1.2, 0.95, PLASTER, cx, 0.95, cz);
-  for (const x of [-0.9, -0.3, 0.3, 0.9]) k.box(0.08, 1.2, 0.04, TIMBER_DARK, cx + x, 0.95, cz + 0.49);
-  k.box(1.84, 0.08, 0.05, TIMBER_DARK, cx, 1.5, cz + 0.49);
-  k.gable(1.4, 2.2, 1.55, 0.75, SHINGLE, cx, cz, 'x');
+  k.box(1.95, 0.3, 1.05, STONE, cx, 0.15, cz);
+  for (let i = 0; i < 6; i++) {
+    const y = 0.4 + i * 0.2;
+    const c = LOGS[i % 3] ?? TIMBER;
+    for (const s2 of [-1, 1]) k.log('x', cx - 0.98, cx + 0.98, y, cz + s2 * 0.47, 0.1, c);
+    for (const s2 of [-1, 1]) k.log('z', cz - 0.56, cz + 0.56, y + 0.1, cx + s2 * 0.88, 0.1, c);
+  }
+  k.gable(1.4, 2.25, 1.55, 0.8, SHINGLE, cx, cz, 'x');
+  for (const s2 of [-1, 1]) k.box(0.07, 1.1, 0.07, TIMBER_DARK, cx + 0.3 + s2 * 0.35, 0.55, cz + 0.85);
+  k.box(0.95, 0.05, 0.5, SHINGLE, cx + 0.3, 1.12, cz + 0.72, [0.3, 0, 0]);
   k.box(0.5, 0.95, 0.05, 0x2a1d12, cx + 0.3, 0.83, cz + 0.5);
   k.window(cx - 0.45, 1.0, cz + 0.5, 'z+', 0.4);
   k.box(0.3, 0.2, 0.04, TIMBER, cx + 0.3, 1.45, cz + 0.53);
@@ -205,6 +212,16 @@ function lodgeLook(k: Kit, team: number): void {
     for (let i = 0; i < 5; i++)
       k.add(new ConeGeometry(0.04, 0.1, 5), 0x7a5232, [1.45, y + 0.06, 0.75 + i * 0.12]);
   }
+  // The garden, better tended: a raised bed of seedlings in rows, a barrow of saplings going out.
+  k.box(1.15, 0.2, 0.45, PLANK, 0.2, 0.1, -0.12);
+  k.box(1.1, 0.02, 0.4, SOIL, 0.2, 0.21, -0.12);
+  for (let i = 0; i < 10; i++) tree(k, -0.28 + (i % 5) * 0.24, -0.22 + Math.floor(i / 5) * 0.2, 0.18, i + 3);
+  k.group(1.35, -0.15, 0.5, (g) => {
+    g.box(0.36, 0.18, 0.5, PLANK, 0, 0.3, 0);
+    g.add(new CylinderGeometry(0.12, 0.12, 0.05, 10), TIMBER_DARK, [0, 0.13, 0.3], [0, 0, Math.PI / 2]);
+    for (const s2 of [-1, 1]) g.box(0.04, 0.04, 0.5, TIMBER, s2 * 0.14, 0.25, -0.4, [0.3, 0, 0]);
+    for (let i = 0; i < 3; i++) tree(g, -0.1 + i * 0.1, 0, 0.45, i);
+  });
   forester(k, team, 'tend', -0.7, 0.95, Math.PI, 604);
   forester(k, team, 'pickup', 0.45, 0.6, -Math.PI / 2, 605, 'groom');
   k.attach(
@@ -224,20 +241,65 @@ function lodgeLook(k: Kit, team: number): void {
 }
 
 /** The Nursery Grove (see the module comment): three looks, IV and V keep the third. */
+/**
+ * The first wells (user: "love the well and the garden, improve on that"): a well sweep at I, a
+ * long pole rocking on its forked post to dip the bucket (tall enough to see from afar), and a
+ * windlass well under a little roof at II; III has the stone well house.
+ */
+function firstWell(k: Kit, look: 1 | 2): void {
+  const x = look === 1 ? -0.95 : 1.3;
+  const z = look === 1 ? 1.0 : -0.35;
+  // At I the well is drawn turned round, so the sweep's post stands on the yard side.
+  k.group(x, z, look === 1 ? Math.PI : 0, (g) => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      g.stone(0.08, Math.cos(a) * 0.26, 0.08, Math.sin(a) * 0.26, STONE);
+    }
+    g.add(new CylinderGeometry(0.2, 0.2, 0.02, 10), 0x3a5a7a, [0, 0.05, 0]);
+    if (look === 1) {
+      // The sweep: a forked post, a long beam rocking, a stone at one end, the bucket over the well.
+      g.cyl(0.06, 1.6, BARK, -0.9, 0.8, 0, undefined, 6);
+      g.moving(-0.9, 1.55, 0, { kind: 'swing', axis: 'z', amp: 0.25, period: 4.5 }, (m) => {
+        m.cyl(0.035, 2.1, TIMBER, 0, 0, 0, [0, 0, Math.PI / 2], 5);
+        m.stone(0.13, -0.95, -0.02, 0, STONE_DARK);
+        m.cyl(0.006, 1.0, 0xc9b48a, 0.9, -0.5, 0, undefined, 3);
+        m.add(new CylinderGeometry(0.07, 0.05, 0.12, 8), TIMBER, [0.9, -1.0, 0]);
+      });
+      return;
+    }
+    for (const s2 of [-1, 1]) g.box(0.06, 1.0, 0.06, TIMBER_DARK, s2 * 0.28, 0.5, 0);
+    g.cyl(0.07, 0.6, LOGS[0], 0, 0.85, 0, [0, 0, Math.PI / 2], 7);
+    g.box(0.04, 0.18, 0.04, IRON, 0.34, 0.8, 0);
+    g.gable(0.5, 0.75, 1.0, 0.25, SHINGLE, 0, 0, 'x');
+  });
+}
+
 export function nurseryGrove(team: number): ForesterModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(3.5, 0.03, 2.9, 0x6f7a46, 0, 0.012, 0);
+  ground.box(4.5, 0.03, 3.7, 0x6f7a46, 0, 0.012, 0);
+  // The sign of the trade: a sapling board hanging out over the corner.
+  tradeSign(ground, 'sapling', { x: 2.25, z: 1.85, height: 3.4, team });
   d.from(1, ground);
   const looks = [shelterLook, bedsLook, lodgeLook];
   looks.forEach((make, i) => {
     const k = new Kit();
-    enclosure(k, fenceFor(i * 2 + 1), { minX: -1.72, maxX: 1.72, minZ: -1.42, maxZ: 1.42 }, [-0.4, 0.4]);
     make(k, team);
-    if (i < 2) d.only(i + 1, k);
-    else d.from(3, k);
+    if (i < 2) firstWell(k, i === 0 ? 1 : 2);
+    if (i < 2) d.only(i + 1, enlarged(k, S));
+    else d.from(3, enlarged(k, S));
   });
-  for (let lv = 2; lv <= 3; lv++) d.building(lv, scaffold(new Kit(), -1.75, -0.05, -1.5, -0.45, 2.0));
+  // The fence grows with every level (rope → wattle → rails → palisade → stone).
+  for (let lv = 1; lv <= 5; lv++) {
+    const fence = new Kit();
+    enclosure(fence, fenceFor(lv), { minX: -2.22, maxX: 2.22, minZ: -1.82, maxZ: 1.82 }, [-0.5, 0.5]);
+    d.only(lv, fence);
+  }
+  for (let lv = 2; lv <= 3; lv++)
+    d.building(lv, scaffold(new Kit(), -1.75 * S, -0.05 * S, -1.5 * S, -0.45 * S, 2.0));
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };
 }
+
+/** Everything drawn for the old 3.6 × 3 m plot, made bigger for the new 4.6 × 3.8 m one. */
+const S = 1.28;

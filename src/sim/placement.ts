@@ -24,7 +24,7 @@ export function spawnBase(world: World, color = PLAYER_COLOR): void {
   spawnBuilding(world, 'townHall', player.id, hallPos);
   // A finished Wood Store beside the hall: the hall itself keeps only a small stash.
   // Far enough east to leave a lane past the hall's growing room (its wing and tower later).
-  const store = spawnBuilding(world, 'storehouse', player.id, { x: hallPos.x + 7.4, z: hallPos.z - 1 });
+  const store = spawnBuilding(world, 'storehouse', player.id, { x: hallPos.x + 8.2, z: hallPos.z - 1 });
   store.accepts = ['wood'];
   const front = hallPos.z + BUILDING_DEFS.townHall.radius + 2.5;
   for (const x of [-1.4, 0, 1.4]) {

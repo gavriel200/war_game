@@ -18,6 +18,7 @@ import { type BuilderYardModel, logPile, pennant, planks, sawhorse, sawpit, tool
 import {
   banner,
   Dressing,
+  enlarged,
   GOLD,
   IRON,
   Kit,
@@ -28,15 +29,18 @@ import {
   SLATE,
   STONE,
   STONE_DARK,
-  STONE_LIGHT,
   TIMBER,
   TIMBER_DARK,
   TIMBER_FRESH,
 } from './levelKit';
+import { tradeSign } from './signs';
 import { enclosure, fenceFor, hoist, litter } from './yardKit';
 import { type YardJob, type YardLook, yardPerson } from './yardPeople';
 
 const PLANK = 0xb08a58;
+const BRICK = 0xb0603a;
+const BRICK_RAW = 0xa88a62;
+const BRICK_DARK = 0x8a4a2e;
 const ROPE = 0xc9b48a;
 const DOOR = 0x3a2616;
 const X0 = -2.6;
@@ -225,16 +229,69 @@ function houseFrame(k: Kit, team: number, x: number, z: number): void {
  * treadwheel crane turning, a pole lathe with its turner, a guild sign; V a stone workshop under
  * slate with carved gables and a cupola, a house frame going up with two men on it, banners.
  */
+/**
+ * The brickworks in the front corner (user: "with time should evolve to also use bricks"): green
+ * bricks drying in rows (II) → a clamp of bricks firing under turf, smoking (III) → a brick kiln
+ * with its tall chimney, the yard's landmark (IV) → a bigger kiln and a bricklayer at a wall (V).
+ */
+function brickworks(k: Kit, team: number, level: number): void {
+  const x = -2.0;
+  const z = 1.55;
+  if (level === 2) {
+    for (let r = 0; r < 3; r++)
+      for (let i = 0; i < 6; i++)
+        k.box(0.12, 0.06, 0.22, BRICK_RAW, x - 0.45 + i * 0.16, 0.03, z - 0.3 + r * 0.32);
+    k.box(0.5, 0.05, 0.3, PLANK, x + 0.35, 0.45, z + 0.45);
+    for (const s of [-1, 1]) k.box(0.05, 0.42, 0.26, TIMBER_DARK, x + 0.35 + s * 0.2, 0.21, z + 0.45);
+    hand(k, team, 'pickup', x + 0.35, z - 0.05, Math.PI, 11);
+    return;
+  }
+  if (level === 3) {
+    // The clamp: a stepped stack of bricks under turf, smoke seeping out of the top.
+    for (let i = 0; i < 4; i++)
+      k.box(1.0 - i * 0.2, 0.18, 0.9 - i * 0.18, i < 3 ? BRICK_RAW : 0x5a6a3a, x, 0.09 + i * 0.18, z);
+    k.smoke(x, 0.8, z, 0x8a847a, 0.8);
+    for (let i = 0; i < 5; i++) k.box(0.12, 0.06, 0.22, BRICK_RAW, x + 0.7, 0.03 + i * 0.065, z + 0.1);
+    return;
+  }
+  // The kiln: a brick firing house with an arched stoke hole, a tall chimney smoking.
+  const big = level >= 5;
+  const w = big ? 1.1 : 0.9;
+  k.box(w, 1.0, w, BRICK, x, 0.5, z - 0.1);
+  for (let y = 0.15; y < 1.0; y += 0.15) k.box(w + 0.02, 0.015, w + 0.02, BRICK_DARK, x, y, z - 0.1);
+  k.box(w + 0.1, 0.1, w + 0.1, BRICK_DARK, x, 1.05, z - 0.1);
+  k.box(0.32, 0.36, 0.05, 0x241a12, x, 0.2, z - 0.1 + w / 2 + 0.01);
+  k.box(0.2, 0.1, 0.06, 0xff8a3a, x, 0.08, z - 0.1 + w / 2 + 0.02);
+  const ch = big ? 2.9 : 2.5;
+  k.box(0.32, ch, 0.32, BRICK, x - w / 2 + 0.2, ch / 2, z - 0.1 - w / 2 + 0.2);
+  k.box(0.38, 0.1, 0.38, BRICK_DARK, x - w / 2 + 0.2, ch, z - 0.1 - w / 2 + 0.2);
+  k.smoke(x - w / 2 + 0.2, ch + 0.2, z - 0.1 - w / 2 + 0.2, 0x7a746a, big ? 1.2 : 1.0);
+  // Fired bricks stacked by the kiln.
+  for (let i = 0; i < 3; i++)
+    k.box(0.5, 0.18, 0.28, i % 2 ? BRICK : BRICK_DARK, x + w / 2 + 0.35, 0.09 + i * 0.18, z + 0.1);
+  if (big) {
+    // A bricklayer at a wall going up.
+    for (let r = 0; r < 4; r++)
+      k.box(0.9 - (r % 2) * 0.1, 0.12, 0.2, BRICK, x + 1.1, 0.06 + r * 0.12, z + 0.45);
+    hand(k, team, 'hammer', x + 1.1, z + 0.1, 0, 12);
+  }
+}
+
 export function carpentersShed(team: number): BuilderYardModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(5.5, 0.03, 4.5, 0x8a7458, 0, 0.012, 0);
-  litter(ground, -0.6, -0.4, 0.8, TIMBER_FRESH, 10, 3);
+  ground.box(6.7, 0.03, 5.5, 0x8a7458, 0, 0.012, 0);
+  litter(ground, -0.7, -0.5, 1.0, TIMBER_FRESH, 10, 3);
+  // The sign of the trade: a hammer board hanging out over the corner.
+  tradeSign(ground, 'hammer', { x: 3.35, z: 2.75, height: 3.6, team });
   d.from(1, ground);
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
-    enclosure(k, fenceFor(level), { minX: -2.72, maxX: 2.72, minZ: -2.22, maxZ: 2.22 }, [-0.3, 0.7]);
+    const fence = new Kit();
+    enclosure(fence, fenceFor(level), { minX: -3.32, maxX: 3.32, minZ: -2.72, maxZ: 2.72 }, [-0.4, 0.85]);
+    d.only(level, fence);
     shed(k, team, level);
+    if (level >= 2) brickworks(k, team, level);
     // Under the shed: the bench with the carpenter (every level).
     k.box(1.5, 0.08, 0.55, TIMBER, -0.9, 0.78, -1.75);
     for (const dx of [-0.65, 0.65])
@@ -277,24 +334,20 @@ export function carpentersShed(team: number): BuilderYardModel {
       turningTreadwheel(k, -0.95, 0.9);
       poleLathe(k, 0.3, 1.5);
       hand(k, team, 'hammer', 0.3, 1.0, 0, 5, 'smith');
-      // The guild sign: crossed saw and adze on a board at the gate.
-      for (const s of [-1, 1]) k.box(0.05, 1.6, 0.05, TIMBER_DARK, 0.2 + s * 0.4, 0.8, 2.05);
-      k.box(0.9, 0.35, 0.05, team, 0.2, 1.45, 2.05);
-      k.box(0.5, 0.06, 0.02, 0xb8c0c6, 0.2, 1.45, 2.09, [0, 0, 0.6]);
-      k.box(0.5, 0.06, 0.02, TIMBER, 0.2, 1.45, 2.09, [0, 0, -0.6]);
     }
     if (level >= 5) {
       houseFrame(k, team, 0.4, 0.2);
       hand(k, team, 'hammer', 0.95, 0.75, -Math.PI / 2, 6);
       hand(k, team, 'hammer', -0.45, 0.15, Math.PI / 2, 7, 'labourer', 0.12);
       pennant(k, team, 2.45, -2.0, 2.6);
-      for (let i = 0; i < 3; i++)
-        k.box(0.42, 0.24, 0.3, i % 2 ? STONE_LIGHT : STONE, -2.2 + i * 0.44, 0.12, 2.0);
     } else pennant(k, team, 2.45, -2.0, 2.2);
-    d.only(level, k);
+    d.only(level, enlarged(k, S));
   }
   for (let lv = 2; lv <= 5; lv++)
-    d.building(lv, scaffold(new Kit(), X0 - 0.1, X1 + 0.1, Z0 - 0.05, Z1 + 0.4, 3.2));
+    d.building(lv, scaffold(new Kit(), (X0 - 0.1) * S, (X1 + 0.1) * S, (Z0 - 0.05) * S, (Z1 + 0.4) * S, 3.2));
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };
 }
+
+/** Everything drawn for the old 5.6 × 4.6 m plot, made bigger for the new 6.8 × 5.6 m one. */
+const S = 1.21;

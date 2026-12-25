@@ -11,6 +11,8 @@ import type { ResourceType, Stockpile } from '../../sim/types';
 import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof, hangingBanner, pennant } from './townHalls';
 import type { VariantMeta } from './types';
+import { Kit } from './levelKit';
+import { tradeSign } from './signs';
 import { barrel, shed } from './workshops';
 import { BAY_SLOTS, STADDLE_SLOTS, STORE_SLOTS, staddleGranary, storeBays, storeYard } from './workYards';
 
@@ -480,13 +482,94 @@ export function cottage(hut: Group, team: number, chimney = true): void {
   barrel(hut, 0.85, 0.32);
 }
 
+/**
+ * Your Palisade Yard, grown (user, eighth lab batch: "this is still better and needs to evolve
+ * better, find the element here too and make it a bit bigger"): drawn 1.22× bigger, and it grows
+ * by itself through five levels: the fence (stakes and rope → the palisade → a taller one with
+ * pennants → on a stone footing → a stone wall), the store house (the cottage → with a lean-to
+ * store → a two-storey timber store → a stone store under slate), and from III a sack hoist
+ * swinging by the house. A sack sign hangs out over the corner (the store's mark at any level).
+ */
 function palisadeYardDetailed(team: number): StorehouseModel {
+  const outer = new Group();
   const root = new Group();
+  root.scale.setScalar(1.22);
+  outer.add(root);
   part(new BoxGeometry(3.3, 0.04, 2.6), 0x8a7350, 0, 0.02, -0.15, root);
-  palisadeRing(root);
-  // No chimney and no flag (user's call): the team shows on the shutters and the gate.
-  cottage(pivot(root, -0.95, 0, -0.8), team, false);
-  return yardModel(root, team, { wood: [0.9, 0.55, 0], stone: [-0.2, -0.1, 0], gold: [0.2, 0.7, 0] });
+  const levels: Group[] = [];
+  for (let lv = 1; lv <= 5; lv++) {
+    const g = new Group();
+    levels.push(g);
+    root.add(g);
+    // The fence.
+    if (lv === 1) {
+      for (let x = -1.7; x <= 1.71; x += 0.42)
+        part(new CylinderGeometry(0.04, 0.05, 0.8, 5), LOG, x, 0.4, -1.42, g);
+      for (const x of [-1.72, 1.72])
+        for (let z = -1.0; z <= 0.95; z += 0.42)
+          part(new CylinderGeometry(0.04, 0.05, 0.8, 5), LOG, x, 0.4, z, g);
+      part(new BoxGeometry(3.42, 0.02, 0.02), 0xc9b48a, 0, 0.65, -1.42, g);
+      for (const x of [-1.72, 1.72]) part(new BoxGeometry(0.02, 0.02, 2.4), 0xc9b48a, x, 0.65, -0.24, g);
+    } else if (lv <= 4) {
+      palisadeRing(g, lv === 2 ? 1.25 : 1.45);
+      if (lv >= 3) for (const x of [-1.72, 1.72]) pennant(g, team, x, 1.75, -1.42, 0.4);
+      if (lv === 4) {
+        part(new BoxGeometry(3.5, 0.35, 0.3), STONE, 0, 0.17, -1.42, g);
+        for (const x of [-1.72, 1.72]) part(new BoxGeometry(0.3, 0.35, 2.5), STONE, x, 0.17, -0.25, g);
+      }
+    } else {
+      part(new BoxGeometry(3.6, 1.4, 0.3), STONE, 0, 0.7, -1.42, g);
+      for (const x of [-1.72, 1.72]) part(new BoxGeometry(0.3, 1.4, 2.5), STONE, x, 0.7, -0.25, g);
+      for (let i = 0; i < 9; i++)
+        part(new BoxGeometry(0.22, 0.22, 0.32), STONE_DARK, -1.6 + i * 0.4, 1.5, -1.42, g);
+      for (const x of [-1.72, 1.72]) hangingBanner(g, team, x + (x < 0 ? 0.17 : -0.17), 1.3, 0.6, 0.3, 0.6);
+    }
+    // The store house.
+    if (lv <= 3) {
+      // No chimney and no flag (user's call): the team shows on the shutters and the gate.
+      cottage(pivot(g, -0.95, 0, -0.8), team, false);
+      if (lv === 3) {
+        const lean = pivot(g, -0.05, 0, -1.0);
+        part(new BoxGeometry(0.6, 0.9, 0.7), TIMBER, 0, 0.45, 0, lean);
+        part(new BoxGeometry(0.75, 0.06, 0.9), THATCH, 0, 0.95, 0, lean, { rotation: [0, 0, -0.3] });
+      }
+    } else {
+      const house = pivot(g, -0.9, 0, -0.75);
+      const stone = lv >= 5;
+      shed(house, {
+        w: 1.55,
+        d: 1.15,
+        h: 2.0,
+        wall: stone ? STONE : TIMBER,
+        roof: stone ? 0x56606a : SHINGLE,
+        roofH: 0.85,
+        overhang: 0.18,
+      });
+      part(new BoxGeometry(0.4, 0.4, 0.04), 0x2e231a, 0, 1.55, 0.6, house);
+      part(new BoxGeometry(0.5, 0.12, 0.05), team, 0, 1.85, 0.6, house);
+    }
+  }
+  // The sack hoist from III: a post and jib by the house, a sack swinging on its rope.
+  const hoistKit = new Kit();
+  hoistKit.box(0.12, 2.3, 0.12, TIMBER_DARK, 0.2, 1.15, -1.15);
+  hoistKit.box(0.95, 0.1, 0.1, TIMBER_DARK, 0.6, 2.25, -1.15);
+  hoistKit.box(0.06, 0.6, 0.06, TIMBER_DARK, 0.4, 1.95, -1.15, [0, 0, -0.7]);
+  hoistKit.moving(1.0, 2.2, -1.15, { kind: 'swing', axis: 'x', amp: 0.12, period: 3 }, (r) => {
+    r.cyl(0.01, 0.9, 0xc9b48a, 0, -0.45, 0, undefined, 3);
+    r.add(new SphereGeometry(0.16, 7, 5), 0xc9b48a, [0, -1.0, 0]);
+  });
+  const hoist = hoistKit.mesh();
+  root.add(hoist);
+  const sign = new Kit();
+  tradeSign(sign, 'sack', { x: 1.75 * 1.22, z: 1.15 * 1.22, height: 3.2, team });
+  outer.add(sign.mesh());
+  const model = yardModel(root, team, { wood: [0.9, 0.55, 0], stone: [-0.2, -0.1, 0], gold: [0.2, 0.7, 0] });
+  const setLevel = (level: number): void => {
+    levels.forEach((g, i) => (g.visible = i === Math.min(5, Math.max(1, level)) - 1));
+    hoist.visible = level >= 3;
+  };
+  setLevel(1);
+  return { ...model, root: outer, setLevel };
 }
 
 function palisadeYardLodge(team: number): StorehouseModel {
@@ -545,8 +628,9 @@ export const STOREHOUSE_VARIANTS: readonly StorehouseVariant[] = [
     id: 'palisade-yard-detailed',
     name: 'Palisade Yard · Detailed',
     description:
-      'Your yard with a gate, team banners and a sign; inside a lumber rack, a stone crane or gold chests, by what it keeps.',
+      'Your yard, a bit bigger and growing by itself: stakes and rope → the palisade → taller with pennants → on a stone footing → a stone wall; the cottage → with a lean-to → a two-storey timber store → a stone store under slate; a sack hoist swinging from III and a sack sign over the corner. Inside a lumber rack, a stone crane or gold chests, by what it keeps.',
     round: 2,
+    levels: 5,
     build: palisadeYardDetailed,
   },
   {

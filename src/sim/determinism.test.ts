@@ -5,7 +5,7 @@ import { RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
 import { createFrontierScenario } from './frontierScenario';
 import { createScenario, createStartingScenario } from './scenario';
 import { terrainHeight } from './terrain';
-import { runTicks, stockpile } from './testUtils';
+import { freeSpot, runTicks, stockpile } from './testUtils';
 import { spawnBuilding, spawnUnit, type World } from './world';
 
 /** A scripted playthrough: same seed + same commands at the same ticks. */
@@ -34,7 +34,7 @@ function playScript(seed: number): World {
     type: 'placeBuilding',
     playerId: 0,
     building: 'miningWorkshop',
-    pos: { x: -4, z: -9 },
+    pos: freeSpot(world, 'miningWorkshop', { x: -4, z: -9 }),
     unitIds: [workers[1]!, workers[2]!],
   });
   runTicks(world, 2600);
@@ -69,9 +69,9 @@ function playScript(seed: number): World {
     playerId: 0,
     building: 'roadDirt',
     points: [
-      { x: 3, z: 7 },
-      { x: 7, z: 7 },
-      { x: 7, z: 2 },
+      { x: 2, z: 8 },
+      { x: 6, z: 8 },
+      { x: 6, z: 4 },
     ],
   });
   runTicks(world, 1);
@@ -96,7 +96,7 @@ function playScript(seed: number): World {
     type: 'placeBuilding',
     playerId: 0,
     building: 'forester',
-    pos: { x: 8, z: -2 },
+    pos: freeSpot(world, 'forester', { x: 8, z: -2 }),
     unitIds: [],
   });
   runTicks(world, 3500);

@@ -856,9 +856,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Quarrying: trains workers into miners, researches mining. */
   miningWorkshop: {
-    radius: 2.4,
+    radius: 3.0,
     // Every workshop option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
+    footprint: [{ shape: 'rect', minX: -2.4, maxX: 2.4, minZ: -2.0, maxZ: 2.0 }],
     // Trains miners; their stone and gold go to the stone and gold stores.
     dropOff: [],
     storage: {},
@@ -881,9 +881,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * Store (warehouse) keeps any.
    */
   storehouse: {
-    radius: 2.2,
+    radius: 2.8,
     // Every storehouse option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 }],
+    footprint: [{ shape: 'rect', minX: -2.2, maxX: 2.2, minZ: -1.85, maxZ: 1.85 }],
     dropOff: ['wood', 'stone', 'gold'],
     storage: { wood: 300, stone: 300, gold: 300 },
     population: 0,
@@ -934,9 +934,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * trees. Each level lets it keep `perLevelTrees` more trees standing in range.
    */
   forester: {
-    radius: 2.2,
+    radius: 2.9,
     // Every forester option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 }],
+    footprint: [{ shape: 'rect', minX: -2.3, maxX: 2.3, minZ: -1.9, maxZ: 1.9 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1022,9 +1022,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** The building hall: researches levels, fences and roads; trains builders. */
   builderYard: {
-    radius: 3.4,
+    radius: 4.4,
     // Every Builder's Yard option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
+    footprint: [{ shape: 'rect', minX: -3.4, maxX: 3.4, minZ: -2.8, maxZ: 2.8 }],
     dropOff: [],
     storage: {},
     population: 2,
@@ -1085,9 +1085,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * at a time at first, more with its levels.
    */
   scriptorium: {
-    radius: 3.2,
+    radius: 4.2,
     // Every scriptorium option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: 2.2 }],
+    footprint: [{ shape: 'rect', minX: -3.2, maxX: 3.2, minZ: -2.7, maxZ: 2.7 }],
     dropOff: [],
     storage: {},
     population: 0,
