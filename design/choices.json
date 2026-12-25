@@ -302,9 +302,11 @@
     },
     "workshop": {
       "selected": "prospectors-lodge",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "prospectors-lodge": "too craped in make bigger \nnot big fan of this house there think better \nmissing like mine carts maybe and stuff make bigger for space fo all and improve"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:53.901Z",
@@ -356,14 +358,15 @@
           "resolution": "Prospectors Lodge (your pick) gets the mine elements without being a mine: a headframe over the test shaft as its landmark (sheerlegs at I, the wheel turning from II, the bucket going up and down at IV-V), an ore cart on rails, pit props, boulders, a rack of picks; 1.26x bigger plot; a pick sign over the corner"
         }
       ],
-      "changeSummary": "Prospectors Lodge (your pick) gets the mine elements without being a mine: a headframe over the test shaft as its landmark (sheerlegs at I, the wheel turning from II, the bucket going up and down at IV-V), an ore cart on rails, pit props, boulders, a rack of picks; 1.26x bigger plot; a pick sign over the corner",
-      "updatedAt": "2026-12-25T20:00:33.599Z"
+      "updatedAt": "2026-12-25T22:08:26.470Z"
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "crane-store": "the crane looks meh please improve and improve more in genreal"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -423,8 +426,7 @@
           "resolution": "Palisade Yard Detailed (your pick) now grows by itself through five levels: fence (stakes and rope, palisade, taller with pennants, stone footing, stone wall), store house (cottage, with lean-to, two-storey timber store, stone store), a sack hoist from III; 1.22x bigger; a sack sign over the corner"
         }
       ],
-      "changeSummary": "Palisade Yard Detailed (your pick) now grows by itself through five levels: fence (stakes and rope, palisade, taller with pennants, stone footing, stone wall), store house (cottage, with lean-to, two-storey timber store, stone store), a sack hoist from III; 1.22x bigger; a sack sign over the corner",
-      "updatedAt": "2026-12-25T20:00:34.219Z"
+      "updatedAt": "2026-12-25T22:07:29.088Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -518,9 +520,11 @@
     },
     "forester": {
       "selected": "nursery-grove",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "nursery-grove": "to crapped make it abit bigger"
+      },
       "history": [
         {
           "at": "2026-11-17T17:36:38.122Z",
@@ -562,8 +566,7 @@
           "resolution": "Nursery Grove: bigger plot (4.6 x 3.8 m); the third look is a log cabin with a porch; a raised seedling bed and a barrow of saplings; a well at every look (a rocking well sweep at I, a windlass well at II, the well house at III); a sapling sign"
         }
       ],
-      "changeSummary": "Nursery Grove: bigger plot (4.6 x 3.8 m); the third look is a log cabin with a porch; a raised seedling bed and a barrow of saplings; a well at every look (a rocking well sweep at I, a windlass well at II, the well house at III); a sapling sign",
-      "updatedAt": "2026-12-25T20:00:34.864Z"
+      "updatedAt": "2026-12-25T22:07:01.808Z"
     },
     "trenches": {
       "selected": "wattle-soft",
@@ -644,9 +647,11 @@
     },
     "scriptorium": {
       "selected": "growing-study",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "growing-study": "abit craped by the final one please make bigger as needed for it"
+      },
       "history": [
         {
           "at": "2026-11-17T22:45:25.811Z",
@@ -718,8 +723,7 @@
           "resolution": "Growing Study: bigger plot (6.4 x 5.4 m) so level I reads as a building; books outside at every level (a lectern with a great open book, a crate of books, a scroll rack, a book cart, a reader at a second lectern); a book sign"
         }
       ],
-      "changeSummary": "Growing Study: bigger plot (6.4 x 5.4 m) so level I reads as a building; books outside at every level (a lectern with a great open book, a crate of books, a scroll rack, a book cart, a reader at a second lectern); a book sign",
-      "updatedAt": "2026-12-25T20:00:35.453Z"
+      "updatedAt": "2026-12-25T22:05:53.521Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
@@ -802,9 +806,11 @@
     },
     "watchtower": {
       "selected": "wardens-tower",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "wardens-tower": "fire on number 2 is not great - also make the poll of the fire maybe be from the side of the tower and not on top"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:05.882Z",
@@ -846,14 +852,15 @@
           "resolution": "Warden's Tower: level IV framing laid flush and the stair stringer the right way up (the odd lines); crew rule in the game: 1 at I-II, 2 at III-IV, 3 at V, and the model shows that many; a signal-fire basket at every level, lit in game while the watch sees the enemy (lab: add ?signal=1)"
         }
       ],
-      "changeSummary": "Warden's Tower: level IV framing laid flush and the stair stringer the right way up (the odd lines); crew rule in the game: 1 at I-II, 2 at III-IV, 3 at V, and the model shows that many; a signal-fire basket at every level, lit in game while the watch sees the enemy (lab: add ?signal=1)",
-      "updatedAt": "2026-12-25T20:00:36.066Z"
+      "updatedAt": "2026-12-25T22:03:47.586Z"
     },
     "builderYard": {
       "selected": "carpenters-shed",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "carpenters-shed": "its still looking abit too much like the wood work thing please try to add like one main prop there that would set it apart and think maybe a better way to show it all"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:06.498Z",
@@ -895,8 +902,7 @@
           "resolution": "Carpenters' Shed: bigger (6.8 x 5.6 m); brickworks that grow (green bricks drying, a firing clamp, a kiln with its tall chimney from IV, a bricklayer at V); a hammer sign instead of wood"
         }
       ],
-      "changeSummary": "Carpenters' Shed: bigger (6.8 x 5.6 m); brickworks that grow (green bricks drying, a firing clamp, a kiln with its tall chimney from IV, a bricklayer at V); a hammer sign instead of wood",
-      "updatedAt": "2026-12-25T20:00:36.665Z"
+      "updatedAt": "2026-12-25T22:06:50.042Z"
     },
     "sledge": {
       "selected": "sledges-to-handcart",
@@ -950,9 +956,11 @@
     },
     "ranch": {
       "selected": "riding-grounds",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "riding-grounds": "remove the crane holding hay please"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:08.361Z",
@@ -994,8 +1002,7 @@
           "resolution": "Riding Grounds: much bigger (11.2 x 9.2 m), the herd nose-in at the stall doors well apart (no clipping), the odd square at I gone, the carter removed, a hay crane at every level, a horseshoe sign over the corner and a small horseshoe on the gate"
         }
       ],
-      "changeSummary": "Riding Grounds: much bigger (11.2 x 9.2 m), the herd nose-in at the stall doors well apart (no clipping), the odd square at I gone, the carter removed, a hay crane at every level, a horseshoe sign over the corner and a small horseshoe on the gate",
-      "updatedAt": "2026-12-25T20:00:37.289Z"
+      "updatedAt": "2026-12-25T22:04:13.371Z"
     },
     "walls": {
       "selected": "timber-walls",
@@ -1114,9 +1121,11 @@
     },
     "trainingYard": {
       "selected": "drill-square",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "training-camp": "still abit craped at places - maybe lose the house or something"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:10.796Z",
@@ -1167,12 +1176,11 @@
           "resolution": "Training Camp improved (Drill Square is still your pick: switch if you like it): 10 x 8 m with stations spaced out, the sergeant no longer walks through the trainees (people inside people), a crossed-swords sign as its mark"
         }
       ],
-      "changeSummary": "Training Camp improved (Drill Square is still your pick: switch if you like it): 10 x 8 m with stations spaced out, the sergeant no longer walks through the trainees (people inside people), a crossed-swords sign as its mark",
-      "updatedAt": "2026-12-25T20:00:37.883Z"
+      "updatedAt": "2026-12-25T22:03:03.663Z"
     },
     "throwingRange": {
       "selected": "javelin-grounds",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1216,12 +1224,11 @@
           "resolution": "Javelin Grounds: bigger (10.8 x 6.8 m), the big round base targets at every level, the wooden deer and the man carrying wood removed, throwers well apart, weapon rack kept, a target sign over the corner"
         }
       ],
-      "changeSummary": "Javelin Grounds: bigger (10.8 x 6.8 m), the big round base targets at every level, the wooden deer and the man carrying wood removed, throwers well apart, weapon rack kept, a target sign over the corner",
-      "updatedAt": "2026-12-25T20:00:38.484Z"
+      "updatedAt": "2026-12-25T22:02:09.794Z"
     },
     "guildHall": {
       "selected": "hiring-hall",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1256,12 +1263,11 @@
           "resolution": "Hiring Hall: bigger (6.8 x 5.6 m) and a handshake sign hanging over the corner as its mark"
         }
       ],
-      "changeSummary": "Hiring Hall: bigger (6.8 x 5.6 m) and a handshake sign hanging over the corner as its mark",
-      "updatedAt": "2026-12-25T20:00:39.086Z"
+      "updatedAt": "2026-12-25T22:05:32.815Z"
     },
     "warehouse": {
       "selected": "general-store",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1314,8 +1320,7 @@
           "resolution": "Renamed General Storage (building and research); the option is now Covered Storage Yard: no labels, roofs over the bays that grow, a yard crane that grows each level up to a treadwheel crane, bigger (7.6 x 6 m), a barrel sign"
         }
       ],
-      "changeSummary": "Renamed General Storage (building and research); the option is now Covered Storage Yard: no labels, roofs over the bays that grow, a yard crane that grows each level up to a treadwheel crane, bigger (7.6 x 6 m), a barrel sign",
-      "updatedAt": "2026-12-25T20:00:39.703Z"
+      "updatedAt": "2026-12-25T22:04:32.755Z"
     },
     "scout": {
       "selected": "hooded-ranger",
@@ -1426,7 +1431,7 @@
     },
     "wallwright": {
       "selected": "proving-ground",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1497,12 +1502,11 @@
           "resolution": "Proving Ground: bigger (7.2 x 6 m); each learned station now grows with the yard (better made at III, stone at V); a tower sign"
         }
       ],
-      "changeSummary": "Proving Ground: bigger (7.2 x 6 m); each learned station now grows with the yard (better made at III, stone at V); a tower sign",
-      "updatedAt": "2026-12-25T20:00:40.301Z"
+      "updatedAt": "2026-12-25T22:05:19.416Z"
     },
     "woodcutters": {
       "selected": "woodland-sawmill",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1573,8 +1577,7 @@
           "resolution": "Woodland Sawmill: bigger (7 x 5.8 m), a log yard at the front that grows every level, a new great log hall at V with an open saw bay and a log gantry, sawyers that really saw, an axe sign"
         }
       ],
-      "changeSummary": "Woodland Sawmill: bigger (7 x 5.8 m), a log yard at the front that grows every level, a new great log hall at V with an open saw bay and a log gantry, sawyers that really saw, an axe sign",
-      "updatedAt": "2026-12-25T20:00:40.942Z"
+      "updatedAt": "2026-12-25T22:04:47.736Z"
     },
     "farFigures": {
       "selected": "likeness",
@@ -1771,9 +1774,11 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "web-town": "ok good but first lets do the houses alot smaller and the streets they create also alot smaller/thinner - \nfurther more it cant go on a built roads - it can come out of roads bit not on it\nroads will over write it - when doing over write add some partical effects like clouds of dust\nalso in general add partical effects of dust clouds on building too\nalso make the houses alot closer to each other\nthe huts are not good just make simple houses and more variants but still should have evolution of it right clean nad nice"
+      },
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1836,8 +1841,7 @@
           "resolution": "New option Spider-web Town (try ?houses=web-town): straight roads out of the hall turning now and then, ring streets between them so houses stand back to back, alleys; every street town now improves each stretch of street with the houses beside it (from the centre out)"
         }
       ],
-      "updatedAt": "2026-12-25T20:00:41.550Z",
-      "changeSummary": "New option Spider-web Town (try ?houses=web-town): straight roads out of the hall turning now and then, ring streets between them so houses stand back to back, alleys; every street town now improves each stretch of street with the houses beside it (from the centre out)"
+      "updatedAt": "2026-12-25T22:01:30.592Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -1881,5 +1885,5 @@
       "updatedAt": "2026-12-24T18:33:26.007Z"
     }
   },
-  "updatedAt": "2026-12-25T20:00:41.551Z"
+  "updatedAt": "2026-12-25T22:08:26.970Z"
 }
