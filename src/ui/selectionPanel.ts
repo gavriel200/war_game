@@ -414,6 +414,16 @@ function bannerRow(b: BuildingDetail): string {
 }
 
 /** Town hall: villagers sheltering inside (the bell), and the buttons to call them out. */
+/** Who is inside, as cards (click one to select it). */
+function insideRow(b: BuildingDetail): string {
+  if (b.inside.length === 0) return '';
+  const label = b.kind === 'watchtower' ? 'On watch' : 'Inside';
+  return `<div class="sel-inside"><span class="sel-bar-label">${label} (${b.inside.length})</span><div class="sel-grid">${b.inside
+    .slice(0, 12)
+    .map(card)
+    .join('')}</div></div>`;
+}
+
 function restingRow(b: BuildingDetail): string {
   if (b.resting === null || b.resting === 0) return '';
   return `<div class="sel-actions"><span class="sel-bar-label">${b.resting} sheltering inside</span>
@@ -445,7 +455,7 @@ function buildingSheet(b: BuildingDetail, armed: boolean): string {
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
          <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
-    : `${stats(b.stats)}${restingRow(b)}${bannerRow(b)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${b.fits.map((f) => fitRow(b.id, f)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
+    : `${stats(b.stats)}${insideRow(b)}${restingRow(b)}${bannerRow(b)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${b.fits.map((f) => fitRow(b.id, f)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
   return `
     <div class="sel-sheet">
       <div class="sel-big-portrait">${icon}</div>

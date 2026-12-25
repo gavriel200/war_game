@@ -139,17 +139,18 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 **F. Controls: patrols, alarms and who does what**
 
-- [ ] **Clear controls for patrols, posts and alarms;** start simple: the call to arms is **not**
+- [x] **Clear controls for patrols, posts and alarms;** (done: the war horn, `C` or the Horn button: measured call to arms, again to stand down; posts and patrol rounds drawn for selected soldiers, all of them while Ctrl is held, and live while setting one) start simple: the call to arms is **not**
       automatic, the player rings it (a bell / horn button and a hotkey); routes drawn in the game
       (also from the user's `todos`: "horn to call fighters", "make the patrol way visible")
-- [ ] **See who is in a building** (a watchtower shows its guard: a face or icon on the building and
+- [x] **See who is in a building** (done: an Inside / On watch row of cards in its panel; a tower shows only its real crew, and only a manned tower lights its fire) (a watchtower shows its guard: a face or icon on the building and
       in its panel)
-- [ ] **People overview:** a panel with everyone and what they're doing now, to find forgotten or
+- [x] **People overview:** (the People tab, P, already lists everyone by kind and task, idle highlighted, click to select) a panel with everyone and what they're doing now, to find forgotten or
       idle units (grouped by job and task, click to jump)
-- [ ] **A unit's current task** easy to see (panel line and a small icon over the selected unit)
-- [ ] **Easier clicking:** bigger click targets for people, buildings, towers; check every clickable
+- [~] **A unit's current task** easy to see (panel line and a small icon over the selected unit). The
+  panel and the hover name say it; the icon over the selected unit is still to do
+- [x] **Easier clicking:** (done: people pick as a capsule from feet to head on screen, wider when zoomed in; buildings already pick by their whole footprint) bigger click targets for people, buildings, towers; check every clickable
       thing in the game
-- [ ] **Hover names:** hovering a unit, building or resource shows a small name label
+- [x] **Hover names:** (done: after 0.35 s, a name, what it is and what it is doing; enemies show their side) hovering a unit, building or resource shows a small name label
 
 **G. Economy and progression**
 

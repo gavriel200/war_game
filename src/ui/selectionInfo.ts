@@ -175,6 +175,11 @@ export interface BuildingDetail {
   filter: { resource: ResourceType; on: boolean }[] | null;
   /** Town halls: villagers sheltering inside from the bell (they can be called out); null for other buildings. */
   resting: number | null;
+  /**
+   * Who is in it now (user: "see who is in a building"): learners, trainees, drillers, a tower's
+   * crew (climbing up too), people sheltering; empty for most.
+   */
+  inside: UnitCard[];
   /** Your own town hall: the banners you can fly over it and the one flying (null elsewhere). */
   banner: BannerChoice | null;
   /** Upgradable buildings: the level now and the next one (null at the top). */
@@ -303,7 +308,7 @@ export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoC
 
 // ---------------------------------------------------------------- units
 
-function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: string } {
+export function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: string } {
   const task = unit.task;
   switch (task.kind) {
     case 'idle':
@@ -435,6 +440,18 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
 
 function teamHex(world: World, playerId: number): string {
   return `#${getPlayer(world, playerId).color.toString(16).padStart(6, '0')}`;
+}
+
+/** The people in `building` now (a tower's crew while still climbing too). */
+function occupants(world: World, building: Building): UnitCard[] {
+  const out: UnitCard[] = [];
+  for (const u of world.units.values()) {
+    if (u.owner !== building.owner) continue;
+    const t = u.task;
+    if (!('buildingId' in t) || t.buildingId !== building.id) continue;
+    if (isInside(u) || t.kind === 'garrison') out.push(unitCard(world, u));
+  }
+  return out;
 }
 
 function unitCard(world: World, unit: Unit): UnitCard {
@@ -622,6 +639,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       fits: [],
       filter: null,
       resting: null,
+      inside: [],
       banner: null,
       upgrade: null,
       study: null,
@@ -788,6 +806,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
       building.kind === 'storehouse'
         ? (['wood', 'stone', 'gold'] as const).map((r) => ({ resource: r, on: accepts(building, r) }))
         : null,
+    inside: occupants(world, building),
     resting:
       building.kind === 'townHall'
         ? units.filter((u) => u.task.kind === 'rest' && u.task.buildingId === building.id).length

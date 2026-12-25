@@ -45,10 +45,14 @@ const PLANK = 0xb08a58;
 const DECK = [2.8, 3.4, 4.2, 5.0, 5.8] as const;
 const HALF = [0.65, 0.8, 0.95, 1.1, 1.2] as const;
 
+/** The crew figures of the level being built, in order (setCrew shows the first n). */
+let crewSink: Object3D[] | null = null;
+
 function watch(k: Kit, team: number, y: number, x: number, z: number, yaw: number, seed: number): void {
   const p = yardPerson({ job: 'idle', look: 'soldier', x, z, yaw, seed, team });
   p.position.y = y;
   k.attach(p);
+  crewSink?.push(p);
 }
 
 /** A sentry walking round the deck (a square `r` m out from the middle), in view all the way. */
@@ -67,6 +71,7 @@ function rounds(k: Kit, team: number, y: number, r: number, seed: number): void 
   });
   p.position.y = y;
   k.attach(p);
+  crewSink?.push(p);
 }
 
 /** A ladder up the front (+z) face from the ground to `top`. */
@@ -503,9 +508,12 @@ export function wardensTower(
   setLevel(level: number, upgrading: boolean): void;
   /** Lights (or puts out) the signal fire. */
   setSignal(on: boolean): void;
+  /** Shows `n` of the level's watchmen (the tower's real crew; all of them until called). */
+  setCrew(n: number): void;
 } {
   const d = new Dressing();
   const flames: Object3D[] = [];
+  const crews: Object3D[][] = [];
   const builders = [level1, level2, level3, level4, level5];
   builders.forEach((make, i) => {
     const k = new Kit();
@@ -517,7 +525,10 @@ export function wardensTower(
       undefined,
       0.03,
     );
+    crewSink = [];
     make(k, team, flames, place);
+    crews.push(crewSink);
+    crewSink = null;
     d.only(i + 1, k);
     if (i > 0) d.building(i + 1, scaffold(new Kit(), -1.5, 1.5, -1.5, 1.5, DECK[i] ?? 4));
   });
@@ -527,6 +538,9 @@ export function wardensTower(
     setLevel: done.setLevel,
     setSignal: (on) => {
       for (const f of flames) f.visible = on;
+    },
+    setCrew: (n) => {
+      for (const crew of crews) crew.forEach((p, i) => (p.visible = i < n));
     },
   };
 }

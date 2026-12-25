@@ -41,6 +41,7 @@ import { launchRaid, raidersId, setRaids, villageHall } from './systems/raids';
 import { canDemolish, doorSpot, isSite, needsRepair, researchSlots } from './buildings';
 import { emptyStockpile } from './storage';
 import { dismantleBuilding } from './dismantle';
+import { hornCall, standDown } from './systems/alarm';
 import { garrisonOf, garrisonRoom } from './systems/combat';
 import { refreshTrenchCosts } from './trenches';
 import {
@@ -251,6 +252,13 @@ export interface SetRallyCommand {
   mode: RallyMode;
 }
 
+/** Blow the horn (Player.horn): call soldiers out, or (`on: false`) send them back to their posts. */
+export interface SoundHornCommand {
+  type: 'soundHorn';
+  playerId: PlayerId;
+  on: boolean;
+}
+
 /** The alarm bell rule (Player.alarm). */
 export interface SetAlarmCommand {
   type: 'setAlarm';
@@ -415,6 +423,7 @@ export type Command =
   | RemovePostCommand
   | SetAlarmCommand
   | SetRallyCommand
+  | SoundHornCommand
   | SetRaidsCommand
   | CallOutCommand
   | TendCommand
@@ -467,6 +476,14 @@ export function applyCommand(world: World, command: Command): void {
     case 'setRally': {
       const player = world.players[command.playerId];
       if (player) player.rally = command.mode;
+      return;
+    }
+    case 'soundHorn': {
+      const player = world.players[command.playerId];
+      if (!player) return;
+      player.horn = command.on;
+      if (command.on) hornCall(world, player);
+      else standDown(world, player);
       return;
     }
     case 'callOut': {

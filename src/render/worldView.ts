@@ -252,11 +252,19 @@ export class WorldView {
         // The signal fire burns while the watch sees enemy fighters (checked twice a second).
         let lit = false;
         let checked = -1;
+        let manned = -1;
         return new ConstructionView(building, world, model.root, team, (b, w, time) => {
           model.setLevel(b.level, b.upgrade !== null);
           if (time - checked < 0.5) return;
           checked = time;
-          const now = towerSeesEnemy(w, b);
+          // The watchmen on the deck are its real crew (user: "see who is in a building"); only a
+          // manned tower lights its fire (and rings the bell: sim/systems/alarm.ts).
+          let crew = 0;
+          for (const u of w.units.values())
+            if (u.task.kind === 'garrison' && u.task.buildingId === b.id && u.task.phase === 'inside') crew++;
+          if (crew !== manned) model.setCrew?.(crew);
+          manned = crew;
+          const now = crew > 0 && towerSeesEnemy(w, b);
           if (now !== lit) model.setSignal?.(now);
           lit = now;
         });

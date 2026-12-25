@@ -553,6 +553,8 @@ export interface WatchtowerVariant extends VariantMeta {
     setLevel(level: number, upgrading: boolean): void;
     /** Lights the signal fire while the watch sees the enemy (options without one leave it out). */
     setSignal?(on: boolean): void;
+    /** Shows `n` watchmen (the tower's real crew), where the look has them. */
+    setCrew?(n: number): void;
   };
 }
 

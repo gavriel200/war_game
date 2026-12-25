@@ -177,6 +177,7 @@ export function addPlayer(world: World, name: string, color: number): Player {
     sheltered: [],
     alarmQuiet: -1,
     rally: 'off',
+    horn: false,
     called: [],
   };
   world.players.push(player);
