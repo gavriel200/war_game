@@ -853,7 +853,7 @@ export const WATCHTOWER_VARIANTS: readonly WatchtowerVariant[] = [
     id: 'wardens-tower',
     name: "Warden's Tower",
     description:
-      'Log to Round Stone done again by hand, every level taller and wider (deck 2.8 → 5.8 m), always a way in you can see and the watch in plain view at a low parapet, one walking the deck: I a log lookout on four legs with a ladder; II a boarded room with a door at the foot, the deck under a thatched roof; III a timber-framed tower on a stone plinth, steps to the door, an overhanging deck on brackets, a brazier; IV stone below and timber above, an outside stair to a raised door, a hoarding under slate with a bell; V all stone, an arched door with banners, a crenellated top, a stair turret, a beacon and a guard at the door.',
+      'Log to Round Stone done again by hand, every level taller and wider (deck 2.8 → 5.8 m), always a way in you can see and its crew in plain view (1 at I–II, 2 at III–IV, 3 at V, as the tower holds): I a log lookout on four legs with a ladder; II a boarded room with a door at the foot, the deck under a thatched roof; III a timber-framed tower on a stone plinth, steps to the door, an overhanging deck on brackets; IV stone below and timber above, an outside stair to a raised door, a hoarding under slate with a bell; V all stone, an arched door with banners, a crenellated top, a stair turret. A signal-fire basket at every level (on the roof at III–IV), lit while the watch sees the enemy.',
     round: 4,
     levels: 5,
     build: wardensTower,

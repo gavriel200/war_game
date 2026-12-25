@@ -54,6 +54,8 @@ export interface TownGrowth {
    * branching off them, houses only on plots along them, the centre first.
    */
   readonly streets?: boolean;
+  /** Streets laid as a spider web (render/townStreets.ts planWeb): roads out, rings round. */
+  readonly web?: boolean;
   /** Game seconds between new houses and between improvements (default 6 and 9). */
   readonly buildEvery?: number;
   readonly improveEvery?: number;
@@ -444,6 +446,30 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
       neighbourPull: 6,
       gaps: 0.1,
       streets: true,
+      buildEvery: 9,
+      improveEvery: 13,
+    },
+    build: streetHouse,
+  },
+  {
+    id: 'web-town',
+    name: 'Spider-web Town',
+    description:
+      'Street Town laid as a spider web: main roads run straight out from the hall (turning now and then at an angle), ring streets join them at set distances, so the houses between two rings stand back to back, gardens between; short alleys here and there, some ring pieces left out. Houses crammed side by side, doors to the street, the centre first; the same six stages from mud hut to stone townhouse. Each stretch of street improves with the houses along it (dirt, gravel, cobbles with kerbs), so a street gets better from the centre out, not all at once.',
+    round: 8,
+    levels: STREET_TIERS,
+    tiers: STREET_TIERS,
+    scale: 0.85,
+    growth: {
+      spacing: 2.15,
+      perPoint: 2.4,
+      roadStep: 2.6,
+      roadOffset: 1.3,
+      roadPull: 10,
+      neighbourPull: 6,
+      gaps: 0.08,
+      streets: true,
+      web: true,
       buildEvery: 9,
       improveEvery: 13,
     },

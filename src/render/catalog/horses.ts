@@ -1149,7 +1149,7 @@ export const RANCH_VARIANTS: readonly RanchVariant[] = [
     id: 'riding-grounds',
     name: 'Riding Grounds',
     description:
-      'Riding School on a much bigger plot: a wide oval track with room round it. The stable is new each level (a picket line and hide lean-to → three thatched stalls → a plank barn with half doors and a swinging hay hoist → a longer barn on stone → stone with a cupola), the middle of the track too (a horse led round a post → a lunging ring with a horse on the line → two jumps → a course of cross poles, a painted wall and an oxer → a water jump). Riders on the track from III (one, two, three), a groom brushing a horse, a carter, a farrier at his forge (IV), onlookers on a bench, then a judges’ stand and a roofed judges’ box.',
+      'Riding School on a much bigger plot: a wide oval track with room round it. The stable is new each level (a picket line and hide lean-to → three thatched stalls → a plank barn with half doors and a swinging hay hoist → a longer barn on stone → stone with a cupola), the middle of the track too (a horse led round a post → a lunging ring with a horse on the line → two jumps → a course of cross poles, a painted wall and an oxer → a water jump). Riders on the track from III (one, two, three), a groom brushing a horse, a farrier at his forge (IV), onlookers on a bench, then a judges’ stand and a roofed judges’ box. The herd stands nose-in at the stall doors, a hay crane swings a bale by the stable at every level, and a horseshoe hangs over the corner and on the gate.',
     round: 4,
     levels: 5,
     build: ridingGrounds,

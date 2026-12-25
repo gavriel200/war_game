@@ -137,6 +137,122 @@ export function planStreets(
 }
 
 /**
+ * A spider-web town (user, eighth lab batch: "more like a spider web coming out from towns and
+ * cities with randomized streets… houses side to side, the door facing the street, and a street
+ * behind so houses go back to back… lines, but sometimes at an angle from the line like real
+ * streets"): main roads run straight out from the hall, turning now and then at an angle; ring
+ * streets join neighbouring roads at set distances, as straight runs with a corner or two, so the
+ * rows of houses between two rings stand back to back; short alleys here and there. A ring piece
+ * stops where something's in the way, and some are left out, so no two towns are alike.
+ */
+export function planWeb(
+  center: { x: number; z: number },
+  seed: number,
+  reach: number,
+  blocked: (x: number, z: number) => boolean,
+): Street[] {
+  const h = (a: number, b: number): number => hash2Unit(center.x * 0.41 + a, center.z * 0.29 + b, seed + 577);
+  const streets: Street[] = [];
+  const n = 5 + (h(1, 1) < 0.5 ? 1 : 0) + (h(2, 2) > 0.85 ? 1 : 0);
+  const turn = h(3, 3) * Math.PI * 2;
+  const headings: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let a = turn + (i / n) * Math.PI * 2 + (h(i, 4) - 0.5) * 0.45;
+    headings.push(a);
+    let r = 5;
+    while (r < 12 && blocked(center.x + Math.sin(a) * r, center.z + Math.cos(a) * r)) r += 1;
+    let x = center.x + Math.sin(a) * r;
+    let z = center.z + Math.cos(a) * r;
+    const pts = [{ x, z }];
+    let straight = 0;
+    for (let s = 0; s < reach; s += STEP) {
+      // Straight runs, a corner now and then.
+      if (++straight > 3 && h(i * 13 + s, 7) < 0.18) {
+        a += (h(i, s + 9) < 0.5 ? -1 : 1) * (0.2 + h(s, i + 11) * 0.3);
+        straight = 0;
+      }
+      let nx = x + Math.sin(a) * STEP;
+      let nz = z + Math.cos(a) * STEP;
+      if (blocked(nx, nz)) {
+        // Round what's in the way (a corner), or stop.
+        const d = [0.5, -0.5, 0.9, -0.9].find(
+          (t) => !blocked(x + Math.sin(a + t) * STEP, z + Math.cos(a + t) * STEP),
+        );
+        if (d === undefined) break;
+        a += d;
+        nx = x + Math.sin(a) * STEP;
+        nz = z + Math.cos(a) * STEP;
+        straight = 0;
+      }
+      if (Math.hypot(nx - center.x, nz - center.z) > reach) break;
+      x = nx;
+      z = nz;
+      pts.push({ x, z });
+    }
+    if (pts.length >= 3) streets.push({ points: pts, rank: 0 });
+  }
+  /** Where a radial's line crosses `d` m out (by its first heading, so a ring is there even if
+   *  the road itself was stopped short by something in the way). */
+  const at = (i: number, d: number): { x: number; z: number } => {
+    const a = headings[i % n] ?? 0;
+    return { x: center.x + Math.sin(a) * d, z: center.z + Math.cos(a) * d };
+  };
+  // Rings every RING m: a straight run between neighbouring roads, with a corner in the middle.
+  for (let d = 10; d < reach; d += RING) {
+    for (let i = 0; i < n; i++) {
+      if (h(i * 7 + d, 21) < 0.22) continue;
+      const a = at(i, d);
+      const b = at(i + 1, d);
+      // The corner: out to the ring's own radius between the two roads (a web, not a polygon).
+      const ma = Math.atan2(a.x + b.x - 2 * center.x, a.z + b.z - 2 * center.z);
+      const mid = { x: center.x + Math.sin(ma) * d, z: center.z + Math.cos(ma) * d };
+      const pts: { x: number; z: number }[] = [];
+      for (const [p, q] of [
+        [a, mid],
+        [mid, b],
+      ] as const) {
+        const len = Math.hypot(q.x - p.x, q.z - p.z);
+        const steps = Math.max(1, Math.round(len / STEP));
+        for (let k = pts.length === 0 ? 0 : 1; k <= steps; k++)
+          pts.push({ x: p.x + ((q.x - p.x) * k) / steps, z: p.z + ((q.z - p.z) * k) / steps });
+      }
+      // Broken where something's in the way: every clear run long enough is a street.
+      let run: { x: number; z: number }[] = [];
+      for (const p of [...pts, null]) {
+        if (p && !blocked(p.x, p.z)) {
+          run.push(p);
+          continue;
+        }
+        if (run.length >= 3) streets.push({ points: run, rank: 1 });
+        run = [];
+      }
+    }
+  }
+  // Alleys: short spurs off the rings, outward, between the house rows.
+  const rings = streets.filter((st) => st.rank === 1);
+  rings.forEach((st, j) => {
+    const pts = st.points;
+    for (let k = 3; k < pts.length - 2; k += 4) {
+      if (h(j * 17 + k, 31) > 0.3) continue;
+      const p = pts[k];
+      if (!p) continue;
+      const a = Math.atan2(p.x - center.x, p.z - center.z);
+      const out: { x: number; z: number }[] = [p];
+      for (let s = 1; s <= 2; s++) {
+        const q = { x: p.x + Math.sin(a) * STEP * s, z: p.z + Math.cos(a) * STEP * s };
+        if (blocked(q.x, q.z)) break;
+        out.push(q);
+      }
+      if (out.length >= 3) streets.push({ points: out, rank: 2 });
+    }
+  });
+  return streets;
+}
+
+/** Spider-web rings: far enough apart for two rows of houses back to back between them (m). */
+const RING = 7;
+
+/**
  * House plots packed along both sides of every street, `spacing` m apart and `back` m from the
  * street's middle, doors to the street; `along` counts from the town centre (side streets add
  * their parent's distance) so the centre fills first.
