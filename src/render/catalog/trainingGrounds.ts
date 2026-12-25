@@ -217,7 +217,7 @@ function quarters(k: Kit, team: number, level: number): void {
       [-1.95, team],
     ] as const) {
       k.group(x, -2.45, 0, (g) => {
-        for (const s of [-1, 1]) g.box(0.95, 0.04, 1.2, c, s * 0.3, 0.45, 0, [0, 0, s * 1.0]);
+        for (const s of [-1, 1]) g.box(0.95, 0.04, 1.2, c, s * 0.3, 0.45, 0, [0, 0, -s * 1.0]);
         g.box(0.04, 0.95, 0.04, TIMBER_DARK, 0, 0.48, 0.62);
         g.box(0.4, 0.55, 0.02, 0x3a2a1a, 0, 0.28, 0.6);
       });

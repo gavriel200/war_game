@@ -26,6 +26,7 @@ import {
 } from './levelKit';
 import type { VariantMeta } from './types';
 import { buildersWorks } from './workYards';
+import { carpentersShed } from './carpentersShed';
 import { enclosure, fenceFor, hoist as yardHoist, prop } from './yardKit';
 import { type YardJob, yardPerson } from './yardPeople';
 import { treadwheelCrane } from './workYards';
@@ -52,7 +53,7 @@ const PLANK = 0xb08a58;
 const ROPE = 0xc9b48a;
 
 /** A stack of sawn planks along x, `n` high, at (x, z). */
-function planks(k: Kit, x: number, z: number, len: number, n: number): void {
+export function planks(k: Kit, x: number, z: number, len: number, n: number): void {
   for (let i = 0; i < n; i++)
     for (let j = 0; j < 3; j++)
       k.box(len, 0.06, 0.2, i % 2 ? PLANK : TIMBER_FRESH, x, 0.08 + i * 0.07, z - 0.22 + j * 0.22);
@@ -60,7 +61,7 @@ function planks(k: Kit, x: number, z: number, len: number, n: number): void {
 }
 
 /** A pile of logs along x at (x, z). */
-function logPile(k: Kit, x: number, z: number, len: number): void {
+export function logPile(k: Kit, x: number, z: number, len: number): void {
   [4, 3, 2].forEach((n, layer) => {
     for (let i = 0; i < n; i++)
       k.log(
@@ -76,7 +77,7 @@ function logPile(k: Kit, x: number, z: number, len: number): void {
 }
 
 /** A sawhorse with a log on it and a saw stuck in, at (x, z). */
-function sawhorse(k: Kit, x: number, z: number): void {
+export function sawhorse(k: Kit, x: number, z: number): void {
   for (const dx of [-0.35, 0.35])
     for (const s of [-1, 1]) k.box(0.05, 0.62, 0.05, TIMBER_DARK, x + dx, 0.3, z + s * 0.1, [s * 0.35, 0, 0]);
   k.box(0.8, 0.06, 0.06, TIMBER_DARK, x, 0.58, z);
@@ -85,7 +86,7 @@ function sawhorse(k: Kit, x: number, z: number): void {
 }
 
 /** A tool rack on a wall facing +z: saws, an axe, a mallet. */
-function toolRack(k: Kit, x: number, y: number, z: number): void {
+export function toolRack(k: Kit, x: number, y: number, z: number): void {
   k.box(0.8, 0.06, 0.06, TIMBER_DARK, x, y, z);
   k.box(0.03, 0.4, 0.2, 0xb8c0c6, x - 0.25, y - 0.2, z + 0.04);
   k.box(0.03, 0.5, 0.03, TIMBER, x, y - 0.25, z + 0.04);
@@ -107,7 +108,7 @@ function hoist(k: Kit, x: number, z: number, h: number): void {
 }
 
 /** A team pennant on a pole at (x, z). */
-function pennant(k: Kit, team: number, x: number, z: number, h: number): void {
+export function pennant(k: Kit, team: number, x: number, z: number, h: number): void {
   k.cyl(0.035, h, TIMBER_DARK, x, h / 2, z);
   k.box(0.5, 0.28, 0.02, team, x + 0.27, h - 0.2, z);
 }
@@ -115,7 +116,7 @@ function pennant(k: Kit, team: number, x: number, z: number, h: number): void {
 // ---------------------------------------------------------------- styles
 
 /** A sawpit: a framed pit with a log across on trestles and a long two-man saw standing in it. */
-function sawpit(k: Kit, x: number, z: number, len: number): void {
+export function sawpit(k: Kit, x: number, z: number, len: number): void {
   k.box(len, 0.04, 0.7, 0x3d2c1c, x, 0.02, z);
   for (const s of [-1, 1]) k.box(len + 0.1, 0.12, 0.1, TIMBER_DARK, x, 0.06, z + s * 0.38);
   for (const dx of [-len / 2 + 0.15, len / 2 - 0.15]) k.box(0.12, 0.3, 0.8, TIMBER_DARK, x + dx, 0.15, z);
@@ -128,7 +129,7 @@ function sawpit(k: Kit, x: number, z: number, len: number): void {
 }
 
 /** A treadwheel crane: a big wheel on a frame beside a tall jib with a rope and a hanging beam. */
-function treadwheel(k: Kit, x: number, z: number): void {
+export function treadwheel(k: Kit, x: number, z: number): void {
   k.add(new TorusGeometry(0.55, 0.05, 5, 18), TIMBER, [x, 0.65, z], [0, Math.PI / 2, 0]);
   for (let i = 0; i < 6; i++) k.box(0.04, 1.1, 0.04, TIMBER_DARK, x, 0.65, z, [(i / 6) * Math.PI, 0, 0]);
   for (let i = 0; i < 10; i++) {
@@ -394,6 +395,15 @@ export const BUILDER_YARD_VARIANTS: readonly BuilderYardVariant[] = [
     round: 3,
     levels: 5,
     build: scaffoldTower,
+  },
+  {
+    id: 'carpenters-shed',
+    name: "Carpenters' Shed",
+    description:
+      'Timber Shed’s props kept and each level still opening its wood skill, on a better-built shed with someone at every prop and the tools moving: I posts with knee braces under a pent roof, the bench with a carpenter, racks, planks, logs, a man adzing a beam on the sawhorses, a log swinging on the hoist; II a tool room with its stove, the sawpit with a sawyer and the saw going up and down; III a jettied loft with a board bundle swinging from its beam, a seasoning rack, a carrier with planks; IV stone below, a treadwheel crane turning, a turner at a pole lathe, the guild sign; V a stone workshop under slate with carved gables and a cupola, a house frame going up with two men on it.',
+    round: 4,
+    levels: 5,
+    build: carpentersShed,
   },
 ];
 

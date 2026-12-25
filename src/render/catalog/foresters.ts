@@ -5,6 +5,7 @@
  * `BUILDING_DEFS.forester`), has its door on the +z side and shows the team
  * color. A seedling nursery or planting gear tells it apart from a house.
  */
+import { nurseryGrove } from './nurseryGrove';
 import {
   BoxGeometry,
   ConeGeometry,
@@ -508,5 +509,14 @@ export const FORESTER_VARIANTS: readonly ForesterVariant[] = [
     round: 4,
     levels: 5,
     build: groveKeeper,
+  },
+  {
+    id: 'nursery-grove',
+    name: 'Nursery Grove',
+    description:
+      'Woodland Shelter in three looks, each its own style, all about growing trees: I the bark lean-to over the potting bench, seedlings in pots, a first row planted out and watered; II a turf-roofed log hut, cold frames under straw, beds of seedlings, saplings and young trees, a water barrel, saplings carried out; III a timber-framed lodge with an antler sign, young trees in wattle guards, a well with its bucket going, cones drying on a rack, a young grove at the back. Levels IV and V keep the third look.',
+    round: 5,
+    levels: 3,
+    build: nurseryGrove,
   },
 ];

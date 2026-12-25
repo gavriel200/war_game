@@ -5,6 +5,7 @@
  * and shows the team color. Stored goods show as piles that grow with the
  * amount kept (logs, cut stone, gold sacks), so you can read it at a glance.
  */
+import { craneStore } from './craneStore';
 import { BoxGeometry, CylinderGeometry, Group, type Mesh, SphereGeometry } from 'three';
 import type { ResourceType, Stockpile } from '../../sim/types';
 import { part, pivot, shade } from '../models/modelKit';
@@ -582,6 +583,15 @@ export const STOREHOUSE_VARIANTS: readonly StorehouseVariant[] = [
     round: 3,
     levels: 5,
     build: bayStore,
+  },
+  {
+    id: 'crane-store',
+    name: 'Crane Store',
+    description:
+      'Store Bays and the original’s crane together: a row of open bays across the back, one more each level (two at I, five at V, a loft over them from III), and in front the crane that lifts the goods in, a new and bigger one each level: sheerlegs with a sack swinging, a jib crane on a post turning a crate, a hoist tower with its beam over the loft door, a jib on a stone plinth swinging timber up, a treadwheel crane with its wheel turning. Piles fill the bays as the store fills; a porter from I, a loader from III. It grows on its own, so Storehouse Growth doesn’t apply to it.',
+    round: 4,
+    levels: 5,
+    build: craneStore,
   },
 ];
 

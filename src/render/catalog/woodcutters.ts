@@ -8,6 +8,7 @@
  * timber, IV a stone footing, V stone). Everything stays inside the sim
  * footprint (3.8 x 3.2 m, `BUILDING_DEFS.woodcutters`); door on +z.
  */
+import { woodlandSawmill } from './woodlandSawmill';
 import { type Group, type Object3D, SphereGeometry, TorusGeometry } from 'three';
 import {
   banner,
@@ -1318,6 +1319,15 @@ export const WOODCUTTERS_VARIANTS: readonly WoodcuttersVariant[] = [
     round: 7,
     levels: 5,
     build: logLanding,
+  },
+  {
+    id: 'woodland-sawmill',
+    name: 'Woodland Sawmill',
+    description:
+      'Forest Sawmill made by hand, and nothing carried from one level to the next: each level a different way of turning trees into timber, with its own building, stations and people. I a felling camp (a lean-to of boughs, a fire, a woodcutter cutting up a felled log, axes in a stump); II a sawyers’ cabin (a log cabin with a turf roof, a sawpit with the long saw going, a firewood stack, a man splitting rounds, a skid of logs); III a saw shed (an open timbered shed over a frame saw with its blade going, a log deck, boards drying); IV a gin mill (a plank mill on stone, the saw driven by a gin a man walks round, a jib crane swinging logs, a carter); V a timber hall (stone and timber under slate, a smoking drying kiln, a cart loaded with planks, a clerk tallying, the sign).',
+    round: 8,
+    levels: 5,
+    build: woodlandSawmill,
   },
 ];
 
