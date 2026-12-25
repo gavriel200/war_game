@@ -1,5 +1,10 @@
 # Gameplay: parked
 
+**Brought back on 2026-12-25:** the user's notes ask for unit balance, AI, economy and
+progression, so every item below now lives in [TODO.md](TODO.md) (the questions under Waiting,
+the work under Next and Backlog; "paying for training" is answered: someone carries the goods
+in). This file is kept as history.
+
 The user (2026-12-23): "for now let's put gameplay to the side; leave all questions in another
 file, we will return to it. Now I want to work on the user experience and the visuals." Nothing
 here is worked on until the user brings gameplay back; then these move into

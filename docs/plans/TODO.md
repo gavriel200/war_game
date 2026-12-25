@@ -8,11 +8,135 @@ linked from their item.
 Order: **Now** (being worked on) → **Next** (in this order) → **Waiting on the user** (picks and
 questions; don't guess these) → **Backlog**.
 
-**Focus (2026-12-23): user experience and visuals.** Gameplay is parked with its open questions
-in [GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md); don't start gameplay work until the user brings it
-back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
+**Focus (2026-12-25): gameplay is back** next to user experience and visuals (the user's notes of
+2026-12-25 ask for unit balance, AI, economy and progression). The parked items moved into this
+list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
+[ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
-## Now: the user's notes of 2026-12-24 (in this order)
+## Now: the user's notes of 2026-12-25, third message (in this order)
+
+Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.md).
+
+**A. Bugs first (quick)**
+
+- [ ] **Double people when zoomed out:** the far figure and the full model both drawn at once
+      (check the hand-over between the two looks, every graphics level)
+- [ ] **Birds flip colours** in the sky (check their material, normals and lighting as they turn)
+- [ ] **Far figures need simple animations** for every job (walk bob, work sway, fight, carry),
+      not frozen; check horses and riders too
+
+**B. Buildings: final pass on readability**
+
+- [ ] Every building **a bit bigger**
+- [ ] One **signature element per building**, seen from far away, so each building is told apart
+      at play zoom; options in the lab first
+- [ ] **Lab notes (eighth batch, 2026-12-25)**, every one also "bigger" and "find the element":
+  - [ ] Workshop (Prospectors' Lodge picked): mine elements without being a mine (Mine Adit "close
+        but not it")
+  - [ ] Storehouse (Palisade Yard Detailed still best): evolve better, bigger
+  - [ ] Forester (Nursery Grove): improve the well and the garden, bigger, the third look stays a
+        wood cabin
+  - [ ] Scriptorium (Growing Study): bigger, the first level must read as a building, more book
+        things
+  - [ ] Watchtower (Warden's Tower): odd lines at level IV; **crew rule** I–II: 1, III–IV: 2, V: 3
+        (sim); a **signal-fire place on top** lit when they see the enemy
+  - [ ] Builder's Yard (Carpenters' Shed): evolve to bricks; an element that isn't wood (the
+        woodcutters own wood)
+  - [ ] Ranch (Riding Grounds): bigger, people and horses clip, odd square at level I, a hay crane
+        always there, **horseshoe** as icon and on the gate, good training and live-horse
+        animations
+  - [ ] Training Yard (Drill Square still picked; Training Camp better): missing training
+        animations, people inside people, bigger and spaced, a signature element like the range's
+        target
+  - [ ] Throwing Range (Javelin Grounds): random people standing and clipping, a stray horse, a man
+        holding wood (why), a bit bigger, the **base targets** always there as its sign, keep the
+        weapon rack
+  - [ ] Guild Hall (Hiring Hall): a clear signature element, bigger
+  - [ ] Warehouse (General Store): roofs over the goods, a nicer crane that evolves, bigger, **no
+        labels** (it holds everything), new name
+  - [ ] Wallwright (Proving Ground): bigger, the stations themselves evolve with the upgrades
+  - [ ] Woodcutters (Woodland Sawmill): wood clearly visible (a woodland trade), bigger and spaced,
+        a better last building, better working animations
+  - [ ] Town Houses (Tiny Hamlet picked): a **spider web** of random streets out of towns, streets
+        grow from one end and improve **along** their length (not the whole street at once);
+        houses side by side, doors on the street, back to back with the next street; mostly
+        straight lines that sometimes turn at an angle like real streets
+
+**C. Units: roles, stats and counters**
+
+- [ ] A **unit table** (attack, range, health, armour, speed, sight, cost) where each unit has a clear
+      job and counters another (spear beats horse, horse beats ranged, ranged beats spear…); tested
+      by trial battles, written into GAME_DESIGN.md
+- [ ] **Scouts:** no attack, the biggest sight; their job is to see and warn (check config and UI say so)
+- [ ] **High ground** adds range and sight (hills, towers, wall-walks)
+- [ ] **Ranged on a watchtower** fire further and still warn the town
+- [ ] **Watchtowers "fire up" when they see the enemy:** a signal fire lit on the tower (the user's
+      watchtower lab note) that rings the alarm
+- [ ] **Enemies can kill workers and scouts** (target choice includes them, not only soldiers and
+      buildings)
+
+**D. Town defense behaviour (AI and the player's town)**
+
+- [ ] **Measured response:** send only as many soldiers as the attack needs; the rest keep their
+      posts
+- [ ] **Take workers and scouts to safety** on an attack (the bell already shelters workers; add
+      scouts, and check nobody is left out in the fields)
+- [ ] **Ruins:** a destroyed building leaves a ruin that shows what stood there, and part of its
+      resources can be taken back
+- [ ] **Rebuild after an attack:** broken fences and gates first, then the rest
+- [ ] **More gates when needed** (the AI adds gates where its roads and workers cross the wall)
+- [ ] **Roads on the paths that matter** (to the woods, quarries and gates) so people move faster
+- [ ] **Trenches to slow attackers** in front of the ranged (towers and walls fire while they wade)
+- [ ] **Guards on the walls** once the wall-walk is researched (the existing Posts item below)
+
+**E. Simulations and a general AI**
+
+- [ ] **More configurations** to try (gates, trenches, roads, wall-walk guards, measured response,
+      ruins and rebuilding, tower beacons, unit mixes)
+- [ ] **Turn the findings into a general AI** (one brain with settings, used by enemies, allies and
+      the scripted town; see [player-brain.md](player-brain.md))
+- [ ] **An AI score** for whole games, not only one battle: less damage taken, more buildings, more
+      research unlocked, people alive, resources gathered, time to each age
+
+**F. Controls: patrols, alarms and who does what**
+
+- [ ] **Clear controls for patrols, posts and alarms;** start simple: the call to arms is **not**
+      automatic, the player rings it (a bell / horn button and a hotkey); routes drawn in the game
+      (also from the user's `todos`: "horn to call fighters", "make the patrol way visible")
+- [ ] **See who is in a building** (a watchtower shows its guard: a face or icon on the building and
+      in its panel)
+- [ ] **People overview:** a panel with everyone and what they're doing now, to find forgotten or
+      idle units (grouped by job and task, click to jump)
+- [ ] **A unit's current task** easy to see (panel line and a small icon over the selected unit)
+- [ ] **Easier clicking:** bigger click targets for people, buildings, towers; check every clickable
+      thing in the game
+- [ ] **Hover names:** hovering a unit, building or resource shows a small name label
+
+**G. Economy and progression**
+
+- [ ] **No storage in the town hall:** a new game starts with a storehouse; all goods go to stores
+- [ ] **Someone carries the goods in** for research and training (answers the parked question
+      "paying for training and research": a worker or the learner brings the cost)
+- [ ] **Progression check:** calculate the resources and time for every building, level, unit and
+      research; tune so the pacing is right (sim runs, a table in GAME_DESIGN.md)
+
+**H. Research and build menus**
+
+- [ ] **Research progress in the world:** a bar beside the building that is learning
+- [ ] **"Waiting for a learner"** shown on the building and the tree when research is paid but
+      nobody is learning
+- [ ] **A close button** on side menus (research tree and others)
+- [ ] **Locked buildings:** show only what can be built or researched now (hide what is further
+      ahead); clicking a locked one shows where it is in the tree or goes to the building that
+      opens that tree
+- [ ] **Better build icons** that explain the building (its trade and what it gives)
+
+**I. Gameplay review**
+
+- [ ] Play through the game and list what is still missing or weak (written to a plan, then into
+      this list)
+
+## Earlier notes (2026-12-24 and before)
 
 - [x] **Birds (and butterflies, pollen) move with the camera:** anchor them in the world
 - [x] **Selecting a building is hard:** clicking its base/footprint should select it
@@ -138,8 +262,22 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 4. [ ] RTS interface: bottom command card (portrait, stats, 5x3 order grid with hotkeys),
        idle-worker and army buttons, minimap tools
 5. [ ] UI sounds (clicks, alerts) with a volume setting
+6. [ ] The enemy village becomes a real AI player using the same brain as the scripted town
+       ([player-brain.md](player-brain.md)): perception → goals → arbiter, personality numbers
+       (moved from GAMEPLAY_PARKED; part of E above)
+7. [ ] AI: self-building (demand-driven labor, spend before storing, research by bottleneck, site
+       priority); guarding (wall tiers with threat, trenches across approach routes); scouts for
+       the war council; remove hard-coded map offsets; tests (no-idle share, placement invariants,
+       siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Question: **resting at home** (the go-home rule, from the user's 2026-11-22 request "if workers
+      have nothing to do, have a place to store them easy and clean": idle workers, miners and
+      builders walk into the hall after 25 s; on by default, switch in the Rules tab). Keep it on,
+      make it off by default, or remove it?
+- [ ] Question (parked): **first raid vs. soldiers.** A new game's first raid is at 10 min but
+      soldiers need town hall III (~36 min). Delay the first raid, or let villagers fight back?
 
 - [ ] Lab picks (sixth batch): bigger-plot options in Training Yard, Throwing Range, Horse Ranch,
       Woodcutters, Wallwright, Builder's Yard, General Store, Workers' Guild, Scriptorium,
@@ -169,6 +307,17 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       Town Houses growth (Streets, Close-packed Town, Village Clusters); HUD round 7 (14 themes)
 
 ## Backlog
+
+- [ ] **Day and night cycles** (from the user's `todos`)
+- [ ] More soldiers and siege: trebuchet, battering ram (breaks walls and gates), siege tower,
+      catapult, bow and arrow, crossbow (user's `todos`)
+- [ ] More from mining: a smithy that makes and uses metals; armour; metal-strengthened walls;
+      weapons (user's `todos`)
+- [ ] A building where soldiers' commands are learned: scout, patrol, group army, the horn that
+      calls fighters (user's `todos`)
+- [ ] Sawpits as "buildings cost 10 % less wood" (needs a cost effect)
+- [ ] Jump-in scenarios on the Highlands map; make it the default map once the user has tried it
+- [ ] Diplomacy, trade and limited resources between players (the user's direction for later)
 
 - [ ] Level looks for the Forester's Lodge and Mining Workshop (options first)
 - [ ] Construction site and sapling looks as lab options
