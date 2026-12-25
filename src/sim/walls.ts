@@ -106,6 +106,7 @@ function breach(world: World, segment: Structure, at: Vec2): void {
   keep(segment.from, p0);
   keep(p1, segment.to);
   world.structures.splice(i, 1, ...pieces);
+  world.breaches.push({ owner: segment.owner, from: { ...p0 }, to: { ...p1 }, tier: wallTier(segment) });
   world.events.push({ type: 'wallBreached', playerId: segment.owner, pos: { x: at.x, z: at.z } });
 }
 

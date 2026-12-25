@@ -215,7 +215,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     at?: Vec2,
     strict = false,
   ): void => {
-    const pos = at ?? (strict ? undefined : findSpot(world, me, kind, near, inTown(kind)));
+    // On its own ruin if it fell there (rebuilt where it stood).
+    const ruin = world.ruins.find(
+      (r) => r.owner === me && r.kind === kind && checkPlacement(world, me, kind, r.pos) === 'ok',
+    );
+    const pos = ruin?.pos ?? at ?? (strict ? undefined : findSpot(world, me, kind, near, inTown(kind)));
     if (!pos) return;
     const ids = nearest(workers(), pos, builders).map((u) => u.id);
     for (const id of ids) busy.add(id);
@@ -685,6 +689,37 @@ function townWorks(
   }
 }
 
+/** The wall kind of each tier (WALL_TIERS order). */
+const WALL_KINDS = ['fence', 'palisade', 'wallWalk', 'stoneFootWall', 'stoneWall'] as const;
+
+/**
+ * After an attack, once quiet (user: "rebuild after an attack: broken fences and gates first, then
+ * the rest"): one thing a second, while nothing else is going up: mend a breach with a wall of its
+ * tier (or the best it can build), then rebuild fallen gates, then towers, then the rest, each on
+ * its ruin, when the wood is there.
+ */
+function rebuild(world: World, me: PlayerId, mine: readonly Building[], out: Command[]): void {
+  if (mine.some((b) => !b.complete && b.kind !== 'roadDirt')) return;
+  for (const br of world.breaches) {
+    if (br.owner !== me) continue;
+    let kind: (typeof WALL_KINDS)[number] | undefined = WALL_KINDS[br.tier - 1];
+    if (!kind || !isBuildable(world, me, kind)) kind = 'fence';
+    if (!isBuildable(world, me, kind)) continue;
+    const points = [br.from, br.to];
+    if (checkLinePlacement(world, points, BUILDING_DEFS[kind].line?.width ?? 0.6, kind) !== 'ok') continue;
+    out.push({ type: 'placeLine', playerId: me, building: kind, points });
+    return;
+  }
+  const order = (k: BuildingKind): number => (k === 'gate' ? 0 : k === 'watchtower' ? 1 : 2);
+  const ruins = world.ruins.filter((r) => r.owner === me).sort((a, b) => order(a.kind) - order(b.kind));
+  for (const r of ruins) {
+    if (!isBuildable(world, me, r.kind) || !canAfford(world, me, BUILDING_DEFS[r.kind].cost)) continue;
+    if (checkPlacement(world, me, r.kind, r.pos) !== 'ok') continue;
+    out.push({ type: 'placeBuilding', playerId: me, building: r.kind, pos: { ...r.pos }, unitIds: [] });
+    return;
+  }
+}
+
 /** Towers out by the buildings beyond the wall, at most. */
 const MAX_OUTPOST_TOWERS = 2;
 
@@ -891,6 +926,7 @@ function warCouncil(
     busy.add(fixer.id);
     out.push({ type: 'build', playerId: me, unitIds: [fixer.id], buildingId: b.id });
   }
+  rebuild(world, me, mine, out);
   if (!bot.offense) return;
   const village = villageHall(world);
   if (!village) {

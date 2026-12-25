@@ -105,6 +105,8 @@ export class WorldView {
   private readonly nodes = new Map<EntityId, NodeView>();
   private readonly highlightScratch: Object3D[] = [];
   private readonly buildings = new Map<EntityId, BuildingView>();
+  /** Ruins of destroyed buildings (World.ruins), by where and when they fell. */
+  private readonly ruins = new Map<string, Object3D>();
   /** Each building's yard and the level it was built for. */
   private readonly foundations = new Map<EntityId, { level: number; root: Object3D }>();
   /** Working ranges (Forester's Lodge), shown when selected or hovered. */
@@ -173,6 +175,46 @@ export class WorldView {
       case 'goldPile':
         return new PileView(node, world);
     }
+  }
+
+  /** Ruins appear where buildings fell and go when built over or weathered (World.ruins). */
+  private syncRuins(world: World): void {
+    if (world.ruins.length === 0 && this.ruins.size === 0) return;
+    const live = new Set<string>();
+    for (const r of world.ruins) {
+      const key = `${r.kind}:${r.pos.x}:${r.pos.z}:${r.tick}`;
+      live.add(key);
+      if (this.ruins.has(key)) continue;
+      const fp = BUILDING_DEFS[r.kind].footprint;
+      let hx = 1.5;
+      let hz = 1.5;
+      for (const part of fp)
+        if (part.shape === 'rect') {
+          hx = Math.max(Math.abs(part.minX), part.maxX);
+          hz = Math.max(Math.abs(part.minZ), part.maxZ);
+        } else if (part.shape === 'circle') {
+          hx = hz = part.r + Math.max(Math.abs(part.x), Math.abs(part.z));
+        }
+      const obj = this.design.ruins.build({
+        kind: r.kind,
+        halfX: hx,
+        halfZ: hz,
+        level: r.level,
+        team: getPlayer(world, r.owner).color,
+        seed: r.tick,
+      });
+      obj.position.set(r.pos.x, terrainHeight(world.terrain, r.pos.x, r.pos.z), r.pos.z);
+      this.root.add(obj);
+      this.ruins.set(key, obj);
+    }
+    for (const [key, obj] of this.ruins)
+      if (!live.has(key)) {
+        this.root.remove(obj);
+        obj.traverse((o) => {
+          if (o instanceof Mesh) o.geometry.dispose();
+        });
+        this.ruins.delete(key);
+      }
   }
 
   private createBuildingView(building: Building, world: World): BuildingView {
@@ -510,6 +552,8 @@ export class WorldView {
 
     this.forest.end();
     this.ageRemains(f.dt);
+
+    this.syncRuins(world);
 
     // Buildings (new ones appear as construction sites)
     for (const building of world.buildings.values()) {

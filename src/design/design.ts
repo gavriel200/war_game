@@ -21,6 +21,7 @@ import {
 } from '../render/catalog/militaryHalls';
 import { BUILDER_VARIANTS, type BuilderVariant } from '../render/catalog/builders';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
+import { RUIN_STYLES, type RuinStyle } from '../render/catalog/ruins';
 import { FENCE_STYLES, type FenceStyle } from '../render/catalog/fences';
 import { FORESTER_VARIANTS, type ForesterVariant } from '../render/catalog/foresters';
 import { BUILDER_YARD_VARIANTS, type BuilderYardVariant } from '../render/catalog/builderYards';
@@ -92,6 +93,7 @@ export interface ActiveDesign {
   gold: GoldDepositStyle;
   trees: TreeStyle;
   fallenTrees: FallenTreeStyle;
+  ruins: RuinStyle;
   stone: StoneDepositStyle;
   ground: GroundStyle;
   roads: RoadStyle;
@@ -157,6 +159,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     gold: resolveVariant(GOLD_DEPOSIT_STYLES, pick('gold')),
     trees: resolveVariant(TREE_STYLES, pick('trees')),
     fallenTrees: resolveVariant(FALLEN_TREE_STYLES, pick('fallenTrees')),
+    ruins: resolveVariant(RUIN_STYLES, pick('ruins')),
     stone: resolveVariant(STONE_DEPOSIT_STYLES, pick('stone')),
     ground: resolveVariant(GROUND_STYLES, pick('ground')),
     roads: resolveVariant(ROAD_STYLES, pick('roads')),

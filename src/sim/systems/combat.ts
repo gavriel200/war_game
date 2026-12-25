@@ -108,6 +108,12 @@ function towerHeight(tower: Building): number {
 
 export function combatSystem(world: World): void {
   const scan = secondsToTicks(COMBAT.scanSeconds);
+  // Old ruins weather away.
+  if (world.tick % 100 === 0 && world.ruins.length > 0) {
+    const gone = world.tick - secondsToTicks(BUILDING_COMBAT.ruinSeconds);
+    for (let i = world.ruins.length - 1; i >= 0; i--)
+      if ((world.ruins[i]?.tick ?? 0) < gone) world.ruins.splice(i, 1);
+  }
   for (const unit of world.units.values()) {
     if (unit.cooldown > 0) unit.cooldown -= 1;
     if (unit.task.kind === 'drill') {
@@ -410,6 +416,9 @@ export function nearestEnemyBuilding(world: World, unit: Unit, range: number): B
  */
 export function destroyBuilding(world: World, b: Building): void {
   const pos = { ...b.pos };
+  // A finished building leaves its ruin (sites and lines leave only rubble).
+  if (b.complete && !b.line)
+    world.ruins.push({ kind: b.kind, owner: b.owner, pos: { ...pos }, level: b.level, tick: world.tick });
   dismantleBuilding(world, b, BUILDING_COMBAT.salvageShare, true);
   if (b.kind === 'gate') breachAt(world, pos, WALLS.breachWidth / 2);
   world.events.push({ type: 'buildingDestroyed', playerId: b.owner, buildingId: b.id, kind: b.kind, pos });

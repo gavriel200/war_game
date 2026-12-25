@@ -32,6 +32,7 @@ import {
 import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
+import { RUIN_STYLES } from '../render/catalog/ruins';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { BUILDER_YARD_VARIANTS } from '../render/catalog/builderYards';
@@ -877,6 +878,22 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, treeGrove(resolveVariant(TREE_STYLES, variantId)), 5.5);
     case 'fallenTrees':
       return fallingTrees(resolveVariant(FALLEN_TREE_STYLES, variantId), s);
+    case 'ruins': {
+      // Three ruins side by side: a storehouse, a stone barracks yard (level IV), a watchtower.
+      const style = resolveVariant(RUIN_STYLES, variantId);
+      const group = new Group();
+      const specs = [
+        { kind: 'storehouse' as const, halfX: 2.2, halfZ: 1.85, level: 2, x: -6.5 },
+        { kind: 'trainingYard' as const, halfX: 5.0, halfZ: 4.0, level: 4, x: 1.5 },
+        { kind: 'watchtower' as const, halfX: 1.6, halfZ: 1.6, level: 3, x: 9.5 },
+      ];
+      specs.forEach((sp, i) => {
+        const ruin = style.build({ ...sp, team: s.teamColor, seed: 11 + i * 7 });
+        ruin.position.x = sp.x;
+        group.add(ruin);
+      });
+      return showcase(s, group, 10, 0.6);
+    }
     case 'rocks': {
       const style = resolveVariant(ROCK_STYLES, variantId);
       const group = new Group();

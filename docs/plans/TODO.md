@@ -114,13 +114,13 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 **D. Town defense behaviour (AI and the player's town)**
 
-- [ ] **Measured response:** send only as many soldiers as the attack needs; the rest keep their
+- [x] **Measured response:** (done: the call to arms sends soldiers nearest the enemy until they are 1.5x its strength, more if it grows) send only as many soldiers as the attack needs; the rest keep their
       posts
-- [ ] **Take workers and scouts to safety** on an attack (the bell already shelters workers; add
+- [x] **Take workers and scouts to safety** (done: scouts out and about shelter at the bell; lookouts on posts stay) on an attack (the bell already shelters workers; add
       scouts, and check nobody is left out in the fields)
-- [ ] **Ruins:** a destroyed building leaves a ruin that shows what stood there, and part of its
+- [x] **Ruins:** (done: World.ruins, three looks in the lab's new Ruins category; salvage was already rubble on the ground) a destroyed building leaves a ruin that shows what stood there, and part of its
       resources can be taken back
-- [ ] **Rebuild after an attack:** broken fences and gates first, then the rest
+- [x] **Rebuild after an attack:** (done: the scripted town mends breaches, then gates, towers, the rest, each on its ruin) broken fences and gates first, then the rest
 - [ ] **More gates when needed** (the AI adds gates where its roads and workers cross the wall)
 - [ ] **Roads on the paths that matter** (to the woods, quarries and gates) so people move faster
 - [ ] **Trenches to slow attackers** in front of the ranged (towers and walls fire while they wade)
@@ -308,6 +308,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab pick: **Ruins** (new category: Charred Frame, Tumbled Walls, Marked Ground)
 
 - [ ] Lab review (ninth batch): 9 categories marked "Needs your review" with new options to pick:
       Mining Workshop, Storehouse (Crane Store), Forester, Scriptorium, Watchtower, Builder's Yard,

@@ -80,6 +80,44 @@ describe('the alarm bell', () => {
     expect(world.players[0]!.called).toEqual([]);
   });
 
+  it('the call to arms is measured: only enough soldiers for the threat, nearest first', () => {
+    const { world } = town();
+    const guards = [0, 1, 2, 3, 4, 5].map((i) => spawnUnit(world, 'clubman', 0, { x: -16 + i * 2, z: -6 }));
+    enqueueCommand(world, {
+      type: 'setPost',
+      playerId: 0,
+      unitIds: guards.map((g) => g.id),
+      post: 'guard',
+      points: [{ x: -12, z: -6 }],
+      radius: 4,
+    });
+    runTicks(world, 10);
+    world.players[0]!.rally = 'charge';
+    // One raider: about two clubmen answer (1.5x its strength), the rest keep their posts.
+    const raider = spawnUnit(world, 'clubman', 1, { x: 4, z: ALARM.radius.near - 3 });
+    raider.task = { kind: 'idle' };
+    runTicks(world, 22);
+    const called = world.players[0]!.called.length;
+    expect(called).toBeGreaterThanOrEqual(2);
+    expect(called).toBeLessThanOrEqual(3);
+    expect(guards.filter((g) => g.task.kind === 'guard').length).toBe(6 - called);
+    // A bigger band: more are called.
+    for (let i = 0; i < 2; i++)
+      spawnUnit(world, 'clubman', 1, { x: 6 + i, z: ALARM.radius.near - 3 }).task = { kind: 'idle' };
+    runTicks(world, 22);
+    expect(world.players[0]!.called.length).toBeGreaterThan(called);
+  });
+
+  it('scouts out in the field shelter at the bell; a lookout on its post stays', () => {
+    const { world } = town();
+    const out = spawnUnit(world, 'scout', 0, { x: 10, z: -4 });
+    out.task = { kind: 'idle' };
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: ALARM.radius.near - 2 });
+    raider.task = { kind: 'idle' };
+    runTicks(world, 11);
+    expect(out.task.kind).toBe('rest');
+  });
+
   it('a scout on a lookout post rings the bell for enemies it sees far out', () => {
     const { world, worker } = town();
     const scout = spawnUnit(world, 'scout', 0, { x: 0, z: 30 });
