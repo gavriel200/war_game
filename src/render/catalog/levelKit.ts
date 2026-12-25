@@ -6,6 +6,7 @@
  * the numbers to go: the level shows in the UI).
  */
 import {
+  Box3,
   BoxGeometry,
   type BufferGeometry,
   ConeGeometry,
@@ -70,6 +71,42 @@ export class Kit {
       wrap.add(...sub.smokes.splice(0));
       this.smokes.push(wrap);
     }
+    return this;
+  }
+
+  /**
+   * Builds `fn`'s pieces (a station, a person) and moves them outward from the
+   * building's centre by `fx`, `fz` (1 = where drawn): a yard made bigger keeps
+   * every prop its size but spaces the stations out (user: "make bigger so we can
+   * space things out").
+   */
+  spread(fx: number, fz: number, fn: (k: Kit) => void): this {
+    const sub = new Kit();
+    fn(sub);
+    const box = new Box3();
+    for (const p of sub.parts) {
+      p.computeBoundingBox();
+      if (p.boundingBox) box.union(p.boundingBox);
+    }
+    for (const o of sub.smokes) box.union(new Box3().setFromObject(o));
+    if (box.isEmpty()) return this;
+    const dx = ((box.min.x + box.max.x) / 2) * (fx - 1);
+    const dz = ((box.min.z + box.max.z) / 2) * (fz - 1);
+    if (sub.parts.length > 0) this.parts.push(mergeParts(sub.parts.splice(0)).translate(dx, 0, dz));
+    if (sub.smokes.length > 0) {
+      const wrap = new Group();
+      wrap.position.set(dx, 0, dz);
+      wrap.add(...sub.smokes.splice(0));
+      this.smokes.push(wrap);
+    }
+    return this;
+  }
+
+  /** Builds `fn`'s pieces and lifts them `y` m (merged into this kit; no live objects). */
+  raised(y: number, fn: (k: Kit) => void): this {
+    const sub = new Kit();
+    fn(sub);
+    if (sub.parts.length > 0) this.parts.push(mergeParts(sub.parts.splice(0)).translate(0, y, 0));
     return this;
   }
 

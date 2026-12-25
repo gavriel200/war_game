@@ -83,7 +83,7 @@ describe('watchtowers', () => {
       unitIds: [...slingers.map((u) => u.id), clubman.id],
       buildingId: tower.id,
     });
-    runUntil(world, () => isInside(slingers[0]!) && isInside(slingers[1]!), 600);
+    runUntil(world, () => isInside(slingers[0]!), 600);
     expect(slingers.filter((u) => u.task.kind === 'garrison')).toHaveLength(WATCHTOWER.garrison[0]);
     expect(clubman.task.kind).toBe('idle');
     // An enemy just past a slinger's reach on level ground, but within it from the tower.

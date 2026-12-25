@@ -548,7 +548,12 @@ export const GATE_VARIANTS: readonly GateVariant[] = [
 // ---------------------------------------------------------------- watchtowers
 
 export interface WatchtowerVariant extends VariantMeta {
-  build(teamColor: number): { root: Group; setLevel(level: number, upgrading: boolean): void };
+  build(teamColor: number): {
+    root: Group;
+    setLevel(level: number, upgrading: boolean): void;
+    /** Lights the signal fire while the watch sees the enemy (options without one leave it out). */
+    setSignal?(on: boolean): void;
+  };
 }
 
 /** A lookout deck at height `y` with a rail, a team band and a roof. */

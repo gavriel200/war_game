@@ -7,7 +7,7 @@
  *
  * Coordinates are the building's (door side +z); low pieces stay inside `BUILDING_DEFS.ranch`.
  */
-import { CylinderGeometry, type Group, SphereGeometry } from 'three';
+import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'three';
 import {
   type HorseVariant,
   hayStack,
@@ -35,6 +35,7 @@ import {
   TIMBER,
   TIMBER_DARK,
 } from './levelKit';
+import { tradeSign } from './signs';
 import { enclosure, type FenceKind } from './yardKit';
 import { riderOn, type YardJob, type YardLook, yardPerson } from './yardPeople';
 
@@ -46,14 +47,17 @@ const WHITE_RAIL = 0xeee8d8;
 const HAY = 0xd9b765;
 const WATER = 0x4a7ab8;
 const LEATHER = 0x6a3e22;
-const PLOT = { minX: -4.32, maxX: 4.32, minZ: -3.52, maxZ: 3.52 };
+const PLOT = { minX: -5.52, maxX: 5.52, minZ: -4.52, maxZ: 4.52 };
+/** The grounds' spread (the plot grew from 8.8 × 7.2 m to 11.2 × 9.2 m: "make bigger so we can space things out"). */
+const FX = 5.6 / 4.4;
+const FZ = 4.6 / 3.6;
 const FENCES: readonly FenceKind[] = ['rope', 'wattle', 'rail', 'rail', 'stoneFoot'];
 
 /** The track: an oval round (CX, CZ), RX × RZ. */
-const CX = 0.3;
-const CZ = 0.75;
-const RX = 3.3;
-const RZ = 1.95;
+const CX = 0.4;
+const CZ = 1.2;
+const RX = 4.2;
+const RZ = 2.3;
 
 function oval(rx: number, rz: number, n = 20): [number, number][] {
   return Array.from({ length: n }, (_, i) => {
@@ -393,57 +397,91 @@ function watchers(k: Kit, team: number, level: number): void {
 export function ridingGrounds(team: number, horse: HorseVariant): RanchModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(8.6, 0.02, 7.0, 0x6f8a46, 0, 0.01, 0);
-  ground.box(1.3, 0.02, 1.3, 0xa39a88, 0, 0.02, 2.9);
+  ground.box(11.0, 0.02, 9.0, 0x6f8a46, 0, 0.01, 0);
+  // The ranch's signs: a big horseshoe board hanging out over the corner, a small one on the gate.
+  tradeSign(ground, 'horseshoe', { x: 5.45, z: 4.45, height: 3.6, team });
+  gateShoe(ground, 0, 4.52);
   d.from(1, ground);
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
     enclosure(k, FENCES[level - 1] ?? 'rail', PLOT, [-0.65, 0.65]);
     track(k, level >= 2);
     if (level >= 3) innerRail(k, level >= 4);
-    stable(k, team, level);
-    workCorner(k, team, level);
+    k.spread(FX, FZ, (g) => stable(g, team, level));
+    k.spread(FX, FZ, (g) => workCorner(g, team, level));
     schooling(k, team, horse, level);
-    watchers(k, team, level);
-    trough(k, -3.4, 2.9, level);
+    k.spread(FX, FZ, (g) => watchers(g, team, level));
+    k.spread(FX, FZ, (g) => trough(g, -3.4, 2.9, level));
     if (level >= 3) {
       ridden(k, horse, team, 3, 0, 'soldier', 61);
-      hand(k, team, 'tend', -2.7, 2.6, -Math.PI / 2, 'groom', 34);
-      k.cyl(0.06, 1.0, TIMBER_DARK, -2.25, 0.5, 2.25, undefined, 6);
+      k.spread(FX, FZ, (g) => hand(g, team, 'tend', -2.7, 2.6, -Math.PI / 2, 'groom', 34));
+      k.cyl(0.06, 1.0, TIMBER_DARK, -2.85, 0.5, 2.9, undefined, 6);
     }
     if (level >= 4) ridden(k, horse, team, 1, 8, 'groom', 62);
     if (level >= 5) ridden(k, horse, team, 4, 15, 'soldier', 63);
-    if (level >= 2)
-      k.attach(
-        yardPerson({
-          job: 'carry',
-          look: 'carter',
-          path: [
-            [-3.9, -1.9],
-            [3.9, -1.9],
-            [3.9, -1.8],
-            [-3.9, -1.8],
-          ],
-          seed: 35,
-          team,
-        }),
-      );
+    // The hay crane by the stable loft, there from the start and better made with the stable.
+    hayCrane(k, -4.95, -1.6, level);
     d.only(level, k);
   }
-  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -4.2, 1.0, -3.5, -2.0, 2.6));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -5.35, 1.3, -4.45, -2.6, 2.6));
   const done = d.done();
   const root = done.root as Group;
   return {
     root,
-    // The herd (the ranch's horses) waits along the back by the stable.
+    // The herd (the ranch's horses) stands nose-in along the stable front, well apart.
     setHorses: paddockHorses(root, horse, team, [
-      [-3.4, -1.55, 0.3],
-      [-2.4, -1.6, -0.2],
-      [-1.4, -1.5, 0.2],
-      [1.3, -1.45, -0.3],
-      [2.4, -1.5, 0.25],
-      [3.6, -1.55, -0.2],
+      [-4.2, -2.05, Math.PI + 0.1],
+      [-3.25, -2.05, Math.PI - 0.08],
+      [-2.3, -2.05, Math.PI + 0.05],
+      [-1.35, -2.05, Math.PI - 0.1],
+      [-0.4, -2.05, Math.PI + 0.08],
+      [0.55, -2.05, Math.PI - 0.05],
     ]),
     setLevel: done.setLevel,
   };
+}
+
+/** A small iron horseshoe on the gate's top rail (on the yard's front edge, at x). */
+function gateShoe(k: Kit, x: number, z: number): void {
+  k.box(0.5, 0.42, 0.05, PLANK, x, 1.75, z);
+  k.add(
+    new TorusGeometry(0.13, 0.035, 5, 12, Math.PI * 1.25),
+    IRON,
+    [x, 1.76, z + 0.04],
+    [0, 0, -Math.PI * 0.125],
+  );
+  for (const s of [-1, 1]) k.box(0.05, 0.6, 0.05, TIMBER_DARK, x + s * 0.27, 1.6, z);
+}
+
+/**
+ * The hay crane (user: "done like the crane for hay, just have it there nice"): a tall post with
+ * a braced jib over the loft and a bale swinging on its rope. I–II a rough pole and a rope over a
+ * fork; III on a block and tackle; IV–V a squared, roofed crane with a winch drum.
+ */
+function hayCrane(k: Kit, x: number, z: number, level: number): void {
+  const h = level >= 4 ? 3.4 : 3.0;
+  const fine = level >= 3;
+  // Its jib reaches toward the front, over the free strip beside the track.
+  k.group(x, z, -Math.PI / 2, (g) => {
+    if (fine) g.box(0.2, h, 0.2, TIMBER_DARK, 0, h / 2, 0);
+    else g.cyl(0.09, h, LOGS[0], 0, h / 2, 0, undefined, 7);
+    g.box(0.36, 0.2, 0.36, level >= 5 ? STONE : TIMBER_DARK, 0, 0.1, 0);
+    // The jib reaching out over the track side, and its brace.
+    g.box(1.7, 0.12, 0.12, fine ? TIMBER : LOGS[1], 0.8, h - 0.15, 0);
+    g.box(0.08, 1.2, 0.08, TIMBER_DARK, 0.42, h - 0.62, 0, [0, 0, -0.75]);
+    if (level >= 4) {
+      g.gable(0.5, 0.6, h + 0.02, 0.3, SHINGLE, 0, 0, 'x');
+      g.cyl(0.14, 0.4, TIMBER, 0.0, 1.0, 0.28, [Math.PI / 2, 0, 0], 8);
+      g.box(0.04, 0.4, 0.04, IRON, 0.18, 1.0, 0.5);
+    }
+    if (fine) g.cyl(0.07, 0.08, IRON, 1.55, h - 0.28, 0, [Math.PI / 2, 0, 0], 8);
+    g.moving(1.55, h - 0.3, 0, { kind: 'swing', axis: 'z', amp: 0.1, period: 3.4 }, (r) => {
+      const drop = h * 0.5;
+      r.cyl(0.012, drop, 0xc9b48a, 0, -drop / 2, 0, undefined, 4);
+      r.box(0.55, 0.38, 0.4, HAY, 0, -drop - 0.19, 0);
+      r.box(0.57, 0.04, 0.42, 0xb8963e, 0, -drop - 0.1, 0);
+    });
+    // Hay waiting at its foot.
+    g.box(0.6, 0.4, 0.45, HAY, 1.0, 0.2, -0.3);
+  });
 }

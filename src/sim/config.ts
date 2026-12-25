@@ -978,9 +978,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Melee militia: trains clubmen and spearmen; researches melee; soldiers drill here. */
   trainingYard: {
-    radius: 4.8,
+    radius: 6.0,
     // Every Training Yard option fits inside this (gate facing +z).
-    footprint: [{ shape: 'rect', minX: -4.0, maxX: 4.0, minZ: -3.2, maxZ: 3.2 }],
+    footprint: [{ shape: 'rect', minX: -5.0, maxX: 5.0, minZ: -4.0, maxZ: 4.0 }],
     dropOff: [],
     storage: {},
     population: 6,
@@ -1000,9 +1000,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Ranged militia: militia walk in and come out slingers or javelineers; researches ranged. */
   throwingRange: {
-    radius: 5.2,
+    radius: 6.3,
     // Every Throwing Range option fits inside this (open side facing +z).
-    footprint: [{ shape: 'rect', minX: -4.4, maxX: 4.4, minZ: -2.8, maxZ: 2.8 }],
+    footprint: [{ shape: 'rect', minX: -5.4, maxX: 5.4, minZ: -3.4, maxZ: 3.4 }],
     dropOff: [],
     storage: {},
     population: 4,
@@ -1171,9 +1171,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** A horse ranch: a worker sent there wrangles wild horses; two or more breed foals. */
   ranch: {
-    radius: 5.6,
+    radius: 7.0,
     // Every ranch option fits inside this (gate facing +z): a stable and a paddock.
-    footprint: [{ shape: 'rect', minX: -4.4, maxX: 4.4, minZ: -3.6, maxZ: 3.6 }],
+    footprint: [{ shape: 'rect', minX: -5.6, maxX: 5.6, minZ: -4.6, maxZ: 4.6 }],
     dropOff: [],
     storage: {},
     population: 2,
@@ -1295,7 +1295,8 @@ export const MOVE_BUILDING = {
  */
 export const WATCHTOWER = {
   height: [3, 3.6, 4.2, 4.8, 5.5],
-  garrison: [2, 3, 4, 5, 6],
+  // The crew per level (user, 2026-12-25: "starting at 1 for I–II, then 2 at III–IV, and 3 at V").
+  garrison: [1, 1, 2, 2, 3],
 } as const;
 
 /**

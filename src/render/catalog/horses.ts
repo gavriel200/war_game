@@ -775,13 +775,16 @@ export function paddockHorses(
 ): (n: number) => void {
   const herd = spots.map(([x, z, yaw], i) => {
     const h = horse.build(team, i);
-    h.root.position.set(x, 0, z);
-    h.root.rotation.y = yaw;
+    // The turn sits on a wrapper: the horse's own animation drives its root.
+    const spot = new Group();
+    spot.position.set(x, 0, z);
+    spot.rotation.y = yaw;
     h.root.scale.setScalar(0.8);
     h.animate(i * 0.37, false);
-    h.root.visible = false;
-    root.add(h.root);
-    return h.root;
+    spot.add(h.root);
+    spot.visible = false;
+    root.add(spot);
+    return spot;
   });
   return (n) => herd.forEach((h, i) => (h.visible = i < n));
 }
