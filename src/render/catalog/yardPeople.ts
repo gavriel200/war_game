@@ -31,7 +31,9 @@ export type YardJob =
   | 'strike'
   | 'thrust'
   | 'throw'
-  | 'sling';
+  | 'sling'
+  /** Sitting on a bench or a log about 0.4 m high (resting, watching the drill, at table). */
+  | 'sit';
 
 /** Who they are: the clothes of their trade. */
 export type YardLook = 'labourer' | 'smith' | 'scholar' | 'groom' | 'carter' | 'woman' | 'soldier';
@@ -137,6 +139,8 @@ function actionFor(job: YardJob): HumanAction {
       return 'mine';
     case 'walk':
       return 'walk';
+    case 'sit':
+      return 'idle';
     default:
       return job;
   }
@@ -172,6 +176,21 @@ export function along(
     rest -= len;
   }
   return { x: 0, z: 0, yaw: 0 };
+}
+
+/** Bends the idle pose into sitting: thighs forward level, shins down, hips lowered onto a 0.4 m seat. */
+function sitDown(model: ReturnType<typeof createHumanRig>): void {
+  const j = model.joints;
+  for (const [hip, knee, spread] of [
+    [j.lHip, j.lKnee, -0.12],
+    [j.rHip, j.rKnee, 0.12],
+  ] as const) {
+    hip.rotation.set(-1.5, 0, spread);
+    knee.rotation.set(1.45, 0, 0);
+  }
+  j.lAnkle.rotation.set(0, 0, 0);
+  j.rAnkle.rotation.set(0, 0, 0);
+  j.hips.position.y = model.hipHeight - 0.27;
 }
 
 /** A working person for a yard (see the module comment). */
@@ -230,8 +249,21 @@ export function yardPerson(spec: YardPersonSpec): Object3D {
       load: 'wood',
       blow: Math.floor(time / 1.5 - 0.4),
     });
+    if (job === 'sit') sitDown(model);
     body.updateMatrixWorld(true);
     batch.update();
   };
   return holder;
+}
+
+/**
+ * A rider for a horse that walks by itself (ranch yards): a real person in the saddle pose, set
+ * so the hips sit at `saddle` (the horse's own units); static, the horse carries it.
+ */
+export function riderOn(saddle: number, look: YardLook, team: number, seed: number): Object3D {
+  const model = createHumanRig(DEFAULT_PROPORTIONS, 'none');
+  dressHuman(model, outfit(look, team, seed));
+  animateHuman(model, { action: 'idle', walkPhase: 0, swing: 0, time: seed, mounted: true });
+  model.root.position.y = saddle - model.hipHeight;
+  return model.root;
 }

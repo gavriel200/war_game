@@ -982,9 +982,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Melee militia: trains clubmen and spearmen; researches melee; soldiers drill here. */
   trainingYard: {
-    radius: 3.8,
+    radius: 4.8,
     // Every Training Yard option fits inside this (gate facing +z).
-    footprint: [{ shape: 'rect', minX: -3.2, maxX: 3.2, minZ: -2.6, maxZ: 2.6 }],
+    footprint: [{ shape: 'rect', minX: -4.0, maxX: 4.0, minZ: -3.2, maxZ: 3.2 }],
     dropOff: [],
     storage: {},
     population: 6,
@@ -1004,9 +1004,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Ranged militia: militia walk in and come out slingers or javelineers; researches ranged. */
   throwingRange: {
-    radius: 3.9,
+    radius: 5.2,
     // Every Throwing Range option fits inside this (open side facing +z).
-    footprint: [{ shape: 'rect', minX: -3.4, maxX: 3.4, minZ: -2.4, maxZ: 2.4 }],
+    footprint: [{ shape: 'rect', minX: -4.4, maxX: 4.4, minZ: -2.8, maxZ: 2.8 }],
     dropOff: [],
     storage: {},
     population: 4,
@@ -1048,9 +1048,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * the workers' crafts: walking, carrying, sledges and carts, toughness.
    */
   guildHall: {
-    radius: 3.1,
+    radius: 3.4,
     // Every Workers' Guild option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.5, maxX: 2.5, minZ: -2.1, maxZ: 2.1 }],
+    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1175,9 +1175,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** A horse ranch: a worker sent there wrangles wild horses; two or more breed foals. */
   ranch: {
-    radius: 4.4,
+    radius: 5.6,
     // Every ranch option fits inside this (gate facing +z): a stable and a paddock.
-    footprint: [{ shape: 'rect', minX: -3.6, maxX: 3.6, minZ: -3.0, maxZ: 3.0 }],
+    footprint: [{ shape: 'rect', minX: -4.4, maxX: 4.4, minZ: -3.6, maxZ: 3.6 }],
     dropOff: [],
     storage: {},
     population: 2,
@@ -1219,8 +1219,8 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** A watchtower: throwers posted inside (up to its garrison) shoot from its height. */
   watchtower: {
-    radius: 1.7,
-    footprint: [{ shape: 'rect', minX: -1.3, maxX: 1.3, minZ: -1.3, maxZ: 1.3 }],
+    radius: 2.1,
+    footprint: [{ shape: 'rect', minX: -1.6, maxX: 1.6, minZ: -1.6, maxZ: 1.6 }],
     dropOff: [],
     storage: {},
     population: 0,

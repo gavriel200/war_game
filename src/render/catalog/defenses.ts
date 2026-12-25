@@ -9,6 +9,7 @@
  * Gates sit across a wall running along x (doors face +z); watchtowers grow
  * a storey's worth per level, timber to stone, inside their 1.8 m footprint.
  */
+import { wardensTower } from './wardensTower';
 import { BoxGeometry, type BufferGeometry, CylinderGeometry, Group, type Object3D } from 'three';
 import { mergeParts, painted, shadeVertical } from '../models/geometryKit';
 import {
@@ -842,6 +843,15 @@ export const WATCHTOWER_VARIANTS: readonly WatchtowerVariant[] = [
     round: 3,
     levels: 5,
     build: stoneWatch,
+  },
+  {
+    id: 'wardens-tower',
+    name: "Warden's Tower",
+    description:
+      'Log to Round Stone done again by hand, every level taller and wider (deck 2.8 → 5.8 m), always a way in you can see and the watch in plain view at a low parapet, one walking the deck: I a log lookout on four legs with a ladder; II a boarded room with a door at the foot, the deck under a thatched roof; III a timber-framed tower on a stone plinth, steps to the door, an overhanging deck on brackets, a brazier; IV stone below and timber above, an outside stair to a raised door, a hoarding under slate with a bell; V all stone, an arched door with banners, a crenellated top, a stair turret, a beacon and a guard at the door.',
+    round: 4,
+    levels: 5,
+    build: wardensTower,
   },
 ];
 

@@ -55,6 +55,25 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       the findings into AI settings for enemies and allies → [plans/DEFENSE_SIMS.md](DEFENSE_SIMS.md).
       Done: trials harness, /trials.html replay, 1,344 battles, ai/doctrine.ts applied to the bot
       and raids
+- [ ] **Lab notes (seventh batch) + the user's general design notes (2026-12-25):** every building
+      easy to tell apart (shape and props), bigger plots where cramped, props that **evolve** with
+      the level (a standing dummy → a swinging quintain; new stations, never the same prop reused),
+      more animated people that grow with it. Per category: workshop (mine-tunnel props, big stones,
+      pick racks), storehouse (the crane → store house 10, storage grows), forester (option 5 in 3
+      levels), scriptorium (few props at first, study grows), watchtower (option 6 idea, every level
+      bigger, an entrance, a visible sentry, style of 5's III–V), builder yard (original with
+      better buildings, people at the props, animation), ranch (7, more room), training yard and
+      throwing range (more room, evolving props, benches), guild hall (benches and job post kept,
+      no reused props, bolder evolution), warehouse (general store, not a market), wallwright
+      (option 8's props, each level shows what it unlocks), woodcutters (no reuse between levels)
+- [ ] **Town growth as a street network (user, 2026-12-25):** roads out of the town centre, streets
+      branching off them at random, houses packed along the streets from the centre outward, people
+      walking the streets; slow growth from dirt huts, capped at the hall's level; streets improve
+      too (track → gravel → cobbles)
+- [ ] **Defense sims, round 2 (user, 2026-12-25):** soldiers stand posts and walk visible patrols,
+      and **all** go to defend when the town is attacked (alarm); more options and randomized
+      soldier posts and roads; score = least damage to the town; find the best use of slingers on
+      towers, scouts, AI priorities; the AI plays the game (gathers, builds) during the trial
 - [ ] **Allied AI** (from the trials): a friendly town sends its reserve to a neighbour under attack;
       trial how much and when; rival towns using the defense doctrine
 - [ ] **Town Hall yard:** the only building without a work-yard option (its levels dressing is

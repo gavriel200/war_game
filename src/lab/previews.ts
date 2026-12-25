@@ -270,7 +270,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'ranch': {
       const variant = resolveVariant(RANCH_VARIANTS, variantId);
       if (variant.levels)
-        return levelRow(s, 8.4, variant.levels, () => {
+        return levelRow(s, 9.8, variant.levels, () => {
           const m = variant.build(s.teamColor, s.design.horse);
           m.setHorses(4);
           return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
@@ -333,7 +333,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'watchtower': {
       const variant = resolveVariant(WATCHTOWER_VARIANTS, variantId);
-      return levelRow(s, 3.6, 5, () => variant.build(s.teamColor));
+      return levelRow(s, 4.3, 5, () => variant.build(s.teamColor));
     }
     case 'militia': {
       // Each kind in its attack (club, spear, javelin, sling), offset so they don't move in step.
@@ -433,7 +433,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         drills.push(drill);
         return { root: model.root, setLevel: (l, up) => model.setLevel?.(l, up) };
       };
-      const preview = variant.levels ? levelRow(s, 7.6, variant.levels, make) : showcase(s, make().root, 4.6);
+      const preview = variant.levels ? levelRow(s, 9.8, variant.levels, make) : showcase(s, make().root, 4.6);
       // Each level shows its trainees further along: recruits at I, drilled men by V, shields from IV.
       const kinds: readonly MilitiaKind[] =
         category === 'trainingYard'
@@ -556,7 +556,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'guildHall': {
       const variant = resolveVariant(GUILD_HALL_VARIANTS, variantId);
-      return levelRow(s, 5.9, 5, () => variant.build(s.teamColor));
+      return levelRow(s, 6.6, 5, () => variant.build(s.teamColor));
     }
     case 'wallwright': {
       // Yards that follow research show each level with a little more of it learned.
@@ -1341,6 +1341,15 @@ function levelRow(s: PreviewSettings, spacing: number, count: number, make: () =
   const across = { x: Math.cos(azimuth), z: -Math.sin(azimuth) };
   const group = new Group();
   const copies: Leveled[] = [];
+  // `?level=N` shows that level alone, up close (screenshots, reviews).
+  const only =
+    typeof location === 'undefined' ? 0 : Number(new URLSearchParams(location.search).get('level') ?? 0);
+  if (only >= 1 && only <= count) {
+    const copy = make();
+    copy.setLevel(only, false);
+    group.add(copy.root);
+    return showcase(s, group, spacing * 0.62, 0.42, 0.72, azimuth);
+  }
   for (let level = 1; level <= count; level++) {
     const copy = make();
     copy.setLevel(level, false);
