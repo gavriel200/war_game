@@ -41,7 +41,7 @@ import {
   trenchLines,
 } from './townPlanner';
 import type { Command } from '../commands';
-import { BUILDING_DEFS, HORSES, TICK_RATE, WATCHTOWER } from '../config';
+import { BUILDING_DEFS, HORSES, TICK_RATE, UNIT_DEFS, WATCHTOWER } from '../config';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { canAfford, storageFree, storedTotal } from '../storage';
 import { isUnlocked, researchedAt, TECH_DEFS, type TechId, techState } from '../tech';
@@ -68,7 +68,14 @@ export interface Milestones {
   hallLevel4?: number;
   people10?: number;
   people20?: number;
+  /** The first fighter trained. */
+  firstSoldier?: number;
+  /** ARMY_READY fighters at once: enough to meet the first raid (sets the raid clock: RAIDS). */
+  armyReady?: number;
 }
+
+/** Fighters that count as an army ready for the first raid (its band is 2: see RAIDS.bands). */
+export const ARMY_READY = 3;
 
 export interface WoodAgeBot {
   readonly player: PlayerId;
@@ -828,7 +835,7 @@ const MAX_YARDS = 3;
 const STRIKE_EXTRA_MELEE = 12;
 /** The strike force sets out when its worth is this many times the village's defenders'. */
 const STRIKE_ODDS = 2;
-/** …and has at least this many fighters. */
+/** â€¦and has at least this many fighters. */
 const STRIKE_MIN = 8;
 /**
  * Throwers in a tower count this many times over: they shoot from the
@@ -995,6 +1002,9 @@ function record(bot: WoodAgeBot, world: World, mine: readonly Building[], units:
   if (m.hallLevel4 === undefined && level >= 4) m.hallLevel4 = t;
   if (m.people10 === undefined && people >= 10) m.people10 = t;
   if (m.people20 === undefined && people >= 20) m.people20 = t;
+  const fighters = units.filter((u) => UNIT_DEFS[u.kind].damage > 0).length;
+  if (m.firstSoldier === undefined && fighters > 0) m.firstSoldier = t;
+  if (m.armyReady === undefined && fighters >= ARMY_READY) m.armyReady = t;
 }
 
 function nearest(units: readonly Unit[], to: Vec2, count: number): Unit[] {

@@ -9,9 +9,9 @@
  * tuned with).
  */
 import { describe, expect, it } from 'vitest';
-import { createWoodAgeBot, type Milestones, think, type WoodAgeBot } from './ai/woodAgeBot';
+import { ARMY_READY, createWoodAgeBot, type Milestones, think, type WoodAgeBot } from './ai/woodAgeBot';
 import { enqueueCommand } from './commands';
-import { secondsToTicks } from './config';
+import { RAIDS, secondsToTicks } from './config';
 import { createStartingScenario } from './scenario';
 import { runTicks } from './testUtils';
 import type { World } from './world';
@@ -90,4 +90,20 @@ describe('pacing', () => {
       }
     });
   }
+
+  // The first raid comes a few minutes after the best play has an army (RAIDS.firstSeconds): the
+  // militia bot, playing briskly with raids off, must have ARMY_READY fighters before it opens.
+  it('the best play has an army before the first raid can come', { timeout: 120_000 }, () => {
+    const world = createStartingScenario(1);
+    world.raids.on = false;
+    const bot = createWoodAgeBot(0, { militia: true });
+    for (let s = 0; s < RAIDS.firstSeconds[0] && bot.milestones.armyReady === undefined; s++) {
+      for (const c of think(bot, world)) enqueueCommand(world, c);
+      runTicks(world, secondsToTicks(1));
+    }
+    const ready = bot.milestones.armyReady;
+    expect(ready, `${ARMY_READY} fighters before ${clock(RAIDS.firstSeconds[0])}`).toBeDefined();
+    // Some slack, but not so much that the raid stops mattering.
+    expect(ready ?? 0).toBeGreaterThan(RAIDS.firstSeconds[0] - 15 * 60);
+  });
 });
