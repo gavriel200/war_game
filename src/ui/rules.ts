@@ -26,11 +26,8 @@ export interface PostRow {
 export interface RulesView {
   /** Raids from the enemy village: on, seconds to the next band, bands so far; village standing. */
   raids: { on: boolean; nextIn: number; wave: number; village: boolean };
-  idleHome: boolean;
   /** The alarm bell: the rule, whether it rings now and how many it sent in. */
   alarm: { mode: AlarmMode; ringing: boolean; sheltered: number };
-  /** Villagers resting in a town hall now. */
-  resting: number;
   posts: PostRow[];
 }
 
@@ -46,14 +43,9 @@ export function rulesView(world: World, player: PlayerId): RulesView {
   if (!p)
     return {
       raids,
-      idleHome: false,
       alarm: { mode: 'off', ringing: false, sheltered: 0 },
-      resting: 0,
       posts: [],
     };
-  let resting = 0;
-  for (const u of world.units.values())
-    if (u.owner === player && u.task.kind === 'rest' && u.task.phase === 'inside') resting++;
   const hall = [...world.buildings.values()].find((b) => b.owner === player && b.kind === 'townHall');
   const posts = p.posts.map((post) => {
     const units = onPost(world, post);
@@ -74,5 +66,5 @@ export function rulesView(world: World, player: PlayerId): RulesView {
     };
   });
   const alarm = { mode: p.alarm, ringing: p.alarmQuiet >= 0, sheltered: p.sheltered.length };
-  return { raids, idleHome: p.idleHome, alarm, resting, posts };
+  return { raids, alarm, posts };
 }

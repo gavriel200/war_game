@@ -177,12 +177,8 @@ export const COMBAT = {
   meleeSlack: 0.3,
 } as const;
 
-/**
- * Standing orders (systems/posts.ts): a guard post's default radius (m) and
- * the most points a patrol has; idle villagers go home after
- * `homeAfterSeconds` with nothing to do (when the player's rule is on).
- */
-export const POSTS = { guardRadius: 10, maxPatrolPoints: 8, homeAfterSeconds: 25 } as const;
+/** Standing orders (systems/posts.ts): a guard post's default radius (m) and the most points a patrol has. */
+export const POSTS = { guardRadius: 10, maxPatrolPoints: 8 } as const;
 
 /** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
 export const RESOURCE_AREA = { link: 4 } as const;

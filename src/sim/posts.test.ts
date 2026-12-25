@@ -3,7 +3,7 @@ import { enqueueCommand } from './commands';
 import { POSTS } from './config';
 import { distance } from './core/vec2';
 import { createTestWorld, runTicks, runUntil } from './testUtils';
-import { addPlayer, isInside, spawnBuilding, spawnUnit } from './world';
+import { addPlayer, spawnUnit } from './world';
 
 function setup() {
   const world = createTestWorld();
@@ -86,28 +86,5 @@ describe('guard posts and patrols', () => {
     runTicks(world, 2);
     expect(world.players[0]!.posts).toHaveLength(0);
     expect(a.task.kind).toBe('idle');
-  });
-});
-
-describe('idle villagers go home', () => {
-  it('an idle worker walks into the town hall and waits inside; called out, it comes out to work', () => {
-    const world = setup();
-    const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
-    const w = spawnUnit(world, 'worker', 0, { x: 8, z: 8 });
-    runUntil(world, () => isInside(w), 20 * (POSTS.homeAfterSeconds + 20));
-    expect(w.task.kind).toBe('rest');
-    enqueueCommand(world, { type: 'callOut', playerId: 0, buildingId: hall.id, gather: false });
-    runTicks(world, 2);
-    expect(isInside(w)).toBe(false);
-    expect(w.task.kind).toBe('idle');
-  });
-
-  it('with the rule off they stay where they are', () => {
-    const world = setup();
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
-    enqueueCommand(world, { type: 'setIdleHome', playerId: 0, on: false });
-    const w = spawnUnit(world, 'worker', 0, { x: 8, z: 8 });
-    runTicks(world, 20 * (POSTS.homeAfterSeconds + 10));
-    expect(w.task.kind).toBe('idle');
   });
 });

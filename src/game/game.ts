@@ -469,7 +469,6 @@ export class Game {
         },
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
         onForestRules: (rules) => this.issue({ type: 'setForestRules', playerId: LOCAL_PLAYER, ...rules }),
-        onIdleHome: (on) => this.issue({ type: 'setIdleHome', playerId: LOCAL_PLAYER, on }),
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
         onRaids: (on) => this.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on }),
         onAlarm: (mode) => this.issue({ type: 'setAlarm', playerId: LOCAL_PLAYER, mode }),

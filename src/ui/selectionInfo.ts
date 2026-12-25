@@ -173,7 +173,7 @@ export interface BuildingDetail {
   fits: FitOffer[];
   /** Storehouses: which resources it takes (toggles); null for other buildings. */
   filter: { resource: ResourceType; on: boolean }[] | null;
-  /** Town halls: villagers resting inside (they can be called out); null for other buildings. */
+  /** Town halls: villagers sheltering inside from the bell (they can be called out); null for other buildings. */
   resting: number | null;
   /** Your own town hall: the banners you can fly over it and the one flying (null elsewhere). */
   banner: BannerChoice | null;
@@ -402,8 +402,8 @@ function activityOf(world: World, unit: Unit): { activity: ActivityKind; label: 
       return { activity: 'moving', label: 'On patrol' };
     case 'rest':
       return task.phase === 'inside'
-        ? { activity: 'idle', label: 'Resting in the town hall' }
-        : { activity: 'moving', label: 'Going home to rest' };
+        ? { activity: 'idle', label: 'Sheltering in the town hall (the bell)' }
+        : { activity: 'moving', label: 'Running to shelter (the bell)' };
     case 'attackMove':
       return { activity: 'moving', label: 'Marching, ready to fight' };
     case 'wrangle':

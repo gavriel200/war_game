@@ -520,9 +520,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
         if (rock) out.push({ type: 'gather', playerId: me, unitIds: [u.id], nodeId: rock.id });
       }
   for (const u of units) {
-    // Idle, or gone home to rest (the go-home rule): either way free hands to send out.
-    if (busy.has(u.id) || !(u.task.kind === 'idle' || u.task.kind === 'rest')) continue;
-    if (isInside(u) && u.task.kind !== 'rest') continue;
+    // Idle hands outside (those sheltering from the bell stay in until the all-clear).
+    if (busy.has(u.id) || u.task.kind !== 'idle' || isInside(u)) continue;
     if (u.kind === 'worker') {
       const tree = rulesTree(world, me, u.pos, hall.pos);
       if (tree && storageFree(world, me, 'wood') > 0)
@@ -553,9 +552,7 @@ function sendBuilders(
   const on = units.filter((u) => u.task.kind === 'build' && u.task.buildingId === site.id).length;
   const want = units.length > 14 ? 3 : 2;
   if (on >= want) return;
-  const free = units.filter(
-    (u) => u.kind === 'builder' && (u.task.kind === 'idle' || u.task.kind === 'rest'),
-  );
+  const free = units.filter((u) => u.kind === 'builder' && u.task.kind === 'idle');
   const pick = [...free, ...nearest(workers(), site.pos, want - on - free.length)].slice(0, want - on);
   for (const u of pick) busy.add(u.id);
   if (pick.length > 0)

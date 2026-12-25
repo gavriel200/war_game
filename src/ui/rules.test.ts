@@ -29,7 +29,6 @@ describe('rulesView', () => {
     });
     runTicks(world, 2);
     const v = rulesView(world, 0);
-    expect(v.idleHome).toBe(true);
     expect(v.posts).toHaveLength(2);
     expect(v.posts[0]?.title).toContain('Guard near the town hall');
     expect(v.posts[0]?.who).toContain('Spearman');

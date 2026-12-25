@@ -113,8 +113,6 @@ export interface DockEvents {
   onForestRules: (rules: ForestRules) => void;
   /** People tab: select these units (closes the menu). */
   onSelectUnits: (ids: readonly number[]) => void;
-  /** Rules tab: idle villagers go home to the town hall, or stay put. */
-  onIdleHome: (on: boolean) => void;
   /** Rules tab: the alarm bell rule. */
   onAlarm: (mode: AlarmMode) => void;
   /** Rules tab: cancel a guard post or patrol. */
@@ -479,11 +477,6 @@ export class Dock {
       if (mode === 'off' || mode === 'near' || mode === 'far') this.events.onAlarm(mode);
       return;
     }
-    const idleHome = target.closest<HTMLElement>('[data-idle-home]');
-    if (idleHome) {
-      this.events.onIdleHome(idleHome.dataset['idleHome'] === '1');
-      return;
-    }
     const people = target.closest<HTMLElement>('[data-units]');
     if (people) {
       const ids = (people.dataset['units'] ?? '').split(',').filter(Boolean).map(Number);
@@ -595,8 +588,6 @@ function alarmHtml(v: RulesView): string {
 function rulesHtml(state: DockState): string {
   const r = state.forestRules;
   const v = state.rules;
-  const chip = (on: boolean, label: string): string =>
-    `<button class="menu-level ${v.idleHome === on ? 'on' : 'off'}" data-idle-home="${on ? 1 : 0}">${label}</button>`;
   const posts =
     v.posts.length === 0
       ? '<div class="muted small">No guard posts or patrols. Select soldiers and press <b>K</b> (guard a spot) or <b>J</b> (patrol: click the points, right-click to finish).</div>'
@@ -625,9 +616,6 @@ function rulesHtml(state: DockState): string {
   </div>
   <div class="menu-group"><div class="menu-group-title">Soldiers: guard posts and patrols</div>${posts}</div>
   ${alarmHtml(v)}
-  <div class="menu-group"><div class="menu-group-title">Idle villagers</div>
-    <div class="rule-row"><span class="rule-label">When workers, miners and builders have nothing to do<small>They walk into the town hall and wait inside, out of the way (${v.resting} resting now). Call them out from the town hall's panel, or give them work.</small></span><span class="rule-buttons">${chip(true, 'Go home')}${chip(false, 'Stay put')}</span></div>
-  </div>
   <div class="menu-group"><div class="menu-group-title">Forests · all woodcutters</div>
     <div class="rule-row"><span class="rule-label">Trees to leave standing in every forest<small>Woodcutters going on by themselves stop when only this many mature trees are left, so the forest seeds itself again. Young trees are always spared.</small></span>${stepper('keep', r.keep, FOREST_RULES.keep.min, FOREST_RULES.keep.max)}</div>
     <div class="rule-row"><span class="rule-label">Come back to a forest at<small>A forest cut down to its seed trees rests until this many mature trees stand there again.</small></span>${stepper('resumeAt', r.resumeAt, r.keep + 1, FOREST_RULES.resumeAt.max)}</div>
