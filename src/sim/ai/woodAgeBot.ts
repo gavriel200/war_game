@@ -606,13 +606,7 @@ function townWorks(
   const builders = units.some((u) => u.kind === 'builder');
   if (isUnlocked(world, me, 'dirtRoads') && builders && lineSites === 0) {
     const next = mine.find(
-      (b) =>
-        b.complete &&
-        !b.line &&
-        b !== hall &&
-        b.kind !== 'gate' &&
-        b.kind !== 'watchtower' &&
-        !bot.roaded.includes(b.id),
+      (b) => b.complete && !b.line && b !== hall && b.kind !== 'watchtower' && !bot.roaded.includes(b.id),
     );
     if (next) {
       bot.roaded.push(next.id);
@@ -645,6 +639,16 @@ function townWorks(
         out.push({ type: 'placeBuilding', playerId: me, building: 'gate', pos: g, unitIds: [] });
         return;
       }
+    }
+  }
+  // More gates where the work goes out (user: "more gates when needed"): a gate on the north or
+  // south wall nearest where three or more gatherers work outside on that side, up to MAX_GATES.
+  if (isUnlocked(world, me, 'gates') && lineSites === 0) {
+    const gates = mine.filter((b) => b.kind === 'gate');
+    const spot = workGate(world, wall, units, gates);
+    if (spot && gates.length < MAX_GATES && checkPlacement(world, me, 'gate', spot) === 'ok') {
+      out.push({ type: 'placeBuilding', playerId: me, building: 'gate', pos: spot, unitIds: [] });
+      return;
     }
   }
   if (!bot.trenched && isUnlocked(world, me, 'trenches') && lineSites === 0) {
@@ -687,6 +691,44 @@ function townWorks(
       }
     }
   }
+}
+
+/** Most gates a town's wall gets (two at first, more where work goes out). */
+const MAX_GATES = 4;
+
+/**
+ * Where another gate would save the most walking: on the north or south wall (gates sit on
+ * east-west walls), over against where three or more of the town's gatherers work outside on that
+ * side, if no gate stands within 10 m of it there already.
+ */
+export function workGate(
+  world: World,
+  wall: TownWall,
+  units: readonly Unit[],
+  gates: readonly Building[],
+): Vec2 | undefined {
+  const cz = (wall.minZ + wall.maxZ) / 2;
+  const north: number[] = [];
+  const south: number[] = [];
+  for (const u of units) {
+    if (u.task.kind !== 'gather' || u.task.nodeId === null) continue;
+    const node = world.nodes.get(u.task.nodeId);
+    if (!node) continue;
+    const p = node.pos;
+    if (p.x > wall.minX && p.x < wall.maxX && p.z > wall.minZ && p.z < wall.maxZ) continue;
+    (p.z >= cz ? north : south).push(p.x);
+  }
+  for (const [xs, z] of [
+    [north, wall.maxZ],
+    [south, wall.minZ],
+  ] as const) {
+    if (xs.length < 3) continue;
+    const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const x = Math.round(Math.max(wall.minX + 3, Math.min(wall.maxX - 3, mean)));
+    if (gates.some((g) => Math.abs(g.pos.z - z) < 2 && Math.abs(g.pos.x - x) < 10)) continue;
+    return { x, z };
+  }
+  return undefined;
 }
 
 /** The wall kind of each tier (WALL_TIERS order). */
