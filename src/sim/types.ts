@@ -137,6 +137,12 @@ export interface Player {
   rally: RallyMode;
   /** Ringing now with rally on: soldiers called away, with the post each goes back to at the all-clear. */
   called: { unitId: EntityId; task: UnitTask }[];
+  /**
+   * The horn (user: "the call to arms is not automatic, the player rings it"): blown, it calls
+   * soldiers out as the call to arms does (measured, nearest first; to the muster point when no
+   * enemy is near); blown again, or the bell's all-clear, sends them back to their posts.
+   */
+  horn: boolean;
 }
 
 /** The call to arms: none, everyone goes for the enemy, or everyone gathers on the threatened side of the town. */

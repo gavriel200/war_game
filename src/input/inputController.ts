@@ -103,6 +103,11 @@ export class InputController {
     window.addEventListener('keydown', (e) => this.onKeyDown(e), { signal });
   }
 
+  /** Where the cursor is over the game view (client pixels), or null when it is elsewhere. */
+  get pointerOnView(): { x: number; y: number } | null {
+    return this.pointer && this.overCanvas && !this.boxSelecting ? this.pointer : null;
+  }
+
   get placing(): BuildingKind | null {
     return this.placingKind;
   }
@@ -123,6 +128,15 @@ export class InputController {
     if (unitIds.length === 0) return;
     this.exitPlacement();
     this.postMode = { kind, unitIds: [...unitIds], points: [] };
+  }
+
+  /** The post being set (its points so far and the cursor on the ground), for drawing; or null. */
+  get postPreview(): { kind: 'guard' | 'patrol'; points: readonly Vec2[]; cursor: Vec2 | null } | null {
+    const m = this.postMode;
+    if (!m) return null;
+    const cursor =
+      this.pointer && this.overCanvas ? this.deps.picker.ground(this.pointer.x, this.pointer.y) : null;
+    return { kind: m.kind, points: m.points, cursor: cursor ? { x: cursor.x, z: cursor.z } : null };
   }
 
   /** What to do next while setting a post (shown as the hint), or null. */
@@ -412,6 +426,12 @@ export class InputController {
     }
     if ((e.code === 'Enter' || e.code === 'NumpadEnter') && this.placingKind)
       this.finishLine(this.placingKind);
+    // C: the war horn (call to arms), again to stand the soldiers down.
+    if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !this.placingKind) {
+      const player = this.deps.world.players[this.deps.playerId];
+      this.deps.issue({ type: 'soundHorn', playerId: this.deps.playerId, on: !(player?.horn ?? false) });
+      return;
+    }
     if (e.code === 'KeyX' && selection.unitCount > 0) {
       this.deps.issue({ type: 'stop', playerId: this.deps.playerId, unitIds: selection.unitIds() });
     }

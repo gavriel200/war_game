@@ -55,6 +55,8 @@ export interface HudState {
   workforce: WorkforceView;
   forestRules: ForestRules;
   rules: RulesView;
+  /** The war horn: blown or not, and how many soldiers answered. */
+  horn: { on: boolean; called: number };
   /** Control groups that have units (number and size). */
   groups: readonly { n: number; count: number }[];
 }
@@ -93,6 +95,8 @@ export interface HudEvents {
   onForestRules: (rules: ForestRules) => void;
   onRemovePost: (postId: number) => void;
   onRaids: (on: boolean) => void;
+  /** The war horn (C): blow it (`on`) or stand the soldiers down. */
+  onHorn: (on: boolean) => void;
   onAlarm: (mode: AlarmMode) => void;
   onUpgradeHall: () => void;
   /** A control group chip was clicked. */
@@ -159,6 +163,7 @@ const HELP_HTML = `
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · one step back: leave placing / close a menu / deselect, then the game menu</dd>
     <dt><kbd>F10</kbd> · ☰</dt><dd>Game menu: pause, settings (graphics, panel size, camera), controls, new game (your color, banner, symbol)</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
+    <dt><kbd>C</kbd></dt><dd>War horn: call soldiers to arms (only as many as the enemy near needs); again to send them back to their posts</dd>
     <dt><kbd>L</kbd></dt><dd>Scouts (after Falconry): release the hawk: the scout stands still and sees much further for a while</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed ×½ to ×16 (or the buttons top right)</dd>
     <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
@@ -181,6 +186,8 @@ export class Hud {
   private readonly fps: HTMLElement;
   private readonly legend: HTMLElement;
   private readonly hint: HTMLElement;
+  private readonly hoverNameEl: HTMLElement;
+  private hoverNameHtml = '';
   private readonly selectBox: HTMLElement;
   private readonly floaters: HTMLElement;
   private readonly markers: HTMLElement;
@@ -227,6 +234,7 @@ export class Hud {
       </div>
       <div class="hud-help frame hidden" data-ref="help">${HELP_HTML}</div>
       <div class="hud-hint hidden" data-ref="hint"></div>
+      <div class="hud-hovername hidden" data-ref="hoverName"></div>
       <pre class="hud-debug frame hidden" data-ref="debug"></pre>
       <div class="hud-legend frame hidden" data-ref="legend"></div>
       <div class="hud-select-box hidden" data-ref="box"></div>
@@ -249,6 +257,7 @@ export class Hud {
         onRemovePost: events.onRemovePost,
         onRaids: events.onRaids,
         onAlarm: events.onAlarm,
+        onHorn: events.onHorn,
         onUpgradeHall: events.onUpgradeHall,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,
@@ -279,6 +288,7 @@ export class Hud {
     this.fps = this.ref('fps');
     this.legend = this.ref('legend');
     this.hint = this.ref('hint');
+    this.hoverNameEl = this.ref('hoverName');
     this.selectBox = this.ref('box');
     this.floaters = this.ref('floaters');
     this.markers = this.ref('markers');
@@ -299,6 +309,22 @@ export class Hud {
       const b = (e.target as HTMLElement).closest<HTMLElement>('.speed-btn');
       if (b) events.onSpeed(Number(b.dataset['speed']));
     });
+  }
+
+  /** The hover name next to the cursor (null hides it). */
+  setHoverName(label: { title: string; line: string } | null, x = 0, y = 0): void {
+    if (!label) {
+      if (this.hoverNameHtml !== '') this.hoverNameEl.classList.add('hidden');
+      this.hoverNameHtml = '';
+      return;
+    }
+    const html = `<b>${label.title}</b>${label.line ? `<span>${label.line}</span>` : ''}`;
+    if (html !== this.hoverNameHtml) {
+      this.hoverNameEl.innerHTML = html;
+      this.hoverNameHtml = html;
+    }
+    this.hoverNameEl.style.transform = `translate(${Math.round(x + 16)}px, ${Math.round(y + 18)}px)`;
+    this.hoverNameEl.classList.remove('hidden');
   }
 
   update(state: HudState): void {

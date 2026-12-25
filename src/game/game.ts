@@ -85,6 +85,8 @@ import { setPeopleShape } from '../render/models/peopleShape';
 import { setMotionSet } from '../render/models/motionClips';
 import { advanceWind, setWindStrength } from '../render/wind';
 import { AmbientLife } from '../render/ambientLife';
+import { PostRoutes } from '../render/postRoutes';
+import { hoverName } from '../ui/hoverName';
 import { TownLife } from '../render/townLife';
 import type { Vec2 } from '../sim/core/vec2';
 import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
@@ -330,6 +332,8 @@ export class Game {
   readonly selection = new Selection();
   private readonly ctx: SceneContext;
   private readonly view: WorldView;
+  /** Guard posts and patrol rounds drawn on the ground (selected soldiers' posts, the Rules tab, setting one). */
+  private readonly postRoutes = new PostRoutes();
   private readonly effects: Effects;
   /** Ordinary houses growing up around the towns (Town Houses pick). */
   private readonly townLife: TownLife;
@@ -449,6 +453,7 @@ export class Game {
     this.ctx.scene.add(terrainMesh, this.decorations);
     if (this.water) this.ctx.scene.add(this.water.mesh);
     this.view = new WorldView(this.ctx.scene, this.world, design);
+    this.ctx.scene.add(this.postRoutes.root);
     this.initBanners(design.baseFlag);
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
     this.life = new AmbientLife(design.worldLife, (x, z) => terrainHeight(this.world.terrain, x, z));
@@ -477,6 +482,7 @@ export class Game {
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
         onRaids: (on) => this.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on }),
         onAlarm: (mode) => this.issue({ type: 'setAlarm', playerId: LOCAL_PLAYER, mode }),
+        onHorn: (on) => this.issue({ type: 'soundHorn', playerId: LOCAL_PLAYER, on }),
         onGraphics: (id) => {
           if (isGraphicsQuality(id)) this.setGraphicsQuality(id);
         },
@@ -809,6 +815,8 @@ export class Game {
     });
     this.effects.update(dt);
     this.siteDust(dt);
+    this.updatePostRoutes();
+    this.updateHoverName(dt);
     advanceWind(dt);
     this.life.update(dt, this.camera.focus);
     this.townLife.update(this.world, this.fog.enabled ? this.fog : null);
@@ -861,6 +869,40 @@ export class Game {
    * A frame with the strategic map open: the sim, input, fog and HUD run;
    * nothing 3D is posed or drawn (the map covers it), the cheapest view.
    */
+  /** How long the cursor has rested on the same thing, and which. */
+  private hoverKey = '';
+  private hoverFor = 0;
+
+  /** The hover name: shown once the cursor has rested on a unit, building or resource 0.35 s. */
+  private updateHoverName(dt: number): void {
+    const h = this.input.hover;
+    const at = this.input.pointerOnView;
+    const key = h && at && !this.input.placing ? `${h.kind}:${h.id}` : '';
+    if (key !== this.hoverKey) {
+      this.hoverKey = key;
+      this.hoverFor = 0;
+    } else this.hoverFor += dt;
+    if (!h || !at || key === '' || this.hoverFor < 0.35 || this.hud.dock.open) {
+      this.hud.setHoverName(null);
+      return;
+    }
+    const kind = h.kind === 'unit' || h.kind === 'building' ? h.kind : 'node';
+    this.hud.setHoverName(
+      hoverName(this.world, { kind, id: h.id }, (id) => this.view.nodeName(id)),
+      at.x,
+      at.y,
+    );
+  }
+
+  /** Which posts to draw: those of the selected soldiers; all while Ctrl is held (with the reach rings). */
+  private updatePostRoutes(): void {
+    const posts = this.world.players[LOCAL_PLAYER]?.posts ?? [];
+    const selected = new Set(this.selection.unitIds());
+    const show = new Set<number>();
+    for (const p of posts) if (p.unitIds.some((id) => selected.has(id))) show.add(p.id);
+    this.postRoutes.update(this.world, LOCAL_PLAYER, show, this.ctrlHeld, this.input.postPreview);
+  }
+
   /**
    * Dust off the building sites (user, ninth lab batch: "in general add particle effects of dust
    * clouds on building too"): every so often a little cloud rolls up at each visible site where
@@ -1347,6 +1389,10 @@ export class Game {
         cap: populationCap(this.world, LOCAL_PLAYER),
       },
       research,
+      horn: {
+        on: this.world.players[LOCAL_PLAYER]?.horn ?? false,
+        called: this.world.players[LOCAL_PLAYER]?.called.length ?? 0,
+      },
       route: this.route,
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,

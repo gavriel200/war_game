@@ -23,6 +23,7 @@ import {
   BRANCH_ICONS,
   fenceIcon,
   HAMMER_ICON,
+  HORN_ICON,
   RULES_ICON,
   LOCK_ICON,
   RESOURCE_ICONS,
@@ -98,6 +99,8 @@ export interface ResearchView {
 export type DockTab = 'build' | 'research' | 'people' | 'rules' | 'dev';
 
 export interface DockEvents {
+  /** The war horn blown (`on`) or the soldiers stood down. */
+  onHorn(on: boolean): void;
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
   onResearch: (tech: TechId) => void;
   onCancelResearch: (tech: TechId) => void;
@@ -152,6 +155,8 @@ export interface DockState {
   workforce: WorkforceView;
   /** Standing rules and who they are for (Rules tab). */
   rules: RulesView;
+  /** The war horn (call to arms): blown or not, and how many soldiers answered. */
+  horn: { on: boolean; called: number };
 }
 
 const ICONS: Record<BuildingKind, (team: string) => string> = {
@@ -265,7 +270,13 @@ export class Dock {
           <div class="menu-foot"></div>
         </div>
       </div>
-      <div class="dock-tabs">${tabs.map((t) => tabButton(t, 'dock-tab')).join('')}</div>`;
+      <div class="dock-tabs">${tabs.map((t) => tabButton(t, 'dock-tab')).join('')}
+        <button class="dock-tab dock-horn" data-horn ${tipAttr({ title: 'War horn: call to arms', body: 'Blow it: soldiers on posts, on patrol or idle answer, the nearest first and only as many as the enemy near your town needs (with nobody near, they gather at the town hall). Blow it again to send them back to their posts; the all-clear does that too.', hotkey: 'C' })}>
+          <span class="dock-tab-icon">${HORN_ICON}</span>
+          <span class="dock-tab-label">Horn</span>
+          <kbd>C</kbd>
+        </button>
+      </div>`;
     const q = (sel: string): HTMLElement => this.root.querySelector(sel) as HTMLElement;
     this.tabs = q('.dock-tabs');
     this.menu = q('.menu');
@@ -273,6 +284,10 @@ export class Dock {
     this.body = q('.menu-body');
     this.foot = q('.menu-foot');
     this.tabs.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-horn]')) {
+        this.events.onHorn(!(this.lastState?.horn.on ?? false));
+        return;
+      }
       const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
       if (tab) this.toggle(tab.dataset['tab'] as DockTab);
     });
@@ -345,6 +360,19 @@ export class Dock {
       .find((t) => t.state === 'researching');
     this.setTabBadge('research', researching ? `${Math.round(researching.progress * 100)}%` : '');
     this.setTabBadge('people', state.workforce.idle.length > 0 ? `${state.workforce.idle.length} idle` : '');
+    const horn = this.tabs.querySelector<HTMLElement>('[data-horn]');
+    if (horn) {
+      horn.classList.toggle('on', state.horn.on);
+      const text = state.horn.on ? `${state.horn.called} out` : '';
+      let badge = horn.querySelector<HTMLElement>('.dock-badge');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'dock-badge';
+        horn.appendChild(badge);
+      }
+      if (badge.textContent !== text) badge.textContent = text;
+      badge.classList.toggle('hidden', text === '');
+    }
     const tab = this.openTab;
     if (!tab) return;
     const sub = subTabsHtml(tab, this.subTab[tab], state);

@@ -32,6 +32,9 @@ export class Picker implements PickSource {
   private readonly raycaster = new Raycaster();
   private readonly ndc = new Vector2();
   private readonly tmp = new Vector3();
+  /** Scratch for a unit's anchor and the points round it (worldToScreen uses `tmp`). */
+  private readonly tmpA = new Vector3();
+  private readonly tmp2 = new Vector3();
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -80,19 +83,36 @@ export class Picker implements PickSource {
     return g ? this.view.buildingNear({ x: g.point.x, z: g.point.z }) : null;
   }
 
-  /** Closest unit to the cursor within a small screen radius. */
+  /**
+   * The unit under the cursor (user: "easier clicking"): each body counts as a capsule on screen
+   * from its feet to the top of its head, as wide as its shoulders, never thinner than
+   * UNIT_PICK_RADIUS pixels round its middle; the nearest wins.
+   */
   unit(clientX: number, clientY: number): EntityId | null {
     let best: EntityId | null = null;
-    let bestDistSq = UNIT_PICK_RADIUS * UNIT_PICK_RADIUS;
+    let bestScore = Infinity;
     for (const id of this.view.unitIds()) {
-      const screen = this.toScreen(id);
-      if (!screen) continue;
-      const dx = screen.x - clientX;
-      const dy = screen.y - clientY;
-      const d = dx * dx + dy * dy;
-      if (d < bestDistSq) {
+      const anchor = this.view.unitAnchor(id, this.tmpA);
+      if (!anchor) continue;
+      const mid = this.worldToScreen(anchor);
+      if (!mid) continue;
+      // Feet (the anchor is about chest high) and the head, on screen.
+      const foot = this.worldToScreen(this.tmp2.copy(anchor).setY(anchor.y - 1.1));
+      const head = this.worldToScreen(this.tmp2.copy(anchor).setY(anchor.y + 0.7));
+      let d: number;
+      let width = UNIT_PICK_RADIUS;
+      if (foot && head) {
+        d = segmentDistance(clientX, clientY, foot, head);
+        // Shoulder width: a third of the body's height on screen.
+        width = Math.max(UNIT_PICK_RADIUS * 0.6, Math.hypot(head.x - foot.x, head.y - foot.y) * 0.32);
+        d = Math.min(d, Math.hypot(mid.x - clientX, mid.y - clientY) - (UNIT_PICK_RADIUS - width));
+      } else d = Math.hypot(mid.x - clientX, mid.y - clientY) - (UNIT_PICK_RADIUS - width);
+      if (d > width) continue;
+      // Ties to the one nearer its middle.
+      const score = d + Math.hypot(mid.x - clientX, mid.y - clientY) * 0.01;
+      if (score < bestScore) {
         best = id;
-        bestDistSq = d;
+        bestScore = score;
       }
     }
     return best;
@@ -143,4 +163,18 @@ function findPickable(object: Object3D | null): Hover | null {
     if (typeof id === 'number' && (kind === 'node' || kind === 'building')) return { kind, id };
   }
   return null;
+}
+
+/** Screen distance from (x, y) to the segment a–b. */
+function segmentDistance(
+  x: number,
+  y: number,
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): number {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const l2 = vx * vx + vy * vy || 1;
+  const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / l2));
+  return Math.hypot(a.x + vx * t - x, a.y + vy * t - y);
 }

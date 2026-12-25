@@ -118,6 +118,28 @@ describe('the alarm bell', () => {
     expect(out.task.kind).toBe('rest');
   });
 
+  it('the horn: blown, soldiers on posts gather at the hall (no enemy near); blown again, they go back', () => {
+    const { world, hall } = town();
+    const guard = spawnUnit(world, 'clubman', 0, { x: -14, z: -6 });
+    enqueueCommand(world, {
+      type: 'setPost',
+      playerId: 0,
+      unitIds: [guard.id],
+      post: 'guard',
+      points: [{ x: -14, z: -6 }],
+      radius: 4,
+    });
+    runTicks(world, 10);
+    enqueueCommand(world, { type: 'soundHorn', playerId: 0, on: true });
+    runTicks(world, 2);
+    expect(guard.task).toMatchObject({ kind: 'attackMove', target: { x: hall.pos.x } });
+    expect(world.players[0]!.horn).toBe(true);
+    enqueueCommand(world, { type: 'soundHorn', playerId: 0, on: false });
+    runTicks(world, 2);
+    expect(guard.task.kind).toBe('guard');
+    expect(world.players[0]!.horn).toBe(false);
+  });
+
   it('a scout on a lookout post rings the bell for enemies it sees far out', () => {
     const { world, worker } = town();
     const scout = spawnUnit(world, 'scout', 0, { x: 0, z: 30 });
