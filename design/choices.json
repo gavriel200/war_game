@@ -1456,8 +1456,8 @@
           "resolution": "New: Woodland Sawmill (round 8): nothing carried between levels: felling camp → sawyers' cabin with a sawpit → saw shed with a frame saw → gin mill with a man walking the gin and a jib crane → timber hall with a drying kiln and a plank cart."
         }
       ],
-      "updatedAt": "2026-12-25T09:34:59.608Z",
-      "changeSummary": "New: Woodland Sawmill (round 8): nothing carried between levels: felling camp → sawyers' cabin with a sawpit → saw shed with a frame saw → gin mill with a man walking the gin and a jib crane → timber hall with a drying kiln and a plank cart."
+      "changeSummary": "New: Woodland Sawmill (round 8): nothing carried between levels: felling camp → sawyers' cabin with a sawpit → saw shed with a frame saw → gin mill with a man walking the gin and a jib crane → timber hall with a drying kiln and a plank cart.",
+      "updatedAt": "2026-12-25T09:34:59.608Z"
     },
     "farFigures": {
       "selected": "likeness",
@@ -1703,10 +1703,17 @@
           "notes": "like number 8 on the streets of the roads like the 9 packed around the main base and other places - see waht is the best do have packed and sometimes gaps and stuff - add more levels of evolution to the towns should start supepr simple and smaller and then grow with time best",
           "variantNotes": {},
           "resolution": "New option Growing Town: Streets and Close-packed together (packed round the hall, rows along the roads, gardens left empty here and there), starting with little thatched huts that are rebuilt as cottages and bigger houses. Every style's houses are now smaller at first and grow a little with each tier."
+        },
+        {
+          "at": "2026-12-25T09:41:07.013Z",
+          "selected": "tiny-hamlet",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New: Street Town (round 7): main roads out from the hall, side streets and lanes branching at random, houses crammed along them from the centre out, people walking the streets; six stages from mud huts to stone townhouses, capped by the hall's level; streets go dirt -> gravel -> cobbles with kerbs. Try ?houses=street-town."
         }
       ],
-      "changeSummary": "New option Growing Town: Streets and Close-packed together (packed round the hall, rows along the roads, gardens left empty here and there), starting with little thatched huts that are rebuilt as cottages and bigger houses. Every style's houses are now smaller at first and grow a little with each tier.",
-      "updatedAt": "2026-12-24T18:18:40.788Z"
+      "changeSummary": "New: Street Town (round 7): main roads out from the hall, side streets and lanes branching at random, houses crammed along them from the centre out, people walking the streets; six stages from mud huts to stone townhouses, capped by the hall's level; streets go dirt -> gravel -> cobbles with kerbs. Try ?houses=street-town.",
+      "updatedAt": "2026-12-25T09:41:07.013Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -1750,5 +1757,5 @@
       "updatedAt": "2026-12-24T18:33:26.007Z"
     }
   },
-  "updatedAt": "2026-12-25T09:34:59.609Z"
+  "updatedAt": "2026-12-25T09:41:07.014Z"
 }

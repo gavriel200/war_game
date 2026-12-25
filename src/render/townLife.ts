@@ -32,6 +32,7 @@ import {
 import { Kit, scaffold } from './catalog/levelKit';
 import { chimneySmoke } from './models/smoke';
 import { mergeParts, painted } from './models/geometryKit';
+import { type Plot, planStreets, type Street, STREET_WIDTH, streetDistSq, streetPlots } from './townStreets';
 import { footprintOf } from '../sim/buildings';
 import { GROUND_WEAR, TICK_SECONDS } from '../sim/config';
 import { hash2Unit } from '../sim/core/noise';
@@ -191,6 +192,23 @@ export class TownLife {
   /** The style's background size (smaller than real buildings). */
   private readonly scale: number;
   private readonly growth: TownGrowth;
+  /** How many stages a house goes through. */
+  private readonly tiers: number;
+  /** Street towns: each town's planned streets and the plots along them (re-planned as it grows). */
+  private readonly plans = new Map<
+    number,
+    {
+      sig: string;
+      streets: Street[];
+      plots: Plot[];
+      hallLevel: number;
+      reach: number;
+      center: { x: number; z: number };
+    }
+  >();
+  /** Street surfaces (instanced strips) and the kerbs of cobbled streets. */
+  private readonly streetStrips: InstancedMesh;
+  private readonly kerbs: InstancedMesh;
 
   /** Scaffolding round houses being built; trodden dirt round houses; paths between them. */
   private readonly scaffolds: InstancedMesh;
@@ -204,6 +222,13 @@ export class TownLife {
   constructor(style: CottageStyle) {
     this.scale = style.scale ?? 1;
     this.growth = style.growth ?? SPREAD_GROWTH;
+    this.tiers = style.tiers ?? COTTAGE_TIERS;
+    const white = painted(new BoxGeometry(1, 0.012, 1), 0xffffff, { jitter: 0.05 });
+    this.streetStrips = new InstancedMesh(white, GROUND_DECAL, 600);
+    this.streetStrips.receiveShadow = true;
+    const kerb = painted(new BoxGeometry(1, 0.06, 0.12), 0xb8b2a6, { jitter: 0.08 });
+    this.kerbs = new InstancedMesh(kerb, PAINTED_FLAT, 1200);
+    this.kerbs.receiveShadow = true;
     this.root.name = 'town-houses';
     const frame = (
       scaffold(new Kit(), -1.25, 1.25, -1.05, 1.05, 2.1).mesh() as unknown as {
@@ -220,7 +245,7 @@ export class TownLife {
     this.paths.receiveShadow = true;
     this.walkers = new InstancedMesh(villagerGeometry(), PAINTED_FLAT, WALKERS * 2);
     this.walkers.castShadow = true;
-    for (const m of [this.scaffolds, this.dirt, this.paths, this.walkers]) {
+    for (const m of [this.scaffolds, this.dirt, this.paths, this.walkers, this.streetStrips, this.kerbs]) {
       m.count = 0;
       m.frustumCulled = false;
       this.root.add(m);
@@ -231,7 +256,7 @@ export class TownLife {
       this.smokes.push(smoke);
       this.root.add(smoke);
     }
-    for (let t = 1; t <= COTTAGE_TIERS; t++)
+    for (let t = 1; t <= this.tiers; t++)
       for (let sh = 0; sh < COTTAGE_SHAPES; sh++) {
         const mesh = new InstancedMesh(style.build(t, sh), PAINTED_FLAT, MAX_HOUSES_PER_TOWN * 2);
         mesh.count = 0;
@@ -283,7 +308,13 @@ export class TownLife {
     this.hallPos = hall ? hall.pos : null;
     this.localNodes = this.nodesNear(world, own);
     const target = Math.min(MAX_HOUSES_PER_TOWN, Math.floor(size * this.growth.perPoint));
-    const maxTier = Math.min(COTTAGE_TIERS, Math.max(1, hallLevel - 1));
+    // The hall's level caps the houses: four-stage styles a stage behind it, longer styles spread
+    // over the hall's five levels (six stages: hall I → 1, II → 2, III → 4, IV → 5, V → 6).
+    const maxTier =
+      this.tiers > COTTAGE_TIERS
+        ? Math.max(1, Math.min(this.tiers, Math.round((this.tiers * hallLevel) / 5)))
+        : Math.min(COTTAGE_TIERS, Math.max(1, hallLevel - 1));
+    if (this.growth.streets) this.planTown(world, owner, target, hallLevel);
     let town = this.towns.get(owner);
     if (!town) {
       // First sight of a town (a loaded or jumped-in game): its earned houses stand already.
@@ -305,7 +336,7 @@ export class TownLife {
       return;
     }
     const mine = this.houses.filter((h) => h.owner === owner);
-    if (mine.length < target && now - town.lastBuild >= BUILD_EVERY) {
+    if (mine.length < target && now - town.lastBuild >= (this.growth.buildEvery ?? BUILD_EVERY)) {
       const spot = this.nextSpot(world, own, owner);
       if (spot) {
         // Beside other houses a new one goes up faster (the street already has its builders).
@@ -327,7 +358,7 @@ export class TownLife {
         delete h.upgrading;
       }
     // Start improving one more house toward the hall's level (the oldest first).
-    if (now - town.lastImprove >= IMPROVE_EVERY) {
+    if (now - town.lastImprove >= (this.growth.improveEvery ?? IMPROVE_EVERY)) {
       const behind = mine.find((h) => h.tier < maxTier && now - h.born > h.rise && h.upgrading === undefined);
       if (behind) {
         behind.upgrading = now;
@@ -342,6 +373,7 @@ export class TownLife {
    * clusters), with a seeded jitter so it isn't a perfect ring.
    */
   private nextSpot(world: World, own: readonly Building[], owner: number): Spot | null {
+    if (this.growth.streets) return this.nextStreetSpot(world, owner);
     let best: Spot | null = null;
     let bestScore = Infinity;
     const hall = this.hallPos;
@@ -463,6 +495,75 @@ export class TownLife {
     return best;
   }
 
+  /** A house's size at `tier` relative to the style's own (the first homes small). */
+  private tierSize(tier: number): number {
+    if (this.tiers === COTTAGE_TIERS) return TIER_SIZE[tier - 1] ?? 1;
+    return 0.84 + (0.16 * (tier - 1)) / Math.max(1, this.tiers - 1);
+  }
+
+  /**
+   * Plans (or re-plans) a street town's streets: out to a reach that grows with what the town
+   * has earned, round its buildings, inside its walls. Kept until the buildings, the walls or
+   * the reach change.
+   */
+  private planTown(world: World, owner: number, target: number, hallLevel: number): void {
+    const hall = this.hallPos;
+    if (!hall) return;
+    // The whole street plan is laid once (out to the furthest a town gets), so streets never
+    // move under houses already built; plots open outward as the town earns more (`reach`).
+    const reach = Math.min(46, 10 + Math.sqrt(target) * 3.4);
+    const sig = `${this.buildingSig}|${hall.x},${hall.z}`;
+    const old = this.plans.get(owner);
+    if (old && old.sig === sig) {
+      old.hallLevel = hallLevel;
+      old.reach = reach;
+      return;
+    }
+    const t = world.terrain;
+    const solid = [...world.buildings.values()].filter((b) => !b.line);
+    const blocked = (x: number, z: number): boolean => {
+      if (Math.abs(x) > t.playableHalfSize - 4 || Math.abs(z) > t.playableHalfSize - 4) return true;
+      if (terrainSlope(t, x, z) > 0.35 || waterDepth(t, x, z) > 0) return true;
+      const p = { x, z };
+      for (const b of solid) if (footprintDistance(footprintOf(b), b.pos, p) < 1.1) return true;
+      if (this.walls.some((w) => pointSegmentDistSq(x, z, w.ax, w.az, w.bx, w.bz) < 1.6 * 1.6)) return true;
+      if (this.walls.some((w) => segmentsCross(hall.x, hall.z, x, z, w))) return true;
+      return false;
+    };
+    const streets = planStreets(hall, world.seed + owner * 101, 46, blocked);
+    const plots = streetPlots(streets, hall, this.growth.spacing + 0.05, this.growth.roadOffset);
+    this.plans.set(owner, { sig, streets, plots, hallLevel, reach, center: { x: hall.x, z: hall.z } });
+  }
+
+  /** The next house in a street town: the free plot nearest the centre along the streets. */
+  private nextStreetSpot(world: World, owner: number): Spot | null {
+    const plan = this.plans.get(owner);
+    if (!plan) return null;
+    let best: Spot | null = null;
+    let bestScore = Infinity;
+    for (const p of plan.plots) {
+      if (Math.hypot(p.x - plan.center.x, p.z - plan.center.z) > plan.reach) continue;
+      if (this.growth.gaps && hash2Unit(p.x * 3.1, p.z * 5.3, world.seed + 77) < this.growth.gaps) continue;
+      // Centre first, the main roads a little ahead of side streets, a little randomness, and
+      // beside houses already standing (a street fills up wall to wall before the next starts).
+      let near = 0;
+      for (const h of this.houses)
+        if (h.owner === owner && (h.x - p.x) ** 2 + (h.z - p.z) ** 2 < 3.2 * 3.2) near++;
+      const score =
+        p.along +
+        p.rank * 2.5 +
+        hash2Unit(p.x * 7, p.z * 13, world.seed) * 3 -
+        Math.min(2, near) * this.growth.neighbourPull;
+      if (score >= bestScore) continue;
+      if (streetDistSq(plan.streets, p.x, p.z) < 1.0) continue;
+      if (!this.tryKey(world, p.key, p.x, p.z)) continue;
+      bestScore = score;
+      const id = Math.round(p.x * 13 + p.z * 7);
+      best = this.spotAt(p.key, p.x, p.z, p.yaw + (hash2Unit(p.x, p.z, world.seed) - 0.5) * 0.12, id, p.rank);
+    }
+    return best;
+  }
+
   private spotAt(key: string, x: number, z: number, yaw: number, id: number, k: number): Spot {
     return {
       key,
@@ -571,7 +672,7 @@ export class TownLife {
       tmpP.set(h.x, terrainHeight(world.terrain, h.x, h.z) - 0.05, h.z);
       tmpQ.setFromAxisAngle(UP, h.yaw);
       // Each tier a little bigger than the last (the first homes small).
-      const size = h.size * this.scale * (TIER_SIZE[h.tier - 1] ?? 1);
+      const size = h.size * this.scale * this.tierSize(h.tier);
       tmpS.set(size, rise * size, size);
       const i = counts[slot] ?? 0;
       if (i >= mesh.instanceMatrix.count) continue;
@@ -613,7 +714,11 @@ export class TownLife {
       }
       // Trodden earth round the house, growing as it is lived in.
       if (nDirt < this.dirt.instanceMatrix.count) {
-        const r = size * (1.5 + Math.min(1, Math.max(0, built)) * 0.7) * (0.9 + h.tint * 0.25);
+        const r =
+          size *
+          (1.5 + Math.min(1, Math.max(0, built)) * 0.7) *
+          (0.9 + h.tint * 0.25) *
+          (this.growth.streets ? 0.6 : 1);
         tmpP.set(h.x, y + 0.03, h.z);
         tmpQ.setFromAxisAngle(UP, h.yaw + h.tint);
         tmpS.set(r * 1.15, 1, r);
@@ -639,7 +744,7 @@ export class TownLife {
             best = b.pos;
           }
         }
-      if (best && built > 0.5 && nPath < this.paths.instanceMatrix.count) {
+      if (!this.growth.streets && best && built > 0.5 && nPath < this.paths.instanceMatrix.count) {
         const dx = best.x - h.x;
         const dz = best.z - h.z;
         const len = Math.sqrt(dx * dx + dz * dz);
@@ -667,6 +772,7 @@ export class TownLife {
       const smoke = this.smokes[i];
       if (smoke) smoke.visible = false;
     }
+    if (this.growth.streets) this.drawStreets(world, fog);
     for (const [m, n] of [
       [this.scaffolds, nScaffold],
       [this.dirt, nDirt],
@@ -677,10 +783,81 @@ export class TownLife {
     }
   }
 
+  /**
+   * A street town's streets, as far out as its houses reach (the streets grow with the town), in
+   * the surface the hall's level allows: a dirt track (I–II), gravel (III), cobbles with stone
+   * kerbs (IV–V). The walkers walk them.
+   */
+  private drawStreets(world: World, fog: SeenTest | null): void {
+    let nStrip = 0;
+    let nKerb = 0;
+    for (const [owner, plan] of this.plans) {
+      let far = 8;
+      for (const h of this.houses)
+        if (h.owner === owner) far = Math.max(far, Math.hypot(h.x - plan.center.x, h.z - plan.center.z) + 3);
+      const color = plan.hallLevel >= 4 ? 0x8e8c88 : plan.hallLevel >= 3 ? 0xb3a68c : 0x8f7552;
+      tmpC.setHex(color);
+      for (const s of plan.streets) {
+        const w = STREET_WIDTH[s.rank] ?? 1;
+        const pts = s.points;
+        let last: { x: number; z: number } | null = null;
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          if (!a || !b) continue;
+          if (Math.hypot(b.x - plan.center.x, b.z - plan.center.z) > far) break;
+          last = b;
+          if (fog && !fog.wasSeen(a.x, a.z)) continue;
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const len = Math.hypot(dx, dz);
+          const mx = (a.x + b.x) / 2;
+          const mz = (a.z + b.z) / 2;
+          const y = terrainHeight(world.terrain, mx, mz) + 0.04 + s.rank * 0.003;
+          const yaw = Math.atan2(dx, dz);
+          if (nStrip < this.streetStrips.instanceMatrix.count) {
+            tmpP.set(mx, y, mz);
+            tmpQ.setFromAxisAngle(UP, yaw);
+            tmpS.set(w, 1, len + w * 0.6);
+            this.streetStrips.setMatrixAt(nStrip, tmpM.compose(tmpP, tmpQ, tmpS));
+            this.streetStrips.setColorAt(nStrip++, tmpC);
+          }
+          if (plan.hallLevel >= 4)
+            for (const side of [1, -1]) {
+              if (nKerb >= this.kerbs.instanceMatrix.count) break;
+              const ox = (Math.cos(yaw) * w * side) / 2;
+              const oz = (-Math.sin(yaw) * w * side) / 2;
+              tmpP.set(mx + ox, y, mz + oz);
+              tmpQ.setFromAxisAngle(UP, yaw + Math.PI / 2);
+              tmpS.set(len, 1, 1);
+              this.kerbs.setMatrixAt(nKerb++, tmpM.compose(tmpP, tmpQ, tmpS));
+            }
+        }
+        // Walkers stroll the street's length (its first point to as far as it's built).
+        const first = pts[0];
+        if (first && last && Math.hypot(last.x - first.x, last.z - first.z) > 3)
+          this.links.push({ ax: first.x, az: first.z, bx: last.x, bz: last.z, owner });
+      }
+    }
+    this.streetStrips.count = nStrip;
+    this.streetStrips.instanceMatrix.needsUpdate = true;
+    if (this.streetStrips.instanceColor) this.streetStrips.instanceColor.needsUpdate = true;
+    this.kerbs.count = nKerb;
+    this.kerbs.instanceMatrix.needsUpdate = true;
+  }
+
   /** Villagers walking the paths between homes, there and back (each frame). */
   private walk(world: World, fog: SeenTest | null, time: number): void {
     const links = this.links;
-    const want = Math.min(WALKERS, Math.floor(this.houses.length / HOUSES_PER_WALKER), links.length);
+    // Street towns put several walkers on each street; other towns one per path.
+    const want =
+      links.length === 0
+        ? 0
+        : Math.min(
+            WALKERS,
+            Math.floor(this.houses.length / HOUSES_PER_WALKER),
+            this.growth.streets ? WALKERS : links.length,
+          );
     let n = 0;
     for (let i = 0; i < want; i++) {
       const l = links[(i * 7) % links.length];
@@ -715,13 +892,18 @@ export class TownLife {
     return `${n}:${sum}:${world.structures.length}`;
   }
 
+  /** A street town's planned streets (for tests and tools). */
+  streetsOf(owner: number): readonly Street[] {
+    return this.plans.get(owner)?.streets ?? [];
+  }
+
   /** Where the houses stand (for tests and tools). */
   get spots(): readonly { x: number; z: number; owner: number; tier: number; shape: number }[] {
     return this.houses;
   }
 
   dispose(): void {
-    for (const m of [this.scaffolds, this.dirt, this.paths, this.walkers]) {
+    for (const m of [this.scaffolds, this.dirt, this.paths, this.walkers, this.streetStrips, this.kerbs]) {
       m.geometry.dispose();
       m.dispose();
     }

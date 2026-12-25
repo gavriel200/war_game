@@ -7,6 +7,7 @@
  * merged geometry per tier, so the town draws every house of a tier at once.
  * Built from the shared material colors, so World Colors repaints them.
  */
+import { STREET_TIERS, streetHouse } from './streetHouses';
 import type { BufferGeometry, Mesh } from 'three';
 import { Kit, LOGS, PLASTER, SHINGLE, SLATE, STONE, STONE_DARK, TIMBER, TIMBER_DARK } from './levelKit';
 import { DATA as HOME_A } from '../prebuilt/data/homeA';
@@ -26,6 +27,8 @@ export interface CottageStyle extends VariantMeta {
   scale?: number;
   /** How the town grows (user: "show more options of how it's building over time"); default spread out. */
   growth?: TownGrowth;
+  /** How many stages its houses go through (default COTTAGE_TIERS); the hall's level caps them. */
+  tiers?: number;
 }
 
 /**
@@ -46,6 +49,14 @@ export interface TownGrowth {
   readonly neighbourPull: number;
   /** Share (0–1) of spots left empty (gardens, yards), so packed streets still have gaps. */
   readonly gaps?: number;
+  /**
+   * A street town (render/townStreets.ts): main roads out of the centre, side streets and lanes
+   * branching off them, houses only on plots along them, the centre first.
+   */
+  readonly streets?: boolean;
+  /** Game seconds between new houses and between improvements (default 6 and 9). */
+  readonly buildEvery?: number;
+  readonly improveEvery?: number;
 }
 
 /** The first towns: houses a lane apart, a few along the roads. */
@@ -410,6 +421,33 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
       gaps: 0.18,
     },
     build: (tier, shape) => quietGeometry(evolvingHome(tier, shape), 0.22, 0.05),
+  },
+  // Round 7 (user, 2026-12-25: "start with roads coming from the town and then from this road
+  // come more roads into streets randomly — then on the streets crammed houses… starting more
+  // from the center… people walking on the streets… grow slow with dirt houses… capped at the
+  // level of the base — also streets themselves evolve with better roads").
+  {
+    id: 'street-town',
+    name: 'Street Town',
+    description:
+      'A town that grows as streets: main roads run out from the hall, side streets branch off them at random and lanes off those; houses are crammed along both sides, the centre first, people walking the streets. Slow: it starts with round mud huts and goes through six stages (mud hut, log hut, whitewashed cottage, timber-framed cottage, jettied two-storey house, stone townhouse), never past what the hall’s level allows; the streets improve with the hall too (a dirt track, then gravel, then cobbles with kerbs).',
+    round: 7,
+    levels: STREET_TIERS,
+    tiers: STREET_TIERS,
+    scale: 0.85,
+    growth: {
+      spacing: 2.15,
+      perPoint: 2.4,
+      roadStep: 2.6,
+      roadOffset: 1.3,
+      roadPull: 10,
+      neighbourPull: 6,
+      gaps: 0.1,
+      streets: true,
+      buildEvery: 9,
+      improveEvery: 13,
+    },
+    build: streetHouse,
   },
 ];
 

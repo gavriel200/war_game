@@ -5,6 +5,7 @@ import { createTestWorld } from '../sim/testUtils';
 import { spawnBuilding } from '../sim/world';
 import { COTTAGE_STYLES } from './catalog/cottages';
 import { TownLife } from './townLife';
+import { streetDistSq } from './townStreets';
 
 function town() {
   const world = createTestWorld(3);
@@ -106,5 +107,26 @@ describe('town life (cosmetic houses)', () => {
     world.tick += 20 * 20;
     life.update(world, null);
     expect(tiers()).toBeGreaterThan(before);
+  });
+
+  it('a street town puts every house beside one of its streets, the same each time', () => {
+    const streetStyle = COTTAGE_STYLES.find((c) => c.id === 'street-town')!;
+    const run = () => {
+      const world = town();
+      const life = new TownLife(streetStyle);
+      for (let t = 0; t < 400; t++) {
+        world.tick += 20;
+        life.update(world, null);
+      }
+      return life;
+    };
+    const life = run();
+    expect(life.spots.length).toBeGreaterThan(8);
+    const streets = life.streetsOf(0);
+    expect(streets.length).toBeGreaterThan(2);
+    for (const h of life.spots) expect(streetDistSq(streets, h.x, h.z)).toBeLessThan(3.2 * 3.2);
+    expect(run().spots.map((h) => `${h.x.toFixed(2)},${h.z.toFixed(2)}`)).toEqual(
+      life.spots.map((h) => `${h.x.toFixed(2)},${h.z.toFixed(2)}`),
+    );
   });
 });
