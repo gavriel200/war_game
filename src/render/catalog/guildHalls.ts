@@ -25,6 +25,7 @@ import {
 } from './levelKit';
 import type { VariantMeta } from './types';
 import { guildCourtyard } from './workYards';
+import { hiringHall } from './hiringHall';
 import { enclosure, fenceFor, prop } from './yardKit';
 import { yardPerson } from './yardPeople';
 import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
@@ -388,6 +389,15 @@ export const GUILD_HALL_VARIANTS: readonly GuildHallVariant[] = [
     round: 3,
     levels: 5,
     build: guildInn,
+  },
+  {
+    id: 'hiring-hall',
+    name: 'Hiring Hall',
+    description:
+      'Guild House with the benches and the job post at its heart, every level a different place: a hut with a canvas awning → a framed hall with a porch → a jettied guild house with a wing → a hall raised on an arcade with tables under it → a stone guildhall with a bell and clock tower. The notice post grows too (one notice on a post → a roofed board → a big board and a crier → a clerk’s desk with workers queuing → a stone pillar with a bell and a crier on a dais), and the seats (a log → a trestle table → tables under a striped awning → tables under the arcade → stone benches round a well-house), with more people at them each level.',
+    round: 4,
+    levels: 5,
+    build: hiringHall,
   },
 ];
 

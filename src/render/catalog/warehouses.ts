@@ -6,6 +6,7 @@
  * (I–III timber, IV a stone footing, V stone). Everything stays inside the
  * sim footprint (4.4 x 3.4 m, `BUILDING_DEFS.warehouse`); door on +z.
  */
+import { generalStore } from './generalStore';
 import { Group, type Object3D, SphereGeometry } from 'three';
 import {
   banner,
@@ -601,6 +602,15 @@ export const WAREHOUSE_VARIANTS: readonly WarehouseVariant[] = [
     round: 2,
     levels: 5,
     build: marketAndGranary,
+  },
+  {
+    id: 'general-store',
+    name: 'General Store',
+    description:
+      'A store, not a market: three marked bays side by side for timber, stone and sacks and gold, so it reads “anything goes here” (less of each than a storehouse keeps). The bays grow (stakes and rope → plank walls with boards → roofed posts → stone with team plaques), the store house is new each level (a tally hut and a canvas over mixed goods → a plank store shed → a two-storey store barn with a swinging loft hoist → a stone-footed store with a loading dock and a jib crane → stone under slate with a strongroom), and so is the handling (a notched tally post → a steelyard on a tripod → a balance and a handcart → a clerk at his desk → a carter’s wagon). Porters carry goods in from II.',
+    round: 3,
+    levels: 5,
+    build: generalStore,
   },
 ];
 
