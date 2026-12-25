@@ -5,6 +5,7 @@ import { MILITIA_VARIANTS } from './militia';
 import { THROWING_RANGE_VARIANTS, TRAINING_YARD_VARIANTS } from './militaryHalls';
 import { BUILDER_VARIANTS } from './builders';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
+import { RUIN_STYLES } from './ruins';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
 import { BUILDER_YARD_VARIANTS } from './builderYards';
@@ -244,6 +245,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'A felled tree lies on the ground until its wood is carried off. Woodcutters clear fallen trees before cutting more.',
     variants: FALLEN_TREE_STYLES,
+  },
+  {
+    id: 'ruins',
+    label: 'Ruins',
+    description:
+      'New (your note: "a destroyed building leaves a ruin that shows what stood there"): what a building destroyed in battle leaves on its ground until it is rebuilt or weathers away (15 min). Its shape, stone or timber by what it was, and its trade sign. Left to right: a storehouse, a stone barracks yard, a watchtower.',
+    variants: RUIN_STYLES,
   },
   {
     id: 'stone',

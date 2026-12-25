@@ -47,6 +47,12 @@ export function worldChecksum(world: World): number {
     mixInt(b.closed ? 1 : 0);
   }
   for (const s of world.structures) mixFloat(s.damage ?? 0);
+  for (const b of world.breaches) mixFloat(b.from.x + b.to.z * 3);
+  for (const r of world.ruins) {
+    mixFloat(r.pos.x);
+    mixFloat(r.pos.z);
+    mixFloat(r.tick);
+  }
   for (const node of world.nodes.values()) {
     mixInt(node.id);
     mixInt(node.stage === 'mature' ? 2 : node.stage === 'young' ? 1 : 0);

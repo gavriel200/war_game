@@ -13,12 +13,15 @@ import {
   FOREST_RULES,
   type MapLayoutId,
   RESOURCE_NODE_DEFS,
+  type Surface,
   UNIT_DEFS,
+  WALL_TIERS,
 } from './config';
 import { createRng, type Rng } from './core/rng';
 import { copyVec2, distanceSq, type Vec2 } from './core/vec2';
 import { buildNavGrid, markFootprint, type NavGrid } from './nav/navGrid';
 import { blocksMovement, footprintOf } from './buildings';
+import { footprintDistance } from './footprint';
 import { setGate } from './gates';
 import { createGround, type Ground } from './ground';
 import { emptyStockpile } from './storage';
@@ -59,6 +62,14 @@ export interface World {
   readonly ground: Ground;
   /** Finished fences (their cells are in the nav grid and ground layer too). */
   readonly structures: Structure[];
+  /**
+   * Ruins of buildings destroyed in battle (user: "a ruin that shows what stood there"): where and
+   * what, until rebuilt (a building of the same owner placed over it) or gone with time
+   * (BUILDING_COMBAT.ruinSeconds). The AI rebuilds from this list.
+   */
+  readonly ruins: Ruin[];
+  /** Holes knocked through walls, until a wall is laid across them again (the AI mends these). */
+  readonly breaches: Breach[];
   /** Wild horse pastures: herds graze round them and grow back to their size (systems/horses.ts). */
   readonly pastures: { center: Vec2; count: number }[];
   /** Raids from the enemy village (systems/raids.ts): off unless switched on. */
@@ -74,6 +85,24 @@ export interface World {
   commandQueue: Command[];
   /** Events emitted during the most recent tick. */
   events: SimEvent[];
+}
+
+/** A hole knocked through a wall: its two ends and the wall's tier (WALL_TIERS, 1 = fence). */
+export interface Breach {
+  readonly owner: PlayerId;
+  readonly from: Vec2;
+  readonly to: Vec2;
+  readonly tier: number;
+}
+
+/** A destroyed building's ruin. */
+export interface Ruin {
+  readonly kind: BuildingKind;
+  readonly owner: PlayerId;
+  readonly pos: Vec2;
+  /** The level it had, and the tick it fell. */
+  readonly level: number;
+  readonly tick: number;
 }
 
 /** Whether raids come, against whom, when the next one sets out (tick) and how many have. */
@@ -111,6 +140,8 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
     nav,
     ground: createGround(nav.size * nav.size),
     structures: [],
+    ruins: [],
+    breaches: [],
     pastures: [],
     raids: {
       on: false,
@@ -209,6 +240,23 @@ export function spawnBuilding(
   };
   world.buildings.set(building.id, building);
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, 1);
+  // A wall laid across a breach mends it.
+  if (line && world.breaches.length > 0 && WALL_TIERS.includes(kind as Surface)) {
+    for (let i = world.breaches.length - 1; i >= 0; i--) {
+      const b = world.breaches[i];
+      if (!b) continue;
+      const mid = { x: (b.from.x + b.to.x) / 2, z: (b.from.z + b.to.z) / 2 };
+      if (footprintDistance(line.footprint, building.pos, mid) < 0.6) world.breaches.splice(i, 1);
+    }
+  }
+  // Building over a ruin clears it (rebuilt, or something new in its place).
+  if (!line && world.ruins.length > 0) {
+    const fp = footprintOf(building);
+    for (let i = world.ruins.length - 1; i >= 0; i--) {
+      const r = world.ruins[i];
+      if (r && footprintDistance(fp, building.pos, r.pos) < 1) world.ruins.splice(i, 1);
+    }
+  }
   return building;
 }
 

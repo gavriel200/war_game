@@ -33,6 +33,7 @@ export type CatalogCategory =
   | 'hawk'
   | 'trees'
   | 'fallenTrees'
+  | 'ruins'
   | 'stone'
   | 'gold'
   | 'ground'

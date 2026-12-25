@@ -32,7 +32,7 @@ const RED = 0xa8402e;
 const LEAF = 0x5f8f3a;
 
 /** The emblem drawn in the board's plane (x across, y up) around (0, 0), about 0.7 m across, at depth z. */
-function emblem(k: Kit, kind: Emblem, z: number, team: number, scale: number): void {
+export function emblem(k: Kit, kind: Emblem, z: number, team: number, scale: number): void {
   const t = 0.07;
   void scale;
   switch (kind) {

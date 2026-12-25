@@ -677,3 +677,17 @@ decision → consequences.
 - **Consequences:** `sim/trials/duels.ts` fights any pair at equal cost; `duels.test.ts` keeps the
   counters; `npm run trials -- duels` prints the whole matrix. New units need a tag-based role and a
   row in GAME_DESIGN.md's table.
+
+## 066: A measured call to arms; ruins and breaches are remembered
+
+- **Context:** Group D of the 2026-12-25 notes: don't send every soldier at a small band; pull
+  scouts in; a destroyed building should leave a ruin; rebuild after an attack, fences and gates
+  first.
+- **Decision:** The call to arms counts the threat's `fightPower` (health x blows a second) and
+  calls the soldiers nearest it until theirs is `ALARM.response` (1.5) times that, calling more
+  if the band grows. Scouts not on a post shelter with the villagers. `World.ruins` keeps what a
+  finished building was, where, at what level, until built over or `ruinSeconds`; `World.breaches`
+  keeps each hole knocked in a wall until a wall is laid across it. The scripted town, when quiet,
+  mends breaches, then rebuilds gates, towers and the rest on their ruins, one at a time.
+- **Consequences:** Ruins are drawn from the new Ruins lab category. Any AI can rebuild from the
+  two lists; both are in the checksum.

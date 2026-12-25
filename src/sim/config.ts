@@ -1317,6 +1317,8 @@ export const ALARM = {
   radius: { near: 18, far: 36 },
   clearMargin: 8,
   clearSeconds: 6,
+  /** The call to arms sends soldiers until their strength is this many times the threat's. */
+  response: 1.5,
 } as const;
 
 /**
@@ -1383,6 +1385,8 @@ export const BUILDING_COMBAT = {
   rubblePile: 30,
   /** Rubble lies this long (s) before it starts to rot (longer than a dropped load). */
   rubbleLingerSeconds: 480,
+  /** A destroyed building's ruin stands this long unless built over (s). */
+  ruinSeconds: 900,
 } as const;
 
 /**

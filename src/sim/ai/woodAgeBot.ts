@@ -215,7 +215,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     at?: Vec2,
     strict = false,
   ): void => {
-    const pos = at ?? (strict ? undefined : findSpot(world, me, kind, near, inTown(kind)));
+    // On its own ruin if it fell there (rebuilt where it stood).
+    const ruin = world.ruins.find(
+      (r) => r.owner === me && r.kind === kind && checkPlacement(world, me, kind, r.pos) === 'ok',
+    );
+    const pos = ruin?.pos ?? at ?? (strict ? undefined : findSpot(world, me, kind, near, inTown(kind)));
     if (!pos) return;
     const ids = nearest(workers(), pos, builders).map((u) => u.id);
     for (const id of ids) busy.add(id);
@@ -602,13 +606,7 @@ function townWorks(
   const builders = units.some((u) => u.kind === 'builder');
   if (isUnlocked(world, me, 'dirtRoads') && builders && lineSites === 0) {
     const next = mine.find(
-      (b) =>
-        b.complete &&
-        !b.line &&
-        b !== hall &&
-        b.kind !== 'gate' &&
-        b.kind !== 'watchtower' &&
-        !bot.roaded.includes(b.id),
+      (b) => b.complete && !b.line && b !== hall && b.kind !== 'watchtower' && !bot.roaded.includes(b.id),
     );
     if (next) {
       bot.roaded.push(next.id);
@@ -641,6 +639,16 @@ function townWorks(
         out.push({ type: 'placeBuilding', playerId: me, building: 'gate', pos: g, unitIds: [] });
         return;
       }
+    }
+  }
+  // More gates where the work goes out (user: "more gates when needed"): a gate on the north or
+  // south wall nearest where three or more gatherers work outside on that side, up to MAX_GATES.
+  if (isUnlocked(world, me, 'gates') && lineSites === 0) {
+    const gates = mine.filter((b) => b.kind === 'gate');
+    const spot = workGate(world, wall, units, gates);
+    if (spot && gates.length < MAX_GATES && checkPlacement(world, me, 'gate', spot) === 'ok') {
+      out.push({ type: 'placeBuilding', playerId: me, building: 'gate', pos: spot, unitIds: [] });
+      return;
     }
   }
   if (!bot.trenched && isUnlocked(world, me, 'trenches') && lineSites === 0) {
@@ -682,6 +690,75 @@ function townWorks(
         return;
       }
     }
+  }
+}
+
+/** Most gates a town's wall gets (two at first, more where work goes out). */
+const MAX_GATES = 4;
+
+/**
+ * Where another gate would save the most walking: on the north or south wall (gates sit on
+ * east-west walls), over against where three or more of the town's gatherers work outside on that
+ * side, if no gate stands within 10 m of it there already.
+ */
+export function workGate(
+  world: World,
+  wall: TownWall,
+  units: readonly Unit[],
+  gates: readonly Building[],
+): Vec2 | undefined {
+  const cz = (wall.minZ + wall.maxZ) / 2;
+  const north: number[] = [];
+  const south: number[] = [];
+  for (const u of units) {
+    if (u.task.kind !== 'gather' || u.task.nodeId === null) continue;
+    const node = world.nodes.get(u.task.nodeId);
+    if (!node) continue;
+    const p = node.pos;
+    if (p.x > wall.minX && p.x < wall.maxX && p.z > wall.minZ && p.z < wall.maxZ) continue;
+    (p.z >= cz ? north : south).push(p.x);
+  }
+  for (const [xs, z] of [
+    [north, wall.maxZ],
+    [south, wall.minZ],
+  ] as const) {
+    if (xs.length < 3) continue;
+    const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const x = Math.round(Math.max(wall.minX + 3, Math.min(wall.maxX - 3, mean)));
+    if (gates.some((g) => Math.abs(g.pos.z - z) < 2 && Math.abs(g.pos.x - x) < 10)) continue;
+    return { x, z };
+  }
+  return undefined;
+}
+
+/** The wall kind of each tier (WALL_TIERS order). */
+const WALL_KINDS = ['fence', 'palisade', 'wallWalk', 'stoneFootWall', 'stoneWall'] as const;
+
+/**
+ * After an attack, once quiet (user: "rebuild after an attack: broken fences and gates first, then
+ * the rest"): one thing a second, while nothing else is going up: mend a breach with a wall of its
+ * tier (or the best it can build), then rebuild fallen gates, then towers, then the rest, each on
+ * its ruin, when the wood is there.
+ */
+function rebuild(world: World, me: PlayerId, mine: readonly Building[], out: Command[]): void {
+  if (mine.some((b) => !b.complete && b.kind !== 'roadDirt')) return;
+  for (const br of world.breaches) {
+    if (br.owner !== me) continue;
+    let kind: (typeof WALL_KINDS)[number] | undefined = WALL_KINDS[br.tier - 1];
+    if (!kind || !isBuildable(world, me, kind)) kind = 'fence';
+    if (!isBuildable(world, me, kind)) continue;
+    const points = [br.from, br.to];
+    if (checkLinePlacement(world, points, BUILDING_DEFS[kind].line?.width ?? 0.6, kind) !== 'ok') continue;
+    out.push({ type: 'placeLine', playerId: me, building: kind, points });
+    return;
+  }
+  const order = (k: BuildingKind): number => (k === 'gate' ? 0 : k === 'watchtower' ? 1 : 2);
+  const ruins = world.ruins.filter((r) => r.owner === me).sort((a, b) => order(a.kind) - order(b.kind));
+  for (const r of ruins) {
+    if (!isBuildable(world, me, r.kind) || !canAfford(world, me, BUILDING_DEFS[r.kind].cost)) continue;
+    if (checkPlacement(world, me, r.kind, r.pos) !== 'ok') continue;
+    out.push({ type: 'placeBuilding', playerId: me, building: r.kind, pos: { ...r.pos }, unitIds: [] });
+    return;
   }
 }
 
@@ -891,6 +968,7 @@ function warCouncil(
     busy.add(fixer.id);
     out.push({ type: 'build', playerId: me, unitIds: [fixer.id], buildingId: b.id });
   }
+  rebuild(world, me, mine, out);
   if (!bot.offense) return;
   const village = villageHall(world);
   if (!village) {

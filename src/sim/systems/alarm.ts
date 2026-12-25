@@ -2,7 +2,7 @@
  * The alarm bell (ALARM in config.ts, Player.alarm in the Rules tab): enemy
  * fighters near the town ring it, villagers out of doors run into the
  * nearest town hall, and at the all-clear they go back to what they were
- * doing. Soldiers and scouts never shelter.
+ * doing. Scouts out and about shelter too; soldiers and lookouts never do.
  *
  * Scouts on a guard post (lookouts) and the crews of manned watchtowers listen further: an enemy
  * fighter in a lookout's sight, or within a manned tower's `WATCHTOWER.sight`, rings the bell too. With the call to arms on (Player.rally), the bell also sends every soldier on a
@@ -107,25 +107,62 @@ function musterPoint(world: World, player: Player, threat: Vec2): Vec2 {
   return { x: hall.pos.x + (dx / d) * r, z: hall.pos.z + (dz / d) * r };
 }
 
+/** A fighter's weight in a fight: health times blows a second (for the measured response). */
+export function fightPower(unit: Unit): number {
+  const def = UNIT_DEFS[unit.kind];
+  if (def.damage <= 0) return 0;
+  return Math.max(0, unit.hp) * (def.damage / def.attackSeconds);
+}
+
+/** The enemy fighters threatening the town: within `radius` of its buildings or seen by its watch. */
+function threats(world: World, player: Player, radius: number, foe: Unit): Unit[] {
+  const out: Unit[] = [];
+  const r2 = (radius + ALARM.clearMargin) ** 2;
+  const mine: Building[] = [];
+  for (const b of world.buildings.values()) if (b.owner === player.id && !b.line) mine.push(b);
+  for (const u of world.units.values()) {
+    if (u.owner === player.id || UNIT_DEFS[u.kind].damage <= 0 || isInside(u)) continue;
+    if (u === foe || distanceSq(u.pos, foe.pos) < 100 || mine.some((b) => distanceSq(u.pos, b.pos) <= r2))
+      out.push(u);
+  }
+  return out;
+}
+
 /**
- * The call to arms (Player.rally): every soldier on a post, on patrol or idle marches on `foe`
- * (charge) or to the muster point on its side of the town (muster), remembering its post; those
- * already called who stand idle again go on to the enemy nearest the town now (or its muster point).
+ * The call to arms (Player.rally), measured (user: "send only as many soldiers as the attack
+ * needs, the rest keep their posts"): soldiers on a post, on patrol or idle, nearest the enemy
+ * first, are called until their strength is `ALARM.response` times the threat's (fightPower);
+ * they march on `foe` (charge) or to the muster point on its side of the town (muster),
+ * remembering their post. If the threat grows, more are called. Those already called who stand
+ * idle again go on to the enemy nearest the town now (or its muster point).
  */
 function callToArms(world: World, player: Player, foe: Unit): void {
   const target =
     player.rally === 'muster' ? musterPoint(world, player, foe.pos) : { x: foe.pos.x, z: foe.pos.z };
+  let need = 0;
+  for (const t of threats(world, player, ALARM.radius[player.alarm === 'off' ? 'near' : player.alarm], foe))
+    need += fightPower(t);
+  need *= ALARM.response;
+  let have = 0;
+  const free: Unit[] = [];
   for (const unit of world.units.values()) {
     if (unit.owner !== player.id) continue;
     const called = player.called.some((c) => c.unitId === unit.id);
     if (called) {
+      have += fightPower(unit);
       if (unit.task.kind === 'idle') {
         unit.task = { kind: 'attackMove', target: { ...target } };
         unit.path = null;
       }
       continue;
     }
-    if (!answersCall(unit)) continue;
+    if (answersCall(unit)) free.push(unit);
+  }
+  // Nearest the enemy first (ties by id, so the same soldiers answer every time).
+  free.sort((a, b) => distanceSq(a.pos, foe.pos) - distanceSq(b.pos, foe.pos) || a.id - b.id);
+  for (const unit of free) {
+    if (have >= need) break;
+    have += fightPower(unit);
     player.called.push({ unitId: unit.id, task: structuredClone(unit.task) });
     unit.task = { kind: 'attackMove', target: { ...target } };
     unit.resume = null;
@@ -133,8 +170,12 @@ function callToArms(world: World, player: Player, foe: Unit): void {
   }
 }
 
-/** Workers, miners and builders: the people the bell sends in. */
+/**
+ * Workers, miners, builders and scouts: the people the bell sends in (user: "take workers and
+ * scouts to safety"); a scout keeping watch on a guard post (a lookout) stays at its post.
+ */
 function shelters(unit: Unit): boolean {
+  if (unit.kind === 'scout' || unit.kind === 'mountedScout') return unit.task.kind !== 'guard';
   return unit.kind === 'worker' || unit.kind === 'miner' || unit.kind === 'builder';
 }
 
