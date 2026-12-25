@@ -5,6 +5,7 @@
  * on the +z side (units come out there) and shows the team color clearly.
  * Roofs may overhang a little above head height.
  */
+import { mineAdit } from './mineAdit';
 import {
   BoxGeometry,
   ConeGeometry,
@@ -725,5 +726,14 @@ export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
     round: 6,
     levels: 5,
     build: quarryOffice,
+  },
+  {
+    id: 'mine-adit',
+    name: 'Mine Adit',
+    description:
+      'Prospector’s Lodge and Quarry Office’s idea as a real mine: a hillside of big boulders across the back with a tunnel driven into it, its supports growing each level (two crude props in a rough hole → a squared timber set and a plank track with a barrow → a lined tunnel of sets, rails and an ore cart running out → a stone-arched portal and a headframe with its wheel turning → a dressed portal with the banner and lanterns). Down the left side the tool wall: two picks on a post growing into a roofed rack of picks, wedges and sledges with a grindstone turning. A miner at the face, a carrier, a sorter at the ore heap, a stone office at V. No smithing.',
+    round: 7,
+    levels: 5,
+    build: mineAdit,
   },
 ];

@@ -6,6 +6,7 @@
  * wood first (I–III timber, IV a stone footing, V stone). Everything stays
  * inside the sim footprint (3.8 x 3.2 m, `BUILDING_DEFS.wallwright`); door on +z.
  */
+import { provingGround } from './provingGround';
 import { CylinderGeometry, Group, type Object3D } from 'three';
 import {
   banner,
@@ -522,11 +523,11 @@ function sampleRow(team: number): WallwrightModel {
 const STONE_LIGHT_WALL = 0xb8b2a6;
 const GLOW_FORGE = 0xff8a3a;
 
-type Has = (tech: string) => boolean;
+export type Has = (tech: string) => boolean;
 type Show = (level: number, upgrading: boolean, has: Has) => boolean;
 
 /** Like Dressing, with pieces that can also depend on the owner's research. */
-class YardDressing {
+export class YardDressing {
   readonly root = new Group();
   private readonly pieces: { obj: Object3D; show: Show }[] = [];
   private level = 1;
@@ -1314,6 +1315,15 @@ export const WALLWRIGHT_VARIANTS: readonly WallwrightVariant[] = [
     round: 7,
     levels: 5,
     build: stonemasonsLodge,
+  },
+  {
+    id: 'proving-ground',
+    name: 'Proving Ground',
+    description:
+      'Gatehouse Yard grown into a proving ground: each of the seven defenses the wallwright researches has its own station, made for it, that waits as survey pegs and a heap of material until it is learned, then shows the real thing being proved by a crew, the way it changes the game: a wattle fence being woven, a gate swinging open and shut with its keeper, a palisade being rammed in, a sentry walking a wall-walk, a slinger on a tower frame, a trench being dug with its spoil bank, sharpened stakes along its bank. The gatehouse across the back grows: a surveyor’s tent (I), stake wings and a log gate frame (II), a timber gate tower (III), on stone with a hoarding (IV), a stone gatehouse with battlements and a portcullis (V).',
+    round: 8,
+    levels: 5,
+    build: provingGround,
   },
 ];
 

@@ -34,7 +34,7 @@ const COPPER = 0xb8693a;
 const VERDIGRIS = 0x5f9e8a;
 const PLANKS = 0x8f6a42;
 const NIGHT = 0x1f2c4a;
-const GLASS = [0x5fc48a, 0x6aa8e0, 0xd86ad0, 0xe8c45a] as const;
+export const GLASS = [0x5fc48a, 0x6aa8e0, 0xd86ad0, 0xe8c45a] as const;
 
 /** An armillary sphere on a stand: three brass rings round a gold ball. */
 function armillary(k: Kit, x: number, y: number, z: number, r: number): void {
@@ -50,7 +50,7 @@ function armillary(k: Kit, x: number, y: number, z: number, r: number): void {
 }
 
 /** An armillary standing on a roof or terrace at height `base`. */
-function armillaryOn(k: Kit, x: number, base: number, z: number, r: number): void {
+export function armillaryOn(k: Kit, x: number, base: number, z: number, r: number): void {
   k.add(new CylinderGeometry(r * 0.12, r * 0.25, 0.5, 6), BRASS, [x, base + 0.25, z]);
   for (const rot of [
     [0, 0, 0],
@@ -70,7 +70,7 @@ function sundial(k: Kit, x: number, z: number): void {
 }
 
 /** A telescope on a tripod, aimed up toward +z / -x at (x, base, z). */
-function telescope(k: Kit, x: number, base: number, z: number, s = 1): void {
+export function telescope(k: Kit, x: number, base: number, z: number, s = 1): void {
   for (const a of [0, 2.1, 4.2])
     k.box(
       0.04,
@@ -92,7 +92,7 @@ function telescope(k: Kit, x: number, base: number, z: number, s = 1): void {
 }
 
 /** A dark-blue star chart board with gold stars, on a wall facing +z. */
-function starChart(k: Kit, x: number, y: number, z: number, w = 0.7, h = 0.5): void {
+export function starChart(k: Kit, x: number, y: number, z: number, w = 0.7, h = 0.5): void {
   k.box(w + 0.08, h + 0.08, 0.03, TIMBER_DARK, x, y, z);
   k.box(w, h, 0.04, NIGHT, x, y, z + 0.01);
   const stars = [
@@ -109,7 +109,7 @@ function starChart(k: Kit, x: number, y: number, z: number, w = 0.7, h = 0.5): v
 }
 
 /** A table with glass flasks of coloured brews (alchemy). */
-function flaskTable(k: Kit, x: number, z: number): void {
+export function flaskTable(k: Kit, x: number, z: number): void {
   k.box(0.8, 0.05, 0.42, TIMBER, x, 0.62, z);
   for (const dx of [-0.34, 0.34])
     for (const dz of [-0.16, 0.16]) k.box(0.05, 0.6, 0.05, TIMBER_DARK, x + dx, 0.3, z + dz);
@@ -121,7 +121,7 @@ function flaskTable(k: Kit, x: number, z: number): void {
 }
 
 /** A copper still: a pot on a brick hearth, a domed head and a coiled pipe to a barrel. */
-function still(k: Kit, x: number, z: number): void {
+export function still(k: Kit, x: number, z: number): void {
   k.box(0.6, 0.35, 0.6, 0x9a5a40, x, 0.17, z);
   k.box(0.2, 0.12, 0.05, 0xff8a3a, x, 0.15, z + 0.3);
   k.add(new CylinderGeometry(0.26, 0.24, 0.45, 12), COPPER, [x, 0.58, z]);
@@ -133,7 +133,7 @@ function still(k: Kit, x: number, z: number): void {
 }
 
 /** A plank door facing +z with iron straps and a team lintel. */
-function door(k: Kit, team: number, x: number, z: number, h = 1.15): void {
+export function door(k: Kit, team: number, x: number, z: number, h = 1.15): void {
   k.box(0.62, h, 0.06, 0x3a2616, x, h / 2, z);
   for (const y of [0.35, h - 0.25]) k.box(0.6, 0.05, 0.08, IRON, x, y, z + 0.01);
   k.box(0.8, 0.12, 0.12, team, x, h + 0.1, z + 0.02);
@@ -776,7 +776,7 @@ export const SCRIPTORIUM_SCIENCE: readonly ScriptoriumVariant[] = [
 const SCI_PLOT = { minX: -2.53, maxX: 2.53, minZ: -2.13, maxZ: 2.13 };
 
 /** An athanor: the alchemist's tower furnace, glowing, smoking, a flask on top. */
-function athanor(k: Kit, x: number, z: number): void {
+export function athanor(k: Kit, x: number, z: number): void {
   k.cyl(0.3, 1.0, STONE, x, 0.5, z, undefined, 10);
   k.cone(0.3, 0.35, STONE_DARK, x, 1.17, z, 10);
   k.box(0.22, 0.2, 0.05, GLOW, x, 0.3, z + 0.29);
@@ -797,7 +797,7 @@ function scholar(
   k.attach(yardPerson({ job, look, x, z, yaw, seed, team }));
 }
 
-function herbBeds(k: Kit, x: number, z: number, n: number): void {
+export function herbBeds(k: Kit, x: number, z: number, n: number): void {
   for (let i = 0; i < n; i++) {
     const bz = z + i * 0.55;
     k.box(1.1, 0.1, 0.4, 0x4a3426, x, 0.05, bz);

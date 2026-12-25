@@ -9,6 +9,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, Tor
 import { part, pivot, shade } from '../models/modelKit';
 import { gableRoof } from './townHalls';
 import { SCRIPTORIUM_SCIENCE } from './scriptoriumScience';
+import { growingStudy } from './growingStudy';
 import { SCRIPTORIUM_TOWERS } from './scriptoriumTowers';
 import type { VariantMeta } from './types';
 import { cloisterGarden } from './workYards';
@@ -297,5 +298,14 @@ export const SCRIPTORIUM_VARIANTS: readonly ScriptoriumVariant[] = [
     round: 5,
     levels: 5,
     build: cloisterGarden,
+  },
+  {
+    id: 'growing-study',
+    name: 'Growing Study',
+    description:
+      'Alchemist’s House starting with almost nothing and filling up as learning grows: I a log hut, a scholar reading on a bench by the door, a pot of herbs — that’s all; II a plank loft, a writing desk under an awning with a scribe, a shelf of five books, one herb bed being tended; III a timber-framed floor, the first flasks, a small cauldron with green smoke, a star chart, a scholar walking; IV stone below, a copper still, a telescope, a reading porch lined with shelves, two at study; V all stone, a domed observing turret, a turning armillary, the athanor, an orrery on the roof, an apprentice carrying books.',
+    round: 6,
+    levels: 5,
+    build: growingStudy,
   },
 ];

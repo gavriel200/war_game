@@ -37,6 +37,7 @@ import { DATA as ARCHERY } from '../prebuilt/data/archeryrange';
 import { DATA as BUCKET_ARROWS_DATA } from '../prebuilt/data/bucketArrows';
 import type { PrebuiltData } from '../prebuilt/prebuilt';
 import { drillYard, javelinField } from './workYards';
+import { javelinGrounds, trainingCamp } from './trainingGrounds';
 import { enclosure, fenceFor } from './yardKit';
 import { yardPerson } from './yardPeople';
 
@@ -608,6 +609,15 @@ export const TRAINING_YARD_VARIANTS: readonly HallVariant[] = [
     levels: 5,
     build: tiltingGround,
   },
+  {
+    id: 'training-camp',
+    name: 'Training Camp',
+    description:
+      'Drill Square on a bigger plot, every station a new kind each level: straw bundles → rope-bound pells → hide manikins with arms → a turning quintain → spinning wooden men; tents → log hut → framed barracks → barracks with a loft and porch → stone with a corner tower; a roped square → sand → log ring → plank ring → stone ring with sparring pairs; clubs by a log → pole rack → lean-to with a grindstone → armoury with armour stands and an armourer → stone armoury; log seats → bench → bench and trough → a stand with onlookers → a covered stand; a balance beam (II), hurdles and a runner (III), a climbing wall (IV), a rope swing (V). A sergeant walks the line from II.',
+    round: 5,
+    levels: 5,
+    build: trainingCamp,
+  },
 ];
 
 export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [
@@ -679,6 +689,15 @@ export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [
     round: 3,
     levels: 5,
     build: huntingRange,
+  },
+  {
+    id: 'javelin-grounds',
+    name: 'Javelin Grounds',
+    description:
+      'Target Lane on a longer range, the targets a new kind each level and further out: straw bundles on stakes → painted straw bosses on tripods → a target swinging on a gallows and a hide deer → a boar running on a rail → pots on posts and a turning hoop; a pole with a stone bag → a thatched lean-to → an open shelter with a tally board → a range house with a gallery and its master on it → stone; bales (II), an earth bank (III), stone butts (IV), a crenellated backstop (V); the instructor walks the line (II), a lad fetches the javelins (III on), onlookers on a stand (IV on).',
+    round: 4,
+    levels: 5,
+    build: javelinGrounds,
   },
 ];
 

@@ -6,6 +6,7 @@
  * footprint (5.2 x 4.4 m, `BUILDING_DEFS.ranch`) and show up to six of the
  * horses kept there (`setHorses`).
  */
+import { ridingGrounds } from './ridingGrounds';
 import {
   BoxGeometry,
   CircleGeometry,
@@ -766,7 +767,7 @@ export interface RanchVariant extends VariantMeta {
 }
 
 /** Up to six horses standing in a paddock, spread over the given spots. */
-function paddockHorses(
+export function paddockHorses(
   root: Group,
   horse: HorseVariant,
   team: number,
@@ -1141,6 +1142,15 @@ export const RANCH_VARIANTS: readonly RanchVariant[] = [
     levels: 5,
     build: ridingSchool,
   },
+  {
+    id: 'riding-grounds',
+    name: 'Riding Grounds',
+    description:
+      'Riding School on a much bigger plot: a wide oval track with room round it. The stable is new each level (a picket line and hide lean-to → three thatched stalls → a plank barn with half doors and a swinging hay hoist → a longer barn on stone → stone with a cupola), the middle of the track too (a horse led round a post → a lunging ring with a horse on the line → two jumps → a course of cross poles, a painted wall and an oxer → a water jump). Riders on the track from III (one, two, three), a groom brushing a horse, a carter, a farrier at his forge (IV), onlookers on a bench, then a judges’ stand and a roofed judges’ box.',
+    round: 4,
+    levels: 5,
+    build: ridingGrounds,
+  },
 ];
 
 /** Stable Yard (workYards.ts) with the herd in its paddock. */
@@ -1161,13 +1171,14 @@ const RANCH_PLOT = { minX: -3.53, maxX: 3.53, minZ: -2.93, maxZ: 2.93 };
  * A horse walking a closed path by itself (a training round), its own walk cycle; scenery.
  * Batched into one skinned draw and left out of the building's batch.
  */
-function walkingHorse(
+export function walkingHorse(
   horse: HorseVariant,
   team: number,
   path: readonly (readonly [number, number])[],
   coat: number,
   offset: number,
   speed = 1.0,
+  rider?: (saddle: number) => Object3D,
 ): Object3D {
   const h = horse.build(team, coat);
   const holder = new Group();
@@ -1175,6 +1186,7 @@ function walkingHorse(
   const body = new Group();
   body.scale.setScalar(0.8);
   body.add(h.root);
+  if (rider) h.root.add(rider(h.saddle));
   holder.add(body);
   const patch = new Mesh(
     new CircleGeometry(0.4, 8).rotateX(-Math.PI / 2),
@@ -1200,7 +1212,7 @@ function walkingHorse(
 }
 
 /** A circle path (a training ring) of radius r round (x, z), `n` points. */
-function ringPath(x: number, z: number, r: number, n = 12): [number, number][] {
+export function ringPath(x: number, z: number, r: number, n = 12): [number, number][] {
   return Array.from({ length: n }, (_, i) => {
     const t = (i / n) * Math.PI * 2;
     return [x + Math.cos(t) * r, z + Math.sin(t) * r] as [number, number];
@@ -1226,7 +1238,7 @@ function trainingRing(k: Kit, x: number, z: number, r: number): void {
 }
 
 /** A jump: two wings and a team-striped pole. */
-function jump(k: Kit, team: number, x: number, z: number, yaw = 0): void {
+export function jump(k: Kit, team: number, x: number, z: number, yaw = 0): void {
   k.group(x, z, yaw, (g) => {
     for (const s of [-1, 1]) g.box(0.08, 0.7, 0.08, 0xf0eee0, s * 0.55, 0.35, 0);
     g.box(1.1, 0.05, 0.05, team, 0, 0.45, 0);
@@ -1234,7 +1246,7 @@ function jump(k: Kit, team: number, x: number, z: number, yaw = 0): void {
   });
 }
 
-function hayStack(k: Kit, x: number, z: number): void {
+export function hayStack(k: Kit, x: number, z: number): void {
   for (let i = 0; i < 3; i++)
     k.box(0.55, 0.32, 0.38, 0xd9b765, x + (i % 2) * 0.3, 0.17 + Math.floor(i / 2) * 0.32, z);
 }
