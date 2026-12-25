@@ -417,13 +417,27 @@ export class WorldView {
         view.setFar(dx * dx + dy * dy + dz * dz > limit * limit);
       } else view.setFar(false);
       if (view.isFar && this.crowd) {
+        // The merged (batched) copy of the full model hangs on the unit's root, not the model:
+        // drop it, or it stays drawn, frozen, beside the far figure (the "double people" bug).
+        const batched = this.unitBatches.get(unit.id);
+        if (batched) {
+          batched.batch.dispose();
+          this.unitBatches.delete(unit.id);
+        }
         // A few pixels tall: no pose, no matrices, one instance in the crowd.
         setMatricesFrozen(view.root, true);
         view.updateFar(unit, world, f.alpha, f.dt);
         if (view.root.visible && seen) {
           const p = view.root.position;
           const moving = unit.pos.x !== unit.prevPos.x || unit.pos.z !== unit.prevPos.z;
-          const motion = moving ? 'walk' : unit.task.kind === 'idle' ? 'still' : 'work';
+          const k = unit.task.kind;
+          const motion = moving
+            ? 'walk'
+            : k === 'attack' || k === 'attackMove'
+              ? 'fight'
+              : k === 'idle' || k === 'guard' || k === 'garrison'
+                ? 'still'
+                : 'work';
           this.crowd.add(
             unit.kind,
             p.x,

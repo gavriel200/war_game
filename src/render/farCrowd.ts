@@ -27,9 +27,10 @@ const tmpScale = new Vector3(1, 1, 1);
 const tmpColor = new Color();
 const tmpLean = new Quaternion();
 const SIDE = new Vector3(1, 0, 0);
+const FORWARD = new Vector3(0, 0, 1);
 
-/** How a far figure moves: standing, walking (bob) or working (sway). */
-export type FarMotion = 'still' | 'walk' | 'work';
+/** How a far figure moves: standing (breathing), walking (bob and waddle), working (a stroke), fighting (lunges). */
+export type FarMotion = 'still' | 'walk' | 'work' | 'fight';
 
 export class FarCrowd {
   readonly root = new Group();
@@ -69,12 +70,27 @@ export class FarCrowd {
   ): void {
     let batch = this.batch(role);
     if (batch.count >= batch.plain.instanceMatrix.count) batch = this.grow(role, batch);
+    // Big enough to read from afar (user: "the low quality people from afar still need simple
+    // animations"): a bob and a side-to-side waddle when walking, a sharp work stroke (slow up,
+    // quick down), quick lunges in a fight, a slow breath when standing.
     let lift = 0;
-    let lean = 0;
-    if (motion === 'walk') lift = Math.abs(Math.sin(time * 7 + phase)) * 0.09 * this.size;
-    else if (motion === 'work') lean = Math.sin(time * 4.5 + phase) * 0.18;
+    let lean: number;
+    let roll = 0;
+    const s = time + phase;
+    if (motion === 'walk') {
+      lift = Math.abs(Math.sin(s * 7)) * 0.16 * this.size;
+      roll = Math.sin(s * 7) * 0.09;
+      lean = 0.08;
+    } else if (motion === 'work') {
+      const u = (s * 0.75) % 1;
+      lean = (u < 0.7 ? u / 0.7 : 1 - (u - 0.7) / 0.3) * 0.42 - 0.1;
+    } else if (motion === 'fight') {
+      lean = Math.max(0, Math.sin(s * 6)) * 0.35;
+      lift = Math.abs(Math.sin(s * 3)) * 0.06 * this.size;
+    } else lean = Math.sin(s * 1.3) * 0.03;
     tmpQuat.setFromAxisAngle(UP, yaw);
     if (lean !== 0) tmpQuat.multiply(tmpLean.setFromAxisAngle(SIDE, lean));
+    if (roll !== 0) tmpQuat.multiply(tmpLean.setFromAxisAngle(FORWARD, roll));
     tmpMatrix.compose(tmpPos.set(x, y + lift, z), tmpQuat, tmpScale.setScalar(this.size));
     batch.plain.setMatrixAt(batch.count, tmpMatrix);
     batch.team.setMatrixAt(batch.count, tmpMatrix);

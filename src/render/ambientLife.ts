@@ -16,7 +16,6 @@ import {
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   Quaternion,
   Vector3,
 } from 'three';
@@ -109,7 +108,9 @@ export class AmbientLife {
       ? this.add(
           new InstancedMesh(
             wingsGeometry(0.9, 0.35),
-            new MeshLambertMaterial({ color: 0x2e2a28, side: DoubleSide }),
+            // Unlit: the flap scales the wings through zero, which turns the faces over; a lit
+            // material then flashes dark and light as they beat (user: "birds flipping colors").
+            new MeshBasicMaterial({ color: 0x3a3532, side: DoubleSide }),
             birdCount,
           ),
         )
@@ -118,7 +119,7 @@ export class AmbientLife {
       ? this.add(
           new InstancedMesh(
             wingsGeometry(0.16, 0.1),
-            new MeshLambertMaterial({ color: 0xffffff, side: DoubleSide }),
+            new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide }),
             life.butterflies,
           ),
         )
