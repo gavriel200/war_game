@@ -5,46 +5,163 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Defense Trials</title>
     <style>
+      :root {
+        --bg: #1c1712;
+        --card: #241c15;
+        --line: #3a2e22;
+        --ink: #eadfc8;
+        --dim: #a89878;
+        --gold: #f0c860;
+        --up: #5aa050;
+        --down: #c0503a;
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
-        background: #1c1712;
-        color: #eadfc8;
+        background: var(--bg);
+        color: var(--ink);
         font:
-          14px/1.4 Georgia,
+          14px/1.45 Georgia,
           serif;
       }
       header {
-        padding: 12px 20px;
-        border-bottom: 1px solid #3a2e22;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
       }
-      header h1 {
+      h1 {
         margin: 0 0 4px;
-        font-size: 22px;
-        color: #f0c860;
+        font-size: 24px;
+        color: var(--gold);
       }
-      header p {
+      h2 {
+        margin: 0 0 8px;
+        font-size: 17px;
+        color: var(--gold);
+        font-weight: normal;
+      }
+      header p,
+      .note {
         margin: 0;
-        color: #b8a888;
+        color: var(--dim);
       }
       main {
         display: flex;
-        gap: 20px;
-        padding: 16px 20px;
+        gap: 16px;
+        padding: 16px;
         align-items: flex-start;
         flex-wrap: wrap;
       }
-      .tables {
+      .left {
         flex: 1 1 560px;
         min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .right {
+        flex: 0 1 752px;
+        position: sticky;
+        top: 8px;
+        max-width: 100%;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 12px 14px;
         overflow-x: auto;
       }
-      .replay {
-        flex: 0 0 auto;
+      .lead {
+        font-size: 16px;
+        margin: 8px 0;
+      }
+      .tag {
+        display: inline-block;
+        padding: 0 6px;
+        margin: 1px 3px 1px 0;
+        border: 1px solid #5a4630;
+        border-radius: 9px;
+        font-size: 11px;
+        color: #d8c8a8;
+        white-space: nowrap;
+      }
+      .tags {
+        margin-top: 2px;
+        white-space: normal;
+      }
+      .bars {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .barrow {
+        display: grid;
+        grid-template-columns: minmax(140px, 34%) 1fr 52px;
+        gap: 8px;
+        align-items: center;
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+      .barrow:hover {
+        background: #2e241b;
+      }
+      .lbl {
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .val {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .track {
+        position: relative;
+        height: 16px;
+        background: #1a140f;
+        border-radius: 3px;
+      }
+      .mid {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: #8a7a60;
+      }
+      .fill {
+        position: absolute;
+        top: 3px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .fill.up {
+        background: var(--up);
+      }
+      .fill.down {
+        background: var(--down);
+      }
+      .fill.unsure {
+        opacity: 0.45;
+      }
+      .whisker {
+        position: absolute;
+        top: 7px;
+        height: 2px;
+        background: #eadfc8aa;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
       }
       table {
         border-collapse: collapse;
         width: 100%;
-        margin-bottom: 14px;
       }
       th,
       td {
@@ -52,17 +169,27 @@
         border-bottom: 1px solid #2e251c;
         text-align: right;
         white-space: nowrap;
+        vertical-align: top;
       }
       th:first-child,
       td:first-child {
         text-align: left;
+        white-space: normal;
       }
       th {
-        color: #f0c860;
+        color: var(--gold);
         font-weight: normal;
-        position: sticky;
-        top: 0;
-        background: #1c1712;
+        cursor: pointer;
+        user-select: none;
+      }
+      th.desc::after {
+        content: ' ▾';
+      }
+      th.asc::after {
+        content: ' ▴';
+      }
+      td.heat {
+        font-variant-numeric: tabular-nums;
       }
       tr[data-def],
       tr[data-run] {
@@ -70,40 +197,141 @@
       }
       tr[data-def]:hover,
       tr[data-run]:hover {
-        outline: 1px solid #f0c860;
+        outline: 1px solid var(--gold);
+      }
+      .bad {
+        color: #ff7a5a;
       }
       .bar {
         display: flex;
-        gap: 8px;
+        gap: 6px;
         align-items: center;
         margin: 6px 0;
+        flex-wrap: wrap;
       }
-      .bar input[type='range'] {
-        flex: 1;
+      .title {
+        margin: 4px 0 8px;
+      }
+      .stage {
+        position: relative;
+      }
+      .bell {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #7a2a18e0;
+        border: 1px solid var(--gold);
+        color: #ffe8b0;
+        padding: 4px 12px;
+        border-radius: 14px;
+        animation: pulse 1s ease-in-out infinite alternate;
+      }
+      @keyframes pulse {
+        from {
+          box-shadow: 0 0 0 0 #f0c86000;
+        }
+        to {
+          box-shadow: 0 0 12px 2px #f0c86088;
+        }
+      }
+      #clock {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+      }
+      .speeds button.on,
+      .tabs button.on {
+        background: #5a4630;
+        color: #fff;
+        border-color: var(--gold);
+      }
+      .stats {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 4px 0;
+      }
+      .meter {
+        position: relative;
+        width: 200px;
+        height: 18px;
+        background: #1a140f;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .meter span {
+        position: absolute;
+        inset: 0 auto 0 0;
+      }
+      .meter b {
+        position: relative;
+        padding-left: 6px;
+        font-weight: normal;
+        font-size: 12px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        font-size: 12px;
+        color: var(--dim);
+        margin: 6px 0;
+      }
+      .legend i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 4px;
+      }
+      .legend b {
+        display: inline-block;
+        width: 14px;
+        height: 10px;
+        margin-right: 4px;
+        vertical-align: middle;
+      }
+      .legend b.ring {
+        border: 1px solid #1e50c8;
+        border-radius: 50%;
+      }
+      .legend b.ring.sight {
+        border: 1px dashed #9ad0ff;
+      }
+      .legend b.dash {
+        border-top: 2px dashed #1e50c8;
+        height: 2px;
       }
       select,
       input,
       button {
         background: #2a2119;
-        color: #eadfc8;
+        color: var(--ink);
         border: 1px solid #5a4630;
-        padding: 3px 6px;
+        border-radius: 4px;
+        padding: 3px 7px;
         font: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--gold);
       }
       canvas {
         display: block;
-        border: 1px solid #3a2e22;
+        border: 1px solid var(--line);
         max-width: 100%;
+        height: auto;
       }
-      #status {
-        color: #b8a888;
-        max-width: 720px;
+      #timeline {
+        margin-top: 6px;
+        cursor: pointer;
       }
       a {
-        color: #f0c860;
+        color: var(--gold);
       }
-      .note {
-        color: #8a7a60;
+      code {
+        color: var(--gold);
       }
     </style>
   </head>

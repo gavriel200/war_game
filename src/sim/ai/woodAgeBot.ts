@@ -172,6 +172,10 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   if (!hall) return out;
   const units = [...world.units.values()].filter((u) => u.owner === me);
   record(bot, world, mine, units);
+  // The call to arms as the trials found best (ai/doctrine.ts), once it has an army.
+  const rally = DEFENSE_DOCTRINE.rally;
+  if (bot.militia && world.players[me]?.rally !== rally)
+    out.push({ type: 'setRally', playerId: me, mode: rally });
   /** Units given an order this second (not to be sent gathering on top of it). */
   const busy = new Set<number>();
   const workers = (): Unit[] =>
@@ -689,7 +693,11 @@ function outpostTowers(bot: WoodAgeBot, mine: readonly Building[]): number {
 
 /** Throwers wanted: the militia's, plus one for each outpost tower (they man it). */
 function rangedWanted(bot: WoodAgeBot, mine: readonly Building[]): number {
-  return MILITIA.ranged + outpostTowers(bot, mine);
+  // Every tower manned by its crew (the doctrine's biggest lever), as many as it holds.
+  const crews = mine
+    .filter((b) => b.kind === 'watchtower')
+    .reduce((n, t) => n + Math.min(DEFENSE_DOCTRINE.towerCrew, WATCHTOWER.garrison[t.level - 1] ?? 1), 0);
+  return Math.max(MILITIA.ranged + outpostTowers(bot, mine), crews);
 }
 
 /**
@@ -717,7 +725,7 @@ function defend(
   const towers = mine.filter((b) => b.kind === 'watchtower');
   for (const t of towers) {
     if (!t.complete) continue;
-    const room = WATCHTOWER.garrison[t.level - 1] ?? 1;
+    const room = Math.min(DEFENSE_DOCTRINE.towerCrew, WATCHTOWER.garrison[t.level - 1] ?? 1);
     const posted = units.filter((u) => u.task.kind === 'garrison' && u.task.buildingId === t.id).length;
     const thrower = units.find(
       (u) => (u.kind === 'slinger' || u.kind === 'javelineer') && u.task.kind === 'idle' && !busy.has(u.id),

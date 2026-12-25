@@ -75,7 +75,7 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       walking the streets; slow growth from dirt huts, capped at the hall's level; streets improve
       too (track → gravel → cobbles). Done: Street Town (Town Houses option, `?houses=street-town`):
       render/townStreets.ts plans the streets, six house stages, streets improve with the hall
-- [ ] **Defense sims, round 2 (user, 2026-12-25):** soldiers stand posts and walk visible patrols,
+- [x] **Defense sims, round 2 (user, 2026-12-25):** soldiers stand posts and walk visible patrols,
       and **all** go to defend when the town is attacked (alarm); more options and randomized
       soldier posts and roads; score = least damage to the town; find the best use of slingers on
       towers, scouts, AI priorities; the AI plays the game (gathers, builds) during the trial

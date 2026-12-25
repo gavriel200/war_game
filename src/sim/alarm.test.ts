@@ -49,4 +49,51 @@ describe('the alarm bell', () => {
     runTicks(world, 20);
     expect(worker.task.kind).toBe('rest');
   });
+
+  it('with the call to arms, soldiers on posts go for the enemy and go back to their posts at the all-clear', () => {
+    const { world } = town();
+    const guard = spawnUnit(world, 'clubman', 0, { x: -14, z: -6 });
+    enqueueCommand(world, {
+      type: 'setPost',
+      playerId: 0,
+      unitIds: [guard.id],
+      post: 'guard',
+      points: [{ x: -14, z: -6 }],
+      radius: 4,
+    });
+    runTicks(world, 10);
+    expect(guard.task.kind).toBe('guard');
+    const raider = spawnUnit(world, 'clubman', 1, { x: 4, z: ALARM.radius.near - 3 });
+    raider.task = { kind: 'idle' };
+    raider.hp = 1e6;
+    // Without the call: the guard keeps to its post (the enemy is far outside its radius).
+    runTicks(world, 40);
+    expect(guard.task.kind).toBe('guard');
+    world.players[0]!.rally = 'charge';
+    // The bell is already ringing: the call goes out at the next check.
+    runTicks(world, 11);
+    expect(['attackMove', 'attack']).toContain(guard.task.kind);
+    expect(world.players[0]!.posts[0]?.unitIds).toEqual([guard.id]);
+    world.units.delete(raider.id);
+    runUntil(world, () => guard.task.kind === 'guard', secondsToTicks(ALARM.clearSeconds) + 60);
+    expect(guard.task.kind).toBe('guard');
+    expect(world.players[0]!.called).toEqual([]);
+  });
+
+  it('a scout on a lookout post rings the bell for enemies it sees far out', () => {
+    const { world, worker } = town();
+    const scout = spawnUnit(world, 'scout', 0, { x: 0, z: 30 });
+    enqueueCommand(world, {
+      type: 'setPost',
+      playerId: 0,
+      unitIds: [scout.id],
+      post: 'guard',
+      points: [{ x: 0, z: 30 }],
+    });
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: 42 });
+    raider.task = { kind: 'idle' };
+    runTicks(world, 21);
+    // Far beyond the 'near' bell, but in the lookout's sight.
+    expect(worker.task.kind).toBe('rest');
+  });
 });

@@ -17,8 +17,9 @@ import { createRng, type Rng, rngRange } from '../core/rng';
 import type { Vec2 } from '../core/vec2';
 import { townWall, trenchLines, type TownWall } from '../ai/townPlanner';
 import { weakestBearing } from '../ai/doctrine';
+import { createWoodAgeBot } from '../ai/woodAgeBot';
 import { stepWorld } from '../simulation';
-import type { Building, BuildingKind, EntityId, PlayerId, Unit, UnitKind } from '../types';
+import type { Building, BuildingKind, EntityId, PlayerId, RallyMode, Unit, UnitKind } from '../types';
 import {
   addPlayer,
   createWorld,
@@ -40,10 +41,24 @@ export interface DefenseDoctrine {
   readonly trenches: 'none' | 'all' | 'guess';
   /** Watchtowers (two slingers in each): how many and where. */
   readonly towers: { readonly count: 0 | 2 | 4; readonly at: 'corners' | 'gates' | 'ring' };
-  /** Where the field army stands: one reserve at the hall, at the gates, walking the wall, or half and half. */
-  readonly army: 'reserve' | 'gates' | 'patrol' | 'split';
+  /**
+   * Where the field army stands: one reserve at the hall, at the gates, walking the wall, half
+   * and half, in pairs on posts scattered round the town (drawn from the seed), or half at the
+   * gates and half walking the wall.
+   */
+  readonly army: 'reserve' | 'gates' | 'patrol' | 'split' | 'posts' | 'gatesPatrol';
   /** How far (m) guards go for an enemy. */
   readonly guardRadius: number;
+  /** The call to arms (Player.rally): when the bell rings every soldier goes for the enemy, or gathers on that side of the town. */
+  readonly rally: RallyMode;
+  /** How far out the bell listens (Player.alarm). */
+  readonly alarm: 'near' | 'far';
+  /** Scouts on lookout posts outside the town (they ring the bell for what they see). */
+  readonly scouts: 0 | 2 | 4;
+  /** Slingers posted in each tower. */
+  readonly towerCrew: 0 | 2 | 3;
+  /** Dirt roads from the hall to the gates (or out on spokes): the army gets about faster. */
+  readonly roads: boolean;
 }
 
 export interface AttackDoctrine {
@@ -124,8 +139,12 @@ export interface TrialResult {
   /** Seconds from the first band to the last attacker down (or the end). */
   readonly seconds: number;
   readonly cost: number;
-  /** 0–100: the hall 40, building health 35, soldiers 15, workers 10. */
+  /** 0–100: the share of the town's building health left (user: "the score should be by min damage done to town"). */
   readonly score: number;
+  /** Seconds after the first band that the bell first rang (-1: never). */
+  readonly warnedAt: number;
+  /** Goods the town's workers brought in during the battle (its bot playing on). */
+  readonly gathered: number;
   readonly bearings: readonly number[];
 }
 
@@ -141,6 +160,8 @@ export function setupTrial(defense: DefenseDoctrine, attack: AttackDoctrine, see
   town.devUnlockAll = true;
   const hall = spawnBuilding(world, 'townHall', TOWN_ID, { x: 0, z: 0 });
   hall.level = 3;
+  town.alarm = defense.alarm;
+  town.rally = defense.rally;
   // Separate random streams for the layout, the country and the attack, so every doctrine meets
   // the very same attack on the same seed (paired comparisons: far less noise between doctrines).
   const layoutRng = createRng(seed * 31 + 5);
@@ -240,14 +261,17 @@ export function setupTrial(defense: DefenseDoctrine, attack: AttackDoctrine, see
     if (!at) continue;
     const tower = spawnBuilding(world, 'watchtower', TOWN_ID, at);
     cost += valueOf(BUILDING_DEFS.watchtower.cost);
-    const crew = [0, 1].map((i) => spawnUnit(world, 'slinger', TOWN_ID, { x: at.x + i, z: at.z + 2 }));
+    const crew = Array.from({ length: defense.towerCrew }, (_, i) =>
+      spawnUnit(world, 'slinger', TOWN_ID, { x: at.x + i, z: at.z + 2 }),
+    );
     cost += crew.length * soldierValue('slinger');
-    enqueueCommand(world, {
-      type: 'garrison',
-      playerId: TOWN_ID,
-      unitIds: crew.map((u) => u.id),
-      buildingId: tower.id,
-    });
+    if (crew.length > 0)
+      enqueueCommand(world, {
+        type: 'garrison',
+        playerId: TOWN_ID,
+        unitIds: crew.map((u) => u.id),
+        buildingId: tower.id,
+      });
   }
 
   // The field army, on its posts.
@@ -255,7 +279,45 @@ export function setupTrial(defense: DefenseDoctrine, attack: AttackDoctrine, see
     spawnUnit(world, kind, TOWN_ID, { x: -4 + (i % 6) * 1.4, z: 3 + Math.floor(i / 6) * 1.3 }),
   );
   for (const u of army) cost += soldierValue(u.kind);
-  postArmy(world, defense, army, hall, wall);
+  postArmy(world, defense, army, hall, wall, layoutRng);
+
+  // Scouts on lookout posts outside the walls, spread round the town.
+  const scoutTurn = rngRange(layoutRng, 0, Math.PI * 2);
+  for (let i = 0; i < defense.scouts; i++) {
+    const b = scoutTurn + (i / defense.scouts) * Math.PI * 2;
+    const at = nearestFree(world, 'watchtower', bearingPoint(b, keepOut + 6)) ?? bearingPoint(b, keepOut + 6);
+    const scout = spawnUnit(world, 'scout', TOWN_ID, { x: at.x * 0.5, z: at.z * 0.5 });
+    cost += soldierValue('scout');
+    enqueueCommand(world, {
+      type: 'setPost',
+      playerId: TOWN_ID,
+      unitIds: [scout.id],
+      post: 'guard',
+      points: [at],
+    });
+  }
+
+  // Roads from the hall's front out to the gates (or on spokes), for the army to hurry along.
+  if (defense.roads) {
+    const ends = wall ? wall.gates : [0, 1, 2, 3].map((i) => bearingPoint(scoutTurn + (i * Math.PI) / 2, 22));
+    for (const g of ends) {
+      const from = { x: Math.sign(g.x) * 4, z: Math.sign(g.z) * 6 };
+      const to = { x: g.x * 0.85, z: g.z * 0.85 };
+      const points = [from, to];
+      enqueueCommand(world, { type: 'placeLine', playerId: TOWN_ID, building: 'roadDirt', points });
+      cost += valueOf(BUILDING_DEFS.roadDirt.line?.costPerMeter) * Math.hypot(to.x - from.x, to.z - from.z);
+    }
+    stepWorld(world);
+    stepWorld(world);
+  }
+
+  // From here the town plays the game for real: no more free building; it starts with some
+  // goods in the hall and its bot gathers, builds and studies while the bands come.
+  town.devInstantBuild = false;
+  town.devUnlockAll = false;
+  hall.store.wood += 300;
+  hall.store.stone += 100;
+  world.bots.push(createWoodAgeBot(TOWN_ID));
 
   // The attack: bands from bearings (random, or the town's worst-covered side).
   const total = Math.round(rngRange(attackRng, ATTACK_SIZE[0], ATTACK_SIZE[1]));
@@ -346,6 +408,7 @@ function postArmy(
   army: readonly Unit[],
   hall: Building,
   wall: TownWall | null,
+  layoutRng: Rng,
 ): void {
   const post = (
     units: readonly Unit[],
@@ -365,7 +428,40 @@ function postArmy(
   };
   const front = { x: hall.pos.x, z: hall.pos.z + 7 };
   const gates = wall?.gates ?? [bearingPoint(0, 18), bearingPoint(Math.PI, 18)];
+  const ring = wall
+    ? [
+        { x: wall.minX + 2, z: wall.minZ + 2 },
+        { x: wall.maxX - 2, z: wall.minZ + 2 },
+        { x: wall.maxX - 2, z: wall.maxZ - 2 },
+        { x: wall.minX + 2, z: wall.maxZ - 2 },
+      ]
+    : [
+        bearingPoint(0, 20),
+        bearingPoint(Math.PI / 2, 20),
+        bearingPoint(Math.PI, 20),
+        bearingPoint(-Math.PI / 2, 20),
+      ];
   switch (d.army) {
+    case 'posts': {
+      // In pairs, each pair on its own spot somewhere in the town (a seeded draw).
+      const spots: Vec2[] = [];
+      const buildings = [...world.buildings.values()].filter((b) => b.owner === TOWN_ID && !b.line);
+      for (let i = 0; i < Math.ceil(army.length / 2); i++) {
+        const b = buildings[Math.floor(rngRange(layoutRng, 0, buildings.length))] ?? hall;
+        const a = rngRange(layoutRng, 0, Math.PI * 2);
+        spots.push({ x: Math.round(b.pos.x + Math.sin(a) * 5), z: Math.round(b.pos.z + Math.cos(a) * 5) });
+      }
+      spots.forEach((p, i) => post(army.slice(i * 2, i * 2 + 2), 'guard', [p]));
+      return;
+    }
+    case 'gatesPatrol': {
+      const half = Math.ceil(army.length / 2);
+      const guards = army.slice(0, half);
+      const per = Math.ceil(guards.length / gates.length);
+      gates.forEach((g, i) => post(guards.slice(i * per, (i + 1) * per), 'guard', [g]));
+      post(army.slice(half), 'patrol', ring);
+      return;
+    }
     case 'reserve':
       post(army, 'guard', [front]);
       return;
@@ -375,19 +471,6 @@ function postArmy(
       return;
     }
     case 'patrol': {
-      const ring = wall
-        ? [
-            { x: wall.minX + 2, z: wall.minZ + 2 },
-            { x: wall.maxX - 2, z: wall.minZ + 2 },
-            { x: wall.maxX - 2, z: wall.maxZ - 2 },
-            { x: wall.minX + 2, z: wall.maxZ - 2 },
-          ]
-        : [
-            bearingPoint(0, 20),
-            bearingPoint(Math.PI / 2, 20),
-            bearingPoint(Math.PI, 20),
-            bearingPoint(-Math.PI / 2, 20),
-          ];
       const half = Math.ceil(army.length / 2);
       post(army.slice(0, half), 'patrol', ring);
       post(army.slice(half), 'patrol', [...ring].reverse());
@@ -427,9 +510,15 @@ export function runTrial(setup: TrialSetup): TrialResult {
   const { world } = setup;
   const before = townState(world);
   const firstAt = Math.min(...world.waves.map((w) => w.at));
+  let gathered = 0;
+  let warnedAt = -1;
   let endedAt = setup.endTick;
   while (world.tick < setup.endTick) {
     stepWorld(world);
+    if (warnedAt < 0 && (world.players[TOWN_ID]?.alarmQuiet ?? -1) >= 0) warnedAt = world.tick;
+    // Counted from the feedback events (the harness only reads them; the sim never does).
+    for (const e of world.events)
+      if (e.type === 'resourceDeposited' && e.playerId === TOWN_ID) gathered += e.amount;
     if (world.tick % 20 !== 0 || world.tick < firstAt + 20) continue;
     const allOut = world.waves.every((w) => w.spawned !== null);
     const attackersLeft = [...world.units.values()].some((u) => u.owner === ATTACKER_ID);
@@ -439,7 +528,7 @@ export function runTrial(setup: TrialSetup): TrialResult {
       break;
     }
   }
-  return score(setup, before, endedAt, firstAt);
+  return score(setup, before, endedAt, firstAt, warnedAt, gathered);
 }
 
 interface TownState {
@@ -467,7 +556,14 @@ function townState(world: World): TownState {
   return { hp, buildings, soldiers, workers };
 }
 
-function score(setup: TrialSetup, before: TownState, endedAt: number, firstAt: number): TrialResult {
+function score(
+  setup: TrialSetup,
+  before: TownState,
+  endedAt: number,
+  firstAt: number,
+  warnedAt: number,
+  gathered: number,
+): TrialResult {
   const { world } = setup;
   const after = townState(world);
   const hallStands = [...world.buildings.values()].some((b) => b.owner === TOWN_ID && b.kind === 'townHall');
@@ -475,9 +571,8 @@ function score(setup: TrialSetup, before: TownState, endedAt: number, firstAt: n
   const left = [...world.units.values()].filter((u) => u.owner === ATTACKER_ID).length;
   const lost = [...before.buildings].filter((id) => !world.buildings.has(id)).length;
   const kept = before.hp > 0 ? after.hp / before.hp : 0;
-  const soldiersKept = before.soldiers > 0 ? after.soldiers / before.soldiers : 0;
-  const workersKept = before.workers > 0 ? after.workers / before.workers : 0;
-  const s = (hallStands ? 40 : 0) + 35 * kept + 15 * soldiersKept + 10 * workersKept;
+  // The town's damage is what counts (the hall is one building among them, the biggest).
+  const s = 100 * kept;
   return {
     defense: setup.defense.id,
     attack: setup.attack.id,
@@ -492,6 +587,8 @@ function score(setup: TrialSetup, before: TownState, endedAt: number, firstAt: n
     seconds: Math.round((endedAt - firstAt) / 20),
     cost: setup.cost,
     score: round3(s),
+    warnedAt: warnedAt < 0 ? -1 : Math.round((warnedAt - firstAt) / 20),
+    gathered: Math.round(gathered),
     bearings: setup.bearings.map(round3),
   };
 }

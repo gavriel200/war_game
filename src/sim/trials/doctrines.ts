@@ -11,93 +11,115 @@ import type { AttackDoctrine, DefenseDoctrine } from './trial';
 
 const base: Omit<DefenseDoctrine, 'id' | 'name'> = {
   layout: 'compact',
-  wall: 'fence',
+  wall: 'palisade',
   trenches: 'none',
-  towers: { count: 2, at: 'gates' },
+  towers: { count: 4, at: 'gates' },
   army: 'reserve',
   guardRadius: 18,
+  rally: 'off',
+  alarm: 'near',
+  scouts: 0,
+  towerCrew: 2,
+  roads: false,
 };
 
+/**
+ * Round 2 (user, 2026-12-25: "soldiers stand and go on patrols and when attacked all go to
+ * defend… more options, randomize placement of soldiers and roads… the score by least damage…
+ * placement of ranged on watchtowers, scouts… the AI should play the game while it simulates").
+ * Round 1's best town (palisade, four towers by the gates, one reserve) is the baseline; each
+ * doctrine changes one thing on it, or a few together at the end. In every trial the town's AI
+ * gathers and builds while it is attacked, and the bell sends villagers in.
+ */
 export const DEFENSES: readonly DefenseDoctrine[] = [
-  // Baselines: nothing but the army; the army and a fence.
-  { ...base, id: 'open-reserve', name: 'Open town, reserve', wall: 'none', towers: { count: 0, at: 'ring' } },
-  { ...base, id: 'fence-reserve', name: 'Fence, reserve', towers: { count: 0, at: 'gates' } },
-  // Walls: fence vs palisade (same towers and army).
-  { ...base, id: 'fence-towers', name: 'Fence, 2 gate towers' },
-  { ...base, id: 'palisade-towers', name: 'Palisade, 2 gate towers', wall: 'palisade' },
-  // Towers: where and how many.
+  { ...base, id: 'baseline', name: 'Round 1 best: palisade, 4 gate towers, reserve' },
+  // The call to arms: how much does sending everyone help, and with what warning.
+  { ...base, id: 'rally', name: 'Call to arms: muster on the threatened side', rally: 'muster' },
+  { ...base, id: 'rally-charge', name: 'Call to arms: charge the enemy', rally: 'charge' },
+  { ...base, id: 'rally-far', name: 'Call to arms, bell listens far', rally: 'muster', alarm: 'far' },
   {
     ...base,
-    id: 'palisade-corners4',
-    name: 'Palisade, 4 corner towers',
-    wall: 'palisade',
-    towers: { count: 4, at: 'corners' },
+    id: 'rally-scouts2',
+    name: 'Call to arms, 2 lookout scouts',
+    rally: 'muster',
+    alarm: 'far',
+    scouts: 2,
   },
   {
     ...base,
-    id: 'palisade-gates4',
-    name: 'Palisade, 4 gate towers',
-    wall: 'palisade',
-    towers: { count: 4, at: 'gates' },
+    id: 'rally-scouts4',
+    name: 'Call to arms, 4 lookout scouts',
+    rally: 'muster',
+    alarm: 'far',
+    scouts: 4,
+  },
+  { ...base, id: 'rally-roads', name: 'Call to arms, roads to the gates', rally: 'muster', roads: true },
+  // Where the soldiers stand when it rings.
+  { ...base, id: 'posts', name: 'Pairs on scattered posts, no call', army: 'posts' },
+  {
+    ...base,
+    id: 'posts-rally',
+    name: 'Pairs on scattered posts, call to arms',
+    army: 'posts',
+    rally: 'muster',
+  },
+  { ...base, id: 'gates-rally', name: 'Army at the gates, call to arms', army: 'gates', rally: 'muster' },
+  {
+    ...base,
+    id: 'patrol-rally',
+    name: 'Army walking the wall, call to arms',
+    army: 'patrol',
+    rally: 'muster',
   },
   {
     ...base,
-    id: 'open-ring4',
-    name: 'Open town, 4 towers on a ring',
+    id: 'gatespatrol-rally',
+    name: 'Half at the gates, half on patrol, call to arms',
+    army: 'gatesPatrol',
+    rally: 'muster',
+  },
+  {
+    ...base,
+    id: 'split-rally',
+    name: 'Half at the hall, half at the gates, call to arms',
+    army: 'split',
+    rally: 'muster',
+  },
+  // Slingers on the towers.
+  { ...base, id: 'crew0-rally', name: 'Empty towers, call to arms', towerCrew: 0, rally: 'muster' },
+  { ...base, id: 'crew3-rally', name: '3 slingers a tower, call to arms', towerCrew: 3, rally: 'muster' },
+  // Everything together, and cheaper towns.
+  {
+    ...base,
+    id: 'everything',
+    name: 'All of it: call, far bell, 2 scouts, roads, trenches, 3 a tower',
+    rally: 'muster',
+    alarm: 'far',
+    scouts: 2,
+    roads: true,
+    trenches: 'all',
+    towerCrew: 3,
+  },
+  {
+    ...base,
+    id: 'fence-cheap',
+    name: 'Fence, 2 gate towers, call, 2 scouts, roads',
+    wall: 'fence',
+    towers: { count: 2, at: 'gates' },
+    rally: 'muster',
+    alarm: 'far',
+    scouts: 2,
+    roads: true,
+  },
+  {
+    ...base,
+    id: 'open-scouts',
+    name: 'No wall, 4 towers round, call, far bell, 4 scouts',
     wall: 'none',
     towers: { count: 4, at: 'ring' },
-  },
-  // Trenches: all round vs one guessed side.
-  {
-    ...base,
-    id: 'palisade-trench-all',
-    name: 'Palisade, towers, trenches all round',
-    wall: 'palisade',
-    trenches: 'all',
-  },
-  {
-    ...base,
-    id: 'palisade-trench-guess',
-    name: 'Palisade, towers, trench on a guessed side',
-    wall: 'palisade',
-    trenches: 'guess',
-  },
-  // The army: where it stands.
-  {
-    ...base,
-    id: 'palisade-gates-army',
-    name: 'Palisade, towers, army at the gates',
-    wall: 'palisade',
-    army: 'gates',
-  },
-  {
-    ...base,
-    id: 'palisade-patrol',
-    name: 'Palisade, towers, army walking the wall',
-    wall: 'palisade',
-    army: 'patrol',
-  },
-  {
-    ...base,
-    id: 'palisade-split',
-    name: 'Palisade, towers, army split (hall + gates)',
-    wall: 'palisade',
-    army: 'split',
-  },
-  {
-    ...base,
-    id: 'palisade-long-reach',
-    name: 'Palisade, towers, reserve with long reach',
-    wall: 'palisade',
-    guardRadius: 30,
-  },
-  // Layout: spread out (more to wall, more to cover).
-  {
-    ...base,
-    id: 'spread-palisade',
-    name: 'Spread town, palisade, towers',
-    layout: 'spread',
-    wall: 'palisade',
+    rally: 'muster',
+    alarm: 'far',
+    scouts: 4,
   },
 ];
 
