@@ -55,7 +55,7 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       the findings into AI settings for enemies and allies → [plans/DEFENSE_SIMS.md](DEFENSE_SIMS.md).
       Done: trials harness, /trials.html replay, 1,344 battles, ai/doctrine.ts applied to the bot
       and raids
-- [ ] **Lab notes (seventh batch) + the user's general design notes (2026-12-25):** every building
+- [x] **Lab notes (seventh batch) + the user's general design notes (2026-12-25):** every building
       easy to tell apart (shape and props), bigger plots where cramped, props that **evolve** with
       the level (a standing dummy → a swinging quintain; new stations, never the same prop reused),
       more animated people that grow with it. Per category: workshop (mine-tunnel props, big stones,
@@ -65,7 +65,11 @@ back. Style rules: [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_U
       better buildings, people at the props, animation), ranch (7, more room), training yard and
       throwing range (more room, evolving props, benches), guild hall (benches and job post kept,
       no reused props, bolder evolution), warehouse (general store, not a market), wallwright
-      (option 8's props, each level shows what it unlocks), woodcutters (no reuse between levels)
+      (option 8's props, each level shows what it unlocks), woodcutters (no reuse between levels).
+      Done: 13 new options (Training Camp, Javelin Grounds, Warden's Tower, Riding Grounds, Hiring
+      Hall, General Store, Growing Study, Carpenters' Shed, Proving Ground, Woodland Sawmill, Mine
+      Adit, Crane Store, Nursery Grove); bigger plots for the later buildings; yard people sit and
+      ride; lab `?level=N`
 - [ ] **Town growth as a street network (user, 2026-12-25):** roads out of the town centre, streets
       branching off them at random, houses packed along the streets from the centre outward, people
       walking the streets; slow growth from dirt huts, capped at the hall's level; streets improve
