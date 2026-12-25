@@ -100,8 +100,79 @@ What it says (now in `src/sim/ai/doctrine.ts`):
 - The enemy village's raids, once no outlying building is in reach, come at the town from the
   side it covers worst (systems/raids.ts), instead of straight at the hall's front.
 
+## Round 2 (2026-12-25)
+
+User: "it's nice, the placement, but it's missing the part of having soldiers stand and go on
+patrols, and when attacked all go to defend; add more options and randomize placement of soldiers
+and roads and more; the score should be by min damage done to the town; we need to find the best
+way to handle it all: placement of ranged on watchtowers, scouts etc., and smart AI that has
+priorities; the AI should play the game while it simulates, like build, gather." And: "make the
+UI/UX of the simulation better".
+
+What changed:
+
+- **The call to arms** (sim, `Player.rally`, systems/alarm.ts): when the bell rings, every soldier
+  on a post, on patrol or idle either **charges** the enemy nearest the town or **musters** inside
+  the town on the side it comes from (as far out as the buildings reach); at the all-clear each
+  goes back to its post. Off by default in the game.
+- **Lookouts**: scouts can stand on a guard post; an enemy fighter in a lookout's sight rings the
+  bell (early warning far out).
+- **The town plays the game during the trial**: its AI (`World.bots`, systems/bots.ts, the same
+  woodAgeBot the scripted town uses) gathers, builds and studies while the bands come; the bell
+  sends workers in. Plain data in the World, so the trials page and `/?trial=` replay the same.
+- **New options**: soldiers in pairs on posts scattered round the town (drawn from the seed), half
+  at the gates and half on patrol, roads from the hall to the gates, 0/2/3 slingers a tower, 2 or 4
+  lookouts, the bell listening near or far.
+- **Score = least damage**: the share of the town's building health left (the hall is one building
+  among them). Hall held, soldiers and workers lost, when the bell first rang and the goods
+  gathered are kept beside it.
+- **The trials page**: findings first (each defense's paired gain against the baseline with ±2
+  standard errors), a sortable table with settings as tags and a tab per attack, and a replay that
+  draws guard reach, patrol rounds, lookouts' sight and tower reach, shows the bell and who was
+  called to arms, a clickable timeline of the battle's events, live town health, and keys.
+
+### Results (864 battles: 18 defenses × 4 attacks × 12 seeds)
+
+Gains against the baseline (round 1's best) on the very same battles, points of town health kept,
+±2 standard errors (a gain smaller than its ± is no real difference):
+
+| Defense                                         | Score  | vs baseline    | single | pincer | waves | weakest | Hall held |
+| ----------------------------------------------- | ------ | -------------- | ------ | ------ | ----- | ------- | --------- |
+| 3 slingers a tower, call to arms                | **85** | **+9.3 ± 4.3** | 75     | 88     | 98    | 78      | 88%       |
+| All of it (call, far bell, scouts, roads, …)    | 83     | +7.6 ± 4.3     | 71     | 87     | 97    | 76      | 83%       |
+| Call to arms: muster                            | 78     | +3.1 ± 5.3     | 69     | 81     | 94    | 70      | 79%       |
+| Call to arms: charge                            | 78     | +2.9 ± 5.2     | 69     | 82     | 92    | 70      | 81%       |
+| Call to arms, roads                             | 78     | +2.5 ± 5.3     | 70     | 81     | 93    | 67      | 79%       |
+| Baseline: palisade, 4 gate towers, reserve      | 75     | —              | 68     | 81     | 81    | 72      | 77%       |
+| Call to arms, far bell                          | 74     | −1.3 ± 5.8     | 66     | 75     | 96    | 59      | 65%       |
+| Call to arms, 4 / 2 lookout scouts              | 74/73  | −1.6 / −2.1    |        |        |       | 60      | 56%       |
+| Pairs on scattered posts, call / no call        | 74/68  | −1.7 / −7.5    |        |        |       |         | 71/58%    |
+| Army walking the wall, call                     | 73     | −1.8 ± 5.7     |        |        |       |         | 60%       |
+| Army at the gates / half and half, call         | 71/70  | −4.4 / −5.3    |        |        |       |         | 65/52%    |
+| Empty towers, call                              | 69     | −6.2 ± 6.6     |        |        |       |         | 56%       |
+| Half at the gates, half on patrol, call         | 68     | −7.6 ± 5.4     |        |        |       |         | 54%       |
+| Fence, 2 towers, call, scouts, roads (cheap)    | 69     | −6.0 ± 5.9     |        |        |       |         | 54%       |
+| No wall, 4 towers round, call, far bell, scouts | 58     | −17.7 ± 5.2    |        |        |       |         | 50%       |
+
+What it says (now in `src/sim/ai/doctrine.ts`):
+
+1. **Man the towers.** The biggest lever: three slingers a tower +6 over two, empty towers −6.
+   With the call to arms: +9.3, the best town found (the hall held in 88% of battles).
+2. **The call to arms helps** (+3 overall, +13 against staggered waves, where a reserve that only
+   guards its spot lets later bands walk in). Charging and mustering scored alike.
+3. **Early warning doesn't pay.** A far bell or lookout scouts called the army to the edge before
+   the enemy got there; against a band aimed at the weak side the hall held only 56%. Fight in the
+   town, under the towers.
+4. **Keep the army together**, again: scattered pairs, gates, patrols, half and half all lose.
+5. Roads: no difference. No wall: −18 (with the town working outside, a wall pays now).
+
+Put into the AI: the scripted town mans every tower with three throwers (as many as it holds) and
+sets the call to arms to muster (`setRally`, a new command).
+
 ## Next
 
+- **Muster vs charge in detail**: where to muster (the hall, the threatened gate), when to stand
+  down; slingers on the wall-walk once researched.
 - **Allies** ("friends work all together"): a second friendly town that sends its reserve when
   its neighbour is attacked; trial how many to send and when (don't strip your own town).
 - **Rival AI towns** using `DEFENSE_DOCTRINE` for their own layout, so they're as hard to crack.

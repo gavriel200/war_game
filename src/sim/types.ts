@@ -131,7 +131,18 @@ export interface Player {
   sheltered: { unitId: EntityId; task: UnitTask }[];
   /** Ticks without an enemy near since the bell rang (it clears at ALARM.clearSeconds); -1: not ringing. */
   alarmQuiet: number;
+  /**
+   * Call to arms (user: "soldiers stand and go on patrols and when attacked all go to defend"):
+   * when the bell rings, every soldier on a post, on patrol or standing idle goes for the enemy
+   * ('charge'), or gathers inside the town on the side it comes from ('muster').
+   */
+  rally: RallyMode;
+  /** Ringing now with rally on: soldiers called away, with the post each goes back to at the all-clear. */
+  called: { unitId: EntityId; task: UnitTask }[];
 }
+
+/** The call to arms: none, everyone goes for the enemy, or everyone gathers on the threatened side of the town. */
+export type RallyMode = 'off' | 'charge' | 'muster';
 
 /** The alarm bell: off, ringing for enemies close to the town, or listening further out. */
 export type AlarmMode = 'off' | 'near' | 'far';

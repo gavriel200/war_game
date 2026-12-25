@@ -65,7 +65,8 @@ function updateGuard(world: World, unit: Unit, task: GuardTask, scan: number): v
     return;
   }
   const at = post.points[0] ?? unit.pos;
-  if ((world.tick + unit.id) % scan === 0) {
+  // Lookouts (scouts) only watch; fighters go for anyone coming within the post's radius.
+  if (UNIT_DEFS[unit.kind].damage > 0 && (world.tick + unit.id) % scan === 0) {
     // Anyone coming within the post's radius of the spot, seen from where it stands.
     const foe = nearestEnemy(world, unit, post.radius + distance(unit.pos, at));
     if (foe && distance(foe.pos, at) <= post.radius) {
@@ -173,7 +174,9 @@ export function onPost(world: World, post: Post): Unit[] {
   for (const id of post.unitIds) {
     const u = world.units.get(id);
     if (!u) continue;
-    const t = u.task.kind === 'attack' ? u.resume : u.task;
+    // Called to arms by the bell: still on the post it goes back to at the all-clear.
+    const called = world.players[u.owner]?.called.find((c) => c.unitId === u.id);
+    const t = called ? called.task : u.task.kind === 'attack' ? u.resume : u.task;
     if ((t?.kind === 'guard' || t?.kind === 'patrol') && t.postId === post.id) out.push(u);
   }
   return out;

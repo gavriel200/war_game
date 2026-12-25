@@ -11,6 +11,7 @@ import { forestSystem } from './systems/forest';
 import { forestrySystem } from './systems/forestry';
 import { gateSystem } from './gates';
 import { alarmSystem } from './systems/alarm';
+import { botsSystem } from './systems/bots';
 import { hawksSystem } from './hawks';
 import { gatheringSystem } from './systems/gathering';
 import { groundWearSystem } from './systems/groundWear';
@@ -41,6 +42,7 @@ export const SYSTEMS: readonly (readonly [name: string, run: (world: World) => v
   ['research', researchSystem],
   ['raids', raidsSystem],
   ['waves', wavesSystem],
+  ['bots', botsSystem],
   ['alarm', alarmSystem],
   ['posts', postsSystem],
   ['hawks', hawksSystem],

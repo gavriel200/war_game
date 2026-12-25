@@ -22,6 +22,7 @@ import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
 import type {
   AlarmMode,
+  RallyMode,
   BuildingKind,
   Cost,
   EntityId,
@@ -250,6 +251,13 @@ export interface SetIdleHomeCommand {
   on: boolean;
 }
 
+/** The call to arms rule (Player.rally). */
+export interface SetRallyCommand {
+  type: 'setRally';
+  playerId: PlayerId;
+  mode: RallyMode;
+}
+
 /** The alarm bell rule (Player.alarm). */
 export interface SetAlarmCommand {
   type: 'setAlarm';
@@ -414,6 +422,7 @@ export type Command =
   | RemovePostCommand
   | SetIdleHomeCommand
   | SetAlarmCommand
+  | SetRallyCommand
   | SetRaidsCommand
   | CallOutCommand
   | TendCommand
@@ -461,6 +470,11 @@ export function applyCommand(world: World, command: Command): void {
     case 'setAlarm': {
       const player = world.players[command.playerId];
       if (player) player.alarm = command.mode;
+      return;
+    }
+    case 'setRally': {
+      const player = world.players[command.playerId];
+      if (player) player.rally = command.mode;
       return;
     }
     case 'setIdleHome': {
@@ -765,7 +779,10 @@ export function applyCommand(world: World, command: Command): void {
 
     case 'setPost': {
       const player = world.players[command.playerId];
-      const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
+      // Fighters, and scouts as lookouts (they watch from a guard post: systems/alarm.ts).
+      const soldiers = units.filter(
+        (u) => UNIT_DEFS[u.kind].damage > 0 || (u.kind === 'scout' && command.post === 'guard'),
+      );
       if (!player || soldiers.length === 0 || command.points.length === 0) return;
       const ids = new Set(soldiers.map((u) => u.id));
       // Off any post they were on (rules left with nobody go away).

@@ -16,10 +16,20 @@
  * - Guards that chase far (30 m) did worse (65) than at 18 m: they get drawn out and cut off.
  * - For attackers: one concentrated band (52 left for the town) or one aimed at the worst-covered
  *   side (54) hurt far more than a two-way pincer (76) or staggered waves (79).
+ *
+ * Round 2 (864 battles, the town's AI playing on, score = town health kept, gains against round
+ * 1's best on the same battles, ±2 standard errors):
+ * - Slingers on the towers are the biggest lever: three a tower +6 over two, empty towers −6.
+ * - The call to arms helps (+3 ± 5 overall, +13 against staggered waves); charging and mustering
+ *   on the threatened side score alike. Three a tower with the call: +9.3 ± 4.3, the best.
+ * - Early warning doesn't pay: a far bell or lookout scouts draw the army to the edge early
+ *   (−1 to −2, and much worse against a band at the weak side).
+ * - Keep the army together, again: scattered pairs −7.5, at the gates −4, half and half −5.
+ * - Roads to the gates: no difference. No wall at all: −18.
  */
 import { BUILDING_DEFS } from '../config';
 import type { Vec2 } from '../core/vec2';
-import type { PlayerId } from '../types';
+import type { PlayerId, RallyMode } from '../types';
 import type { World } from '../world';
 
 export const DEFENSE_DOCTRINE = {
@@ -27,7 +37,11 @@ export const DEFENSE_DOCTRINE = {
   gateTowers: 4,
   /** How far the reserve goes for an enemy from its post (m), at most. */
   reserveReach: 18,
-} as const;
+  /** Throwers posted in each tower (as many as it holds, up to this). Round 2: the biggest lever. */
+  towerCrew: 3,
+  /** The call to arms when the bell rings: gather on the threatened side inside the town. */
+  rally: 'muster',
+} as const satisfies { gateTowers: number; reserveReach: number; towerCrew: number; rally: RallyMode };
 
 /**
  * The bearing (rad, 0 = +z) of the side of `target`'s town round `center` it covers worst: fewest

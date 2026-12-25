@@ -3,10 +3,16 @@
  * fighters near the town ring it, villagers out of doors run into the
  * nearest town hall, and at the all-clear they go back to what they were
  * doing. Soldiers and scouts never shelter.
+ *
+ * Scouts on a guard post (lookouts) listen further: an enemy fighter in a lookout's sight rings
+ * the bell too. With the call to arms on (Player.rally), the bell also sends every soldier on a
+ * post, on patrol or standing idle at the enemy nearest the town; at the all-clear they go back
+ * to their posts.
  */
 import { ALARM, secondsToTicks, UNIT_DEFS } from '../config';
 import { distanceSq } from '../core/vec2';
 import type { Building, Player, Unit, UnitTask } from '../types';
+import type { Vec2 } from '../core/vec2';
 import { isInside, type World } from '../world';
 import { callOut } from './posts';
 
@@ -26,6 +32,7 @@ export function alarmSystem(world: World): void {
     if (near) {
       if (!ringing) ring(world, player);
       player.alarmQuiet = 0;
+      if (player.rally !== 'off') callToArms(world, player, near);
     } else if (ringing) {
       player.alarmQuiet += ALARM_CHECK;
       if (player.alarmQuiet >= secondsToTicks(ALARM.clearSeconds)) allClear(world, player);
@@ -33,17 +40,87 @@ export function alarmSystem(world: World): void {
   }
 }
 
-/** Whether an enemy fighter is within `radius` m of any of the player's buildings. */
-function enemyNear(world: World, player: Player, radius: number): boolean {
+/**
+ * The enemy fighter that rings the bell: the one nearest the player's buildings within `radius`
+ * m of any of them, or (none such) the nearest one a lookout scout sees; undefined: all quiet.
+ */
+function enemyNear(world: World, player: Player, radius: number): Unit | undefined {
   const mine: Building[] = [];
-  for (const b of world.buildings.values()) if (b.owner === player.id) mine.push(b);
-  if (mine.length === 0) return false;
+  for (const b of world.buildings.values()) if (b.owner === player.id && !b.line) mine.push(b);
+  if (mine.length === 0) return undefined;
+  const lookouts: Unit[] = [];
+  for (const u of world.units.values())
+    if (u.owner === player.id && u.kind === 'scout' && u.task.kind === 'guard') lookouts.push(u);
   const r2 = radius * radius;
+  const sight2 = UNIT_DEFS.scout.sight * UNIT_DEFS.scout.sight;
+  let best: Unit | undefined;
+  let bestSq = Infinity;
+  let seen: Unit | undefined;
   for (const u of world.units.values()) {
     if (u.owner === player.id || UNIT_DEFS[u.kind].damage <= 0 || isInside(u)) continue;
-    for (const b of mine) if (distanceSq(u.pos, b.pos) <= r2) return true;
+    for (const b of mine) {
+      const d = distanceSq(u.pos, b.pos);
+      if (d <= r2 && d < bestSq) {
+        best = u;
+        bestSq = d;
+      }
+    }
+    if (!seen && lookouts.some((s) => distanceSq(s.pos, u.pos) <= sight2)) seen = u;
   }
-  return false;
+  return best ?? seen;
+}
+
+/** Soldiers the call to arms sends: fighters on a post, on patrol or idle, out of doors (not scouts). */
+function answersCall(unit: Unit): boolean {
+  if (UNIT_DEFS[unit.kind].damage <= 0 || isInside(unit)) return false;
+  const k = unit.task.kind;
+  return k === 'guard' || k === 'patrol' || k === 'idle';
+}
+
+/**
+ * Where the army gathers against an enemy at `threat`: inside the town on that side, as far out
+ * as its buildings reach (by the towers and walls, not out in the open).
+ */
+function musterPoint(world: World, player: Player, threat: Vec2): Vec2 {
+  let hall: Building | undefined;
+  let reach = 6;
+  for (const b of world.buildings.values())
+    if (b.owner === player.id && b.kind === 'townHall' && b.complete) hall = hall ?? b;
+  if (!hall) return { x: threat.x, z: threat.z };
+  for (const b of world.buildings.values())
+    if (b.owner === player.id && !b.line && b.kind !== 'gate')
+      reach = Math.max(reach, Math.hypot(b.pos.x - hall.pos.x, b.pos.z - hall.pos.z));
+  const dx = threat.x - hall.pos.x;
+  const dz = threat.z - hall.pos.z;
+  const d = Math.hypot(dx, dz) || 1;
+  const r = Math.min(d, reach * 0.75);
+  return { x: hall.pos.x + (dx / d) * r, z: hall.pos.z + (dz / d) * r };
+}
+
+/**
+ * The call to arms (Player.rally): every soldier on a post, on patrol or idle marches on `foe`
+ * (charge) or to the muster point on its side of the town (muster), remembering its post; those
+ * already called who stand idle again go on to the enemy nearest the town now (or its muster point).
+ */
+function callToArms(world: World, player: Player, foe: Unit): void {
+  const target =
+    player.rally === 'muster' ? musterPoint(world, player, foe.pos) : { x: foe.pos.x, z: foe.pos.z };
+  for (const unit of world.units.values()) {
+    if (unit.owner !== player.id) continue;
+    const called = player.called.some((c) => c.unitId === unit.id);
+    if (called) {
+      if (unit.task.kind === 'idle') {
+        unit.task = { kind: 'attackMove', target: { ...target } };
+        unit.path = null;
+      }
+      continue;
+    }
+    if (!answersCall(unit)) continue;
+    player.called.push({ unitId: unit.id, task: structuredClone(unit.task) });
+    unit.task = { kind: 'attackMove', target: { ...target } };
+    unit.resume = null;
+    unit.path = null;
+  }
 }
 
 /** Workers, miners and builders: the people the bell sends in. */
@@ -99,6 +176,17 @@ function allClear(world: World, player: Player): void {
     unit.task = task;
     unit.path = null;
   }
+  // Soldiers the call to arms sent go back to their posts (unless given other orders meanwhile).
+  for (const { unitId, task } of player.called) {
+    const unit = world.units.get(unitId);
+    if (!unit) continue;
+    const k = unit.task.kind;
+    if (k !== 'attackMove' && k !== 'attack' && k !== 'idle') continue;
+    unit.task = task;
+    unit.resume = null;
+    unit.path = null;
+  }
+  player.called = [];
   const count = player.sheltered.length;
   player.sheltered = [];
   player.alarmQuiet = -1;

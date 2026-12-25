@@ -41,6 +41,7 @@ import type {
   UnitKind,
 } from './types';
 import type { ScriptedWave } from './systems/waves';
+import type { WoodAgeBot } from './ai/woodAgeBot';
 
 export interface World {
   readonly seed: number;
@@ -64,6 +65,11 @@ export interface World {
   raids: RaidState;
   /** Scripted attack waves (systems/waves.ts): empty unless a trial or scenario sets some. */
   readonly waves: ScriptedWave[];
+  /**
+   * AI players played inside the sim (systems/bots.ts): empty in a normal game (scenarios run
+   * their bot from outside); a trial's town plays the game through one, so a replay matches.
+   */
+  readonly bots: WoodAgeBot[];
   /** Commands applied at the start of the next tick. */
   commandQueue: Command[];
   /** Events emitted during the most recent tick. */
@@ -118,6 +124,7 @@ export function createWorld(seed: number, layout: MapLayoutId = DEFAULT_MAP_LAYO
       retreatUntil: 0,
     },
     waves: [],
+    bots: [],
     commandQueue: [],
     events: [],
   };
@@ -139,6 +146,8 @@ export function addPlayer(world: World, name: string, color: number): Player {
     alarm: 'near',
     sheltered: [],
     alarmQuiet: -1,
+    rally: 'off',
+    called: [],
   };
   world.players.push(player);
   return player;
