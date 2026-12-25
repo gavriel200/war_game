@@ -162,14 +162,15 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 **H. Research and build menus**
 
-- [ ] **Research progress in the world:** a bar beside the building that is learning
-- [ ] **"Waiting for a learner"** shown on the building and the tree when research is paid but
+- [x] **Research progress in the world:** a bar beside the building that is learning (done: a gold bar over your learning buildings, dimmed while it waits)
+- [x] **"Waiting for a learner"** (done: on the building's label and its topic in the tree) shown on the building and the tree when research is paid but
       nobody is learning
-- [ ] **A close button** on side menus (research tree and others)
-- [ ] **Locked buildings:** show only what can be built or researched now (hide what is further
+- [x] **A close button** on side menus (research tree and others) (done: in the side panel the other tabs shrink to icons so the close button always shows)
+- [x] **Locked buildings:** (done: the build menu lists what can be built and the next step only; a locked card opens its topic in the tree and points it out) show only what can be built or researched now (hide what is further
       ahead); clicking a locked one shows where it is in the tree or goes to the building that
       opens that tree
-- [ ] **Better build icons** that explain the building (its trade and what it gives)
+- [ ] **Better build icons** that explain the building (its trade and what it gives). Plan: icons from
+      the trade sign emblems (the same language as the signs in the world), offered as HUD options
 
 **I. Gameplay review**
 

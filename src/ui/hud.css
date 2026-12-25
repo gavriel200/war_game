@@ -866,6 +866,28 @@ h3 {
   animation: menu-slide 0.18s ease-out;
 }
 
+/* In the narrow side panel the tabs shrink to icons (the open one keeps its name) so the close
+   button always shows (user: "a close button on side menus"). */
+.menu.side .menu-tabs {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.menu.side .menu-tab {
+  padding: 8px 10px 9px;
+}
+
+.menu.side .menu-tab:not(.on) .menu-tab-label,
+.menu.side .menu-tab:not(.on) kbd {
+  display: none;
+}
+
+.menu.side .menu-close {
+  flex: none;
+  margin-left: 6px;
+}
+
 .menu.side .menu-window {
   width: 100%;
   height: 100%;
@@ -3054,4 +3076,26 @@ body.no-tips .tip {
 .hud-hovername span {
   color: var(--muted);
   font-size: 10.5px;
+}
+
+/* A topic paid for but with nobody inside to learn it. */
+.tech-stalled {
+  color: #f2b45a;
+}
+
+/* A topic pointed out from a locked build card. */
+.tech.flash {
+  animation: tech-flash 1.2s ease-out 2;
+}
+
+@keyframes tech-flash {
+  0%,
+  100% {
+    box-shadow: none;
+  }
+  40% {
+    box-shadow:
+      0 0 0 2px var(--brass-hi),
+      0 0 18px rgba(255, 211, 107, 0.7);
+  }
 }

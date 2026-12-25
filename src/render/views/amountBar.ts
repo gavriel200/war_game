@@ -18,6 +18,8 @@ export class AmountBar {
   constructor(
     private readonly width = 1.1,
     height = 0.14,
+    /** One colour all the way (a progress bar), instead of green to red by how full. */
+    private readonly color: number | null = null,
   ) {
     this.bgMaterial = new MeshBasicMaterial({ color: 0x1d1712, transparent: true, depthTest: false });
     this.fillMaterial = new MeshBasicMaterial({ transparent: true, depthTest: false });
@@ -41,7 +43,8 @@ export class AmountBar {
     this.fill.scale.x = Math.max(0.001, this.width * f);
     this.fill.position.x = (-this.width * (1 - f)) / 2;
     const c = this.fillMaterial.color;
-    if (f > 0.5) c.lerpColors(HALF, FULL, (f - 0.5) * 2);
+    if (this.color !== null) c.setHex(this.color);
+    else if (f > 0.5) c.lerpColors(HALF, FULL, (f - 0.5) * 2);
     else c.lerpColors(EMPTY, HALF, f * 2);
     this.fillMaterial.opacity = opacity;
     this.bgMaterial.opacity = opacity * 0.7;
