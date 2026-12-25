@@ -87,7 +87,11 @@ describe('tech tree', () => {
     const base = secondsToTicks(TECH_DEFS.hallCellar.seconds);
     expect(ticks).toBeGreaterThanOrEqual(base / (1 + RESEARCH.experienceBonus));
     expect(ticks).toBeLessThanOrEqual(base + 5);
-    expect(storageCapacity(world, 0, 'wood')).toBe(wood + 100);
+    const woodStores = [...world.buildings.values()].filter(
+      (b) =>
+        b.owner === 0 && b.kind === 'storehouse' && b.complete && (!b.accepts || b.accepts.includes('wood')),
+    ).length;
+    expect(storageCapacity(world, 0, 'wood')).toBe(wood + 100 * woodStores);
   });
 
   it('each field is studied at its own building only', () => {

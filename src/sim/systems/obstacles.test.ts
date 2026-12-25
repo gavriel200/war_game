@@ -62,7 +62,7 @@ describe('solid obstacles', () => {
 
   it('a unit placed inside an obstacle is pushed out', () => {
     const world = createTestWorld();
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
     // Beside the porch: right where the walls meet the porch, two rects push a body back and
     // forth (ROADMAP known shortcut).
     const unit = spawnUnit(world, 'worker', 0, { x: 2, z: 2.9 });
@@ -72,7 +72,7 @@ describe('solid obstacles', () => {
 
   it('a used-up tree frees its ground', () => {
     const world = createTestWorld();
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
     const tree = spawnResourceNode(world, 'tree', { x: 9, z: 0 }, 2);
     const unit = spawnUnit(world, 'worker', 0, { x: 0, z: 6 });
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [unit.id], nodeId: tree.id });

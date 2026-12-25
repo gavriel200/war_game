@@ -5,7 +5,7 @@ import { spawnBuilding, spawnResourceNode, spawnUnit } from '../world';
 
 function setup() {
   const world = createTestWorld();
-  const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+  const hall = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
   const worker = spawnUnit(world, 'worker', 0, { x: 6, z: 6 });
   worker.cargo = { resource: 'wood', amount: 7 };
   const piles = () => [...world.nodes.values()].filter((n) => n.kind === 'woodPile');

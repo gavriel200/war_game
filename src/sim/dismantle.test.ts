@@ -8,6 +8,9 @@ function setup() {
   const world = createTestWorld();
   const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
   const store = spawnBuilding(world, 'storehouse', 0, { x: 10, z: 0 });
+  // The town hall keeps nothing: a wood store takes what comes back.
+  const woodStore = spawnBuilding(world, 'storehouse', 0, { x: 0, z: -12 });
+  woodStore.accepts = ['wood'];
   const demolish = (buildingId: number) => {
     enqueueCommand(world, { type: 'demolish', playerId: 0, buildingId });
     runTicks(world, 1);
@@ -35,15 +38,13 @@ describe('demolishing', () => {
 
   it("moves its store out; what doesn't fit is left on the ground", () => {
     const { world, store, demolish, stock } = setup();
-    store.store.stone = 120; // the hall keeps no stone
-    store.store.wood = 100; // the hall has room for 60
+    store.store.stone = 120; // the wood store keeps no stone
+    store.store.wood = 100; // the wood store has room for it
     demolish(store.id);
-    expect(stock.wood).toBe(BUILDING_DEFS.townHall.storage.wood);
+    expect(stock.wood).toBe(100 + (BUILDING_DEFS.storehouse.cost.wood ?? 0) / 2);
     const left = piles(world);
-    const wood = left.find((p) => p.kind === 'woodPile');
-    const stone = left.find((p) => p.kind === 'stonePile');
-    expect(wood?.amount).toBe(100 + (BUILDING_DEFS.storehouse.cost.wood ?? 0) / 2 - stock.wood);
-    expect(stone?.amount).toBe(120);
+    expect(left.find((p) => p.kind === 'woodPile')).toBeUndefined();
+    expect(left.find((p) => p.kind === 'stonePile')?.amount).toBe(120);
   });
 
   it('never the town hall, and only your own finished buildings', () => {

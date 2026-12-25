@@ -10,7 +10,7 @@ const CAPACITY = UNIT_DEFS.worker.carryCapacity;
 
 function setup() {
   const world = createTestWorld();
-  spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+  spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
   const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 6 });
   const tree = spawnResourceNode(world, 'tree', { x: 12, z: 0 }, 100);
   const gather = () =>

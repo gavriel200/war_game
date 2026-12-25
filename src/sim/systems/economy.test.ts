@@ -301,7 +301,7 @@ describe('the starter map', () => {
     const hall = [...world.buildings.values()][0]!;
     const tree = [...world.nodes.values()].find((n) => n.kind === 'tree')!;
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: ids, nodeId: tree.id });
-    // First a wood store (the hall only keeps a small stash), then a gold store.
+    // First a wood store (the hall keeps nothing), then a gold store.
     enqueueCommand(world, {
       type: 'placeBuilding',
       playerId: 0,
@@ -365,11 +365,11 @@ describe('limits', () => {
     expect(stock.wood).toBe(WORKER_COST * 19);
   });
 
-  it('storage lives in storehouses; the hall only keeps a small wood stash', () => {
+  it('storage lives in storehouses; the hall keeps nothing', () => {
     const world = createTestWorld();
     spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
     spawnBuilding(world, 'miningWorkshop', 0, { x: 10, z: 6 });
-    expect(storageCapacity(world, 0, 'wood')).toBe(BUILDING_DEFS.townHall.storage.wood);
+    expect(storageCapacity(world, 0, 'wood')).toBe(0);
     expect(storageCapacity(world, 0, 'gold')).toBe(0);
     stockpile(world, 0).wood = 40;
     enqueueCommand(world, {

@@ -22,7 +22,7 @@ export function spawnBase(world: World, color = PLAYER_COLOR): void {
   const player = addPlayer(world, 'Player', color);
   const hallPos = world.terrain.baseCenter;
   spawnBuilding(world, 'townHall', player.id, hallPos);
-  // A finished Wood Store beside the hall: the hall itself keeps only a small stash.
+  // A finished Wood Store beside the hall: the hall keeps nothing itself.
   // Far enough east to leave a lane past the hall's growing room (its wing and tower later).
   const store = spawnBuilding(world, 'storehouse', player.id, { x: hallPos.x + 8.2, z: hallPos.z - 1 });
   store.accepts = ['wood'];
