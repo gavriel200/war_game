@@ -9,7 +9,7 @@
  */
 import { CylinderGeometry, TorusGeometry } from 'three';
 import type { Kit } from './levelKit';
-import { GOLD, IRON, PLASTER, STONE_LIGHT, TIMBER, TIMBER_DARK } from './levelKit';
+import { GOLD, IRON, PLASTER, TIMBER, TIMBER_DARK } from './levelKit';
 
 export type Emblem =
   | 'horseshoe'
@@ -104,15 +104,19 @@ function emblem(k: Kit, kind: Emblem, z: number, team: number, scale: number): v
       for (const y of [-0.15, 0.15]) k.add(new CylinderGeometry(0.215, 0.215, 0.04, 10), IRON, [0, y, z]);
       return;
     case 'tower':
-      k.box(0.3, 0.5, t, STONE_LIGHT, 0, -0.06, z);
-      for (const x of [-0.11, 0, 0.11]) k.box(0.07, 0.09, t, STONE_LIGHT, x, 0.24, z);
+      k.box(0.3, 0.5, t, 0x7d786f, 0, -0.06, z);
+      for (const x of [-0.11, 0, 0.11]) k.box(0.07, 0.09, t, 0x7d786f, x, 0.24, z);
       k.box(0.1, 0.16, t + 0.01, 0x3a2d22, 0, -0.23, z);
       k.box(0.05, 0.12, t + 0.01, 0xffa83a, 0, 0.36, z);
       return;
     case 'handshake':
-      for (const s of [-1, 1])
-        k.box(0.34, 0.12, t, s < 0 ? PLASTER : team, s * 0.12, -0.02 + s * 0.02, z, [0, 0, s * 0.2]);
-      k.box(0.2, 0.2, t + 0.01, 0xd9a878, 0, 0, z);
+      // Two sleeves rising from the lower corners to hands clasped in the middle.
+      for (const sd of [-1, 1]) {
+        k.box(0.34, 0.15, t, sd < 0 ? 0x8a5e36 : team, sd * 0.2, -0.12, z, [0, 0, -sd * 0.55]);
+        k.box(0.06, 0.18, t + 0.01, PLASTER, sd * 0.07, -0.02, z + 0.005, [0, 0, -sd * 0.55]);
+      }
+      k.box(0.24, 0.16, t + 0.02, 0xe0b088, 0, 0.06, z);
+      for (let i = 0; i < 3; i++) k.box(0.035, 0.12, t + 0.03, 0xc89870, -0.06 + i * 0.06, 0.1, z);
       return;
   }
 }

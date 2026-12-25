@@ -238,6 +238,37 @@ export class Kit {
   }
 }
 
+/**
+ * A kit's pieces made `s` times bigger round the building's centre (user: "make it all bigger to
+ * space things up"): buildings, props and machines grow; people keep their size but stand, and
+ * walk their rounds, `s` times further out.
+ */
+export function enlarged(k: Kit, s: number): Object3D {
+  const obj = k.mesh();
+  const grow = (o: Object3D): void => {
+    if (o instanceof Mesh) {
+      o.geometry.scale(s, s, s);
+      return;
+    }
+    o.position.multiplyScalar(s);
+    if (o.userData['yardPerson']) {
+      o.scale.setScalar(s);
+      for (const c of o.children) c.scale.multiplyScalar(1 / s);
+      return;
+    }
+    // A wrapper (from group or spread) holding people: move what it holds, don't scale it.
+    let people = false;
+    o.traverse((c) => {
+      if (c.userData['yardPerson']) people = true;
+    });
+    if (people) for (const c of o.children) grow(c);
+    else o.scale.multiplyScalar(s);
+  };
+  if (obj instanceof Mesh) grow(obj);
+  else for (const c of obj.children) grow(c);
+  return obj;
+}
+
 /** A building's extra pieces per level, added on top of its chosen model. */
 export interface LevelDressing {
   root: Group;

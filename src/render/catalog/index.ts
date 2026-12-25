@@ -156,9 +156,9 @@ export const CATALOG: readonly CategoryInfo[] = [
   },
   {
     id: 'warehouse',
-    label: 'General Store',
+    label: 'General Storage',
     description:
-      'New (researched: General Stores): one store for wood, stone and gold together. Left to right: levels I–V, with goods piled as it fills (each kind gets its share of the piles).',
+      'New (researched: General Storage): one storage for wood, stone and gold together. Left to right: levels I–V, with goods piled as it fills (each kind gets its share of the piles).',
     variants: WAREHOUSE_VARIANTS,
   },
   {

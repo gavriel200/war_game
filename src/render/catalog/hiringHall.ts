@@ -33,6 +33,7 @@ import {
   TIMBER,
   TIMBER_DARK,
 } from './levelKit';
+import { tradeSign } from './signs';
 import { enclosure, fenceFor } from './yardKit';
 import { type YardJob, type YardLook, yardPerson } from './yardPeople';
 
@@ -413,18 +414,25 @@ function seats(k: Kit, team: number, level: number): void {
 export function hiringHall(team: number): GuildHallModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(5.5, 0.02, 4.5, 0x8a7a5a, 0, 0.01, 0);
+  ground.box(6.7, 0.02, 5.5, 0x8a7a5a, 0, 0.01, 0);
+  // The sign of the guild: a handshake board hanging out over the corner (user: "find a good
+  // element there to make sure it's super visible what this building is").
+  tradeSign(ground, 'handshake', { x: 3.35, z: 2.75, height: 3.8, team });
   d.from(1, ground);
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
-    enclosure(k, fenceFor(level), { minX: -2.72, maxX: 2.72, minZ: -2.22, maxZ: 2.22 }, [0.2, 1.3]);
-    if (level >= 3) k.box(1.1, 0.02, 2.0, level >= 5 ? STONE_LIGHT : 0xa39a88, 0.75, 0.025, 1.2);
-    house(k, team, level);
-    noticePost(k, team, level);
-    seats(k, team, level);
+    enclosure(k, fenceFor(level), { minX: -3.32, maxX: 3.32, minZ: -2.72, maxZ: 2.72 }, [0.25, 1.55]);
+    if (level >= 3) k.box(1.2, 0.02, 2.5, level >= 5 ? STONE_LIGHT : 0xa39a88, 0.9, 0.025, 1.45);
+    k.spread(FX, FZ, (g) => house(g, team, level));
+    k.spread(FX, FZ, (g) => noticePost(g, team, level));
+    k.spread(FX, FZ, (g) => seats(g, team, level));
     d.only(level, k);
   }
-  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -2.6, 2.4, -2.2, -0.3, 3.0));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -3.2, 2.9, -2.7, -0.4, 3.0));
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };
 }
+
+/** The hall's spread (its plot grew from 5.6 × 4.6 m to 6.8 × 5.6 m). */
+const FX = 3.4 / 2.8;
+const FZ = 2.8 / 2.3;

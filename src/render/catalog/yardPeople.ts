@@ -33,7 +33,9 @@ export type YardJob =
   | 'throw'
   | 'sling'
   /** Sitting on a bench or a log about 0.4 m high (resting, watching the drill, at table). */
-  | 'sit';
+  | 'sit'
+  /** Sawing: both hands on a saw or a frame-saw handle, pushed and pulled (sawpits, saw benches). */
+  | 'saw';
 
 /** Who they are: the clothes of their trade. */
 export type YardLook = 'labourer' | 'smith' | 'scholar' | 'groom' | 'carter' | 'woman' | 'soldier';
@@ -140,6 +142,7 @@ function actionFor(job: YardJob): HumanAction {
     case 'walk':
       return 'walk';
     case 'sit':
+    case 'saw':
       return 'idle';
     default:
       return job;
@@ -193,6 +196,24 @@ function sitDown(model: ReturnType<typeof createHumanRig>): void {
   j.hips.position.y = model.hipHeight - 0.27;
 }
 
+/** Bends the idle pose into sawing: both arms forward at the saw, pushed and pulled, the body rocking. */
+function sawStroke(model: ReturnType<typeof createHumanRig>, time: number): void {
+  const j = model.joints;
+  const stroke = Math.sin(time * Math.PI * 2);
+  for (const [shoulder, elbow, spread] of [
+    [j.lShoulder, j.lElbow, 0.12],
+    [j.rShoulder, j.rElbow, -0.12],
+  ] as const) {
+    shoulder.rotation.set(-0.95 - 0.3 * stroke, 0, spread);
+    elbow.rotation.set(-0.85 + 0.45 * stroke, 0, 0);
+  }
+  j.torso.rotation.x = 0.18 + 0.08 * stroke;
+  j.lKnee.rotation.x = 0.25;
+  j.rKnee.rotation.x = 0.15;
+  j.lHip.rotation.x = -0.3 - 0.06 * stroke;
+  j.rHip.rotation.x = 0.1 - 0.06 * stroke;
+}
+
 /** A working person for a yard (see the module comment). */
 export function yardPerson(spec: YardPersonSpec): Object3D {
   const seed = spec.seed ?? 0;
@@ -202,6 +223,8 @@ export function yardPerson(spec: YardPersonSpec): Object3D {
   dressHuman(model, outfit(spec.look ?? 'labourer', team, seed));
   const holder = new Group();
   holder.userData['noBatch'] = true;
+  // Kit enlarge() moves people and their paths without making them bigger.
+  holder.userData['yardPerson'] = true;
   const body = new Group();
   body.scale.setScalar(SCALE);
   body.add(model.root);
@@ -250,6 +273,7 @@ export function yardPerson(spec: YardPersonSpec): Object3D {
       blow: Math.floor(time / 1.5 - 0.4),
     });
     if (job === 'sit') sitDown(model);
+    else if (job === 'saw') sawStroke(model, time);
     body.updateMatrixWorld(true);
     batch.update();
   };

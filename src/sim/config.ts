@@ -908,9 +908,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * than a store keeping one.
    */
   warehouse: {
-    radius: 3.6,
-    // Every General Store option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -3.0, maxX: 3.0, minZ: -2.4, maxZ: 2.4 }],
+    radius: 4.6,
+    // Every General Storage option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -3.8, maxX: 3.8, minZ: -3.0, maxZ: 3.0 }],
     dropOff: ['wood', 'stone', 'gold'],
     storage: { wood: 200, stone: 200, gold: 200 },
     population: 0,
@@ -960,9 +960,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** The woodcraft hall: researches woodcutting (axes, felling saws, sawpits). */
   woodcutters: {
-    radius: 3.4,
+    radius: 4.5,
     // Every Woodcutters' Hall option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
+    footprint: [{ shape: 'rect', minX: -3.5, maxX: 3.5, minZ: -2.9, maxZ: 2.9 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1044,9 +1044,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * the workers' crafts: walking, carrying, sledges and carts, toughness.
    */
   guildHall: {
-    radius: 3.4,
+    radius: 4.2,
     // Every Workers' Guild option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
+    footprint: [{ shape: 'rect', minX: -3.4, maxX: 3.4, minZ: -2.8, maxZ: 2.8 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1063,9 +1063,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Where the town's defenses are studied (walls, gates, trenches, towers). */
   wallwright: {
-    radius: 3.4,
+    radius: 4.6,
     // Every Wallwright's Yard option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
+    footprint: [{ shape: 'rect', minX: -3.6, maxX: 3.6, minZ: -3.0, maxZ: 3.0 }],
     dropOff: [],
     storage: {},
     population: 0,

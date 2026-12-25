@@ -32,6 +32,7 @@ import {
   TIMBER_DARK,
   TIMBER_FRESH,
 } from './levelKit';
+import { tradeSign } from './signs';
 import { type Has, type WallwrightModel, YardDressing } from './wallwrights';
 import { enclosure, fenceFor, litter } from './yardKit';
 import { type YardJob, type YardLook, yardPerson } from './yardPeople';
@@ -43,7 +44,10 @@ const EARTH_DARK = 0x4a3a28;
 const ROPE = 0xe8dcc0;
 const CANVAS = 0xe4d8b8;
 const PLANK = 0xb08a58;
-const BACK = -1.75;
+/** The yard's spread (its plot grew from 5.6 × 4.6 m to 7.2 × 6 m). */
+const FX = 3.6 / 2.8;
+const FZ = 3.0 / 2.3;
+const BACK = -1.75 * FZ;
 
 function crew(
   team: number,
@@ -171,6 +175,7 @@ function station(
   before: (k: Kit) => void,
   after: (k: Kit) => void,
   people: () => Object3D[],
+  grow?: (k: Kit, stage: 2 | 3) => void,
 ): void {
   const pre = new Kit();
   before(pre);
@@ -179,12 +184,22 @@ function station(
   after(post);
   for (const p of people()) post.attach(p);
   d.add((_l, _u, has: Has) => has(tech), post);
+  // Once learned, the station itself grows with the yard (user: "make sure the elements themselves
+  // evolve with the upgrades since they are unlocked"): better made at III, in stone at V.
+  if (!grow) return;
+  const mid = new Kit();
+  grow(mid, 2);
+  d.add((l, _u, has: Has) => has(tech) && l >= 3 && l < 5, mid);
+  const top = new Kit();
+  grow(top, 2);
+  grow(top, 3);
+  d.add((l, _u, has: Has) => has(tech) && l >= 5, top);
 }
 
 /** Fences: a wattle fence half woven between its stakes, rods in a bundle, a weaver at it. */
 function fenceStation(d: YardDressing, team: number): void {
-  const x = -2.0;
-  const z = -0.55;
+  const x = -2.0 * FX;
+  const z = -0.55 * FZ;
   station(
     d,
     'fences',
@@ -219,13 +234,26 @@ function fenceStation(d: YardDressing, team: number): void {
         );
     },
     () => [crew(team, 'tend', x + 0.35, z + 0.3, Math.PI + 0.4, 201, 'woman')],
+    (k, stage) => {
+      if (stage === 2) {
+        // A finished panel beside the one being woven, bound along its top.
+        for (let i = 0; i <= 3; i++)
+          k.cyl(0.03, 0.85, TIMBER_DARK, x + 0.25 + i * 0.25, 0.42, z, undefined, 5);
+        k.box(0.78, 0.6, 0.05, WICKER, x + 0.63, 0.36, z);
+        k.box(0.82, 0.05, 0.07, WICKER_DARK, x + 0.63, 0.68, z);
+      } else {
+        // On a stone sill, a rail along the top.
+        k.box(1.75, 0.18, 0.18, STONE, x + 0.02, 0.09, z);
+        k.box(1.75, 0.06, 0.08, TIMBER, x + 0.02, 0.86, z);
+      }
+    },
   );
 }
 
 /** Gates: a gate frame in a short fence, its leaf swinging open and shut, a keeper beside it. */
 function gateStation(d: YardDressing, team: number): void {
-  const x = 1.6;
-  const z = 1.3;
+  const x = 1.6 * FX;
+  const z = 1.3 * FZ;
   station(
     d,
     'gates',
@@ -246,13 +274,22 @@ function gateStation(d: YardDressing, team: number): void {
       });
     },
     () => [crew(team, 'idle', x + 0.8, z + 0.45, -0.5, 202, 'soldier')],
+    (k, stage) => {
+      if (stage === 2) k.gable(0.55, 1.5, 1.42, 0.4, SHINGLE, x, z, 'x');
+      else
+        for (const s of [-1, 1]) {
+          k.box(0.34, 1.6, 0.34, STONE, x + s * 0.62, 0.8, z);
+          k.box(0.4, 0.1, 0.4, STONE_LIGHT, x + s * 0.62, 1.65, z);
+          banner(k, team, x + s * 0.62, 1.5, z + 0.18, 0.22, 0.5);
+        }
+    },
   );
 }
 
 /** Palisades: a stretch being rammed in, sharpened logs waiting, a man with a beetle. */
 function palisadeStation(d: YardDressing, team: number): void {
-  const x = -0.5;
-  const z = -0.6;
+  const x = -0.5 * FX;
+  const z = -0.6 * FZ;
   station(
     d,
     'palisades',
@@ -279,13 +316,24 @@ function palisadeStation(d: YardDressing, team: number): void {
       litter(k, x + 0.7, z + 0.5, 0.3, TIMBER_FRESH, 6, 5);
     },
     () => [crew(team, 'pound', x + 0.45, z + 0.05, -Math.PI / 2, 203, 'labourer')],
+    (k, stage) => {
+      if (stage === 2) {
+        // The row finished, braced from behind.
+        stakeRow(k, x + 0.3, x + 0.65, z, 1.2);
+        for (const bx of [x - 0.4, x + 0.3])
+          k.box(0.06, 1.0, 0.06, TIMBER_DARK, bx, 0.45, z - 0.25, [-0.5, 0, 0]);
+      } else {
+        k.box(1.45, 0.3, 0.32, STONE, x + 0.02, 0.15, z);
+        k.box(1.5, 0.06, 0.36, STONE_LIGHT, x + 0.02, 0.32, z);
+      }
+    },
   );
 }
 
 /** Wall-walks: a palisade with its walkway behind, a sentry walking it. */
 function wallWalkStation(d: YardDressing, team: number): void {
-  const x = 0.75;
-  const z = -0.85;
+  const x = 0.75 * FX;
+  const z = -0.85 * FZ;
   station(
     d,
     'wallWalks',
@@ -316,13 +364,20 @@ function wallWalkStation(d: YardDressing, team: number): void {
       p.position.y = 0.88;
       return [p];
     },
+    (k, stage) => {
+      if (stage === 2) {
+        // A hoarding roof over the walk.
+        for (const s of [-1, 1]) k.box(0.06, 0.9, 0.06, TIMBER_DARK, x + s * 0.6, 1.3, z + 0.42);
+        k.box(1.45, 0.05, 0.7, SHINGLE, x, 1.78, z + 0.2, [-0.3, 0, 0]);
+      } else for (let i = 0; i < 4; i++) k.box(0.24, 0.3, 0.16, STONE_LIGHT, x - 0.5 + i * 0.33, 1.65, z);
+    },
   );
 }
 
 /** Watchtowers: a tower frame on four legs, a slinger on its platform. */
 function towerStation(d: YardDressing, team: number): void {
-  const x = 2.15;
-  const z = -0.55;
+  const x = 2.15 * FX;
+  const z = -0.55 * FZ;
   station(
     d,
     'watchtowers',
@@ -345,13 +400,24 @@ function towerStation(d: YardDressing, team: number): void {
       for (let y = 0.3; y < h; y += 0.3) k.box(0.3, 0.03, 0.04, TIMBER_DARK, x - 0.5, y, z + 0.1);
     },
     () => [crew(team, 'sling', x, z, 0.2, 205, 'soldier', 2.34)],
+    (k, stage) => {
+      if (stage === 2) {
+        // A pyramid roof on corner posts over the platform.
+        for (const sx of [-1, 1])
+          for (const sz of [-1, 1]) k.box(0.05, 1.0, 0.05, TIMBER_DARK, x + sx * 0.45, 2.85, z + sz * 0.45);
+        k.cone(0.85, 0.55, SHINGLE, x, 3.62, z, 4, [0, Math.PI / 4, 0]);
+      } else {
+        k.box(1.0, 0.9, 1.0, STONE, x, 0.45, z);
+        for (let y = 0.3; y < 0.9; y += 0.3) k.box(1.02, 0.03, 1.02, STONE_DARK, x, y, z);
+      }
+    },
   );
 }
 
 /** Trenches: a trench along x being dug, its spoil bank, a digger in it (and the stakes once learned). */
 function trenchStation(d: YardDressing, team: number): void {
-  const x = -1.0;
-  const z = 1.35;
+  const x = -1.0 * FX;
+  const z = 1.35 * FZ;
   const len = 2.6;
   station(
     d,
@@ -368,6 +434,13 @@ function trenchStation(d: YardDressing, team: number): void {
       for (let i = 0; i < 6; i++) k.box(0.3, 0.08, 0.2, 0x5a7a3a, x - 1.0 + i * 0.4, 0.3, z - 0.62);
     },
     () => [crew(team, 'mine', x + 0.6, z, -Math.PI / 2, 206, 'labourer')],
+    (k, stage) => {
+      if (stage === 2) {
+        // Plank revetment along the sides, a plank bridge across.
+        for (const s of [-1, 1]) k.box(len, 0.2, 0.04, PLANK, x, 0.1, z + s * 0.27);
+        k.box(0.5, 0.06, 0.9, PLANK, x - 0.7, 0.16, z);
+      } else for (const s of [-1, 1]) k.box(len + 0.1, 0.22, 0.14, STONE, x, 0.11, z + s * 0.36);
+    },
   );
   // Staked Trenches: sharpened stakes along the bank, one being pointed.
   station(
@@ -393,12 +466,14 @@ function trenchStation(d: YardDressing, team: number): void {
 export function provingGround(team: number): WallwrightModel {
   const d = new YardDressing();
   const ground = new Kit();
-  ground.box(5.5, 0.03, 4.5, 0x8a7a5a, 0, 0.012, 0);
-  ground.box(1.0, 0.02, 3.8, 0xa39a88, 0, 0.025, 0.4);
+  ground.box(7.1, 0.03, 5.9, 0x8a7a5a, 0, 0.012, 0);
+  ground.box(1.0, 0.02, 4.9, 0xa39a88, 0, 0.025, 0.5);
+  // The sign of the trade: a tower board hanging out over the corner.
+  tradeSign(ground, 'tower', { x: 3.55, z: 2.95, height: 3.6, team });
   d.add(() => true, ground);
   for (let lv = 1; lv <= 5; lv++) {
     const k = new Kit();
-    enclosure(k, fenceFor(lv), { minX: -2.72, maxX: 2.72, minZ: -2.22, maxZ: 2.22 }, [-0.5, 0.5], ['back']);
+    enclosure(k, fenceFor(lv), { minX: -3.52, maxX: 3.52, minZ: -2.92, maxZ: 2.92 }, [-0.5, 0.5], ['back']);
     gatehouse(k, team, lv);
     d.add((l) => l === lv, k);
   }
@@ -415,10 +490,10 @@ export function provingGround(team: number): WallwrightModel {
       job: 'walk',
       look: 'carter',
       path: [
-        [-0.25, 2.0],
-        [-0.25, 0.25],
-        [0.25, 0.25],
-        [0.25, 2.0],
+        [-0.25, 2.6],
+        [-0.25, 0.3],
+        [0.25, 0.3],
+        [0.25, 2.6],
       ],
       seed: 208,
       team,
@@ -426,9 +501,9 @@ export function provingGround(team: number): WallwrightModel {
   );
   d.add((l) => l >= 2, master);
   const tally = new Kit();
-  for (const s of [-1, 1]) tally.box(0.05, 1.3, 0.05, TIMBER_DARK, -2.35 + s * 0.3, 0.65, 0.4);
-  tally.box(0.7, 0.5, 0.04, PLANK, -2.35, 1.0, 0.4, [0, 0.5, 0]);
-  for (let i = 0; i < 5; i++) tally.box(0.5, 0.02, 0.01, 0xf0e6cc, -2.35, 0.82 + i * 0.08, 0.42, [0, 0.5, 0]);
+  for (const s of [-1, 1]) tally.box(0.05, 1.3, 0.05, TIMBER_DARK, -3.0 + s * 0.3, 0.65, 0.4);
+  tally.box(0.7, 0.5, 0.04, PLANK, -3.0, 1.0, 0.4, [0, 0.5, 0]);
+  for (let i = 0; i < 5; i++) tally.box(0.5, 0.02, 0.01, 0xf0e6cc, -3.0, 0.82 + i * 0.08, 0.42, [0, 0.5, 0]);
   d.add((l) => l >= 3, tally);
   for (let lv = 2; lv <= 5; lv++)
     d.add((l, up) => up && l === lv - 1, scaffold(new Kit(), -0.9, 0.9, BACK - 0.6, BACK + 0.6, 3.0));
