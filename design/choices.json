@@ -302,9 +302,11 @@
     },
     "workshop": {
       "selected": "prospectors-lodge",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "mine-adit": "ammm close but not what im looking for i dont want it to be a mine but have its elements please think\nand find the element"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:53.901Z",
@@ -347,14 +349,15 @@
           "resolution": "New: Mine Adit (round 7): a boulder hillside with a tunnel whose supports grow each level (props → timber set → lined tunnel with rails and a running ore cart → stone arch and turning headframe → dressed portal), the pick wall down the side growing into a roofed rack with a grindstone, miners, a sorter. No smithing."
         }
       ],
-      "changeSummary": "New: Mine Adit (round 7): a boulder hillside with a tunnel whose supports grow each level (props → timber set → lined tunnel with rails and a running ore cart → stone arch and turning headframe → dressed portal), the pick wall down the side growing into a roofed rack with a grindstone, miners, a sorter. No smithing.",
-      "updatedAt": "2026-12-25T09:34:51.627Z"
+      "updatedAt": "2026-12-25T17:56:58.807Z"
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "palisade-yard-detailed": "this is still better and needs to evolve better find the element here too and make it abit bigger"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -405,8 +408,7 @@
           "resolution": "New: Crane Store (round 4): Store Bays + the original crane: one more bay each level (2 → 5, a loft from III) and a new, bigger crane each level (sheerlegs → turning jib → hoist tower → jib on stone → treadwheel), piles filling the bays."
         }
       ],
-      "changeSummary": "New: Crane Store (round 4): Store Bays + the original crane: one more bay each level (2 → 5, a loft from III) and a new, bigger crane each level (sheerlegs → turning jib → hoist tower → jib on stone → treadwheel), piles filling the bays.",
-      "updatedAt": "2026-12-25T09:34:52.283Z"
+      "updatedAt": "2026-12-25T17:56:22.746Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -499,10 +501,12 @@
       "updatedAt": "2026-11-17T17:51:56.770Z"
     },
     "forester": {
-      "selected": "woodland-shelter",
-      "status": "review",
+      "selected": "nursery-grove",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "nursery-grove": "love the well and the guarden imrpove on that and maybe make it abit bigger and the 3rd should stay a wood cabin \nfind the element"
+      },
       "history": [
         {
           "at": "2026-11-17T17:36:38.122Z",
@@ -535,8 +539,7 @@
           "resolution": "New: Nursery Grove (round 5): Woodland Shelter in three looks of different style (bark lean-to and potting bench → log hut, cold frames and beds at three heights → lodge, young trees in wattle guards, a well, a young grove). Levels IV–V keep the third."
         }
       ],
-      "changeSummary": "New: Nursery Grove (round 5): Woodland Shelter in three looks of different style (bark lean-to and potting bench → log hut, cold frames and beds at three heights → lodge, young trees in wattle guards, a well, a young grove). Levels IV–V keep the third.",
-      "updatedAt": "2026-12-25T09:34:52.939Z"
+      "updatedAt": "2026-12-25T17:55:49.745Z"
     },
     "trenches": {
       "selected": "wattle-soft",
@@ -616,10 +619,12 @@
       "updatedAt": "2026-11-22T11:05:46.878Z"
     },
     "scriptorium": {
-      "selected": "science-alchemist",
-      "status": "review",
+      "selected": "growing-study",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "growing-study": "make bigger - first building doesnt feel like it shows\nfind the element to show \nhave more maybe book stuff there or something think"
+      },
       "history": [
         {
           "at": "2026-11-17T22:45:25.811Z",
@@ -682,8 +687,7 @@
           "resolution": "New: Growing Study (round 6): Alchemist's House starting with almost nothing (one reader on a bench) and filling up each level: desk and five books → flasks, cauldron, star chart → still, telescope, reading porch → domed turret, armillary, orrery."
         }
       ],
-      "changeSummary": "New: Growing Study (round 6): Alchemist's House starting with almost nothing (one reader on a bench) and filling up each level: desk and five books → flasks, cauldron, star chart → still, telescope, reading porch → domed turret, armillary, orrery.",
-      "updatedAt": "2026-12-25T09:34:53.614Z"
+      "updatedAt": "2026-12-25T17:54:19.646Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
@@ -765,10 +769,12 @@
       "updatedAt": "2026-11-22T16:29:21.004Z"
     },
     "watchtower": {
-      "selected": "log-tower",
-      "status": "review",
+      "selected": "wardens-tower",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "wardens-tower": "much much better but there at number 4 some wirde lines there - also make it a rule of how many people allowed in each watch tower starting at 1 for 1 - 2\nthen 2 and 3 - 4 and 3 at 5.\nadd maybe on top of the watchtower like kinda a fire place to burn a signal fire when they see something"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:05.882Z",
@@ -801,14 +807,15 @@
           "resolution": "New: Warden's Tower (round 4): option 6 done again by hand, every level taller AND wider (deck 2.8 → 5.8 m), a door you can see at every level, the watch at a low parapet in plain view, one walking the deck; style of 5's III–V improved. Plot bigger (3.2 m)."
         }
       ],
-      "changeSummary": "New: Warden's Tower (round 4): option 6 done again by hand, every level taller AND wider (deck 2.8 → 5.8 m), a door you can see at every level, the watch at a low parapet in plain view, one walking the deck; style of 5's III–V improved. Plot bigger (3.2 m).",
-      "updatedAt": "2026-12-25T09:34:54.303Z"
+      "updatedAt": "2026-12-25T17:47:55.487Z"
     },
     "builderYard": {
-      "selected": "timber-shed",
-      "status": "review",
+      "selected": "carpenters-shed",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "carpenters-shed": "with time should evolve to also use briks please and again find the elemnt - cant be the wood cuz the woodcutters hall uses it"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:06.498Z",
@@ -841,8 +848,7 @@
           "resolution": "New: Carpenters' Shed (round 4): Timber Shed's props kept, better buildings (braced posts → tool room → jettied loft → stone → stone with cupola), someone at every prop and the tools moving: saw going, log and boards swinging, treadwheel turning, pole lathe, a house frame going up."
         }
       ],
-      "changeSummary": "New: Carpenters' Shed (round 4): Timber Shed's props kept, better buildings (braced posts → tool room → jettied loft → stone → stone with cupola), someone at every prop and the tools moving: saw going, log and boards swinging, treadwheel turning, pole lathe, a house frame going up.",
-      "updatedAt": "2026-12-25T09:34:54.969Z"
+      "updatedAt": "2026-12-25T17:55:06.017Z"
     },
     "sledge": {
       "selected": "sledges-to-handcart",
@@ -895,10 +901,12 @@
       "updatedAt": "2026-11-23T20:18:58.649Z"
     },
     "ranch": {
-      "selected": "stable-paddock",
-      "status": "review",
+      "selected": "riding-grounds",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "riding-grounds": "looking much much better- make bigger so we can space things out there -\nthere are some cliping people and horses in there please check\nalso at number 1 there is a wierd square\ndone like the crane for hay just have it there nice\nalso have a horse shu for icon for it and a small one at the enterance gate\nmake sure there is nice animations for the trainging of horses and live horses"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:08.361Z",
@@ -931,8 +939,7 @@
           "resolution": "New: Riding Grounds (round 4): Riding School on a much bigger plot (8.8 × 7.2 m), wide oval track, a new stable and new schooling each level, riders from III, farrier, judges' box."
         }
       ],
-      "changeSummary": "New: Riding Grounds (round 4): Riding School on a much bigger plot (8.8 × 7.2 m), wide oval track, a new stable and new schooling each level, riders from III, farrier, judges' box.",
-      "updatedAt": "2026-12-25T09:34:55.638Z"
+      "updatedAt": "2026-12-25T17:49:49.863Z"
     },
     "walls": {
       "selected": "timber-walls",
@@ -1051,9 +1058,11 @@
     },
     "trainingYard": {
       "selected": "drill-square",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "training-camp": "ok looking much better - there are some missing animations for trainging and some people inside people - i do think you can make the whole thing bigger and space things out abit like in the throwing there also needs to be bigger\nand also try to find like in the base target in throwing range an element to always have to know what building it is easily"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:10.796Z",
@@ -1095,14 +1104,15 @@
           "resolution": "New: Training Camp (round 5): bigger plot (8 × 6.4 m), every station a new kind each level (straw bundle → pell → manikin → turning quintain → spinning wooden man; tents → stone barracks; roped square → stone ring), benches and a stand with onlookers, sparring pairs, obstacle run."
         }
       ],
-      "changeSummary": "New: Training Camp (round 5): bigger plot (8 × 6.4 m), every station a new kind each level (straw bundle → pell → manikin → turning quintain → spinning wooden man; tents → stone barracks; roped square → stone ring), benches and a stand with onlookers, sparring pairs, obstacle run.",
-      "updatedAt": "2026-12-25T09:34:56.308Z"
+      "updatedAt": "2026-12-25T17:46:09.561Z"
     },
     "throwingRange": {
-      "selected": "target-lane",
-      "status": "review",
+      "selected": "javelin-grounds",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "javelin-grounds": "this is looking much much better but few notes - there are some random people jsut standinghthere cliping and some horse or something also not realted - maybe make just abit bigger and try to always have the base targets as an easy way to understand what building it is\nalso i do like the like rack of the throwing wepons there looking nice\n\nwhy is there a guy holder wood...."
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:11.396Z",
@@ -1135,14 +1145,15 @@
           "resolution": "New: Javelin Grounds (round 4): longer range (8.8 × 5.6 m), targets a new kind each level (bundles → painted bosses → swinging target and deer → running boar → pots and turning hoop), range house growing to a gallery, onlookers on a stand, a lad fetching javelins."
         }
       ],
-      "changeSummary": "New: Javelin Grounds (round 4): longer range (8.8 × 5.6 m), targets a new kind each level (bundles → painted bosses → swinging target and deer → running boar → pots and turning hoop), range house growing to a gallery, onlookers on a stand, a lad fetching javelins.",
-      "updatedAt": "2026-12-25T09:34:56.964Z"
+      "updatedAt": "2026-12-25T17:44:36.171Z"
     },
     "guildHall": {
-      "selected": "guild-house",
-      "status": "review",
+      "selected": "hiring-hall",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hiring-hall": "amazing looking good but find a good elemet there to make sure its super visable what is this building\nmake it bigger"
+      },
       "history": [
         {
           "at": "2026-12-24T16:43:41.636Z",
@@ -1166,14 +1177,15 @@
           "resolution": "New: Hiring Hall (round 4): benches and the job post at the heart, the place changing drastically each level (hut with awning → framed hall → jettied guild house → hall on an arcade → stone guildhall with bell tower), new notice post and seats each level, more people."
         }
       ],
-      "changeSummary": "New: Hiring Hall (round 4): benches and the job post at the heart, the place changing drastically each level (hut with awning → framed hall → jettied guild house → hall on an arcade → stone guildhall with bell tower), new notice post and seats each level, more people.",
-      "updatedAt": "2026-12-25T09:34:57.606Z"
+      "updatedAt": "2026-12-25T17:53:29.148Z"
     },
     "warehouse": {
-      "selected": "market-hall",
-      "status": "review",
+      "selected": "general-store",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "general-store": "ok looking alright i do want to have like a roof around the stuff there + i want a nicer crane and have it evolve better-\nmake the building bigger for more space\nwe will have more elements later so dont lable it here beacuse it will have all just a general storage - also update the name"
+      },
       "history": [
         {
           "at": "2026-11-22T17:00:20.305Z",
@@ -1215,8 +1227,7 @@
           "resolution": "New: General Store (round 3): a store, not a market: marked bays for timber, stone and goods side by side, a new store house and new handling gear each level (tally post → steelyard → balance and handcart → clerk and jib crane → strongroom and wagon)."
         }
       ],
-      "changeSummary": "New: General Store (round 3): a store, not a market: marked bays for timber, stone and goods side by side, a new store house and new handling gear each level (tally post → steelyard → balance and handcart → clerk and jib crane → strongroom and wagon).",
-      "updatedAt": "2026-12-25T09:34:58.282Z"
+      "updatedAt": "2026-12-25T17:50:57.577Z"
     },
     "scout": {
       "selected": "hooded-ranger",
@@ -1326,10 +1337,12 @@
       "updatedAt": "2026-12-21T20:53:03.106Z"
     },
     "wallwright": {
-      "selected": "gatehouse-yard",
-      "status": "review",
+      "selected": "proving-ground",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "proving-ground": "looking better- make bigger more spcae\nand make sure the elemets themselvs evolve with the upgrades since they are unlocked"
+      },
       "history": [
         {
           "at": "2026-12-21T21:16:18.433Z",
@@ -1389,14 +1402,15 @@
           "resolution": "New: Proving Ground (round 8): each of the 7 defenses researched has its own station (pegs until learned, then a crew proving it: fence woven, gate swinging, palisade rammed, sentry on the wall-walk, slinger on a tower frame, trench dug, stakes sharpened), the gatehouse from #8 growing behind."
         }
       ],
-      "changeSummary": "New: Proving Ground (round 8): each of the 7 defenses researched has its own station (pegs until learned, then a crew proving it: fence woven, gate swinging, palisade rammed, sentry on the wall-walk, slinger on a tower frame, trench dug, stakes sharpened), the gatehouse from #8 growing behind.",
-      "updatedAt": "2026-12-25T09:34:58.927Z"
+      "updatedAt": "2026-12-25T17:52:47.160Z"
     },
     "woodcutters": {
-      "selected": "forest-sawmill",
-      "status": "review",
+      "selected": "woodland-sawmill",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "woodland-sawmill": "looking much better but again make sure the wood is visable and we see that its a woodland stuff - make sure to make it all bigger to space things up\nand i dont like the last building make it better - and do have better working animations there"
+      },
       "history": [
         {
           "at": "2026-12-21T21:16:17.771Z",
@@ -1456,8 +1470,7 @@
           "resolution": "New: Woodland Sawmill (round 8): nothing carried between levels: felling camp → sawyers' cabin with a sawpit → saw shed with a frame saw → gin mill with a man walking the gin and a jib crane → timber hall with a drying kiln and a plank cart."
         }
       ],
-      "changeSummary": "New: Woodland Sawmill (round 8): nothing carried between levels: felling camp → sawyers' cabin with a sawpit → saw shed with a frame saw → gin mill with a man walking the gin and a jib crane → timber hall with a drying kiln and a plank cart.",
-      "updatedAt": "2026-12-25T09:34:59.608Z"
+      "updatedAt": "2026-12-25T17:52:04.880Z"
     },
     "farFigures": {
       "selected": "likeness",
@@ -1654,8 +1667,8 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "i was thinking more like you start looking like a spider web coming out from towns and cites with randomized streets and have the streets grow from on direction - and with time upgrade the street along it not just the whole street\nfurther more it should be craped like houses side to side - note the door should face the street and like then should be like a street behind in a way that houses go back to back think of better - have it be lines but sometimes go like with angle from the line like real streets",
       "variantNotes": {},
       "history": [
         {
@@ -1712,8 +1725,7 @@
           "resolution": "New: Street Town (round 7): main roads out from the hall, side streets and lanes branching at random, houses crammed along them from the centre out, people walking the streets; six stages from mud huts to stone townhouses, capped by the hall's level; streets go dirt -> gravel -> cobbles with kerbs. Try ?houses=street-town."
         }
       ],
-      "changeSummary": "New: Street Town (round 7): main roads out from the hall, side streets and lanes branching at random, houses crammed along them from the centre out, people walking the streets; six stages from mud huts to stone townhouses, capped by the hall's level; streets go dirt -> gravel -> cobbles with kerbs. Try ?houses=street-town.",
-      "updatedAt": "2026-12-25T09:41:07.013Z"
+      "updatedAt": "2026-12-25T17:42:22.448Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -1757,5 +1769,5 @@
       "updatedAt": "2026-12-24T18:33:26.007Z"
     }
   },
-  "updatedAt": "2026-12-25T09:41:07.014Z"
+  "updatedAt": "2026-12-25T17:56:59.316Z"
 }
