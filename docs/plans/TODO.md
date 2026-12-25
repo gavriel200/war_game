@@ -27,10 +27,13 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 **A. Bugs first (quick)**
 
-- [ ] **Double people when zoomed out:** the far figure and the full model both drawn at once
+- [x] **Double people when zoomed out:** fixed: a unit's batched (merged) copy hung on its root and
+      stayed drawn, frozen, beside its far figure; it is dropped when the unit turns far. the far figure and the full model both drawn at once
       (check the hand-over between the two looks, every graphics level)
-- [ ] **Birds flip colours** in the sky (check their material, normals and lighting as they turn)
-- [ ] **Far figures need simple animations** for every job (walk bob, work sway, fight, carry),
+- [x] **Birds flip colours** fixed: the flap scaled the wings through zero, turning their faces over
+      under a lit material; birds and butterflies are unlit now. in the sky (check their material, normals and lighting as they turn)
+- [x] **Far figures need simple animations** (bigger bob and waddle walking, a work stroke, lunges
+      in a fight, a breath standing) for every job (walk bob, work sway, fight, carry),
       not frozen; check horses and riders too
 
 **B. Buildings: final pass on readability**
