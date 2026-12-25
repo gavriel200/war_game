@@ -89,13 +89,19 @@ export function buildingStatus(world: World, b: Building): string {
     if (!building) return 'upgrade: send builders';
     return `upgrading ${Math.round((b.upgrade.progress / secondsToTicks(next.seconds)) * 100)}%`;
   }
-  if (b.research.length > 0)
-    return b.research
+  if (b.research.length > 0) {
+    const topics = b.research
       .map(
         (r) =>
           `${TECH_DEFS[r.tech].name} ${Math.round((r.progress / secondsToTicks(TECH_DEFS[r.tech].seconds)) * 100)}%`,
       )
       .join(', ');
+    // Paid but nobody inside to learn it (user: show "waiting for a learner").
+    const learning = [...world.units.values()].some(
+      (u) => u.task.kind === 'study' && u.task.buildingId === b.id && u.task.phase === 'studying',
+    );
+    return learning ? topics : `${topics} · waiting for a learner`;
+  }
   if (b.queue.length > 0) return `training ${b.queue.length}`;
   let trainees = 0;
   let foresters = 0;

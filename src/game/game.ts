@@ -198,8 +198,16 @@ function buildOffers(world: World): BuildOffer[] {
         cost: line ? line.costPerMeter : BUILDING_DEFS[kind].cost,
         affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
         lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
+        lockedTech:
+          !canBuild(world, LOCAL_PLAYER, kind) && tech ? { id: tech, branch: TECH_DEFS[tech].branch } : null,
         levels: line ? [] : levelOffers(world, kind),
       };
+      // Only what can be built now, or is the next step (its research can be started now or is
+      // under way); what lies further ahead stays out of the menu (user, group H).
+      if (offer.lockedBy && tech) {
+        const state = techState(world, LOCAL_PLAYER, tech);
+        if (state !== 'available' && state !== 'researching') return [];
+      }
       if (kind !== 'storehouse') return [offer];
       return RESOURCE_TYPES.map((r) => ({
         ...offer,
@@ -284,7 +292,7 @@ function researchView(world: World): ResearchView {
   const slotOf = (id: TechId) => {
     for (const b of places) {
       const slot = b.research.find((r) => r.tech === id);
-      if (slot) return slot;
+      if (slot) return { ...slot, stalled: !scholarsAt(world, b).some((u) => isInside(u)) };
     }
     return null;
   };
@@ -316,6 +324,7 @@ function researchView(world: World): ResearchView {
           requires: def.requires.map((r) => TECH_DEFS[r].name),
           requireIds: [...def.requires],
           progress: researching ? researching.progress / secondsToTicks(def.seconds) : 0,
+          stalled: researching?.stalled ?? false,
           hallLevel: def.hallLevel ?? 1,
           buildingLevel: def.buildingLevel ?? 1,
           building: b.name,

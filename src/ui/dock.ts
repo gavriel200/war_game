@@ -44,6 +44,8 @@ export interface BuildOffer {
   affordable: boolean;
   /** Set when research is needed first: what to research. */
   lockedBy: string | null;
+  /** That research and its branch (a click on the locked card opens it in the tree). */
+  lockedTech?: { id: TechId; branch: string } | null;
   /** Roads and other lines: `cost` is per meter, and it's placed as a line. */
   perMeter: boolean;
   /** Which group of the Build tab it shows in. */
@@ -56,6 +58,8 @@ export interface BuildOffer {
 
 export interface TechCard {
   id: TechId;
+  /** Researching, paid, but nobody inside to learn it: it waits for a learner. */
+  stalled?: boolean;
   name: string;
   description: string;
   cost: Cost;
@@ -233,6 +237,8 @@ export class Dock {
     dev: 'all',
   };
   private last = { sub: '', body: '', foot: '' };
+  /** A topic to point out once the tree is drawn (from a locked build card). */
+  private flashTech: string | null = null;
 
   constructor(
     private readonly events: DockEvents,
@@ -391,6 +397,14 @@ export class Dock {
     if (foot !== this.last.foot) this.foot.innerHTML = foot;
     if (body !== this.last.body) {
       this.body.innerHTML = body;
+      if (this.flashTech) {
+        const el = this.body.querySelector<HTMLElement>(`[data-tech="${this.flashTech}"]`);
+        if (el) {
+          el.classList.add('flash');
+          el.scrollIntoView({ block: 'center' });
+          this.flashTech = null;
+        }
+      }
       if (tab === 'research') this.drawConnectors();
     }
     this.last = { sub, body, foot };
@@ -467,6 +481,14 @@ export class Dock {
     }
     if (target.closest('[data-upgrade-hall]:not(:disabled)')) {
       this.events.onUpgradeHall();
+      return;
+    }
+    // A locked build card: open its research in the tree and point it out.
+    const locked = target.closest<HTMLElement>('[data-locked-tech]');
+    if (locked) {
+      this.subTab.research = locked.dataset['lockedBranch'] ?? 'all';
+      this.flashTech = locked.dataset['lockedTech'] ?? null;
+      this.show('research');
       return;
     }
     const tech = target.closest<HTMLButtonElement>('[data-tech]');
@@ -755,7 +777,9 @@ function techHtml(t: TechCard, r: ResearchView): string {
     t.state === 'done'
       ? '<span class="tech-done-mark">' + glyph('✔') + ' Learned</span>'
       : t.state === 'researching'
-        ? `<span>${Math.round(t.progress * 100)}%</span>`
+        ? t.stalled
+          ? `<span class="tech-stalled">${Math.round(t.progress * 100)}% · waiting for a learner</span>`
+          : `<span>${Math.round(t.progress * 100)}%</span>`
         : t.state === 'locked'
           ? `${LOCK_ICON}<span>${t.requires.join(', ')}</span>`
           : t.state === 'needsHall'
@@ -780,7 +804,7 @@ function techHtml(t: TechCard, r: ResearchView): string {
       t.state === 'done'
         ? 'Learned'
         : t.state === 'researching'
-          ? `Researching: ${Math.round(t.progress * 100)}% · click to cancel (refund)`
+          ? `Researching: ${Math.round(t.progress * 100)}%${t.stalled ? ' · paused: send a learner into the building' : ''} · click to cancel (refund)`
           : `${costTip(t.cost)}<span class="muted"> · ${t.seconds} s</span>${t.requires.length ? `<div class="muted">Needs ${t.requires.join(', ')}</div>` : ''}`,
     ...(warn ? { warn } : {}),
   });
@@ -815,7 +839,7 @@ function cardHtml(o: BuildOffer, state: DockState, hotkey: number): string {
   const icon = o.store ? storeIcon(o.store) : ICONS[o.kind](state.teamColor);
   if (o.lockedBy) {
     return `
-      <button class="menu-card locked" disabled ${tipAttr({ title: o.name, body: o.description, warn: `Research ${o.lockedBy} first` })}>
+      <button class="menu-card locked" ${o.lockedTech ? `data-locked-tech="${o.lockedTech.id}" data-locked-branch="${o.lockedTech.branch}"` : 'disabled'} ${tipAttr({ title: o.name, body: o.description, warn: `Research ${o.lockedBy} first${o.lockedTech ? ' · click to see it in the tree' : ''}` })}>
         <span class="menu-card-icon">${icon}<span class="dock-lock">${LOCK_ICON}</span></span>
         <span class="menu-card-text">
           <span class="menu-card-name">${o.name}</span>

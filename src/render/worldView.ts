@@ -24,7 +24,7 @@ import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/type
 import { buildingCapacity } from '../sim/storage';
 import { buildingHp, buildingMaxHp, type TraineeInfo, traineesAt } from '../sim/buildings';
 import { AmountBar } from './views/amountBar';
-import { hasTech } from '../sim/tech';
+import { hasTech, TECH_DEFS } from '../sim/tech';
 import { MILITIA_KINDS, type MilitiaKind } from './catalog/militia';
 import type { Trainee } from './views/hallDrill';
 import { HallDrill } from './views/hallDrill';
@@ -36,7 +36,7 @@ import type { NodeView } from './views/nodeView';
 import { PileView } from './views/pileView';
 import { RangeRing } from './views/rangeRing';
 import { buildFoundation } from './views/foundation';
-import { BUILDING_DEFS, UNIT_DEFS, WATCHTOWER } from '../sim/config';
+import { BUILDING_DEFS, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../sim/config';
 import { terrainHeight } from '../sim/terrain';
 
 /** The Forester's Lodge's range on the ground: a leafy green. */
@@ -113,6 +113,8 @@ export class WorldView {
   private readonly rangeRings = new Map<EntityId, RangeRing>();
   /** Health bars over damaged buildings (made when first hurt). */
   private readonly healthBars = new Map<EntityId, AmountBar>();
+  /** Research progress over buildings that are learning (dimmed while nobody is inside to learn). */
+  private readonly researchBars = new Map<EntityId, AmountBar>();
   /** Stumps and the like: they sink away after a while. */
   private readonly remains: { object: Object3D; age: number }[] = [];
   /**
@@ -610,6 +612,7 @@ export class WorldView {
       }
     }
     this.syncHealthBars(world, f);
+    this.syncResearchBars(world, f);
     for (const [id, view] of this.buildings) {
       if (!world.buildings.has(id)) {
         this.buildingBatches.get(id)?.dispose();
@@ -648,6 +651,45 @@ export class WorldView {
       if (b && b.complete && b.damage > 0) continue;
       this.root.remove(bar.root);
       this.healthBars.delete(id);
+    }
+  }
+
+  /**
+   * A gold bar over every building with research under way (user: "research progress in the
+   * world"): the furthest topic's share, dimmed while it waits for a learner.
+   */
+  private syncResearchBars(world: World, f: FrameInfo): void {
+    for (const b of world.buildings.values()) {
+      // Your own learning only (an enemy's research is not yours to see).
+      if (b.research.length === 0 || b.owner !== (f.fog?.player ?? 0)) continue;
+      let bar = this.researchBars.get(b.id);
+      if (!bar) {
+        bar = new AmountBar(2.0, 0.16, 0xe8c25a);
+        const r = BUILDING_DEFS[b.kind].radius;
+        bar.root.position.set(
+          b.pos.x,
+          terrainHeight(world.terrain, b.pos.x, b.pos.z) + 2.0 + r * 1.2,
+          b.pos.z,
+        );
+        this.researchBars.set(b.id, bar);
+        this.root.add(bar.root);
+      }
+      let share = 0;
+      for (const r of b.research)
+        share = Math.max(share, r.progress / secondsToTicks(TECH_DEFS[r.tech].seconds));
+      let learning = false;
+      for (const u of world.units.values())
+        if (u.task.kind === 'study' && u.task.buildingId === b.id && u.task.phase === 'studying') {
+          learning = true;
+          break;
+        }
+      bar.update(share, learning ? 1 : 0.45, f.camera.quaternion);
+    }
+    for (const [id, bar] of this.researchBars) {
+      const b = world.buildings.get(id);
+      if (b && b.research.length > 0) continue;
+      this.root.remove(bar.root);
+      this.researchBars.delete(id);
     }
   }
 
