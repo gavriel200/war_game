@@ -150,8 +150,10 @@ export function planWeb(
   seed: number,
   reach: number,
   blocked: (x: number, z: number) => boolean,
+  ring = RING,
 ): Street[] {
   const h = (a: number, b: number): number => hash2Unit(center.x * 0.41 + a, center.z * 0.29 + b, seed + 577);
+  const step = Math.min(STEP, ring * 0.3);
   const streets: Street[] = [];
   const n = 5 + (h(1, 1) < 0.5 ? 1 : 0) + (h(2, 2) > 0.85 ? 1 : 0);
   const turn = h(3, 3) * Math.PI * 2;
@@ -198,7 +200,7 @@ export function planWeb(
     return { x: center.x + Math.sin(a) * d, z: center.z + Math.cos(a) * d };
   };
   // Rings every RING m: a straight run between neighbouring roads, with a corner in the middle.
-  for (let d = 10; d < reach; d += RING) {
+  for (let d = 5 + ring * 0.7; d < reach; d += ring) {
     for (let i = 0; i < n; i++) {
       if (h(i * 7 + d, 21) < 0.22) continue;
       const a = at(i, d);
@@ -212,7 +214,7 @@ export function planWeb(
         [mid, b],
       ] as const) {
         const len = Math.hypot(q.x - p.x, q.z - p.z);
-        const steps = Math.max(1, Math.round(len / STEP));
+        const steps = Math.max(1, Math.round(len / step));
         for (let k = pts.length === 0 ? 0 : 1; k <= steps; k++)
           pts.push({ x: p.x + ((q.x - p.x) * k) / steps, z: p.z + ((q.z - p.z) * k) / steps });
       }
@@ -239,7 +241,7 @@ export function planWeb(
       const a = Math.atan2(p.x - center.x, p.z - center.z);
       const out: { x: number; z: number }[] = [p];
       for (let s = 1; s <= 2; s++) {
-        const q = { x: p.x + Math.sin(a) * STEP * s, z: p.z + Math.cos(a) * STEP * s };
+        const q = { x: p.x + Math.sin(a) * step * s, z: p.z + Math.cos(a) * step * s };
         if (blocked(q.x, q.z)) break;
         out.push(q);
       }
@@ -262,6 +264,7 @@ export function streetPlots(
   center: { x: number; z: number },
   spacing: number,
   back: number,
+  widthScale = 1,
 ): Plot[] {
   const plots: Plot[] = [];
   streets.forEach((s, si) => {
@@ -284,7 +287,7 @@ export function streetPlots(
         for (const side of [1, -1]) {
           const nx = -dz * side;
           const nz = dx * side;
-          const off = back + (STREET_WIDTH[s.rank] ?? 1) / 2;
+          const off = back + ((STREET_WIDTH[s.rank] ?? 1) * widthScale) / 2;
           plots.push({
             key: `st${si}:${Math.round(next * 10)}:${side}`,
             x: x + nx * off,

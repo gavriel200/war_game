@@ -274,29 +274,73 @@ function firstWell(k: Kit, look: 1 | 2): void {
   });
 }
 
-export function nurseryGrove(team: number): ForesterModel {
+/**
+ * Seedling rows in the margin along both sides (Garden Rows): little beds of young plants in a
+ * line, more each level, taller from III, a gardener walking the right-hand row.
+ */
+function gardenRows(k: Kit, team: number, level: number, hx: number, hz: number): void {
+  const n = [3, 5, 7, 7, 7][level - 1] ?? 3;
+  const step = (hz * 2 - 0.8) / 6;
+  for (const side of [-1, 1])
+    for (let r = 0; r < n; r++) {
+      const z = -hz + 0.4 + r * step;
+      const x = side * (hx - 0.3);
+      k.box(0.36, 0.06, 0.4, 0x5a4030, x, 0.03, z);
+      for (let i = 0; i < 2; i++)
+        k.add(new ConeGeometry(0.07, level >= 3 ? 0.26 : 0.16, 5), 0x5f8f3a, [x, 0.13, z - 0.1 + i * 0.2]);
+    }
+  k.attach(
+    yardPerson({
+      job: 'walk',
+      look: 'woman',
+      path: [
+        [hx - 0.62, -hz + 0.4],
+        [hx - 0.62, hz - 0.6],
+        [hx - 0.7, hz - 0.6],
+        [hx - 0.7, -hz + 0.4],
+      ],
+      seed: 91,
+      team,
+    }),
+  );
+}
+
+/**
+ * Nursery Grove: `s` how much bigger than the first drawing (1.28 the pick; 1.5 Roomy), `plot` the
+ * yard's size the same way; Garden Rows keeps the pick's stations on a 1.6x plot with `rows` of
+ * seedlings in the new margin.
+ */
+export function nurseryGrove(team: number, s = S, plot = s, rows = false): ForesterModel {
   const d = new Dressing();
+  const hx = 1.734 * plot;
+  const hz = 1.42 * plot;
   const ground = new Kit();
-  ground.box(4.5, 0.03, 3.7, 0x6f7a46, 0, 0.012, 0);
+  ground.box(hx * 2 + 0.06, 0.03, hz * 2 + 0.06, 0x6f7a46, 0, 0.012, 0);
   // The sign of the trade: a sapling board hanging out over the corner.
-  tradeSign(ground, 'sapling', { x: 2.25, z: 1.85, height: 3.4, team });
+  tradeSign(ground, 'sapling', { x: hx + 0.03, z: hz + 0.03, height: 3.4, team });
   d.from(1, ground);
   const looks = [shelterLook, bedsLook, lodgeLook];
   looks.forEach((make, i) => {
     const k = new Kit();
     make(k, team);
     if (i < 2) firstWell(k, i === 0 ? 1 : 2);
-    if (i < 2) d.only(i + 1, enlarged(k, S));
-    else d.from(3, enlarged(k, S));
+    if (i < 2) d.only(i + 1, enlarged(k, s));
+    else d.from(3, enlarged(k, s));
   });
+  if (rows)
+    for (let lv = 1; lv <= 5; lv++) {
+      const k = new Kit();
+      gardenRows(k, team, lv, hx, hz);
+      d.only(lv, k);
+    }
   // The fence grows with every level (rope → wattle → rails → palisade → stone).
   for (let lv = 1; lv <= 5; lv++) {
     const fence = new Kit();
-    enclosure(fence, fenceFor(lv), { minX: -2.22, maxX: 2.22, minZ: -1.82, maxZ: 1.82 }, [-0.5, 0.5]);
+    enclosure(fence, fenceFor(lv), { minX: -hx, maxX: hx, minZ: -hz, maxZ: hz }, [-0.5, 0.5]);
     d.only(lv, fence);
   }
   for (let lv = 2; lv <= 3; lv++)
-    d.building(lv, scaffold(new Kit(), -1.75 * S, -0.05 * S, -1.5 * S, -0.45 * S, 2.0));
+    d.building(lv, scaffold(new Kit(), -1.75 * s, -0.05 * s, -1.5 * s, -0.45 * s, 2.0));
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };
 }

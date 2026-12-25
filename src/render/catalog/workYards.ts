@@ -78,7 +78,7 @@ const SLATE_COLOR = 0x56606a;
 const THATCH_COLOR = 0xc9a24e;
 const LOGS_TOWER = 0x7a5232;
 
-interface Leveled {
+export interface Leveled {
   root: Group;
   setLevel(level: number, upgrading: boolean): void;
 }
@@ -170,7 +170,7 @@ function stampMill(k: Kit, x: number, z: number): void {
 }
 
 /** Ore and rubble heaped at (x, z). */
-function oreHeap(k: Kit, x: number, z: number, r = 0.35): void {
+export function oreHeap(k: Kit, x: number, z: number, r = 0.35): void {
   k.add(new SphereGeometry(r, 7, 5, 0, Math.PI * 2, 0, Math.PI / 2), ORE, [x, 0, z], undefined, 0.12);
   for (let i = 0; i < 4; i++)
     k.stone(0.08, x + Math.cos(i * 1.7) * r * 0.9, 0.06, z + Math.sin(i * 1.7) * r * 0.9, STONE_DARK);
@@ -820,7 +820,7 @@ const STAFF = (
 };
 
 /** A survey table: maps weighted with stones, a compass, rolled charts. */
-function surveyTable(k: Kit, x: number, z: number): void {
+export function surveyTable(k: Kit, x: number, z: number): void {
   k.box(1.0, 0.06, 0.6, TIMBER, x, 0.72, z);
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) k.box(0.06, 0.7, 0.06, TIMBER_DARK, x + sx * 0.42, 0.35, z + sz * 0.24);
@@ -836,7 +836,7 @@ function surveyTable(k: Kit, x: number, z: number): void {
 }
 
 /** A rack of ore samples on shelves, labelled with team tags. */
-function sampleShelves(k: Kit, team: number, x: number, z: number): void {
+export function sampleShelves(k: Kit, team: number, x: number, z: number): void {
   for (const sx of [-1, 1]) k.box(0.05, 1.1, 0.3, TIMBER_DARK, x + sx * 0.45, 0.55, z);
   for (const y of [0.3, 0.65, 1.0]) {
     k.box(0.9, 0.04, 0.3, TIMBER, x, y, z);
@@ -847,7 +847,7 @@ function sampleShelves(k: Kit, team: number, x: number, z: number): void {
 }
 
 /** Survey poles stuck in the ground with team flags. */
-function surveyPoles(k: Kit, team: number, pts: readonly [number, number][]): void {
+export function surveyPoles(k: Kit, team: number, pts: readonly [number, number][]): void {
   for (const [x, z] of pts) {
     k.cyl(0.02, 1.3, 0xf0eee0, x, 0.65, z, undefined, 5);
     k.box(0.18, 0.12, 0.01, team, x + 0.09, 1.2, z);
@@ -949,7 +949,7 @@ export function prospectorsLodge(team: number): Leveled {
 }
 
 /** A rack of picks and shovels against a board, heads up. */
-function pickRack(k: Kit, x: number, z: number): void {
+export function pickRack(k: Kit, x: number, z: number): void {
   k.box(0.9, 0.7, 0.05, TIMBER, x, 0.55, z);
   for (const s2 of [-1, 1]) k.box(0.06, 1.0, 0.06, TIMBER_DARK, x + s2 * 0.45, 0.5, z);
   for (let i = 0; i < 4; i++) {
@@ -961,7 +961,7 @@ function pickRack(k: Kit, x: number, z: number): void {
 }
 
 /** The headframe over the test shaft, growing with the lodge (see prospectorsLodge). */
-function headframe(k: Kit, team: number, x: number, z: number, level: number): void {
+export function headframe(k: Kit, team: number, x: number, z: number, level: number): void {
   k.box(0.7, 0.04, 0.7, 0x3a2c1e, x, 0.02, z);
   for (const s2 of [-1, 1]) k.box(0.8, 0.12, 0.1, TIMBER_DARK, x, 0.06, z + s2 * 0.38);
   if (level === 1) {

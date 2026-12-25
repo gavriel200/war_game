@@ -147,30 +147,129 @@ function pennant(k: Kit, team: number, x: number, y: number, z: number): void {
   });
 }
 
+/** Where the signal fire stands (user, ninth batch: "make the pole of the fire maybe be from the side of the tower and not on top"). */
+export type FirePlace = 'top' | 'arm' | 'pole' | 'mast';
+
 /**
- * The signal fire (user: "add on top of the watchtower a kind of fire place to burn a signal fire
- * when they see something"): an iron basket of firewood on a post standing over the parapet,
- * cold until the watch sees the enemy; then its fire is lit (`flames`, shown by setSignal) and
- * smokes high enough to be seen from the town. `big` from III: a wider basket on a taller post.
+ * The fire basket (a cresset): an iron bowl of bars flaring out from a collar, a rim, split logs
+ * stacked in it as a little teepee. Cold until the watch sees the enemy; then its fire is lit
+ * (`flames`, shown by setSignal) and smokes high enough to be seen from the town.
  */
-function beacon(k: Kit, x: number, y: number, z: number, big: boolean, flames: Object3D[]): void {
-  const post = big ? 1.35 : 1.05;
-  const r = big ? 0.3 : 0.22;
-  k.box(0.1, post, 0.1, TIMBER_DARK, x, y + post / 2, z);
-  k.box(0.04, 0.5, 0.04, TIMBER_DARK, x + 0.18, y + post - 0.35, z, [0, 0, 0.6]);
-  const top = y + post;
-  k.add(new CylinderGeometry(r, r * 0.6, r * 0.9, 8, 1, true), IRON, [x, top + r * 0.45, z]);
-  k.add(new TorusGeometry(r, 0.025, 4, 10), IRON, [x, top + r * 0.9, z], [Math.PI / 2, 0, 0]);
-  for (let i = 0; i < 4; i++)
-    k.box(r * 1.5, 0.06, 0.06, LOGS[i % 3] ?? TIMBER, x, top + 0.18 + i * 0.07, z, [0, i * 0.8, 0]);
+function basket(k: Kit, x: number, y: number, z: number, r: number, flames: Object3D[]): void {
+  k.cyl(r * 0.32, 0.1, IRON, x, y + 0.05, z, undefined, 8);
+  const h = r * 1.05;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const m = r * 0.66;
+    k.box(0.035, h * 1.08, 0.035, IRON, x + Math.sin(a) * m, y + 0.08 + h / 2, z + Math.cos(a) * m, [
+      Math.cos(a) * 0.62,
+      0,
+      -Math.sin(a) * 0.62,
+    ]);
+  }
+  k.add(new TorusGeometry(r, 0.03, 4, 12), IRON, [x, y + 0.1 + h, z], [Math.PI / 2, 0, 0]);
+  k.add(new TorusGeometry(r * 0.55, 0.022, 4, 10), IRON, [x, y + 0.1 + h * 0.45, z], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    k.box(
+      0.07,
+      r * 1.5,
+      0.07,
+      LOGS[i % 3] ?? TIMBER,
+      x + Math.sin(a) * r * 0.22,
+      y + 0.12 + r * 0.6,
+      z + Math.cos(a) * r * 0.22,
+      [-Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35],
+    );
+  }
+  const top = y + 0.1 + h;
   const fire = new Kit();
-  fire.add(new ConeGeometry(r * 0.9, r * 2.6, 7), 0xff8a2a, [x, top + r * 1.9, z], undefined, 0);
-  fire.add(new ConeGeometry(r * 0.55, r * 1.8, 6), GLOW, [x, top + r * 1.7, z], undefined, 0);
-  fire.smoke(x, top + r * 3.2, z, 0x5a5650, big ? 1.4 : 1.0);
+  fire.add(new ConeGeometry(r * 0.95, r * 2.8, 7), 0xff7a22, [x, top + r * 1.1, z], undefined, 0);
+  fire.add(new ConeGeometry(r * 0.6, r * 2.0, 6), GLOW, [x, top + r * 0.85, z], undefined, 0);
+  fire.add(new ConeGeometry(r * 0.35, r * 1.2, 5), 0xfff0b0, [x, top + r * 0.5, z], undefined, 0);
+  fire.smoke(x, top + r * 2.6, z, 0x5a5650, r * 4.6);
   const flame = fire.mesh();
   flame.visible = false;
   k.attach(flame);
   flames.push(flame);
+}
+
+/** The basket on a short post over the deck or roof (the first look). */
+function beacon(k: Kit, x: number, y: number, z: number, big: boolean, flames: Object3D[]): void {
+  const post = big ? 1.1 : 0.85;
+  k.box(0.1, post, 0.1, TIMBER_DARK, x, y + post / 2, z);
+  k.box(0.04, 0.5, 0.04, TIMBER_DARK, x + 0.18, y + post - 0.35, z, [0, 0, 0.6]);
+  basket(k, x, y + post, z, big ? 0.3 : 0.24, flames);
+}
+
+/** How far each level's deck and roof reach past the tower's wall (half widths). */
+const DECK_OVER = [0, 0, 0.25, 0.3, 0.12] as const;
+const ROOF_HALF = [0, 0.9, 1.25, 1.45, 0] as const;
+
+/**
+ * The signal fire at the tower's left side (-x), clear of the deck and the roof: on an iron arm
+ * reaching out from the parapet (`arm`), on its own tall pole a step from the foot with a rope and
+ * rungs (`pole`), or on a mast strapped up the wall that rises past the roof (`mast`).
+ */
+function sideFire(k: Kit, place: FirePlace, level: number, flames: Object3D[]): void {
+  const i = level - 1;
+  const y = DECK[i] ?? 3;
+  const h = HALF[i] ?? 1;
+  const deckEdge = h + (DECK_OVER[i] ?? 0);
+  const roofEdge = (ROOF_HALF[i] ?? 0) * 1.15;
+  const edge = Math.max(deckEdge, roofEdge);
+  const roofed = (ROOF_HALF[i] ?? 0) > 0;
+  const big = level >= 3;
+  const r = big ? 0.32 : 0.26;
+  const z = 0.15;
+  if (place === 'arm') {
+    // An iron bracket out from the parapet, a strut under it, the basket at its end.
+    const ay = y + 0.95;
+    const end = edge + 0.55;
+    const len = end - deckEdge + 0.1;
+    k.box(len, 0.08, 0.08, IRON, -(deckEdge + len / 2 - 0.1), ay, z);
+    const sx = -(deckEdge + len / 2);
+    const drop = 0.9;
+    k.box(0.06, Math.hypot(len, drop), 0.06, IRON, sx, ay - drop / 2, z, [0, 0, Math.atan2(len, drop)]);
+    k.box(0.14, 0.3, 0.14, TIMBER_DARK, -deckEdge, ay - 0.05, z);
+    k.box(0.05, 0.3, 0.05, IRON, -end, ay + 0.1, z);
+    basket(k, -end, ay + 0.2, z, r, flames);
+    return;
+  }
+  const top = y + (roofed ? 2.45 : 1.35);
+  if (place === 'pole') {
+    // A beacon pole footed in a stone block against the tower's base, raking outward so the
+    // basket clears the roof, a rope down to a cleat.
+    const fx = -Math.min(1.45, h + 0.2);
+    const eave = roofed ? y + 1.55 : y + 0.9;
+    const lean = Math.max(0.06, (edge + 0.35 + fx) / eave);
+    const len = Math.hypot(top, top * lean);
+    k.box(0.45, 0.3, 0.45, STONE, fx, 0.15, z);
+    k.box(0.15, len, 0.15, TIMBER_DARK, fx - (top * lean) / 2, top / 2, z, [0, 0, Math.atan(lean)]);
+    const px = fx - top * lean;
+    // The rope down the pole to its cleat.
+    k.box(0.02, top * 0.85, 0.02, 0xc9b48a, fx - (top * lean) / 2 + 0.12, top * 0.45, z + 0.1, [
+      0,
+      0,
+      Math.atan(lean),
+    ]);
+    k.box(0.1, 0.06, 0.06, IRON, fx + 0.12, 1.0, z + 0.1);
+    basket(k, px, top, z, r * 1.08, flames);
+    return;
+  }
+  // A mast strapped up the wall: iron straps to the tower every metre, past the roof.
+  // Strapped on from head height up, so its foot stays clear of the path round the tower.
+  const mx = -(edge + 0.22);
+  const foot = 2.1;
+  k.cyl(0.1, top - foot, LOGS[1], mx, foot + (top - foot) / 2, z, undefined, 8);
+  k.box(0.08, 0.5, 0.08, IRON, mx + 0.2, foot - 0.1, z, [0, 0, -0.7]);
+  for (let yy = foot + 0.1; yy < Math.min(top - 0.6, y - 0.2); yy += 1.1) {
+    const reach = -mx - h;
+    k.box(reach, 0.06, 0.06, IRON, mx + reach / 2, yy, z);
+    k.add(new TorusGeometry(0.12, 0.02, 4, 8), IRON, [mx, yy, z], [Math.PI / 2, 0, 0]);
+  }
+  k.box(0.08, 0.06, edge - deckEdge + 0.3, IRON, mx + 0.1, y + 0.9, z, [0, Math.PI / 2, 0]);
+  basket(k, mx, top, z, r, flames);
 }
 
 /** A door on the +z face at `z`, `w` wide, with a frame (and lintel stone when `stone`). */
@@ -197,7 +296,7 @@ function slit(k: Kit, x: number, y: number, z: number, stone: boolean): void {
   k.box(0.2, 0.05, 0.06, stone ? STONE_LIGHT : TIMBER_DARK, x, y - 0.24, z + 0.03);
 }
 
-function level1(k: Kit, team: number, flames: Object3D[]): void {
+function level1(k: Kit, team: number, flames: Object3D[], place: FirePlace): void {
   const y = DECK[0];
   const h = HALF[0];
   for (const sx of [-1, 1])
@@ -220,7 +319,8 @@ function level1(k: Kit, team: number, flames: Object3D[]): void {
   deck(k, team, y, h, 'rail');
   ladder(k, 0, h + 0.12, y);
   pennant(k, team, -h + 0.05, y + 0.6, -h + 0.05);
-  beacon(k, h - 0.05, y + 0.06, -h + 0.05, false, flames);
+  if (place === 'top') beacon(k, h - 0.05, y + 0.06, -h + 0.05, false, flames);
+  else sideFire(k, place, 1, flames);
   watch(k, team, y + 0.06, 0.0, 0.15, 0.3, 1);
   // At the foot: a water barrel, a torch pole.
   k.add(new CylinderGeometry(0.2, 0.18, 0.46, 10), 0x8a5a34, [0.95, 0.23, 0.6]);
@@ -228,7 +328,7 @@ function level1(k: Kit, team: number, flames: Object3D[]): void {
   k.add(new SphereGeometry(0.07, 6, 4), GLOW, [-1.0, 1.35, 0.8], undefined, 0);
 }
 
-function level2(k: Kit, team: number, flames: Object3D[]): void {
+function level2(k: Kit, team: number, flames: Object3D[], place: FirePlace): void {
   const y = DECK[1];
   const h = HALF[1];
   for (const sx of [-1, 1])
@@ -251,15 +351,17 @@ function level2(k: Kit, team: number, flames: Object3D[]): void {
   // A horn on a peg, a lantern by the door.
   k.add(new CylinderGeometry(0.02, 0.07, 0.32, 7), 0xe8dcc0, [-h + 0.1, y + 0.75, h], [0, 0, 1.3]);
   k.add(new SphereGeometry(0.06, 6, 4), GLOW, [0.45, 1.35, h + 0.08], undefined, 0);
-  pennant(k, team, 0, y + 2.35, 0);
-  beacon(k, h - 0.1, y + 0.06, -h + 0.1, false, flames);
+  pennant(k, team, -h + 0.05, y + 0.6, h - 0.05);
+  // On top it crowns the thatch (under the roof its fire hid and looked lost).
+  if (place === 'top') beacon(k, 0, y + 2.35, 0, false, flames);
+  else sideFire(k, place, 2, flames);
   rounds(k, team, y + 0.06, h - 0.32, 2);
   // A woodpile at the foot.
   for (let i = 0; i < 3; i++)
     k.log('z', -0.4, 0.4, 0.1 + i * 0.17, -h - 0.25 + (i % 2) * 0.05, 0.08, LOGS[i % 3] ?? TIMBER);
 }
 
-function level3(k: Kit, team: number, flames: Object3D[]): void {
+function level3(k: Kit, team: number, flames: Object3D[], place: FirePlace): void {
   const y = DECK[2];
   const h = HALF[2];
   // A stone plinth, a timber-framed shaft to the deck.
@@ -291,12 +393,13 @@ function level3(k: Kit, team: number, flames: Object3D[]): void {
   deck(k, team, y, h + 0.25, 'planks');
   deckRoof(k, y, h + 0.3, 1.0, SHINGLE, 1.6);
   // The beacon crowns the roof (under it the fire would hide).
-  beacon(k, 0, y + 2.5, 0, true, flames);
+  if (place === 'top') beacon(k, 0, y + 2.5, 0, true, flames);
+  else sideFire(k, place, 3, flames);
   rounds(k, team, y + 0.06, h - 0.55, 3);
   watch(k, team, y + 0.06, 0.25, h - 0.05, 0, 4);
 }
 
-function level4(k: Kit, team: number, flames: Object3D[]): void {
+function level4(k: Kit, team: number, flames: Object3D[], place: FirePlace): void {
   const y = DECK[3];
   const h = HALF[3];
   const stoneTop = 2.4;
@@ -335,12 +438,13 @@ function level4(k: Kit, team: number, flames: Object3D[]): void {
   deckRoof(k, y, h + 0.35, 1.1, SLATE, 1.7);
   k.add(new CylinderGeometry(0.06, 0.16, 0.24, 9), 0xb08a3a, [0, y + 1.38, 0]);
   k.box(0.6, 0.05, 0.05, TIMBER_DARK, 0, y + 1.55, 0);
-  beacon(k, 0, y + 2.7, 0, true, flames);
+  if (place === 'top') beacon(k, 0, y + 2.7, 0, true, flames);
+  else sideFire(k, place, 4, flames);
   rounds(k, team, y + 0.06, h - 0.6, 5);
   watch(k, team, y + 0.06, -0.3, h + 0.05, -0.2, 6);
 }
 
-function level5(k: Kit, team: number, flames: Object3D[]): void {
+function level5(k: Kit, team: number, flames: Object3D[], place: FirePlace): void {
   const y = DECK[4];
   const h = HALF[4];
   // A stone tower to the deck: a battered foot, string courses, an arched door.
@@ -375,7 +479,8 @@ function level5(k: Kit, team: number, flames: Object3D[]): void {
   k.add(new CylinderGeometry(0, 0.58, 1.2, 10), SLATE, [-h + 0.1, y + 2.1, -h + 0.1]);
   k.add(new SphereGeometry(0.06, 6, 4), GOLD, [-h + 0.1, y + 2.72, -h + 0.1]);
   for (const yy of [1.8, 3.4, 5.0]) k.box(0.07, 0.3, 0.05, 0x241a12, -h + 0.1, yy, -h + 0.53);
-  beacon(k, h - 0.25, y + 0.06, h - 0.25, true, flames);
+  if (place === 'top') beacon(k, h - 0.25, y + 0.06, h - 0.25, true, flames);
+  else sideFire(k, place, 5, flames);
   pennant(k, team, h - 0.2, y + 0.4, -h + 0.2);
   rounds(k, team, y + 0.06, h - 0.7, 8);
   watch(k, team, y + 0.06, -0.2, h - 0.15, 0, 9);
@@ -390,7 +495,10 @@ function level5(k: Kit, team: number, flames: Object3D[]): void {
  * stair to a raised door, a hoarding under a slate roof with a bell; V all stone, an arched door
  * with banners, a crenellated top on corbels, a stair turret, a beacon, a guard at the door.
  */
-export function wardensTower(team: number): {
+export function wardensTower(
+  team: number,
+  place: FirePlace = 'top',
+): {
   root: Group;
   setLevel(level: number, upgrading: boolean): void;
   /** Lights (or puts out) the signal fire. */
@@ -409,7 +517,7 @@ export function wardensTower(team: number): {
       undefined,
       0.03,
     );
-    make(k, team, flames);
+    make(k, team, flames, place);
     d.only(i + 1, k);
     if (i > 0) d.building(i + 1, scaffold(new Kit(), -1.5, 1.5, -1.5, 1.5, DECK[i] ?? 4));
   });

@@ -56,6 +56,8 @@ export function placeMissile(
 }
 const PUFF_GEO = new SphereGeometry(0.18, 8, 6);
 const PUFF_SECONDS = 0.45;
+/** Most puffs alive at once (dust clouds stop adding past this). */
+const MAX_PUFFS = 160;
 
 /** A sling stone or javelin flying along an arc from `from` to `to`. */
 interface Missile {
@@ -72,6 +74,10 @@ interface Puff {
   mesh: Mesh;
   material: MeshBasicMaterial;
   age: number;
+  /** Seconds it lasts, how big it swells (x the puff sphere) and how far it drifts up (m). */
+  life: number;
+  size: number;
+  rise: number;
 }
 
 interface Ping {
@@ -125,7 +131,35 @@ export class Effects {
     const mesh = new Mesh(PUFF_GEO, material);
     mesh.position.set(pos.x, terrainHeight(this.terrain, pos.x, pos.z) + height, pos.z);
     this.scene.add(mesh);
-    this.puffs.push({ mesh, material, age: 0 });
+    this.puffs.push({ mesh, material, age: 0, life: PUFF_SECONDS, size: 1, rise: 0 });
+  }
+
+  /**
+   * A cloud of dust rolling up off the ground (user, ninth lab batch: "add particle effects like
+   * clouds of dust… also in general on building"): `n` soft puffs spread over `r` m that swell,
+   * drift up and fade over a second and a half. Kept to a budget so a busy town stays cheap.
+   */
+  dustCloud(pos: Vec2, r = 1, n = 5, color = 0xcdb994): void {
+    for (let i = 0; i < n && this.puffs.length < MAX_PUFFS; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * r;
+      const x = pos.x + Math.cos(a) * d;
+      const z = pos.z + Math.sin(a) * d;
+      const shade = 0.88 + Math.random() * 0.18;
+      const material = new MeshBasicMaterial({ color, transparent: true, depthWrite: false });
+      material.color.multiplyScalar(shade);
+      const mesh = new Mesh(PUFF_GEO, material);
+      mesh.position.set(x, terrainHeight(this.terrain, x, z) + 0.15 + Math.random() * 0.3, z);
+      this.scene.add(mesh);
+      this.puffs.push({
+        mesh,
+        material,
+        age: -Math.random() * 0.35,
+        life: 1.3 + Math.random() * 0.6,
+        size: 2.6 + Math.random() * 1.6,
+        rise: 0.5 + Math.random() * 0.5,
+      });
+    }
   }
 
   update(dt: number): void {
@@ -163,14 +197,22 @@ export class Effects {
     let live = 0;
     for (const p of this.puffs) {
       p.age += dt;
-      const t = p.age / PUFF_SECONDS;
+      const t = Math.max(0, p.age / p.life);
       if (t >= 1) {
         this.scene.remove(p.mesh);
         p.material.dispose();
         continue;
       }
-      p.mesh.scale.setScalar(0.6 + t * 1.4);
-      p.material.opacity = 0.8 * (1 - t);
+      if (p.size === 1) {
+        p.mesh.scale.setScalar(0.6 + t * 1.4);
+        p.material.opacity = 0.8 * (1 - t);
+      } else {
+        // Dust: swells fast then slowly, drifts up, thins out.
+        const grow = 1 - (1 - t) * (1 - t);
+        p.mesh.scale.setScalar(p.size * (0.35 + 0.65 * grow));
+        p.mesh.position.y += (p.rise * dt) / p.life;
+        p.material.opacity = p.age < 0 ? 0 : 0.55 * (1 - t) * Math.min(1, t * 6);
+      }
       this.puffs[live++] = p;
     }
     this.puffs.length = live;

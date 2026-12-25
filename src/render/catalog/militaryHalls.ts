@@ -618,6 +618,24 @@ export const TRAINING_YARD_VARIANTS: readonly HallVariant[] = [
     levels: 5,
     build: trainingCamp,
   },
+  {
+    id: 'training-camp-open',
+    name: 'Training Camp: Open',
+    description:
+      'Training Camp without the house (your note: "a bit cramped… maybe lose the house"): the sparring ring moves into its corner at the back, so the middle of the yard is open ground between the striking posts, the armoury and the stand. Everything else levels up as before.',
+    round: 9,
+    levels: 5,
+    build: (team) => trainingCamp(team, 'open'),
+  },
+  {
+    id: 'training-camp-tents',
+    name: 'Training Camp: Tent Lines',
+    description:
+      'Training Camp with the house swapped for tent lines along the back fence, low enough to see the drill over them: two tents and a fire (I), three (II), a cook’s awning with a pot (III), four and a banner pole (IV), striped pavilions round a stone hearth (V).',
+    round: 9,
+    levels: 5,
+    build: (team) => trainingCamp(team, 'tents'),
+  },
 ];
 
 export const THROWING_RANGE_VARIANTS: readonly HallVariant[] = [

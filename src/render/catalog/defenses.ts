@@ -858,6 +858,33 @@ export const WATCHTOWER_VARIANTS: readonly WatchtowerVariant[] = [
     levels: 5,
     build: wardensTower,
   },
+  {
+    id: 'wardens-fire-arm',
+    name: "Warden's Tower: Fire Arm",
+    description:
+      'Warden’s Tower with the signal fire moved off the top (your note): an iron cresset at the end of an iron arm reaching out from the parapet on the left side, a strut under it, clear of the roof so the fire and smoke show; the watch can light it from the deck.',
+    round: 9,
+    levels: 5,
+    build: (team) => wardensTower(team, 'arm'),
+  },
+  {
+    id: 'wardens-fire-pole',
+    name: "Warden's Tower: Beacon Pole",
+    description:
+      'Warden’s Tower with its own beacon pole a step from the foot on the left: a squared post on a stone foot with raking struts, iron rungs to climb it and a rope down to a cleat, the cresset on top level with the roof.',
+    round: 9,
+    levels: 5,
+    build: (team) => wardensTower(team, 'pole'),
+  },
+  {
+    id: 'wardens-fire-mast',
+    name: "Warden's Tower: Fire Mast",
+    description:
+      'Warden’s Tower with a log mast strapped up its left wall by iron bands, rising past the roof with the cresset on top: one tall line beside the tower that reads from far off.',
+    round: 9,
+    levels: 5,
+    build: (team) => wardensTower(team, 'mast'),
+  },
 ];
 
 // ---------------------------------------------------------------- round 3 towers: bigger, combined

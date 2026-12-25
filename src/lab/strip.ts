@@ -8,6 +8,8 @@
  *     rows = blows in turn (attack variants), columns = moments of the swing (0 = impact)
  *   /strip.html?town=hamlet-streets&times=20,60,120,200
  *     the lab's growing town at those game seconds, side by side
+ *   /strip.html?houses=web-town
+ *     every stage (rows) and shape (columns) of a town-house style
  *
  * Uses the picks in design/choices.json, like the lab; `motion=<id>` and
  * `militia=<id>` try another option.
@@ -39,6 +41,7 @@ import { animateHuman, BLOW_TURN, type HumanAction } from '../render/models/huma
 import type { HumanModel } from '../render/models/humanRig';
 import { setMotionSet } from '../render/models/motionClips';
 import { setPeopleShape } from '../render/models/peopleShape';
+import { PAINTED_FLAT } from '../render/models/geometryKit';
 import { TownLife } from '../render/townLife';
 import { lineCenter, lineFootprint } from '../sim/buildings';
 import { createTestWorld } from '../sim/testUtils';
@@ -102,7 +105,11 @@ async function main(): Promise<void> {
   let view = new Vector3(-1, 0.15, 0);
 
   const town = params.get('town');
-  if (town) {
+  const houses = params.get('houses');
+  if (houses) {
+    view = new Vector3(-0.45, 0.55, 1);
+    houseGrid(content, labels, houses);
+  } else if (town) {
     view = new Vector3(0, 1.3, 0.75);
     townStrip(content, labels, town, design);
   } else {
@@ -226,6 +233,21 @@ function motionStrip(root: Group, labels: Label[], design: ReturnType<typeof des
         });
     }
   }
+}
+
+/** Every stage (rows, first at the back) and shape (columns) of a town-house style. */
+function houseGrid(root: Group, labels: Label[], id: string): void {
+  const style = resolveVariant(COTTAGE_STYLES, id);
+  const tiers = style.tiers ?? 4;
+  const shapes = style.shapes ?? 3;
+  for (let t = 1; t <= tiers; t++)
+    for (let sh = 0; sh < shapes; sh++) {
+      const m = new Mesh(style.build(t, sh), PAINTED_FLAT);
+      m.position.set(sh * 3.2, 0, (t - tiers) * 3.4);
+      root.add(m);
+    }
+  for (let t = 1; t <= tiers; t++)
+    labels.push({ at: new Vector3(-2.2, 0.3, (t - tiers) * 3.4), text: `stage ${t}` });
 }
 
 /** The lab's growing town at several game times, side by side. */

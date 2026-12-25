@@ -7,6 +7,7 @@
  * merged geometry per tier, so the town draws every house of a tier at once.
  * Built from the shared material colors, so World Colors repaints them.
  */
+import { WEB_SHAPES, WEB_TIERS, webHouse } from './webHouses';
 import { STREET_TIERS, streetHouse } from './streetHouses';
 import type { BufferGeometry, Mesh } from 'three';
 import { Kit, LOGS, PLASTER, SHINGLE, SLATE, STONE, STONE_DARK, TIMBER, TIMBER_DARK } from './levelKit';
@@ -29,6 +30,8 @@ export interface CottageStyle extends VariantMeta {
   growth?: TownGrowth;
   /** How many stages its houses go through (default COTTAGE_TIERS); the hall's level caps them. */
   tiers?: number;
+  /** How many shapes each stage comes in (default COTTAGE_SHAPES). */
+  shapes?: number;
 }
 
 /**
@@ -56,6 +59,9 @@ export interface TownGrowth {
   readonly streets?: boolean;
   /** Streets laid as a spider web (render/townStreets.ts planWeb): roads out, rings round. */
   readonly web?: boolean;
+  /** Street widths as a share of STREET_WIDTH (default 1), and the web's ring spacing (m, default 7). */
+  readonly streetScale?: number;
+  readonly ring?: number;
   /** Game seconds between new houses and between improvements (default 6 and 9). */
   readonly buildEvery?: number;
   readonly improveEvery?: number;
@@ -455,25 +461,82 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     id: 'web-town',
     name: 'Spider-web Town',
     description:
-      'Street Town laid as a spider web: main roads run straight out from the hall (turning now and then at an angle), ring streets join them at set distances, so the houses between two rings stand back to back, gardens between; short alleys here and there, some ring pieces left out. Houses crammed side by side, doors to the street, the centre first; the same six stages from mud hut to stone townhouse. Each stretch of street improves with the houses along it (dirt, gravel, cobbles with kerbs), so a street gets better from the centre out, not all at once.',
+      'Main roads straight out from the hall, ring streets between them, houses back to back between the rings, doors to the street. Plain small houses, no huts (your note), five shapes a stage and five stages: a one-room cottage under thatch, a longer one with a chimney, a lean-to or porch and the first tiles, a storey and a half with a dormer, two storeys. Whitewashed plaster. The town is laid small and close (your note): little houses side by side and back to back, thin streets, rings every 4 m. Streets never run along a built road (they may start from one); a road built over a street replaces it in a cloud of dust, and dust rolls up wherever a house goes up or is improved. Each stretch of street improves with the houses along it.',
     round: 8,
-    levels: STREET_TIERS,
-    tiers: STREET_TIERS,
-    scale: 0.85,
+    levels: WEB_TIERS,
+    tiers: WEB_TIERS,
+    shapes: WEB_SHAPES,
+    scale: 0.62,
     growth: {
-      spacing: 2.15,
-      perPoint: 2.4,
+      spacing: 1.35,
+      perPoint: 2.8,
       roadStep: 2.6,
-      roadOffset: 1.3,
+      roadOffset: 0.75,
       roadPull: 10,
       neighbourPull: 6,
-      gaps: 0.08,
+      gaps: 0.06,
       streets: true,
       web: true,
-      buildEvery: 9,
-      improveEvery: 13,
+      streetScale: 0.5,
+      ring: 4.2,
+      buildEvery: 8,
+      improveEvery: 12,
     },
-    build: streetHouse,
+    build: (tier, shape) => webHouse('plaster', tier, shape),
+  },
+  {
+    id: 'web-town-timber',
+    name: 'Spider-web Town: Timber',
+    description:
+      'Spider-web Town with timber-framed houses: cream panels in dark posts, rails and door braces; thatch, then shingles, tile and slate on the biggest. The town is laid small and close (your note): little houses side by side and back to back, thin streets, rings every 4 m. Streets never run along a built road (they may start from one); a road built over a street replaces it in a cloud of dust, and dust rolls up wherever a house goes up or is improved. Each stretch of street improves with the houses along it.',
+    round: 9,
+    levels: WEB_TIERS,
+    tiers: WEB_TIERS,
+    shapes: WEB_SHAPES,
+    scale: 0.62,
+    growth: {
+      spacing: 1.35,
+      perPoint: 2.8,
+      roadStep: 2.6,
+      roadOffset: 0.75,
+      roadPull: 10,
+      neighbourPull: 6,
+      gaps: 0.06,
+      streets: true,
+      web: true,
+      streetScale: 0.5,
+      ring: 4.2,
+      buildEvery: 8,
+      improveEvery: 12,
+    },
+    build: (tier, shape) => webHouse('timber', tier, shape),
+  },
+  {
+    id: 'web-town-stone',
+    name: 'Spider-web Town: Stone',
+    description:
+      'Spider-web Town with grey stone houses, coursed walls and corner stones, thatch at first and slate from the third stage: a sterner, northern town. The town is laid small and close (your note): little houses side by side and back to back, thin streets, rings every 4 m. Streets never run along a built road (they may start from one); a road built over a street replaces it in a cloud of dust, and dust rolls up wherever a house goes up or is improved. Each stretch of street improves with the houses along it.',
+    round: 9,
+    levels: WEB_TIERS,
+    tiers: WEB_TIERS,
+    shapes: WEB_SHAPES,
+    scale: 0.62,
+    growth: {
+      spacing: 1.35,
+      perPoint: 2.8,
+      roadStep: 2.6,
+      roadOffset: 0.75,
+      roadPull: 10,
+      neighbourPull: 6,
+      gaps: 0.06,
+      streets: true,
+      web: true,
+      streetScale: 0.5,
+      ring: 4.2,
+      buildEvery: 8,
+      improveEvery: 12,
+    },
+    build: (tier, shape) => webHouse('stone', tier, shape),
   },
 ];
 
