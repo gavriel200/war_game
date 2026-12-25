@@ -95,7 +95,7 @@ turn, columns = moments of the swing; `clip=<name>`, `grip=x,y,z`, `posture=`, `
 (the growing town at those game seconds).
 
 Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
-`?scenario=hall2|hall3|militia|siege|assault|woodEnd` (start from a town the scripted player built; `siege` = raids on; `assault` = it marches on the enemy village), `?map=1` (strategic map), `?hud=<theme>`, `?far=<look>`, `?gfx=high|medium|low`, `?fps=1`, `?raids=1` (raids from the enemy village, first band at 20 s; a new game has them on, first band at 10 min), `?raids=0` (no raids), `?demo=gather|mine|site|roads|battle`, `?give=300`, `?tab=build|research|dev`, `?skip=40` (seconds), `?highlight=1` (Ctrl highlights), `?cam=x,z,zoom`,
+`?scenario=hall2|hall3|militia|siege|assault|woodEnd` (start from a town the scripted player built; `siege` = raids on; `assault` = it marches on the enemy village), `?map=1` (strategic map), `?hud=<theme>`, `?far=<look>`, `?gfx=high|medium|low`, `?fps=1`, `?raids=1` (raids from the enemy village, first band at 20 s; a new game has them on, first band at 38–44 min), `?raids=0` (no raids), `?demo=gather|mine|site|roads|battle`, `?give=300`, `?tab=build|research|dev`, `?skip=40` (seconds), `?highlight=1` (Ctrl highlights), `?cam=x,z,zoom`,
 `?select=hall|workshop|tree|worker`, `?menu=1|settings|controls|newgame` (game menu),
 `?debug=1|2` (overlay: fps, draw calls, triangles; 2 adds where the meshes are),
 `?life=<id>`, `?colors=<id>`, `?people=<id>`, `?houses=<id>` (try a World Life, World Colors, People Style or Town Houses option before picking it).

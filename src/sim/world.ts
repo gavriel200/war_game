@@ -142,7 +142,6 @@ export function addPlayer(world: World, name: string, color: number): Player {
     devUnlockAll: false,
     forestRules: { ...FOREST_RULES.default },
     posts: [],
-    idleHome: true,
     alarm: 'near',
     sheltered: [],
     alarmQuiet: -1,
@@ -171,7 +170,6 @@ export function spawnUnit(world: World, kind: UnitKind, owner: PlayerId, pos: Ve
     hp: UNIT_DEFS[kind].hp,
     cooldown: 0,
     drilled: 0,
-    idleTicks: 0,
   };
   world.units.set(unit.id, unit);
   return unit;

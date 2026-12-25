@@ -123,8 +123,6 @@ export interface Player {
   forestRules: ForestRules;
   /** Standing orders: guard posts and patrols, each with its soldiers (systems/posts.ts). */
   posts: Post[];
-  /** Idle workers, miners and builders go and wait in the town hall (the Rules tab). */
-  idleHome: boolean;
   /** The alarm bell rule (systems/alarm.ts): when it rings and how far out it listens. */
   alarm: AlarmMode;
   /** Ringing now: villagers sent in by the bell, with the job each goes back to at the all-clear. */
@@ -420,8 +418,6 @@ export interface Unit {
   cooldown: number;
   /** Ticks of drill: practice makes soldiers fight better (COMBAT.drill). */
   drilled: number;
-  /** Ticks spent idle (villagers go home after a while: systems/posts.ts). */
-  idleTicks: number;
 }
 
 /** Growth stages of a tree; other resources are always 'mature'. */

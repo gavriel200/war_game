@@ -399,7 +399,7 @@ decision → consequences.
 ## 039: Standing orders are player data with their soldiers
 
 - **Context:** Guard and patrol rules, "and see all the rules and who they are for".
-- **Decision:** `Player.posts` holds each post (guard spot or patrol points, radius, unit ids); soldiers carry `guard`/`patrol` tasks pointing at it and return to it after fights (`resume`). Any other order takes a soldier off (pruned every second). Idle villagers going home is a player rule too (`idleHome`).
+- **Decision:** `Player.posts` holds each post (guard spot or patrol points, radius, unit ids); soldiers carry `guard`/`patrol` tasks pointing at it and return to it after fights (`resume`). Any other order takes a soldier off (pruned every second). Idle villagers going home was a player rule too (`idleHome`); removed on 2026-12-25 at the user's request (the hall shelter is now only for the alarm bell).
 - **Consequences:** The Rules tab is a view of player data, no UI-side state.
 
 ## 040: The enemy is a village on the map; raids are world state
@@ -620,3 +620,17 @@ decision → consequences.
 - **Consequences:** Changing a doctrine means re-running `npm run trials` and updating
   `doctrine.ts`. The trial setup uses trigonometry for positions (rounded to the metre), so a
   replay matches the batch in practice but isn't guaranteed bit-identical across browsers.
+
+## 062: The first raid follows the best play's army, at a random time
+
+- **Context:** The first raid came at 10 min but soldiers need town hall III (~36 min), so two
+  clubmen burned an undefended town. The user (2026-12-25): "random, several minutes after the
+  perfect run of getting to create soldiers, and enough soldiers for that, so the AI can take
+  the best strategy but also have some options."
+- **Decision:** `RAIDS.firstSeconds` is a range (38–44 min); the first band sets out at a seeded
+  random moment in it. The "perfect run" is the militia bot playing briskly with raids off: it
+  has `ARMY_READY` (3) fighters at 32:20–38:11 over seeds 1–6. `pacing.test.ts` fails if a
+  balance change pushes that past the window, or leaves more than 15 min of slack.
+- **Consequences:** Retime the window whenever pacing moves (measure with the militia bot). A
+  person plays slower than the bot (×1.3–1.5), so the window may need widening once the user
+  has played it. The go-home rule for idle villagers was removed the same day.

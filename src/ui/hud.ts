@@ -91,7 +91,6 @@ export interface HudEvents {
   onDevCheat: (cheat: DevCheat) => void;
   onGraphics: (id: string) => void;
   onForestRules: (rules: ForestRules) => void;
-  onIdleHome: (on: boolean) => void;
   onRemovePost: (postId: number) => void;
   onRaids: (on: boolean) => void;
   onAlarm: (mode: AlarmMode) => void;
@@ -247,7 +246,6 @@ export class Hud {
         onDevCheat: events.onDevCheat,
         onGraphics: events.onGraphics,
         onForestRules: events.onForestRules,
-        onIdleHome: events.onIdleHome,
         onRemovePost: events.onRemovePost,
         onRaids: events.onRaids,
         onAlarm: events.onAlarm,

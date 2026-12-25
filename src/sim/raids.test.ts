@@ -29,7 +29,8 @@ describe('the enemy village and its raids', () => {
     expect(count()).toBe(before);
     enqueueCommand(world, { type: 'setRaids', playerId: 0, on: true });
     runTicks(world, 1);
-    expect(world.raids.next).toBeGreaterThan(world.tick + 20 * (RAIDS.firstSeconds - 2));
+    expect(world.raids.next).toBeGreaterThan(world.tick + 20 * (RAIDS.firstSeconds[0] - 2));
+    expect(world.raids.next).toBeLessThanOrEqual(world.tick + 20 * RAIDS.firstSeconds[1]);
     world.raids.next = world.tick + 5;
     runUntil(world, () => world.raids.wave === 1, 40);
     expect(count()).toBeGreaterThan(before);

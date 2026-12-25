@@ -78,7 +78,7 @@ export type PanelAction =
   | { kind: 'toggleStore'; buildingId: EntityId; resource: ResourceType }
   /** Soldiers: set a guard post or a patrol (then click the spot / points). */
   | { kind: 'post'; post: 'guard' | 'patrol'; unitIds: EntityId[] }
-  /** Town hall: call the villagers resting inside out (and to work). */
+  /** Town hall: call the villagers sheltering inside out (and to work). */
   | { kind: 'callOut'; buildingId: EntityId; gather: boolean }
   /** Keep only these of the group selected (a kind chip). */
   | { kind: 'selectOnly'; unitIds: EntityId[] }
@@ -413,10 +413,10 @@ function bannerRow(b: BuildingDetail): string {
   </div>`;
 }
 
-/** Town hall: villagers resting inside, and the buttons to call them out. */
+/** Town hall: villagers sheltering inside (the bell), and the buttons to call them out. */
 function restingRow(b: BuildingDetail): string {
   if (b.resting === null || b.resting === 0) return '';
-  return `<div class="sel-actions"><span class="sel-bar-label">${b.resting} resting inside</span>
+  return `<div class="sel-actions"><span class="sel-bar-label">${b.resting} sheltering inside</span>
     <button class="sel-action" data-action="callOut" data-building="${b.id}" data-gather="1" ${tipAttr({ title: 'Call out to work', body: 'They come out and go cutting wood at the nearest trees.' })}>${glyph('🪓')} To work</button>
     <button class="sel-action" data-action="callOut" data-building="${b.id}" data-gather="0" ${tipAttr({ title: 'Call out', body: 'They come out and wait by the door for orders.' })}>Call out</button>
   </div>`;

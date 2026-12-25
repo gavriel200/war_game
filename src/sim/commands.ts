@@ -244,13 +244,6 @@ export interface SetRaidsCommand {
   on: boolean;
 }
 
-/** The rule for idle villagers: go home to the town hall and wait inside, or stay put. */
-export interface SetIdleHomeCommand {
-  type: 'setIdleHome';
-  playerId: PlayerId;
-  on: boolean;
-}
-
 /** The call to arms rule (Player.rally). */
 export interface SetRallyCommand {
   type: 'setRally';
@@ -265,7 +258,7 @@ export interface SetAlarmCommand {
   mode: AlarmMode;
 }
 
-/** Calls the villagers resting in a town hall out; `gather`: send them to cut wood straight away. */
+/** Calls the villagers sheltering in a town hall (the bell) out; `gather`: send them to cut wood straight away. */
 export interface CallOutCommand {
   type: 'callOut';
   playerId: PlayerId;
@@ -420,7 +413,6 @@ export type Command =
   | SetForestRulesCommand
   | SetPostCommand
   | RemovePostCommand
-  | SetIdleHomeCommand
   | SetAlarmCommand
   | SetRallyCommand
   | SetRaidsCommand
@@ -475,11 +467,6 @@ export function applyCommand(world: World, command: Command): void {
     case 'setRally': {
       const player = world.players[command.playerId];
       if (player) player.rally = command.mode;
-      return;
-    }
-    case 'setIdleHome': {
-      const player = world.players[command.playerId];
-      if (player) player.idleHome = command.on;
       return;
     }
     case 'callOut': {

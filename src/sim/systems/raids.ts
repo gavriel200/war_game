@@ -92,7 +92,8 @@ export function setRaids(world: World, target: PlayerId, on: boolean): void {
   world.raids.target = target;
   if (!on) return;
   addEnemyVillage(world);
-  world.raids.next = world.tick + secondsToTicks(RAIDS.firstSeconds);
+  const [from, to] = RAIDS.firstSeconds;
+  world.raids.next = world.tick + secondsToTicks(rngRange(world.rng, from, to));
 }
 
 /** What a band of this wave is made of. */

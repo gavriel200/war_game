@@ -177,12 +177,8 @@ export const COMBAT = {
   meleeSlack: 0.3,
 } as const;
 
-/**
- * Standing orders (systems/posts.ts): a guard post's default radius (m) and
- * the most points a patrol has; idle villagers go home after
- * `homeAfterSeconds` with nothing to do (when the player's rule is on).
- */
-export const POSTS = { guardRadius: 10, maxPatrolPoints: 8, homeAfterSeconds: 25 } as const;
+/** Standing orders (systems/posts.ts): a guard post's default radius (m) and the most points a patrol has. */
+export const POSTS = { guardRadius: 10, maxPatrolPoints: 8 } as const;
 
 /** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
 export const RESOURCE_AREA = { link: 4 } as const;
@@ -1499,7 +1495,12 @@ export const STARTER_MAP = {
 
 /**
  * The enemy and its raids (systems/raids.ts). The village stands at the
- * map's camp; with raids on, the first band sets out after `firstSeconds`.
+ * map's camp; with raids on, the first band sets out at a random moment in
+ * `firstSeconds` (user, 2026-12-25: "random, several minutes after the perfect
+ * run of getting to create soldiers, and enough soldiers for that, so the AI
+ * can take the best strategy but also have some options"). Measured with the
+ * militia bot (seeds 1-6, raids off): 3 fighters at 32:20-38:11, median ~34:15;
+ * the window opens just after the slowest seed (pacing.test.ts guards it).
  * Gentle first, growing with time (user: "start with more gentle waves and
  * make them more with time"): band sizes follow `bands` by wave, and the
  * gap before the next band starts in the `first` range (s) and shrinks by
@@ -1510,7 +1511,7 @@ export const STARTER_MAP = {
 export const RAIDS = {
   name: 'Raiders',
   color: 0xb83a2e,
-  firstSeconds: 600,
+  firstSeconds: [2280, 2640],
   everySeconds: { first: [420, 600], last: [240, 330], shrink: 45 },
   /** Band size by wave (the last one repeats). */
   bands: [2, 3, 4, 5, 7, 9, 11, 13, 15, 18],

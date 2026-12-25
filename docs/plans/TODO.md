@@ -17,6 +17,14 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.md).
 
+**Answered 2026-12-25 (done):**
+
+- [x] **Remove resting at home** (the go-home rule): gone; the hall still shelters villagers when
+      the alarm bell rings
+- [x] **First raid timed to the best play:** a random moment 38–44 min in, a few minutes after the
+      militia bot (best build, no idle time) has 3 fighters (32–38 min over six seeds), so the AI
+      has slack to choose its build; pacing.test.ts guards it
+
 **A. Bugs first (quick)**
 
 - [ ] **Double people when zoomed out:** the far figure and the full model both drawn at once
@@ -271,13 +279,6 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
-
-- [ ] Question: **resting at home** (the go-home rule, from the user's 2026-11-22 request "if workers
-      have nothing to do, have a place to store them easy and clean": idle workers, miners and
-      builders walk into the hall after 25 s; on by default, switch in the Rules tab). Keep it on,
-      make it off by default, or remove it?
-- [ ] Question (parked): **first raid vs. soldiers.** A new game's first raid is at 10 min but
-      soldiers need town hall III (~36 min). Delay the first raid, or let villagers fight back?
 
 - [ ] Lab picks (sixth batch): bigger-plot options in Training Yard, Throwing Range, Horse Ranch,
       Woodcutters, Wallwright, Builder's Yard, General Store, Workers' Guild, Scriptorium,
