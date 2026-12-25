@@ -8,7 +8,7 @@ import { dropGoods } from './looseGoods';
 
 function setup() {
   const world = createTestWorld();
-  spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+  spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
   const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 6 });
   const gather = (nodeId: number, unitIds = [worker.id]) =>
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds, nodeId });

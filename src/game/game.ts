@@ -212,7 +212,7 @@ function buildOffers(world: World): BuildOffer[] {
       return RESOURCE_TYPES.map((r) => ({
         ...offer,
         name: siteName(kind, [r]),
-        description: `Keeps ${resourceName(r).toLowerCase()}: room for ${BUILDING_DEFS.storehouse.storage[r] ?? 0}. ${r === 'wood' ? 'Build one first: the hall only keeps a little.' : 'Gatherers bring it here.'}`,
+        description: `Keeps ${resourceName(r).toLowerCase()}: room for ${BUILDING_DEFS.storehouse.storage[r] ?? 0}. ${r === 'wood' ? 'A new game starts with one: the town hall keeps nothing.' : 'Gatherers bring it here.'}`,
         group: 'Storage' as const,
         store: r,
       }));

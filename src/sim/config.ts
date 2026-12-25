@@ -871,9 +871,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
       // (render/catalog/townHallLevels.ts).
       { shape: 'rect', minX: 2.65, maxX: 4.6, minZ: -4.4, maxZ: 1.5 },
     ],
-    // Only a small starter stash of wood: real storage is in storehouses.
-    dropOff: ['wood'],
-    storage: { wood: 60 },
+    // No storage of its own (user, 2026-12-25: "no storage in the town hall"): a new game starts
+    // with a Wood Store beside it, and every good goes to the stores.
+    dropOff: [],
+    storage: {},
     population: 8,
     hp: 1600,
     buildable: false,

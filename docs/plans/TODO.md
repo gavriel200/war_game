@@ -154,7 +154,8 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 **G. Economy and progression**
 
-- [ ] **No storage in the town hall:** a new game starts with a storehouse; all goods go to stores
+- [x] **No storage in the town hall:** a new game starts with a storehouse; all goods go to stores
+      (done: the hall keeps nothing; Hall Cellar became Store Cellars, +100 wood in every store)
 - [ ] **Someone carries the goods in** for research and training (answers the parked question
       "paying for training and research": a worker or the learner brings the cost)
 - [ ] **Progression check:** calculate the resources and time for every building, level, unit and

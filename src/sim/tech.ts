@@ -255,13 +255,14 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     effects: [{ kind: 'unlock', what: 'wallwright' }],
   },
   hallCellar: {
-    name: 'Hall Cellar',
-    description: 'The town hall keeps 100 more wood.',
+    // The hall keeps nothing now (no storage in the town hall): the cellars are dug under the stores.
+    name: 'Store Cellars',
+    description: 'Every storehouse keeps 100 more wood.',
     branch: 'civic',
     cost: { wood: 80 },
     seconds: 60,
     requires: [],
-    effects: [{ kind: 'storage', building: 'townHall', add: { wood: 100 } }],
+    effects: [{ kind: 'storage', building: 'storehouse', add: { wood: 100 } }],
   },
   longhouse: {
     name: 'Longhouse',

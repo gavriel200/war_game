@@ -43,7 +43,7 @@ describe('living forest', () => {
 
   it('never seeds onto roads or next to buildings', () => {
     const world = createTestWorld();
-    spawnBuilding(world, 'townHall', 0, { x: 6, z: 0 });
+    spawnBuilding(world, 'storehouse', 0, { x: 6, z: 0 });
     for (const idx of lineCells(world.nav, { x: -8, z: -3 }, { x: -8, z: 3 }, 6))
       setSurface(world, idx, 'dirtRoad');
     spawnResourceNode(world, 'tree', { x: -4, z: 0 });
@@ -65,7 +65,7 @@ describe('living forest', () => {
     const world = createTestWorld();
     // Young: it can't seed while it's being felled.
     const tree = spawnResourceNode(world, 'tree', { x: 0, z: 0 }, 2, 'young');
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 10 });
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 10 });
     const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 4 });
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: tree.id });
     runUntil(world, () => !world.nodes.has(tree.id));
@@ -75,7 +75,7 @@ describe('living forest', () => {
 
   it('gatherers moving on by themselves skip saplings', () => {
     const world = createTestWorld();
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 10 });
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 10 });
     const last = spawnResourceNode(world, 'tree', { x: 0, z: 0 }, 3);
     const sapling = spawnResourceNode(world, 'tree', { x: 2, z: 0 }, FOREST.yield.sapling, 'sapling');
     const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 4 });
@@ -95,7 +95,7 @@ describe('living forest', () => {
 
   it('woodcutters on their own leave young trees and the last seed trees standing', () => {
     const world = createTestWorld();
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 12 });
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 12 });
     const mature = [0, 2.5, 5, 7.5, 10].map((x) => spawnResourceNode(world, 'tree', { x, z: 0 }, 3));
     const young = spawnResourceNode(world, 'tree', { x: 5, z: 2.5 }, FOREST.yield.young, 'young');
     const worker = spawnUnit(world, 'worker', 0, { x: 0, z: 4 });
@@ -179,7 +179,7 @@ describe("forester's lodge", () => {
 
   it('is unlocked by Forestry', () => {
     const world = createTestWorld();
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
     const place = () =>
       enqueueCommand(world, {
         type: 'placeBuilding',
@@ -197,7 +197,7 @@ describe("forester's lodge", () => {
 describe('forest rules', () => {
   it('a forest cut down to its seed trees rests until it has regrown, by the player rules', () => {
     const world = createTestWorld();
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 12 });
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 12 });
     enqueueCommand(world, { type: 'setForestRules', playerId: 0, keep: 2, resumeAt: 4 });
     runTicks(world, 1);
     expect(world.players[0]!.forestRules).toEqual({ keep: 2, resumeAt: 4 });
