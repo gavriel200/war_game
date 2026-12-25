@@ -569,7 +569,67 @@ function seating(k: Kit, team: number, level: number): void {
  * V stone barracks with a corner tower, spinning wooden men, armoured manikins, a stone ring,
  * a stone armoury, a rope swing, a covered stand, banners.
  */
-export function trainingCamp(team: number): HallModel {
+/** Training Camp's layouts (user, ninth batch: "still a bit cramped at places, maybe lose the house"). */
+export type CampLayout = 'house' | 'open' | 'tents';
+
+/**
+ * Tent lines along the back fence instead of the quarters: low ridge tents in a row, more and
+ * better each level (two plain tents and a fire → three → a cook's awning → four with a
+ * banner pole → striped pavilions round a stone hearth), low enough to see the drill over them.
+ */
+function tentLines(k: Kit, team: number, level: number): void {
+  const n = [2, 3, 3, 4, 4][level - 1] ?? 2;
+  const z = -2.85;
+  for (let i = 0; i < n; i++) {
+    const x = -3.5 + i * 0.95;
+    const c = i % 2 ? team : CANVAS;
+    const big = level >= 5;
+    k.group(x, z, 0, (g) => {
+      const w = big ? 0.8 : 0.7;
+      for (const s of [-1, 1]) g.box(w, 0.04, 1.1, c, s * 0.26, 0.4, 0, [0, 0, -s * 1.0]);
+      g.box(0.04, big ? 1.05 : 0.85, 0.04, TIMBER_DARK, 0, 0.45, 0.56);
+      g.box(0.36, 0.5, 0.02, 0x3a2a1a, 0, 0.25, 0.55);
+      if (big) {
+        for (const s of [-1, 1]) g.box(0.03, 0.62, 0.03, TIMBER_DARK, s * 0.48, 0.3, 0.5);
+        g.box(0.03, 0.05, 1.12, team, 0, 0.83, 0);
+        g.add(new SphereGeometry(0.05, 6, 4), GOLD, [0, 0.98, 0.56]);
+      }
+    });
+  }
+  const fx = -3.5 + n * 0.95 - 0.1;
+  if (level >= 5)
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      k.box(0.14, 0.14, 0.14, STONE_LIGHT, fx + Math.cos(a) * 0.3, 0.07, -2.6 + Math.sin(a) * 0.3);
+    }
+  else
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      k.stone(0.08, fx + Math.cos(a) * 0.28, 0.05, -2.6 + Math.sin(a) * 0.28, STONE_DARK);
+    }
+  k.smoke(fx, 0.15, -2.6, 0xbfb8aa, 0.6);
+  if (level >= 3) {
+    // The cook's awning over a trestle with a pot.
+    for (const [px, pz] of [
+      [-0.75, -3.25],
+      [0.35, -3.25],
+      [-0.75, -2.35],
+      [0.35, -2.35],
+    ] as const)
+      k.box(0.05, 1.0, 0.05, TIMBER_DARK, px, 0.5, pz);
+    k.box(1.3, 0.04, 1.1, level >= 4 ? team : CANVAS, -0.2, 1.02, -2.8, [0.12, 0, 0]);
+    k.box(0.9, 0.05, 0.4, TIMBER, -0.2, 0.55, -2.95);
+    k.cyl(0.12, 0.14, IRON, -0.35, 0.65, -2.95, undefined, 8);
+  }
+  if (level >= 4) {
+    k.cyl(0.03, 2.4, TIMBER_DARK, -4.25, 1.2, -2.2, undefined, 6);
+    k.moving(-4.25, 2.3, -2.2, { kind: 'swing', axis: 'y', amp: 0.4, period: 3.6 }, (g) =>
+      g.box(0.6, 0.3, 0.02, team, 0.32, -0.12, 0),
+    );
+  }
+}
+
+export function trainingCamp(team: number, layout: CampLayout = 'house'): HallModel {
   const d = new Dressing();
   const ground = new Kit();
   ground.box(9.9, 0.03, 7.9, 0x7a6a48, 0, 0.012, 0);
@@ -581,9 +641,15 @@ export function trainingCamp(team: number): HallModel {
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
     enclosure(k, fenceFor(level), { minX: -4.88, maxX: 4.88, minZ: -3.88, maxZ: 3.88 }, [-0.75, 0.75]);
-    k.spread(CX, CZ, (g) => quarters(g, team, level));
+    if (layout === 'house') k.spread(CX, CZ, (g) => quarters(g, team, level));
+    else if (layout === 'tents') k.spread(CX, CZ, (g) => tentLines(g, team, level));
     k.spread(CX, CZ, (g) => armoury(g, team, level));
-    k.spread(CX, CZ, (g) => sparring(g, team, level));
+    // With no house the sparring ring takes its corner, leaving the middle of the yard open.
+    const ring = (fn: (g: Kit) => void): void => {
+      if (layout === 'open') k.spread(CX, CZ, (g) => g.group(-0.15, -2.05, 0, fn));
+      else k.spread(CX, CZ, fn);
+    };
+    ring((g) => sparring(g, team, level));
     k.spread(CX, CZ, (g) => obstacles(g, level));
     k.spread(CX, CZ, (g) => seating(g, team, level));
     // The striking line: five posts in two rows, each level a new kind.
@@ -620,10 +686,10 @@ export function trainingCamp(team: number): HallModel {
           11,
         ),
       );
-    if (level === 2) k.spread(CX, CZ, (g) => person(g, team, 'strike', -2.15, 0.1, -Math.PI / 2 + 0.3, 3));
+    if (level === 2) ring((g) => person(g, team, 'strike', -2.15, 0.1, -Math.PI / 2 + 0.3, 3));
     if (level >= 3) {
-      k.spread(CX, CZ, (g) => person(g, team, 'strike', -2.5, 0.1, Math.PI / 2, 4));
-      k.spread(CX, CZ, (g) => person(g, team, 'thrust', -1.7, 0.1, -Math.PI / 2, 5));
+      ring((g) => person(g, team, 'strike', -2.5, 0.1, Math.PI / 2, 4));
+      ring((g) => person(g, team, 'thrust', -1.7, 0.1, -Math.PI / 2, 5));
       k.spread(CX, CZ, (g) =>
         walking(
           g,
@@ -649,13 +715,14 @@ export function trainingCamp(team: number): HallModel {
       k.spread(CX, CZ, (g) => person(g, team, 'sit', 2.35, 2.62, Math.PI, 14, 'labourer'));
     }
     if (level >= 5) {
-      k.spread(CX, CZ, (g) => person(g, team, 'strike', -2.4, -0.6, 0.6, 15));
-      k.spread(CX, CZ, (g) => person(g, team, 'thrust', -1.9, 0.75, Math.PI - 0.5, 16));
+      ring((g) => person(g, team, 'strike', -2.4, -0.6, 0.6, 15));
+      ring((g) => person(g, team, 'thrust', -1.9, 0.75, Math.PI - 0.5, 16));
     }
     if (level === 4) k.spread(CX, CZ, (g) => g.attach(propAnvil()));
     d.only(level, k);
   }
-  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -4.7, -0.7, -3.8, -2.2, 2.4));
+  if (layout === 'house')
+    for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -4.7, -0.7, -3.8, -2.2, 2.4));
   const done = d.done();
   return {
     root: done.root as Group,

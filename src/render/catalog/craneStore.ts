@@ -13,10 +13,11 @@
  *
  * Inside `BUILDING_DEFS.storehouse` (3.6 × 3.0 m), door side +z.
  */
-import { CylinderGeometry, type Group, SphereGeometry } from 'three';
+import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'three';
 import {
   banner,
   Dressing,
+  enlarged,
   IRON,
   Kit,
   LOGS,
@@ -133,6 +134,197 @@ function crane(k: Kit, level: number): void {
   k.add(new SphereGeometry(0.15, 7, 5), SACK, [x - 0.15, 1.6, z - 1.05]);
 }
 
+/** Which crane: the first one (a new kind each level), a tower crane, or a gantry over the bays. */
+export type CraneKind = 'classic' | 'tower' | 'gantry';
+
+/** A load on its rope that rises and falls (`drop` m below the pivot): a sack, a crate or a bale. */
+function load(k: Kit, x: number, y: number, z: number, drop: number, what: 0 | 1 | 2, phase = 0): void {
+  k.moving(
+    x,
+    y,
+    z,
+    { kind: 'slide', axis: 'y', amp: drop * 0.3, period: 6.5 },
+    (g) => {
+      g.box(0.012, drop, 0.012, ROPE, 0, -drop / 2, 0);
+      g.add(new CylinderGeometry(0.06, 0.06, 0.06, 8), IRON, [0, -0.02, 0], [0, 0, Math.PI / 2]);
+      if (what === 0) g.add(new SphereGeometry(0.17, 7, 5), SACK, [0, -drop - 0.14, 0]);
+      else if (what === 1) g.box(0.34, 0.3, 0.34, PLANK, 0, -drop - 0.15, 0);
+      else g.box(0.44, 0.3, 0.32, 0xd9b765, 0, -drop - 0.15, 0);
+    },
+    phase,
+  );
+}
+
+/** A treadwheel of radius `r` turning on its axle (along x), centred at (x, y, z). */
+function wheel(k: Kit, x: number, y: number, z: number, r: number): void {
+  k.moving(x, y, z, { kind: 'spin', axis: 'x', speed: 0.6 }, (g) => {
+    for (const side of [-0.2, 0.2]) {
+      g.add(new TorusGeometry(r, 0.035, 4, 16), TIMBER, [side, 0, 0], [0, Math.PI / 2, 0]);
+      for (let i = 0; i < 3; i++)
+        g.box(0.035, r * 2, 0.035, TIMBER_DARK, side, 0, 0, [(i / 3) * Math.PI, 0, 0]);
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      g.box(0.44, 0.03, 0.12, PLANK, 0, Math.sin(a) * r, Math.cos(a) * r, [a, 0, 0]);
+    }
+  });
+}
+
+/**
+ * The tower crane at the front right, one machine that grows every level so it reads as the
+ * store's landmark from far off: sheerlegs over a windlass (I); a derrick on guy ropes swinging its
+ * boom (II); a post crane worked by a treadwheel at its foot (III); a crane house on a stone
+ * footing that turns with its jib, the wheel inside (IV); a round stone crane tower with a turning
+ * timber cab under a slate cone and a long jib (V).
+ */
+function towerCrane(k: Kit, team: number, level: number): void {
+  const x = 1.15;
+  const z = 0.5;
+  if (level === 1) {
+    for (const s of [-1, 1]) k.box(0.09, 2.6, 0.09, LOGS[0], x + s * 0.32, 1.25, z, [-0.22, 0, s * 0.14]);
+    k.box(0.02, 2.4, 0.02, ROPE, x, 1.2, z + 0.4, [0.35, 0, 0]);
+    load(k, x, 2.4, z - 0.3, 1.5, 0);
+    k.box(0.06, 0.55, 0.5, TIMBER_DARK, x - 0.35, 0.28, z + 0.65);
+    k.cyl(0.07, 0.5, LOGS[2], x - 0.35, 0.48, z + 0.65, [Math.PI / 2, 0, 0], 7);
+    return;
+  }
+  if (level === 2) {
+    k.cyl(0.09, 2.9, TIMBER_DARK, x, 1.45, z, undefined, 7);
+    for (const a of [0.6, 2.7, 4.6]) {
+      const gx = x + Math.cos(a) * 0.72;
+      const gz = z + Math.sin(a) * 0.72;
+      const len = Math.hypot(gx - x, 2.8, gz - z);
+      k.box(0.012, len, 0.012, ROPE, (x + gx) / 2, 1.4, (z + gz) / 2, [
+        Math.atan2(gz - z, 2.8),
+        0,
+        -Math.atan2(gx - x, 2.8),
+      ]);
+      k.box(0.06, 0.2, 0.06, TIMBER_DARK, gx, 0.1, gz);
+    }
+    k.moving(x, 0.3, z, { kind: 'swing', axis: 'y', amp: 0.8, period: 10, base: -1.2 + Math.PI / 2 }, (g0) =>
+      g0.group(0, 0, -Math.PI / 2, (g) => {
+        g.box(0.08, 2.3, 0.08, TIMBER, 0, 1.0, 0.45, [0.42, 0, 0]);
+        load(g, 0, 2.05, 0.95, 1.2, 1);
+      }),
+    );
+    return;
+  }
+  if (level === 3) {
+    for (const r of [0, Math.PI / 2]) k.box(1.1, 0.12, 0.14, TIMBER_DARK, x, 0.06, z, [0, r, 0]);
+    k.box(0.18, 3.0, 0.18, TIMBER_DARK, x, 1.5, z);
+    for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2])
+      k.group(x, z, r, (g) => g.box(0.06, 1.1, 0.06, TIMBER, 0.3, 0.45, 0, [0, 0, 0.6]));
+    k.moving(x, 3.0, z, { kind: 'swing', axis: 'y', amp: 0.7, period: 12, base: 2.8 + Math.PI / 2 }, (g0) =>
+      g0.group(0, 0, -Math.PI / 2, (g) => {
+        g.box(0.12, 0.12, 2.0, TIMBER, 0, 0, 0.6);
+        g.box(0.06, 0.06, 1.1, TIMBER_DARK, 0, -0.5, 0.35, [0.9, 0, 0]);
+        g.box(0.3, 0.3, 0.3, STONE_DARK, 0, 0.05, -0.45);
+        load(g, 0, 0, 1.5, 1.6, 2);
+      }),
+    );
+    for (const s of [-1, 1]) k.box(0.08, 1.4, 0.08, TIMBER_DARK, x - 0.75 + s * 0.25, 0.7, z + 0.4);
+    wheel(k, x - 0.75, 0.75, z + 0.4, 0.62);
+    return;
+  }
+  if (level === 4) {
+    k.box(1.2, 0.4, 1.2, STONE, x, 0.2, z);
+    for (let y = 0.13; y < 0.4; y += 0.13) k.box(1.22, 0.02, 1.22, STONE_DARK, x, y, z);
+    k.moving(x, 0.4, z, { kind: 'swing', axis: 'y', amp: 0.6, period: 14, base: 2.8 + Math.PI / 2 }, (g0) =>
+      g0.group(0, 0, -Math.PI / 2, (g) => {
+        // The crane house: three boarded walls, open to the front to show the wheel.
+        g.box(1.05, 1.5, 0.06, PLANK, 0, 0.75, -0.5);
+        for (const s of [-1, 1]) g.box(0.06, 1.5, 1.05, PLANK, s * 0.5, 0.75, 0);
+        for (const s of [-1, 1]) g.box(0.1, 1.55, 0.1, TIMBER_DARK, s * 0.5, 0.78, 0.5);
+        g.box(1.15, 0.1, 1.15, TIMBER_DARK, 0, 1.52, 0);
+        g.gable(1.3, 1.3, 1.55, 0.55, SHINGLE, 0, 0, 'z');
+        wheel(g, 0, 0.72, 0, 0.6);
+        g.box(0.14, 0.14, 2.2, TIMBER, 0, 1.75, 1.1, [-0.15, 0, 0]);
+        g.box(0.06, 0.06, 1.2, TIMBER_DARK, 0, 1.4, 0.9, [-0.6, 0, 0]);
+        g.box(0.4, 0.22, 0.02, team, 0, 1.35, 0.56);
+        load(g, 0, 2.0, 2.05, 1.5, 1);
+      }),
+    );
+    return;
+  }
+  // V: the stone crane tower.
+  k.add(new CylinderGeometry(0.62, 0.7, 1.4, 12), STONE, [x, 0.7, z]);
+  for (const y of [0.45, 0.9, 1.3]) k.add(new CylinderGeometry(0.64, 0.66, 0.04, 12), STONE_DARK, [x, y, z]);
+  k.box(0.34, 0.6, 0.05, 0x2a1d12, x, 0.3, z + 0.66);
+  k.moving(x, 1.4, z, { kind: 'swing', axis: 'y', amp: 0.55, period: 15, base: 2.9 + Math.PI / 2 }, (g0) =>
+    g0.group(0, 0, -Math.PI / 2, (g) => {
+      g.add(new CylinderGeometry(0.66, 0.66, 1.0, 10, 1, true), PLANK, [0, 0.5, 0]);
+      g.box(0.5, 0.7, 0.05, 0x2a1d12, 0, 0.45, 0.62);
+      g.add(new CylinderGeometry(0, 0.82, 0.9, 10), SLATE, [0, 1.45, 0]);
+      g.add(new SphereGeometry(0.06, 6, 4), 0xe2b64a, [0, 1.92, 0]);
+      g.box(0.15, 0.15, 2.4, TIMBER, 0, 0.85, 1.3, [-0.12, 0, 0]);
+      g.box(0.06, 0.06, 1.3, TIMBER_DARK, 0, 0.45, 0.95, [-0.55, 0, 0]);
+      g.box(0.5, 0.7, 0.02, team, 0, 0.45, 0.67);
+      load(g, 0, 1.0, 2.45, 2.0, 1);
+    }),
+  );
+}
+
+/**
+ * The gantry along the front of the bays: frames carrying a beam with a trolley that runs along it
+ * with its load: a rough log beam on two A-frames, the load lifted where it hangs (I); squared
+ * frames and a running trolley (II); a windlass at the end and a winchman (III); a narrow roof the
+ * whole length on stone feet (IV); stone piers, slate and a second trolley (V).
+ */
+function gantry(k: Kit, team: number, level: number): void {
+  const z = -0.15;
+  const x0 = -1.55;
+  const x1 = 1.55;
+  const h = level >= 4 ? 2.75 : 2.45;
+  for (const x of level >= 3 ? [x0, 0, x1] : [x0, x1]) {
+    if (level >= 5) k.box(0.3, h, 0.3, STONE, x, h / 2, z);
+    else if (level >= 2) {
+      for (const s of [-1, 1]) k.box(0.12, h, 0.12, TIMBER_DARK, x, h / 2, z + s * 0.22, [s * 0.1, 0, 0]);
+      k.box(0.08, 0.08, 0.5, TIMBER, x, h * 0.55, z);
+      if (level >= 4) k.box(0.5, 0.25, 0.7, STONE, x, 0.12, z);
+    } else
+      for (const s of [-1, 1]) k.cyl(0.07, h + 0.1, LOGS[0], x, h / 2, z + s * 0.28, [s * 0.14, 0, 0], 7);
+  }
+  if (level === 1) k.log('x', x0 - 0.1, x1 + 0.1, h, z, 0.1, LOGS[1]);
+  else k.box(x1 - x0 + 0.4, 0.16, 0.18, TIMBER, 0, h, z);
+  if (level >= 4) {
+    for (const s of [-1, 1])
+      k.box(x1 - x0 + 0.7, 0.05, 0.55, level >= 5 ? SLATE : SHINGLE, 0, h + 0.35, z + s * 0.24, [
+        -s * 0.55,
+        0,
+        0,
+      ]);
+    k.box(x1 - x0 + 0.5, 0.08, 0.08, team, 0, h + 0.1, z + 0.12);
+  }
+  if (level === 1) {
+    load(k, 0.6, h - 0.08, z, 1.4, 0);
+    return;
+  }
+  const trolley = (phase: number, what: 0 | 1 | 2): void => {
+    k.moving(
+      0,
+      h - 0.12,
+      z,
+      { kind: 'slide', axis: 'x', amp: 1.15, period: 11 },
+      (g) => {
+        g.box(0.36, 0.14, 0.26, TIMBER_DARK, 0, 0, 0);
+        for (const s of [-1, 1]) g.cyl(0.06, 0.04, IRON, s * 0.12, 0.08, 0, [Math.PI / 2, 0, 0], 8);
+        load(g, 0, -0.08, 0, 1.25, what, phase);
+      },
+      phase,
+    );
+  };
+  trolley(0, 1);
+  if (level >= 5) trolley(5.5, 0);
+  if (level >= 3) {
+    // The windlass at the right end, its winchman.
+    k.box(0.06, 0.6, 0.5, TIMBER_DARK, x1 + 0.2, 0.3, z + 0.45);
+    k.cyl(0.08, 0.5, LOGS[2], x1 + 0.2, 0.5, z + 0.45, [Math.PI / 2, 0, 0], 7);
+    k.attach(
+      yardPerson({ job: 'tend', look: 'labourer', x: x1 + 0.1, z: z + 0.95, yaw: Math.PI, seed: 503, team }),
+    );
+  }
+}
+
 /** Pile spots: in the bays (one per bay, left first), then in front. */
 const SLOTS: readonly PileSlot[] = [
   [BX0 + BW * 0.5, -1.0, 0],
@@ -147,10 +339,13 @@ const SLOTS: readonly PileSlot[] = [
  * The Crane Store (see the module comment). It grows on its own, so Storehouse Growth doesn't
  * apply to it.
  */
-export function craneStore(team: number): StorehouseModel {
+export function craneStore(team: number, kind: CraneKind = 'classic'): StorehouseModel {
   const d = new Dressing();
+  // The new cranes come with a bigger yard (user: "improve more in general"): everything 1.22x,
+  // people their own size.
+  const S = kind === 'classic' ? 1 : 1.22;
   const ground = new Kit();
-  ground.box(3.5, 0.03, 2.9, 0x8a7a5a, 0, 0.012, 0);
+  ground.box(3.5 * S, 0.03, 2.9 * S, 0x8a7a5a, 0, 0.012, 0);
   d.from(1, ground);
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
@@ -162,7 +357,9 @@ export function craneStore(team: number): StorehouseModel {
       ['back'],
     );
     bays(k, team, level);
-    crane(k, level);
+    if (kind === 'tower') towerCrane(k, team, level);
+    else if (kind === 'gantry') gantry(k, team, level);
+    else crane(k, level);
     k.attach(
       yardPerson({
         job: 'carry',
@@ -182,10 +379,12 @@ export function craneStore(team: number): StorehouseModel {
         yardPerson({ job: 'pickup', look: 'labourer', x: 0.95, z: -0.05, yaw: Math.PI, seed: 502, team }),
       );
     if (level >= 4) banner(k, team, -1.0, 1.4, -0.68, 0.26, 0.6);
-    d.only(level, k);
+    d.only(level, S === 1 ? k : enlarged(k, S));
   }
-  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -1.75, 1.75, -1.45, -0.6, 2.4));
+  for (let lv = 2; lv <= 5; lv++)
+    d.building(lv, scaffold(new Kit(), -1.75 * S, 1.75 * S, -1.45 * S, -0.6 * S, 2.4));
   const done = d.done();
   const root = done.root as Group;
-  return { root, setStock: stockPiles(root, SLOTS), setLevel: done.setLevel };
+  const slots = SLOTS.map(([x, z, yaw]) => [x * S, z * S, yaw] as const);
+  return { root, setStock: stockPiles(root, slots), setLevel: done.setLevel };
 }

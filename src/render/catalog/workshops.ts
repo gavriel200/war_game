@@ -5,6 +5,7 @@
  * on the +z side (units come out there) and shows the team color clearly.
  * Roofs may overhang a little above head height.
  */
+import { prospectorsYard } from './prospectorsYard';
 import { mineAdit } from './mineAdit';
 import {
   BoxGeometry,
@@ -717,6 +718,24 @@ export const WORKSHOP_VARIANTS: readonly WorkshopVariant[] = [
     round: 6,
     levels: 5,
     build: prospectorsLodge,
+  },
+  {
+    id: 'prospectors-camp',
+    name: "Prospectors' Camp",
+    description:
+      'Prospectors’ Lodge again on a yard half as big again (your note: "too cramped… not a big fan of this house… missing mine carts"): no house, a work shed that grows instead: a ridge tent and a fire (I), a bark lean-to over the ore-sorting bench (II), an open plank shed with the sample shelves (III), a lofted shed with the team band (IV), a stone-footed assay shed under slate, its furnace chimney smoking (V). Rails run across the yard from the headframe to the ore heap, mine carts going back and forth on them (a barrow at I, one cart at II, two tracks and two carts from III, a spare cart at V), the heap growing; the survey table and poles at the front, the pick rack, the headframe growing at the back.',
+    round: 9,
+    levels: 5,
+    build: (team) => prospectorsYard(team, 'camp'),
+  },
+  {
+    id: 'ore-tipple',
+    name: 'Ore Tipple',
+    description:
+      'The same bigger yard built round the carts: they come out at the headframe’s landing and run on a timber trestle, taller each level (on the ground at I, then 0.45, 0.9, 1.3, 1.65 m, two carts at V), to an ore bin on legs that drops the ore down a chute onto the growing heap, a roof over the bin and the team band along the trestle from IV. A tool lean-to and the sorting bench at the back, a man on the landing, a sorter at the heap; no house.',
+    round: 9,
+    levels: 5,
+    build: (team) => prospectorsYard(team, 'tipple'),
   },
   {
     id: 'quarry-office',

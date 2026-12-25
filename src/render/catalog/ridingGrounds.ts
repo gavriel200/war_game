@@ -419,8 +419,6 @@ export function ridingGrounds(team: number, horse: HorseVariant): RanchModel {
     }
     if (level >= 4) ridden(k, horse, team, 1, 8, 'groom', 62);
     if (level >= 5) ridden(k, horse, team, 4, 15, 'soldier', 63);
-    // The hay crane by the stable loft, there from the start and better made with the stable.
-    hayCrane(k, -4.95, -1.6, level);
     d.only(level, k);
   }
   for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -5.35, 1.3, -4.45, -2.6, 2.6));
@@ -451,37 +449,4 @@ function gateShoe(k: Kit, x: number, z: number): void {
     [0, 0, -Math.PI * 0.125],
   );
   for (const s of [-1, 1]) k.box(0.05, 0.6, 0.05, TIMBER_DARK, x + s * 0.27, 1.6, z);
-}
-
-/**
- * The hay crane (user: "done like the crane for hay, just have it there nice"): a tall post with
- * a braced jib over the loft and a bale swinging on its rope. I–II a rough pole and a rope over a
- * fork; III on a block and tackle; IV–V a squared, roofed crane with a winch drum.
- */
-function hayCrane(k: Kit, x: number, z: number, level: number): void {
-  const h = level >= 4 ? 3.4 : 3.0;
-  const fine = level >= 3;
-  // Its jib reaches toward the front, over the free strip beside the track.
-  k.group(x, z, -Math.PI / 2, (g) => {
-    if (fine) g.box(0.2, h, 0.2, TIMBER_DARK, 0, h / 2, 0);
-    else g.cyl(0.09, h, LOGS[0], 0, h / 2, 0, undefined, 7);
-    g.box(0.36, 0.2, 0.36, level >= 5 ? STONE : TIMBER_DARK, 0, 0.1, 0);
-    // The jib reaching out over the track side, and its brace.
-    g.box(1.7, 0.12, 0.12, fine ? TIMBER : LOGS[1], 0.8, h - 0.15, 0);
-    g.box(0.08, 1.2, 0.08, TIMBER_DARK, 0.42, h - 0.62, 0, [0, 0, -0.75]);
-    if (level >= 4) {
-      g.gable(0.5, 0.6, h + 0.02, 0.3, SHINGLE, 0, 0, 'x');
-      g.cyl(0.14, 0.4, TIMBER, 0.0, 1.0, 0.28, [Math.PI / 2, 0, 0], 8);
-      g.box(0.04, 0.4, 0.04, IRON, 0.18, 1.0, 0.5);
-    }
-    if (fine) g.cyl(0.07, 0.08, IRON, 1.55, h - 0.28, 0, [Math.PI / 2, 0, 0], 8);
-    g.moving(1.55, h - 0.3, 0, { kind: 'swing', axis: 'z', amp: 0.1, period: 3.4 }, (r) => {
-      const drop = h * 0.5;
-      r.cyl(0.012, drop, 0xc9b48a, 0, -drop / 2, 0, undefined, 4);
-      r.box(0.55, 0.38, 0.4, HAY, 0, -drop - 0.19, 0);
-      r.box(0.57, 0.04, 0.42, 0xb8963e, 0, -drop - 0.1, 0);
-    });
-    // Hay waiting at its foot.
-    g.box(0.6, 0.4, 0.45, HAY, 1.0, 0.2, -0.3);
-  });
 }

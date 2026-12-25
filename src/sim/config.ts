@@ -856,9 +856,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Quarrying: trains workers into miners, researches mining. */
   miningWorkshop: {
-    radius: 3.0,
+    radius: 4.2,
     // Every workshop option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.4, maxX: 2.4, minZ: -2.0, maxZ: 2.0 }],
+    footprint: [{ shape: 'rect', minX: -3.3, maxX: 3.3, minZ: -2.7, maxZ: 2.7 }],
     // Trains miners; their stone and gold go to the stone and gold stores.
     dropOff: [],
     storage: {},
@@ -934,9 +934,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * trees. Each level lets it keep `perLevelTrees` more trees standing in range.
    */
   forester: {
-    radius: 2.9,
+    radius: 3.8,
     // Every forester option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.3, maxX: 2.3, minZ: -1.9, maxZ: 1.9 }],
+    footprint: [{ shape: 'rect', minX: -2.95, maxX: 2.95, minZ: -2.45, maxZ: 2.45 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1085,9 +1085,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * at a time at first, more with its levels.
    */
   scriptorium: {
-    radius: 4.2,
+    radius: 4.9,
     // Every scriptorium option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -3.2, maxX: 3.2, minZ: -2.7, maxZ: 2.7 }],
+    footprint: [{ shape: 'rect', minX: -3.8, maxX: 3.8, minZ: -3.2, maxZ: 3.2 }],
     dropOff: [],
     storage: {},
     population: 0,

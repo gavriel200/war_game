@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from '../sim/commands';
 import { createStartingScenario } from '../sim/scenario';
 import { BUILDING_DEFS } from '../sim/config';
-import { give, runTicks, runUntil, stockpile } from '../sim/testUtils';
+import { give, runTicks, runUntil, stockpile, freeSpot } from '../sim/testUtils';
 import { spawnBuilding } from '../sim/world';
 import { buildSelectionInfo, type SelectionInput } from './selectionInfo';
 
@@ -90,7 +90,7 @@ describe('buildSelectionInfo', () => {
       type: 'placeBuilding',
       playerId: 0,
       building: 'miningWorkshop',
-      pos: { x: -4, z: -9 },
+      pos: freeSpot(w, 'miningWorkshop', { x: -4, z: -9 }),
       unitIds: ids,
     });
     runTicks(w, 40);

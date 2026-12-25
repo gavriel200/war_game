@@ -677,6 +677,24 @@ export const STOREHOUSE_VARIANTS: readonly StorehouseVariant[] = [
     levels: 5,
     build: craneStore,
   },
+  {
+    id: 'crane-store-tower',
+    name: 'Crane Store: Tower Crane',
+    description:
+      'Crane Store done again (your note: "the crane looks meh, please improve, and improve more in general"): the yard 1.22x bigger, and one crane at the front right that grows every level instead of a new small one each time: sheerlegs over a windlass (I), a derrick on guy ropes swinging its boom (II), a post crane worked by a treadwheel at its foot (III), a crane house on a stone footing turning with its jib, the wheel turning inside (IV), a round stone crane tower with a turning timber cab under a slate cone and a long jib (V). The load rises and falls on the rope.',
+    round: 9,
+    levels: 5,
+    build: (team) => craneStore(team, 'tower'),
+  },
+  {
+    id: 'crane-store-gantry',
+    name: 'Crane Store: Gantry',
+    description:
+      'Crane Store with a gantry along the front of the bays, the yard 1.22x bigger: a log beam on two A-frames lifting a sack (I), squared frames with a trolley that runs the length of the beam carrying its crate (II), a third frame and a windlass with a winchman (III), a narrow shingle roof the whole length on stone feet (IV), stone piers, slate and a second trolley (V).',
+    round: 9,
+    levels: 5,
+    build: (team) => craneStore(team, 'gantry'),
+  },
 ];
 
 /** Store Yard (workYards.ts) with its piles of goods. */

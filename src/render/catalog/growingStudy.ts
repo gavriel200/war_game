@@ -167,7 +167,12 @@ function house(k: Kit, team: number, level: number): void {
 }
 
 /** What the place has to learn with, more each level (see the module comment). */
-function study(k: Kit, team: number, level: number): void {
+/** Where Growing Study V's observing turret stands: in the yard (the pick) or built onto the house. */
+export type StudyTurret = 'yard' | 'house';
+
+function study(k: Kit, team: number, level: number, f = 1, turret: StudyTurret = 'yard'): void {
+  // Roomy layouts move each station out from the middle by `f` (their size stays).
+  const at = (fn: (g: Kit) => void): void => void k.spread(f, f, fn);
   // I: a bench by the door with a reader, a pot of herbs.
   if (level <= 2) {
     k.box(0.9, 0.06, 0.28, PLANK, CX - 1.0, 0.4, FRONT + 0.45);
@@ -228,8 +233,8 @@ function study(k: Kit, team: number, level: number): void {
   );
   if (level === 3) return;
   // IV: a copper still, a telescope, a reading porch lined with shelves, two at study.
-  still(k, -1.75, 1.2);
-  telescope(k, 0.6, 0, 1.4, 0.9);
+  at((g) => still(g, -1.75, 1.2));
+  at((g) => telescope(g, 0.6, 0, 1.4, 0.9));
   for (const x of [1.0, 2.45]) {
     k.box(0.08, 1.7, 0.08, TIMBER_DARK, x, 0.85, -1.85);
     k.box(0.08, 1.4, 0.08, TIMBER_DARK, x, 0.7, -0.75);
@@ -245,22 +250,41 @@ function study(k: Kit, team: number, level: number): void {
   person(k, team, 'idle', 'scholar', 2.2, -0.7, Math.PI + 0.4, 116);
   if (level === 4) return;
   // V: a domed observing turret at the right, a turning armillary, the athanor, an apprentice with books.
-  const tx = 2.0;
-  const tz = 1.25;
-  k.add(new CylinderGeometry(0.5, 0.55, 2.4, 12), STONE, [tx, 1.2, tz]);
-  for (let y = 0.4; y < 2.4; y += 0.4)
-    k.add(new CylinderGeometry(0.51, 0.51, 0.03, 12), STONE_DARK, [tx, y, tz]);
-  k.add(new SphereGeometry(0.56, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x5f9e8a, [tx, 2.4, tz]);
-  k.box(0.14, 0.5, 0.06, 0x1f2c4a, tx, 2.65, tz + 0.48, [-0.5, 0, 0]);
-  k.cyl(0.04, 0.55, BRASS, tx, 2.75, tz + 0.5, [-0.9, 0, 0], 6);
-  k.box(0.4, 0.8, 0.05, 0x3a2616, tx - 0.35, 0.4, tz + 0.38, [0, -0.6, 0]);
-  athanor(k, -0.3, 1.5);
-  k.cyl(0.06, 0.9, STONE_LIGHT, -2.2, 0.45, 1.5, undefined, 8);
-  k.moving(-2.2, 1.2, 1.5, { kind: 'spin', axis: 'y', speed: 0.6 }, (g) => {
-    g.add(new SphereGeometry(0.07, 8, 6), GOLD, [0, 0, 0]);
-    g.add(new TorusGeometry(0.3, 0.018, 4, 20), BRASS, [0, 0, 0]);
-    g.add(new TorusGeometry(0.3, 0.018, 4, 20), BRASS, [0, 0, 0], [Math.PI / 2, 0, 0]);
-    g.add(new TorusGeometry(0.26, 0.018, 4, 20), BRASS, [0, 0, 0], [0.4, Math.PI / 2, 0]);
+  if (turret === 'yard')
+    at((g) => {
+      const tx = 2.0;
+      const tz = 1.25;
+      g.add(new CylinderGeometry(0.5, 0.55, 2.4, 12), STONE, [tx, 1.2, tz]);
+      for (let y = 0.4; y < 2.4; y += 0.4)
+        g.add(new CylinderGeometry(0.51, 0.51, 0.03, 12), STONE_DARK, [tx, y, tz]);
+      g.add(new SphereGeometry(0.56, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x5f9e8a, [tx, 2.4, tz]);
+      g.box(0.14, 0.5, 0.06, 0x1f2c4a, tx, 2.65, tz + 0.48, [-0.5, 0, 0]);
+      g.cyl(0.04, 0.55, BRASS, tx, 2.75, tz + 0.5, [-0.9, 0, 0], 6);
+      g.box(0.4, 0.8, 0.05, 0x3a2616, tx - 0.35, 0.4, tz + 0.38, [0, -0.6, 0]);
+    });
+  else {
+    // The observing tower built onto the house's back-left corner, above the roof, domed.
+    const tx = CX - W / 2 - 0.05;
+    const tz = CZ - D / 2 + 0.05;
+    const th = 4.5;
+    k.add(new CylinderGeometry(0.58, 0.64, th, 12), STONE, [tx, th / 2, tz]);
+    for (let y = 0.5; y < th; y += 0.5)
+      k.add(new CylinderGeometry(0.6, 0.6, 0.03, 12), STONE_DARK, [tx, y, tz]);
+    k.add(new CylinderGeometry(0.66, 0.66, 0.14, 12), STONE_LIGHT, [tx, th, tz]);
+    k.add(new SphereGeometry(0.6, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x5f9e8a, [tx, th + 0.07, tz]);
+    k.box(0.16, 0.55, 0.06, 0x1f2c4a, tx + 0.2, th + 0.32, tz + 0.48, [-0.5, 0.4, 0]);
+    k.cyl(0.045, 0.7, BRASS, tx + 0.22, th + 0.42, tz + 0.52, [-0.9, 0, -0.3], 6);
+    for (const y of [1.6, 2.6, 3.6]) k.window(tx, y, tz + 0.6, 'z+', 0.4, STONE_DARK);
+  }
+  at((g) => athanor(g, -0.3, 1.5));
+  at((g) => {
+    g.cyl(0.06, 0.9, STONE_LIGHT, -2.2, 0.45, 1.5, undefined, 8);
+    g.moving(-2.2, 1.2, 1.5, { kind: 'spin', axis: 'y', speed: 0.6 }, (m) => {
+      m.add(new SphereGeometry(0.07, 8, 6), GOLD, [0, 0, 0]);
+      m.add(new TorusGeometry(0.3, 0.018, 4, 20), BRASS, [0, 0, 0]);
+      m.add(new TorusGeometry(0.3, 0.018, 4, 20), BRASS, [0, 0, 0], [Math.PI / 2, 0, 0]);
+      m.add(new TorusGeometry(0.26, 0.018, 4, 20), BRASS, [0, 0, 0], [0.4, Math.PI / 2, 0]);
+    });
   });
   k.attach(
     yardPerson({
@@ -278,23 +302,24 @@ function study(k: Kit, team: number, level: number): void {
   );
 }
 
-/** The Growing Study (see the module comment). */
 /**
  * Books outside, more each level (user: "have more maybe book stuff there"): a lectern by the door
  * with a great open book (every level), a crate of books being unpacked (II), a scroll rack on
  * the wall (III), a book cart at the gate (IV), a second lectern and a reader at it (V).
  */
-function bookYard(k: Kit, team: number, level: number): void {
+function bookYard(k: Kit, team: number, level: number, f = 1): void {
   const lectern = (x: number, z: number, yaw: number): void =>
-    void k.group(x, z, yaw, (g) => {
-      g.box(0.1, 1.0, 0.1, TIMBER_DARK, 0, 0.5, 0);
-      g.box(0.4, 0.06, 0.3, TIMBER_DARK, 0, 0.04, 0);
-      g.box(0.62, 0.05, 0.46, TIMBER, 0, 1.02, 0.02, [0.45, 0, 0]);
-      for (const sd of [-1, 1])
-        g.box(0.27, 0.04, 0.38, 0xf4ecd4, sd * 0.15, 1.07, 0.02, [0.45, 0, sd * 0.08]);
-      g.box(0.62, 0.02, 0.42, 0x8a2a2a, 0, 1.04, 0.02, [0.45, 0, 0]);
-      g.box(0.02, 0.3, 0.01, 0xc23a2a, 0.05, 0.92, 0.2, [0.45, 0, 0]);
-    });
+    void k.spread(f, f, (sp) =>
+      sp.group(x, z, yaw, (g) => {
+        g.box(0.1, 1.0, 0.1, TIMBER_DARK, 0, 0.5, 0);
+        g.box(0.4, 0.06, 0.3, TIMBER_DARK, 0, 0.04, 0);
+        g.box(0.62, 0.05, 0.46, TIMBER, 0, 1.02, 0.02, [0.45, 0, 0]);
+        for (const sd of [-1, 1])
+          g.box(0.27, 0.04, 0.38, 0xf4ecd4, sd * 0.15, 1.07, 0.02, [0.45, 0, sd * 0.08]);
+        g.box(0.62, 0.02, 0.42, 0x8a2a2a, 0, 1.04, 0.02, [0.45, 0, 0]);
+        g.box(0.02, 0.3, 0.01, 0xc23a2a, 0.05, 0.92, 0.2, [0.45, 0, 0]);
+      }),
+    );
   lectern(CX + 1.3, FRONT + 0.65, 0.2);
   if (level >= 2) {
     // A crate of books being unpacked.
@@ -323,35 +348,43 @@ function bookYard(k: Kit, team: number, level: number): void {
         );
   }
   if (level >= 4)
-    k.group(-1.95, 1.55, 0.4, (g) => {
-      // A book cart: a box on two wheels, books stacked in it, the handles down.
-      g.box(0.7, 0.28, 0.5, PLANK, 0, 0.5, 0);
-      for (const sd of [-1, 1])
-        g.add(new TorusGeometry(0.22, 0.035, 5, 12), TIMBER_DARK, [0, 0.24, sd * 0.3], undefined);
-      for (let i = 0; i < 6; i++) g.box(0.08, 0.24, 0.18, BOOKS[i % 5] ?? TIMBER, -0.24 + i * 0.1, 0.72, 0);
-      for (const sd of [-1, 1]) g.box(0.5, 0.04, 0.04, TIMBER, 0.55, 0.3, sd * 0.2, [0, 0, 0.45]);
-    });
+    k.spread(f, f, (sp) =>
+      sp.group(-1.95, 1.55, 0.4, (g) => {
+        // A book cart: a box on two wheels, books stacked in it, the handles down.
+        g.box(0.7, 0.28, 0.5, PLANK, 0, 0.5, 0);
+        for (const sd of [-1, 1])
+          g.add(new TorusGeometry(0.22, 0.035, 5, 12), TIMBER_DARK, [0, 0.24, sd * 0.3], undefined);
+        for (let i = 0; i < 6; i++) g.box(0.08, 0.24, 0.18, BOOKS[i % 5] ?? TIMBER, -0.24 + i * 0.1, 0.72, 0);
+        for (const sd of [-1, 1]) g.box(0.5, 0.04, 0.04, TIMBER, 0.55, 0.3, sd * 0.2, [0, 0, 0.45]);
+      }),
+    );
   if (level >= 5) {
     lectern(CX - 1.3, FRONT + 0.7, -0.2);
-    person(k, team, 'idle', 'scholar', CX - 1.3, FRONT + 1.15, Math.PI, 117);
+    k.spread(f, f, (g) => person(g, team, 'idle', 'scholar', CX - 1.3, FRONT + 1.15, Math.PI, 117));
   }
 }
 
-export function growingStudy(team: number): ScriptoriumModel {
+/**
+ * The Growing Study; `f` spaces the yard's stations out on a bigger plot (Roomy, Tower Study),
+ * `turret` puts V's observatory in the yard or onto the house.
+ */
+export function growingStudy(team: number, f = 1, turret: StudyTurret = 'yard'): ScriptoriumModel {
+  const px = f > 1 ? 3.72 : 3.12;
+  const pz = f > 1 ? 3.12 : 2.62;
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(6.3, 0.03, 5.3, 0x8a7a5a, 0, 0.012, 0);
+  ground.box(px * 2 + 0.06, 0.03, pz * 2 + 0.06, 0x8a7a5a, 0, 0.012, 0);
   // The sign of the trade: an open book on a board hanging out over the corner.
-  tradeSign(ground, 'book', { x: 3.15, z: 2.65, height: 3.6, team });
+  tradeSign(ground, 'book', { x: px + 0.03, z: pz + 0.03, height: 3.6, team });
   d.from(1, ground);
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
     const fence = new Kit();
-    enclosure(fence, fenceFor(level), { minX: -3.12, maxX: 3.12, minZ: -2.62, maxZ: 2.62 }, [-1.2, -0.3]);
+    enclosure(fence, fenceFor(level), { minX: -px, maxX: px, minZ: -pz, maxZ: pz }, [-1.2, -0.3]);
     d.only(level, fence);
     house(k, team, level);
-    study(k, team, level);
-    bookYard(k, team, level);
+    study(k, team, level, f, turret);
+    bookYard(k, team, level, f);
     d.only(level, enlarged(k, S));
   }
   for (let lv = 2; lv <= 5; lv++)

@@ -302,11 +302,9 @@
     },
     "workshop": {
       "selected": "prospectors-lodge",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "prospectors-lodge": "too craped in make bigger \nnot big fan of this house there think better \nmissing like mine carts maybe and stuff make bigger for space fo all and improve"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:53.901Z",
@@ -356,17 +354,25 @@
             "mine-adit": "ammm close but not what im looking for i dont want it to be a mine but have its elements please think\nand find the element"
           },
           "resolution": "Prospectors Lodge (your pick) gets the mine elements without being a mine: a headframe over the test shaft as its landmark (sheerlegs at I, the wheel turning from II, the bucket going up and down at IV-V), an ore cart on rails, pit props, boulders, a rack of picks; 1.26x bigger plot; a pick sign over the corner"
+        },
+        {
+          "at": "2026-12-25T23:06:37.751Z",
+          "selected": "prospectors-lodge",
+          "notes": "",
+          "variantNotes": {
+            "prospectors-lodge": "too craped in make bigger \nnot big fan of this house there think better \nmissing like mine carts maybe and stuff make bigger for space fo all and improve"
+          },
+          "resolution": "Two new no-house yards half again as big with mine carts: Prospectors' Camp (a work shed that grows, carts on rails to the ore heap) and Ore Tipple (carts on a trestle, taller each level, to an ore bin and chute)"
         }
       ],
-      "updatedAt": "2026-12-25T22:08:26.470Z"
+      "changeSummary": "Two new no-house yards half again as big with mine carts: Prospectors' Camp (a work shed that grows, carts on rails to the ore heap) and Ore Tipple (carts on a trestle, taller each level, to an ore bin and chute)",
+      "updatedAt": "2026-12-25T23:06:37.751Z"
     },
     "storehouse": {
       "selected": "palisade-yard-detailed",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "crane-store": "the crane looks meh please improve and improve more in genreal"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -424,9 +430,19 @@
             "palisade-yard-detailed": "this is still better and needs to evolve better find the element here too and make it abit bigger"
           },
           "resolution": "Palisade Yard Detailed (your pick) now grows by itself through five levels: fence (stakes and rope, palisade, taller with pennants, stone footing, stone wall), store house (cottage, with lean-to, two-storey timber store, stone store), a sack hoist from III; 1.22x bigger; a sack sign over the corner"
+        },
+        {
+          "at": "2026-12-25T23:06:38.366Z",
+          "selected": "palisade-yard-detailed",
+          "notes": "",
+          "variantNotes": {
+            "crane-store": "the crane looks meh please improve and improve more in genreal"
+          },
+          "resolution": "Crane Store done again, yard 1.22x bigger: Tower Crane (one crane growing from sheerlegs to a stone crane tower) and Gantry (a trolley running along a beam over the bays)"
         }
       ],
-      "updatedAt": "2026-12-25T22:07:29.088Z"
+      "changeSummary": "Crane Store done again, yard 1.22x bigger: Tower Crane (one crane growing from sheerlegs to a stone crane tower) and Gantry (a trolley running along a beam over the bays)",
+      "updatedAt": "2026-12-25T23:06:38.366Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -520,11 +536,9 @@
     },
     "forester": {
       "selected": "nursery-grove",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "nursery-grove": "to crapped make it abit bigger"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-17T17:36:38.122Z",
@@ -564,9 +578,19 @@
             "nursery-grove": "love the well and the guarden imrpove on that and maybe make it abit bigger and the 3rd should stay a wood cabin \nfind the element"
           },
           "resolution": "Nursery Grove: bigger plot (4.6 x 3.8 m); the third look is a log cabin with a porch; a raised seedling bed and a barrow of saplings; a well at every look (a rocking well sweep at I, a windlass well at II, the well house at III); a sapling sign"
+        },
+        {
+          "at": "2026-12-25T23:06:39.003Z",
+          "selected": "nursery-grove",
+          "notes": "",
+          "variantNotes": {
+            "nursery-grove": "to crapped make it abit bigger"
+          },
+          "resolution": "Nursery Grove bigger: Roomy (everything 1.5x, people their size) and Garden Rows (the pick's stations on a bigger yard with seedling rows along the sides)"
         }
       ],
-      "updatedAt": "2026-12-25T22:07:01.808Z"
+      "changeSummary": "Nursery Grove bigger: Roomy (everything 1.5x, people their size) and Garden Rows (the pick's stations on a bigger yard with seedling rows along the sides)",
+      "updatedAt": "2026-12-25T23:06:39.003Z"
     },
     "trenches": {
       "selected": "wattle-soft",
@@ -647,11 +671,9 @@
     },
     "scriptorium": {
       "selected": "growing-study",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "growing-study": "abit craped by the final one please make bigger as needed for it"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-17T22:45:25.811Z",
@@ -721,9 +743,19 @@
             "growing-study": "make bigger - first building doesnt feel like it shows\nfind the element to show \nhave more maybe book stuff there or something think"
           },
           "resolution": "Growing Study: bigger plot (6.4 x 5.4 m) so level I reads as a building; books outside at every level (a lectern with a great open book, a crate of books, a scroll rack, a book cart, a reader at a second lectern); a book sign"
+        },
+        {
+          "at": "2026-12-25T23:06:39.616Z",
+          "selected": "growing-study",
+          "notes": "",
+          "variantNotes": {
+            "growing-study": "abit craped by the final one please make bigger as needed for it"
+          },
+          "resolution": "Growing Study on a bigger plot: Roomy (stations spaced out) and Tower Study (V's observatory built onto the house as a tall domed tower, the yard cleared)"
         }
       ],
-      "updatedAt": "2026-12-25T22:05:53.521Z"
+      "changeSummary": "Growing Study on a bigger plot: Roomy (stations spaced out) and Tower Study (V's observatory built onto the house as a tall domed tower, the yard cleared)",
+      "updatedAt": "2026-12-25T23:06:39.616Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
@@ -806,11 +838,9 @@
     },
     "watchtower": {
       "selected": "wardens-tower",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "wardens-tower": "fire on number 2 is not great - also make the poll of the fire maybe be from the side of the tower and not on top"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:05.882Z",
@@ -850,17 +880,25 @@
             "wardens-tower": "much much better but there at number 4 some wirde lines there - also make it a rule of how many people allowed in each watch tower starting at 1 for 1 - 2\nthen 2 and 3 - 4 and 3 at 5.\nadd maybe on top of the watchtower like kinda a fire place to burn a signal fire when they see something"
           },
           "resolution": "Warden's Tower: level IV framing laid flush and the stair stringer the right way up (the odd lines); crew rule in the game: 1 at I-II, 2 at III-IV, 3 at V, and the model shows that many; a signal-fire basket at every level, lit in game while the watch sees the enemy (lab: add ?signal=1)"
+        },
+        {
+          "at": "2026-12-25T23:06:40.269Z",
+          "selected": "wardens-tower",
+          "notes": "",
+          "variantNotes": {
+            "wardens-tower": "fire on number 2 is not great - also make the poll of the fire maybe be from the side of the tower and not on top"
+          },
+          "resolution": "A proper iron fire basket on every option; level II's fire now crowns the roof; three new side placements: Fire Arm, Beacon Pole (leaning out past the roof), Fire Mast (strapped up the wall)"
         }
       ],
-      "updatedAt": "2026-12-25T22:03:47.586Z"
+      "changeSummary": "A proper iron fire basket on every option; level II's fire now crowns the roof; three new side placements: Fire Arm, Beacon Pole (leaning out past the roof), Fire Mast (strapped up the wall)",
+      "updatedAt": "2026-12-25T23:06:40.269Z"
     },
     "builderYard": {
       "selected": "carpenters-shed",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "carpenters-shed": "its still looking abit too much like the wood work thing please try to add like one main prop there that would set it apart and think maybe a better way to show it all"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:06.498Z",
@@ -900,9 +938,19 @@
             "carpenters-shed": "with time should evolve to also use briks please and again find the elemnt - cant be the wood cuz the woodcutters hall uses it"
           },
           "resolution": "Carpenters' Shed: bigger (6.8 x 5.6 m); brickworks that grow (green bricks drying, a firing clamp, a kiln with its tall chimney from IV, a bricklayer at V); a hammer sign instead of wood"
+        },
+        {
+          "at": "2026-12-25T23:06:40.917Z",
+          "selected": "carpenters-shed",
+          "notes": "",
+          "variantNotes": {
+            "carpenters-shed": "its still looking abit too much like the wood work thing please try to add like one main prop there that would set it apart and think maybe a better way to show it all"
+          },
+          "resolution": "Three builders' yards with one main masonry piece instead of the woodwork: The Arch (on its centring), The House (going up in scaffolding), The Great Crane (sheerlegs to treadwheel)"
         }
       ],
-      "updatedAt": "2026-12-25T22:06:50.042Z"
+      "changeSummary": "Three builders' yards with one main masonry piece instead of the woodwork: The Arch (on its centring), The House (going up in scaffolding), The Great Crane (sheerlegs to treadwheel)",
+      "updatedAt": "2026-12-25T23:06:40.917Z"
     },
     "sledge": {
       "selected": "sledges-to-handcart",
@@ -956,11 +1004,9 @@
     },
     "ranch": {
       "selected": "riding-grounds",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "riding-grounds": "remove the crane holding hay please"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:08.361Z",
@@ -1000,9 +1046,19 @@
             "riding-grounds": "looking much much better- make bigger so we can space things out there -\nthere are some cliping people and horses in there please check\nalso at number 1 there is a wierd square\ndone like the crane for hay just have it there nice\nalso have a horse shu for icon for it and a small one at the enterance gate\nmake sure there is nice animations for the trainging of horses and live horses"
           },
           "resolution": "Riding Grounds: much bigger (11.2 x 9.2 m), the herd nose-in at the stall doors well apart (no clipping), the odd square at I gone, the carter removed, a hay crane at every level, a horseshoe sign over the corner and a small horseshoe on the gate"
+        },
+        {
+          "at": "2026-12-25T23:06:41.557Z",
+          "selected": "riding-grounds",
+          "notes": "",
+          "variantNotes": {
+            "riding-grounds": "remove the crane holding hay please"
+          },
+          "resolution": "Hay crane removed from Riding Grounds"
         }
       ],
-      "updatedAt": "2026-12-25T22:04:13.371Z"
+      "changeSummary": "Hay crane removed from Riding Grounds",
+      "updatedAt": "2026-12-25T23:06:41.557Z"
     },
     "walls": {
       "selected": "timber-walls",
@@ -1121,11 +1177,9 @@
     },
     "trainingYard": {
       "selected": "drill-square",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "training-camp": "still abit craped at places - maybe lose the house or something"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:10.796Z",
@@ -1174,9 +1228,19 @@
             "training-camp": "ok looking much better - there are some missing animations for trainging and some people inside people - i do think you can make the whole thing bigger and space things out abit like in the throwing there also needs to be bigger\nand also try to find like in the base target in throwing range an element to always have to know what building it is easily"
           },
           "resolution": "Training Camp improved (Drill Square is still your pick: switch if you like it): 10 x 8 m with stations spaced out, the sergeant no longer walks through the trainees (people inside people), a crossed-swords sign as its mark"
+        },
+        {
+          "at": "2026-12-25T23:06:42.199Z",
+          "selected": "drill-square",
+          "notes": "",
+          "variantNotes": {
+            "training-camp": "still abit craped at places - maybe lose the house or something"
+          },
+          "resolution": "Training Camp without the house: Open (the sparring ring takes its corner) and Tent Lines (low tents along the back fence)"
         }
       ],
-      "updatedAt": "2026-12-25T22:03:03.663Z"
+      "changeSummary": "Training Camp without the house: Open (the sparring ring takes its corner) and Tent Lines (low tents along the back fence)",
+      "updatedAt": "2026-12-25T23:06:42.199Z"
     },
     "throwingRange": {
       "selected": "javelin-grounds",
@@ -1774,11 +1838,9 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "web-town": "ok good but first lets do the houses alot smaller and the streets they create also alot smaller/thinner - \nfurther more it cant go on a built roads - it can come out of roads bit not on it\nroads will over write it - when doing over write add some partical effects like clouds of dust\nalso in general add partical effects of dust clouds on building too\nalso make the houses alot closer to each other\nthe huts are not good just make simple houses and more variants but still should have evolution of it right clean nad nice"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1839,9 +1901,19 @@
           "notes": "i was thinking more like you start looking like a spider web coming out from towns and cites with randomized streets and have the streets grow from on direction - and with time upgrade the street along it not just the whole street\nfurther more it should be craped like houses side to side - note the door should face the street and like then should be like a street behind in a way that houses go back to back think of better - have it be lines but sometimes go like with angle from the line like real streets",
           "variantNotes": {},
           "resolution": "New option Spider-web Town (try ?houses=web-town): straight roads out of the hall turning now and then, ring streets between them so houses stand back to back, alleys; every street town now improves each stretch of street with the houses beside it (from the centre out)"
+        },
+        {
+          "at": "2026-12-25T23:06:42.869Z",
+          "selected": "tiny-hamlet",
+          "notes": "",
+          "variantNotes": {
+            "web-town": "ok good but first lets do the houses alot smaller and the streets they create also alot smaller/thinner - \nfurther more it cant go on a built roads - it can come out of roads bit not on it\nroads will over write it - when doing over write add some partical effects like clouds of dust\nalso in general add partical effects of dust clouds on building too\nalso make the houses alot closer to each other\nthe huts are not good just make simple houses and more variants but still should have evolution of it right clean nad nice"
+          },
+          "resolution": "Spider-web Town redone: small plain houses (no huts, five shapes, five stages) close together on thin streets; streets never on built roads, a road over a street replaces it in dust; dust on every building site; also Timber and Stone looks"
         }
       ],
-      "updatedAt": "2026-12-25T22:01:30.592Z"
+      "updatedAt": "2026-12-25T23:06:42.869Z",
+      "changeSummary": "Spider-web Town redone: small plain houses (no huts, five shapes, five stages) close together on thin streets; streets never on built roads, a road over a street replaces it in dust; dust on every building site; also Timber and Stone looks"
     },
     "motion": {
       "selected": "motion-library",
@@ -1885,5 +1957,5 @@
       "updatedAt": "2026-12-24T18:33:26.007Z"
     }
   },
-  "updatedAt": "2026-12-25T22:08:26.970Z"
+  "updatedAt": "2026-12-25T23:06:42.870Z"
 }

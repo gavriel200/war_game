@@ -42,7 +42,8 @@ import {
   streetPlots,
 } from './townStreets';
 import { footprintOf } from '../sim/buildings';
-import { GROUND_WEAR, TICK_SECONDS } from '../sim/config';
+import { GROUND_WEAR, ROAD_TIERS, TICK_SECONDS } from '../sim/config';
+import { surfaceAt } from '../sim/ground';
 import { hash2Unit } from '../sim/core/noise';
 import { footprintBoundingRadius, footprintDistance } from '../sim/footprint';
 import { cellIndex } from '../sim/nav/navGrid';
@@ -193,6 +194,13 @@ export class TownLife {
   readonly root = new Group();
   private readonly meshes: InstancedMesh[] = [];
   private readonly houses: House[] = [];
+  /** How many shapes each stage comes in (the style's). */
+  private readonly shapes: number;
+  /**
+   * Called where dust should roll up (a house going up, improved or cleared, a street a road
+   * replaced); the game shows it as a dust cloud where the player can see.
+   */
+  onDust: ((x: number, z: number, r: number) => void) | null = null;
   private readonly towns = new Map<number, TownState>();
   private buildingSig = '';
   private lastCheck = -Infinity;
@@ -231,6 +239,7 @@ export class TownLife {
     this.scale = style.scale ?? 1;
     this.growth = style.growth ?? SPREAD_GROWTH;
     this.tiers = style.tiers ?? COTTAGE_TIERS;
+    this.shapes = style.shapes ?? COTTAGE_SHAPES;
     const white = painted(new BoxGeometry(1, 0.012, 1), 0xffffff, { jitter: 0.05 });
     this.streetStrips = new InstancedMesh(white, GROUND_DECAL, 600);
     this.streetStrips.receiveShadow = true;
@@ -265,7 +274,7 @@ export class TownLife {
       this.root.add(smoke);
     }
     for (let t = 1; t <= this.tiers; t++)
-      for (let sh = 0; sh < COTTAGE_SHAPES; sh++) {
+      for (let sh = 0; sh < this.shapes; sh++) {
         const mesh = new InstancedMesh(style.build(t, sh), PAINTED_FLAT, MAX_HOUSES_PER_TOWN * 2);
         mesh.count = 0;
         mesh.castShadow = true;
@@ -288,7 +297,10 @@ export class TownLife {
       this.buildingSig = sig;
       for (let i = this.houses.length - 1; i >= 0; i--) {
         const h = this.houses[i];
-        if (h && !this.spotFree(world, h.x, h.z, h)) this.houses.splice(i, 1);
+        if (h && !this.spotFree(world, h.x, h.z, h)) {
+          this.houses.splice(i, 1);
+          this.onDust?.(h.x, h.z, 1.2 * this.scale);
+        }
       }
     }
     for (const player of world.players) this.growTown(world, player.id, now);
@@ -356,6 +368,7 @@ export class TownLife {
           born: now,
           rise: near >= 2 ? RISE_NEIGHBOURS : RISE_SECONDS,
         });
+        this.onDust?.(spot.x, spot.z, 0.9 * this.scale);
         town.lastBuild = now;
       }
     }
@@ -364,6 +377,7 @@ export class TownLife {
       if (h.upgrading !== undefined && now - h.upgrading >= UPGRADE_SECONDS) {
         h.tier++;
         delete h.upgrading;
+        this.onDust?.(h.x, h.z, 0.9 * this.scale);
       }
     // Start improving one more house toward the hall's level (the oldest first).
     if (now - town.lastImprove >= (this.growth.improveEvery ?? IMPROVE_EVERY)) {
@@ -532,14 +546,40 @@ export class TownLife {
     const blocked = (x: number, z: number): boolean => {
       if (Math.abs(x) > t.playableHalfSize - 4 || Math.abs(z) > t.playableHalfSize - 4) return true;
       if (terrainSlope(t, x, z) > 0.35 || waterDepth(t, x, z) > 0) return true;
+      // Never along a built road (user: "it can come out of roads but not on it"): a street stops
+      // at the road, or bends round it.
+      if (onRoad(world, x, z, 0.9)) return true;
       const p = { x, z };
       for (const b of solid) if (footprintDistance(footprintOf(b), b.pos, p) < 1.1) return true;
       if (this.walls.some((w) => pointSegmentDistSq(x, z, w.ax, w.az, w.bx, w.bz) < 1.6 * 1.6)) return true;
       if (this.walls.some((w) => segmentsCross(hall.x, hall.z, x, z, w))) return true;
       return false;
     };
-    const streets = (this.growth.web ? planWeb : planStreets)(hall, world.seed + owner * 101, 46, blocked);
-    const plots = streetPlots(streets, hall, this.growth.spacing + 0.05, this.growth.roadOffset);
+    const seed = world.seed + owner * 101;
+    const streets = this.growth.web
+      ? planWeb(hall, seed, 46, blocked, this.growth.ring)
+      : planStreets(hall, seed, 46, blocked);
+    const plots = streetPlots(
+      streets,
+      hall,
+      this.growth.spacing + 0.05,
+      this.growth.roadOffset,
+      this.growth.streetScale ?? 1,
+    );
+    // A road laid over a street replaces it (user: "roads will over write it… add some particle
+    // effects like clouds of dust"): dust rolls up along the stretches that are gone.
+    if (old && this.onDust) {
+      let clouds = 0;
+      for (const st of old.streets)
+        for (const p of st.points) {
+          if (clouds >= 14) break;
+          if (Math.hypot(p.x - hall.x, p.z - hall.z) > old.reach) continue;
+          if (streetDistSq(streets, p.x, p.z) < 1.2) continue;
+          if (!onRoad(world, p.x, p.z, 1.2)) continue;
+          this.onDust(p.x, p.z, 0.8);
+          clouds++;
+        }
+    }
     this.plans.set(owner, { sig, streets, plots, hallLevel, reach, center: { x: hall.x, z: hall.z } });
   }
 
@@ -579,7 +619,7 @@ export class TownLife {
       z,
       yaw,
       size: this.sizeOf(id, k),
-      shape: Math.floor(hash2Unit(id, k + 53, 11) * COTTAGE_SHAPES) % COTTAGE_SHAPES,
+      shape: Math.floor(hash2Unit(id, k + 53, 11) * this.shapes) % this.shapes,
       tint: hash2Unit(id, k + 67, 5),
     };
   }
@@ -652,6 +692,7 @@ export class TownLife {
     // open. Lighter wear covers a whole lived-in town, and houses belong on it.
     const cell = cellIndex(world.nav, x, z);
     if (cell >= 0 && (world.ground.wear[cell] ?? 0) >= GROUND_WEAR.max / 2) return false;
+    if (onRoad(world, x, z, 0.6 * this.scale + 0.3)) return false;
     const p = { x, z };
     for (const b of world.buildings.values())
       if (footprintDistance(footprintOf(b), b.pos, p) < CLEAR_OF_BUILDINGS) return false;
@@ -673,7 +714,7 @@ export class TownLife {
     const counts = this.meshes.map(() => 0);
     for (const h of this.houses) {
       if (fog && !fog.wasSeen(h.x, h.z)) continue;
-      const slot = (h.tier - 1) * COTTAGE_SHAPES + h.shape;
+      const slot = (h.tier - 1) * this.shapes + h.shape;
       const mesh = this.meshes[slot];
       if (!mesh) continue;
       const rise = Math.min(1, Math.max(0.08, (now - h.born) / h.rise));
@@ -813,7 +854,7 @@ export class TownLife {
         return best / this.tiers;
       };
       for (const s of plan.streets) {
-        const w = STREET_WIDTH[s.rank] ?? 1;
+        const w = (STREET_WIDTH[s.rank] ?? 1) * (this.growth.streetScale ?? 1);
         const pts = s.points;
         let last: { x: number; z: number } | null = null;
         for (let i = 0; i + 1 < pts.length; i++) {
@@ -929,4 +970,19 @@ export class TownLife {
       m.dispose();
     }
   }
+}
+
+/** Whether a built road (any road surface) lies within `r` m of (x, z) (centre and four sides). */
+function onRoad(world: World, x: number, z: number, r: number): boolean {
+  for (const [dx, dz] of [
+    [0, 0],
+    [r, 0],
+    [-r, 0],
+    [0, r],
+    [0, -r],
+  ] as const) {
+    const cell = cellIndex(world.nav, x + dx, z + dz);
+    if (cell >= 0 && ROAD_TIERS.includes(surfaceAt(world, cell))) return true;
+  }
+  return false;
 }

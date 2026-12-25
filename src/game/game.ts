@@ -333,6 +333,8 @@ export class Game {
   private readonly effects: Effects;
   /** Ordinary houses growing up around the towns (Town Houses pick). */
   private readonly townLife: TownLife;
+  private dustClock = 0;
+  private readonly siteWork = new Map<EntityId, number>();
   /** Birds, butterflies and motes around the view (World Life pick). */
   private readonly life: AmbientLife;
   /** null on maps without a river. */
@@ -452,6 +454,9 @@ export class Game {
     this.life = new AmbientLife(design.worldLife, (x, z) => terrainHeight(this.world.terrain, x, z));
     this.ctx.scene.add(this.life.root);
     this.townLife = new TownLife(design.cottages);
+    this.townLife.onDust = (x, z, r) => {
+      if (!this.fog.enabled || this.fog.seen(x, z)) this.effects.dustCloud({ x, z }, r, 5);
+    };
     this.ctx.scene.add(this.townLife.root);
     const team = getPlayer(this.world, LOCAL_PLAYER).color;
     this.teamHex = `#${team.toString(16).padStart(6, '0')}`;
@@ -803,6 +808,7 @@ export class Game {
       fog: this.fog,
     });
     this.effects.update(dt);
+    this.siteDust(dt);
     advanceWind(dt);
     this.life.update(dt, this.camera.focus);
     this.townLife.update(this.world, this.fog.enabled ? this.fog : null);
@@ -855,6 +861,32 @@ export class Game {
    * A frame with the strategic map open: the sim, input, fog and HUD run;
    * nothing 3D is posed or drawn (the map covers it), the cheapest view.
    */
+  /**
+   * Dust off the building sites (user, ninth lab batch: "in general add particle effects of dust
+   * clouds on building too"): every so often a little cloud rolls up at each visible site where
+   * work went on since the last look.
+   */
+  private siteDust(dt: number): void {
+    this.dustClock += dt;
+    if (this.dustClock < 0.8) return;
+    this.dustClock = 0;
+    for (const b of this.world.buildings.values()) {
+      if (b.complete && !b.upgrade) {
+        this.siteWork.delete(b.id);
+        continue;
+      }
+      const work = b.complete ? (b.upgrade?.progress ?? 0) : b.buildProgress;
+      const last = this.siteWork.get(b.id);
+      this.siteWork.set(b.id, work);
+      if (last === undefined || work <= last) continue;
+      const at = b.line ? b.line.points[Math.floor(Math.random() * b.line.points.length)] : b.pos;
+      if (!at || (this.fog.enabled && !this.fog.seen(at.x, at.z))) continue;
+      const r = b.line ? 0.8 : 1.2 + Math.random();
+      const a = Math.random() * Math.PI * 2;
+      this.effects.dustCloud({ x: at.x + Math.cos(a) * r, z: at.z + Math.sin(a) * r }, 0.7, 3);
+    }
+  }
+
   private mapFrame(dt: number): void {
     this.input.update();
     this.selection.prune(this.world);

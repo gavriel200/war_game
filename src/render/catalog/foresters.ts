@@ -519,4 +519,22 @@ export const FORESTER_VARIANTS: readonly ForesterVariant[] = [
     levels: 3,
     build: nurseryGrove,
   },
+  {
+    id: 'nursery-grove-roomy',
+    name: 'Nursery Grove: Roomy',
+    description:
+      'Nursery Grove on a bigger plot (your note: "too cramped, make it a bit bigger"): the same three looks, every station and the space between them half again as big as the first drawing, the people their own size, so the beds, the well and the lodge stand apart with paths between.',
+    round: 9,
+    levels: 3,
+    build: (team) => nurseryGrove(team, 1.5),
+  },
+  {
+    id: 'nursery-grove-rows',
+    name: 'Nursery Grove: Garden Rows',
+    description:
+      'Nursery Grove’s stations as they are on a yard a quarter bigger, the new ground along both sides laid out in seedling beds in a line, more each level (three a side at I, seven at III), the young plants taller from III, a gardener walking the rows.',
+    round: 9,
+    levels: 3,
+    build: (team) => nurseryGrove(team, 1.28, 1.6, true),
+  },
 ];

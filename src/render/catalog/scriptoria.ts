@@ -308,4 +308,22 @@ export const SCRIPTORIUM_VARIANTS: readonly ScriptoriumVariant[] = [
     levels: 5,
     build: growingStudy,
   },
+  {
+    id: 'growing-study-roomy',
+    name: 'Growing Study: Roomy',
+    description:
+      'Growing Study on a bigger plot (your note: "a bit cramped by the final one, make bigger as needed"): the house where it was, every station in the yard (the still, the telescope, the turret, the athanor, the armillary, the lecterns, the book cart) moved a fifth further out, with walking room between them; the fence wider to match.',
+    round: 9,
+    levels: 5,
+    build: (team) => growingStudy(team, 1.22),
+  },
+  {
+    id: 'growing-study-tower',
+    name: 'Growing Study: Tower Study',
+    description:
+      'Growing Study roomy, and at V the domed observing turret built onto the house instead of standing in the yard: a tall round stone tower at the house’s back corner rising over the roof, windows up its face, the dome and telescope on top. The yard keeps only the athanor, the armillary and the book things, so the last level stops being crowded.',
+    round: 9,
+    levels: 5,
+    build: (team) => growingStudy(team, 1.22, 'house'),
+  },
 ];

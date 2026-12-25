@@ -13,7 +13,27 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
-## Now: the user's notes of 2026-12-25, third message (in this order)
+## Now: ninth lab batch and the night's run (2026-12-26)
+
+User: "go over all that is left and for each one do more than 1 variant… take in the notes", then
+"continue down the rest of the list… till 4 in the morning… then more quality of life, run it, do
+screenshots, check the simulations yourself… search online… look at my `todos`… maybe start on other
+AI players, politics and trading… keep the list up to date".
+
+- [x] Lab notes, ninth batch, all handled with several options each (Prospectors' Camp, Ore Tipple;
+      Crane Store Tower Crane, Gantry; Nursery Grove Roomy, Garden Rows; Growing Study Roomy, Tower
+      Study; Warden's Tower Fire Arm, Beacon Pole, Fire Mast; Builders' Yard Arch, House, Great
+      Crane; Riding Grounds without the hay crane; Training Camp Open, Tent Lines; Spider-web Town
+      redone small and close with plain houses in three looks, streets off built roads, dust)
+- [ ] Then the groups C–I below, in order
+- [ ] **Engine review** (user: "make sure we are still running at the best engine and stuff for this
+      type of game to hit the right performance and gameplay"): measure the frame and tick budget at
+      scale (stress, many AI players), research what big browser RTSs use, write the findings and
+      a plan (keep three.js or not, Web Worker sim, instancing, LOD, flow fields)
+- [ ] Then: quality of life, playtests from screenshots and the simulations, ideas from the user's
+      `todos` (see Backlog), a first plan for other AI players with politics and trading
+
+## Now (continued): the user's notes of 2026-12-25, third message (in this order)
 
 Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.md).
 
@@ -288,6 +308,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab review (ninth batch): 9 categories marked "Needs your review" with new options to pick:
+      Mining Workshop, Storehouse (Crane Store), Forester, Scriptorium, Watchtower, Builder's Yard,
+      Training Yard, Town Houses (Spider-web Town: plaster, Timber, Stone); Ranch changed in place
 
 - [ ] Lab review (eighth batch): 14 categories marked "Needs your review" (every building bigger with
       a trade sign and its landmark; Spider-web Town; General Store renamed General Storage). Training

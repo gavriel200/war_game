@@ -647,3 +647,18 @@ decision → consequences.
   scale). Footprints in `BUILDING_DEFS` grew to match.
 - **Consequences:** New buildings get a sign emblem and a landmark from the start. Tests place
   buildings through `freeSpot` (testUtils), not fixed spots, so footprints can change.
+
+## 064: Town streets yield to roads; building raises dust
+
+- **Context:** Ninth lab batch: the Spider-web Town's streets ran over the player's roads, its
+  houses were huts and too big, and nothing showed the work of building.
+- **Decision:** A town street is never laid along a built road (any road surface within 0.9 m
+  blocks it; it may start beside one) and no house stands on one. A road finished over a street
+  re-plans the town; the stretches it replaced and the houses it cleared roll up in dust.
+  `Effects.dustCloud` (budgeted to 160 puffs) shows dust where a town house goes up, improves or
+  is cleared, and every 0.8 s at each visible site where construction or an upgrade advanced.
+  Town styles may set their own shape count (`shapes`), street widths (`streetScale`) and ring
+  spacing (`ring`). The Mining Workshop, Forester's Lodge and Scriptorium footprints grew again
+  for the roomier options.
+- **Consequences:** Dust is render-only (no SimEvent needed: the game compares build progress).
+  New town-house styles can be checked at a glance with `/strip.html?houses=<style id>`.

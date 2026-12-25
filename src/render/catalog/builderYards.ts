@@ -405,6 +405,33 @@ export const BUILDER_YARD_VARIANTS: readonly BuilderYardVariant[] = [
     levels: 5,
     build: carpentersShed,
   },
+  {
+    id: 'builders-arch',
+    name: "Builders' Yard: The Arch",
+    description:
+      'Carpenters’ Shed turned into a builders’ yard (your note: "still too much like the wood work… one main prop that would set it apart"): the woodwork goes (no sawpit, no adzing, no log hoist, no lathe) and the right of the yard holds a stone arch going up: setting-out stakes and the first stones of two piers (I), the piers full height on a timber centring (II), the arch stones rising from both sides with a mason on his scaffold (III), closed with its keystone (IV), the centring struck and a finished gateway with a coping and the team’s banner (V). Cut stone by the bench, the brickworks at the front.',
+    round: 9,
+    levels: 5,
+    build: (team) => carpentersShed(team, 'arch'),
+  },
+  {
+    id: 'builders-house',
+    name: "Builders' Yard: The House",
+    description:
+      'Carpenters’ Shed as a builders’ yard whose main piece is a stone house going up course by course: strings and stakes and the footings (I), walls knee-high in a scaffold (II), shoulder-high (III), window openings and a door lintel, two scaffold lifts, masons at the wall top (IV), roofed in red tile with gables, a chimney and the topping-out flag (V). A mortar trough and a man mixing, blocks waiting.',
+    round: 9,
+    levels: 5,
+    build: (team) => carpentersShed(team, 'house'),
+  },
+  {
+    id: 'builders-crane',
+    name: "Builders' Yard: The Great Crane",
+    description:
+      'Carpenters’ Shed as a builders’ yard whose main piece is the lifting crane, the builders’ great machine, taller every level: sheerlegs over a windlass lifting a block (I), a mast with a turning jib and a windlass (II), the jib worked by a treadwheel (III), a bigger roofed treadwheel (IV), the mast on a stone foot (V); the block on its rope going up and down onto a stone wall that rises beside it.',
+    round: 9,
+    levels: 5,
+    build: (team) => carpentersShed(team, 'crane'),
+  },
 ];
 
 // ---------------------------------------------------------------- round 3: the bigger plot

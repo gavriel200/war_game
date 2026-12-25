@@ -16,6 +16,7 @@
 import { type Group, SphereGeometry } from 'three';
 import { type BuilderYardModel, logPile, pennant, planks, sawhorse, sawpit, toolRack } from './builderYards';
 import {
+  STONE_LIGHT,
   banner,
   Dressing,
   enlarged,
@@ -33,6 +34,7 @@ import {
   TIMBER_DARK,
   TIMBER_FRESH,
 } from './levelKit';
+import { type BuilderLandmark, builderLandmark } from './builderLandmarks';
 import { tradeSign } from './signs';
 import { enclosure, fenceFor, hoist, litter } from './yardKit';
 import { type YardJob, type YardLook, yardPerson } from './yardPeople';
@@ -277,11 +279,11 @@ function brickworks(k: Kit, team: number, level: number): void {
   }
 }
 
-export function carpentersShed(team: number): BuilderYardModel {
+export function carpentersShed(team: number, main?: BuilderLandmark): BuilderYardModel {
   const d = new Dressing();
   const ground = new Kit();
   ground.box(6.7, 0.03, 5.5, 0x8a7458, 0, 0.012, 0);
-  litter(ground, -0.7, -0.5, 1.0, TIMBER_FRESH, 10, 3);
+  litter(ground, -0.7, -0.5, 1.0, main ? 0xc8c2b4 : TIMBER_FRESH, 10, 3);
   // The sign of the trade: a hammer board hanging out over the corner.
   tradeSign(ground, 'hammer', { x: 3.35, z: 2.75, height: 3.6, team });
   d.from(1, ground);
@@ -299,48 +301,65 @@ export function carpentersShed(team: number): BuilderYardModel {
     k.box(0.3, 0.08, 0.1, TIMBER_FRESH, -0.7, 0.86, -1.75);
     hand(k, team, 'hammer', -0.9, -1.2, Math.PI, 1);
     planks(k, 0.6, -1.5, 1.2, level >= 3 ? 6 : 4);
-    // The yard: logs, the sawhorse with someone adzing, the hoist.
-    logPile(k, 1.9, 1.5, 1.3);
-    sawhorse(k, 1.6, 0.2);
-    hand(k, team, 'chopLow', 1.6, 0.75, Math.PI, 2);
-    if (level <= 2) hoist(k, 2.2, -0.9, 1.9, (g, y) => g.log('x', -0.4, 0.4, y, 0, 0.09, LOGS[0]));
-    if (level >= 2 && level <= 3) {
-      sawpit(k, -1.4, 0.8, 1.4);
-      // The saw going up and down, the top sawyer on the log guiding it.
-      k.moving(-1.3, 0.55, 0.8, { kind: 'slide', axis: 'y', amp: 0.22, period: 1.1 }, (g) => {
-        g.box(0.03, 1.1, 0.16, 0xb8c0c6, 0, 0, 0);
-        g.box(0.25, 0.05, 0.05, TIMBER, 0, 0.55, 0);
-      });
-      hand(k, team, 'hammer', -0.95, 0.8, -Math.PI / 2, 3, 'labourer', 0.52);
+    if (main) {
+      // A builders' yard, not a woodyard: its main piece fills the right of the yard, cut
+      // stone waits by the bench, and the brickworks smoke at the front.
+      k.group(1.15, 0.55, 0, (g) => builderLandmark(g, main, team, level));
+      for (let i = 0; i < 3; i++)
+        k.box(
+          0.4,
+          0.22,
+          0.3,
+          STONE_LIGHT,
+          0.2 + (i % 2) * 0.1,
+          0.11 + Math.floor(i / 2) * 0.22,
+          -0.4 + (i % 2) * 0.32,
+        );
+      pennant(k, team, 2.45, -2.0, level >= 5 ? 2.6 : 2.2);
+    } else {
+      // The yard: logs, the sawhorse with someone adzing, the hoist.
+      logPile(k, 1.9, 1.5, 1.3);
+      sawhorse(k, 1.6, 0.2);
+      hand(k, team, 'chopLow', 1.6, 0.75, Math.PI, 2);
+      if (level <= 2) hoist(k, 2.2, -0.9, 1.9, (g, y) => g.log('x', -0.4, 0.4, y, 0, 0.09, LOGS[0]));
+      if (level >= 2 && level <= 3) {
+        sawpit(k, -1.4, 0.8, 1.4);
+        // The saw going up and down, the top sawyer on the log guiding it.
+        k.moving(-1.3, 0.55, 0.8, { kind: 'slide', axis: 'y', amp: 0.22, period: 1.1 }, (g) => {
+          g.box(0.03, 1.1, 0.16, 0xb8c0c6, 0, 0, 0);
+          g.box(0.25, 0.05, 0.05, TIMBER, 0, 0.55, 0);
+        });
+        hand(k, team, 'hammer', -0.95, 0.8, -Math.PI / 2, 3, 'labourer', 0.52);
+      }
+      if (level >= 3) {
+        seasoningRack(k, 2.0, -1.3);
+        k.attach(
+          yardPerson({
+            job: 'carry',
+            look: 'labourer',
+            path: [
+              [1.6, 1.0],
+              [-0.4, -0.9],
+              [-0.5, -0.8],
+              [1.5, 1.1],
+            ],
+            seed: 4,
+            team,
+          }),
+        );
+      }
+      if (level >= 4) {
+        turningTreadwheel(k, -0.95, 0.9);
+        poleLathe(k, 0.3, 1.5);
+        hand(k, team, 'hammer', 0.3, 1.0, 0, 5, 'smith');
+      }
+      if (level >= 5) {
+        houseFrame(k, team, 0.4, 0.2);
+        hand(k, team, 'hammer', 0.95, 0.75, -Math.PI / 2, 6);
+        hand(k, team, 'hammer', -0.45, 0.15, Math.PI / 2, 7, 'labourer', 0.12);
+        pennant(k, team, 2.45, -2.0, 2.6);
+      } else pennant(k, team, 2.45, -2.0, 2.2);
     }
-    if (level >= 3) {
-      seasoningRack(k, 2.0, -1.3);
-      k.attach(
-        yardPerson({
-          job: 'carry',
-          look: 'labourer',
-          path: [
-            [1.6, 1.0],
-            [-0.4, -0.9],
-            [-0.5, -0.8],
-            [1.5, 1.1],
-          ],
-          seed: 4,
-          team,
-        }),
-      );
-    }
-    if (level >= 4) {
-      turningTreadwheel(k, -0.95, 0.9);
-      poleLathe(k, 0.3, 1.5);
-      hand(k, team, 'hammer', 0.3, 1.0, 0, 5, 'smith');
-    }
-    if (level >= 5) {
-      houseFrame(k, team, 0.4, 0.2);
-      hand(k, team, 'hammer', 0.95, 0.75, -Math.PI / 2, 6);
-      hand(k, team, 'hammer', -0.45, 0.15, Math.PI / 2, 7, 'labourer', 0.12);
-      pennant(k, team, 2.45, -2.0, 2.6);
-    } else pennant(k, team, 2.45, -2.0, 2.2);
     d.only(level, enlarged(k, S));
   }
   for (let lv = 2; lv <= 5; lv++)
