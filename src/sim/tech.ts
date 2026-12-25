@@ -560,9 +560,9 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     effects: [{ kind: 'storage', building: 'storehouse', add: { wood: 100 } }],
   },
   generalStores: {
-    name: 'General Stores',
+    name: 'General Storage',
     description:
-      'Build General Stores: a big store that keeps wood, stone and gold together (200 of each, more with its levels). Needs the yard at level II.',
+      'Build General Storage: a big storage that keeps wood, stone and gold together (200 of each, more with its levels). Needs the yard at level II.',
     branch: 'building',
     cost: { wood: 250, stone: 50 },
     seconds: 150,

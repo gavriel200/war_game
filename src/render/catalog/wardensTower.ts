@@ -9,7 +9,14 @@
  * see (a ladder, then a door, then a raised door up an outside stair, an arched door), and the
  * watch stands at a low parapet in plain view, one walking the deck, more of them as it grows.
  */
-import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'three';
+import {
+  ConeGeometry,
+  CylinderGeometry,
+  type Group,
+  type Object3D,
+  SphereGeometry,
+  TorusGeometry,
+} from 'three';
 import {
   banner,
   Dressing,
@@ -140,22 +147,30 @@ function pennant(k: Kit, team: number, x: number, y: number, z: number): void {
   });
 }
 
-/** A brazier on a tripod, with its fire glowing. */
-function brazier(k: Kit, x: number, y: number, z: number): void {
-  for (const a of [0, 2.1, 4.2])
-    k.cyl(
-      0.02,
-      0.5,
-      IRON,
-      x + Math.cos(a) * 0.1,
-      y + 0.22,
-      z + Math.sin(a) * 0.1,
-      [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3],
-      4,
-    );
-  k.add(new CylinderGeometry(0.16, 0.1, 0.12, 8), IRON, [x, y + 0.5, z]);
-  k.add(new SphereGeometry(0.12, 6, 4), GLOW, [x, y + 0.58, z], undefined, 0);
-  k.smoke(x, y + 0.7, z, 0x9a948a, 0.5);
+/**
+ * The signal fire (user: "add on top of the watchtower a kind of fire place to burn a signal fire
+ * when they see something"): an iron basket of firewood on a post standing over the parapet,
+ * cold until the watch sees the enemy; then its fire is lit (`flames`, shown by setSignal) and
+ * smokes high enough to be seen from the town. `big` from III: a wider basket on a taller post.
+ */
+function beacon(k: Kit, x: number, y: number, z: number, big: boolean, flames: Object3D[]): void {
+  const post = big ? 1.35 : 1.05;
+  const r = big ? 0.3 : 0.22;
+  k.box(0.1, post, 0.1, TIMBER_DARK, x, y + post / 2, z);
+  k.box(0.04, 0.5, 0.04, TIMBER_DARK, x + 0.18, y + post - 0.35, z, [0, 0, 0.6]);
+  const top = y + post;
+  k.add(new CylinderGeometry(r, r * 0.6, r * 0.9, 8, 1, true), IRON, [x, top + r * 0.45, z]);
+  k.add(new TorusGeometry(r, 0.025, 4, 10), IRON, [x, top + r * 0.9, z], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 4; i++)
+    k.box(r * 1.5, 0.06, 0.06, LOGS[i % 3] ?? TIMBER, x, top + 0.18 + i * 0.07, z, [0, i * 0.8, 0]);
+  const fire = new Kit();
+  fire.add(new ConeGeometry(r * 0.9, r * 2.6, 7), 0xff8a2a, [x, top + r * 1.9, z], undefined, 0);
+  fire.add(new ConeGeometry(r * 0.55, r * 1.8, 6), GLOW, [x, top + r * 1.7, z], undefined, 0);
+  fire.smoke(x, top + r * 3.2, z, 0x5a5650, big ? 1.4 : 1.0);
+  const flame = fire.mesh();
+  flame.visible = false;
+  k.attach(flame);
+  flames.push(flame);
 }
 
 /** A door on the +z face at `z`, `w` wide, with a frame (and lintel stone when `stone`). */
@@ -182,7 +197,7 @@ function slit(k: Kit, x: number, y: number, z: number, stone: boolean): void {
   k.box(0.2, 0.05, 0.06, stone ? STONE_LIGHT : TIMBER_DARK, x, y - 0.24, z + 0.03);
 }
 
-function level1(k: Kit, team: number): void {
+function level1(k: Kit, team: number, flames: Object3D[]): void {
   const y = DECK[0];
   const h = HALF[0];
   for (const sx of [-1, 1])
@@ -205,6 +220,7 @@ function level1(k: Kit, team: number): void {
   deck(k, team, y, h, 'rail');
   ladder(k, 0, h + 0.12, y);
   pennant(k, team, -h + 0.05, y + 0.6, -h + 0.05);
+  beacon(k, h - 0.05, y + 0.06, -h + 0.05, false, flames);
   watch(k, team, y + 0.06, 0.0, 0.15, 0.3, 1);
   // At the foot: a water barrel, a torch pole.
   k.add(new CylinderGeometry(0.2, 0.18, 0.46, 10), 0x8a5a34, [0.95, 0.23, 0.6]);
@@ -212,7 +228,7 @@ function level1(k: Kit, team: number): void {
   k.add(new SphereGeometry(0.07, 6, 4), GLOW, [-1.0, 1.35, 0.8], undefined, 0);
 }
 
-function level2(k: Kit, team: number): void {
+function level2(k: Kit, team: number, flames: Object3D[]): void {
   const y = DECK[1];
   const h = HALF[1];
   for (const sx of [-1, 1])
@@ -236,13 +252,14 @@ function level2(k: Kit, team: number): void {
   k.add(new CylinderGeometry(0.02, 0.07, 0.32, 7), 0xe8dcc0, [-h + 0.1, y + 0.75, h], [0, 0, 1.3]);
   k.add(new SphereGeometry(0.06, 6, 4), GLOW, [0.45, 1.35, h + 0.08], undefined, 0);
   pennant(k, team, 0, y + 2.35, 0);
+  beacon(k, h - 0.1, y + 0.06, -h + 0.1, false, flames);
   rounds(k, team, y + 0.06, h - 0.32, 2);
   // A woodpile at the foot.
   for (let i = 0; i < 3; i++)
     k.log('z', -0.4, 0.4, 0.1 + i * 0.17, -h - 0.25 + (i % 2) * 0.05, 0.08, LOGS[i % 3] ?? TIMBER);
 }
 
-function level3(k: Kit, team: number): void {
+function level3(k: Kit, team: number, flames: Object3D[]): void {
   const y = DECK[2];
   const h = HALF[2];
   // A stone plinth, a timber-framed shaft to the deck.
@@ -273,13 +290,13 @@ function level3(k: Kit, team: number): void {
     }
   deck(k, team, y, h + 0.25, 'planks');
   deckRoof(k, y, h + 0.3, 1.0, SHINGLE, 1.6);
-  brazier(k, -h + 0.05, y + 0.06, -h + 0.05);
-  rounds(k, team, y + 0.06, h - 0.1, 3);
+  // The beacon crowns the roof (under it the fire would hide).
+  beacon(k, 0, y + 2.5, 0, true, flames);
+  rounds(k, team, y + 0.06, h - 0.55, 3);
   watch(k, team, y + 0.06, 0.25, h - 0.05, 0, 4);
-  pennant(k, team, 0, y + 2.65, 0);
 }
 
-function level4(k: Kit, team: number): void {
+function level4(k: Kit, team: number, flames: Object3D[]): void {
   const y = DECK[3];
   const h = HALF[3];
   const stoneTop = 2.4;
@@ -290,17 +307,24 @@ function level4(k: Kit, team: number): void {
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) k.box(0.24, stoneTop, 0.24, STONE_LIGHT, sx * h, stoneTop / 2, sz * h);
   k.box(h * 2 - 0.1, y - stoneTop, h * 2 - 0.1, PLASTER, 0, stoneTop + (y - stoneTop) / 2, 0);
+  // Half-timbering laid flush on the plaster: corner and middle posts, a rail, braces.
+  const upper = y - stoneTop;
+  const face = h - 0.05;
   for (const s of [-1, 1])
-    for (const t of [-h + 0.05, 0, h - 0.05]) {
-      k.box(0.1, y - stoneTop, 0.1, TIMBER_DARK, t, stoneTop + (y - stoneTop) / 2, s * (h - 0.04));
-      k.box(0.1, y - stoneTop, 0.1, TIMBER_DARK, s * (h - 0.04), stoneTop + (y - stoneTop) / 2, t);
+    for (const t of [-face + 0.05, 0, face - 0.05]) {
+      k.box(0.1, upper, 0.03, TIMBER_DARK, t, stoneTop + upper / 2, s * (face + 0.01));
+      k.box(0.03, upper, 0.1, TIMBER_DARK, s * (face + 0.01), stoneTop + upper / 2, t);
     }
+  for (const s of [-1, 1]) {
+    k.box(face * 2, 0.1, 0.03, TIMBER_DARK, 0, stoneTop + 0.05, s * (face + 0.01));
+    k.box(0.03, 0.1, face * 2, TIMBER_DARK, s * (face + 0.01), stoneTop + 0.05, 0);
+  }
   door(k, -0.35, 0, h, 0.6, 1.25, true);
   slit(k, 0.45, 1.6, h, true);
   // An outside stair up the right side to a raised door in the timber storey.
   for (let i = 0; i < 9; i++) k.box(0.5, 0.1, 0.3, TIMBER, h + 0.28, 0.25 + i * 0.28, h - 0.15 - i * 0.24);
-  k.box(0.08, 2.7, 0.08, TIMBER_DARK, h + 0.5, 1.35, h - 0.05);
-  k.box(0.08, 0.06, 2.6, TIMBER_DARK, h + 0.52, 1.95, -0.05, [-0.85, 0, 0]);
+  // A stringer under the treads, rising toward the back like the stair.
+  k.box(0.08, 0.16, 2.95, TIMBER_DARK, h + 0.52, 1.25, h - 0.15 - 0.96, [0.86, 0, 0]);
   k.box(0.6, 0.1, 0.6, PLANK, h + 0.28, 2.65, -h + 0.25);
   door(k, 0, 2.7, -0.0, 0.5, 1.0, false);
   k.box(0.05, 1.0, 0.5, DOOR, h - 0.03, 3.2, -h + 0.3);
@@ -311,14 +335,12 @@ function level4(k: Kit, team: number): void {
   deckRoof(k, y, h + 0.35, 1.1, SLATE, 1.7);
   k.add(new CylinderGeometry(0.06, 0.16, 0.24, 9), 0xb08a3a, [0, y + 1.38, 0]);
   k.box(0.6, 0.05, 0.05, TIMBER_DARK, 0, y + 1.55, 0);
-  brazier(k, h - 0.05, y + 0.06, -h + 0.1);
-  rounds(k, team, y + 0.06, h - 0.05, 5);
+  beacon(k, 0, y + 2.7, 0, true, flames);
+  rounds(k, team, y + 0.06, h - 0.6, 5);
   watch(k, team, y + 0.06, -0.3, h + 0.05, -0.2, 6);
-  watch(k, team, y + 0.06, -h - 0.05, -0.2, -Math.PI / 2, 7);
-  pennant(k, team, 0, y + 2.85, 0);
 }
 
-function level5(k: Kit, team: number): void {
+function level5(k: Kit, team: number, flames: Object3D[]): void {
   const y = DECK[4];
   const h = HALF[4];
   // A stone tower to the deck: a battered foot, string courses, an arched door.
@@ -353,13 +375,11 @@ function level5(k: Kit, team: number): void {
   k.add(new CylinderGeometry(0, 0.58, 1.2, 10), SLATE, [-h + 0.1, y + 2.1, -h + 0.1]);
   k.add(new SphereGeometry(0.06, 6, 4), GOLD, [-h + 0.1, y + 2.72, -h + 0.1]);
   for (const yy of [1.8, 3.4, 5.0]) k.box(0.07, 0.3, 0.05, 0x241a12, -h + 0.1, yy, -h + 0.53);
-  brazier(k, h - 0.25, y + 0.06, h - 0.25);
+  beacon(k, h - 0.25, y + 0.06, h - 0.25, true, flames);
   pennant(k, team, h - 0.2, y + 0.4, -h + 0.2);
-  rounds(k, team, y + 0.06, h - 0.3, 8);
+  rounds(k, team, y + 0.06, h - 0.7, 8);
   watch(k, team, y + 0.06, -0.2, h - 0.15, 0, 9);
   watch(k, team, y + 0.06, h - 0.15, 0.0, Math.PI / 2, 10);
-  // A guard at the door below.
-  watch(k, team, 0, 0.8, h + 0.08, 0.3, 11);
 }
 
 /**
@@ -373,8 +393,11 @@ function level5(k: Kit, team: number): void {
 export function wardensTower(team: number): {
   root: Group;
   setLevel(level: number, upgrading: boolean): void;
+  /** Lights (or puts out) the signal fire. */
+  setSignal(on: boolean): void;
 } {
   const d = new Dressing();
+  const flames: Object3D[] = [];
   const builders = [level1, level2, level3, level4, level5];
   builders.forEach((make, i) => {
     const k = new Kit();
@@ -386,10 +409,16 @@ export function wardensTower(team: number): {
       undefined,
       0.03,
     );
-    make(k, team);
+    make(k, team, flames);
     d.only(i + 1, k);
     if (i > 0) d.building(i + 1, scaffold(new Kit(), -1.5, 1.5, -1.5, 1.5, DECK[i] ?? 4));
   });
   const done = d.done();
-  return { root: done.root as Group, setLevel: done.setLevel };
+  return {
+    root: done.root as Group,
+    setLevel: done.setLevel,
+    setSignal: (on) => {
+      for (const f of flames) f.visible = on;
+    },
+  };
 }

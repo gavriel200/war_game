@@ -9,7 +9,7 @@
  * machine of the trade (a windlass, a stamp mill, a treadwheel crane, an
  * armillary sphere, a hoist). Everything stays inside the sim footprint.
  */
-import { Box3, type Group, type Object3D, SphereGeometry, TorusGeometry } from 'three';
+import { Box3, CylinderGeometry, type Group, type Object3D, SphereGeometry, TorusGeometry } from 'three';
 import { DATA as ARCHERY } from '../prebuilt/data/archeryrange';
 import { DATA as BARRACKS } from '../prebuilt/data/barracks';
 import { DATA as BARREL } from '../prebuilt/data/barrel';
@@ -43,6 +43,7 @@ import type { GuildHallModel } from './guildHalls';
 import {
   banner,
   Dressing,
+  enlargeObject,
   GOLD,
   IRON,
   Kit,
@@ -59,6 +60,7 @@ import {
 import type { HallModel } from './militaryHalls';
 import { readyBody, readyProp, SHINGLE_ROOFS, SLATE_ROOFS } from './readyMade';
 import type { ScriptoriumModel } from './scriptoria';
+import { tradeSign } from './signs';
 import type { PileSlot } from './storehouses';
 import type { WorkshopModel } from './workshops';
 import { enclosure, fenceFor, hoist, litter, prop, worker, type YardBounds } from './yardKit';
@@ -854,7 +856,6 @@ function surveyPoles(k: Kit, team: number, pts: readonly [number, number][]): vo
 
 export function prospectorsLodge(team: number): Leveled {
   const d = new Dressing();
-  fences(d, inset(1.9, 1.6), [-0.2, 0.6]);
   d.only(1, readyProp(TENT, team, -0.95, -0.85, 0.2, 1.8));
   d.when((l) => l === 2 || l === 3, body(HOME_A, team, -0.95, -0.85, 1.6, 1.4));
   d.only(4, body(HOME_B, team, -0.9, -0.8, 1.8, 1.5));
@@ -866,9 +867,45 @@ export function prospectorsLodge(team: number): Leveled {
   STAFF(one, team, 'idle', 'carter', 0.9, 0.8, Math.PI, 1);
   d.from(1, one);
   const two = new Kit();
-  windlass(two, 1.2, -1.0);
   oreHeap(two, 0.5, -1.2, 0.2);
+  pickRack(two, -1.45, 1.3);
   d.from(2, two);
+  // Its landmark, the mine's elements without the mine (user: "I don't want it to be a mine but
+  // have its elements… find the element"): over the test shaft a sheerlegs pulley (I), a headframe
+  // with its wheel turning (II–III), a taller roofed headframe, its bucket going up and down (IV–V).
+  for (let lv = 1; lv <= 5; lv++) {
+    const k = new Kit();
+    headframe(k, team, 1.2, -1.0, lv);
+    d.only(lv, k);
+  }
+  const boulders = new Kit();
+  boulders.stone(0.32, 1.55, 0.25, 0.95, STONE);
+  boulders.stone(0.22, 1.25, 0.18, 1.25, STONE_LIGHT);
+  d.from(1, boulders);
+  const props = new Kit();
+  // Pit props stacked by the shaft, a cart of ore on its rails, a split boulder with wedges.
+  for (let i = 0; i < 6; i++)
+    props.log(
+      'x',
+      -0.35,
+      0.35,
+      0.07 + Math.floor(i / 3) * 0.13,
+      -1.35 + (i % 3) * 0.13,
+      0.065,
+      LOGS[i % 3] ?? TIMBER,
+    );
+  for (const s2 of [-1, 1]) props.box(0.04, 0.04, 1.3, IRON, 1.55 + s2 * 0.16, 0.03, -0.25);
+  for (let i = 0; i < 6; i++) props.box(0.45, 0.04, 0.08, TIMBER_DARK, 1.55, 0.01, -0.85 + i * 0.24);
+  props.moving(1.55, 0, -0.25, { kind: 'slide', axis: 'z', amp: 0.45, period: 6 }, (g) => {
+    g.box(0.42, 0.28, 0.5, TIMBER, 0, 0.3, 0);
+    for (const s2 of [-1, 1])
+      for (const t of [-1, 1]) g.cyl(0.07, 0.04, IRON, s2 * 0.18, 0.1, t * 0.17, [0, 0, Math.PI / 2], 8);
+    g.stone(0.13, -0.08, 0.48, 0, 0x8a7a6a);
+    g.stone(0.11, 0.1, 0.47, 0.1, 0x6a6a6a);
+  });
+  props.box(0.05, 0.16, 0.08, IRON, 1.45, 0.52, 0.95);
+  props.box(0.05, 0.16, 0.08, IRON, 1.62, 0.5, 0.9);
+  d.from(3, props);
   const three = new Kit();
   sampleShelves(three, team, -1.35, 0.6);
   d.from(3, three);
@@ -901,8 +938,67 @@ export function prospectorsLodge(team: number): Leveled {
   five.box(0.02, 0.15, 0.02, BRASS, -0.1, 0.8, -0.2);
   STAFF(five, team, 'idle', 'scholar', -0.1, 0.25, Math.PI, 4);
   d.from(5, five);
-  d.from(3, banner(new Kit(), team, 1.82, 1.4, -0.3, 0.2, 0.5, -Math.PI / 2));
-  return finish(d, [-1.85, 0.0, -1.55, -0.1, 2.2]);
+  // Everything drawn for the old 3.8 × 3.2 m plot, made bigger for the new 4.8 × 4 m one (people
+  // keep their size); then the fence at the new size and the pick sign over the corner.
+  for (const piece of [...d.root.children]) enlargeObject(piece, 1.26);
+  fences(d, inset(2.4, 2.0), [-0.25, 0.75]);
+  const sign = new Kit();
+  tradeSign(sign, 'pick', { x: 2.35, z: 1.95, height: 3.4, team });
+  d.from(1, sign);
+  return finish(d, [-1.85 * 1.26, 0.0, -1.55 * 1.26, -0.1, 2.2]);
+}
+
+/** A rack of picks and shovels against a board, heads up. */
+function pickRack(k: Kit, x: number, z: number): void {
+  k.box(0.9, 0.7, 0.05, TIMBER, x, 0.55, z);
+  for (const s2 of [-1, 1]) k.box(0.06, 1.0, 0.06, TIMBER_DARK, x + s2 * 0.45, 0.5, z);
+  for (let i = 0; i < 4; i++) {
+    const tx = x - 0.3 + i * 0.2;
+    k.box(0.03, 0.75, 0.03, TIMBER, tx, 0.5, z + 0.05);
+    if (i % 2) k.box(0.12, 0.16, 0.02, IRON, tx, 0.1, z + 0.06);
+    else k.box(0.3, 0.04, 0.03, IRON, tx, 0.86, z + 0.06, [0, 0, 0.15]);
+  }
+}
+
+/** The headframe over the test shaft, growing with the lodge (see prospectorsLodge). */
+function headframe(k: Kit, team: number, x: number, z: number, level: number): void {
+  k.box(0.7, 0.04, 0.7, 0x3a2c1e, x, 0.02, z);
+  for (const s2 of [-1, 1]) k.box(0.8, 0.12, 0.1, TIMBER_DARK, x, 0.06, z + s2 * 0.38);
+  if (level === 1) {
+    for (const a of [0, 2.1, 4.2])
+      k.cyl(
+        0.04,
+        2.3,
+        TIMBER,
+        x + Math.cos(a) * 0.35,
+        1.1,
+        z + Math.sin(a) * 0.35,
+        [Math.sin(a) * 0.16, 0, -Math.cos(a) * 0.16],
+        5,
+      );
+    k.cyl(0.07, 0.06, IRON, x, 2.2, z, [Math.PI / 2, 0, 0], 8);
+    k.cyl(0.008, 1.6, 0xc9b48a, x, 1.4, z, undefined, 3);
+    return;
+  }
+  const h = level >= 4 ? 3.2 : 2.7;
+  // Two raking legs and an upright pair, braced, with the wheel at the top.
+  for (const s2 of [-1, 1]) {
+    k.box(0.12, h, 0.12, TIMBER_DARK, x + s2 * 0.32, h / 2, z - 0.1);
+    k.box(0.1, h * 1.08, 0.1, TIMBER, x + s2 * 0.32, h / 2 - 0.05, z + 0.45, [-0.33, 0, 0]);
+  }
+  for (const y of [h * 0.35, h * 0.7]) k.box(0.76, 0.07, 0.07, TIMBER, x, y, z - 0.1);
+  k.box(0.8, 0.1, 0.24, TIMBER_DARK, x, h, z - 0.05);
+  k.moving(x, h + 0.25, z - 0.05, { kind: 'spin', axis: 'x', speed: 1.2 }, (w) => {
+    w.add(new TorusGeometry(0.32, 0.04, 5, 14), IRON, [0, 0, 0], [0, Math.PI / 2, 0]);
+    for (let i = 0; i < 4; i++) w.box(0.03, 0.62, 0.03, IRON, 0, 0, 0, [i * 0.785, 0, 0]);
+  });
+  if (level >= 4) {
+    k.box(0.4, 0.25, 0.04, team, x, h - 0.3, z + 0.08);
+    k.moving(x, h - 1.1, z - 0.05, { kind: 'slide', axis: 'y', amp: 0.55, period: 5 }, (g) => {
+      g.cyl(0.01, 1.2, 0xc9b48a, 0, 0.6, 0, undefined, 3);
+      g.add(new CylinderGeometry(0.14, 0.11, 0.24, 8), TIMBER, [0, -0.1, 0]);
+    });
+  } else k.cyl(0.008, 1.8, 0xc9b48a, x, h - 0.65, z - 0.05, undefined, 3);
 }
 
 /** A practice quarry face: stepped stone with wedges and a crane (no smithing here). */

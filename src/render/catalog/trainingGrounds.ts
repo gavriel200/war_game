@@ -32,6 +32,7 @@ import {
   TIMBER_FRESH,
 } from './levelKit';
 import type { HallModel } from './militaryHalls';
+import { tradeSign } from './signs';
 import { enclosure, fenceFor, litter } from './yardKit';
 import { type YardJob, type YardLook, yardPerson } from './yardPeople';
 
@@ -571,18 +572,20 @@ function seating(k: Kit, team: number, level: number): void {
 export function trainingCamp(team: number): HallModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(7.9, 0.03, 6.3, 0x7a6a48, 0, 0.012, 0);
+  ground.box(9.9, 0.03, 7.9, 0x7a6a48, 0, 0.012, 0);
   // A trodden path from the gate to the quarters.
-  ground.box(1.2, 0.02, 3.4, GRAVEL, 0.0, 0.03, 1.5);
+  ground.box(1.2, 0.02, 4.2, GRAVEL, 0.0, 0.03, 1.9);
+  // The sign of the trade: crossed swords on a tall post by the gate.
+  tradeSign(ground, 'swords', { x: 4.85, z: 3.85, height: 3.6, team });
   d.from(1, ground);
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
-    enclosure(k, fenceFor(level), { minX: -3.88, maxX: 3.88, minZ: -3.08, maxZ: 3.08 }, [-0.75, 0.75]);
-    quarters(k, team, level);
-    armoury(k, team, level);
-    sparring(k, team, level);
-    obstacles(k, level);
-    seating(k, team, level);
+    enclosure(k, fenceFor(level), { minX: -4.88, maxX: 4.88, minZ: -3.88, maxZ: 3.88 }, [-0.75, 0.75]);
+    k.spread(CX, CZ, (g) => quarters(g, team, level));
+    k.spread(CX, CZ, (g) => armoury(g, team, level));
+    k.spread(CX, CZ, (g) => sparring(g, team, level));
+    k.spread(CX, CZ, (g) => obstacles(g, level));
+    k.spread(CX, CZ, (g) => seating(g, team, level));
     // The striking line: five posts in two rows, each level a new kind.
     const posts: readonly (readonly [number, number])[] = [
       [1.1, -1.2],
@@ -592,77 +595,85 @@ export function trainingCamp(team: number): HallModel {
       [2.75, 0.55],
     ];
     posts.forEach(([x, z], i) => {
-      if (level === 1) strawBundle(k, x, z);
-      else if (level === 2) pell(k, x, z);
-      else if (level === 3) manikin(k, team, x, z, false);
+      if (level === 1) k.spread(CX, CZ, (g) => strawBundle(g, x, z));
+      else if (level === 2) k.spread(CX, CZ, (g) => pell(g, x, z));
+      else if (level === 3) k.spread(CX, CZ, (g) => manikin(g, team, x, z, false));
       else if (level === 4) {
-        if (i === 1) quintain(k, team, x, z, 0);
-        else manikin(k, team, x, z, i === 3);
-      } else if (i === 1 || i === 4) woodenMan(k, team, x, z, i * 0.7);
-      else manikin(k, team, x, z, true);
-      disc(k, 0.42, level >= 3 ? SAND : GRASS_WORN, x, z + 0.55);
+        if (i === 1) k.spread(CX, CZ, (g) => quintain(g, team, x, z, 0));
+        else k.spread(CX, CZ, (g) => manikin(g, team, x, z, i === 3));
+      } else if (i === 1 || i === 4) k.spread(CX, CZ, (g) => woodenMan(g, team, x, z, i * 0.7));
+      else k.spread(CX, CZ, (g) => manikin(g, team, x, z, true));
+      k.spread(CX, CZ, (g) => disc(g, 0.42, level >= 3 ? SAND : GRASS_WORN, x, z + 0.55));
     });
     // People, more each level.
     if (level >= 2)
-      walking(
-        k,
-        team,
-        [
-          [0.7, -0.35],
-          [3.7, -0.35],
-          [3.7, -0.2],
-          [0.7, -0.2],
-        ],
-        11,
+      k.spread(CX, CZ, (g) =>
+        walking(
+          g,
+          team,
+          [
+            [0.15, -1.9],
+            [0.15, 1.5],
+            [0.3, 1.5],
+            [0.3, -1.9],
+          ],
+          11,
+        ),
       );
-    if (level === 2) person(k, team, 'strike', -2.15, 0.1, -Math.PI / 2 + 0.3, 3);
+    if (level === 2) k.spread(CX, CZ, (g) => person(g, team, 'strike', -2.15, 0.1, -Math.PI / 2 + 0.3, 3));
     if (level >= 3) {
-      person(k, team, 'strike', -2.5, 0.1, Math.PI / 2, 4);
-      person(k, team, 'thrust', -1.7, 0.1, -Math.PI / 2, 5);
-      walking(
-        k,
-        team,
-        [
-          [-3.8, 2.0],
-          [-0.8, 2.0],
-          [-0.8, 2.9],
-          [-3.8, 2.9],
-        ],
-        7,
-        false,
-        'labourer',
+      k.spread(CX, CZ, (g) => person(g, team, 'strike', -2.5, 0.1, Math.PI / 2, 4));
+      k.spread(CX, CZ, (g) => person(g, team, 'thrust', -1.7, 0.1, -Math.PI / 2, 5));
+      k.spread(CX, CZ, (g) =>
+        walking(
+          g,
+          team,
+          [
+            [-3.8, 2.0],
+            [-0.8, 2.0],
+            [-0.8, 2.9],
+            [-3.8, 2.9],
+          ],
+          7,
+          false,
+          'labourer',
+        ),
       );
     }
-    if (level === 3) person(k, team, 'sit', 1.7, 2.4, Math.PI, 6);
+    if (level === 3) k.spread(CX, CZ, (g) => person(g, team, 'sit', 1.7, 2.4, Math.PI, 6));
     if (level >= 4) {
-      person(k, team, 'idle', -0.8, -0.6, -Math.PI / 2, 8);
-      person(k, team, 'pound', 1.75, -1.75, Math.PI * 0.85, 9, 'smith');
-      person(k, team, 'sit', 1.7, 2.17, Math.PI, 12, 'woman');
-      person(k, team, 'sit', 2.9, 2.17, Math.PI, 13);
-      person(k, team, 'sit', 2.35, 2.62, Math.PI, 14, 'labourer');
+      k.spread(CX, CZ, (g) => person(g, team, 'idle', -0.8, -0.6, -Math.PI / 2, 8));
+      k.spread(CX, CZ, (g) => person(g, team, 'pound', 1.75, -1.75, Math.PI * 0.85, 9, 'smith'));
+      k.spread(CX, CZ, (g) => person(g, team, 'sit', 1.7, 2.17, Math.PI, 12, 'woman'));
+      k.spread(CX, CZ, (g) => person(g, team, 'sit', 2.9, 2.17, Math.PI, 13));
+      k.spread(CX, CZ, (g) => person(g, team, 'sit', 2.35, 2.62, Math.PI, 14, 'labourer'));
     }
     if (level >= 5) {
-      person(k, team, 'strike', -2.4, -0.6, 0.6, 15);
-      person(k, team, 'thrust', -1.9, 0.75, Math.PI - 0.5, 16);
+      k.spread(CX, CZ, (g) => person(g, team, 'strike', -2.4, -0.6, 0.6, 15));
+      k.spread(CX, CZ, (g) => person(g, team, 'thrust', -1.9, 0.75, Math.PI - 0.5, 16));
     }
-    if (level === 4) k.attach(propAnvil());
+    if (level === 4) k.spread(CX, CZ, (g) => g.attach(propAnvil()));
     d.only(level, k);
   }
-  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -3.75, -0.55, -3.05, -1.75, 2.4));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -4.7, -0.7, -3.8, -2.2, 2.4));
   const done = d.done();
   return {
     root: done.root as Group,
     setLevel: done.setLevel,
     // Facing the posts, a step in front of each (the first three first).
     drill: [
-      { x: 1.1, z: -0.55, yaw: Math.PI, kind: 'clubman' },
-      { x: 2.2, z: -0.55, yaw: Math.PI, kind: 'spearman' },
-      { x: 3.3, z: -0.55, yaw: Math.PI, kind: 'clubman' },
-      { x: 1.65, z: 1.2, yaw: Math.PI, kind: 'spearman' },
-      { x: 2.75, z: 1.2, yaw: Math.PI, kind: 'clubman' },
+      { x: 1.38, z: -0.69, yaw: Math.PI, kind: 'clubman' },
+      { x: 2.75, z: -0.69, yaw: Math.PI, kind: 'spearman' },
+      { x: 4.12, z: -0.69, yaw: Math.PI, kind: 'clubman' },
+      { x: 2.06, z: 1.5, yaw: Math.PI, kind: 'spearman' },
+      { x: 3.44, z: 1.5, yaw: Math.PI, kind: 'clubman' },
     ],
   };
 }
+
+/** The camp's spread (its plot grew from 8 × 6.4 m to 10 × 8 m). */
+const CX = 1.25;
+const CZ = 1.25;
 
 /** The armourer's anvil on its block (IV; at V it moves inside the stone armoury). */
 function propAnvil(): Object3D {
@@ -848,114 +859,102 @@ function rangeHouse(k: Kit, team: number, level: number): void {
 export function javelinGrounds(team: number): HallModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(8.7, 0.03, 5.5, 0x6f8a46, 0, 0.012, 0);
-  ground.box(0.08, 0.04, 4.6, 0xe8dcc0, -2.0, 0.03, 0.1);
+  ground.box(10.7, 0.03, 6.7, 0x6f8a46, 0, 0.012, 0);
+  ground.box(0.08, 0.04, 5.8, 0xe8dcc0, -2.45, 0.03, 0.1);
+  // The sign of the trade: a target board on a tall post by the gate, every level (user: "always
+  // have the base targets as an easy way to understand what building it is").
+  tradeSign(ground, 'target', { x: 5.25, z: 3.25, height: 3.6, team });
   d.from(1, ground);
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
-    enclosure(k, fenceFor(level), { minX: -4.28, maxX: 4.28, minZ: -2.68, maxZ: 2.68 }, [-1.2, 0.2]);
-    rangeHouse(k, team, level);
-    if (level === 1) for (const z of [-1.4, 0, 1.4]) bundleTarget(k, 1.6, z);
-    if (level === 2) {
-      for (const [x, z] of [
-        [1.4, -1.3],
-        [2.4, 0.1],
-        [1.6, 1.4],
-      ] as const) {
-        bossTarget(k, team, x, z);
-        stuckJavelin(k, x - 0.1, 0.9, z + 0.1, 0.12);
-      }
-      for (let i = 0; i < 5; i++) k.box(0.6, 0.4, 0.45, STRAW, 3.4, 0.2, -1.8 + i * 0.85);
-      walking(
-        k,
-        team,
-        [
-          [-2.6, -2.2],
-          [-2.6, 2.2],
-          [-2.5, 2.2],
-          [-2.5, -2.2],
-        ],
-        24,
-      );
-    }
+    enclosure(k, fenceFor(level), { minX: -5.28, maxX: 5.28, minZ: -3.28, maxZ: 3.28 }, [-1.6, -0.2]);
+    k.spread(RX, RZ, (g) => rangeHouse(g, team, level));
+    // The base targets: three big round butts down the lane at every level, better made each time.
+    const butts: readonly (readonly [number, number])[] = [
+      [2.2, -1.9],
+      [3.4, 0.0],
+      [2.4, 1.9],
+    ];
+    butts.forEach(([x, z], i) => {
+      if (level === 1) strawButt(k, x, z);
+      else bossTarget(k, team, x, z, level >= 4 ? 0.52 : 0.46);
+      if (level >= 2 && i !== 1) stuckJavelin(k, x - 0.1, 0.9, z + 0.1, 0.12);
+    });
+    if (level === 1) for (const z of [-0.95, 0.95]) bundleTarget(k, 1.4, z);
+    if (level === 2) for (let i = 0; i < 6; i++) k.box(0.6, 0.4, 0.45, STRAW, 4.6, 0.2, -2.3 + i * 0.9);
     if (level === 3) {
-      bossTarget(k, team, 1.2, -1.5);
-      bossTarget(k, team, 2.6, 1.4, 0.36);
-      swingingTarget(k, team, 2.2, -0.1);
-      deer(k, 3.3, 1.5, false);
+      k.spread(RX, RZ, (g) => swingingTarget(g, team, 1.6, -0.6));
       // An earth bank behind, turfed.
-      k.box(0.8, 0.7, 5.0, 0x6a5a3a, 3.85, 0.3, 0, [0, 0, 0.2]);
-      k.box(0.7, 0.06, 5.0, 0x6f8a46, 3.7, 0.68, 0);
-      walking(
-        k,
-        team,
-        [
-          [-1.6, 0.8],
-          [1.8, 0.8],
-          [1.8, 0.9],
-          [-1.6, 0.9],
-        ],
-        25,
-        true,
-        'labourer',
-      );
-      raisedStand(k, -2.6, 2.0);
-      raised(k, team, -2.6, 2.0, 0.6, Math.PI / 2, 26);
+      k.box(0.8, 0.7, 6.0, 0x6a5a3a, 4.75, 0.3, 0, [0, 0, 0.2]);
+      k.box(0.7, 0.06, 6.0, 0x6f8a46, 4.6, 0.68, 0);
+      k.spread(RX, RZ, (g) => raisedStand(g, -2.6, 2.0));
+      k.spread(RX, RZ, (g) => raised(g, team, -2.6, 2.0, 0.6, Math.PI / 2, 26));
     }
     if (level >= 4) {
-      bossTarget(k, team, 1.0, -1.7, 0.36);
-      swingingTarget(k, team, 2.0, -1.0);
-      slidingTarget(k, team, 2.9, -2.2, 2.2);
-      deer(k, 1.6, 1.6, false);
+      k.spread(RX, RZ, (g) => swingingTarget(g, team, 1.3, -0.9));
+      k.spread(RX, RZ, (g) => slidingTarget(g, team, 3.2, -2.3, 2.3));
       // Distance posts down the lane.
-      for (const x of [0, 1.0, 2.0])
-        for (const z of [-2.45, 2.45]) {
+      for (const x of [0, 1.2, 2.4])
+        for (const z of [-2.85, 2.85]) {
           k.cyl(0.04, 0.6, 0xe8dcc0, x, 0.3, z, undefined, 5);
           k.box(0.12, 0.08, 0.02, team, x, 0.55, z + (z < 0 ? 0.04 : -0.04));
         }
-      stand(k, 0.9, 2.15, 2.2, Math.PI, level >= 5 ? SLATE : null, team);
-      person(k, team, 'sit', 0.4, 1.97, Math.PI, 27, 'woman');
-      person(k, team, 'sit', 1.4, 1.97, Math.PI, 28, 'labourer');
-      person(k, team, 'sit', 0.9, 2.42, Math.PI, 29);
+      k.spread(RX, RZ, (g) => stand(g, 0.9, 2.15, 2.2, Math.PI, level >= 5 ? SLATE : null, team));
+      k.spread(RX, RZ, (g) => person(g, team, 'sit', 0.4, 1.97, Math.PI, 27, 'woman'));
+      k.spread(RX, RZ, (g) => person(g, team, 'sit', 1.4, 1.97, Math.PI, 28, 'labourer'));
+      k.spread(RX, RZ, (g) => person(g, team, 'sit', 0.9, 2.42, Math.PI, 29));
+    }
+    // The range master walks behind the line, watching (no more carriers: they read as wood).
+    if (level >= 2)
       walking(
         k,
         team,
         [
-          [-1.6, -0.5],
-          [1.6, -0.5],
-          [1.6, -0.4],
-          [-1.6, -0.4],
+          [-4.0, -2.4],
+          [-4.0, 2.4],
+          [-3.9, 2.4],
+          [-3.9, -2.4],
         ],
-        30,
-        true,
-        'labourer',
+        24,
       );
-    }
     if (level === 4) {
-      for (let i = 0; i < 9; i++)
-        k.box(0.5, 0.75, 0.55, i % 2 ? STONE : STONE_DARK, 3.95, 0.37, -2.2 + i * 0.55);
+      for (let i = 0; i < 11; i++)
+        k.box(0.5, 0.75, 0.55, i % 2 ? STONE : STONE_DARK, 4.85, 0.37, -2.75 + i * 0.55);
     }
     if (level >= 5) {
-      potsAndHoops(k, team, 3.4, 1.0);
+      k.spread(RX, RZ, (g) => potsAndHoops(g, team, 3.4, 1.0));
       // A crenellated backstop wall.
-      k.box(0.4, 1.4, 5.1, STONE, 4.05, 0.7, 0);
-      for (let i = 0; i < 9; i++) k.box(0.42, 0.25, 0.32, STONE_LIGHT, 4.05, 1.5, -2.35 + i * 0.6);
-      for (let i = 0; i < 3; i++) k.box(0.04, 0.5, 0.35, team, 3.84, 0.9, -1.6 + i * 1.6);
+      k.box(0.4, 1.4, 6.1, STONE, 4.95, 0.7, 0);
+      for (let i = 0; i < 11; i++) k.box(0.42, 0.25, 0.32, STONE_LIGHT, 4.95, 1.5, -2.85 + i * 0.57);
+      for (let i = 0; i < 3; i++) k.box(0.04, 0.5, 0.35, team, 4.74, 0.9, -1.9 + i * 1.9);
     }
     d.only(level, k);
   }
-  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -4.25, -2.95, -2.75, 0.15, 2.6));
+  for (let lv = 2; lv <= 5; lv++) d.building(lv, scaffold(new Kit(), -5.2, -3.6, -3.35, 0.2, 2.6));
   const done = d.done();
   return {
     root: done.root as Group,
     setLevel: done.setLevel,
+    // Well apart on the line, so throws don't clip each other.
     drill: [
-      { x: -2.3, z: -1.3, yaw: Math.PI / 2, kind: 'javelineer' },
-      { x: -2.3, z: -0.3, yaw: Math.PI / 2, kind: 'slinger' },
-      { x: -2.3, z: 0.7, yaw: Math.PI / 2, kind: 'javelineer' },
-      { x: -2.3, z: 1.7, yaw: Math.PI / 2, kind: 'slinger' },
+      { x: -2.8, z: -2.1, yaw: Math.PI / 2, kind: 'javelineer' },
+      { x: -2.8, z: -0.7, yaw: Math.PI / 2, kind: 'slinger' },
+      { x: -2.8, z: 0.7, yaw: Math.PI / 2, kind: 'javelineer' },
+      { x: -2.8, z: 2.1, yaw: Math.PI / 2, kind: 'slinger' },
     ],
   };
+}
+
+/** The range's spread (its plot grew from 8.8 × 5.6 m to 10.8 × 6.8 m). */
+const RX = 5.4 / 4.4;
+const RZ = 3.4 / 2.8;
+
+/** I: the first base target, a big round straw butt on a trestle (painted rings come at II). */
+function strawButt(k: Kit, x: number, z: number): void {
+  for (const dz of [-0.3, 0.3]) k.box(0.06, 0.9, 0.06, TIMBER_FRESH, x + 0.15, 0.45, z + dz, [0, 0, 0.25]);
+  k.add(new CylinderGeometry(0.46, 0.46, 0.3, 14), STRAW, [x, 0.85, z], [0, 0, Math.PI / 2]);
+  for (const r of [0.47, 0.3])
+    k.add(new TorusGeometry(r, 0.025, 4, 16), STRAW_DARK, [x - 0.15, 0.85, z], [0, Math.PI / 2, 0]);
 }
 
 /** A small raised stand for the range master (III). */

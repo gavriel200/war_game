@@ -21,20 +21,19 @@ import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'thr
 import {
   banner,
   Dressing,
+  enlarged,
   IRON,
   Kit,
   LOGS,
-  PLASTER,
   scaffold,
   SHINGLE,
-  SLATE,
   STONE,
   STONE_DARK,
-  STONE_LIGHT,
   TIMBER,
   TIMBER_DARK,
   TIMBER_FRESH,
 } from './levelKit';
+import { tradeSign } from './signs';
 import type { WoodcuttersModel } from './woodcutters';
 import { enclosure, fenceFor, litter } from './yardKit';
 import { type YardJob, type YardLook, yardPerson } from './yardPeople';
@@ -156,7 +155,7 @@ function sawyersCabin(k: Kit, team: number): void {
     g.box(0.03, 1.2, 0.16, BLADE, 0, 0, 0);
     g.box(0.25, 0.05, 0.05, TIMBER, 0, 0.6, 0);
   });
-  hand(k, team, 'hammer', px + 0.55, pz, -Math.PI / 2, 302, 'labourer', 0.6);
+  hand(k, team, 'saw', px + 0.5, pz, -Math.PI / 2, 302, 'labourer', 0.6);
   // Split firewood stacked between posts, a man splitting rounds.
   for (const x of [1.4, 2.5]) k.box(0.07, 1.0, 0.07, TIMBER_DARK, x, 0.5, -1.7);
   for (let r = 0; r < 5; r++)
@@ -171,7 +170,6 @@ function sawyersCabin(k: Kit, team: number): void {
   litter(k, 2.0, -0.6, 0.4, CHIPS, 8, 4);
   // A skid of logs (logs on two runners), ready to be dragged.
   for (const s of [-1, 1]) k.box(0.08, 0.08, 1.5, TIMBER_DARK, -1.9 + s * 0.4, 0.05, 1.1);
-  logsAlongX(k, -1.9, 1.1, 1.3, [3, 2], 0.11);
 }
 
 // ------------------------------------------------------------------ III: the saw shed
@@ -267,78 +265,114 @@ function ginMill(k: Kit, team: number): void {
 // ------------------------------------------------------------------ V: the timber hall
 
 function timberHall(k: Kit, team: number): void {
-  // A hall of stone below and timber above, under slate, with a hoist door.
-  const cx = -0.8;
-  const cz = -1.4;
-  const w = 3.6;
-  const d = 1.6;
-  k.box(w, 1.3, d, STONE, cx, 0.65, cz);
-  for (let y = 0.3; y < 1.3; y += 0.3) k.box(w + 0.02, 0.025, d + 0.02, STONE_DARK, cx, y, cz);
-  k.box(w + 0.1, 1.2, d + 0.1, PLASTER, cx, 1.9, cz);
-  for (let i = 0; i <= 6; i++)
-    k.box(0.09, 1.2, 0.04, TIMBER_DARK, cx - (w + 0.1) / 2 + ((w + 0.1) * i) / 6, 1.9, cz + d / 2 + 0.06);
-  k.gable(d + 0.5, w + 0.4, 2.5, 1.0, SLATE, cx, cz, 'x');
-  for (const x of [cx - 1.0, cx + 0.6]) {
-    k.box(0.9, 1.1, 0.05, 0x2a1d12, x, 0.55, cz + d / 2 + 0.01);
-    k.box(1.0, 0.1, 0.08, STONE_LIGHT, x, 1.15, cz + d / 2 + 0.03);
+  // The great timber hall: walls of huge logs on a stone footing, a steep shingle roof with crossed
+  // horns at the gables, and an open bay in front where the frame saw works.
+  const cx = -0.9;
+  const cz = -1.45;
+  const w = 3.4;
+  const d = 1.5;
+  k.box(w + 0.3, 0.4, d + 0.3, STONE, cx, 0.2, cz);
+  k.box(w + 0.34, 0.06, d + 0.34, STONE_DARK, cx, 0.42, cz);
+  const bayL = cx - 0.2;
+  const bayR = cx + 1.2;
+  for (let i = 0; i < 8; i++) {
+    const y = 0.56 + i * 0.2;
+    const c = LOGS[i % 3] ?? TIMBER;
+    k.log('x', cx - w / 2 - 0.12, cx + w / 2 + 0.12, y, cz - d / 2, 0.12, c);
+    k.log('z', cz - d / 2 - 0.12, cz + d / 2 + 0.12, y + 0.1, cx - w / 2, 0.12, c);
+    k.log('z', cz - d / 2 - 0.12, cz + d / 2 + 0.12, y + 0.1, cx + w / 2, 0.12, c);
+    // The front wall leaves the saw bay open.
+    k.log('x', cx - w / 2 - 0.12, bayL, y, cz + d / 2, 0.12, c);
+    k.log('x', bayR, cx + w / 2 + 0.12, y, cz + d / 2, 0.12, c);
   }
-  k.window(cx - 1.2, 1.9, cz + d / 2 + 0.07, 'z+', 0.45);
-  k.window(cx + 0.2, 1.9, cz + d / 2 + 0.07, 'z+', 0.45);
-  banner(k, team, cx + 1.4, 2.4, cz + d / 2 + 0.08, 0.32, 0.8);
-  // The drying kiln: a stone oven house with its chimney smoking, boards racked in its door.
-  const kx = 2.0;
-  const kz = -1.5;
-  k.box(1.2, 1.4, 1.1, STONE, kx, 0.7, kz);
-  k.gable(1.3, 1.4, 1.4, 0.5, SLATE, kx, kz, 'x');
-  k.box(0.35, 1.2, 0.35, STONE_DARK, kx + 0.35, 2.0, kz - 0.25);
-  k.smoke(kx + 0.35, 2.65, kz - 0.25, 0xb8b2a8, 0.9);
-  k.box(0.6, 0.8, 0.05, 0x241a12, kx, 0.4, kz + 0.56);
-  for (let i = 0; i < 4; i++) k.box(0.5, 0.03, 0.2, TIMBER_FRESH, kx, 0.2 + i * 0.15, kz + 0.6);
-  k.box(0.25, 0.1, 0.25, 0xff8a3a, kx - 0.3, 0.1, kz + 0.6);
-  // A cart loaded with planks at the gate, the clerk tallying, a sign on a post.
-  k.group(1.35, 0.45, -0.3, (g) => {
-    g.box(0.9, 0.08, 1.5, PLANK, 0, 0.55, 0);
-    for (const s of [-1, 1])
-      g.add(new TorusGeometry(0.33, 0.04, 5, 14), TIMBER_DARK, [s * 0.5, 0.34, 0], [0, Math.PI / 2, 0]);
-    for (let i = 0; i < 5; i++) g.box(0.8, 0.05, 1.45, i % 2 ? PLANK : TIMBER_FRESH, 0, 0.62 + i * 0.06, 0);
-    for (const s of [-1, 1]) g.box(0.04, 0.04, 0.9, TIMBER, s * 0.2, 0.45, 1.15);
+  k.box(bayR - bayL + 0.3, 0.22, 0.24, TIMBER_DARK, (bayL + bayR) / 2, 2.2, cz + d / 2);
+  k.gable(d + 0.7, w + 0.5, 2.25, 1.5, SHINGLE, cx, cz, 'x');
+  for (const s2 of [-1, 1])
+    for (const t of [-1, 1])
+      k.box(0.1, 0.9, 0.1, TIMBER_DARK, cx + s2 * (w / 2 + 0.25), 3.75, cz + t * 0.2, [t * 0.6, 0, 0]);
+  k.box(0.3, 0.9, 0.3, STONE, cx - 1.1, 3.1, cz - 0.3);
+  k.smoke(cx - 1.1, 3.6, cz - 0.3, 0xc8c4bc, 0.8);
+  k.box(0.6, 1.0, 0.05, 0x2a1d12, cx - 1.0, 1.0, cz + d / 2 + 0.13);
+  banner(k, team, cx + 1.55, 2.0, cz + d / 2 + 0.14, 0.3, 0.75);
+  // The frame saw in the bay: a tall frame, its blade sliding through a log on the carriage.
+  const sx = (bayL + bayR) / 2;
+  const sz = cz + d / 2 - 0.1;
+  for (const s2 of [-1, 1]) k.box(0.12, 1.8, 0.12, TIMBER_DARK, sx + s2 * 0.4, 0.9, sz);
+  k.box(0.95, 0.12, 0.14, TIMBER_DARK, sx, 1.8, sz);
+  k.log('z', sz - 0.6, sz + 0.9, 0.62, sx, 0.17, LOGS[0]);
+  k.moving(sx, 1.0, sz + 0.2, { kind: 'slide', axis: 'y', amp: 0.25, period: 0.8 }, (g) => {
+    g.box(0.7, 0.07, 0.07, TIMBER, 0, 0.5, 0);
+    for (const s2 of [-0.25, 0.25]) g.box(0.025, 1.0, 0.12, BLADE, s2, 0, 0);
   });
-  hand(k, team, 'idle', 0.3, 1.0, 0.9, 308, 'scholar');
-  for (const s of [-1, 1]) k.box(0.05, 1.6, 0.05, TIMBER_DARK, -2.2 + s * 0.35, 0.8, 1.9);
-  k.box(0.8, 0.4, 0.05, team, -2.2, 1.35, 1.9);
-  k.box(0.6, 0.06, 0.02, BLADE, -2.2, 1.35, 1.94, [0, 0, 0.5]);
-  k.box(0.6, 0.06, 0.02, TIMBER, -2.2, 1.35, 1.94, [0, 0, -0.5]);
+  hand(k, team, 'saw', sx + 0.15, sz + 0.95, Math.PI, 311);
+  // The log gantry: two A-frames and a beam over the log deck, a log swinging on its chains.
+  const gx = 1.9;
+  const gz = -1.35;
+  for (const ex of [-0.75, 0.75])
+    for (const s2 of [-1, 1])
+      k.cyl(0.06, 2.5, TIMBER_DARK, gx + ex, 1.2, gz + s2 * 0.35, [s2 * 0.28, 0, 0], 6);
+  k.box(1.8, 0.14, 0.14, TIMBER, gx, 2.42, gz);
+  k.moving(gx, 2.35, gz, { kind: 'swing', axis: 'x', amp: 0.08, period: 3.6 }, (g) => {
+    for (const ex of [-0.4, 0.4]) g.cyl(0.012, 1.0, IRON, ex, -0.5, 0, undefined, 4);
+    g.log('x', -0.8, 0.8, -1.05, 0, 0.16, LOGS[1]);
+  });
+  logsAlongX(k, gx, gz + 0.2, 1.5, [4, 3], 0.13);
+  hand(k, team, 'pickup', gx + 0.55, gz + 0.95, -Math.PI / 2, 310);
+  // A cart loaded with boards at the gate, the clerk tallying them.
+  k.group(1.35, 0.75, -0.3, (g) => {
+    g.box(0.9, 0.08, 1.5, PLANK, 0, 0.55, 0);
+    for (const s2 of [-1, 1])
+      g.add(new TorusGeometry(0.33, 0.04, 5, 14), TIMBER_DARK, [s2 * 0.5, 0.34, 0], [0, Math.PI / 2, 0]);
+    for (let i = 0; i < 5; i++) g.box(0.8, 0.05, 1.45, i % 2 ? PLANK : TIMBER_FRESH, 0, 0.62 + i * 0.06, 0);
+    for (const s2 of [-1, 1]) g.box(0.04, 0.04, 0.9, TIMBER, s2 * 0.2, 0.45, 1.15);
+  });
+  hand(k, team, 'idle', 0.35, 1.25, 0.9, 308, 'scholar');
   k.attach(
     yardPerson({
       job: 'carry',
       look: 'labourer',
       path: [
-        [-1.0, 0.6],
-        [1.5, 0.3],
-        [1.6, 0.4],
-        [-0.9, 0.7],
+        [-0.6, 0.55],
+        [1.2, -0.45],
+        [1.3, -0.35],
+        [-0.5, 0.65],
       ],
       seed: 309,
       team,
     }),
   );
-  hand(k, team, 'pickup', 2.0, -0.6, Math.PI, 310);
 }
 
 /** The Woodland Sawmill (see the module comment). */
 export function woodlandSawmill(team: number): WoodcuttersModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(5.5, 0.03, 4.5, 0x8a7458, 0, 0.012, 0);
+  ground.box(6.9, 0.03, 5.7, 0x8a7458, 0, 0.012, 0);
+  // The sign of the trade: an axe board hanging out over the corner.
+  tradeSign(ground, 'axe', { x: 3.45, z: 2.85, height: 3.6, team });
   d.from(1, ground);
   const builders = [fellingCamp, sawyersCabin, sawShed, ginMill, timberHall];
+  // The log yard at the front grows every level (user: "make sure the wood is visible").
+  const logYard = [
+    [3, 2],
+    [4, 3, 2],
+    [4, 3, 2],
+    [5, 4, 3],
+    [5, 4, 3, 2],
+  ] as const;
   builders.forEach((make, i) => {
     const k = new Kit();
-    enclosure(k, fenceFor(i + 1), { minX: -2.72, maxX: 2.72, minZ: -2.22, maxZ: 2.22 }, [-0.4, 0.6]);
     make(k, team);
-    d.only(i + 1, k);
-    if (i > 0) d.building(i + 1, scaffold(new Kit(), -2.6, 0.9, -2.2, -0.4, 2.8));
+    logsAlongX(k, -1.75, 1.45, 1.7, logYard[i] ?? [3, 2]);
+    d.only(i + 1, enlarged(k, S));
+    const fence = new Kit();
+    enclosure(fence, fenceFor(i + 1), { minX: -3.42, maxX: 3.42, minZ: -2.82, maxZ: 2.82 }, [-0.5, 0.75]);
+    d.only(i + 1, fence);
+    if (i > 0) d.building(i + 1, scaffold(new Kit(), -3.25, 1.1, -2.75, -0.5, 2.8));
   });
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };
 }
+
+/** Everything drawn for the old 5.6 × 4.6 m plot, made bigger for the new 7 × 5.8 m one. */
+const S = 1.25;

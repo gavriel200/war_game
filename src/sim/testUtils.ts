@@ -3,7 +3,9 @@ import { stepWorld } from './simulation';
 import { type MapLayoutId, RESOURCE_TYPES } from './config';
 import { refund, storedTotal } from './storage';
 import { scaleCost } from './cost';
-import type { Cost, PlayerId, Stockpile } from './types';
+import { checkPlacement } from './buildingPlacement';
+import type { Vec2 } from './core/vec2';
+import type { BuildingKind, Cost, PlayerId, Stockpile } from './types';
 import { addPlayer, createWorld, type World } from './world';
 
 export function runTicks(world: World, ticks: number): void {
@@ -49,4 +51,20 @@ export function stockpile(world: World, playerId: PlayerId): Stockpile {
     });
   }
   return view;
+}
+
+/**
+ * The nearest spot to `near` where player 0 can place `kind` (spiral search): tests place
+ * buildings through this, so a change of footprint doesn't break a fixed position.
+ */
+export function freeSpot(world: World, kind: BuildingKind, near: Vec2): Vec2 {
+  for (let d = 0; d <= 12; d += 0.5)
+    for (let a = 0; a < 16; a++) {
+      const p = {
+        x: near.x + Math.cos((a / 16) * Math.PI * 2) * d,
+        z: near.z + Math.sin((a / 16) * Math.PI * 2) * d,
+      };
+      if (checkPlacement(world, 0, kind, p) === 'ok') return p;
+    }
+  throw new Error('no spot');
 }

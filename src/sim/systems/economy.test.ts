@@ -4,7 +4,7 @@ import { enqueueCommand } from '../commands';
 import { BUILDING_DEFS, MAX_TRAIN_QUEUE, secondsToTicks, TICK_RATE, UNIT_DEFS } from '../config';
 import { footprintDistance } from '../footprint';
 import { createStartingScenario } from '../scenario';
-import { createTestWorld, give, runTicks, runUntil, stockpile } from '../testUtils';
+import { createTestWorld, freeSpot, give, runTicks, runUntil, stockpile } from '../testUtils';
 import {
   isInside,
   populationCap,
@@ -15,8 +15,6 @@ import {
   type World,
 } from '../world';
 import { storageCapacity } from '../storage';
-import type { Vec2 } from '../core/vec2';
-import type { BuildingKind } from '../types';
 
 const WORKSHOP_COST = BUILDING_DEFS.miningWorkshop.cost.wood ?? 0;
 /** A worker's price, and the wood part of it (tests count the wood). */
@@ -35,8 +33,14 @@ function setup() {
   return { world, hall, store, worker, stock: stockpile(world, 0) };
 }
 
-function placeWorkshop(world: World, unitIds: number[], pos = { x: 10, z: 6 }) {
-  enqueueCommand(world, { type: 'placeBuilding', playerId: 0, building: 'miningWorkshop', pos, unitIds });
+function placeWorkshop(world: World, unitIds: number[], pos?: { x: number; z: number }) {
+  enqueueCommand(world, {
+    type: 'placeBuilding',
+    playerId: 0,
+    building: 'miningWorkshop',
+    pos: pos ?? freeSpot(world, 'miningWorkshop', { x: 10, z: 6 }),
+    unitIds,
+  });
   runTicks(world, 1);
   return [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop');
 }
@@ -302,7 +306,7 @@ describe('the starter map', () => {
       type: 'placeBuilding',
       playerId: 0,
       building: 'storehouse',
-      pos: { x: 5, z: 7 },
+      pos: freeSpot(world, 'storehouse', { x: 5, z: 7 }),
       unitIds: [],
       store: 'wood',
     });
@@ -331,7 +335,7 @@ describe('the starter map', () => {
       });
     }
     runUntil(world, () => stock.wood >= WORKSHOP_COST, 20_000);
-    const site = placeWorkshop(world, ids, { x: -4, z: -12 });
+    const site = placeWorkshop(world, ids, freeSpot(world, 'miningWorkshop', { x: -4, z: -12 }));
     expect(site).toBeDefined();
     runUntil(world, () => site!.complete, 10_000);
     runUntil(world, () => stock.wood >= (RETRAIN.wood ?? 0) + (WORKER.wood ?? 0), 20_000);
@@ -390,16 +394,3 @@ describe('limits', () => {
     expect(stock).toEqual({ wood: 100, stone: 0, gold: 30 });
   });
 });
-
-/** The nearest spot to `near` where `kind` can be placed (spiral search). */
-function freeSpot(world: World, kind: BuildingKind, near: Vec2): Vec2 {
-  for (let d = 0; d <= 12; d += 0.5)
-    for (let a = 0; a < 16; a++) {
-      const p = {
-        x: near.x + Math.cos((a / 16) * Math.PI * 2) * d,
-        z: near.z + Math.sin((a / 16) * Math.PI * 2) * d,
-      };
-      if (checkPlacement(world, 0, kind, p) === 'ok') return p;
-    }
-  throw new Error('no spot');
-}

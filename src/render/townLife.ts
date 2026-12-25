@@ -32,7 +32,15 @@ import {
 import { Kit, scaffold } from './catalog/levelKit';
 import { chimneySmoke } from './models/smoke';
 import { mergeParts, painted } from './models/geometryKit';
-import { type Plot, planStreets, type Street, STREET_WIDTH, streetDistSq, streetPlots } from './townStreets';
+import {
+  type Plot,
+  planStreets,
+  planWeb,
+  type Street,
+  STREET_WIDTH,
+  streetDistSq,
+  streetPlots,
+} from './townStreets';
 import { footprintOf } from '../sim/buildings';
 import { GROUND_WEAR, TICK_SECONDS } from '../sim/config';
 import { hash2Unit } from '../sim/core/noise';
@@ -530,7 +538,7 @@ export class TownLife {
       if (this.walls.some((w) => segmentsCross(hall.x, hall.z, x, z, w))) return true;
       return false;
     };
-    const streets = planStreets(hall, world.seed + owner * 101, 46, blocked);
+    const streets = (this.growth.web ? planWeb : planStreets)(hall, world.seed + owner * 101, 46, blocked);
     const plots = streetPlots(streets, hall, this.growth.spacing + 0.05, this.growth.roadOffset);
     this.plans.set(owner, { sig, streets, plots, hallLevel, reach, center: { x: hall.x, z: hall.z } });
   }
@@ -795,8 +803,15 @@ export class TownLife {
       let far = 8;
       for (const h of this.houses)
         if (h.owner === owner) far = Math.max(far, Math.hypot(h.x - plan.center.x, h.z - plan.center.z) + 3);
-      const color = plan.hallLevel >= 4 ? 0x8e8c88 : plan.hallLevel >= 3 ? 0xb3a68c : 0x8f7552;
-      tmpC.setHex(color);
+      // Each stretch of street is as good as the best house beside it (user: "upgrade the street
+      // along it, not just the whole street"): dirt by huts, gravel by cottages, cobbles and
+      // kerbs by the big houses, so streets improve from the centre out.
+      const mine = this.houses.filter((hh) => hh.owner === owner);
+      const surface = (x: number, z: number): number => {
+        let best = 0;
+        for (const hh of mine) if ((hh.x - x) ** 2 + (hh.z - z) ** 2 < 16 && hh.tier > best) best = hh.tier;
+        return best / this.tiers;
+      };
       for (const s of plan.streets) {
         const w = STREET_WIDTH[s.rank] ?? 1;
         const pts = s.points;
@@ -815,6 +830,8 @@ export class TownLife {
           const mz = (a.z + b.z) / 2;
           const y = terrainHeight(world.terrain, mx, mz) + 0.04 + s.rank * 0.003;
           const yaw = Math.atan2(dx, dz);
+          const q = surface(mx, mz);
+          tmpC.setHex(q >= 0.75 ? 0x8e8c88 : q >= 0.4 ? 0xb3a68c : 0x8f7552);
           if (nStrip < this.streetStrips.instanceMatrix.count) {
             tmpP.set(mx, y, mz);
             tmpQ.setFromAxisAngle(UP, yaw);
@@ -822,7 +839,7 @@ export class TownLife {
             this.streetStrips.setMatrixAt(nStrip, tmpM.compose(tmpP, tmpQ, tmpS));
             this.streetStrips.setColorAt(nStrip++, tmpC);
           }
-          if (plan.hallLevel >= 4)
+          if (q >= 0.75)
             for (const side of [1, -1]) {
               if (nKerb >= this.kerbs.instanceMatrix.count) break;
               const ox = (Math.cos(yaw) * w * side) / 2;

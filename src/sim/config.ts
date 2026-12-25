@@ -856,9 +856,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Quarrying: trains workers into miners, researches mining. */
   miningWorkshop: {
-    radius: 2.4,
+    radius: 3.0,
     // Every workshop option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.6, maxZ: 1.6 }],
+    footprint: [{ shape: 'rect', minX: -2.4, maxX: 2.4, minZ: -2.0, maxZ: 2.0 }],
     // Trains miners; their stone and gold go to the stone and gold stores.
     dropOff: [],
     storage: {},
@@ -881,9 +881,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * Store (warehouse) keeps any.
    */
   storehouse: {
-    radius: 2.2,
+    radius: 2.8,
     // Every storehouse option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 }],
+    footprint: [{ shape: 'rect', minX: -2.2, maxX: 2.2, minZ: -1.85, maxZ: 1.85 }],
     dropOff: ['wood', 'stone', 'gold'],
     storage: { wood: 300, stone: 300, gold: 300 },
     population: 0,
@@ -908,9 +908,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * than a store keeping one.
    */
   warehouse: {
-    radius: 3.6,
-    // Every General Store option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -3.0, maxX: 3.0, minZ: -2.4, maxZ: 2.4 }],
+    radius: 4.6,
+    // Every General Storage option fits inside this (door facing +z).
+    footprint: [{ shape: 'rect', minX: -3.8, maxX: 3.8, minZ: -3.0, maxZ: 3.0 }],
     dropOff: ['wood', 'stone', 'gold'],
     storage: { wood: 200, stone: 200, gold: 200 },
     population: 0,
@@ -934,9 +934,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * trees. Each level lets it keep `perLevelTrees` more trees standing in range.
    */
   forester: {
-    radius: 2.2,
+    radius: 2.9,
     // Every forester option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -1.8, maxX: 1.8, minZ: -1.5, maxZ: 1.5 }],
+    footprint: [{ shape: 'rect', minX: -2.3, maxX: 2.3, minZ: -1.9, maxZ: 1.9 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -960,9 +960,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** The woodcraft hall: researches woodcutting (axes, felling saws, sawpits). */
   woodcutters: {
-    radius: 3.4,
+    radius: 4.5,
     // Every Woodcutters' Hall option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
+    footprint: [{ shape: 'rect', minX: -3.5, maxX: 3.5, minZ: -2.9, maxZ: 2.9 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -978,9 +978,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Melee militia: trains clubmen and spearmen; researches melee; soldiers drill here. */
   trainingYard: {
-    radius: 4.8,
+    radius: 6.0,
     // Every Training Yard option fits inside this (gate facing +z).
-    footprint: [{ shape: 'rect', minX: -4.0, maxX: 4.0, minZ: -3.2, maxZ: 3.2 }],
+    footprint: [{ shape: 'rect', minX: -5.0, maxX: 5.0, minZ: -4.0, maxZ: 4.0 }],
     dropOff: [],
     storage: {},
     population: 6,
@@ -1000,9 +1000,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Ranged militia: militia walk in and come out slingers or javelineers; researches ranged. */
   throwingRange: {
-    radius: 5.2,
+    radius: 6.3,
     // Every Throwing Range option fits inside this (open side facing +z).
-    footprint: [{ shape: 'rect', minX: -4.4, maxX: 4.4, minZ: -2.8, maxZ: 2.8 }],
+    footprint: [{ shape: 'rect', minX: -5.4, maxX: 5.4, minZ: -3.4, maxZ: 3.4 }],
     dropOff: [],
     storage: {},
     population: 4,
@@ -1022,9 +1022,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** The building hall: researches levels, fences and roads; trains builders. */
   builderYard: {
-    radius: 3.4,
+    radius: 4.4,
     // Every Builder's Yard option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
+    footprint: [{ shape: 'rect', minX: -3.4, maxX: 3.4, minZ: -2.8, maxZ: 2.8 }],
     dropOff: [],
     storage: {},
     population: 2,
@@ -1044,9 +1044,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * the workers' crafts: walking, carrying, sledges and carts, toughness.
    */
   guildHall: {
-    radius: 3.4,
+    radius: 4.2,
     // Every Workers' Guild option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
+    footprint: [{ shape: 'rect', minX: -3.4, maxX: 3.4, minZ: -2.8, maxZ: 2.8 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1063,9 +1063,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** Where the town's defenses are studied (walls, gates, trenches, towers). */
   wallwright: {
-    radius: 3.4,
+    radius: 4.6,
     // Every Wallwright's Yard option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.8, maxX: 2.8, minZ: -2.3, maxZ: 2.3 }],
+    footprint: [{ shape: 'rect', minX: -3.6, maxX: 3.6, minZ: -3.0, maxZ: 3.0 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1085,9 +1085,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * at a time at first, more with its levels.
    */
   scriptorium: {
-    radius: 3.2,
+    radius: 4.2,
     // Every scriptorium option fits inside this (door facing +z).
-    footprint: [{ shape: 'rect', minX: -2.6, maxX: 2.6, minZ: -2.2, maxZ: 2.2 }],
+    footprint: [{ shape: 'rect', minX: -3.2, maxX: 3.2, minZ: -2.7, maxZ: 2.7 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1171,9 +1171,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
   },
   /** A horse ranch: a worker sent there wrangles wild horses; two or more breed foals. */
   ranch: {
-    radius: 5.6,
+    radius: 7.0,
     // Every ranch option fits inside this (gate facing +z): a stable and a paddock.
-    footprint: [{ shape: 'rect', minX: -4.4, maxX: 4.4, minZ: -3.6, maxZ: 3.6 }],
+    footprint: [{ shape: 'rect', minX: -5.6, maxX: 5.6, minZ: -4.6, maxZ: 4.6 }],
     dropOff: [],
     storage: {},
     population: 2,
@@ -1295,7 +1295,8 @@ export const MOVE_BUILDING = {
  */
 export const WATCHTOWER = {
   height: [3, 3.6, 4.2, 4.8, 5.5],
-  garrison: [2, 3, 4, 5, 6],
+  // The crew per level (user, 2026-12-25: "starting at 1 for I–II, then 2 at III–IV, and 3 at V").
+  garrison: [1, 1, 2, 2, 3],
 } as const;
 
 /**

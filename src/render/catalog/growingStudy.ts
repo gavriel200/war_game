@@ -18,6 +18,7 @@ import { CylinderGeometry, type Group, SphereGeometry, TorusGeometry } from 'thr
 import {
   banner,
   Dressing,
+  enlarged,
   GOLD,
   IRON,
   Kit,
@@ -32,6 +33,7 @@ import {
   TIMBER,
   TIMBER_DARK,
 } from './levelKit';
+import { tradeSign } from './signs';
 import type { ScriptoriumModel } from './scriptoria';
 import {
   athanor,
@@ -173,8 +175,8 @@ function study(k: Kit, team: number, level: number): void {
       k.cyl(0.08, 0.37, LOGS[0], CX - 1.0 + dx, 0.18, FRONT + 0.45, undefined, 6);
     person(k, team, 'sit', 'scholar', CX - 1.0, FRONT + 0.35, 0, 111);
   }
-  k.add(new CylinderGeometry(0.15, 0.11, 0.25, 9), 0xb0603a, [CX + 0.55, 0.12, FRONT + 0.35]);
-  k.add(new SphereGeometry(0.15, 6, 4), 0x5a8a3a, [CX + 0.55, 0.3, FRONT + 0.35]);
+  k.add(new CylinderGeometry(0.15, 0.11, 0.25, 9), 0xb0603a, [CX - 0.55, 0.12, FRONT + 0.3]);
+  k.add(new SphereGeometry(0.15, 6, 4), 0x5a8a3a, [CX - 0.55, 0.3, FRONT + 0.3]);
   if (level === 1) return;
   // II: a writing desk under an awning with a scribe, a shelf of a few books, one herb bed.
   if (level <= 3) {
@@ -277,23 +279,96 @@ function study(k: Kit, team: number, level: number): void {
 }
 
 /** The Growing Study (see the module comment). */
+/**
+ * Books outside, more each level (user: "have more maybe book stuff there"): a lectern by the door
+ * with a great open book (every level), a crate of books being unpacked (II), a scroll rack on
+ * the wall (III), a book cart at the gate (IV), a second lectern and a reader at it (V).
+ */
+function bookYard(k: Kit, team: number, level: number): void {
+  const lectern = (x: number, z: number, yaw: number): void =>
+    void k.group(x, z, yaw, (g) => {
+      g.box(0.1, 1.0, 0.1, TIMBER_DARK, 0, 0.5, 0);
+      g.box(0.4, 0.06, 0.3, TIMBER_DARK, 0, 0.04, 0);
+      g.box(0.62, 0.05, 0.46, TIMBER, 0, 1.02, 0.02, [0.45, 0, 0]);
+      for (const sd of [-1, 1])
+        g.box(0.27, 0.04, 0.38, 0xf4ecd4, sd * 0.15, 1.07, 0.02, [0.45, 0, sd * 0.08]);
+      g.box(0.62, 0.02, 0.42, 0x8a2a2a, 0, 1.04, 0.02, [0.45, 0, 0]);
+      g.box(0.02, 0.3, 0.01, 0xc23a2a, 0.05, 0.92, 0.2, [0.45, 0, 0]);
+    });
+  lectern(CX + 1.3, FRONT + 0.65, 0.2);
+  if (level >= 2) {
+    // A crate of books being unpacked.
+    k.box(0.5, 0.3, 0.4, PLANK, CX + 0.6, 0.15, FRONT + 0.4);
+    for (let i = 0; i < 5; i++)
+      k.box(0.07, 0.24, 0.17, BOOKS[i % 5] ?? TIMBER, CX + 0.44 + i * 0.08, 0.34, FRONT + 0.4, [
+        0,
+        0,
+        (i % 2) * 0.15,
+      ]);
+  }
+  if (level >= 3) {
+    // A scroll rack against the side wall, scroll ends in its pigeonholes.
+    k.box(0.15, 1.2, 0.9, TIMBER, CX + W / 2 + 0.2, 0.6, CZ + 0.1);
+    for (let r = 0; r < 4; r++)
+      for (let c = 0; c < 4; c++)
+        k.cyl(
+          0.05,
+          0.05,
+          0xf0e6cc,
+          CX + W / 2 + 0.29,
+          0.2 + r * 0.28,
+          CZ - 0.2 + c * 0.2,
+          [0, 0, Math.PI / 2],
+          6,
+        );
+  }
+  if (level >= 4)
+    k.group(-1.95, 1.55, 0.4, (g) => {
+      // A book cart: a box on two wheels, books stacked in it, the handles down.
+      g.box(0.7, 0.28, 0.5, PLANK, 0, 0.5, 0);
+      for (const sd of [-1, 1])
+        g.add(new TorusGeometry(0.22, 0.035, 5, 12), TIMBER_DARK, [0, 0.24, sd * 0.3], undefined);
+      for (let i = 0; i < 6; i++) g.box(0.08, 0.24, 0.18, BOOKS[i % 5] ?? TIMBER, -0.24 + i * 0.1, 0.72, 0);
+      for (const sd of [-1, 1]) g.box(0.5, 0.04, 0.04, TIMBER, 0.55, 0.3, sd * 0.2, [0, 0, 0.45]);
+    });
+  if (level >= 5) {
+    lectern(CX - 1.3, FRONT + 0.7, -0.2);
+    person(k, team, 'idle', 'scholar', CX - 1.3, FRONT + 1.15, Math.PI, 117);
+  }
+}
+
 export function growingStudy(team: number): ScriptoriumModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(5.1, 0.03, 4.3, 0x8a7a5a, 0, 0.012, 0);
+  ground.box(6.3, 0.03, 5.3, 0x8a7a5a, 0, 0.012, 0);
+  // The sign of the trade: an open book on a board hanging out over the corner.
+  tradeSign(ground, 'book', { x: 3.15, z: 2.65, height: 3.6, team });
   d.from(1, ground);
   for (let level = 1; level <= 5; level++) {
     const k = new Kit();
-    enclosure(k, fenceFor(level), { minX: -2.53, maxX: 2.53, minZ: -2.13, maxZ: 2.13 }, [-0.95, -0.25]);
+    const fence = new Kit();
+    enclosure(fence, fenceFor(level), { minX: -3.12, maxX: 3.12, minZ: -2.62, maxZ: 2.62 }, [-1.2, -0.3]);
+    d.only(level, fence);
     house(k, team, level);
     study(k, team, level);
-    d.only(level, k);
+    bookYard(k, team, level);
+    d.only(level, enlarged(k, S));
   }
   for (let lv = 2; lv <= 5; lv++)
     d.building(
       lv,
-      scaffold(new Kit(), CX - W / 2 - 0.1, CX + W / 2 + 0.1, CZ - D / 2 - 0.1, FRONT + 0.2, 2.8),
+      scaffold(
+        new Kit(),
+        (CX - W / 2 - 0.1) * S,
+        (CX + W / 2 + 0.1) * S,
+        (CZ - D / 2 - 0.1) * S,
+        (FRONT + 0.2) * S,
+        2.8,
+      ),
     );
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };
 }
+
+/** Everything drawn for the old 5.2 × 4.4 m plot, made bigger for the new 6.4 × 5.4 m one. */
+const S = 1.23;

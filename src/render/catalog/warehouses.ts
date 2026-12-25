@@ -605,9 +605,9 @@ export const WAREHOUSE_VARIANTS: readonly WarehouseVariant[] = [
   },
   {
     id: 'general-store',
-    name: 'General Store',
+    name: 'Covered Storage Yard',
     description:
-      'A store, not a market: three marked bays side by side for timber, stone and sacks and gold, so it reads “anything goes here” (less of each than a storehouse keeps). The bays grow (stakes and rope → plank walls with boards → roofed posts → stone with team plaques), the store house is new each level (a tally hut and a canvas over mixed goods → a plank store shed → a two-storey store barn with a swinging loft hoist → a stone-footed store with a loading dock and a jib crane → stone under slate with a strongroom), and so is the handling (a notched tally post → a steelyard on a tripod → a balance and a handcart → a clerk at his desk → a carter’s wagon). Porters carry goods in from II.',
+      'One storage for every kind of goods (no labels: more kinds will come). On a bigger plot, three bays under roofs that grow (canvas on poles → shingled lean-tos → one long roof → tiles on stone piers → slate with a team band), the store house new each level (a tally hut → a plank shed → a two-storey barn with a loft hoist → a stone-footed store with a loading dock → stone under slate with a strongroom), and the yard crane as its landmark, better each level (sheerlegs → a post and jib → a slewing crane → a taller one with a winch → a treadwheel crane). A barrel sign hangs out over the corner; porters carry goods in from II.',
     round: 3,
     levels: 5,
     build: generalStore,

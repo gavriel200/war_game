@@ -35,37 +35,42 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 **B. Buildings: final pass on readability**
 
-- [ ] Every building **a bit bigger**
-- [ ] One **signature element per building**, seen from far away, so each building is told apart
-      at play zoom; options in the lab first
-- [ ] **Lab notes (eighth batch, 2026-12-25)**, every one also "bigger" and "find the element":
-  - [ ] Workshop (Prospectors' Lodge picked): mine elements without being a mine (Mine Adit "close
+- [x] Every building **a bit bigger** (done 2026-12-25: every yard on a bigger plot, stations spaced
+      out; the starting store moved 0.8 m east to keep the lane by the hall open)
+- [x] One **signature element per building**, seen from far away: a tall trade sign hanging over each
+      yard's corner (target, swords, horseshoe, handshake, barrel, tower, axe, hammer, book, sapling,
+      sack, pick) plus a landmark per building (targets, hay crane, signal fire, yard crane, kiln
+      chimney, headframe, well sweep, log yard); all marked for the user's review
+- [x] **Lab notes (eighth batch, 2026-12-25)**, every one also "bigger" and "find the element" (all
+      14 done and marked for review; Training Yard: the improvements are on Training Camp, the pick
+      is still Drill Square):
+  - [x] Workshop (Prospectors' Lodge picked): mine elements without being a mine (Mine Adit "close
         but not it")
-  - [ ] Storehouse (Palisade Yard Detailed still best): evolve better, bigger
-  - [ ] Forester (Nursery Grove): improve the well and the garden, bigger, the third look stays a
+  - [x] Storehouse (Palisade Yard Detailed still best): evolve better, bigger
+  - [x] Forester (Nursery Grove): improve the well and the garden, bigger, the third look stays a
         wood cabin
-  - [ ] Scriptorium (Growing Study): bigger, the first level must read as a building, more book
+  - [x] Scriptorium (Growing Study): bigger, the first level must read as a building, more book
         things
-  - [ ] Watchtower (Warden's Tower): odd lines at level IV; **crew rule** I–II: 1, III–IV: 2, V: 3
+  - [x] Watchtower (Warden's Tower): odd lines at level IV; **crew rule** I–II: 1, III–IV: 2, V: 3
         (sim); a **signal-fire place on top** lit when they see the enemy
-  - [ ] Builder's Yard (Carpenters' Shed): evolve to bricks; an element that isn't wood (the
+  - [x] Builder's Yard (Carpenters' Shed): evolve to bricks; an element that isn't wood (the
         woodcutters own wood)
-  - [ ] Ranch (Riding Grounds): bigger, people and horses clip, odd square at level I, a hay crane
+  - [x] Ranch (Riding Grounds): bigger, people and horses clip, odd square at level I, a hay crane
         always there, **horseshoe** as icon and on the gate, good training and live-horse
         animations
-  - [ ] Training Yard (Drill Square still picked; Training Camp better): missing training
+  - [x] Training Yard (Drill Square still picked; Training Camp better): missing training
         animations, people inside people, bigger and spaced, a signature element like the range's
         target
-  - [ ] Throwing Range (Javelin Grounds): random people standing and clipping, a stray horse, a man
+  - [x] Throwing Range (Javelin Grounds): random people standing and clipping, a stray horse, a man
         holding wood (why), a bit bigger, the **base targets** always there as its sign, keep the
         weapon rack
-  - [ ] Guild Hall (Hiring Hall): a clear signature element, bigger
-  - [ ] Warehouse (General Store): roofs over the goods, a nicer crane that evolves, bigger, **no
+  - [x] Guild Hall (Hiring Hall): a clear signature element, bigger
+  - [x] Warehouse (General Store): roofs over the goods, a nicer crane that evolves, bigger, **no
         labels** (it holds everything), new name
-  - [ ] Wallwright (Proving Ground): bigger, the stations themselves evolve with the upgrades
-  - [ ] Woodcutters (Woodland Sawmill): wood clearly visible (a woodland trade), bigger and spaced,
+  - [x] Wallwright (Proving Ground): bigger, the stations themselves evolve with the upgrades
+  - [x] Woodcutters (Woodland Sawmill): wood clearly visible (a woodland trade), bigger and spaced,
         a better last building, better working animations
-  - [ ] Town Houses (Tiny Hamlet picked): a **spider web** of random streets out of towns, streets
+  - [x] Town Houses (Tiny Hamlet picked): a **spider web** of random streets out of towns, streets
         grow from one end and improve **along** their length (not the whole street at once);
         houses side by side, doors on the street, back to back with the next street; mostly
         straight lines that sometimes turn at an angle like real streets
@@ -78,8 +83,9 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 - [ ] **Scouts:** no attack, the biggest sight; their job is to see and warn (check config and UI say so)
 - [ ] **High ground** adds range and sight (hills, towers, wall-walks)
 - [ ] **Ranged on a watchtower** fire further and still warn the town
-- [ ] **Watchtowers "fire up" when they see the enemy:** a signal fire lit on the tower (the user's
-      watchtower lab note) that rings the alarm
+- [~] **Watchtowers "fire up" when they see the enemy:** a signal fire lit on the tower (the user's
+  watchtower lab note) that rings the alarm. Done: the fire is lit in game while the watch sees
+  enemy fighters (render only); still open: the tower's sighting rings the alarm (sim)
 - [ ] **Enemies can kill workers and scouts** (target choice includes them, not only soldiers and
       buildings)
 
@@ -279,6 +285,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab review (eighth batch): 14 categories marked "Needs your review" (every building bigger with
+      a trade sign and its landmark; Spider-web Town; General Store renamed General Storage). Training
+      Yard: the changes are on Training Camp; pick it if you like it
 
 - [ ] Lab picks (sixth batch): bigger-plot options in Training Yard, Throwing Range, Horse Ranch,
       Woodcutters, Wallwright, Builder's Yard, General Store, Workers' Guild, Scriptorium,

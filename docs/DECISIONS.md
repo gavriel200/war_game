@@ -634,3 +634,16 @@ decision → consequences.
 - **Consequences:** Retime the window whenever pacing moves (measure with the militia bot). A
   person plays slower than the bot (×1.3–1.5), so the window may need widening once the user
   has played it. The go-home rule for idle villagers was removed the same day.
+
+## 063: Every work yard carries a trade sign and one landmark
+
+- **Context:** The user (2026-12-25): "make it a bit bigger and find an element that will be easily
+  seen to identify the building".
+- **Decision:** `render/catalog/signs.ts` draws a tall trade sign (post, arm, a board with the
+  trade's emblem on both faces) hanging out over each yard's front-right corner, so it never hides
+  the yard from the play camera; each building also has one landmark of its own that grows with
+  its levels. Yards grew 20–30 %: `Kit.spread` moves a station out without resizing it, and
+  `enlarged()` scales a level's buildings and props but keeps people their size (their paths
+  scale). Footprints in `BUILDING_DEFS` grew to match.
+- **Consequences:** New buildings get a sign emblem and a landmark from the start. Tests place
+  buildings through `freeSpot` (testUtils), not fixed spots, so footprints can change.
