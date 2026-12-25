@@ -662,3 +662,18 @@ decision → consequences.
   for the roomier options.
 - **Consequences:** Dust is render-only (no SimEvent needed: the game compares build progress).
   New town-house styles can be checked at a glance with `/strip.html?houses=<style id>`.
+
+## 065: Units counter each other; throwers fall back while reloading
+
+- **Context:** Group C of the 2026-12-25 notes: "each unit should have a job and counter another".
+  A duel matrix at equal cost showed cheap foot melee beating everything; throwers and horsemen
+  lost to clubmen at any price.
+- **Decision:** Units carry tags (foot or mounted, melee or ranged, civilian) and data-driven
+  damage `bonus` per tag: spear beats horse, horse beats throwers, throwers beat foot soldiers,
+  clubmen the cheap all-rounder. Throwers step back while reloading when a hand-to-hand fighter
+  is at their heels (`COMBAT.kite`), which is what lets them beat infantry of the same speed and
+  makes the faster horsemen their counter. Mounted units got health worth their price. High ground
+  adds sight (`COMBAT.highSight`), towers add reach and ring the alarm.
+- **Consequences:** `sim/trials/duels.ts` fights any pair at equal cost; `duels.test.ts` keeps the
+  counters; `npm run trials -- duels` prints the whole matrix. New units need a tag-based role and a
+  row in GAME_DESIGN.md's table.

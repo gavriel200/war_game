@@ -3,7 +3,8 @@ import { traineesAt } from './buildings';
 import { enqueueCommand } from './commands';
 import { COMBAT, UNIT_DEFS } from './config';
 import { worldChecksum } from './checksum';
-import { hitChance, reachFrom } from './systems/combat';
+import { hitChance, nearestEnemy, reachFrom } from './systems/combat';
+import { terrainHeight } from './terrain';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
 import { addPlayer, isInside, spawnBuilding, spawnUnit } from './world';
 
@@ -64,6 +65,43 @@ describe('combat', () => {
     expect(reachFrom(world, s, 100)).toBeCloseTo(flat * (1 + COMBAT.maxDownhill));
     expect(reachFrom(world, s, -100)).toBeCloseTo(flat * (1 + COMBAT.maxUphill));
     expect(reachFrom(world, c, 5)).toBe(reachFrom(world, c, 0));
+  });
+
+  it('high ground: a fighter looking down notices enemies further than one looking up', () => {
+    const world = createTestWorld(1, 'highlands');
+    addPlayer(world, 'Raiders', 0xb83a2e);
+    const t = world.terrain;
+    const sight = UNIT_DEFS.clubman.sight;
+    const d = sight * 1.15;
+    // A slope where two spots d m apart differ by 6 m or more.
+    let pair: [{ x: number; z: number }, { x: number; z: number }] | null = null;
+    const half = t.playableHalfSize - 10;
+    for (let x = -half; x <= half && !pair; x += 2)
+      for (let z = -half; z <= half && !pair; z += 2) {
+        const a = { x, z };
+        const b = { x: x + d, z };
+        if (terrainHeight(t, a.x, a.z) - terrainHeight(t, b.x, b.z) > 6) pair = [a, b];
+      }
+    expect(pair).not.toBeNull();
+    if (!pair) return;
+    const high = spawnUnit(world, 'clubman', 0, pair[0]);
+    const low = spawnUnit(world, 'clubman', 1, pair[1]);
+    expect(nearestEnemy(world, high, sight)?.id).toBe(low.id);
+    expect(nearestEnemy(world, low, sight)).toBeUndefined();
+  });
+
+  it('a raider battering a building turns on a worker who comes close, then goes back to it', () => {
+    const world = setup();
+    const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: 4 });
+    enqueueCommand(world, { type: 'attack', playerId: 1, unitIds: [raider.id], targetId: store.id });
+    runTicks(world, 40);
+    const worker = spawnUnit(world, 'worker', 0, { x: 2, z: 5 });
+    worker.task = { kind: 'idle' };
+    runUntil(world, () => !world.units.has(worker.id), 20 * 30);
+    expect(world.units.has(worker.id)).toBe(false);
+    runTicks(world, 20);
+    expect(raider.task).toMatchObject({ kind: 'attack', targetId: store.id });
   });
 
   it('slingers throw from a distance and keep it', () => {

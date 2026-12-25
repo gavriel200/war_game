@@ -100,16 +100,16 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 **C. Units: roles, stats and counters**
 
-- [ ] A **unit table** (attack, range, health, armour, speed, sight, cost) where each unit has a clear
+- [x] A **unit table** (done: GAME_DESIGN.md "Units and counters", counter bonuses, throwers fall back while reloading, duels.test.ts) (attack, range, health, armour, speed, sight, cost) where each unit has a clear
       job and counters another (spear beats horse, horse beats ranged, ranged beats spear…); tested
       by trial battles, written into GAME_DESIGN.md
-- [ ] **Scouts:** no attack, the biggest sight; their job is to see and warn (check config and UI say so)
-- [ ] **High ground** adds range and sight (hills, towers, wall-walks)
-- [ ] **Ranged on a watchtower** fire further and still warn the town
-- [~] **Watchtowers "fire up" when they see the enemy:** a signal fire lit on the tower (the user's
-  watchtower lab note) that rings the alarm. Done: the fire is lit in game while the watch sees
-  enemy fighters (render only); still open: the tower's sighting rings the alarm (sim)
-- [ ] **Enemies can kill workers and scouts** (target choice includes them, not only soldiers and
+- [x] **Scouts:** no attack, the biggest sight (checked; the hints say so); their job is to see and warn (check config and UI say so)
+- [x] **High ground** adds range and sight (hills, towers, wall-walks) (done: sight up to +35 % looking down; range was already; wall-walks come with posts on walls in D)
+- [x] **Ranged on a watchtower** fire further (+20 %) and warn the town (a manned tower rings the bell)
+- [x] **Watchtowers "fire up" when they see the enemy:** (done: a manned tower's sighting rings the alarm) a signal fire lit on the tower (the user's
+      watchtower lab note) that rings the alarm. Done: the fire is lit in game while the watch sees
+      enemy fighters (render only); still open: the tower's sighting rings the alarm (sim)
+- [x] **Enemies can kill workers and scouts** (they already did; now raiders battering a building turn on repairers and scouts within 6 m) (target choice includes them, not only soldiers and
       buildings)
 
 **D. Town defense behaviour (AI and the player's town)**

@@ -460,19 +460,22 @@ const UNIT_HINTS: Record<UnitKind, string> = {
   miner: 'Right-click stone or gold: mines that field until it is empty',
   builder: 'Right-click a blueprint to build it · they bring the materials · Auto: they find work themselves',
   scout:
-    'Right-click the map to send it out: it runs fast and sees far, lifting the fog of war · it does not fight, keep it out of reach',
+    'Right-click the map to send it out: it runs fast and sees furthest of anyone on foot, lifting the fog of war · it does not fight, keep it out of reach · on a guard post it rings the bell when it sees the enemy',
   clubman:
-    'Right-click an enemy to fight it · idle soldiers fight what comes near · right-click the Training Yard to drill, the Throwing Range to become a slinger',
+    'Cheap and many: holds its own against most · right-click an enemy to fight it · idle soldiers fight what comes near · right-click the Training Yard to drill, the Throwing Range to become a slinger',
   spearman:
-    'Right-click an enemy to fight it · a longer reach · right-click the Throwing Range to become a javelineer (after Javelins)',
+    'Beats horsemen (hits riders much harder) · loses to slingers · right-click an enemy to fight it · right-click the Throwing Range to become a javelineer (after Javelins)',
   slinger:
-    'Right-click an enemy to sling at it · keeps its distance · from higher ground it reaches further · hold Ctrl to see the reach',
-  javelineer: 'Right-click an enemy to throw at it · hard hits, shorter reach · hold Ctrl to see the reach',
-  rider: 'Right-click an enemy to charge it · fast on horseback · drills at the Training Yard',
-  horseSpearman: 'Right-click an enemy to charge it · a long reach on horseback',
+    'Beats soldiers on foot (falls back while it reloads) · loses to horsemen · from higher ground it reaches further · hold Ctrl to see the reach',
+  javelineer:
+    'Hard hits at a shorter reach: beats spearmen, hurts horses · falls back while it reloads · loses to horsemen who catch it · hold Ctrl to see the reach',
+  rider:
+    'Beats slingers and javelineers (rides them down) and clubmen · loses to spearmen · right-click an enemy to charge it · drills at the Training Yard',
+  horseSpearman:
+    'Beats throwers and other horsemen · loses to spearmen on foot · right-click an enemy to charge it',
   horseSlinger:
-    'Right-click an enemy to sling at it · fast on horseback: strike and ride off before they close in',
-  horseJavelineer: 'Right-click an enemy to throw at it · rides in, throws hard, rides off',
+    'Harries soldiers on foot: strike and ride off before they close in · loses to horsemen and spearmen',
+  horseJavelineer: 'Rides in, throws hard, rides off: beats spearmen and horse slingers · loses to horsemen',
   mountedScout:
     'Right-click the map to send it out: the fastest rider, sees furthest · it does not fight · after Falconry, L releases its hawk',
   horse: 'A wild horse. Send a worker to a Horse Ranch to catch it.',

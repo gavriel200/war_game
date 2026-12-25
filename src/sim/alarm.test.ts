@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALARM, secondsToTicks } from './config';
+import { ALARM, secondsToTicks, WATCHTOWER } from './config';
 import { enqueueCommand } from './commands';
 import { createTestWorld, runTicks, runUntil } from './testUtils';
 import { isInside, spawnBuilding, spawnUnit } from './world';
@@ -95,5 +95,27 @@ describe('the alarm bell', () => {
     runTicks(world, 21);
     // Far beyond the 'near' bell, but in the lookout's sight.
     expect(worker.task.kind).toBe('rest');
+  });
+
+  it('a manned watchtower rings the bell for enemies it sees beyond the bell radius', () => {
+    const { world, worker } = town();
+    const tower = spawnBuilding(world, 'watchtower', 0, { x: 0, z: 14 });
+    const crew = spawnUnit(world, 'slinger', 0, { x: 0, z: 14 });
+    crew.task = { kind: 'garrison', buildingId: tower.id, phase: 'inside' };
+    // Out past the bell's radius from every building, but in the tower's sight.
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: 14 + WATCHTOWER.sight - 2 });
+    raider.task = { kind: 'idle' };
+    expect(14 + WATCHTOWER.sight - 2 - 14).toBeGreaterThan(ALARM.radius.near);
+    runTicks(world, 11);
+    expect(worker.task.kind).toBe('rest');
+  });
+
+  it('an empty watchtower does not', () => {
+    const { world, worker } = town();
+    spawnBuilding(world, 'watchtower', 0, { x: 0, z: 14 });
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: 14 + WATCHTOWER.sight - 2 });
+    raider.task = { kind: 'idle' };
+    runTicks(world, 11);
+    expect(worker.task.kind).not.toBe('rest');
   });
 });

@@ -43,6 +43,38 @@ gathering is automated so the player thinks about empire, not micro.
 | Alarm bell | A rule (Rules tab): Off, Near the town (enemy fighters within 18 m of any of your buildings) or Far out (36 m). When it rings, workers, miners and builders out of doors run into the nearest town hall; 6 s after the last enemy has gone the all-clear sends each back to the job it left. Soldiers and scouts never shelter. On (near) by default | `ALARM`, `systems/alarm.ts` |
 | Horses | Herds graze and grow back (1 per 4 min). A worker at a ranch catches one in 30 s and leads it home. Two or more breed a foal every 2 min while there's room (6–24 by level); foals grow in 90 s. Horses are spent on pack horses (workers, miners, builders) and on riders: everyone can ride (user: "all of them as needed on horse"): clubman → rider and scout → mounted scout from the start; spearman, slinger and javelineer → mounted after Riding. Mounted kinds are faster and tougher, throwers and spears hit harder | `HORSES`, `systems/horses.ts` |
 
+## Units and counters
+
+Every fighter has a job and a counter (2026-12-26, from the user's "each unit should have a job and
+counter another"). Damage is multiplied against the tag a unit counters (`bonus` in `UNIT_DEFS`,
+tags from `unitTags`: foot or mounted, melee or ranged). Throwers fall back while they reload when
+a hand-to-hand fighter is at their heels (`COMBAT.kite`), so only faster horsemen pin them down.
+Worth = wood for training, retraining and a horse (40).
+
+| Unit             | Worth | HP  | Dmg | Every | Reach | Armour | Speed | Sight | Counters (x damage)     | Job                                 |
+| ---------------- | ----- | --- | --- | ----- | ----- | ------ | ----- | ----- | ----------------------- | ----------------------------------- |
+| Clubman          | 30    | 60  | 6   | 1.2 s | 0.5   | 0      | 3.3   | 8     |                         | cheap all-rounder                   |
+| Spearman         | 40    | 70  | 8   | 1.5 s | 1.3   | 1      | 3.1   | 8     | mounted x2.5            | stops horsemen                      |
+| Slinger          | 50    | 35  | 5   | 2 s   | 12    | 0      | 3.3   | 14    | foot x2                 | thins out soldiers on foot          |
+| Javelineer       | 70    | 45  | 11  | 2.6 s | 9     | 0      | 3.2   | 12    | foot x1.6, mounted x1.8 | heavy throws, hurts horses          |
+| Rider            | 110   | 190 | 13  | 1.3 s | 0.7   | 2      | 5.5   | 11    | ranged x2.5             | rides down throwers                 |
+| Horse spearman   | 140   | 230 | 14  | 1.6 s | 1.6   | 3      | 5.2   | 11    | mounted x2, ranged x1.6 | heavy horse: throwers and horsemen  |
+| Horse slinger    | 140   | 110 | 8   | 2 s   | 12    | 1      | 5.2   | 15    | foot x2                 | harries foot soldiers               |
+| Horse javelineer | 170   | 150 | 17  | 2.6 s | 9     | 1      | 5.0   | 13    | foot x1.6, mounted x1.8 | rides in, throws hard               |
+| Scout            | 40    | 30  | 0   |       |       | 0      | 4.6   | 16    |                         | sees furthest on foot; never fights |
+| Mounted scout    | 110   | 50  | 0   |       |       | 0      | 6.4   | 19    |                         | the fastest, sees furthest          |
+
+Duels at equal cost (420 wood a side, three seeds; `npm run trials -- duels`): spearmen beat both
+horse kinds (+74, +81); horsemen beat every thrower (+67 to +94); slingers beat foot melee (+61,
++68); javelineers beat spearmen (+41); clubmen hold their own against most (within ±50).
+`sim/trials/duels.test.ts` keeps these counters true.
+
+**High ground:** a thrower reaches up to 30 % further downhill (`COMBAT.downhillPerMeter`), and any
+fighter notices enemies up to 35 % further when looking down on them (`COMBAT.highSight`); towers
+add `WATCHTOWER.reachBonus` (20 %) to their crew's throws. A manned watchtower sees 22 m: its
+signal fire is lit and the town's alarm rings. Raiders battering a building turn on anyone who comes
+within 6 m (repairers, scouts) and then go back to it.
+
 ## Pacing
 
 The Wood Age (town hall levels I–III, ending at level IV) should take a
