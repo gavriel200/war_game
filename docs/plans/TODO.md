@@ -156,10 +156,15 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 - [x] **No storage in the town hall:** a new game starts with a storehouse; all goods go to stores
       (done: the hall keeps nothing; Hall Cellar became Store Cellars, +100 wood in every store)
-- [ ] **Someone carries the goods in** for research and training (answers the parked question
+- [ ] **Someone carries the goods in** for research and training. Plan: a paid order waits until a
+      worker (or the learner) brings its cost from the nearest store; changes every pacing number, so
+      it lands with the next tuning pass (rerun the progression tool after) (answers the parked question
       "paying for training and research": a worker or the learner brings the cost)
-- [ ] **Progression check:** calculate the resources and time for every building, level, unit and
-      research; tune so the pacing is right (sim runs, a table in GAME_DESIGN.md)
+- [~] **Progression check:** done as a tool: `npm run trials -- progression` writes
+  [progression.md](progression.md) (every building, level, unit and topic: cost, time, and when the
+  scripted town first had it). Findings to tune next: in 70 min it never builds a Scriptorium or
+  General Storage, never reaches hall V, and upgrades few buildings past II (the bot's build list
+  stops early, or the costs are too steep); the Throwing Range and towers come late (32-48 min)
 
 **H. Research and build menus**
 
