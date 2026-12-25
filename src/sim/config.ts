@@ -130,6 +130,41 @@ export interface UnitDef {
   armor: number;
   /** Where it drills to fight better (its hall), if anywhere. */
   drillsAt?: BuildingKind;
+  /**
+   * Its counters (user: "each unit should have a job and counter another"): damage multiplied by
+   * this against targets with that tag (see `unitTags`); several matching tags multiply.
+   */
+  bonus?: Readonly<Partial<Record<UnitTag, number>>>;
+}
+
+/** What a unit is, for counters: on foot or mounted, fights hand to hand or at range, or not at all. */
+export type UnitTag = 'foot' | 'mounted' | 'melee' | 'ranged' | 'civilian';
+
+const MOUNTED: ReadonlySet<UnitKind> = new Set<UnitKind>([
+  'rider',
+  'horseSpearman',
+  'horseSlinger',
+  'horseJavelineer',
+  'mountedScout',
+  'horse',
+]);
+
+/** A unit kind's tags (derived from its def: mounted kinds, `ranged`, `damage`). */
+export function unitTags(kind: UnitKind): readonly UnitTag[] {
+  const def = UNIT_DEFS[kind];
+  const tags: UnitTag[] = [MOUNTED.has(kind) ? 'mounted' : 'foot'];
+  if (def.damage <= 0) tags.push('civilian');
+  else tags.push(def.ranged ? 'ranged' : 'melee');
+  return tags;
+}
+
+/** How much harder `attacker` hits `target` for its counters (1 = no counter). */
+export function counterBonus(attacker: UnitKind, target: UnitKind): number {
+  const bonus = UNIT_DEFS[attacker].bonus;
+  if (!bonus) return 1;
+  let m = 1;
+  for (const t of unitTags(target)) m *= bonus[t] ?? 1;
+  return m;
 }
 
 /**
@@ -175,6 +210,15 @@ export const COMBAT = {
   scanSeconds: 0.5,
   /** Melee fighters strike from this far past their reach while closing in (m). */
   meleeSlack: 0.3,
+  /** Throwers step `step` m back while reloading when a hand-to-hand fighter is within `gap` m. */
+  kite: { gap: 3.5, step: 2.5 },
+  /**
+   * High ground (user: "high ground adds range and sight"): a fighter notices enemies further when
+   * looking down on them, `perMeter` of its sight for every metre below it (between `min` and `max`).
+   */
+  highSight: { perMeter: 0.04, min: -0.15, max: 0.35 },
+  /** A fighter battering a building turns on enemies who come this close (m), then goes back to it. */
+  siegeGuard: 6,
 } as const;
 
 /** Standing orders (systems/posts.ts): a guard post's default radius (m) and the most points a patrol has. */
@@ -310,42 +354,46 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     sight: 8,
     armor: 1,
     drillsAt: 'trainingYard',
+    bonus: { mounted: 2.5 },
   }),
   /** Sling: the longest reach, a light stone, not much aim far out. */
   slinger: soldier({
     speed: 3.3,
     hp: 35,
-    damage: 4,
+    damage: 5,
     attackSeconds: 2,
     range: 12,
     ranged: true,
     sight: 14,
     armor: 0,
     drillsAt: 'throwingRange',
+    bonus: { foot: 2.0 },
   }),
   /** On horseback with a club: fast, hits hard (a clubman fitted at the ranch). */
   rider: soldier({
     speed: 5.5,
-    hp: 90,
-    damage: 8,
+    hp: 190,
+    damage: 13,
     attackSeconds: 1.3,
     range: 0.7,
     ranged: false,
     sight: 11,
-    armor: 1,
+    armor: 2,
     drillsAt: 'trainingYard',
+    bonus: { ranged: 2.5 },
   }),
   /** On horseback with a long spear: the reach and the charge. */
   horseSpearman: soldier({
     speed: 5.2,
-    hp: 100,
-    damage: 11,
+    hp: 230,
+    damage: 14,
     attackSeconds: 1.6,
     range: 1.6,
     ranged: false,
     sight: 11,
-    armor: 2,
+    armor: 3,
     drillsAt: 'trainingYard',
+    bonus: { mounted: 2.0, ranged: 1.6 },
   }),
   /** A wild horse: grazes, runs from nothing, is caught by wranglers. Fights nobody. */
   horse: {
@@ -375,37 +423,40 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
   javelineer: soldier({
     speed: 3.2,
     hp: 45,
-    damage: 9,
+    damage: 11,
     attackSeconds: 2.6,
     range: 9,
     ranged: true,
     sight: 12,
     armor: 0,
     drillsAt: 'throwingRange',
+    bonus: { foot: 1.6, mounted: 1.8 },
   }),
   /** A slinger on horseback: harries from range and is gone before the foe closes in. */
   horseSlinger: soldier({
     speed: 5.2,
-    hp: 60,
-    damage: 5,
+    hp: 110,
+    damage: 8,
     attackSeconds: 2,
     range: 12,
     ranged: true,
     sight: 15,
     armor: 1,
     drillsAt: 'throwingRange',
+    bonus: { foot: 2.0 },
   }),
   /** A javelineer on horseback: rides in, throws hard, rides off. */
   horseJavelineer: soldier({
     speed: 5.0,
-    hp: 70,
-    damage: 11,
+    hp: 150,
+    damage: 17,
     attackSeconds: 2.6,
     range: 9,
     ranged: true,
     sight: 13,
     armor: 1,
     drillsAt: 'throwingRange',
+    bonus: { foot: 1.6, mounted: 1.8 },
   }),
   /** A scout on a horse: the fastest thing on the map, sees a little further still; doesn't fight. */
   mountedScout: {
@@ -444,6 +495,7 @@ function soldier(stats: {
   sight: number;
   armor: number;
   drillsAt: BuildingKind;
+  bonus?: Readonly<Partial<Record<UnitTag, number>>>;
 }): UnitDef {
   return {
     radius: 0.35,
@@ -1297,6 +1349,13 @@ export const WATCHTOWER = {
   height: [3, 3.6, 4.2, 4.8, 5.5],
   // The crew per level (user, 2026-12-25: "starting at 1 for I–II, then 2 at III–IV, and 3 at V").
   garrison: [1, 1, 2, 2, 3],
+  /**
+   * A manned tower's watch sees enemy fighters this far (m): it lights its signal fire and rings
+   * the town's alarm bell (user: "watchtowers fire up when they see the enemy").
+   */
+  sight: 22,
+  /** Throwers on a tower reach this much further on top of the height they throw from. */
+  reachBonus: 0.2,
 } as const;
 
 /**

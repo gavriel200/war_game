@@ -29,6 +29,7 @@ import {
   UNIT_DEFS,
   WATCHTOWER,
   WALLS,
+  counterBonus,
 } from '../config';
 import { distance, distanceSq, type Vec2 } from '../core/vec2';
 import { rngFloat } from '../core/rng';
@@ -135,6 +136,20 @@ export function combatSystem(world: World): void {
         unit.path = null;
       }
     }
+    // Battering a building, a fighter turns on anyone who comes close (user: "enemies can kill
+    // workers and scouts": the villagers repairing it, a scout watching), then goes back to it.
+    if (
+      unit.task.kind === 'attack' &&
+      (world.tick + unit.id) % scan === 0 &&
+      world.buildings.has(unit.task.targetId)
+    ) {
+      const near = nearestEnemy(world, unit, COMBAT.siegeGuard);
+      if (near) {
+        unit.resume = unit.resume ?? { ...unit.task };
+        unit.task = { kind: 'attack', targetId: near.id };
+        unit.path = null;
+      }
+    }
     if (unit.task.kind === 'attackMove') {
       const result = moveAlong(world, unit, unit.task.target, 0.6);
       if (result === 'stuck') breakThrough(world, unit, unit.task.target);
@@ -189,6 +204,25 @@ function updateAttack(world: World, unit: Unit, task: AttackTask): void {
     }
     return;
   }
+  // Skirmishers fall back while they reload (user: "ranged beats spear… each unit a job"): a
+  // thrower with a hand-to-hand fighter at its heels steps away instead of standing to be hit,
+  // and throws again when ready; only the faster horsemen can pin it down.
+  if (
+    unit.cooldown > 0 &&
+    UNIT_DEFS[unit.kind].ranged &&
+    !UNIT_DEFS[target.kind].ranged &&
+    UNIT_DEFS[target.kind].damage > 0 &&
+    d < COMBAT.kite.gap
+  ) {
+    const dx = unit.pos.x - target.pos.x;
+    const dz = unit.pos.z - target.pos.z;
+    const len = Math.sqrt(dx * dx + dz * dz) || 1;
+    const away = {
+      x: unit.pos.x + (dx / len) * COMBAT.kite.step,
+      z: unit.pos.z + (dz / len) * COMBAT.kite.step,
+    };
+    if (moveAlong(world, unit, away, 0.3) !== 'stuck') return;
+  }
   unit.path = null;
   if (unit.cooldown > 0) return;
   strike(world, unit, target, d, reach);
@@ -200,7 +234,8 @@ function strike(world: World, unit: Unit, target: Unit, d: number, reach: number
   const hit = def.ranged ? rngFloat(world.rng) < hitChance(unit, d, reach) : true;
   if (hit) {
     const bonus = def.ranged ? 1 : 1 + COMBAT.drill.damageBonus * drillShare(unit);
-    const damage = unitStat(world, unit.owner, unit.kind, 'damage') * bonus;
+    const damage =
+      unitStat(world, unit.owner, unit.kind, 'damage') * bonus * counterBonus(unit.kind, target.kind);
     target.hp -= Math.max(1, damage - UNIT_DEFS[target.kind].armor);
   }
   world.events.push({
@@ -400,14 +435,22 @@ function missSpot(world: World, unit: Unit, target: Unit): { x: number; z: numbe
 /** The nearest enemy unit within `range` m (outside buildings), or undefined. */
 export function nearestEnemy(world: World, unit: Unit, range: number): Unit | undefined {
   let best: Unit | undefined;
-  let bestSq = range * range;
+  let bestSq = Infinity;
+  const hs = COMBAT.highSight;
+  const far = range * (1 + hs.max);
+  const farSq = far * far;
+  let here: number | null = null;
   for (const other of world.units.values()) {
     if (!hostile(unit, other) || other.hp <= 0 || isInside(other)) continue;
     const d = distanceSq(unit.pos, other.pos);
-    if (d < bestSq) {
-      best = other;
-      bestSq = d;
-    }
+    if (d >= bestSq || d > farSq) continue;
+    // Looking down from high ground sees further, looking up less (heights only for those near).
+    here ??= terrainHeight(world.terrain, unit.pos.x, unit.pos.z);
+    const dh = here - terrainHeight(world.terrain, other.pos.x, other.pos.z);
+    const r = range * (1 + Math.max(hs.min, Math.min(hs.max, dh * hs.perMeter)));
+    if (d > r * r) continue;
+    best = other;
+    bestSq = d;
   }
   return best;
 }
@@ -439,7 +482,9 @@ function updateGarrison(world: World, unit: Unit, task: GarrisonTask, scan: numb
   let bestReach = 0;
   for (const foe of world.units.values()) {
     if (!hostile(unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
-    const reach = reachFrom(world, unit, top - terrainHeight(world.terrain, foe.pos.x, foe.pos.z));
+    const reach =
+      reachFrom(world, unit, top - terrainHeight(world.terrain, foe.pos.x, foe.pos.z)) *
+      (1 + WATCHTOWER.reachBonus);
     const d = gap(unit, foe);
     if (d <= reach && d < bestD) {
       best = foe;

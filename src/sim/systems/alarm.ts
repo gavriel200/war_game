@@ -4,12 +4,12 @@
  * nearest town hall, and at the all-clear they go back to what they were
  * doing. Soldiers and scouts never shelter.
  *
- * Scouts on a guard post (lookouts) listen further: an enemy fighter in a lookout's sight rings
- * the bell too. With the call to arms on (Player.rally), the bell also sends every soldier on a
+ * Scouts on a guard post (lookouts) and the crews of manned watchtowers listen further: an enemy
+ * fighter in a lookout's sight, or within a manned tower's `WATCHTOWER.sight`, rings the bell too. With the call to arms on (Player.rally), the bell also sends every soldier on a
  * post, on patrol or standing idle at the enemy nearest the town; at the all-clear they go back
  * to their posts.
  */
-import { ALARM, secondsToTicks, UNIT_DEFS } from '../config';
+import { ALARM, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
 import { distanceSq } from '../core/vec2';
 import type { Building, Player, Unit, UnitTask } from '../types';
 import type { Vec2 } from '../core/vec2';
@@ -49,10 +49,19 @@ function enemyNear(world: World, player: Player, radius: number): Unit | undefin
   for (const b of world.buildings.values()) if (b.owner === player.id && !b.line) mine.push(b);
   if (mine.length === 0) return undefined;
   const lookouts: Unit[] = [];
-  for (const u of world.units.values())
-    if (u.owner === player.id && u.kind === 'scout' && u.task.kind === 'guard') lookouts.push(u);
+  // Manned watchtowers keep watch too (their crew climbed in): what they see rings the bell.
+  const towers: Vec2[] = [];
+  for (const u of world.units.values()) {
+    if (u.owner !== player.id) continue;
+    if (u.kind === 'scout' && u.task.kind === 'guard') lookouts.push(u);
+    if (u.task.kind === 'garrison' && u.task.phase === 'inside') {
+      const t = world.buildings.get(u.task.buildingId);
+      if (t?.complete) towers.push(t.pos);
+    }
+  }
   const r2 = radius * radius;
   const sight2 = UNIT_DEFS.scout.sight * UNIT_DEFS.scout.sight;
+  const tower2 = WATCHTOWER.sight * WATCHTOWER.sight;
   let best: Unit | undefined;
   let bestSq = Infinity;
   let seen: Unit | undefined;
@@ -66,6 +75,7 @@ function enemyNear(world: World, player: Player, radius: number): Unit | undefin
       }
     }
     if (!seen && lookouts.some((s) => distanceSq(s.pos, u.pos) <= sight2)) seen = u;
+    if (!seen && towers.some((t) => distanceSq(t, u.pos) <= tower2)) seen = u;
   }
   return best ?? seen;
 }

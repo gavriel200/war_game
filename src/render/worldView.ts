@@ -36,7 +36,7 @@ import type { NodeView } from './views/nodeView';
 import { PileView } from './views/pileView';
 import { RangeRing } from './views/rangeRing';
 import { buildFoundation } from './views/foundation';
-import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
+import { BUILDING_DEFS, UNIT_DEFS, WATCHTOWER } from '../sim/config';
 import { terrainHeight } from '../sim/terrain';
 
 /** The Forester's Lodge's range on the ground: a leafy green. */
@@ -743,7 +743,6 @@ function disposeGeometries(root: Object3D): void {
 }
 
 /** How far a watchtower's watch sees enemies (m): its fire is lit for anything closer. */
-const TOWER_SIGHT = 22;
 
 /** Whether an enemy fighter stands within the tower's sight (render-side: lights its signal fire). */
 function towerSeesEnemy(world: World, tower: Building): boolean {
@@ -751,7 +750,7 @@ function towerSeesEnemy(world: World, tower: Building): boolean {
     if (u.owner === tower.owner || UNIT_DEFS[u.kind].damage <= 0) continue;
     const dx = u.pos.x - tower.pos.x;
     const dz = u.pos.z - tower.pos.z;
-    if (dx * dx + dz * dz < TOWER_SIGHT * TOWER_SIGHT) return true;
+    if (dx * dx + dz * dz < WATCHTOWER.sight * WATCHTOWER.sight) return true;
   }
   return false;
 }
