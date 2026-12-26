@@ -369,9 +369,11 @@
     },
     "storehouse": {
       "selected": "crane-store-tower",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "crane-store-tower": "the cranes of 3 - 5 are cliping through the store please make it so they dont move into the small house"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -449,8 +451,7 @@
           "resolution": "Tower Crane: every leg, rope, jib and brace now runs between the points it joins (new Kit.beam), so nothing hangs loose: the sheerlegs meet at the top, the boom is roped to the mast head, the guy ropes reach the mast top"
         }
       ],
-      "changeSummary": "Tower Crane: every leg, rope, jib and brace now runs between the points it joins (new Kit.beam), so nothing hangs loose: the sheerlegs meet at the top, the boom is roped to the mast head, the guy ropes reach the mast top",
-      "updatedAt": "2026-12-26T09:41:58.853Z"
+      "updatedAt": "2026-12-26T10:47:13.632Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -1840,9 +1841,11 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hamlet-web-streets": "in terms of the roads and stuff this is the best - but, roads need to come from another road/ built road or a building they cant come from nother - \nbuilt roads should destroy in thier path any small house - make it all even smaller like by hlaf i think it will add more places\nsmall houases doors should always face the smalls treet\nshouldnt be parallel to a built road and the upgrade of it should be much slower\nhouses even closer and when there is another stree should be back to back close\nand add more viarity og small houses "
+      },
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1921,8 +1924,7 @@
           "resolution": "Three new Tiny Hamlet street towns (smaller houses and streets, more side streets): Growing Streets, Winding Lanes, Web of Streets. Streets are laid a stretch at a time, paved step by step (dirt, gravel, cobbles) from the centre out with dust; houses only on laid stretches; the hall caps house count and reach; smaller townsfolk in four kinds (man, woman, carrier, child) who stop and look about. Every town: trodden paths no longer cross built roads"
         }
       ],
-      "updatedAt": "2026-12-26T09:42:01.395Z",
-      "changeSummary": "Three new Tiny Hamlet street towns (smaller houses and streets, more side streets): Growing Streets, Winding Lanes, Web of Streets. Streets are laid a stretch at a time, paved step by step (dirt, gravel, cobbles) from the centre out with dust; houses only on laid stretches; the hall caps house count and reach; smaller townsfolk in four kinds (man, woman, carrier, child) who stop and look about. Every town: trodden paths no longer cross built roads"
+      "updatedAt": "2026-12-26T10:45:16.034Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -1966,8 +1968,8 @@
       "updatedAt": "2026-12-24T18:33:26.007Z"
     },
     "market": {
-      "selected": null,
-      "status": "review",
+      "selected": "market-square-growing",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1981,14 +1983,15 @@
           "resolution": "Three new growing markets with five stages each: Market Square: Growing (blankets -> stalls -> paved square -> booth row, well, bunting -> stone arcade, market cross), Square to Hall (lean-to -> open shed -> long shed -> timber hall -> stone-piered hall with cupola), Fair Ground (tent -> tents and pen -> striped tents -> maypole -> great pavilion)"
         }
       ],
-      "changeSummary": "Three new growing markets with five stages each: Market Square: Growing (blankets -> stalls -> paved square -> booth row, well, bunting -> stone arcade, market cross), Square to Hall (lean-to -> open shed -> long shed -> timber hall -> stone-piered hall with cupola), Fair Ground (tent -> tents and pen -> striped tents -> maypole -> great pavilion)",
-      "updatedAt": "2026-12-26T09:42:00.577Z"
+      "updatedAt": "2026-12-26T10:46:05.682Z"
     },
     "ruins": {
       "selected": "marked-ground",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "marked-ground": "and make sure the stuff that fell is the picakable stuff that you can take for other places"
+      },
       "history": [
         {
           "at": "2026-12-26T09:41:59.722Z",
@@ -2001,9 +2004,8 @@
           "resolution": "Marked Ground: more rubble (fallen beams and a heap per ~5 m², like Charred Frame), and rubble of what the building was built of: timber and thatch (I-II), timber and plaster (III), stone (IV-V; hall and tower from III). All ruin looks use it; the lab shows one of each"
         }
       ],
-      "changeSummary": "Marked Ground: more rubble (fallen beams and a heap per ~5 m², like Charred Frame), and rubble of what the building was built of: timber and thatch (I-II), timber and plaster (III), stone (IV-V; hall and tower from III). All ruin looks use it; the lab shows one of each",
-      "updatedAt": "2026-12-26T09:41:59.722Z"
+      "updatedAt": "2026-12-26T10:46:34.813Z"
     }
   },
-  "updatedAt": "2026-12-26T09:42:01.396Z"
+  "updatedAt": "2026-12-26T10:47:14.144Z"
 }
