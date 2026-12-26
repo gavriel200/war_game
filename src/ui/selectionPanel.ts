@@ -315,12 +315,16 @@ function kindPlural(kind: UnitKind, n: number): string {
   return KIND_NAMES[kind][n === 1 ? 0 : 1];
 }
 
+/**
+ * A person's card in a group: it says what kind they are, not their name (user, 2026-12-26:
+ * "easily know what is what… say what type of unit it is instead"); the name is on the hover card.
+ */
 function card(u: UnitCard): string {
   return `
-    <button class="sel-card act-${u.activity}" data-unit-id="${u.id}" ${tipAttr({ title: u.name, body: u.activityLabel })}>
+    <button class="sel-card act-${u.activity}" data-unit-id="${u.id}" ${tipAttr({ title: `${kindPlural(u.kind, 1)} · ${u.name}`, body: u.activityLabel })}>
       <span class="sel-portrait">${portrait(u.kind, u.teamColor)}</span>
       <span class="sel-badge">${activityIcon(u.activity)}</span>
-      <span class="sel-name">${u.name}</span>
+      <span class="sel-name">${kindPlural(u.kind, 1)}</span>
       ${u.hp < u.maxHp ? `<span class="sel-hp" style="--hp:${(u.hp / u.maxHp).toFixed(3)}"></span>` : ''}
       ${miniBar(u.cargo, u.capacity)}
     </button>`;

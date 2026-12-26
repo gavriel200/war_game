@@ -6,6 +6,7 @@
  *   change it only by enqueueing Commands.
  * - Iterate entity Maps in insertion order; that order is deterministic.
  */
+import { TURN_STEPS } from './footprint';
 import type { Command } from './commands';
 import {
   BUILDING_DEFS,
@@ -227,7 +228,7 @@ export function spawnBuilding(
     kind,
     owner,
     pos: copyVec2(pos),
-    turn: turn & 3,
+    turn: ((Math.round(turn) % TURN_STEPS) + TURN_STEPS) % TURN_STEPS,
     buildProgress: 0,
     complete,
     completedTick: world.tick,

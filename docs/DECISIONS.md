@@ -779,8 +779,11 @@ and no site needing it, gatherers leave felled trees lying (kept 20 min) instead
 
 **Context.** "Should be able to rotate a building when placing" and "make a concept of saves".
 
-**Decision.** `Building.turn` is 0–3 quarter turns: footprints stay axis-aligned rects (no trig in
-the sim, so determinism holds), matching three.js `rotation.y = turn·π/2`. A save is the whole
+**Decision.** `Building.turn` counts 256 steps of a full turn (Q / E while placing, smoothly;
+the user asked for any angle, not just square). cos and sin come from a table built with a series
+of + and * only (bit-identical everywhere); turned rects become 'orect' parts measured in their
+own frame, while quarter turns stay plain axis-aligned rects. It matches three.js
+`rotation.y = turn·2π/256`. A save is the whole
 World encoded generically (maps, typed arrays, infinities), gzipped into IndexedDB; loading
 reloads the page into it. Saving needs no per-system code because the World is plain data
 (rule 2); a test checks that a loaded world plays on bit-identically.

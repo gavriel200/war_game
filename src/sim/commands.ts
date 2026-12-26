@@ -116,7 +116,7 @@ export interface PlaceBuildingCommand {
    * be researched; the site costs and takes the sum of those levels.
    */
   level?: number;
-  /** Quarter turns (0–3) it is placed at (Building.turn). */
+  /** Steps of a full turn (0–255) it is placed at (Building.turn). */
   turn?: number;
 }
 
@@ -210,7 +210,7 @@ export interface MoveBuildingCommand {
   playerId: PlayerId;
   buildingId: EntityId;
   pos: Vec2;
-  /** Quarter turns at the new spot (default: as it stood). */
+  /** Turn at the new spot, in steps (default: as it stood). */
   turn?: number;
 }
 

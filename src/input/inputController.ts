@@ -13,6 +13,7 @@ import { lineCost, roadUpgradeShare } from '../sim/buildings';
 import type { Command } from '../sim/commands';
 import { POSTS, BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
+import { TURN_STEPS } from '../sim/footprint';
 import { wallWalkNear } from '../sim/walls';
 import { polylineLength } from '../sim/ground';
 import { canGather } from '../sim/systems/gathering';
@@ -75,8 +76,14 @@ export class InputController {
   private placingStore: ResourceType | null = null;
   /** The level the building is placed at (built straight at a researched level). */
   private placingLevel = 1;
-  /** Quarter turns of the building being placed (Z turns it; kept between placements). */
+  /**
+   * How far the building being placed is turned, in steps of a full turn (sim/footprint.ts
+   * TURN_STEPS; fractional while Q or E is held, rounded when placed). Kept between placements.
+   */
   private placingTurn = 0;
+  /** Q / E held: −1, 0 or 1 (turning the building being placed). */
+  private turning = 0;
+  private lastUpdate = 0;
   private placingSpot: Vec2 | null = null;
   /** Corners of the line being laid (line placement). */
   private linePoints: Vec2[] = [];
@@ -104,6 +111,15 @@ export class InputController {
     window.addEventListener('pointermove', (e) => this.onPointerMove(e), { signal });
     window.addEventListener('pointerup', (e) => this.onPointerUp(e), { signal });
     window.addEventListener('keydown', (e) => this.onKeyDown(e), { signal });
+    window.addEventListener(
+      'keyup',
+      (e) => {
+        if ((e.code === 'KeyQ' && this.turning < 0) || (e.code === 'KeyE' && this.turning > 0))
+          this.turning = 0;
+      },
+      { signal },
+    );
+    window.addEventListener('blur', () => (this.turning = 0), { signal });
   }
 
   /** Where the cursor is over the game view (client pixels), or null when it is elsewhere. */
@@ -175,11 +191,17 @@ export class InputController {
     this.startPlacement(kind);
     this.movingId = id;
     this.placingTurn = this.deps.world.buildings.get(id)?.turn ?? 0;
+    this.turning = 0;
   }
 
   /** The quarter turns the building being placed is at (for the placing hint). */
   get placingTurnNow(): number {
-    return this.placingTurn;
+    return Math.round(this.placingTurn) % TURN_STEPS;
+  }
+
+  /** Whether Q and E turn a building now (the camera leaves them alone). */
+  get turnKeysTaken(): boolean {
+    return this.placingKind !== null && !BUILDING_DEFS[this.placingKind].line;
   }
 
   startPlacement(kind: BuildingKind, store: ResourceType | null = null, level = 1): void {
@@ -209,6 +231,12 @@ export class InputController {
 
   /** Refreshes hover state once per frame (cheaper than on every mousemove). */
   update(): void {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - this.lastUpdate) / 1000);
+    this.lastUpdate = now;
+    // Q / E held: the building turns smoothly (half a turn a second), at any angle.
+    if (this.turning !== 0 && this.turnKeysTaken)
+      this.placingTurn = (this.placingTurn + this.turning * TURN_STEPS * 0.5 * dt + TURN_STEPS) % TURN_STEPS;
     if (this.placingKind) {
       this.hover = null;
       this.updatePlacement(this.placingKind);
@@ -258,7 +286,7 @@ export class InputController {
       this.setCursor(ok ? 'crosshair' : 'not-allowed');
       return;
     }
-    const result = checkPlacement(this.deps.world, this.deps.playerId, kind, spot, this.placingTurn);
+    const result = checkPlacement(this.deps.world, this.deps.playerId, kind, spot, this.placingTurnNow);
     const ok = result === 'ok';
     this.preview = { result, length: null, started: false, cost: null, upgradeShare: 0 };
     this.deps.ghost.show(kind, spot, ok, this.placingStore, this.placingTurn);
@@ -302,13 +330,13 @@ export class InputController {
         playerId,
         buildingId: this.movingId,
         pos: spot,
-        turn: this.placingTurn,
+        turn: this.placingTurnNow,
       });
       this.deps.effects.movePing(spot);
       this.exitPlacement();
       return true;
     }
-    if (!spot || checkPlacement(world, playerId, kind, spot, this.placingTurn) !== 'ok') return false;
+    if (!spot || checkPlacement(world, playerId, kind, spot, this.placingTurnNow) !== 'ok') return false;
     // A blueprint: the player sends builders to it (right-click it, or + on its panel).
     this.deps.issue({
       type: 'placeBuilding',
@@ -318,7 +346,7 @@ export class InputController {
       unitIds: [],
       ...(this.placingStore ? { store: this.placingStore } : {}),
       ...(this.placingLevel > 1 ? { level: this.placingLevel } : {}),
-      ...(this.placingTurn ? { turn: this.placingTurn } : {}),
+      ...(this.placingTurnNow ? { turn: this.placingTurnNow } : {}),
     });
     this.deps.effects.movePing(spot);
     // A town is founded once: no second hall to place.
@@ -442,9 +470,10 @@ export class InputController {
       else if (this.placingKind) this.exitPlacement();
       else selection.clear();
     }
-    // Z turns the building being placed a quarter turn (Shift+Z back).
-    if (e.code === 'KeyZ' && this.placingKind && !BUILDING_DEFS[this.placingKind].line) {
-      this.placingTurn = (this.placingTurn + (e.shiftKey ? 3 : 1)) & 3;
+    // Q / E turn the building being placed (user, 2026-12-26: "rotate the buildings using q and e
+    // and have it go smooth"); see update().
+    if ((e.code === 'KeyQ' || e.code === 'KeyE') && this.turnKeysTaken && !e.ctrlKey && !e.metaKey) {
+      this.turning = e.code === 'KeyQ' ? -1 : 1;
       e.preventDefault();
       return;
     }

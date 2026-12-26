@@ -134,7 +134,9 @@ function siteRadius(b: Building): number {
     const reach =
       part.shape === 'circle'
         ? Math.hypot(part.x, part.z) + part.r
-        : Math.max(Math.hypot(part.minX, part.minZ), Math.hypot(part.maxX, part.maxZ));
+        : part.shape === 'orect'
+          ? Math.hypot(part.cx, part.cz) + Math.hypot(part.hx, part.hz)
+          : Math.max(Math.hypot(part.minX, part.minZ), Math.hypot(part.maxX, part.maxZ));
     r = Math.max(r, reach);
   }
   return r + 0.3;

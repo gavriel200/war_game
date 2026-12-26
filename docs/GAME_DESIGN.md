@@ -74,7 +74,7 @@ time ahead of the houses.
 - A new game: one worker and one scout, no hall. Scout the land, then place the town hall (Build
   tab) anywhere open, 40 m or more from other towns. First steps guide each step with a reason and
   a Show me button.
-- Buildings turn in quarter turns while placing (Z).
+- Buildings turn to any angle while placing (hold Q / E).
 - A building's unlocks hold only while one stands: lose your last Builder's Yard and roads are
   locked until you rebuild it.
 - Out of sight, the map shows what you last saw there (trees cut since still stand in memory).

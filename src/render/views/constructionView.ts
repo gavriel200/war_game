@@ -18,6 +18,7 @@ import {
 import { buildFraction, siteCost } from '../../sim/buildings';
 import { BUILDING_DEFS, RESOURCE_TYPES } from '../../sim/config';
 import { terrainHeight } from '../../sim/terrain';
+import { TURN_STEPS } from '../../sim/footprint';
 import type { Building, ResourceType } from '../../sim/types';
 import type { World } from '../../sim/world';
 import { AmountBar } from './amountBar';
@@ -104,7 +105,7 @@ export class ConstructionView implements BuildingView {
     });
     // The model, its ghost and the site's piles turn with the building (Building.turn); the ring and
     // bar stay unturned (the bar faces the camera).
-    this.body.rotation.y = (building.turn * Math.PI) / 2;
+    this.body.rotation.y = (building.turn * 2 * Math.PI) / TURN_STEPS;
     this.body.add(model, this.ghost);
     this.root.add(this.body, this.ring.root, this.bar.root);
     this.buildPiles(building);

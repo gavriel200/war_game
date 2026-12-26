@@ -8,6 +8,7 @@ import { BUILDING_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
 import { terrainHeight, type TerrainSpec } from '../sim/terrain';
 import type { BuildingKind, ResourceType } from '../sim/types';
+import { partBox, TURN_STEPS } from '../sim/footprint';
 
 const OK = 0x7ddc5a;
 const STRIP = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -51,7 +52,7 @@ export class PlacementGhost {
     this.modelMaterial.color.setHex(color);
     this.groundMaterial.color.setHex(color);
     this.root.position.set(pos.x, terrainHeight(this.terrain, pos.x, pos.z), pos.z);
-    this.root.rotation.y = (turn * Math.PI) / 2;
+    this.root.rotation.y = (turn * 2 * Math.PI) / TURN_STEPS;
     this.root.visible = true;
   }
 
@@ -104,13 +105,11 @@ export class PlacementGhost {
     });
     this.root.add(model);
     for (const part of BUILDING_DEFS[kind].footprint) {
-      const plane =
-        part.shape === 'rect'
-          ? new PlaneGeometry(part.maxX - part.minX, part.maxZ - part.minZ)
-          : new PlaneGeometry(part.r * 2, part.r * 2);
+      const box = partBox(part);
+      const plane = new PlaneGeometry(box.maxX - box.minX, box.maxZ - box.minZ);
       const mesh = new Mesh(plane.rotateX(-Math.PI / 2), this.groundMaterial);
-      const cx = part.shape === 'rect' ? (part.minX + part.maxX) / 2 : part.x;
-      const cz = part.shape === 'rect' ? (part.minZ + part.maxZ) / 2 : part.z;
+      const cx = (box.minX + box.maxX) / 2;
+      const cz = (box.minZ + box.maxZ) / 2;
       mesh.position.set(cx, 0.08, cz);
       mesh.raycast = () => undefined;
       this.root.add(mesh);
