@@ -104,7 +104,7 @@ export type DockTab = 'build' | 'research' | 'people' | 'rules' | 'dev';
 
 export interface DockEvents {
   /** Offer peace to (or declare war on) another town. */
-  onRelation(other: number, state: 'war' | 'peace'): void;
+  onRelation(other: number, state: 'war' | 'peace' | 'alliance'): void;
   /** The war horn blown (`on`) or the soldiers stood down. */
   onHorn(on: boolean): void;
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
@@ -636,13 +636,15 @@ function neighboursHtml(v: RulesView): string {
     .map(
       (n) => `
     <div class="rule-row">
-      <span class="rule-label"><span class="neighbour-dot" style="background:${n.color}"></span>${n.name}<small>${n.offersPeace ? '<b>They offer peace.</b> Accept, and nobody fights; refuse, and the war goes on.' : n.atWar ? 'At war: their soldiers and yours fight on sight, their raiders may come.' : 'At peace: nobody fights; you can go to war again at any time.'}</small></span>
+      <span class="rule-label"><span class="neighbour-dot" style="background:${n.color}"></span>${n.name}<small>${n.offersPeace ? '<b>They offer peace.</b> Accept, and nobody fights; refuse, and the war goes on.' : n.atWar ? 'At war: their soldiers and yours fight on sight, their raiders may come.' : n.allied ? 'Allies: nobody fights and you see what they see.' : 'At peace: nobody fights. After five minutes of peace they may ally with you (shared sight).'}</small></span>
       <span class="rule-buttons">${
         n.offersPeace
           ? `<button class="menu-level on" data-relation="${n.id}" data-state="peace">Accept peace</button><button class="menu-level off" data-relation="${n.id}" data-state="war">Refuse</button>`
           : n.atWar
             ? `<button class="menu-level" data-relation="${n.id}" data-state="peace" ${tipAttr({ title: 'Offer peace', body: 'A town takes it unless its soldiers are much stronger than yours.' })}>Offer peace</button>`
-            : `<button class="menu-level off" data-relation="${n.id}" data-state="war">Declare war</button>`
+            : n.allied
+              ? `<button class="menu-level off" data-relation="${n.id}" data-state="peace">End alliance</button>`
+              : `<button class="menu-level" data-relation="${n.id}" data-state="alliance" ${tipAttr({ title: 'Offer an alliance', body: 'Allies share sight. A town agrees after five minutes of peace if your soldiers are at least half as strong as theirs.' })}>Offer alliance</button><button class="menu-level off" data-relation="${n.id}" data-state="war">Declare war</button>`
       }</span>
     </div>`,
     )

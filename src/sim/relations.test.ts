@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createWoodAgeBot } from './ai/woodAgeBot';
 import { enqueueCommand } from './commands';
 import { RAIDS } from './config';
-import { atWar } from './relations';
+import { atWar, relationOf, sharesSight } from './relations';
 import { createTestWorld, runTicks, runUntil } from './testUtils';
 import { addPlayer, spawnBuilding, spawnUnit } from './world';
 
@@ -64,5 +64,26 @@ describe('relations: war and peace', () => {
     runUntil(world, () => world.players[0]!.offers.includes(1), 20 * 70);
     expect(world.events.length >= 0).toBe(true);
     expect(world.players[0]!.offers).toContain(1);
+  });
+
+  it('an alliance: asked of a town at peace, agreed after five minutes, ended back to peace', () => {
+    const world = two();
+    world.bots.push(createWoodAgeBot(1, { militia: true }));
+    spawnUnit(world, 'clubman', 0, { x: -40, z: 0 });
+    spawnUnit(world, 'clubman', 1, { x: 40, z: 0 });
+    enqueueCommand(world, { type: 'setRelation', playerId: 0, other: 1, state: 'peace' });
+    runTicks(world, 1);
+    expect(atWar(world, 0, 1)).toBe(false);
+    enqueueCommand(world, { type: 'setRelation', playerId: 0, other: 1, state: 'alliance' });
+    runTicks(world, 1);
+    expect(relationOf(world, 0, 1)).toBe('peace');
+    runTicks(world, 20 * 60 * 5);
+    enqueueCommand(world, { type: 'setRelation', playerId: 0, other: 1, state: 'alliance' });
+    runTicks(world, 1);
+    expect(relationOf(world, 0, 1)).toBe('alliance');
+    expect(sharesSight(world, 0, 1)).toBe(true);
+    enqueueCommand(world, { type: 'setRelation', playerId: 0, other: 1, state: 'peace' });
+    runTicks(world, 1);
+    expect(relationOf(world, 0, 1)).toBe('peace');
   });
 });

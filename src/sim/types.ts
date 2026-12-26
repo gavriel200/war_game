@@ -561,7 +561,7 @@ export type SimEvent =
   | { type: 'gateClosed'; playerId: PlayerId; buildingId: EntityId; closed: boolean }
   | { type: 'alarm'; playerId: PlayerId; ringing: boolean; sheltered: number }
   /** Two players made peace or went to war (sim/relations.ts). */
-  | { type: 'relationChanged'; a: PlayerId; b: PlayerId; state: 'war' | 'peace' }
+  | { type: 'relationChanged'; a: PlayerId; b: PlayerId; state: 'war' | 'peace' | 'alliance' }
   /** `from` offers `to` peace (an AI town to a player, who answers in the Rules tab). */
   | { type: 'peaceOffered'; from: PlayerId; to: PlayerId }
   /** `other` turned down `playerId`'s offer of peace. */
