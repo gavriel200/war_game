@@ -177,6 +177,14 @@ function wheel(k: Kit, x: number, y: number, z: number, r: number): void {
  * footing that turns with its jib, the wheel inside (IV); a round stone crane tower with a turning
  * timber cab under a slate cone and a long jib (V).
  */
+/**
+ * The tower crane's arm (III–V) swings only over the open front-left of the yard (user: "the cranes
+ * of 3–5 are clipping through the store, make it so they don't move into the small house"): its
+ * centre points toward −x and a little forward, a narrow swing either side, never back over the bays.
+ */
+const AWAY_BASE = 0.45;
+const AWAY_AMP = 0.35;
+
 function towerCrane(k: Kit, team: number, level: number): void {
   const x = 1.15;
   const z = 0.5;
@@ -220,7 +228,7 @@ function towerCrane(k: Kit, team: number, level: number): void {
       [0, -0.5],
     ] as const)
       k.beam([x + dx, 0.1, z + dz], [x, 1.1, z], 0.06, TIMBER);
-    k.moving(x, 3.0, z, { kind: 'swing', axis: 'y', amp: 0.7, period: 12, base: 2.8 + Math.PI / 2 }, (g0) =>
+    k.moving(x, 3.0, z, { kind: 'swing', axis: 'y', amp: AWAY_AMP, period: 12, base: AWAY_BASE }, (g0) =>
       g0.group(0, 0, -Math.PI / 2, (g) => {
         g.box(0.12, 0.12, 2.0, TIMBER, 0, 0, 0.6);
         g.beam([0, -0.9, 0.05], [0, -0.04, 1.0], 0.06, TIMBER_DARK);
@@ -235,7 +243,7 @@ function towerCrane(k: Kit, team: number, level: number): void {
   if (level === 4) {
     k.box(1.2, 0.4, 1.2, STONE, x, 0.2, z);
     for (let y = 0.13; y < 0.4; y += 0.13) k.box(1.22, 0.02, 1.22, STONE_DARK, x, y, z);
-    k.moving(x, 0.4, z, { kind: 'swing', axis: 'y', amp: 0.6, period: 14, base: 2.8 + Math.PI / 2 }, (g0) =>
+    k.moving(x, 0.4, z, { kind: 'swing', axis: 'y', amp: AWAY_AMP, period: 14, base: AWAY_BASE }, (g0) =>
       g0.group(0, 0, -Math.PI / 2, (g) => {
         // The crane house: three boarded walls, open to the front to show the wheel.
         g.box(1.05, 1.5, 0.06, PLANK, 0, 0.75, -0.5);
@@ -256,7 +264,7 @@ function towerCrane(k: Kit, team: number, level: number): void {
   k.add(new CylinderGeometry(0.62, 0.7, 1.4, 12), STONE, [x, 0.7, z]);
   for (const y of [0.45, 0.9, 1.3]) k.add(new CylinderGeometry(0.64, 0.66, 0.04, 12), STONE_DARK, [x, y, z]);
   k.box(0.34, 0.6, 0.05, 0x2a1d12, x, 0.3, z + 0.66);
-  k.moving(x, 1.4, z, { kind: 'swing', axis: 'y', amp: 0.55, period: 15, base: 2.9 + Math.PI / 2 }, (g0) =>
+  k.moving(x, 1.4, z, { kind: 'swing', axis: 'y', amp: AWAY_AMP, period: 15, base: AWAY_BASE }, (g0) =>
     g0.group(0, 0, -Math.PI / 2, (g) => {
       g.add(new CylinderGeometry(0.66, 0.66, 1.0, 10, 1, true), PLANK, [0, 0.5, 0]);
       g.box(0.5, 0.7, 0.05, 0x2a1d12, 0, 0.45, 0.62);

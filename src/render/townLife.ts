@@ -273,6 +273,8 @@ export class TownLife {
       reach: number;
       /** How far (m) each street is laid so far, from its start; plots beyond wait. When it last grew. */
       laid: number[];
+      /** Streets that start at the hall, a building or a built road (they may open by themselves). */
+      anchored: boolean[];
       grownAt: number;
       center: { x: number; z: number };
     }
@@ -405,9 +407,14 @@ export class TownLife {
       town = { lastBuild: now, lastImprove: now };
       this.towns.set(owner, town);
       // (Only in a game already under way: a new game's streets are laid from nothing.)
+      // Grown as it would have been: a stretch of street, a house, and again (not every street at once).
       const plan = this.plans.get(owner);
-      if (plan && now > 5) plan.laid = plan.streets.map((st) => lengthWithin(st, plan.center, plan.reach));
       for (let i = this.houses.filter((h) => h.owner === owner).length; i < target; i++) {
+        if (plan && now > 5)
+          for (let k = 0; k < 3; k++) {
+            plan.grownAt = now - 30;
+            this.growStreets(owner, plan, plan.reach, now);
+          }
         const spot = this.nextSpot(world, own, owner);
         if (!spot) break;
         // A town grown over time: some houses a step behind the best.
@@ -441,7 +448,7 @@ export class TownLife {
     }
     // Improvements under way finish: the scaffolding comes down on the better house.
     for (const h of mine)
-      if (h.upgrading !== undefined && now - h.upgrading >= UPGRADE_SECONDS) {
+      if (h.upgrading !== undefined && now - h.upgrading >= (this.growth.upgradeSeconds ?? UPGRADE_SECONDS)) {
         h.tier++;
         delete h.upgrading;
         this.onDust?.(h.x, h.z, 0.9 * this.scale);
@@ -628,12 +635,13 @@ export class TownLife {
       return false;
     };
     const seed = world.seed + owner * 101;
-    const streets = this.growth.web
+    const planned = this.growth.web
       ? planWeb(hall, seed, 46, blocked, this.growth.ring)
       : planStreets(hall, seed, 46, blocked, {
           ...(this.growth.branches !== undefined ? { branches: this.growth.branches } : {}),
           ...(this.growth.wobble !== undefined ? { wobble: this.growth.wobble } : {}),
         });
+    const { streets, anchored } = tidyStreets(planned, world, solid);
     const plots = streetPlots(
       streets,
       hall,
@@ -662,7 +670,13 @@ export class TownLife {
       hallLevel,
       reach,
       // A re-plan keeps what was laid where the streets still run the same way (same index).
-      laid: streets.map((st, i) => Math.min(old?.laid[i] ?? 0, lengthWithin(st, hall, reach))),
+      // A re-plan keeps what was laid on the streets that still start where they did.
+      laid: streets.map((st) => {
+        const p = st.points[0];
+        const j = old && p ? old.streets.findIndex((o) => o.rank === st.rank && near(o.points[0], p)) : -1;
+        return Math.min(j >= 0 ? (old?.laid[j] ?? 0) : 0, lengthWithin(st, hall, reach));
+      }),
+      anchored,
       grownAt: now,
       center: { x: hall.x, z: hall.z },
     });
@@ -676,7 +690,13 @@ export class TownLife {
    */
   private growStreets(
     owner: number,
-    plan: { streets: Street[]; laid: number[]; grownAt: number; center: { x: number; z: number } },
+    plan: {
+      streets: Street[];
+      laid: number[];
+      anchored: boolean[];
+      grownAt: number;
+      center: { x: number; z: number };
+    },
     reach: number,
     now: number,
   ): void {
@@ -691,10 +711,17 @@ export class TownLife {
     plan.streets.forEach((st, i) => {
       const laid = plan.laid[i] ?? 0;
       const start = st.points[0];
+      // A side street opens where the town has reached it: a laid street passes its start and a
+      // house already stands there (so streets don't stub out ahead of the houses).
+      const houseNear =
+        start !== undefined &&
+        this.houses.some((h) => h.owner === owner && (h.x - start.x) ** 2 + (h.z - start.z) ** 2 < 9);
       const open =
         st.rank === 0 ||
         laid > 0 ||
+        (houseNear && plan.anchored[i] === true) ||
         (start !== undefined &&
+          houseNear &&
           plan.streets.some(
             (other, j) => j !== i && laidNear(other, plan.laid[j] ?? 0, start.x, start.z, 2.6),
           ));
@@ -731,11 +758,14 @@ export class TownLife {
         hash2Unit(p.x * 7, p.z * 13, world.seed) * 3 -
         Math.min(2, near) * this.growth.neighbourPull;
       if (score >= bestScore) continue;
-      if (streetDistSq(plan.streets, p.x, p.z) < 1.0) continue;
+      // Not on another street (how close depends on how the style lays its streets).
+      const clear = Math.min(1, this.growth.roadOffset * 0.9);
+      if (streetDistSq(plan.streets, p.x, p.z) < clear * clear) continue;
       if (!this.tryKey(world, p.key, p.x, p.z)) continue;
       bestScore = score;
       const id = Math.round(p.x * 13 + p.z * 7);
-      best = this.spotAt(p.key, p.x, p.z, p.yaw + (hash2Unit(p.x, p.z, world.seed) - 0.5) * 0.12, id, p.rank);
+      // Square to its street (user: "small houses' doors should always face the small street").
+      best = this.spotAt(p.key, p.x, p.z, p.yaw, id, p.rank);
     }
     return best;
   }
@@ -820,7 +850,9 @@ export class TownLife {
     // open. Lighter wear covers a whole lived-in town, and houses belong on it.
     const cell = cellIndex(world.nav, x, z);
     if (cell >= 0 && (world.ground.wear[cell] ?? 0) >= GROUND_WEAR.max / 2) return false;
-    if (onRoad(world, x, z, 0.6 * this.scale + 0.3)) return false;
+    // A built road clears any small house it touches (user: "built roads should destroy in their
+    // path any small house"): the whole house, not just its middle.
+    if (onRoad(world, x, z, 1.4 * this.scale + 0.25)) return false;
     const p = { x, z };
     for (const b of world.buildings.values())
       if (footprintDistance(footprintOf(b), b.pos, p) < CLEAR_OF_BUILDINGS) return false;
@@ -1169,14 +1201,19 @@ export class TownLife {
   }
 }
 
-/** Whether a built road (any road surface) lies within `r` m of (x, z) (centre and four sides). */
+/** Whether a built road (any road surface) lies within `r` m of (x, z) (centre, sides and corners). */
 function onRoad(world: World, x: number, z: number, r: number): boolean {
+  const d = r * 0.7;
   for (const [dx, dz] of [
     [0, 0],
     [r, 0],
     [-r, 0],
     [0, r],
     [0, -r],
+    [d, d],
+    [-d, d],
+    [d, -d],
+    [-d, -d],
   ] as const) {
     const cell = cellIndex(world.nav, x + dx, z + dz);
     if (cell >= 0 && ROAD_TIERS.includes(surfaceAt(world, cell))) return true;
@@ -1210,4 +1247,78 @@ function laidNear(st: Street, laid: number, x: number, z: number, r: number): bo
     if (q) along += Math.hypot(q.x - p.x, q.z - p.z);
   }
   return false;
+}
+
+/**
+ * Keeps a planned town's streets honest (user, eleventh lab batch: "roads need to come from another
+ * road, a built road or a building, they can't come from nothing… and shouldn't run parallel to a
+ * built road"): stretches running alongside a built road are cut out (a street may start or end at
+ * one), then only streets that start at the hall, a building or a built road, or meet a street that
+ * does, are kept, each turned to begin at its anchored end.
+ */
+function tidyStreets(
+  planned: readonly Street[],
+  world: World,
+  solid: readonly Building[],
+): { streets: Street[]; anchored: boolean[] } {
+  const pieces: Street[] = [];
+  for (const st of planned) {
+    let run: { x: number; z: number }[] = [];
+    const flush = (): void => {
+      if (run.length >= 3) pieces.push({ points: run, rank: st.rank });
+      run = [];
+    };
+    for (const p of st.points) {
+      if (onRoad(world, p.x, p.z, 1.8)) {
+        if (run.length > 0) {
+          run.push(p);
+          flush();
+        }
+        run = [p];
+      } else run.push(p);
+    }
+    flush();
+  }
+  const anchoredAt = (p: { x: number; z: number } | undefined): boolean => {
+    if (!p) return false;
+    if (onRoad(world, p.x, p.z, 2.0)) return true;
+    return solid.some((b) => footprintDistance(footprintOf(b), b.pos, p) < 2.5);
+  };
+  const flip = (st: Street): Street => ({ points: [...st.points].reverse(), rank: st.rank });
+  const kept: Street[] = [];
+  const anchored: boolean[] = [];
+  let rest: Street[] = [];
+  for (const st of pieces) {
+    if (anchoredAt(st.points[0])) {
+      kept.push(st);
+      anchored.push(true);
+    } else if (anchoredAt(st.points[st.points.length - 1])) {
+      kept.push(flip(st));
+      anchored.push(true);
+    } else rest.push(st);
+  }
+  const meets = (p: { x: number; z: number } | undefined): boolean =>
+    p !== undefined &&
+    kept.some((k) => k.points.some((q) => (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 2.6 * 2.6));
+  for (let changed = true; changed;) {
+    changed = false;
+    const left: Street[] = [];
+    for (const st of rest) {
+      if (meets(st.points[0])) kept.push(st);
+      else if (meets(st.points[st.points.length - 1])) kept.push(flip(st));
+      else {
+        left.push(st);
+        continue;
+      }
+      anchored.push(false);
+      changed = true;
+    }
+    rest = left;
+  }
+  return { streets: kept, anchored };
+}
+
+/** Two street ends within half a metre: the same street after a re-plan. */
+function near(a: { x: number; z: number } | undefined, b: { x: number; z: number }): boolean {
+  return a !== undefined && (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < 0.25;
 }

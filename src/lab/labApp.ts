@@ -195,13 +195,14 @@ export class LabApp {
       (s) => this.setStatus(s),
       (fresh) => this.replaceChoices(fresh),
     );
-    // ?pose=walk / ?spin=0 make screenshots and reviews reproducible.
+    // ?pose=walk / ?spin=1 (turning) make screenshots and reviews reproducible.
     const params = new URLSearchParams(window.location.search);
     const poseParam = POSES.find((p) => p.id === params.get('pose'))?.id;
     this.settings = {
       teamColor: 0x3a6fd8,
       pose: poseParam ?? 'chop',
-      turntable: params.get('spin') !== '0',
+      // Still by default (user, 2026-12-26: "in design lab spin off by default"); ?spin=1 or the Rotate chip turns it on.
+      turntable: params.get('spin') === '1',
       design: designFromChoices(this.choices),
     };
     // Every preview is painted in the picked World Colors (that category's own previews swap their own).
