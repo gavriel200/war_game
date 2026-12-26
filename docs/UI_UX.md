@@ -154,3 +154,10 @@ theme:
 - An icon set as lab options; UI sounds (clicks, alerts) with a volume setting.
 - Main/start menu (scenarios, maps) once there is more than one way to start; the game menu's
   New game page (your arms: color, banner, symbol) is the start of it and greets a first launch.
+
+## Research tree (2026-12-26)
+
+Each field (tab) shows only once its building stands (the town hall's always). In a field, what can
+be learned at the building's current level sits on a band in the field's colour; a dashed line in
+that colour ("Builder's Yard II opens the next row") parts it from the later topics, greyed on a
+darker ground in rows by the level that opens them. Upgrading the building moves the line down.
