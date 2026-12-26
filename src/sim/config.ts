@@ -896,8 +896,10 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     population: 8,
     hp: 1600,
     buildable: false,
-    cost: {},
-    buildSeconds: 0,
+    // A founded town (a new game) starts with the hall as a site: one worker brings it 60 wood
+    // straight from the trees and builds it (user, 2026-12-26). A settled start places it built.
+    cost: { wood: 60 },
+    buildSeconds: 40,
     // Workers cost wood: the Wood Age runs on timber (gold and stone come later).
     trains: [
       { unit: 'worker', cost: { wood: 40 }, seconds: 20 },

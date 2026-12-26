@@ -48,6 +48,18 @@ gathering is automated so the player thinks about empire, not micro.
 | Victory and defeat | When a town hall falls: you win if no rival hall stands, lose if none of yours does; a banner offers Keep playing or New game |
 | Horses | Herds graze and grow back (1 per 4 min). A worker at a ranch catches one in 30 s and leads it home. Two or more breed a foal every 2 min while there's room (6–24 by level); foals grow in 90 s. Horses are spent on pack horses (workers, miners, builders) and on riders: everyone can ride (user: "all of them as needed on horse"): clubman → rider and scout → mounted scout from the start; spearman, slinger and javelineer → mounted after Riding. Mounted kinds are faster and tougher, throwers and spears hit harder | `HORSES`, `systems/horses.ts` |
 
+## Founding and growth (2026-12-26)
+
+A new game starts with the town hall as a site and one worker: chop wood and it goes straight to
+the site (no store yet); once the 60 wood is in, the worker builds the hall and the town is founded
+(a celebration). Then a Wood Store, then more workers at the hall; the First steps card leads the
+way. The chain of levels: the town hall's level caps every other building's (upgrades and placing
+at a level), and a topic needs its research building at the hall level it asks for. The hall
+itself teaches only what opens new buildings (and scouting); roads, longhouses and dismantling are
+learned at the Builder's Yard. The little town round the hall grows slowly: the hall's level caps
+its houses (6, 14, 26, 44, 70) and how far it reaches (12–46 m); streets are laid a stretch at a
+time ahead of the houses.
+
 ## Units and counters
 
 Every fighter has a job and a counter (2026-12-25, from the user's "each unit should have a job and

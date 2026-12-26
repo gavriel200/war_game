@@ -5,15 +5,22 @@ import { runTicks } from '../sim/testUtils';
 import { firstSteps } from './goals';
 
 describe('first steps', () => {
-  it('starts with nothing done, and ticks off sending workers to chop', () => {
-    const world = createStartingScenario(1);
+  it('a founded town starts with nothing done, and ticks off chopping for the hall', () => {
+    const world = createStartingScenario(1, undefined, 'founding');
     expect(firstSteps(world, 0).every((g) => !g.done)).toBe(true);
-    const ids = [...world.units.keys()];
+    const ids = [...world.units.keys()].filter((id) => world.units.get(id)?.owner === 0);
     const tree = [...world.nodes.values()].find((n) => n.kind === 'tree');
     if (!tree) return;
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: ids, nodeId: tree.id });
     runTicks(world, 2);
     expect(firstSteps(world, 0)[0]?.done).toBe(true);
     expect(firstSteps(world, 0)[2]?.done).toBe(false);
+  });
+
+  it('a settled town has the founding steps done and starts at sending its workers out', () => {
+    const world = createStartingScenario(1);
+    const steps = firstSteps(world, 0);
+    expect(steps.slice(0, 5).every((g) => g.done)).toBe(true);
+    expect(steps[5]?.done).toBe(false);
   });
 });

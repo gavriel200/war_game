@@ -45,13 +45,13 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 **4. Progression and the start**
 
-- [ ] A new game starts with one worker and nothing else: the worker chops wood and brings it
+- [x] A new game starts with one worker and nothing else: the worker chops wood and brings it
       straight to the town hall site; finishing it gives a celebration (particles); then a
       storehouse, then train workers; the steps are suggested on the side as the next task
-- [ ] The town hall offers only the buildings that unlock research (e.g. a building where roads
+- [x] The town hall offers only the buildings that unlock research (e.g. a building where roads
       and fences are researched); upgrades of buildings are capped by the hall's level; research
       is capped by its building's level
-- [ ] The small town round the hall grows slowly, capped in size and number of houses by the hall's
+- [x] The small town round the hall grows slowly, capped in size and number of houses by the hall's
       level and the number of buildings
 
 **5. Menus**

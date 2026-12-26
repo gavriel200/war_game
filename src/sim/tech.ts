@@ -7,7 +7,7 @@
  * new tech is config only.
  */
 import { BUILDING_DEFS, GEAR_DEFS, HAWK, PLAYER_STATS, SLEDGE_TIERS, UNIT_DEFS } from './config';
-import type { BuildingKind, Cost, Gear, PlayerId, ResourceType, Unit, UnitKind } from './types';
+import type { Building, BuildingKind, Cost, Gear, PlayerId, ResourceType, Unit, UnitKind } from './types';
 import { hallLevel, type World } from './world';
 
 /** Unit numbers techs can change. Multipliers: >1 more (speed, capacity), <1 less (seconds). */
@@ -196,6 +196,10 @@ export function researchedAt(tech: TechId): BuildingKind {
  */
 export const TECH_DEFS: Record<TechId, TechDef> = {
   // ---------------------------------------------------------------- civic (town hall)
+  // The hall teaches what opens new buildings (user, 2026-12-26: "from the main base you should only
+  // be able to build the buildings that allow research of other stuff, such as the building to
+  // research roads and fences"): roads, longhouses and dismantling are learned at the Builder's
+  // Yard. Scouting stays here because the hall itself trains the scouts.
   scouting: {
     name: 'Scouting',
     description: 'Train scouts at the town hall: fast lookouts who see twice as far and push back the fog.',
@@ -217,7 +221,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   dirtRoads: {
     name: 'Dirt Roads',
     description: 'Lay dirt roads (free): walking on them is 25% faster.',
-    branch: 'civic',
+    branch: 'building',
     cost: { wood: 40 },
     seconds: 45,
     requires: [],
@@ -267,7 +271,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   longhouse: {
     name: 'Longhouse',
     description: 'Room for 4 more villagers.',
-    branch: 'civic',
+    branch: 'building',
     cost: { wood: 160 },
     seconds: 100,
     requires: [],
@@ -298,7 +302,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   carefulDismantling: {
     name: 'Careful Dismantling',
     description: 'Demolished buildings give back 75% of what they cost instead of half.',
-    branch: 'civic',
+    branch: 'building',
     cost: { wood: 120 },
     seconds: 90,
     requires: [],
@@ -308,7 +312,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   greatLonghouse: {
     name: 'Great Longhouse',
     description: 'Room for 6 more villagers.',
-    branch: 'civic',
+    branch: 'building',
     cost: { wood: 300, stone: 60 },
     seconds: 200,
     requires: ['longhouse'],
@@ -966,7 +970,18 @@ export function buildableLevel(world: World, owner: PlayerId, kind: BuildingKind
     if (l.unlock === undefined || !isUnlocked(world, owner, l.unlock)) break;
     level += 1;
   }
-  return level;
+  // Never above the town hall (placed straight at a level, as when upgraded).
+  if (kind === 'townHall' || world.players[owner]?.devUnlockAll) return level;
+  return Math.min(level, Math.max(1, hallLevel(world, owner)));
+}
+
+/**
+ * Whether the town hall's level lets `b` be raised to `level` (user, 2026-12-26: "the upgrade of
+ * buildings is blocked by the level of the base"): no building outgrows the hall.
+ */
+export function hallAllowsLevel(world: World, b: Building, level: number): boolean {
+  if (b.kind === 'townHall' || world.players[b.owner]?.devUnlockAll) return true;
+  return hallLevel(world, b.owner) >= level;
 }
 
 /** Whether a building may be placed: buildable, and researched if it needs to be. */
@@ -985,6 +1000,16 @@ export function canBuild(world: World, owner: PlayerId, kind: BuildingKind): boo
 export type TechState =
   'done' | 'researching' | 'available' | 'locked' | 'needsHall' | 'needsBuilding' | 'hidden';
 
+/**
+ * The level its research building must have for a topic (user, 2026-12-26: "the research is
+ * blocked by the level of the building"): the topic's own `buildingLevel`, and never below the
+ * town hall level it needs, so a hall-III topic waits for a level-III building.
+ */
+export function topicBuildingLevel(tech: TechId): number {
+  const def = TECH_DEFS[tech];
+  return Math.max(def.buildingLevel ?? 1, def.hallLevel ?? 1);
+}
+
 export function techState(world: World, owner: PlayerId, tech: TechId): TechState {
   if (hasTech(world, owner, tech)) return 'done';
   for (const b of world.buildings.values())
@@ -995,7 +1020,7 @@ export function techState(world: World, owner: PlayerId, tech: TechId): TechStat
   if (needed > level + 1) return 'hidden';
   if (needed > level) return 'needsHall';
   if (!TECH_DEFS[tech].requires.every((r) => hasTech(world, owner, r))) return 'locked';
-  const atLevel = TECH_DEFS[tech].buildingLevel ?? 1;
+  const atLevel = topicBuildingLevel(tech);
   if (atLevel > 1 && bestBuildingLevel(world, owner, researchedAt(tech)) < atLevel) return 'needsBuilding';
   return 'available';
 }

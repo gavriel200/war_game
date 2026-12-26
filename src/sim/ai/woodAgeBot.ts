@@ -44,7 +44,15 @@ import type { Command } from '../commands';
 import { BUILDING_DEFS, HORSES, RAIDS, TICK_RATE, UNIT_DEFS, WATCHTOWER } from '../config';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { canAfford, storageFree, storedTotal } from '../storage';
-import { isUnlocked, researchedAt, TECH_DEFS, type TechId, techState } from '../tech';
+import {
+  hallAllowsLevel,
+  isUnlocked,
+  researchedAt,
+  TECH_DEFS,
+  type TechId,
+  techState,
+  topicBuildingLevel,
+} from '../tech';
 import type { Building, BuildingKind, PlayerId, ResourceNode, ResourceType, Unit } from '../types';
 import { hasRoomFor } from '../housing';
 import { findNearestNode, hallLevel, isInside, type World } from '../world';
@@ -374,6 +382,28 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   }
   for (const b of mine)
     if (b.kind === 'storehouse' && b.upgrade) sendBuilders(units, b, workers, busy, out, me);
+  // Research halls up a level when a topic it wants there waits on the hall's level (a topic needs
+  // its building as high as the town hall level it asks for); one such upgrade at a time.
+  const researchUpgrade = mine.find((b) => b.upgrade && b.kind !== 'townHall' && b.kind !== 'storehouse');
+  if (researchUpgrade) sendBuilders(units, researchUpgrade, workers, busy, out, me);
+  else {
+    const wanted = bot.militia && hall.level >= 3 ? [...MILITIA_TOPICS, ...TOPICS] : TOPICS;
+    for (const b of mine) {
+      if (!b.complete || b.upgrade || !BUILDING_DEFS[b.kind].researches || b.kind === 'townHall') continue;
+      const lv = BUILDING_DEFS[b.kind].levels?.[b.level - 1];
+      if (!lv || (lv.unlock && !isUnlocked(world, me, lv.unlock)) || !hallAllowsLevel(world, b, b.level + 1))
+        continue;
+      const waiting = wanted.some(
+        (t) =>
+          researchedAt(t) === b.kind &&
+          techState(world, me, t) === 'needsBuilding' &&
+          topicBuildingLevel(t) > b.level,
+      );
+      if (!waiting) continue;
+      out.push({ type: 'upgrade', playerId: me, buildingId: b.id });
+      break;
+    }
+  }
 
   // ---- People: workers up to the housing; builders and miners once there's somewhere to train them.
   const yard = has('builderYard').find((b) => b.complete);

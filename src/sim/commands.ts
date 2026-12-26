@@ -53,6 +53,7 @@ import { refreshTrenchCosts } from './trenches';
 import {
   buildableLevel,
   canBuild,
+  hallAllowsLevel,
   isUnlocked,
   playerStat,
   researchedAt,
@@ -60,6 +61,7 @@ import {
   TECH_IDS,
   type TechId,
   techState,
+  topicBuildingLevel,
 } from './tech';
 import { findNearestNode, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
 import { moveBuilding } from './moveBuilding';
@@ -637,10 +639,7 @@ export function applyCommand(world: World, command: Command): void {
       if (b.research.length >= researchSlots(b)) return;
       if (techState(world, command.playerId, command.tech) !== 'available') return;
       // A topic that needs a higher building is studied at one that high.
-      if (
-        b.level < (TECH_DEFS[command.tech].buildingLevel ?? 1) &&
-        !world.players[command.playerId]?.devUnlockAll
-      )
+      if (b.level < topicBuildingLevel(command.tech) && !world.players[command.playerId]?.devUnlockAll)
         return;
       if (!pay(world, command.playerId, TECH_DEFS[command.tech].cost, b)) return;
       b.research.push({ tech: command.tech, progress: 0 });
@@ -659,6 +658,9 @@ export function applyCommand(world: World, command: Command): void {
       const next = b && BUILDING_DEFS[b.kind].levels?.[b.level - 1];
       if (!b || !next || b.owner !== command.playerId || !b.complete || b.upgrade) return;
       if (next.unlock && !isUnlocked(world, command.playerId, next.unlock)) return;
+      // Nothing outgrows the town hall (user, 2026-12-26: "the upgrade of buildings is blocked by
+      // the level of the base"): level N waits for a level-N hall.
+      if (!hallAllowsLevel(world, b, b.level + 1)) return;
       b.upgrade = { progress: 0 };
       b.delivered = emptyStockpile();
       return;
@@ -673,7 +675,8 @@ export function applyCommand(world: World, command: Command): void {
     }
     case 'cancelBuilding': {
       const b = world.buildings.get(command.buildingId);
-      if (!b || b.owner !== command.playerId || b.complete) return;
+      // The town hall being founded can't be called off: it is the town.
+      if (!b || b.owner !== command.playerId || b.complete || b.kind === 'townHall') return;
       removeBuilding(world, b);
       refund(world, command.playerId, b.delivered);
       return;

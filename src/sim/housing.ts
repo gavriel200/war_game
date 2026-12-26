@@ -19,7 +19,8 @@ export function housingCap(world: World, owner: PlayerId, kind: BuildingKind): n
   let total = 0;
   const def = BUILDING_DEFS[kind];
   for (const b of world.buildings.values()) {
-    if (b.owner !== owner || b.kind !== kind || !b.complete) continue;
+    // A town hall being founded already houses its first people (a new game's lone worker).
+    if (b.owner !== owner || b.kind !== kind || (!b.complete && kind !== 'townHall')) continue;
     total += def.population + populationBonus(world, owner, kind);
     for (const level of def.levels?.slice(0, b.level - 1) ?? []) total += level.population;
   }

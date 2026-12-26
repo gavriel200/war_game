@@ -17,10 +17,26 @@ export const PLAYER_COLOR = 0x3a6fd8;
 
 export type DepositKind = Extract<ResourceNodeKind, 'stoneDeposit' | 'goldDeposit'>;
 
-/** The player, their town hall at the base center with a Wood Store beside it, and three workers in front. */
-export function spawnBase(world: World, color = PLAYER_COLOR): void {
+/** How a game begins: a town to found from nothing, or one already settled (tests, bots, scenarios). */
+export type StartKind = 'founding' | 'settled';
+
+/**
+ * The player and their start at the base center. Settled: the town hall built, a Wood Store beside
+ * it, three workers in front. Founding (user, 2026-12-26: "start with only one worker and nothing,
+ * then build the main base: chop wood and bring it straight to the base building"): the hall as a
+ * site and one worker beside it.
+ */
+export function spawnBase(world: World, color = PLAYER_COLOR, start: StartKind = 'settled'): void {
   const player = addPlayer(world, 'Player', color);
   const hallPos = world.terrain.baseCenter;
+  if (start === 'founding') {
+    spawnBuilding(world, 'townHall', player.id, hallPos, false);
+    spawnUnit(world, 'worker', player.id, {
+      x: hallPos.x,
+      z: hallPos.z + BUILDING_DEFS.townHall.radius + 2.5,
+    });
+    return;
+  }
   spawnBuilding(world, 'townHall', player.id, hallPos);
   // A finished Wood Store beside the hall: the hall keeps nothing itself.
   // Far enough east to leave a lane past the hall's growing room (its wing and tower later).

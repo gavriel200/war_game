@@ -723,3 +723,25 @@ blow and throw from above does 5 % more damage per metre of height (max +20 %, �
 hold all clubs and beat all spears at equal cost; horses still ride down throwers, spears still
 stop horses, javelins now counter horse throwers. `npm run trials -- duels` prints the one-on-one,
 equal-cost and mixed-army tables; `duels.test.ts` holds them.
+
+## 069: A new game founds its town; the hall caps buildings, buildings cap research
+
+**Context.** The user (2026-12-26): "a new game should start with only one worker and nothing: you
+build the main base, chop wood and bring it straight to the base building… once it's done some
+particles… then build the storage house and train workers… the steps recommended on the side";
+"from the main base you should only be able to build the buildings that allow research of other
+stuff, such as the building to research roads and fences… the upgrade of buildings is blocked by
+the level of the base, and the research is blocked by the level of the building".
+
+**Decision.** A new game (`createScenario(…, 'founding')`) starts with the town hall as a site (60
+wood, 40 s of work) and one worker. With no store, a gatherer takes its load to the nearest of its
+player's sites that needs it and builds that site once it has everything; a site's needs count as
+room to gather for. Finishing the hall sets off a celebration (sparks, a ring of dust, the horn).
+The first-steps card leads through founding, the Wood Store and two more workers. Tests, bots and
+scenarios keep the settled start (`?start=settled` in the browser). The hall's own research now
+only opens buildings (Dirt Roads, Longhouses and Careful Dismantling move to the Builder's Yard;
+Scouting stays, as the hall trains scouts). No building is upgraded or placed above the hall's
+level (`hallAllowsLevel`), and a topic needs its building at least at the hall level it asks for
+(`topicBuildingLevel`). The scripted town raises a research building when a topic it wants waits.
+
+**Consequences.** A chain: hall level → building level → research. The pacing windows still hold.
