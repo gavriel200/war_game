@@ -79,6 +79,8 @@ time ahead of the houses.
   locked until you rebuild it.
 - Out of sight, the map shows what you last saw there (trees cut since still stand in memory).
 - Save game / Load game in the menu, F6 quick save, autosave every 3 minutes.
+- A site is built only once every material is in. A Safe House (120 wood, 1400 health) shelters
+  12 villagers when the bell rings; the rest go to the hall.
 
 ## Units and counters
 

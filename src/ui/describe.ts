@@ -42,6 +42,7 @@ const BUILDING_NAMES: Record<BuildingKind, string> = {
   stoneWall: 'Stone Wall',
   gate: 'Gate',
   watchtower: 'Watchtower',
+  safeHouse: 'Safe House',
   ranch: 'Horse Ranch',
   fence: 'Fence',
 };

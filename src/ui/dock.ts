@@ -206,6 +206,7 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   gate: () => fenceIcon(),
   watchtower: workshopIcon,
   ranch: workshopIcon,
+  safeHouse: workshopIcon,
 };
 
 const DEV_GIFTS: readonly { label: string; resources: Cost }[] = [

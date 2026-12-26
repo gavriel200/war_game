@@ -413,7 +413,10 @@ export function activityOf(world: World, unit: Unit): { activity: ActivityKind; 
       return { activity: 'moving', label: 'On patrol' };
     case 'rest':
       return task.phase === 'inside'
-        ? { activity: 'idle', label: 'Sheltering in the town hall (the bell)' }
+        ? {
+            activity: 'idle',
+            label: `Sheltering in the ${world.buildings.get(task.buildingId)?.kind === 'safeHouse' ? 'Safe House' : 'town hall'} (the bell)`,
+          }
         : { activity: 'moving', label: 'Running to shelter (the bell)' };
     case 'attackMove':
       return { activity: 'moving', label: 'Marching, ready to fight' };
@@ -589,6 +592,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
     'A worker sent here (right-click it) catches wild horses from the herds and leads them home. Two or more horses breed a foal every two minutes while there is room. Horses are spent on pack horses (workers, miners and builders carry three times as much) and on riders: any soldier or a scout sent here rides out faster and tougher (clubmen and scouts from the start, the others after Riding).',
   watchtower:
     'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
+  safeHouse:
+    'When the bell rings, villagers run into the nearest Safe House with room (12 each) instead of the hall, and stay there until the all-clear. Very strong walls keep them safe.',
 };
 
 /**

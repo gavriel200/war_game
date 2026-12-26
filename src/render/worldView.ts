@@ -30,7 +30,7 @@ import { hasTech, TECH_DEFS } from '../sim/tech';
 import { MILITIA_KINDS, type MilitiaKind } from './catalog/militia';
 import type { Trainee } from './views/hallDrill';
 import { HallDrill } from './views/hallDrill';
-import { getPlayer, type World } from '../sim/world';
+import { getPlayer, isInside, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
 import { TURN_STEPS } from '../sim/footprint';
 import { GoldView } from './views/goldView';
@@ -302,6 +302,23 @@ export class WorldView {
           const now = crew > 0 && towerSeesEnemy(w, b);
           if (now !== lit) model.setSignal?.(now);
           lit = now;
+        });
+      }
+      case 'safeHouse': {
+        const model = this.design.safeHouse.build(team);
+        let sheltering = false;
+        let checked = -1;
+        return new ConstructionView(building, world, model.root, team, (b, w, time) => {
+          if (time - checked < 0.5) return;
+          checked = time;
+          let inside = false;
+          for (const u of w.units.values())
+            if (u.task.kind === 'rest' && u.task.buildingId === b.id && isInside(u)) {
+              inside = true;
+              break;
+            }
+          if (inside !== sheltering) model.setSheltering(inside);
+          sheltering = inside;
         });
       }
       case 'townHall':

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALARM, secondsToTicks, WATCHTOWER } from './config';
+import { ALARM, SAFE_HOUSE, secondsToTicks, WATCHTOWER } from './config';
 import { enqueueCommand } from './commands';
 import { createTestWorld, runTicks, runUntil } from './testUtils';
 import { isInside, spawnBuilding, spawnUnit } from './world';
@@ -15,6 +15,21 @@ function town() {
 }
 
 describe('the alarm bell', () => {
+  it('villagers run into the nearest Safe House with room; who does not fit goes to the hall', () => {
+    const { world, hall, worker } = town();
+    const safe = spawnBuilding(world, 'safeHouse', 0, { x: 14, z: 10 });
+    const more = Array.from({ length: SAFE_HOUSE.room }, (_, i) =>
+      spawnUnit(world, 'worker', 0, { x: 11 + (i % 4), z: 3 + Math.floor(i / 4) }),
+    );
+    for (const u of more) u.task = { kind: 'idle' };
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: ALARM.radius.near - 2 });
+    raider.task = { kind: 'idle' };
+    runTicks(world, 11);
+    const sent = [worker, ...more].map((u) => (u.task.kind === 'rest' ? u.task.buildingId : -1));
+    expect(sent.filter((id) => id === safe.id)).toHaveLength(SAFE_HOUSE.room);
+    expect(sent.filter((id) => id === hall.id)).toHaveLength(1);
+  });
+
   it('rings when enemy fighters come near: villagers run inside, and go back to their jobs at the all-clear', () => {
     const { world, worker } = town();
     const saved = { kind: 'move' as const, target: { x: 14, z: 6 }, route: 'fastest' as const };

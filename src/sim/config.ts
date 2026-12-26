@@ -1325,7 +1325,27 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     // Each level: taller (more reach from the top) and room for one more thrower.
     levels: woodFirstLevels(90),
   },
+  // A Safe House (user, 2026-12-26: "a place for the people to run when there is an attack, with a
+  // lot of health so it guards the people"): the bell sends villagers to the nearest one with room
+  // (or the hall); stout as the hall itself, though small.
+  safeHouse: {
+    radius: 2.3,
+    footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.7, maxZ: 1.7 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    hp: 1400,
+    buildable: true,
+    cost: { wood: 120 },
+    buildSeconds: 60,
+    trains: [],
+    retrains: [],
+    researches: false,
+  },
 };
+
+/** How many villagers a Safe House shelters (the hall takes anyone who doesn't fit elsewhere). */
+export const SAFE_HOUSE = { room: 12 } as const;
 
 /**
  * Horses (systems/horses.ts). Wild herds graze round their pastures
