@@ -367,14 +367,14 @@ export function craneStore(team: number, kind: CraneKind = 'classic'): Storehous
     else if (kind === 'gantry') gantry(k, team, level);
     else crane(k, level);
     k.attach(
+      // Moving the goods in: from the gate to a bay and back (user: "the wood store person needs
+      // some animation, like moving wood side to side").
       yardPerson({
-        job: 'carry',
+        job: 'shuttle',
         look: 'carter',
         path: [
-          [0.0, 1.2],
-          [0.0, -0.3],
-          [0.8, -0.3],
-          [0.8, 1.2],
+          [0.1, 1.2],
+          [-1.0, -0.35],
         ],
         seed: 501,
         team,

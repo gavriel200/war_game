@@ -28,10 +28,13 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 **2. Quick fixes**
 
-- [ ] Remove the gathering place still shown near the base
-- [ ] The town hall's entrance jitters (flicker)
-- [ ] A building site shows no yard person (the working figure appears once it is finished)
-- [ ] The Woodstore's person moves wood side to side; the Woodcutters' person chops wood
+- [x] Remove the gathering place still shown near the base (the staked plot with stones by the level
+      I hall: it read as a drop-off yard; gone)
+- [x] The town hall's entrance jitters (flicker): a level I shield sat on the door, face to face with
+      it, and the door's iron bands matched its edges; both fixed
+- [x] A building site shows no yard person (the working figure appears once it is finished)
+- [x] The Woodstore's person moves wood side to side (a new `shuttle` job: carry over, set down, walk
+      back, pick up); the Woodcutters' chop wood at a chopping block at every level
 
 **3. Combat**
 
