@@ -20,6 +20,12 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Lab notes: crane clear of the store; small web town (no streets over roads, inside-out, streets
       opening one at a time, closer houses)
 
+## Done: lab notes of 2026-12-26 (thirteenth batch)
+
+- [x] Town Houses: a dev control for how fast the small town grows (Dev tab ×0.5–×16, `?townSpeed=`)
+- [x] Place Sounds (Work Only picked): no metal clashes or march; a fight is heard blow by blow,
+      live: each weapon's swing or throw and its landing (club, spear, sling, javelin)
+
 ## Now: the user's notes of 2026-12-26, second message (in this order)
 
 **1. Lab notes (eleventh batch)**
@@ -300,10 +306,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Lab pick: **Place Sounds** (Lively, Soft, Work Only), now real recordings: a button per place
-      on each card loops it, with a level meter. Not heard by Claude
-- [ ] Lab review (twelfth batch): Storehouse (crane taller, clear of the store), Town Houses (Web of
-      Streets: Small: streets never over roads, filling from the inside, streets opening one by one)
+- [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,
+      Javelin and "A fight" on the card; not heard by Claude), Town Houses (try the Dev tab's
+      growth speed)
 
 - [ ] Lab pick: **Barbarian Camp** (new: Hide Tents, Log Stockade, Raider Longhouse); until you pick,
       camps show Hide Tents

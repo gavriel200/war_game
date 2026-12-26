@@ -112,7 +112,7 @@ export const PLACE_SOUND_STYLES: readonly PlaceSoundStyle[] = [
     id: 'lively',
     name: 'Lively',
     description:
-      'Real recordings (your note: "sword swings, chop, people talking, busy street"): birds and axes chopping in the woods, a crew at work with picks at the mine, hammering and sawing at the builders, a medieval street crowd and now and then the bell at the town hall, practice swords clacking at the drill yards, a war march with sword clashes and swings in a fight. Full and busy.',
+      'Real recordings: birds and axes chopping in the woods, a crew at work with picks at the mine, hammering and sawing at the builders, a medieval street crowd and now and then the bell at the town hall, practice swords clacking at the drill yards. A fight is heard blow by blow as it happens: club swings and knocks, spear thrusts, sling stones and javelins flying and landing. Full and busy.',
     round: 1,
     volume: 0.8,
     busy: 1.4,
@@ -134,7 +134,7 @@ export const PLACE_SOUND_STYLES: readonly PlaceSoundStyle[] = [
     id: 'work-only',
     name: 'Work Only',
     description:
-      'Only the work (axes, picks, hammers and saws, practice swords, clashes): no birds, no crowd, no march under it.',
+      'Only the work (axes, picks, hammers and saws, practice swords) and the blows of a fight as they happen (club, spear, sling, javelin; no metal): no birds and no crowd under it.',
     round: 1,
     volume: 0.6,
     busy: 1,

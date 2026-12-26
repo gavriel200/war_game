@@ -42,7 +42,14 @@ import {
 import { createScenario } from '../sim/scenario';
 import { BuildingPictures } from '../render/buildingPictures';
 import { setMood, setMusicSet, setMusicVolume } from '../ui/music';
-import { type Place, setAmbienceVolume, setPlaceStyle, updateAmbience } from '../ui/ambience';
+import {
+  fightSound,
+  type Place,
+  setAmbienceVolume,
+  setPlaceStyle,
+  updateAmbience,
+  type Weapon,
+} from '../ui/ambience';
 import { atWar } from '../sim/relations';
 import type { StartKind } from '../sim/placement';
 import { stepWorld } from '../sim/simulation';
@@ -55,6 +62,7 @@ import type {
   ResourceType,
   RouteMode,
   SimEvent,
+  UnitKind,
 } from '../sim/types';
 import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
@@ -359,6 +367,16 @@ function researchView(world: World): ResearchView {
 }
 
 /** What each building sounds like up close (ui/ambience.ts). */
+/** What each fighter swings or throws, for the fight sounds (all wood and stone, no metal yet). */
+const WEAPON_OF: Partial<Record<UnitKind, Weapon>> = {
+  spearman: 'spear',
+  horseSpearman: 'spear',
+  slinger: 'sling',
+  horseSlinger: 'sling',
+  javelineer: 'javelin',
+  horseJavelineer: 'javelin',
+};
+
 const PLACE_OF: Partial<Record<BuildingKind, Place>> = {
   woodcutters: 'wood',
   forester: 'wood',
@@ -568,6 +586,7 @@ export class Game {
           },
           onFps: (on) => this.setFpsMeter(on),
         },
+        onTownSpeed: (speed) => this.setTownSpeed(speed),
         onDevCheat: (cheat) => {
           if (cheat === 'fog') {
             this.setFog(!this.fog.enabled);
@@ -1424,6 +1443,7 @@ export class Game {
       if (event.type === 'unitDied' && event.playerId === LOCAL_PLAYER && this.alerts.alerts.length > 0)
         this.alerts.report(event.pos, now, 'lost');
       if (event.type === 'attack') {
+        this.hearBlow(event.attackerId, event.hit, event.flight, event.at);
         if (event.ranged) {
           const attacker = this.world.units.get(event.attackerId);
           this.effects.missile(
@@ -1588,6 +1608,20 @@ export class Game {
     updateAmbience(dt, closeness > 0.05 ? this.place : null, closeness);
   }
 
+  /**
+   * A blow or throw near the camera, heard as it happens (user: "when there is a fight just play
+   * what is being done live"): louder the nearer it is and the closer the camera is zoomed in.
+   */
+  private hearBlow(attackerId: number, landed: boolean, flight: number, at: Vec2): void {
+    const f = this.camera.focus;
+    const d = Math.hypot(at.x - f.x, at.z - f.z);
+    const zoom = 1 - Math.max(0, Math.min(1, (this.camera.viewDistance - 22) / 40));
+    const loud = zoom * Math.max(0, 1 - d / 24);
+    if (loud <= 0.02 || (this.fog.enabled && !this.fog.seen(at.x, at.z))) return;
+    const kind = this.world.units.get(attackerId)?.kind;
+    fightSound((kind && WEAPON_OF[kind]) ?? 'club', landed, flight, loud);
+  }
+
   /** The place under the camera: a fight, else the building at its focus. */
   private placeInView(): Place | null {
     const f = this.camera.focus;
@@ -1682,6 +1716,7 @@ export class Game {
         current: this.graphics,
         options: GRAPHICS_QUALITIES.map((id) => ({ id, label: QUALITY_LABELS[id] })),
       },
+      townSpeed: this.townLife.speed,
       devUnlockAll: this.world.players[LOCAL_PLAYER]?.devUnlockAll ?? false,
       workforce,
       forestRules: this.world.players[LOCAL_PLAYER]?.forestRules ?? FOREST_RULES.default,
@@ -1826,6 +1861,11 @@ export class Game {
   }
 
   /** Shows or hides the fog of war (dev). */
+  /** How fast the small town around the hall grows (dev: ?townSpeed=, the Dev tab). */
+  setTownSpeed(speed: number): void {
+    this.townLife.speed = speed;
+  }
+
   /** The graphics preset (game/graphicsQuality.ts); remembered in this browser. */
   setGraphicsQuality(quality: GraphicsQuality): void {
     this.graphics = quality;

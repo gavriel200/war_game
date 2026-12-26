@@ -14,7 +14,15 @@
  */
 import { MUSIC_SETS, type Mood, type MusicSet, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { resolveVariant } from '../design/choices';
-import { ambienceLevel, PLACES, type Place, playPlace } from '../ui/ambience';
+import {
+  ambienceLevel,
+  PLACES,
+  type Place,
+  playBlow,
+  playPlace,
+  type Weapon,
+  WEAPON_LIST,
+} from '../ui/ambience';
 
 const TRACKS: Record<string, { title: string; by: string }> = {
   'music/The_Old_Tower_Inn.mp3': { title: 'The Old Tower Inn', by: 'RandomMind' },
@@ -164,6 +172,8 @@ function placePanel(el: HTMLElement, id: string): void {
   el.innerHTML = `<div class="sb-scroll">
       <div class="sb-hint">Click a place to hear it (again to stop). In the game you hear it when you zoom in close to such a place.</div>
       <div class="sb-places">${PLACES.map((p) => `<button class="sb-place" data-place="${p.id}">▶ ${p.name}</button>`).join('')}</div>
+      <div class="sb-hint">A fight is heard blow by blow, as it happens. One blow of each weapon:</div>
+      <div class="sb-places">${WEAPON_LIST.map((w) => `<button class="sb-place" data-weapon="${w.id}">${w.name}</button>`).join('')}</div>
       <div class="sb-meter"><span class="sb-meter-fill"></span></div>
     </div>`;
   const fill = el.querySelector<HTMLElement>('.sb-meter-fill');
@@ -184,6 +194,13 @@ function placePanel(el: HTMLElement, id: string): void {
   }
   el.addEventListener('click', (e) => {
     e.stopPropagation();
+    const blow = (e.target as HTMLElement).closest<HTMLElement>('[data-weapon]');
+    if (blow) {
+      stopSounds();
+      placeButton = blow;
+      playBlow(style, (blow.dataset['weapon'] ?? 'club') as Weapon);
+      return;
+    }
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-place]');
     if (!b) return;
     if (placeButton === b) {
