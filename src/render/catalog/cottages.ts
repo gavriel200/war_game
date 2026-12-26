@@ -62,7 +62,13 @@ export interface TownGrowth {
   /** Street widths as a share of STREET_WIDTH (default 1), and the web's ring spacing (m, default 7). */
   readonly streetScale?: number;
   readonly ring?: number;
-  /** Game seconds between new houses and between improvements (default 6 and 9). */
+  /** Street towns: extra branching (0 = as planned, 1 = a road more and many more side streets). */
+  readonly branches?: number;
+  /** Street towns: how much streets wander (1 = as planned). */
+  readonly wobble?: number;
+  /** Size of the town's people (default 0.95). */
+  readonly walkerScale?: number;
+  /** Game seconds between new houses and between improvements (default 12 and 9). */
   readonly buildEvery?: number;
   readonly improveEvery?: number;
 }
@@ -537,6 +543,81 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
       improveEvery: 12,
     },
     build: (tier, shape) => webHouse('stone', tier, shape),
+  },
+  // Round 10 (user on Tiny Hamlet: "make the houses and roads smaller… needs more random streets
+  // going out of it… the roads of the small town should grow, not just appear, like be paved, same
+  // when upgraded, and only after there are roads small houses will come on it… make the people
+  // smaller, add mini animations and variety"): Tiny Hamlet's houses on growing streets.
+  {
+    id: 'hamlet-growing-streets',
+    name: 'Tiny Hamlet: Growing Streets',
+    description:
+      'Tiny Hamlet’s houses, smaller, on streets: four or five roads out of the hall and many side streets and lanes branching at random. Streets are laid a little at a time out from the hall and paved stretch by stretch (dirt, then gravel, then cobbles with kerbs) from the centre outward as the houses beside them improve, with dust where work goes on; houses only come once a street has reached their plot, doors to the street. The hall’s level caps how many houses there are and how far the town reaches. Smaller townsfolk: men, women, carriers with sacks and children, each at their own pace, stopping to look about.',
+    round: 10,
+    levels: COTTAGE_TIERS,
+    scale: 0.55,
+    growth: {
+      spacing: 1.85,
+      perPoint: 2.4,
+      roadStep: 2.2,
+      roadOffset: 1.15,
+      roadPull: 10,
+      neighbourPull: 5,
+      gaps: 0.08,
+      streets: true,
+      streetScale: 0.6,
+      branches: 1,
+      walkerScale: 0.62,
+    },
+    build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
+  },
+  {
+    id: 'hamlet-winding-lanes',
+    name: 'Tiny Hamlet: Winding Lanes',
+    description:
+      'The same small houses on narrow lanes that wander (an old village, not a planned town): fewer main roads but crooked, lanes branching often, a garden or yard left empty here and there. Lanes grow out and get paved stretch by stretch like Growing Streets; houses follow the lanes; small townsfolk stroll and stop.',
+    round: 10,
+    levels: COTTAGE_TIERS,
+    scale: 0.55,
+    growth: {
+      spacing: 1.95,
+      perPoint: 2.2,
+      roadStep: 2.4,
+      roadOffset: 1.05,
+      roadPull: 10,
+      neighbourPull: 4,
+      gaps: 0.2,
+      streets: true,
+      streetScale: 0.5,
+      branches: 0.6,
+      wobble: 2.4,
+      walkerScale: 0.6,
+    },
+    build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
+  },
+  {
+    id: 'hamlet-web-streets',
+    name: 'Tiny Hamlet: Web of Streets',
+    description:
+      'The small houses in the spider-web plan: straight roads out of the hall, ring streets every 5 m, houses back to back between the rings, doors to the street. Streets grow and get paved stretch by stretch; houses only on laid streets; small townsfolk.',
+    round: 10,
+    levels: COTTAGE_TIERS,
+    scale: 0.55,
+    growth: {
+      spacing: 1.8,
+      perPoint: 2.6,
+      roadStep: 2.2,
+      roadOffset: 1.0,
+      roadPull: 10,
+      neighbourPull: 6,
+      gaps: 0.06,
+      streets: true,
+      web: true,
+      streetScale: 0.55,
+      ring: 5,
+      walkerScale: 0.6,
+    },
+    build: (tier, shape) => quietGeometry(kaykitHome(tier, shape), 0.22, 0.05),
   },
 ];
 

@@ -15,6 +15,8 @@ import {
   Group,
   Mesh,
   type Object3D,
+  Quaternion,
+  Vector3,
 } from 'three';
 import { mergeParts, PAINTED_FLAT, painted, shadeVertical, type Vec3Tuple } from '../models/geometryKit';
 import { type Motion, movingPart } from '../models/moving';
@@ -143,6 +145,18 @@ export class Kit {
     rot?: Vec3Tuple,
   ): this {
     return this.add(new BoxGeometry(w, h, d), color, [x, y, z], rot);
+  }
+
+  /**
+   * A beam, pole or rope of thickness `t` running straight from `a` to `b`: for struts and ropes
+   * that must meet what they hold (hand-tilted boxes drift off their ends).
+   */
+  beam(a: Vec3Tuple, b: Vec3Tuple, t: number, color: number): this {
+    const d = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const len = d.length();
+    const g = new BoxGeometry(t, len, t);
+    g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), d.divideScalar(len)));
+    return this.add(g, color, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
   }
 
   /** A post or log: `r` radius, `h` length, standing on y (rotate to lay it down). */

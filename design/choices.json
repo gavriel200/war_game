@@ -369,11 +369,9 @@
     },
     "storehouse": {
       "selected": "crane-store-tower",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "crane-store-tower": "nice but the crane sometimes here looks wierd just lines not connected please check"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -440,9 +438,19 @@
             "crane-store": "the crane looks meh please improve and improve more in genreal"
           },
           "resolution": "Crane Store done again, yard 1.22x bigger: Tower Crane (one crane growing from sheerlegs to a stone crane tower) and Gantry (a trolley running along a beam over the bays)"
+        },
+        {
+          "at": "2026-12-26T09:41:58.853Z",
+          "selected": "crane-store-tower",
+          "notes": "",
+          "variantNotes": {
+            "crane-store-tower": "nice but the crane sometimes here looks wierd just lines not connected please check"
+          },
+          "resolution": "Tower Crane: every leg, rope, jib and brace now runs between the points it joins (new Kit.beam), so nothing hangs loose: the sheerlegs meet at the top, the boom is roped to the mast head, the guy ropes reach the mast top"
         }
       ],
-      "updatedAt": "2026-12-26T09:06:59.191Z"
+      "changeSummary": "Tower Crane: every leg, rope, jib and brace now runs between the points it joins (new Kit.beam), so nothing hangs loose: the sheerlegs meet at the top, the boom is roped to the mast head, the guy ropes reach the mast top",
+      "updatedAt": "2026-12-26T09:41:58.853Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -1832,8 +1840,8 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "open",
-      "notes": "make the house/roads smaller - still see that when you add real roads it doesnt over write it when it should\nhouess should be rapted its starting to look better but still needs improving - needs more random streets going out of it - if we make it smaller i think it will be better also the roads of the small town should grow not just appear - like be paved - same when upgraded\nand only after there are roads small houses will start to come on it - also make the people walking there smaller - add min animations and veraity to them\n",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -1904,9 +1912,17 @@
             "web-town": "ok good but first lets do the houses alot smaller and the streets they create also alot smaller/thinner - \nfurther more it cant go on a built roads - it can come out of roads bit not on it\nroads will over write it - when doing over write add some partical effects like clouds of dust\nalso in general add partical effects of dust clouds on building too\nalso make the houses alot closer to each other\nthe huts are not good just make simple houses and more variants but still should have evolution of it right clean nad nice"
           },
           "resolution": "Spider-web Town redone: small plain houses (no huts, five shapes, five stages) close together on thin streets; streets never on built roads, a road over a street replaces it in dust; dust on every building site; also Timber and Stone looks"
+        },
+        {
+          "at": "2026-12-26T09:42:01.395Z",
+          "selected": "tiny-hamlet",
+          "notes": "make the house/roads smaller - still see that when you add real roads it doesnt over write it when it should\nhouess should be rapted its starting to look better but still needs improving - needs more random streets going out of it - if we make it smaller i think it will be better also the roads of the small town should grow not just appear - like be paved - same when upgraded\nand only after there are roads small houses will start to come on it - also make the people walking there smaller - add min animations and veraity to them\n",
+          "variantNotes": {},
+          "resolution": "Three new Tiny Hamlet street towns (smaller houses and streets, more side streets): Growing Streets, Winding Lanes, Web of Streets. Streets are laid a stretch at a time, paved step by step (dirt, gravel, cobbles) from the centre out with dust; houses only on laid stretches; the hall caps house count and reach; smaller townsfolk in four kinds (man, woman, carrier, child) who stop and look about. Every town: trodden paths no longer cross built roads"
         }
       ],
-      "updatedAt": "2026-12-26T09:12:29.559Z"
+      "updatedAt": "2026-12-26T09:42:01.395Z",
+      "changeSummary": "Three new Tiny Hamlet street towns (smaller houses and streets, more side streets): Growing Streets, Winding Lanes, Web of Streets. Streets are laid a stretch at a time, paved step by step (dirt, gravel, cobbles) from the centre out with dust; houses only on laid stretches; the hall caps house count and reach; smaller townsfolk in four kinds (man, woman, carrier, child) who stop and look about. Every town: trodden paths no longer cross built roads"
     },
     "motion": {
       "selected": "motion-library",
@@ -1951,25 +1967,43 @@
     },
     "market": {
       "selected": null,
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "market-square": "good as a start needs evolution stages and improvemntes"
-      },
-      "history": [],
-      "updatedAt": "2026-12-26T09:00:40.131Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-26T09:42:00.577Z",
+          "selected": null,
+          "notes": "",
+          "variantNotes": {
+            "market-square": "good as a start needs evolution stages and improvemntes"
+          },
+          "resolution": "Three new growing markets with five stages each: Market Square: Growing (blankets -> stalls -> paved square -> booth row, well, bunting -> stone arcade, market cross), Square to Hall (lean-to -> open shed -> long shed -> timber hall -> stone-piered hall with cupola), Fair Ground (tent -> tents and pen -> striped tents -> maypole -> great pavilion)"
+        }
+      ],
+      "changeSummary": "Three new growing markets with five stages each: Market Square: Growing (blankets -> stalls -> paved square -> booth row, well, bunting -> stone arcade, market cross), Square to Hall (lean-to -> open shed -> long shed -> timber hall -> stone-piered hall with cupola), Fair Ground (tent -> tents and pen -> striped tents -> maypole -> great pavilion)",
+      "updatedAt": "2026-12-26T09:42:00.577Z"
     },
     "ruins": {
       "selected": "marked-ground",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "charred-frame": "amazing ",
-        "marked-ground": "love it, note to take some more rubble from number #1 its looking nice there, but rubble should be like from what it was built if its a wood then wood ifs stone etc"
-      },
-      "history": [],
-      "updatedAt": "2026-12-26T09:01:38.771Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-26T09:41:59.722Z",
+          "selected": "marked-ground",
+          "notes": "",
+          "variantNotes": {
+            "charred-frame": "amazing ",
+            "marked-ground": "love it, note to take some more rubble from number #1 its looking nice there, but rubble should be like from what it was built if its a wood then wood ifs stone etc"
+          },
+          "resolution": "Marked Ground: more rubble (fallen beams and a heap per ~5 m², like Charred Frame), and rubble of what the building was built of: timber and thatch (I-II), timber and plaster (III), stone (IV-V; hall and tower from III). All ruin looks use it; the lab shows one of each"
+        }
+      ],
+      "changeSummary": "Marked Ground: more rubble (fallen beams and a heap per ~5 m², like Charred Frame), and rubble of what the building was built of: timber and thatch (I-II), timber and plaster (III), stone (IV-V; hall and tower from III). All ruin looks use it; the lab shows one of each",
+      "updatedAt": "2026-12-26T09:41:59.722Z"
     }
   },
-  "updatedAt": "2026-12-26T09:12:30.063Z"
+  "updatedAt": "2026-12-26T09:42:01.396Z"
 }

@@ -132,4 +132,25 @@ describe('town life (cosmetic houses)', () => {
       );
     },
   );
+
+  it('lays a new street town a stretch at a time, houses only on laid streets, capped by the hall', () => {
+    const world = town();
+    const life = new TownLife(COTTAGE_STYLES.find((c) => c.id === 'hamlet-growing-streets')!);
+    const laidLength = () =>
+      (life as unknown as { plans: Map<number, { laid: number[] }> }).plans
+        .get(0)!
+        .laid.reduce((a, b) => a + b, 0);
+    life.update(world, null);
+    const early = laidLength();
+    for (let t = 0; t < 300; t++) {
+      world.tick += 20;
+      life.update(world, null);
+    }
+    expect(laidLength()).toBeGreaterThan(early);
+    // Hall III: at most 26 houses.
+    expect(life.spots.length).toBeGreaterThan(4);
+    expect(life.spots.length).toBeLessThanOrEqual(26);
+    const streets = life.streetsOf(0);
+    for (const h of life.spots) expect(streetDistSq(streets, h.x, h.z)).toBeLessThan(3 * 3);
+  });
 });
