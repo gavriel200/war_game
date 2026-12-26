@@ -117,3 +117,26 @@ export function breachAt(world: World, at: Vec2, range: number): void {
     if (nearestOnSegment(s, at).distance <= range) breach(world, s, at);
   }
 }
+
+/**
+ * The wall-walk `owner` has nearest `at` (within `range` m): a wall of WALLS.walkTier or better,
+ * and the point on it nearest `at`; undefined if none.
+ */
+export function wallWalkNear(
+  world: World,
+  owner: number,
+  at: Vec2,
+  range: number,
+): { wall: Structure; point: Vec2 } | undefined {
+  let best: { wall: Structure; point: Vec2 } | undefined;
+  let bestD = range;
+  for (const s of world.structures) {
+    if (s.kind !== 'fence' || s.owner !== owner || wallTier(s) < WALLS.walkTier) continue;
+    const near = nearestOnSegment(s, at);
+    if (near.distance < bestD) {
+      best = { wall: s, point: near.point };
+      bestD = near.distance;
+    }
+  }
+  return best;
+}

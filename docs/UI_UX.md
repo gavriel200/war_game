@@ -47,6 +47,7 @@ isn't finished.
 | Save / recall a group         | group chips                                         | `Ctrl+1`–`9` / `1`–`9`              |
 | Stop · guard · patrol         | selection panel buttons                             | `X` · `K` · `J`                     |
 | Call to arms / stand down     | Horn button beside the dock tabs                    | `C`                                 |
+| Guards on the wall-walk       | soldiers selected → right-click your wall-walk      | –                                   |
 | Move a building               | selection panel                                     | `M`                                 |
 | Jump to the latest attack     | alert card                                          | `Backspace`                         |
 | Home                          | –                                                   | `H`                                 |

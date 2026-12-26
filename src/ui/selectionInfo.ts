@@ -429,6 +429,10 @@ export function activityOf(world: World, unit: Unit): { activity: ActivityKind; 
       return task.phase === 'inside'
         ? { activity: 'fighting', label: 'Posted in a watchtower' }
         : { activity: 'toWork', label: 'Going up the watchtower' };
+    case 'wallGuard':
+      return task.phase === 'onWall'
+        ? { activity: 'fighting', label: 'On guard on the wall-walk' }
+        : { activity: 'toWork', label: 'Going up onto the wall' };
     case 'drill':
       return task.phase === 'drilling'
         ? { activity: 'training', label: 'Drilling (fights better with practice)' }

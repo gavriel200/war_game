@@ -121,6 +121,7 @@ export function jobOf(unit: Unit): Job {
     case 'drill':
       return 'training';
     case 'garrison':
+    case 'wallGuard':
       return 'fighting';
     case 'guard':
     case 'patrol':

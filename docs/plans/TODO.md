@@ -129,9 +129,9 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 - [x] **More gates when needed** (done: a gate on the north or south wall where 3+ gatherers work outside on that side, up to 4) (the AI adds gates where its roads and workers cross the wall)
 - [x] **Roads on the paths that matter** (done: roads now reach the gates too, besides every building, the stores by the groves and quarries and the lodge) (to the woods, quarries and gates) so people move faster
 - [x] **Trenches to slow attackers** in front of the ranged (already so: trenches 3 m outside the wall on the enemy's sides, inside the gate towers' reach) (towers and walls fire while they wade)
-- [ ] **Guards on the walls** once the wall-walk is researched (the existing Posts item below). Plan: a
-      `wallGuard` order like a tower crew but standing visible on the wall-walk, throwers shooting
-      from its height, melee striking at anyone breaking the wall below
+- [x] **Guards on the walls** once the wall-walk is researched (done: right-click your wall-walk with
+      soldiers; they climb from their side, stand along it, throwers shoot from its height, melee
+      strike at its foot; a breach brings them down. The scripted town doesn't use it yet)
 
 **E. Simulations and a general AI**
 
