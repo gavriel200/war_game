@@ -115,9 +115,14 @@ export function stillNeeded(world: World, site: Building, resource: ResourceType
   return Math.max(0, need);
 }
 
-/** Construction work allowed by the materials delivered so far. */
+/**
+ * Construction work allowed by the materials delivered so far: none until every material is at
+ * the site, then all of it (user, 2026-12-26: "don't start building until all the resources are
+ * there").
+ */
 function workAllowed(site: Building): number {
-  return Math.floor(buildTicks(site) * deliveredFraction(site));
+  const cost = siteCost(site);
+  return RESOURCE_TYPES.every((r) => site.delivered[r] >= (cost[r] ?? 0)) ? buildTicks(site) : 0;
 }
 
 function updateBuilder(world: World, unit: Unit, task: BuildTask): void {

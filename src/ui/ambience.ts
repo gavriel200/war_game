@@ -45,8 +45,9 @@ const RECIPES: Record<Place, Recipe> = {
       { file: 'market-street', gain: 0.5 },
     ],
     work: [],
-    hits: [{ file: 'bell', gain: 0.35 }],
-    rate: 0.04,
+    // No bell (user, 2026-12-26: "why are there bell sounds on the base"): nothing rings it.
+    hits: [],
+    rate: 0,
   },
   // Soldiers at drill are heard blow by blow too, in time with their swings and throws.
   drill: { beds: [], work: [], hits: [], rate: 0 },

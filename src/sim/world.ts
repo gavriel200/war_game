@@ -12,6 +12,7 @@ import {
   BUILDING_DEFS,
   DEFAULT_MAP_LAYOUT,
   FOREST_RULES,
+  FOUNDING,
   type MapLayoutId,
   RESOURCE_NODE_DEFS,
   type Surface,
@@ -339,7 +340,9 @@ export function populationCap(world: World, playerId: PlayerId): number {
     if (def.population > 0) total += def.population + populationBonus(world, playerId, b.kind);
     for (const level of def.levels?.slice(0, b.level - 1) ?? []) total += level.population;
   }
-  return total;
+  // The founders' camp: room for the people a new game starts with, before any house (user,
+  // 2026-12-26: "by default you start with 2 so make it so").
+  return Math.max(total, FOUNDING.campRoom);
 }
 
 /** Units the player has plus the ones already ordered (paid, in a queue). */

@@ -16,6 +16,19 @@ describe('buildSelectionInfo', () => {
   const hall = [...world.buildings.keys()][0]!;
   const tree = [...world.nodes.keys()][0]!;
 
+  it("someone else's building: what it is, its health, and no orders", () => {
+    const enemy = [...world.buildings.values()].find((b) => b.owner !== 0 && !b.line);
+    if (!enemy) return;
+    const info = buildSelectionInfo(world, { ...none, building: enemy.id }, ctx);
+    if (info.kind !== 'building') throw new Error('expected a building');
+    expect(info.building.enemy).toBe(true);
+    expect(info.building.health).not.toBeNull();
+    expect(info.building.trains).toEqual([]);
+    expect(info.building.demolish).toBeNull();
+    expect(info.building.move).toBeNull();
+    expect(info.building.upgrade).toBeNull();
+  });
+
   it('is empty with nothing selected', () => {
     expect(buildSelectionInfo(world, none, ctx).kind).toBe('none');
   });

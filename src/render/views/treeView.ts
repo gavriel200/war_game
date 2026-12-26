@@ -138,7 +138,10 @@ export class TreeView implements NodeView {
       this.lastAmount = node.amount;
       this.applyScale(node);
     }
-    if (node.work > this.lastWork || node.amount < this.lastAmount) {
+    // Only someone at work shows the bar (a chop or a pick-up resets idleTicks): not a felled tree
+    // slowly rotting, nor what changed while it was out of sight (user, 2026-12-26: "by default
+    // don't show all the health of every tree").
+    if ((node.work > this.lastWork || node.amount < this.lastAmount) && node.idleTicks <= 2) {
       this.wobble = 1;
       this.sinceChop = 0;
     }

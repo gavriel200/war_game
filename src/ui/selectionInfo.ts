@@ -152,6 +152,8 @@ export interface RetrainOffer {
 
 export interface BuildingDetail {
   id: EntityId;
+  /** Someone else's: shown for what it is (health, stores), with nothing to order. */
+  enemy: boolean;
   kind: BuildingKind;
   name: string;
   teamColor: string;
@@ -300,6 +302,7 @@ export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoC
   if (building) {
     const detail = buildingDetail(world, building);
     detail.banner = ctx.banner?.(building) ?? null;
+    if (building.owner !== (ctx.player ?? 0)) return { kind: 'building', building: enemyView(detail) };
     return { kind: 'building', building: detail };
   }
 
@@ -588,6 +591,34 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
     'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
 };
 
+/**
+ * Someone else's building (user, 2026-12-26: "no options to do stuff when selecting enemy
+ * buildings, only see its value, data, health, and attack it"): what it is, its health and stores,
+ * and no orders.
+ */
+function enemyView(d: BuildingDetail): BuildingDetail {
+  return {
+    ...d,
+    enemy: true,
+    description: 'Not yours. To attack it, select your soldiers and right-click it.',
+    health: d.health ? { ...d.health, note: '' } : null,
+    construction: d.construction ? { ...d.construction, builders: 0 } : null,
+    trains: [],
+    queue: [],
+    retrains: [],
+    fits: [],
+    filter: null,
+    resting: null,
+    inside: [],
+    banner: null,
+    upgrade: null,
+    study: null,
+    forestry: null,
+    demolish: null,
+    move: null,
+  };
+}
+
 function buildingDetail(world: World, building: Building): BuildingDetail {
   const def = BUILDING_DEFS[building.kind];
   const owner = building.owner;
@@ -626,6 +657,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     const { builders, materials, starved } = siteDetail(world, building, units);
     return {
       id: building.id,
+      enemy: false,
       kind: building.kind,
       name: building.line
         ? `${buildingName(building.kind)} · ${building.line.length} m`
@@ -784,6 +816,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
 
   return {
     id: building.id,
+    enemy: false,
     kind: building.kind,
     name: siteName(building.kind, building.accepts),
     teamColor: teamHex(world, owner),

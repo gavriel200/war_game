@@ -53,6 +53,9 @@ describe('founding a town (a new game)', () => {
     enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [worker.id], nodeId: tree.id });
     runUntil(world, () => hall.delivered.wood > 0, 20 * 120);
     expect(hall.delivered.wood).toBeGreaterThan(0);
+    // Not a stroke of building until every material is in.
+    runUntil(world, () => hall.delivered.wood >= 30, 20 * 300);
+    expect(hall.buildProgress).toBe(0);
     runUntil(world, () => hall.complete, 20 * 600);
     expect(hall.complete).toBe(true);
     // Built, and no store yet: the worker keeps cutting and leaves the felled trees lying.

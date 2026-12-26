@@ -112,7 +112,7 @@ export const PLACE_SOUND_STYLES: readonly PlaceSoundStyle[] = [
     id: 'lively',
     name: 'Lively',
     description:
-      'Real recordings, the work heard blow by blow in time with the people’s swings: each axe stroke in the woods (birds under it), each pick at the mine, each hammer blow at a site (only once its materials are all there and someone builds), each practice blow and throw at the drill yards; a medieval street crowd and now and then the bell at the town hall. A fight blow by blow as it happens: club swings and knocks, spear thrusts, sling stones and javelins flying and landing. Full and busy.',
+      'Real recordings, the work heard blow by blow in time with the people’s swings: each axe stroke in the woods (birds under it), each pick at the mine, each hammer blow at a site (only once its materials are all there and someone builds), each practice blow and throw at the drill yards; a medieval street crowd at the town hall. A fight blow by blow as it happens: club swings and knocks, spear thrusts, sling stones and javelins flying and landing. Full and busy.',
     round: 1,
     volume: 0.8,
     busy: 1.4,
