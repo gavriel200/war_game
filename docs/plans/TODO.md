@@ -26,7 +26,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       finished; a building's unlocks are lost while it is destroyed and back once rebuilt
 - [x] Ctrl (highlights): what is out of view shows as markers at the screen edge (merged by kind
       and direction, click to go there)
-- [ ] Fog memory: trees, stones and buildings once seen stay shown as last seen until seen again
+- [x] Fog memory: trees, stones and other players' buildings out of sight stay as last seen (cut or
+      destroyed meanwhile: still shown until you look again; new ones hidden until seen)
 - [ ] Turn a building while placing it
 - [ ] Saves: save and load games
 
