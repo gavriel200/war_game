@@ -26,7 +26,10 @@ AI players, politics and trading… keep the list up to date".
       Crane; Riding Grounds without the hay crane; Training Camp Open, Tent Lines; Spider-web Town
       redone small and close with plain houses in three looks, streets off built roads, dust)
 - [ ] Then the groups C–I below, in order
-- [ ] **Engine review** (user: "make sure we are still running at the best engine and stuff for this
+- [x] **Engine review** done: [engine-review.md](engine-review.md). Keep three.js, TypeScript and the
+      deterministic sim; scale with profiling combat, instanced trees, a three-tier crowd (baked
+      animation for the middle tier), the sim in a Web Worker, flow fields, terrain LOD; WebGPU later.
+      The steps are in Next. (user: "make sure we are still running at the best engine and stuff for this
       type of game to hit the right performance and gameplay"): measure the frame and tick budget at
       scale (stress, many AI players), research what big browser RTSs use, write the findings and
       a plan (keep three.js or not, Web Worker sim, instancing, LOD, flow fields)
@@ -299,6 +302,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       soldiers from the outfit kit once armour upgrades are designed
 
 ## Next
+
+0. [ ] Engine steps from [engine-review.md](engine-review.md), in order: profile combat (chase and
+       strike costs) and fix the biggest; trees as InstancedMesh; middle-distance people instanced
+       with baked animation; the sim in a Web Worker; flow fields for armies; terrain LOD
 
 1. [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
        apron per job, team color on a big area)
