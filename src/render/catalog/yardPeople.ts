@@ -9,7 +9,8 @@
  * is marked `noBatch`, so the building's own batch leaves it alone. Scenery
  * only: nothing in the World knows about them.
  */
-import { CircleGeometry, Group, Mesh, MeshLambertMaterial, type Object3D } from 'three';
+import { CircleGeometry, Group, Mesh, MeshLambertMaterial, type Object3D, Vector3 } from 'three';
+import { type WorkBlow, workBlows } from '../workBlows';
 import { AutoBatch } from '../batching/autoBatch';
 import { animateHuman, type HumanAction } from '../models/humanAnimation';
 import { dressHuman, type Outfit } from '../models/humanBody';
@@ -222,6 +223,20 @@ function sawStroke(model: ReturnType<typeof createHumanRig>, time: number): void
 }
 
 /** A working person for a yard (see the module comment). */
+/** The sound each station job's blow makes as it lands. */
+const BLOW_OF: Partial<Record<YardJob, WorkBlow>> = {
+  chop: 'chop',
+  chopLow: 'chop',
+  mine: 'mine',
+  hammer: 'hammer',
+  pound: 'hammer',
+  strike: 'strike',
+  thrust: 'thrust',
+  throw: 'throw',
+  sling: 'sling',
+};
+const tmpAt = new Vector3();
+
 export function yardPerson(spec: YardPersonSpec): Object3D {
   const seed = spec.seed ?? 0;
   const team = spec.team ?? 0x3a6fd8;
@@ -255,6 +270,9 @@ export function yardPerson(spec: YardPersonSpec): Object3D {
   const style = (((seed * 0.6180339887) % 1) + 1) % 1;
   const offset = seed * 1.7;
   const action = actionFor(job);
+  // Its blows are heard (stations only; this only runs while the person is drawn).
+  const blowSound = path || ends ? null : (BLOW_OF[job] ?? null);
+  let lastSwing = 0;
   let last = -1;
   patch.onBeforeRender = () => {
     const now = performance.now() / 1000;
@@ -287,6 +305,12 @@ export function yardPerson(spec: YardPersonSpec): Object3D {
     }
     // Station work swings at about a blow a second and a half.
     const swing = (time / 1.5) % 1;
+    // The blow lands as the swing wraps round: heard in the game (render/workBlows.ts).
+    if (blowSound && swing < lastSwing && workBlows.listener) {
+      holder.getWorldPosition(tmpAt);
+      workBlows.listener(blowSound, tmpAt.x, tmpAt.z);
+    }
+    lastSwing = swing;
     animateHuman(model, {
       action: act,
       walkPhase,

@@ -27,6 +27,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       live: each weapon's swing or throw and its landing (club, spear, sling, javelin)
 - [x] Lab: Town Houses "Stages I–V" view: each hall level's finished town in turn, nothing built
       near the hall (fullest the level allows, or the hall alone)
+- [x] Sound: building heard only once a site has all its materials and someone builds; work
+      sounds (axe, pick, hammer, drill blows and throws) land in time with the animations
 - [x] Town Houses (small web): houses closer, the town fills from the middle on every side
       (ring by ring), fuller towns (houses per hall level 6/16/34/64/120, was 6/14/26/44/70)
 

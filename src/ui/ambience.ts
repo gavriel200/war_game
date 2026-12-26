@@ -15,6 +15,7 @@
  * Files load on first need; changing place fades one out and the other in.
  */
 import type { PlaceSoundStyle } from '../render/catalog/sounds';
+import type { WorkBlow } from '../render/workBlows';
 
 export type Place = 'wood' | 'stone' | 'build' | 'hall' | 'drill' | 'battle';
 
@@ -34,27 +35,10 @@ interface Recipe {
 }
 
 const RECIPES: Record<Place, Recipe> = {
-  wood: {
-    beds: [{ file: 'forest-birds', gain: 0.55 }],
-    work: [{ file: 'axe-chopping', gain: 0.9 }],
-    hits: [{ file: 'wood-chop', gain: 0.6 }],
-    rate: 0.35,
-  },
-  stone: {
-    beds: [],
-    work: [{ file: 'mining-group', gain: 0.95 }],
-    hits: [{ file: 'pickaxe', gain: 0.6 }],
-    rate: 0.5,
-  },
-  build: {
-    beds: [],
-    work: [
-      { file: 'hammering', gain: 0.8 },
-      { file: 'sawing', gain: 0.45 },
-    ],
-    hits: [{ file: 'hammer', gain: 0.6 }],
-    rate: 0.4,
-  },
+  // The work itself is heard blow by blow, in time with the people's swings (workSound).
+  wood: { beds: [{ file: 'forest-birds', gain: 0.55 }], work: [], hits: [], rate: 0 },
+  stone: { beds: [], work: [], hits: [], rate: 0 },
+  build: { beds: [], work: [], hits: [], rate: 0 },
   hall: {
     beds: [
       { file: 'medieval-festival', gain: 0.9 },
@@ -64,12 +48,8 @@ const RECIPES: Record<Place, Recipe> = {
     hits: [{ file: 'bell', gain: 0.35 }],
     rate: 0.04,
   },
-  drill: {
-    beds: [],
-    work: [{ file: 'wooden-swords', gain: 0.95 }],
-    hits: [{ file: 'whoosh', gain: 0.5 }],
-    rate: 0.6,
-  },
+  // Soldiers at drill are heard blow by blow too, in time with their swings and throws.
+  drill: { beds: [], work: [], hits: [], rate: 0 },
   // A fight has no loop of its own: each blow and throw is heard as it happens (fightSound).
   battle: { beds: [], work: [], hits: [], rate: 0 },
 };
@@ -120,8 +100,46 @@ export const WEAPON_LIST: readonly { id: Weapon; name: string }[] = [
   { id: 'javelin', name: 'Javelin' },
 ];
 
-/** A melee blow lands this long after the swing starts (s). */
-const BLOW_LANDS = 0.16;
+/** A melee blow's knock comes this long after its swing sound (s): the animation lands it as the
+ *  attack happens, so barely any. */
+const BLOW_LANDS = 0.03;
+
+/** The single strike each work blow plays (the first in its recording), and how long. */
+const WORK_SOUNDS: Record<WorkBlow, Layer> = {
+  chop: { file: 'wood-chop', gain: 0.75 },
+  mine: { file: 'pickaxe', gain: 0.7 },
+  hammer: { file: 'hammer', gain: 0.6 },
+  strike: { file: 'club-hit', gain: 0.7 },
+  thrust: { file: 'swish', gain: 0.55 },
+  throw: { file: 'javelin-throw', gain: 0.55 },
+  sling: { file: 'sling-fly', gain: 0.5 },
+};
+const STRIKE_SECONDS = 0.45;
+/** At most this many work blows per FIGHT_WINDOW (a big crew stays a rhythm, not a roar). */
+const WORK_VOICES = 6;
+let workWindowStart = 0;
+let workVoices = 0;
+/** Where each recording's first strike begins (s), and how much to lift it to full loudness. */
+const onsets = new Map<string, { at: number; lift: number }>();
+
+/** The first moment the sound gets loud (where its first strike starts), and its lift. */
+function onsetOf(file: string, b: AudioBuffer): { at: number; lift: number } {
+  const known = onsets.get(file);
+  if (known) return known;
+  const data = b.getChannelData(0);
+  let peak = 0;
+  for (const v of data) peak = Math.max(peak, Math.abs(v));
+  let at = 0;
+  for (let i = 0; i < data.length; i++)
+    if (Math.abs(data[i] ?? 0) > peak * 0.3) {
+      at = Math.max(0, i / b.sampleRate - 0.01);
+      break;
+    }
+  // Recordings come at very different levels: every strike is brought up to the same peak.
+  const found = { at, lift: peak > 0 ? Math.min(6, 0.9 / peak) : 1 };
+  onsets.set(file, found);
+  return found;
+}
 /** At most this many blows are heard per FIGHT_WINDOW seconds (a big battle stays a din, not a roar). */
 const FIGHT_VOICES = 6;
 const FIGHT_WINDOW = 0.25;
@@ -233,6 +251,41 @@ function hit(layer: Layer, out: AudioNode | null = master, loud = 1, delay = 0):
 
 function pick(layers: readonly Layer[]): Layer | undefined {
   return layers[Math.floor(Math.random() * layers.length)];
+}
+
+/**
+ * One work blow landing (an axe in wood, a pick in stone, a hammer), in time with the animation
+ * that called it: only the recording's first strike, a little higher or lower each time. `loud`
+ * (0–1) is how near it is to the camera.
+ */
+export function workSound(blow: WorkBlow, loud: number): void {
+  if (!style || style.volume <= 0 || volume <= 0 || loud <= 0.02) return;
+  if (!audio() || !ctx || !fightBus || ctx.state !== 'running') {
+    void ctx?.resume().catch(() => undefined);
+    return;
+  }
+  const layer = WORK_SOUNDS[blow];
+  const b = buffer(layer.file);
+  if (!b) return;
+  if (ctx.currentTime - workWindowStart > FIGHT_WINDOW) {
+    workWindowStart = ctx.currentTime;
+    workVoices = 0;
+  }
+  if (workVoices >= WORK_VOICES) return;
+  workVoices++;
+  fightBus.gain.value = style.volume * volume;
+  const src = ctx.createBufferSource();
+  src.buffer = b;
+  src.playbackRate.value = 0.92 + Math.random() * 0.16;
+  const g = ctx.createGain();
+  const strike = onsetOf(layer.file, b);
+  const peak = layer.gain * strike.lift * loud * (0.75 + Math.random() * 0.25);
+  const t = ctx.currentTime;
+  g.gain.setValueAtTime(peak, t);
+  g.gain.setValueAtTime(peak, t + STRIKE_SECONDS * 0.6);
+  g.gain.linearRampToValueAtTime(0, t + STRIKE_SECONDS);
+  src.connect(g).connect(fightBus);
+  src.start(t, strike.at, STRIKE_SECONDS);
 }
 
 /**
@@ -358,6 +411,25 @@ export function playPlace(s: PlaceSoundStyle, at: Place | null): void {
     const now = performance.now();
     const dt = (now - last) / 1000;
     updateAmbience(dt, at, at ? 1 : 0);
+    // Work in the lab: a crew of three, each on their own beat (as their swings would land).
+    const crew: WorkBlow | null =
+      at === 'wood'
+        ? 'chop'
+        : at === 'stone'
+          ? 'mine'
+          : at === 'build'
+            ? 'hammer'
+            : at === 'drill'
+              ? 'strike'
+              : null;
+    if (crew) {
+      for (let i = 0; i < 3; i++) {
+        const period = (crew === 'hammer' ? 0.8 : 1.4) + i * 0.23;
+        const before = ((now - dt * 1000) / 1000 + i * 0.37) % period;
+        const after = (now / 1000 + i * 0.37) % period;
+        if (after < before) workSound(crew, 1 - i * 0.25);
+      }
+    }
     // A fight in the lab: blows and throws of every weapon, as a skirmish would sound.
     if (at === 'battle' && Math.random() < 2.5 * s.busy * dt) {
       const w = WEAPON_LIST[Math.floor(Math.random() * WEAPON_LIST.length)];
