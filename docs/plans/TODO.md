@@ -33,6 +33,8 @@ AI players, politics and trading… keep the list up to date".
       type of game to hit the right performance and gameplay"): measure the frame and tick budget at
       scale (stress, many AI players), research what big browser RTSs use, write the findings and
       a plan (keep three.js or not, Web Worker sim, instancing, LOD, flow fields)
+- [x] A plan for other AI players with politics and trading: [rivals-diplomacy.md](rivals-diplomacy.md)
+      (rival towns first, then war, peace and alliance in the sim, standing, a Market and trade carts)
 - [ ] Then: quality of life, playtests from screenshots and the simulations, ideas from the user's
       `todos` (see Backlog), a first plan for other AI players with politics and trading
 
@@ -328,6 +330,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
+- [ ] Questions in [rivals-diplomacy.md](rivals-diplomacy.md): how many rival towns, allies from the
+      start, can you win by alliance or trade, is the raiders' village a permanent bandit faction
+
 - [ ] Lab pick: **Ruins** (new category: Charred Frame, Tumbled Walls, Marked Ground)
 
 - [ ] Lab review (ninth batch): 9 categories marked "Needs your review" with new options to pick:
@@ -376,7 +381,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       calls fighters (user's `todos`)
 - [ ] Sawpits as "buildings cost 10 % less wood" (needs a cost effect)
 - [ ] Jump-in scenarios on the Highlands map; make it the default map once the user has tried it
-- [ ] Diplomacy, trade and limited resources between players (the user's direction for later)
+- [ ] Diplomacy, trade and limited resources between players: planned in
+      [rivals-diplomacy.md](rivals-diplomacy.md); step 1 (rival towns) is next once the user answers
 
 - [ ] Level looks for the Forester's Lodge and Mining Workshop (options first)
 - [ ] Construction site and sapling looks as lab options
