@@ -703,3 +703,23 @@ decision → consequences.
   never by the raiders. The Rules tab lists the neighbours with Offer peace / Declare war.
 - **Consequences:** Alliances, standing and trade (the plan's next steps) build on the same list.
   Gates still open only for their owner.
+
+## 068: Foot beats throwers hand to hand; aim falls by the metre; high ground hits harder
+
+**Context.** The user (2026-12-26): "1v1 foot should win against ranged since range should have
+less health… think about counters more"; "when you have the high ground as a soldier you get a
+small advantage"; "the more range you have the less accurate it is". Under ADR 065 throwers kited
+every foot soldier forever and beat them at equal cost.
+
+**Decision.** Throwers are lightly built (slinger 26, javelineer 34 health), fight with a knife at
+half damage when caught hand to hand, and step back while reloading only from a chaser under 85 %
+of their speed (so horse throwers still kite foot). To keep them worth training they are cheap
+(retrained for 5 and 10 wood) and throw harder or faster; their place is behind a line, on walls,
+in towers and on high ground. Aim is 95 % out to 3 m and 6 % less per metre beyond (floor 20 %),
+replacing aim relative to the thrower's own reach, so a longer reach really does miss more. Every
+blow and throw from above does 5 % more damage per metre of height (max +20 %, −10 % from below).
+
+**Consequences.** One on one, every foot soldier beats every thrower; half clubs and half slingers
+hold all clubs and beat all spears at equal cost; horses still ride down throwers, spears still
+stop horses, javelins now counter horse throwers. `npm run trials -- duels` prints the one-on-one,
+equal-cost and mixed-army tables; `duels.test.ts` holds them.

@@ -3,7 +3,7 @@ import { traineesAt } from './buildings';
 import { enqueueCommand } from './commands';
 import { COMBAT, UNIT_DEFS } from './config';
 import { worldChecksum } from './checksum';
-import { hitChance, nearestEnemy, reachFrom } from './systems/combat';
+import { hitChance, highGroundFactor, nearestEnemy, reachFrom } from './systems/combat';
 import { terrainHeight } from './terrain';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
 import { addPlayer, isInside, spawnBuilding, spawnUnit } from './world';
@@ -47,13 +47,21 @@ describe('combat', () => {
     expect(w.task.kind).toBe('idle');
   });
 
-  it('aim falls with distance: near shots almost always hit, far ones seldom', () => {
+  it('aim falls with every metre: near shots almost always hit, the longest throws seldom', () => {
     const world = setup();
     const s = spawnUnit(world, 'slinger', 0, { x: 0, z: 0 });
-    const reach = UNIT_DEFS.slinger.range;
-    expect(hitChance(s, 1, reach)).toBeCloseTo(COMBAT.nearAccuracy);
-    expect(hitChance(s, reach, reach)).toBeCloseTo(COMBAT.farAccuracy);
-    expect(hitChance(s, reach * 0.7, reach)).toBeLessThan(hitChance(s, reach * 0.4, reach));
+    expect(hitChance(s, 1)).toBeCloseTo(COMBAT.aim.near);
+    // A sling's full reach misses more than a javelin's (the more range, the less accurate).
+    expect(hitChance(s, UNIT_DEFS.slinger.range)).toBeLessThan(hitChance(s, UNIT_DEFS.javelineer.range));
+    expect(hitChance(s, UNIT_DEFS.slinger.range)).toBeCloseTo(0.41);
+    expect(hitChance(s, 60)).toBeCloseTo(COMBAT.aim.floor);
+  });
+
+  it('strikes from higher ground hit harder, from below softer', () => {
+    expect(highGroundFactor(2)).toBeCloseTo(1.1);
+    expect(highGroundFactor(10)).toBeCloseTo(1 + COMBAT.highGround.max);
+    expect(highGroundFactor(-10)).toBeCloseTo(1 + COMBAT.highGround.min);
+    expect(highGroundFactor(0)).toBe(1);
   });
 
   it('throwing downhill reaches further, uphill less; melee reach does not change', () => {
