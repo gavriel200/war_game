@@ -257,6 +257,30 @@ export class TownLife {
   private buildingSig = '';
   private lastCheck = -Infinity;
 
+  /**
+   * How far the towns have grown (houses, their stages, streets laid and paved), as one number
+   * that stops changing once they are done (the lab's "Stages" view runs a town until then).
+   */
+  get progress(): number {
+    let p = 0;
+    for (const h of this.houses) p += 1000 + h.tier * 10 + (h.upgrading === undefined ? 0 : 1);
+    for (const plan of this.plans.values()) for (const l of plan.laid) p += l;
+    for (const v of this.laid.values()) p += v.q;
+    return p;
+  }
+
+  /** How far (m) the furthest house stands from the world's origin (the lab frames towns with it). */
+  get extent(): number {
+    let r = 0;
+    for (const h of this.houses) r = Math.max(r, Math.hypot(h.x, h.z));
+    return r;
+  }
+
+  /** How many houses stand. */
+  get houseCount(): number {
+    return this.houses.length;
+  }
+
   /** Clear ground (m) between a house and a real building: less for smaller houses. */
   private get clearOfBuildings(): number {
     return Math.min(CLEAR_OF_BUILDINGS, 0.8 + this.scale * 1.6);

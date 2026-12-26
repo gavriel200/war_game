@@ -101,7 +101,8 @@ Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
 `?life=<id>`, `?colors=<id>`, `?people=<id>`, `?houses=<id>` (try a World Life, World Colors, People Style or Town Houses option before picking it).
 In dev, `window.game` exposes the game. Lab deep links: `/lab.html#trees`;
 `/lab.html?spin=0&pose=walk&inspect=<variant id>&zoom=0.6&orbit=-0.8#worker`
-opens the full-screen inspector, closer and turned around the model.
+opens the full-screen inspector, closer and turned around the model. Town Houses: `?town=full|hall` shows each hall level's finished town in turn
+(`&stage=1..5` holds one).
 
 ## Architecture rules (enforced by ESLint where possible)
 

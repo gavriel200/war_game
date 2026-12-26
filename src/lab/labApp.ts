@@ -162,6 +162,9 @@ function options<K extends string>(map: Record<K, string | { label: string }>, c
 
 // ---------------------------------------------------------------- app
 
+/** Town Houses views (?town=full|hall opens a stages view). */
+const TOWN_VIEWS = ['growing', 'full', 'hall'] as const;
+
 export class LabApp {
   private choices: DesignChoices = parseChoices(null);
   private category: CatalogCategory = 'townHall';
@@ -204,6 +207,8 @@ export class LabApp {
       pose: poseParam ?? 'chop',
       // Still by default (user, 2026-12-26: "in design lab spin off by default"); ?spin=1 or the Rotate chip turns it on.
       turntable: params.get('spin') === '1',
+      // ?town=stages opens Town Houses on each hall level's finished town.
+      townView: TOWN_VIEWS.find((v) => v === params.get('town')) ?? 'growing',
       design: designFromChoices(this.choices),
     };
     // Every preview is painted in the picked World Colors (that category's own previews swap their own).
@@ -513,6 +518,26 @@ export class LabApp {
         ).join('')}</div>`,
       );
     }
+    if (this.category === 'cottages') {
+      parts.push(
+        `<div class="tool-group"><span>Show</span>${(
+          [
+            ['growing', 'Growing (a town over time)'],
+            ['full', 'Stages I–V: fullest'],
+            ['hall', 'Stages I–V: hall only'],
+          ] as const
+        )
+          .map(
+            ([id, label]) =>
+              `<button class="chip ${id === this.settings.townView ? 'on' : ''}" data-town-view="${id}">${label}</button>`,
+          )
+          .join('')}</div>`,
+      );
+      if (this.settings.townView !== 'growing')
+        parts.push(
+          `<span class="tool-hint">Each hall level's town once it's done, I → V in turn (4 s each, the level in stones in front), nothing built near the hall. Fullest: as big as the hall level allows. Hall only: with no other buildings (houses also follow how much the town has built).</span>`,
+        );
+    }
     if (this.category === 'flora') {
       parts.push(
         `<span class="tool-hint">Shown ~${FLORA_PREVIEW_DENSITY_BOOST}× denser than in game so every plant is visible.</span>`,
@@ -605,6 +630,14 @@ export class LabApp {
       this.settings.teamColor = Number(team.dataset['team']);
       this.content.querySelectorAll('[data-team]').forEach((b) => b.classList.toggle('on', b === team));
       this.rebuildPreviews();
+      return;
+    }
+
+    const townView = t.closest<HTMLElement>('[data-town-view]');
+    if (townView) {
+      const v = townView.dataset['townView'];
+      this.settings.townView = v === 'full' || v === 'hall' ? v : 'growing';
+      this.renderCategory();
       return;
     }
 

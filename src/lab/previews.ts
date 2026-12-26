@@ -114,7 +114,7 @@ import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
 import { MOTION_STYLES } from '../render/catalog/motionSets';
 import { currentMotionSet, type MotionSet, setMotionSet } from '../render/models/motionClips';
 import { WORLD_LIFE } from '../render/catalog/worldLife';
-import { COTTAGE_STYLES } from '../render/catalog/cottages';
+import { COTTAGE_STYLES, type CottageStyle } from '../render/catalog/cottages';
 import { TownLife } from '../render/townLife';
 import { createTestWorld } from '../sim/testUtils';
 import { lineCenter, lineFootprint } from '../sim/buildings';
@@ -137,6 +137,8 @@ export interface PreviewSettings {
   teamColor: number;
   pose: WorkerPoseMode;
   turntable: boolean;
+  /** Town Houses: the town growing over time, or each hall level's finished town side by side. */
+  townView: 'growing' | 'full' | 'hall';
   /** Current picks in other categories (for the stand, grass, etc.). */
   design: ActiveDesign;
 }
@@ -1069,6 +1071,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       // walking, chimneys… more levels as the town evolves"): your hall goes from II to V and the
       // town gains buildings; houses go up in scaffolding, the dirt and paths spread, smoke rises.
       const style = resolveVariant(COTTAGE_STYLES, variantId);
+      if (s.townView !== 'growing') return townStages(s, style, s.townView === 'full');
       const world = createTestWorld(7);
       const group = new Group();
       const placed: {
@@ -1370,6 +1373,78 @@ interface Leveled {
  * its numeral in stones in front. Every few seconds the level I copy shows
  * its upgrade under way, so the scaffolding can be judged too.
  */
+/**
+ * Each hall level's town when it's done, hall I to V in turn (user: "show me the town houses
+ * grow from min to max… how it would look when it was done at each stage if we didn't build
+ * anything around the base"). Nothing is built near the hall. `full`: the fullest town the hall's
+ * level allows (enough other buildings, far away, to count); otherwise only the hall (houses also
+ * follow how much the town has built). Each town runs until it stops changing; one shows at a
+ * time, the same camera for all, its level in stones in front. `?stage=N` holds one.
+ */
+function townStages(s: PreviewSettings, style: CottageStyle, full: boolean): PreviewScene {
+  const group = new Group();
+  const azimuth = 0.5;
+  const ahead = { x: Math.sin(azimuth), z: Math.cos(azimuth) };
+  const towns = new Map<number, { root: Group; radius: number }>();
+  // A finished town of this hall level (worked out the first time it's shown).
+  const town = (level: number): { root: Group; radius: number } => {
+    const known = towns.get(level);
+    if (known) return known;
+    const world = createTestWorld(7);
+    // Clear ground: the town grows as it would round a hall with nothing built nearby.
+    for (const [id, n] of world.nodes) if (Math.hypot(n.pos.x, n.pos.z) < 60) world.nodes.delete(id);
+    const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    hall.level = level;
+    if (full)
+      for (let i = 0; i < 12; i++)
+        spawnBuilding(world, 'storehouse', 0, { x: 200 + i * 12, z: 200 }).level = 5;
+    const life = new TownLife(style);
+    life.speed = 30;
+    // Run until nothing has changed for a good while (houses, stages, streets, paving).
+    let last = -1;
+    let still = 0;
+    for (let step = 1; step <= 2500 && still < 60; step++) {
+      world.tick = step * 20;
+      life.update(world, null);
+      const p = life.progress;
+      still = p === last ? still + 1 : 0;
+      last = p;
+    }
+    const root = new Group();
+    const hallModel = s.design.townHall.build(s.teamColor);
+    const levels = s.design.townHallLevels.build(s.teamColor);
+    hallModel.root.add(levels.root);
+    levels.setLevel(level, false);
+    const radius = Math.max(6, life.extent + 2);
+    const mark = numeral(level);
+    mark.scale.setScalar(2.5);
+    mark.rotation.y = azimuth;
+    mark.position.set(ahead.x * (radius + 1), 0, ahead.z * (radius + 1));
+    root.add(hallModel.root, life.root, mark);
+    root.visible = false;
+    group.add(root);
+    const made = { root, radius };
+    towns.set(level, made);
+    return made;
+  };
+  const hold =
+    typeof location === 'undefined' ? 0 : Number(new URLSearchParams(location.search).get('stage') ?? 0);
+  // Framed for the biggest town, so the growth from stage to stage shows.
+  const biggest = town(5);
+  const preview = showcase(s, group, biggest.radius + 2, 0.75, 1, azimuth);
+  let shown = 0;
+  return withUpdate(preview, (_dt, time) => {
+    const level = hold >= 1 && hold <= 5 ? hold : 1 + (Math.floor(time / 4) % 5);
+    if (level === shown) return;
+    if (shown) {
+      const old = towns.get(shown);
+      if (old) old.root.visible = false;
+    }
+    town(level).root.visible = true;
+    shown = level;
+  });
+}
+
 /** Roads the growing-town preview lays (cottages), and when. */
 const PREVIEW_ROADS: readonly { key: string; at: number; points: readonly [Vec2, Vec2] }[] = [
   {
