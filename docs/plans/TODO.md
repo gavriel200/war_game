@@ -13,6 +13,13 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Done: the user's notes of 2026-12-26, third message
+
+- [x] Lab: Music and Place Sounds shown as sound boards (every track playable with time and progress,
+      peace→war switch; a button per place with a level meter); place sounds are real CC0 recordings
+- [x] Lab notes: crane clear of the store; small web town (no streets over roads, inside-out, streets
+      opening one at a time, closer houses)
+
 ## Now: the user's notes of 2026-12-26, second message (in this order)
 
 **1. Lab notes (eleventh batch)**
@@ -293,8 +300,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Lab picks: **Music** (Minstrels; Minstrels and War Drums; Minstrels, Both Wars) and **Place Sounds**
-      (Lively, Soft, Work Only): ▶ Listen on each card. Not heard by Claude
+- [ ] Lab pick: **Place Sounds** (Lively, Soft, Work Only), now real recordings: a button per place
+      on each card loops it, with a level meter. Not heard by Claude
+- [ ] Lab review (twelfth batch): Storehouse (crane taller, clear of the store), Town Houses (Web of
+      Streets: Small: streets never over roads, filling from the inside, streets opening one by one)
 
 - [ ] Lab pick: **Barbarian Camp** (new: Hide Tents, Log Stockade, Raider Longhouse); until you pick,
       camps show Hide Tents

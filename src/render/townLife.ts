@@ -257,6 +257,11 @@ export class TownLife {
   private buildingSig = '';
   private lastCheck = -Infinity;
 
+  /** Clear ground (m) between a house and a real building: less for smaller houses. */
+  private get clearOfBuildings(): number {
+    return Math.min(CLEAR_OF_BUILDINGS, 0.8 + this.scale * 1.6);
+  }
+
   /** The style's background size (smaller than real buildings). */
   private readonly scale: number;
   private readonly growth: TownGrowth;
@@ -279,6 +284,8 @@ export class TownLife {
       center: { x: number; z: number };
     }
   >();
+  /** More main streets opened for a town whose open ones had no room left. */
+  private readonly extraMains = new Map<number, number>();
   /** Each stretch of street's surface (0 dirt, 1 gravel, 2 cobbles) and when it last changed. */
   private readonly laid = new Map<string, { q: number; since: number }>();
   /** Street surfaces (instanced strips) and the kerbs of cobbled streets. */
@@ -432,6 +439,8 @@ export class TownLife {
     const mine = this.houses.filter((h) => h.owner === owner);
     if (mine.length < target && now - town.lastBuild >= (this.growth.buildEvery ?? BUILD_EVERY)) {
       const spot = this.nextSpot(world, own, owner);
+      // Nowhere to build on the streets open so far: open another main street.
+      if (!spot) this.extraMains.set(owner, (this.extraMains.get(owner) ?? 0) + 1);
       if (spot) {
         // Beside other houses a new one goes up faster (the street already has its builders).
         const near = mine.filter((h) => (h.x - spot.x) ** 2 + (h.z - spot.z) ** 2 < 7.5 * 7.5).length;
@@ -708,6 +717,13 @@ export class TownLife {
       const i = Number(si);
       lastHouse[i] = Math.max(lastHouse[i] ?? 0, Number(at) / 10);
     }
+    // Main streets open one at a time (user: "the starting streets don't all come at the same
+    // time: slowly, from different places"): one to begin with, one more for every six houses.
+    const houses = this.houses.filter((h) => h.owner === owner).length;
+    const mains = plan.streets.map((st, i) => (st.rank === 0 ? i : -1)).filter((i) => i >= 0);
+    // A seeded order, so the town doesn't open them going round the clock.
+    mains.sort((a, b) => hash2Unit(a, 3, 91) - hash2Unit(b, 3, 91));
+    const openMains = new Set(mains.slice(0, 1 + Math.floor(houses / 6) + (this.extraMains.get(owner) ?? 0)));
     plan.streets.forEach((st, i) => {
       const laid = plan.laid[i] ?? 0;
       const start = st.points[0];
@@ -717,7 +733,7 @@ export class TownLife {
         start !== undefined &&
         this.houses.some((h) => h.owner === owner && (h.x - start.x) ** 2 + (h.z - start.z) ** 2 < 9);
       const open =
-        st.rank === 0 ||
+        (st.rank === 0 && openMains.has(i)) ||
         laid > 0 ||
         (houseNear && plan.anchored[i] === true) ||
         (start !== undefined &&
@@ -752,8 +768,11 @@ export class TownLife {
       let near = 0;
       for (const h of this.houses)
         if (h.owner === owner && (h.x - p.x) ** 2 + (h.z - p.z) ** 2 < 3.2 * 3.2) near++;
+      // From where its street begins outward (user: "houses start building from the inside,
+      // closer to where the street started").
       const score =
-        p.along +
+        p.along * 0.5 +
+        p.onStreet * 1.5 +
         p.rank * 2.5 +
         hash2Unit(p.x * 7, p.z * 13, world.seed) * 3 -
         Math.min(2, near) * this.growth.neighbourPull;
@@ -855,7 +874,7 @@ export class TownLife {
     if (onRoad(world, x, z, 1.4 * this.scale + 0.25)) return false;
     const p = { x, z };
     for (const b of world.buildings.values())
-      if (footprintDistance(footprintOf(b), b.pos, p) < CLEAR_OF_BUILDINGS) return false;
+      if (footprintDistance(footprintOf(b), b.pos, p) < this.clearOfBuildings) return false;
     for (const s of world.structures)
       if (
         pointSegmentDistSq(x, z, s.from.x, s.from.z, s.to.x, s.to.z) <
@@ -1044,6 +1063,9 @@ export class TownLife {
           }
           along += seg;
           last = b;
+          // A built road is the street there (user: "a built road and the street on each other"):
+          // no street drawn over it.
+          if (onRoad(world, (a.x + b.x) / 2, (a.z + b.z) / 2, 0.9) || onRoad(world, b.x, b.z, 0.6)) continue;
           // Each stretch is paved one step at a time, and only once the stretch nearer the centre
           // is (user: "the roads should grow… be paved, same when upgraded").
           const key = `${owner}:${si}:${i}`;
@@ -1269,7 +1291,7 @@ function tidyStreets(
       run = [];
     };
     for (const p of st.points) {
-      if (onRoad(world, p.x, p.z, 1.8)) {
+      if (onRoad(world, p.x, p.z, 2.6)) {
         if (run.length > 0) {
           run.push(p);
           flush();

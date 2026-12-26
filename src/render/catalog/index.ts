@@ -274,14 +274,14 @@ export const CATALOG: readonly CategoryInfo[] = [
     id: 'music',
     label: 'Music',
     description:
-      'Your note: "the music is amazing… add event music: on war we switch music". Each option is a set of tracks by mood: calm in peace, battle music when fighting comes near your town, a victory or defeat piece at the end. ▶ Listen plays its war music (all CC0, credits in public/music/CREDITS.md).',
+      'Your note: "the music is amazing… add event music: on war we switch music". Each card lists every track of its set by mood (Peace: what plays now; War: when fighting comes near your town; Victory; Defeat): press ▶ on any track, click its bar to jump, or ⇄ to hear the change from calm to war as in the game. All CC0 (credits in public/music/CREDITS.md).',
     variants: MUSIC_SETS,
   },
   {
     id: 'placeSounds',
     label: 'Place Sounds',
     description:
-      'Your note: "add ambient sounds when zooming into specific places: town hall, workplaces, work yards, fighting, each its own". Close in on a place and hear it. ▶ Listen plays a few seconds of each place in turn: woods, mine, builders, hall, drill yard, a fight.',
+      'Your note: "add ambient sounds when zooming into specific places: town hall, workplaces, work yards, fighting, each its own". Close in on a place in the game and hear it. On each card, click a place to loop it (again to stop); the bar moves while it sounds. Real CC0 recordings (credits in public/sounds/CREDITS.md).',
     variants: PLACE_SOUND_STYLES,
   },
   {

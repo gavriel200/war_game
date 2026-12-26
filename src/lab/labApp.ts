@@ -8,9 +8,7 @@
  * history, the boxes are cleared, and the category shows "Needs your review"
  * with a summary of what changed.
  */
-import { demoAmbience } from '../ui/ambience';
-import { previewMusic } from '../ui/music';
-import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
+import { mountSoundBoard, stopSounds } from './soundBoard';
 import { Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
@@ -374,6 +372,7 @@ export class LabApp {
   }
 
   private openCategory(id: CatalogCategory): void {
+    stopSounds();
     if (id === this.category) return;
     this.category = id;
     history.replaceState(null, '', `#${id}`);
@@ -524,9 +523,11 @@ export class LabApp {
         `<span class="tool-hint">A real piece of the map, using your current grass and rock picks.</span>`,
       );
     }
-    parts.push(
-      `<button class="chip ${this.settings.turntable ? 'on' : ''}" data-turntable>⟳ Rotate</button>`,
-    );
+    // Sounds are heard, not turned.
+    if (this.category !== 'music' && this.category !== 'placeSounds')
+      parts.push(
+        `<button class="chip ${this.settings.turntable ? 'on' : ''}" data-turntable>⟳ Rotate</button>`,
+      );
     return parts.join('');
   }
 
@@ -544,8 +545,8 @@ export class LabApp {
           <p>${v.description}</p>
           <div class="card-actions">
             <button class="choose" data-choose="${v.id}">${chosen ? '✓ Chosen' : 'Choose this'}</button>
-            <button class="chip" data-inspect="${v.id}">⤢ Inspect</button>
-            ${this.category === 'music' || this.category === 'placeSounds' ? `<button class="chip" data-listen="${v.id}">▶ Listen</button>` : ''}
+            ${this.category === 'music' || this.category === 'placeSounds' ? '' : `<button class="chip" data-inspect="${v.id}">⤢ Inspect</button>`}
+
           </div>
           <textarea data-note="${v.id}" rows="2" placeholder="Notes on this option: what to keep, what to change…"></textarea>
         </div>
@@ -558,6 +559,13 @@ export class LabApp {
       // HUD themes are HTML, not 3D: a mock of the game's HUD in the theme.
       if (this.category === 'hudTheme') {
         mountHudPreview(el, resolveVariant(HUD_THEMES, id), 0.62);
+        continue;
+      }
+      // Music and place sounds are heard, not seen: a sound board on the card.
+      if (this.category === 'music' || this.category === 'placeSounds') {
+        el.removeAttribute('data-inspect');
+        el.removeAttribute('title');
+        mountSoundBoard(el, this.category, id);
         continue;
       }
       const view: View = { element: el, preview: buildPreview(this.category, id, this.settings) };
@@ -604,14 +612,6 @@ export class LabApp {
     if (pose) {
       this.settings.pose = pose.dataset['pose'] as WorkerPoseMode;
       this.content.querySelectorAll('[data-pose]').forEach((b) => b.classList.toggle('on', b === pose));
-      return;
-    }
-
-    const listen = t.closest<HTMLElement>('[data-listen]');
-    if (listen) {
-      const id = listen.dataset['listen'] ?? '';
-      if (this.category === 'music') previewMusic(resolveVariant(MUSIC_SETS, id), 'war');
-      else demoAmbience(resolveVariant(PLACE_SOUND_STYLES, id));
       return;
     }
 
