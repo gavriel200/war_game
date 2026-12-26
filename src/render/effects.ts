@@ -1,5 +1,6 @@
 /** Short-lived visual feedback in the world (command pings, missiles in flight, hit puffs). */
 import {
+  BoxGeometry,
   CylinderGeometry,
   DodecahedronGeometry,
   Mesh,
@@ -80,6 +81,29 @@ interface Puff {
   rise: number;
 }
 
+/** A spark of a celebration burst: flies out, falls, fades. */
+interface Spark {
+  mesh: Mesh;
+  material: MeshBasicMaterial;
+  vx: number;
+  vy: number;
+  vz: number;
+  age: number;
+  life: number;
+}
+
+/** A burst waiting to go off (celebrations fire a few, one after another). */
+interface PendingBurst {
+  x: number;
+  y: number;
+  z: number;
+  colors: readonly number[];
+  at: number;
+}
+
+const SPARK_GEO = new BoxGeometry(0.16, 0.16, 0.16);
+const MAX_SPARKS = 260;
+
 interface Ping {
   mesh: Mesh;
   material: MeshBasicMaterial;
@@ -91,6 +115,9 @@ export class Effects {
   private readonly pings: Ping[] = [];
   private readonly missiles: Missile[] = [];
   private readonly puffs: Puff[] = [];
+  private readonly sparks: Spark[] = [];
+  private readonly bursts: PendingBurst[] = [];
+  private clock = 0;
 
   constructor(
     private readonly scene: Scene,
@@ -162,8 +189,92 @@ export class Effects {
     }
   }
 
+  /**
+   * A celebration over a building (user, 2026-12-26: when the founded town hall is done "should have
+   * like some particles, like really started"): three bursts of sparks in the team colour, gold and
+   * white, one after another high over it, and a ring of dust rolling out at its foot.
+   */
+  celebrate(pos: Vec2, height: number, team: number): void {
+    const y = terrainHeight(this.terrain, pos.x, pos.z) + height;
+    const colors = [team, 0xffd36b, 0xffffff, 0xffb347];
+    for (let i = 0; i < 3; i++)
+      this.bursts.push({
+        x: pos.x + (i - 1) * 2.2,
+        y: y + (i === 1 ? 1.5 : 0),
+        z: pos.z + (i === 1 ? -1 : 0.8),
+        colors,
+        at: this.clock + i * 0.45,
+      });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.dustCloud({ x: pos.x + Math.cos(a) * 4.5, z: pos.z + Math.sin(a) * 4.5 }, 1.2, 2, 0xd8c8a0);
+    }
+    this.spawnPing(pos, 0xffd36b, 5);
+  }
+
+  private burst(b: PendingBurst): void {
+    for (let i = 0; i < 70 && this.sparks.length < MAX_SPARKS; i++) {
+      // Even out over a sphere, a little more upward.
+      const u = Math.random() * 2 - 1;
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(1 - u * u);
+      const speed = 4 + Math.random() * 3;
+      const material = new MeshBasicMaterial({
+        color: b.colors[i % b.colors.length] ?? 0xffffff,
+        transparent: true,
+        depthWrite: false,
+      });
+      const mesh = new Mesh(SPARK_GEO, material);
+      mesh.position.set(b.x, b.y, b.z);
+      this.scene.add(mesh);
+      this.sparks.push({
+        mesh,
+        material,
+        vx: r * Math.cos(a) * speed,
+        vy: u * speed + 2,
+        vz: r * Math.sin(a) * speed,
+        age: 0,
+        life: 1.4 + Math.random() * 0.8,
+      });
+    }
+  }
+
+  private updateSparks(dt: number): void {
+    this.clock += dt;
+    for (let i = this.bursts.length - 1; i >= 0; i--) {
+      const b = this.bursts[i];
+      if (b && b.at <= this.clock) {
+        this.burst(b);
+        this.bursts.splice(i, 1);
+      }
+    }
+    let alive = 0;
+    for (const s of this.sparks) {
+      s.age += dt;
+      const t = s.age / s.life;
+      if (t >= 1) {
+        this.scene.remove(s.mesh);
+        s.material.dispose();
+        continue;
+      }
+      s.vy -= 6 * dt;
+      const drag = 1 - 1.2 * dt;
+      s.vx *= drag;
+      s.vz *= drag;
+      s.mesh.position.x += s.vx * dt;
+      s.mesh.position.y += s.vy * dt;
+      s.mesh.position.z += s.vz * dt;
+      s.mesh.rotation.x += dt * 6;
+      s.mesh.rotation.y += dt * 4;
+      s.material.opacity = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      this.sparks[alive++] = s;
+    }
+    this.sparks.length = alive;
+  }
+
   update(dt: number): void {
     this.updateMissiles(dt);
+    this.updateSparks(dt);
     let alive = 0;
     for (const ping of this.pings) {
       ping.age += dt;

@@ -23,9 +23,14 @@ const world = import.meta.env.DEV
   : undefined;
 const picked = await loadActiveDesign();
 const design = import.meta.env.DEV ? designWithTrials(picked, window.location.search) : picked;
+// A new game founds the town from one worker (user, 2026-12-26); ?start=settled (and the demos)
+// begin with the hall built, a Wood Store and three workers.
+const startParams = new URLSearchParams(window.location.search);
+const settled = startParams.get('start') === 'settled' || startParams.has('demo');
 const game = new Game(container, design, {
   ...(layout ? { layout } : {}),
   ...(world ? { world } : {}),
+  start: settled ? 'settled' : 'founding',
 });
 game.start();
 // First launch: choose your color, banner and symbol (not on dev/test URLs, which set their own).

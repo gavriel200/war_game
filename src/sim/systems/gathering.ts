@@ -10,8 +10,15 @@
  * full, a gatherer who can't put its load away leaves it in a pile by the
  * store.
  */
-import { footprintOf } from '../buildings';
-import { FOREST_RULES, INTERACTION_MARGIN, RESOURCE_NODE_DEFS, secondsToTicks, UNIT_DEFS } from '../config';
+import { footprintOf, isSite, siteCost } from '../buildings';
+import {
+  FOREST_RULES,
+  INTERACTION_MARGIN,
+  RESOURCE_NODE_DEFS,
+  RESOURCE_TYPES,
+  secondsToTicks,
+  UNIT_DEFS,
+} from '../config';
 import { areaOf, resourceArea } from '../areas';
 import { copyVec2, distanceSq, type Vec2 } from '../core/vec2';
 import { findDropoff, storageFree, storeInto } from '../storage';
@@ -58,7 +65,7 @@ export function gatheringSystem(world: World): void {
 
 function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
   // Storage full: stop gathering (keep any cargo) until there's room again.
-  if (task.phase !== 'toDropoff' && storageFree(world, unit.owner, task.resource) <= 0) {
+  if (task.phase !== 'toDropoff' && roomFor(world, unit.owner, task.resource) <= 0) {
     stopForFullStorage(world, unit, task);
     return;
   }
@@ -113,7 +120,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
     case 'toDropoff': {
       const dropoff = findDropoff(world, unit.owner, task.resource, unit.pos);
       if (!dropoff) {
-        unit.task = { kind: 'idle' };
+        deliverToSite(world, unit, task);
         return;
       }
       const footprint = footprintOf(dropoff);
@@ -125,7 +132,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
           dropGoods(world, unit.cargo.resource, unit.cargo.amount, unit.pos);
           unit.cargo = null;
         }
-        if (storageFree(world, unit.owner, task.resource) <= 0) stopForFullStorage(world, unit, task);
+        if (roomFor(world, unit.owner, task.resource) <= 0) stopForFullStorage(world, unit, task);
         else {
           task.phase = 'toNode';
           preferLoose(world, unit, task);
@@ -136,6 +143,75 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
       return;
     }
   }
+}
+
+/**
+ * No store to take the load to (a town being founded: user, 2026-12-26: "you chop wood then bring
+ * it straight to the base building"): the load goes to the nearest of the player's sites that
+ * still needs it; once that site has everything, the gatherer builds it, then goes back to work.
+ */
+function deliverToSite(world: World, unit: Unit, task: GatherTask): void {
+  const site = siteNeeding(world, unit, task.resource);
+  if (!site) {
+    unit.task = { kind: 'idle' };
+    return;
+  }
+  const result = approach(world, unit, footprintOf(site), site.pos, INTERACTION_MARGIN + 0.6);
+  if (result === 'stuck') {
+    unit.task = { kind: 'idle' };
+    return;
+  }
+  if (result !== 'arrived') return;
+  const cargo = unit.cargo;
+  if (cargo) {
+    const need = (siteCost(site)[cargo.resource] ?? 0) - site.delivered[cargo.resource];
+    const put = Math.min(cargo.amount, Math.max(0, need));
+    site.delivered[cargo.resource] += put;
+    cargo.amount -= put;
+    if (cargo.amount <= 0) unit.cargo = null;
+    else {
+      // More than the site needs: left on the ground by it.
+      dropGoods(world, cargo.resource, cargo.amount, unit.pos);
+      unit.cargo = null;
+    }
+  }
+  const cost = siteCost(site);
+  const supplied = RESOURCE_TYPES.every((r) => site.delivered[r] >= (cost[r] ?? 0));
+  if (supplied && UNIT_DEFS[unit.kind].builds) {
+    unit.resume = task;
+    task.phase = 'toNode';
+    unit.task = { kind: 'build', buildingId: site.id, phase: 'wait', sourceId: null };
+    unit.path = null;
+    return;
+  }
+  task.phase = 'toNode';
+}
+
+/** Room for `resource`: free space in the stores, or (no store yet) what the player's sites still need. */
+function roomFor(world: World, owner: PlayerId, resource: ResourceType): number {
+  const free = storageFree(world, owner, resource);
+  if (free > 0) return free;
+  let need = 0;
+  for (const b of world.buildings.values())
+    if (b.owner === owner && isSite(b))
+      need += Math.max(0, (siteCost(b)[resource] ?? 0) - b.delivered[resource]);
+  return need;
+}
+
+/** The nearest of the unit owner's sites still short of `resource`. */
+function siteNeeding(world: World, unit: Unit, resource: ResourceType): Building | null {
+  let best: Building | null = null;
+  let bestD = Infinity;
+  for (const b of world.buildings.values()) {
+    if (b.owner !== unit.owner || !isSite(b)) continue;
+    if ((siteCost(b)[resource] ?? 0) - b.delivered[resource] <= 0) continue;
+    const d = distanceSq(unit.pos, b.pos);
+    if (d < bestD) {
+      bestD = d;
+      best = b;
+    }
+  }
+  return best;
 }
 
 function stopForFullStorage(world: World, unit: Unit, task: GatherTask): void {

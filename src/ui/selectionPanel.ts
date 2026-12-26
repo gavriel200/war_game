@@ -534,7 +534,7 @@ function upgradeRow(b: BuildingDetail): string {
   return `
     <div class="sel-actions">
       ${level}
-      <button class="sel-action" data-action="upgrade" data-building="${b.id}" ${!n.locked ? '' : 'disabled'} ${tipAttr({ title: `Upgrade to level ${roman(n.level)}`, body: `Brings ${n.gives}. Builders bring the materials and build it: ${n.seconds} s with one.`, extra: costHtml(n.cost), ...(n.locked ? { warn: `Needs research: ${n.locked}` } : n.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }) })}>
+      <button class="sel-action" data-action="upgrade" data-building="${b.id}" ${!n.locked && !n.hallNeeded ? '' : 'disabled'} ${tipAttr({ title: `Upgrade to level ${roman(n.level)}`, body: `Brings ${n.gives}. Builders bring the materials and build it: ${n.seconds} s with one.`, extra: costHtml(n.cost), ...(n.locked ? { warn: `Needs research: ${n.locked}` } : n.hallNeeded ? { warn: `Upgrade the town hall to level ${roman(n.hallNeeded)} first: nothing outgrows the hall` } : n.affordable ? {} : { warn: 'Not enough in storage yet: builders will wait for it' }) })}>
         <span>${glyph('⬆')} Upgrade to ${roman(n.level)}</span>${costHtml(n.cost)}
       </button>
     </div>`;

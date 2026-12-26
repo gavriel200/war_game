@@ -37,7 +37,12 @@ function setup() {
     ['scriptorium', 0, -14],
     ['guildHall', -14, 14],
   ];
-  for (const [kind, x, z] of spots) halls[kind] = spawnBuilding(world, kind, 0, { x, z });
+  // Research buildings as high as the hall (a topic needs its building at its hall level).
+  for (const [kind, x, z] of spots) {
+    const b = spawnBuilding(world, kind, 0, { x, z });
+    b.level = hall.level;
+    halls[kind] = b;
+  }
   const scholar = spawnUnit(world, 'worker', 0, { x: 0, z: 6 });
   const store = spawnBuilding(world, 'storehouse', 0, { x: 14, z: 12 });
   store.accepts = ['wood', 'stone', 'gold'];
@@ -136,12 +141,13 @@ describe('tech tree', () => {
   });
 
   it('population and unlocks', () => {
-    const { world, hall, at } = setup();
+    const { world, at } = setup();
     const pop = populationCap(world, 0);
-    research(world, hall, 'longhouse');
+    // Longhouses and roads are learned at the Builder's Yard (the hall teaches building unlocks).
+    research(world, at('longhouse'), 'longhouse');
     expect(populationCap(world, 0)).toBe(pop + 4);
     expect(canBuild(world, 0, 'roadDirt')).toBe(false);
-    research(world, hall, 'dirtRoads');
+    research(world, at('dirtRoads'), 'dirtRoads');
     expect(canBuild(world, 0, 'roadDirt')).toBe(true);
     research(world, at('joinery'), 'joinery');
     expect(isUnlocked(world, 0, 'levelII')).toBe(true);
@@ -274,8 +280,8 @@ describe('town hall levels', () => {
   it("a building's own levels open more skills to study there (the woodcutters' sawpits, the yard's lofts)", () => {
     const { world, at } = setup();
     const lodge = at('sawpits');
+    lodge.level = 1;
     expect(lodge.kind).toBe('woodcutters');
-    expect(lodge.level).toBe(1);
     expect(techState(world, 0, 'sawpits')).toBe('needsBuilding');
     startResearch(world, lodge, 'sawpits');
     expect(lodge.research).toEqual([]);
@@ -286,6 +292,7 @@ describe('town hall levels', () => {
     expect(unitStat(world, 0, 'builder', 'buildRate')).toBeCloseTo(rate * 1.15);
     // The next is the yard's, and needs the yard at III.
     const yard = at('timberLofts');
+    yard.level = 1;
     expect(yard.kind).toBe('builderYard');
     expect(techState(world, 0, 'timberLofts')).toBe('needsBuilding');
     yard.level = 3;
@@ -323,7 +330,7 @@ describe('town hall levels', () => {
     runTicks(world, 1);
     expect(scholar.task.kind).toBe('idle');
     expect(populationCap(world, 0)).toBe(pop + level2.population);
-    expect(techState(world, 0, 'longhouse')).toBe('available');
+    expect(techState(world, 0, 'wallwrights')).toBe('available');
     expect(techState(world, 0, 'greatLonghouse')).toBe('needsHall');
   });
 
@@ -349,6 +356,7 @@ describe('research slots', () => {
   it('a research building studies more topics as it levels up; each topic needs learners of its own', () => {
     const { world, at } = setup();
     const lodge = at('sharpAxes');
+    lodge.level = 1;
     const research = (tech: TechId) =>
       enqueueCommand(world, { type: 'research', playerId: 0, buildingId: lodge.id, tech });
     research('sharpAxes');
@@ -388,7 +396,8 @@ describe('dev unlock all', () => {
 describe('building straight at a level', () => {
   it('needs the levels researched; the site costs and takes all the levels up to it', () => {
     const world = createTestWorld();
-    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
+    // A level-II hall: nothing is placed above the hall's level.
+    spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 }).level = 2;
     const worker = spawnUnit(world, 'worker', 0, { x: 10, z: 4 });
     const place = (): void => {
       enqueueCommand(world, {

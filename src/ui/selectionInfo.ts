@@ -43,6 +43,7 @@ import { investedCost } from '../sim/dismantle';
 import { scaleCost } from '../sim/cost';
 import { moveBlocker } from '../sim/moveBuilding';
 import {
+  hallAllowsLevel,
   isUnlocked,
   playerStat,
   TECH_DEFS,
@@ -195,6 +196,8 @@ export interface BuildingDetail {
       gives: string;
       /** The research it still needs (its name), or null if it can be ordered. */
       locked: string | null;
+      /** The town hall level it waits for (nothing outgrows the hall), or null. */
+      hallNeeded: number | null;
     } | null;
     /** 0–1 while upgrading, else null. */
     progress: number | null;
@@ -730,6 +733,8 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
                 nextLevel.unlock && !isUnlocked(world, owner, nextLevel.unlock)
                   ? unlockName(nextLevel.unlock)
                   : null,
+              // Nothing outgrows the town hall: the hall level this one waits for, if any.
+              hallNeeded: hallAllowsLevel(world, building, building.level + 1) ? null : building.level + 1,
             }
           : null,
         progress:

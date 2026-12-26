@@ -67,6 +67,8 @@ describe('resources live in buildings', () => {
 
   it('storehouses upgrade once researched, each level adding room', () => {
     const world = createTestWorld();
+    // A hall high enough for every level (nothing outgrows the hall).
+    spawnBuilding(world, 'townHall', 0, { x: -30, z: -30 }).level = 5;
     const store = spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
     store.accepts = ['wood'];
     const levels = BUILDING_DEFS.storehouse.levels!;

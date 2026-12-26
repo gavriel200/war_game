@@ -40,6 +40,7 @@ import {
   UNIT_DEFS,
 } from '../sim/config';
 import { createScenario } from '../sim/scenario';
+import type { StartKind } from '../sim/placement';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type {
@@ -64,6 +65,7 @@ import {
   TECH_IDS,
   type TechId,
   techState,
+  topicBuildingLevel,
 } from '../sim/tech';
 import { addCosts } from '../sim/cost';
 import { researchSlots } from '../sim/buildings';
@@ -342,7 +344,7 @@ function researchView(world: World): ResearchView {
           progress: researching ? researching.progress / secondsToTicks(def.seconds) : 0,
           stalled: researching?.stalled ?? false,
           hallLevel: def.hallLevel ?? 1,
-          buildingLevel: def.buildingLevel ?? 1,
+          buildingLevel: topicBuildingLevel(id),
           building: b.name,
           blocked: blockedAt(world, b.at),
         };
@@ -445,7 +447,7 @@ export class Game {
   constructor(
     private readonly container: HTMLElement,
     design: ActiveDesign,
-    options: { seed?: number; layout?: MapLayoutId; world?: World } = {},
+    options: { seed?: number; layout?: MapLayoutId; world?: World; start?: StartKind } = {},
   ) {
     // World Colors: every model built from here on is painted with the pick's materials.
     setColorSwap(design.worldColors.swap);
@@ -460,6 +462,7 @@ export class Game {
         options.layout ?? DEFAULT_MAP_LAYOUT,
         options.seed ?? 1,
         (loadArms() ?? DEFAULT_ARMS).color,
+        options.start ?? 'founding',
       );
     this.ctx = createSceneContext(container, design.worldColors.light);
     this.dayNight = new DayNight(this.ctx.scene, this.ctx.sun, this.ctx.hemi, this.ctx.sky, this.ctx.day);
@@ -1448,7 +1451,15 @@ export class Game {
         if (this.time - this.lastStorageNotice[event.resource] > 6) {
           this.lastStorageNotice[event.resource] = this.time;
           const r = event.resource;
-          this.hud.notify(`${RESOURCE_ICONS[r]} ${resourceName(r)} storage full: gathering stopped`, 'warn');
+          const anyStore = [...this.world.buildings.values()].some(
+            (b) => b.owner === LOCAL_PLAYER && b.complete && BUILDING_DEFS[b.kind].dropOff.includes(r),
+          );
+          this.hud.notify(
+            anyStore
+              ? `${RESOURCE_ICONS[r]} ${resourceName(r)} storage full: gathering stopped`
+              : `${RESOURCE_ICONS[r]} Nowhere to keep ${resourceName(r).toLowerCase()}: build a store (Build tab, B)`,
+            'warn',
+          );
         }
       }
       if (event.type === 'researchComplete' && event.playerId === LOCAL_PLAYER) {
@@ -1464,7 +1475,12 @@ export class Game {
       }
       if (event.type === 'buildingComplete' && event.playerId === LOCAL_PLAYER) {
         const building = this.world.buildings.get(event.buildingId);
-        if (building && !building.line)
+        if (building?.kind === 'townHall') {
+          // The town founded (a new game's first building): a celebration over the hall.
+          this.effects.celebrate(building.pos, 8, getPlayer(this.world, building.owner).color);
+          this.hud.notify('<b>Your town is founded!</b> Next: a Wood Store to keep what you gather', 'done');
+          play('horn');
+        } else if (building && !building.line)
           this.hud.notify(`<b>${buildingName(building.kind)}</b> finished`, 'done');
       }
       if (event.type === 'unitReady' && event.playerId === LOCAL_PLAYER) {
