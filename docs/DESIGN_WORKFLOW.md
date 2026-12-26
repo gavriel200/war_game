@@ -62,3 +62,12 @@ in `history` with Claude's `resolution`.
    and `ActiveDesign` in `src/design/design.ts`.
 3. Add a preview builder case in `src/lab/previews.ts`.
 4. Use `design.<thing>` wherever the game renders it.
+
+## Questions page
+
+Not every choice is a look. Questions about how something should work (and checks on features
+already built) go on the Questions page, `/questions.html`, linked from the lab's header. Claude
+writes them in `design/questions.json` (sections, options, a suggested option, "In the game" for
+built features); the user picks, writes notes, or presses **You decide**, and the page saves to
+`design/answers.json`. `npm run questions -- status | answers | open | done <id>...` reads them and
+archives handled ones to `design/questions-history.json`.

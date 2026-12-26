@@ -1,0 +1,338 @@
+/* The Questions page (questions.html): the Design Lab's colours, a reading layout. */
+:root {
+  --bg: #1d1813;
+  --panel: #28211a;
+  --panel-2: #312820;
+  --line: rgba(214, 178, 112, 0.22);
+  --line-strong: rgba(214, 178, 112, 0.55);
+  --text: #f3e7cf;
+  --muted: #b9a888;
+  --accent: #ffd36b;
+  --good: #7ddc5a;
+  --bad: #ff8a6b;
+  --nav-w: 250px;
+  --top-h: 58px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.q-top {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--top-h);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.q-brand {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.q-brand span {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.q-how {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.q-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.q-bar {
+  width: 120px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.q-bar i {
+  display: block;
+  height: 100%;
+  background: var(--good);
+}
+
+.q-filter {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.q-status {
+  min-width: 90px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.q-status.good {
+  color: var(--good);
+}
+
+.q-status.bad {
+  color: var(--bad);
+}
+
+.q-link {
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.q-nav {
+  position: fixed;
+  top: var(--top-h);
+  bottom: 0;
+  left: 0;
+  width: var(--nav-w);
+  overflow-y: auto;
+  padding: 12px 8px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+.q-nav-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  margin-bottom: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.q-nav-item:hover {
+  background: var(--panel-2);
+}
+
+.q-nav-item em {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.q-nav-item.done em {
+  color: var(--good);
+}
+
+.q-content {
+  position: fixed;
+  top: var(--top-h);
+  bottom: 0;
+  left: var(--nav-w);
+  right: 0;
+  overflow-y: auto;
+  padding: 24px 32px 80px;
+}
+
+.q-intro,
+.q-section {
+  max-width: 900px;
+}
+
+.q-intro {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.q-section h2 {
+  margin: 28px 0 4px;
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.q-blurb {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.q-card {
+  margin: 12px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.q-card.answered {
+  border-left-color: var(--good);
+}
+
+.q-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.q-card h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+}
+
+.q-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.q-tag.built {
+  color: var(--accent);
+}
+
+.q-done {
+  display: none;
+  color: var(--good);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.q-card.answered .q-done {
+  display: inline;
+}
+
+.q-context {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.q-context p {
+  margin: 8px 0;
+}
+
+.q-context ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.q-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.q-opt {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.q-opt:hover {
+  border-color: var(--line-strong);
+}
+
+.q-opt.on {
+  border-color: var(--accent);
+  background: #3d3020;
+}
+
+.q-mark {
+  color: var(--accent);
+}
+
+.q-opt-text small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.q-rec {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(125, 220, 90, 0.15);
+  color: var(--good);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.q-foot {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.q-foot textarea {
+  flex: 1;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.q-delegate {
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.q-delegate.on {
+  border-color: var(--good);
+  color: var(--good);
+}

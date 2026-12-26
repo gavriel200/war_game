@@ -17,6 +17,7 @@
     "perf": "vitest run --config vitest.perf.config.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "design": "node --disable-warning=ExperimentalWarning tools/design.ts",
+    "questions": "node --disable-warning=ExperimentalWarning tools/questions.ts",
     "trials": "vitest run --config vitest.trials.config.ts"
   },
   "dependencies": {
