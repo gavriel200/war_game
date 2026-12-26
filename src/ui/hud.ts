@@ -7,6 +7,8 @@
  */
 import { glyph } from './glyphs';
 import type { Goal, GoalFocus } from './goals';
+import type { EdgeMarker } from './edgeMarkers';
+import type { Vec2 } from '../sim/core/vec2';
 import type { AlarmMode } from '../sim/types';
 import type { WorkforceView } from './workforce';
 import type { RulesView } from './rules';
@@ -95,6 +97,8 @@ export interface HudEvents {
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
   /** First steps: "Show me" on the goal being worked on. */
   onGoalShow: (focus: GoalFocus) => void;
+  /** A Ctrl marker at the screen edge was clicked: look at what it points to. */
+  onEdgeMarker: (pos: Vec2) => void;
   onSelectUnits: (ids: readonly number[]) => void;
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
@@ -201,6 +205,8 @@ export class Hud {
   private readonly goalsEl: HTMLElement;
   private lastAlertSound = -1e9;
   private goalsHtml = '';
+  private readonly edgeEls: HTMLElement[] = [];
+  private edgeItems: readonly EdgeMarker[] = [];
   /** The goal being worked on (its Show me), and how many were done when last drawn (-1: none yet). */
   private goalNow: Goal | null = null;
   private goalsDone = -1;
@@ -329,6 +335,11 @@ export class Hud {
     this.selectBox = this.ref('box');
     this.floaters = this.ref('floaters');
     this.markers = this.ref('markers');
+    this.markers.addEventListener('click', (e) => {
+      const node = (e.target as HTMLElement).closest<HTMLElement>('.hud-edge');
+      const m = node ? this.edgeItems[Number(node.dataset['index'])] : undefined;
+      if (m) events.onEdgeMarker(m.pos);
+    });
     this.groupsBar = this.ref('groups');
     this.groupsBar.addEventListener('click', (e) => {
       const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-group]');
@@ -515,6 +526,33 @@ export class Hud {
       if (node.textContent !== label.text) node.textContent = label.text;
       if (node.dataset['kind'] !== label.kind) node.dataset['kind'] = label.kind;
       node.style.transform = `translate(${Math.round(label.x)}px, ${Math.round(label.y)}px) translate(-50%, -100%)`;
+    });
+  }
+
+  /**
+   * Ctrl highlights out of view (ui/edgeMarkers.ts): a marker at the screen edge with an arrow
+   * toward each, clickable. Pooled elements.
+   */
+  setEdgeMarkers(list: readonly EdgeMarker[] | null): void {
+    const items = list ?? [];
+    this.edgeItems = items;
+    while (this.edgeEls.length < items.length) {
+      const node = el('button', 'hud-edge');
+      node.dataset['index'] = String(this.edgeEls.length);
+      node.innerHTML = '<span class="hud-edge-arrow">➤</span><span class="hud-edge-text"></span>';
+      this.markers.appendChild(node);
+      this.edgeEls.push(node);
+    }
+    this.edgeEls.forEach((node, i) => {
+      const m = items[i];
+      node.classList.toggle('hidden', !m);
+      if (!m) return;
+      const text = node.lastElementChild as HTMLElement;
+      if (text.textContent !== m.text) text.textContent = m.text;
+      if (node.dataset['kind'] !== m.kind) node.dataset['kind'] = m.kind;
+      (node.firstElementChild as HTMLElement).style.transform = `rotate(${m.angle.toFixed(2)}rad)`;
+      const dx = m.align === 'left' ? '0' : m.align === 'right' ? '-100%' : '-50%';
+      node.style.transform = `translate(${Math.round(m.x)}px, ${Math.round(m.y)}px) translate(${dx}, -50%)`;
     });
   }
 

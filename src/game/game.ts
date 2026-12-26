@@ -90,7 +90,20 @@ import { researchSlots, siteCost } from '../sim/buildings';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { type AlertArrow, Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
-import { computeHighlights, type Highlight } from '../ui/highlights';
+import { computeHighlights, type Highlight, type HighlightKind } from '../ui/highlights';
+import { edgeMarkers, onScreen, type ProjectedMark, type ViewRect } from '../ui/edgeMarkers';
+
+/** What one off-screen mark is called when it has no label of its own. */
+const HIGHLIGHT_NAMES: Record<HighlightKind, string> = {
+  idle: 'idle',
+  blueprint: 'needs builders',
+  building: 'building',
+  full: 'store full',
+  paused: 'research paused',
+  wood: 'forest',
+  stone: 'stone field',
+  gold: 'gold vein',
+};
 import { HighlightOverlay } from '../render/highlightOverlay';
 import { ControlGroups } from '../input/controlGroups';
 import { villagerName } from '../ui/names';
@@ -600,6 +613,7 @@ export class Game {
           this.input.startPlacement(kind, store ?? null, level ?? 1);
         },
         onGoalShow: (focus) => this.showGoal(focus),
+        onEdgeMarker: (pos) => this.camera.jumpTo(pos),
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
         onForestRules: (rules) => this.issue({ type: 'setForestRules', playerId: LOCAL_PLAYER, ...rules }),
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
@@ -1244,6 +1258,7 @@ export class Game {
         this.marks = null;
         this.highlightOverlay.update(null, 0);
         this.hud.setMarkers(null);
+        this.hud.setEdgeMarkers(null);
       }
       return;
     }
@@ -1254,13 +1269,29 @@ export class Game {
     }
     this.highlightOverlay.update(this.marks, 0.5 + 0.5 * Math.sin(this.time * 4));
     const labels: MarkerLabel[] = [];
+    const projected: ProjectedMark[] = [];
+    // The map's part of the screen: under the top bar and its banners, above the dock.
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const view: ViewRect = { left: 0, top: 80, right: w, bottom: h - 110, width: w, height: h };
     for (const m of this.marks) {
-      if (!m.label) continue;
       const y = terrainHeight(this.world.terrain, m.pos.x, m.pos.z) + 1.2;
-      const screen = this.picker.worldToScreen(this.tmp.set(m.pos.x, y, m.pos.z));
-      if (screen) labels.push({ x: screen.x, y: screen.y, text: m.label, kind: m.kind });
+      const p = this.picker.projectNdc(this.tmp.set(m.pos.x, y, m.pos.z));
+      const mark: ProjectedMark = {
+        kind: m.kind,
+        name: m.label ?? HIGHLIGHT_NAMES[m.kind],
+        pos: m.pos,
+        ndcX: p.x,
+        ndcY: p.y,
+        behind: p.behind,
+      };
+      // Out of view: an edge marker instead (ui/edgeMarkers.ts).
+      projected.push(mark);
+      const screen = m.label ? onScreen(mark, view) : null;
+      if (screen && m.label) labels.push({ x: screen.x, y: screen.y, text: m.label, kind: m.kind });
     }
     this.hud.setMarkers(labels);
+    this.hud.setEdgeMarkers(edgeMarkers(projected, view));
   }
 
   /** Shows the Ctrl highlights as if Ctrl were held (dev URL `?highlight=1`). */
