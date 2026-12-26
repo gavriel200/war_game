@@ -85,6 +85,7 @@ import { setPeopleShape } from '../render/models/peopleShape';
 import { setMotionSet } from '../render/models/motionClips';
 import { advanceWind, setWindStrength } from '../render/wind';
 import { AmbientLife } from '../render/ambientLife';
+import { DayNight } from '../render/dayNight';
 import { PostRoutes } from '../render/postRoutes';
 import { firstSteps } from '../ui/goals';
 import { hoverName } from '../ui/hoverName';
@@ -461,6 +462,7 @@ export class Game {
         (loadArms() ?? DEFAULT_ARMS).color,
       );
     this.ctx = createSceneContext(container, design.worldColors.light);
+    this.dayNight = new DayNight(this.ctx.scene, this.ctx.sun, this.ctx.hemi, this.ctx.sky, this.ctx.day);
     this.highlighter = new Highlighter(
       this.ctx.renderer,
       this.ctx.scene,
@@ -874,7 +876,8 @@ export class Game {
       this.navOverlay.refresh();
     }
 
-    updateSun(this.ctx.sun, this.camera.focus, this.camera.viewDistance);
+    const sunAt = this.dayNight.update(this.world.tick * TICK_SECONDS);
+    updateSun(this.ctx.sun, this.camera.focus, this.camera.viewDistance, sunAt ?? undefined);
     this.ctx.sky.position.copy(this.ctx.camera.position);
     this.highlighter.setTargets(this.view.highlightTargets(this.selection, this.input.hover));
     // Count the whole frame (the scene, then the outline and the copy to the canvas),
@@ -925,6 +928,10 @@ export class Game {
     }
     this.hud.setTaskIcons(list);
   }
+
+  /** Day and night (render/dayNight.ts): a setting, off by default; `?daynight=1` forces it. */
+  private dayNight!: DayNight;
+  dayNightForced = false;
 
   /** Seconds since the first-steps goals were last checked. */
   private goalsClock = 1;
@@ -1147,6 +1154,12 @@ export class Game {
   }
 
   /** Shows the Ctrl highlights as if Ctrl were held (dev URL `?highlight=1`). */
+  /** Dev: day and night on whatever the setting says (`?daynight=1`). */
+  forceDayNight(): void {
+    this.dayNightForced = true;
+    this.dayNight.enabled = true;
+  }
+
   showHighlights(on: boolean): void {
     this.ctrlHeld = on;
   }
@@ -1814,6 +1827,7 @@ export class Game {
   private applySettings(s: PlayerSettings): void {
     this.settings = s;
     setVolume(s.volume);
+    this.dayNight.enabled = s.dayNight || this.dayNightForced;
     saveSettings(s);
     this.hud.applySettings(s);
     this.camera.edgePan = s.edgePan;

@@ -153,6 +153,9 @@ export class GameMenu {
       case 'tips':
         this.setSettings({ ...s.settings, tooltips: value === '1' });
         break;
+      case 'daynight':
+        this.setSettings({ ...s.settings, dayNight: value === '1' });
+        break;
       case 'vol':
         this.setSettings({ ...s.settings, volume: Number(value) });
         break;
@@ -266,6 +269,7 @@ function settingsHtml(s: GameMenuState): string {
         })),
       )}
       ${onOff('FPS meter', 'fps', s.fps)}
+      ${onOff('Day and night', 'daynight', set.dayNight)}
       <div class="gm-section">Interface</div>
       ${choice(
         'Panel size',

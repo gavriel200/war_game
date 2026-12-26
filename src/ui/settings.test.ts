@@ -12,7 +12,14 @@ describe('parseSettings', () => {
     const s = parseSettings(
       JSON.stringify({ uiScale: 1.15, edgePan: false, panSpeed: 'warp', tooltips: 'x', volume: 0.7 }),
     );
-    expect(s).toEqual({ uiScale: 1.15, edgePan: false, panSpeed: 'normal', tooltips: true, volume: 0.5 });
+    expect(s).toEqual({
+      uiScale: 1.15,
+      edgePan: false,
+      panSpeed: 'normal',
+      tooltips: true,
+      volume: 0.5,
+      dayNight: false,
+    });
   });
 
   it('rejects a scale that is not offered', () => {

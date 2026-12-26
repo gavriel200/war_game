@@ -16,6 +16,8 @@ export interface PlayerSettings {
   readonly tooltips: boolean;
   /** UI sounds' volume (0 silent – 1). */
   readonly volume: number;
+  /** The light goes round a day and a night (render only). */
+  readonly dayNight: boolean;
 }
 
 export const UI_SCALES: readonly number[] = [0.85, 1, 1.15, 1.3];
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   panSpeed: 'normal',
   tooltips: true,
   volume: 0.5,
+  dayNight: false,
 };
 
 const KEY = 'war-game.settings';
@@ -51,6 +54,7 @@ export function parseSettings(raw: string | null): PlayerSettings {
     edgePan: typeof d['edgePan'] === 'boolean' ? d['edgePan'] : DEFAULT_SETTINGS.edgePan,
     panSpeed,
     tooltips: typeof d['tooltips'] === 'boolean' ? d['tooltips'] : DEFAULT_SETTINGS.tooltips,
+    dayNight: typeof d['dayNight'] === 'boolean' ? d['dayNight'] : DEFAULT_SETTINGS.dayNight,
     volume:
       typeof d['volume'] === 'number' && VOLUMES.includes(d['volume'])
         ? d['volume']
