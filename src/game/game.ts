@@ -90,7 +90,7 @@ import { firstSteps } from '../ui/goals';
 import { hoverName } from '../ui/hoverName';
 import { TownLife } from '../render/townLife';
 import type { Vec2 } from '../sim/core/vec2';
-import { type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
+import { activityOf, type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
 import {
   bannerPicture,
   FLAG_SYMBOLS,
@@ -827,6 +827,7 @@ export class Game {
     this.siteDust(dt);
     this.updatePostRoutes();
     this.updateHoverName(dt);
+    this.updateTaskIcons();
     this.goalsClock += dt;
     if (this.goalsClock >= 1) {
       this.goalsClock = 0;
@@ -884,6 +885,28 @@ export class Game {
    * A frame with the strategic map open: the sim, input, fog and HUD run;
    * nothing 3D is posed or drawn (the map covers it), the cheapest view.
    */
+  private readonly taskScratch = new Vector3();
+  private readonly taskIcons: { x: number; y: number; activity: string; label: string }[] = [];
+
+  /** A small icon over each selected person (up to 12) saying what they are doing. */
+  private updateTaskIcons(): void {
+    const list = this.taskIcons;
+    list.length = 0;
+    for (const id of this.selection.unitIds()) {
+      if (list.length >= 12) break;
+      const u = this.world.units.get(id);
+      if (!u || u.owner !== LOCAL_PLAYER) continue;
+      const anchor = this.view.unitAnchor(id, this.taskScratch);
+      if (!anchor) continue;
+      anchor.y += 0.6;
+      const at = this.picker.worldToScreen(anchor);
+      if (!at) continue;
+      const { activity, label } = activityOf(this.world, u);
+      list.push({ x: at.x, y: at.y, activity, label });
+    }
+    this.hud.setTaskIcons(list);
+  }
+
   /** Seconds since the first-steps goals were last checked. */
   private goalsClock = 1;
 

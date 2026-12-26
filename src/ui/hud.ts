@@ -15,7 +15,7 @@ import type { TechId } from '../sim/tech';
 import type { BuildingKind, Cost, ResourceType, RouteMode, ForestRules } from '../sim/types';
 import { formatGameTime, resourceName } from './describe';
 import { type BuildOffer, type DevCheat, Dock, type ResearchView } from './dock';
-import { POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './icons';
+import { activityIcon, POP_ICON, RESOURCE_ICONS, ROUTE_DIRECT_ICON, ROUTE_FAST_ICON } from './icons';
 import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
 import { installTooltips, setTip, tipAttr } from './tooltip';
@@ -196,6 +196,7 @@ export class Hud {
   private readonly floaters: HTMLElement;
   private readonly markers: HTMLElement;
   private readonly markerEls: HTMLElement[] = [];
+  private readonly taskEls: HTMLElement[] = [];
   private readonly groupsBar: HTMLElement;
   private lastGroups = '';
   private readonly selectionPanel: SelectionPanel;
@@ -476,6 +477,29 @@ export class Hud {
       if (node.textContent !== label.text) node.textContent = label.text;
       if (node.dataset['kind'] !== label.kind) node.dataset['kind'] = label.kind;
       node.style.transform = `translate(${Math.round(label.x)}px, ${Math.round(label.y)}px) translate(-50%, -100%)`;
+    });
+  }
+
+  /**
+   * What each selected person is doing, as a small icon over their head (user: "a unit's current
+   * task easy to see"). Pooled elements; the icon only re-renders when the activity changes.
+   */
+  setTaskIcons(icons: readonly { x: number; y: number; activity: string; label: string }[]): void {
+    while (this.taskEls.length < icons.length) {
+      const node = el('div', 'hud-task');
+      this.markers.appendChild(node);
+      this.taskEls.push(node);
+    }
+    this.taskEls.forEach((node, i) => {
+      const icon = icons[i];
+      node.classList.toggle('hidden', !icon);
+      if (!icon) return;
+      if (node.dataset['activity'] !== icon.activity) {
+        node.dataset['activity'] = icon.activity;
+        node.innerHTML = activityIcon(icon.activity);
+      }
+      if (node.title !== icon.label) node.title = icon.label;
+      node.style.transform = `translate(${Math.round(icon.x)}px, ${Math.round(icon.y)}px) translate(-50%, -100%)`;
     });
   }
 
