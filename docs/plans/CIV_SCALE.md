@@ -39,6 +39,7 @@ round the hall, which is only a picture today, becomes real). Population grows f
 ## 2. Upkeep: buildings that cost something every minute
 
 **Proposal.** Some buildings take a steady upkeep from the store:
+
 - Tavern: wood.
 - Chapel: gold.
 - Barracks and soldiers: gold, in soldiers' pay.
@@ -56,6 +57,7 @@ Trade (later) is the way to cover what your land lacks.
 ## 3. Mountain stone (a huge, slow stone source)
 
 **Proposal.** A new node, the **Mountain Rock**: a large outcrop grown into the hillsides.
+
 - It holds about 20× a stone deposit (5,000 stone).
 - It is mined at half speed per miner, with up to 8 miners at once round its sides.
 - It shrinks in visible steps as it is worked: a quarry face cut into it.
@@ -74,6 +76,7 @@ before it enters the game.
 Gold stays very finite: a few deposits a map.
 
 **Idea for later: mines into the ground.**
+
 - A **Mine** building is placed on a vein. Veins are found by prospecting, a scout or miner
   survey that shows hidden ore under the land.
 - It digs down by levels: the pit grows into a hole with a headframe.
@@ -138,6 +141,7 @@ Gold stays very finite: a few deposits a map.
 ## 6. The cart (and the settler cart)
 
 **Proposal.** A **Cart**, built at the Builder's Yard after the **Carts** research:
+
 - It holds 200 of any mix of resources (a worker carries 10–14).
 - It is slow and drawn by people.
 - It follows roads faster.
@@ -186,6 +190,7 @@ Its looks go to the lab first (handcart, ox wagon, covered wagon with horses).
 ## 8. Bows
 
 **Proposal.**
+
 - **Archery** research at the Throwing Range: slingers retrained there come out **Archers**
   (range 16 m, sight 15). They are a new unit, so their look goes to the lab first.
 - **Longbows** (later, hall level 4): archers reach 22 m and hit harder, but take longer to
