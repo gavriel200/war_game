@@ -27,6 +27,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       live: each weapon's swing or throw and its landing (club, spear, sling, javelin)
 - [x] Lab: Town Houses "Stages I–V" view: each hall level's finished town in turn, nothing built
       near the hall (fullest the level allows, or the hall alone)
+- [x] Town Houses (small web): houses closer, the town fills from the middle on every side
+      (ring by ring), fuller towns (houses per hall level 6/16/34/64/120, was 6/14/26/44/70)
 
 ## Now: the user's notes of 2026-12-26, second message (in this order)
 
@@ -308,8 +310,6 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Town Houses: with nothing built nearby every house grows behind the hall, none in front
-      (seen in the lab's Stages view): fix, or is it right? Ask the user
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,
       Javelin and "A fight" on the card; not heard by Claude), Town Houses (try the Dev tab's
       growth speed)
