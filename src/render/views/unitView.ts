@@ -9,7 +9,7 @@ import type { MilitiaVariant } from '../catalog/militia';
 import type { SledgeModel, SledgeVariant } from '../catalog/sledges';
 import { footprintOf } from '../../sim/buildings';
 import { Group, Mesh, MeshBasicMaterial, TetrahedronGeometry } from 'three';
-import { HAWK, INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS } from '../../sim/config';
+import { HAWK, INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS, WALLS } from '../../sim/config';
 import { lerp } from '../../sim/core/math';
 import { isLoose } from '../../sim/systems/looseGoods';
 import { harvestSeconds } from '../../sim/systems/gathering';
@@ -256,7 +256,7 @@ export class UnitView {
     const x = lerp(unit.prevPos.x, unit.pos.x, alpha);
     const z = lerp(unit.prevPos.z, unit.pos.z, alpha);
     const dip = groundDip(world, x, z);
-    this.root.position.set(x, terrainHeight(world.terrain, x, z) - dip, z);
+    this.root.position.set(x, terrainHeight(world.terrain, x, z) - dip + wallLift(unit), z);
     this.lastDip = dip;
     const dx = unit.pos.x - unit.prevPos.x;
     const dz = unit.pos.z - unit.prevPos.z;
@@ -275,7 +275,7 @@ export class UnitView {
     const x = lerp(unit.prevPos.x, unit.pos.x, alpha);
     const z = lerp(unit.prevPos.z, unit.pos.z, alpha);
     const dip = groundDip(world, x, z);
-    this.root.position.set(x, terrainHeight(world.terrain, x, z) - dip, z);
+    this.root.position.set(x, terrainHeight(world.terrain, x, z) - dip + wallLift(unit), z);
     this.updateHawk(unit, world, time);
     // Going down into or up out of a trench: clamber instead of walking.
     const climbing = dt > 0 && Math.abs(dip - this.lastDip) / dt > CLIMB_RATE;
@@ -470,4 +470,9 @@ function turnToward(from: number, to: number, maxStep: number): number {
   if (delta < -Math.PI) delta += Math.PI * 2;
   if (Math.abs(delta) <= maxStep) return to;
   return from + Math.sign(delta) * maxStep;
+}
+
+/** How high a unit stands above the ground: a guard on a wall-walk stands on its walk. */
+function wallLift(unit: Unit): number {
+  return unit.task.kind === 'wallGuard' && unit.task.phase === 'onWall' ? WALLS.walkHeight : 0;
 }

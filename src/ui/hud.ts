@@ -163,6 +163,7 @@ const HELP_HTML = `
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · one step back: leave placing / close a menu / deselect, then the game menu</dd>
     <dt><kbd>F10</kbd> · ☰</dt><dd>Game menu: pause, settings (graphics, panel size, camera), controls, new game (your color, banner, symbol)</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
+    <dt>Right-click a wall-walk</dt><dd>With soldiers selected: they go up and stand guard on it (throwers reach further from the height)</dd>
     <dt><kbd>C</kbd></dt><dd>War horn: call soldiers to arms (only as many as the enemy near needs); again to send them back to their posts</dd>
     <dt><kbd>L</kbd></dt><dd>Scouts (after Falconry): release the hawk: the scout stands still and sees much further for a while</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed ×½ to ×16 (or the buttons top right)</dd>

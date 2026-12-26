@@ -1402,6 +1402,15 @@ export const WALLS = {
   breachWidth: 2.4,
   gateAlarm: 14,
   gateCalm: 4,
+  /**
+   * Wall-walk guards: the lowest wall tier with a walk (3: wall-walk), how high its walk is (m:
+   * throwers reach further from it), how far apart guards stand along it, and how far a guard on
+   * the walk reaches down to strike someone at the foot (m).
+   */
+  walkTier: 3,
+  walkHeight: 2.2,
+  guardSpacing: 1.3,
+  guardReach: 1.6,
 } as const;
 
 /** Def for a line structure: no footprint of its own, never blocks, unlocked by research. */

@@ -29,7 +29,10 @@ const near: number[] = [];
  */
 export function separationSystem(world: World): void {
   // Units inside a building (retraining) take up no room outside.
-  const units = [...world.units.values()].filter((u) => !isInside(u));
+  // Guards up on a wall-walk stand on the wall, not among the crowd below.
+  const units = [...world.units.values()].filter(
+    (u) => !isInside(u) && !(u.task.kind === 'wallGuard' && u.task.phase === 'onWall'),
+  );
   let grid = grids.get(world);
   if (!grid) {
     grid = createSpatialGrid(world.terrain.size / 2, CELL);

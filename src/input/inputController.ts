@@ -13,6 +13,7 @@ import { lineCost, roadUpgradeShare } from '../sim/buildings';
 import type { Command } from '../sim/commands';
 import { POSTS, BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
 import type { Vec2 } from '../sim/core/vec2';
+import { wallWalkNear } from '../sim/walls';
 import { polylineLength } from '../sim/ground';
 import { canGather } from '../sim/systems/gathering';
 import { accepts } from '../sim/storage';
@@ -575,6 +576,16 @@ export class InputController {
     }
 
     const ground = picker.ground(x, y);
+    // Soldiers right-clicked onto your own wall-walk go up onto it and stand guard there.
+    if (
+      ground &&
+      unitIds.some((id) => (UNIT_DEFS[world.units.get(id)?.kind ?? 'worker'].damage ?? 0) > 0) &&
+      wallWalkNear(world, playerId, { x: ground.x, z: ground.z }, 1.2)
+    ) {
+      this.deps.issue({ type: 'manWall', playerId, unitIds, at: { x: ground.x, z: ground.z } });
+      effects.movePing(ground);
+      return;
+    }
     if (ground) {
       this.deps.issue({ type: 'move', playerId, unitIds, target: ground, route: this.deps.routeMode() });
       effects.movePing(ground);

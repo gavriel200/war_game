@@ -37,8 +37,24 @@ import { dismantleBuilding } from '../dismantle';
 import { footprintDistance } from '../footprint';
 import { unitStat } from '../tech';
 import { terrainHeight } from '../terrain';
-import type { AttackTask, BreachTask, Building, DrillTask, GarrisonTask, Unit } from '../types';
-import { breachAt, damageWall, enemyWallNear, nearestOnSegment, wallArmor, wallTier } from '../walls';
+import type {
+  AttackTask,
+  BreachTask,
+  Building,
+  DrillTask,
+  GarrisonTask,
+  Unit,
+  WallGuardTask,
+} from '../types';
+import {
+  breachAt,
+  damageWall,
+  enemyWallNear,
+  nearestOnSegment,
+  wallArmor,
+  wallTier,
+  wallWalkNear,
+} from '../walls';
 import { isInside, resumeWork, type World } from '../world';
 import { approach, moveAlong, withinReach } from './movement';
 import { unitSight } from '../hawks';
@@ -122,6 +138,10 @@ export function combatSystem(world: World): void {
     }
     if (unit.task.kind === 'garrison') {
       updateGarrison(world, unit, unit.task, scan);
+      continue;
+    }
+    if (unit.task.kind === 'wallGuard') {
+      updateWallGuard(world, unit, unit.task, scan);
       continue;
     }
     if (!fights(unit) || isInside(unit)) continue;
@@ -494,6 +514,49 @@ function updateGarrison(world: World, unit: Unit, task: GarrisonTask, scan: numb
     const reach =
       reachFrom(world, unit, top - terrainHeight(world.terrain, foe.pos.x, foe.pos.z)) *
       (1 + WATCHTOWER.reachBonus);
+    const d = gap(unit, foe);
+    if (d <= reach && d < bestD) {
+      best = foe;
+      bestD = d;
+      bestReach = reach;
+    }
+  }
+  if (best) strike(world, unit, best, bestD, bestReach);
+}
+
+/**
+ * A guard on the wall-walk (WallGuardTask): walks to the wall's foot, climbs up onto its spot,
+ * then fights from there; comes down if the wall under it is gone.
+ */
+function updateWallGuard(world: World, unit: Unit, task: WallGuardTask, scan: number): void {
+  if (task.phase === 'toWall') {
+    const result = moveAlong(world, unit, task.foot, 0.4);
+    if (result === 'arrived') {
+      task.phase = 'onWall';
+      unit.pos = { x: task.spot.x, z: task.spot.z };
+      unit.prevPos = { x: task.spot.x, z: task.spot.z };
+      unit.path = null;
+    } else if (result === 'stuck') unit.task = { kind: 'idle' };
+    return;
+  }
+  if ((world.tick + unit.id) % scan === 0 && !wallWalkNear(world, unit.owner, task.spot, 0.7)) {
+    // The wall was broken under it: down to the foot.
+    unit.pos = { x: task.foot.x, z: task.foot.z };
+    unit.prevPos = { x: task.foot.x, z: task.foot.z };
+    unit.task = { kind: 'idle' };
+    return;
+  }
+  if (unit.cooldown > 0 || (world.tick + unit.id) % scan !== 0) return;
+  const def = UNIT_DEFS[unit.kind];
+  const top = terrainHeight(world.terrain, unit.pos.x, unit.pos.z) + WALLS.walkHeight;
+  let best: Unit | undefined;
+  let bestD = Infinity;
+  let bestReach = 0;
+  for (const foe of world.units.values()) {
+    if (!hostile(unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
+    const reach = def.ranged
+      ? reachFrom(world, unit, top - terrainHeight(world.terrain, foe.pos.x, foe.pos.z))
+      : WALLS.guardReach;
     const d = gap(unit, foe);
     if (d <= reach && d < bestD) {
       best = foe;

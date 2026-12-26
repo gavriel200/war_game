@@ -15,9 +15,11 @@ import {
   RESOURCE_NODE_DEFS,
   RESOURCE_TYPES,
   UNIT_DEFS,
+  WALLS,
 } from './config';
 import { dropGoods } from './systems/looseGoods';
 import type { Vec2 } from './core/vec2';
+import { wallWalkNear } from './walls';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
 import type {
@@ -370,6 +372,14 @@ export interface WrangleCommand {
 }
 
 /** Throwers go up into a watchtower (up to its garrison) and shoot from the top. Others ignore it. */
+/** Soldiers go up onto the wall-walk nearest `at` and stand guard along it (WallGuardTask). */
+export interface ManWallCommand {
+  type: 'manWall';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  at: Vec2;
+}
+
 export interface GarrisonCommand {
   type: 'garrison';
   playerId: PlayerId;
@@ -407,6 +417,7 @@ export type Command =
   | AttackMoveCommand
   | DrillCommand
   | GarrisonCommand
+  | ManWallCommand
   | WrangleCommand
   | DevGiveCommand
   | DevCheatCommand
@@ -851,6 +862,30 @@ export function applyCommand(world: World, command: Command): void {
         unit.path = null;
         posted++;
       }
+      return;
+    }
+
+    case 'manWall': {
+      // Along the walk, either side of the point clicked, each from the side it stands on.
+      const near = wallWalkNear(world, command.playerId, command.at, 4);
+      if (!near) return;
+      const { wall, point } = near;
+      const dx = wall.to.x - wall.from.x;
+      const dz = wall.to.z - wall.from.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const ux = dx / len;
+      const uz = dz / len;
+      const fighters = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
+      fighters.forEach((unit, i) => {
+        const k = (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * WALLS.guardSpacing;
+        const spot = { x: point.x + ux * k, z: point.z + uz * k };
+        // The foot on the unit's own side of the wall.
+        const side = (unit.pos.x - spot.x) * -uz + (unit.pos.z - spot.z) * ux >= 0 ? 1 : -1;
+        const foot = { x: spot.x - uz * side * 1.1, z: spot.z + ux * side * 1.1 };
+        unit.task = { kind: 'wallGuard', spot, foot, phase: 'toWall' };
+        unit.resume = null;
+        unit.path = null;
+      });
       return;
     }
 

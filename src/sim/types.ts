@@ -317,6 +317,19 @@ export interface GarrisonTask {
   phase: 'toBuilding' | 'inside';
 }
 
+/**
+ * A guard on a wall-walk (user: "guards on the walls once the wall-walk is researched"): walks to
+ * the wall's foot on its own side, climbs up and stands on the walk at `spot`, fighting from there
+ * (throwers reach further from the height; hand-to-hand guards strike anyone at the wall's foot).
+ * If the wall under it is broken, it comes down and stands idle.
+ */
+export interface WallGuardTask {
+  kind: 'wallGuard';
+  spot: Vec2;
+  foot: Vec2;
+  phase: 'toWall' | 'onWall';
+}
+
 /** On guard at a post (Player.posts): stands near its spot, fights whoever comes close, comes back. */
 export interface GuardTask {
   kind: 'guard';
@@ -368,6 +381,7 @@ export type UnitTask =
   | RestTask
   | DrillTask
   | GarrisonTask
+  | WallGuardTask
   | WrangleTask
   | GrazeTask
   | HawkTask;
