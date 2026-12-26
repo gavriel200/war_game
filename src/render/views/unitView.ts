@@ -23,6 +23,7 @@ import type { ScoutVariant } from '../catalog/scouts';
 import { animateHawk, type HawkModel, type HawkVariant } from '../catalog/hawks';
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
+import { workBlows } from '../workBlows';
 import type { WorkerVariant } from '../catalog/workers';
 import {
   animateHuman,
@@ -106,6 +107,8 @@ export class UnitView {
   /** Blows struck in the current fight, and the last swing (a wrap means a new blow). */
   private blows = 0;
   private lastSwing = 0;
+  /** The last work swing (chop, mine, hammer): wrapping round means the blow just landed. */
+  private lastWork = 0;
   private lastDip = 0;
   /**
    * Water drops falling from a forester's hands (shown only while watering),
@@ -346,6 +349,11 @@ export class UnitView {
         }
       }
     }
+    // Impact is at swing 0/1: the swing wrapping round is the blow landing.
+    if (action === 'chop' || action === 'mine' || action === 'hammer') {
+      if (dt > 0 && swing < this.lastWork - 0.5 && this.root.visible) workBlows.listener?.(action, x, z);
+      this.lastWork = swing;
+    } else this.lastWork = 0;
     this.yaw = turnToward(this.yaw, targetYaw, TURN_RATE * dt);
     this.model.root.rotation.y = this.yaw;
     if (moving) this.walkPhase += ((stepLength / TICK_SECONDS) * dt) / STRIDE;

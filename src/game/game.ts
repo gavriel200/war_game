@@ -49,7 +49,9 @@ import {
   setPlaceStyle,
   updateAmbience,
   type Weapon,
+  workSound,
 } from '../ui/ambience';
+import { workBlows } from '../render/workBlows';
 import { atWar } from '../sim/relations';
 import type { StartKind } from '../sim/placement';
 import { stepWorld } from '../sim/simulation';
@@ -539,6 +541,11 @@ export class Game {
     this.effects = new Effects(this.ctx.scene, this.world.terrain);
     this.life = new AmbientLife(design.worldLife, (x, z) => terrainHeight(this.world.terrain, x, z));
     this.ctx.scene.add(this.life.root);
+    // Work sounds land with the swings that make them (the unit views report each blow).
+    workBlows.listener = (blow, x, z) => {
+      if (this.fog.enabled && !this.fog.seen(x, z)) return;
+      workSound(blow, this.loudnessAt(x, z));
+    };
     this.townLife = new TownLife(design.cottages);
     this.townLife.onDust = (x, z, r) => {
       if (!this.fog.enabled || this.fog.seen(x, z)) this.effects.dustCloud({ x, z }, r, 5);
@@ -1613,10 +1620,7 @@ export class Game {
    * what is being done live"): louder the nearer it is and the closer the camera is zoomed in.
    */
   private hearBlow(attackerId: number, landed: boolean, flight: number, at: Vec2): void {
-    const f = this.camera.focus;
-    const d = Math.hypot(at.x - f.x, at.z - f.z);
-    const zoom = 1 - Math.max(0, Math.min(1, (this.camera.viewDistance - 22) / 40));
-    const loud = zoom * Math.max(0, 1 - d / 24);
+    const loud = this.loudnessAt(at.x, at.z);
     if (loud <= 0.02 || (this.fog.enabled && !this.fog.seen(at.x, at.z))) return;
     const kind = this.world.units.get(attackerId)?.kind;
     fightSound((kind && WEAPON_OF[kind]) ?? 'club', landed, flight, loud);
@@ -1633,6 +1637,14 @@ export class Game {
     for (const u of this.world.units.values())
       if (u.task.kind === 'build' && u.task.buildingId === site.id && u.task.phase === 'work') return true;
     return false;
+  }
+
+  /** How loud (0–1) a sound at (x, z) is: near the camera's focus and zoomed in close. */
+  private loudnessAt(x: number, z: number): number {
+    const f = this.camera.focus;
+    const d = Math.hypot(x - f.x, z - f.z);
+    const zoom = 1 - Math.max(0, Math.min(1, (this.camera.viewDistance - 22) / 40));
+    return zoom * Math.max(0, 1 - d / 24);
   }
 
   /** The place under the camera: a fight, else the building at its focus. */

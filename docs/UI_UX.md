@@ -168,7 +168,10 @@ UI sounds (Settings → Sounds) and background music (Settings → Music; it sta
 or key, as browsers require). The music follows the game: calm in peace, battle music while enemy
 fighters are near the town or your people fight (back to calm after 15 quiet seconds), a victory
 or defeat piece at the end. Close in on a place and hear it (real CC0 recordings; the Sounds
-volume): woods, mine, builders, hall, drill yards. A fight is heard blow by blow as it happens,
+volume): woods, mine, builders, hall, drill yards. The work is heard blow by blow, in time with
+the animations: each axe, pick and hammer stroke and each practice blow lands with its sound
+(`render/workBlows.ts`: unit views and yard people report each blow at its impact); a site is
+heard only once its materials are all there and someone builds. A fight is heard blow by blow as it happens,
 near the camera and in sight: each weapon's swing or throw, then its landing (club, spear, sling,
 javelin; all wood and stone). Both are Design Lab picks (Music, Place Sounds: sound boards on each
 card). Credits: `public/music/CREDITS.md`, `public/sounds/CREDITS.md`.
