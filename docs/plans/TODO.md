@@ -373,9 +373,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] **Civ-scale questions** (15 of them, in [CIV_SCALE.md](CIV_SCALE.md)): food as a resource?
-      citizens apart from units? soldier upkeep? metals and veins? town gaps, shared research,
-      conquest; carts raidable; Tactics building; bell/horn behind research; archers new unit or upgrade
+- [ ] **Questions page** (`/questions.html`, 44 questions): the civ-scale plan
+      ([CIV_SCALE.md](CIV_SCALE.md)) and checks on built features. The user says when it's answered;
+      then `npm run questions -- answers` and build from them
 - [ ] Lab pick: **Safe House** (new: Stone Strongroom, Log Blockhouse, Earth Refuge)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 

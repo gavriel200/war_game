@@ -85,7 +85,13 @@ npm run format     # prettier --write
 npm run build      # production build
 ```
 
-Pages: `/` = game, `/lab.html` = Design Lab, `/strip.html` = frame strips (dev check).
+Pages: `/` = game, `/lab.html` = Design Lab, `/questions.html` = Questions, `/strip.html` = frame strips (dev check).
+
+**Questions page** (`/questions.html`): open questions for the user (design choices, how a
+feature should work, checks on built features) go in `design/questions.json` with options and a
+suggestion, never guessed. The user answers there (saved to `design/answers.json`); when they say
+they're done: `npm run questions -- answers` (also `status`, `open`), act on them, then
+`npm run questions -- done <id>...` to move handled ones to `design/questions-history.json`.
 
 **Frame strips** (`src/lab/strip.ts`): when unsure how something moves or grows, render its
 key moments side by side as one image and look at it (headless screenshot) before calling it done:

@@ -1,14 +1,15 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { designChoicesPlugin } from './tools/designChoicesPlugin.ts';
+import { questionsPlugin } from './tools/questionsPlugin.ts';
 
 export default defineConfig({
-  plugins: [designChoicesPlugin()],
+  plugins: [designChoicesPlugin(), questionsPlugin()],
   server: {
     port: 5173,
     open: false,
     // Saved by the Design Lab on every edit; the game fetches it instead (see designChoicesPlugin).
-    watch: { ignored: ['**/design/choices.json'] },
+    watch: { ignored: ['**/design/choices.json', '**/design/answers.json'] },
   },
   build: {
     target: 'es2022',
@@ -20,6 +21,7 @@ export default defineConfig({
         game: resolve(import.meta.dirname, 'index.html'),
         lab: resolve(import.meta.dirname, 'lab.html'),
         trials: resolve(import.meta.dirname, 'trials.html'),
+        questions: resolve(import.meta.dirname, 'questions.html'),
       },
     },
   },
