@@ -59,6 +59,12 @@ export interface Outfit {
   backShield?: { face: number; rim: number };
   /** Spare javelins in a bundle on the back. */
   backJavelins?: number;
+  /**
+   * What the job carries on its back (user, "jobs distinct at a glance: tool, hat, pack"): a
+   * woodcutter's frame of split logs, a miner's basket of stone, a builder's roll of tools, a
+   * scout's bedroll and quiver; `color` the strap and frame.
+   */
+  pack?: { kind: 'logs' | 'stoneBasket' | 'toolRoll' | 'bedroll'; color: number };
 }
 
 /** A painted shield for the left forearm: a round board or a tall kite. */
@@ -216,6 +222,55 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     part(new CylinderGeometry(0.03, 0.03, 0.06, 6), 0x6a4428, 0, 0.2 - cy, -0.12 * w, chest, {
       rotation: [0, 0, 0.35],
     });
+  }
+
+  if (o.pack) {
+    const z = -0.13 * w;
+    const c = o.pack.color;
+    // Shoulder straps over the chest, into the pack.
+    for (const side of [-1, 1])
+      part(new BoxGeometry(0.025, 0.3, 0.012), c, side * 0.07, 0.16 - cy, 0.1 * w, chest, {
+        rotation: [0.15, 0, 0],
+      });
+    if (o.pack.kind === 'logs') {
+      part(new BoxGeometry(0.03, 0.5, 0.03), c, -0.08, 0.2 - cy, z, chest);
+      part(new BoxGeometry(0.03, 0.5, 0.03), c, 0.08, 0.2 - cy, z, chest);
+      for (let i = 0; i < 3; i++)
+        part(
+          new CylinderGeometry(0.035, 0.035, 0.3, 7),
+          [0x7a5232, 0x6b4a2f, 0x86593a][i] ?? 0x7a5232,
+          0,
+          0.08 + i * 0.07 - cy,
+          z - 0.04,
+          chest,
+          {
+            rotation: [0, 0, Math.PI / 2],
+          },
+        );
+    } else if (o.pack.kind === 'stoneBasket') {
+      part(new CylinderGeometry(0.1, 0.075, 0.22, 10), 0xa88a5a, 0, 0.16 - cy, z - 0.03, chest);
+      for (const [dx, dy] of [
+        [-0.03, 0.29],
+        [0.04, 0.3],
+        [0, 0.33],
+      ] as const)
+        part(new SphereGeometry(0.04, 6, 4), 0x8a8a90, dx, dy - cy, z - 0.03, chest);
+    } else if (o.pack.kind === 'toolRoll') {
+      part(new CylinderGeometry(0.06, 0.06, 0.3, 10), 0x6a4428, 0, 0.26 - cy, z - 0.02, chest, {
+        rotation: [0, 0, Math.PI / 2],
+      });
+      part(new BoxGeometry(0.03, 0.34, 0.03), c, 0.1, 0.18 - cy, z - 0.05, chest, { rotation: [0, 0, 0.3] });
+      part(new BoxGeometry(0.09, 0.05, 0.04), 0x3a3a3a, 0.15, 0.34 - cy, z - 0.05, chest, {
+        rotation: [0, 0, 0.3],
+      });
+    } else {
+      part(new CylinderGeometry(0.055, 0.055, 0.32, 10), c, 0, 0.3 - cy, z - 0.01, chest, {
+        rotation: [0, 0, Math.PI / 2],
+      });
+      part(new CylinderGeometry(0.035, 0.03, 0.34, 8), 0x6a4428, -0.07, 0.16 - cy, z - 0.02, chest, {
+        rotation: [0, 0, -0.3],
+      });
+    }
   }
 
   // ---- neck & head

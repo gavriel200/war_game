@@ -142,4 +142,31 @@ export const BUILDER_VARIANTS: readonly BuilderVariant[] = [
       'hammer',
     ),
   },
+  {
+    id: 'builder-toolroll',
+    name: 'Builder with Tool Roll',
+    description:
+      'Round 3, jobs at a glance: a team vest over a linen shirt, a long canvas apron, a team kerchief knotted on the head, a pouch of nails and a roll of tools with a mallet on the back.',
+    round: 3,
+    build: person(
+      (team) => ({
+        build: 'normal',
+        skin: SKIN,
+        hair: 0x8a6a3a,
+        hairStyle: 'short',
+        shirt: 0xd9cdb0,
+        sleeves: 'rolled',
+        vest: team,
+        apron: 0xd8cbb0,
+        trousers: 0x5a4a3a,
+        boots: BOOT,
+        belt: LEATHER,
+        pouch: LEATHER,
+        hat: { kind: 'kerchief', color: team },
+        pack: { kind: 'toolRoll', color: LEATHER },
+      }),
+      DEFAULT_PROPORTIONS,
+      'hammer',
+    ),
+  },
 ];

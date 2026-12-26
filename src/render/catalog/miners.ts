@@ -142,4 +142,31 @@ export const MINER_VARIANTS: readonly MinerVariant[] = [
       'pickaxe',
     ),
   },
+  {
+    id: 'miner-basket',
+    name: 'Miner with Stone Basket',
+    description:
+      'Round 3, jobs at a glance: a team shirt under a dark quilted work coat, a dented iron kettle hat, a sooty apron and a basket of stone on the back, the pick in hand.',
+    round: 3,
+    build: person(
+      (team) => ({
+        build: 'broad',
+        skin: SKIN_TAN,
+        hair: 0x2a2018,
+        hairStyle: 'short',
+        beard: 0x2a2018,
+        shirt: team,
+        sleeves: 'long',
+        quilted: true,
+        apron: 0x3e3a34,
+        trousers: 0x3e3a34,
+        boots: BOOT,
+        belt: LEATHER_DARK,
+        hat: { kind: 'kettleHat', color: 0x6a6a6a },
+        pack: { kind: 'stoneBasket', color: LEATHER },
+      }),
+      DEFAULT_PROPORTIONS,
+      'pickaxe',
+    ),
+  },
 ];

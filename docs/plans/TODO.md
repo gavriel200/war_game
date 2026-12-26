@@ -190,8 +190,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        not the limit; trees already instanced) middle-distance people instanced
        with baked animation; the sim in a Web Worker; flow fields for armies; terrain LOD
 
-1. [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
-       apron per job, team color on a big area)
+1. [~] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and
+   apron per job, team color on a big area). Round 3 is in the lab (a pack per job: new `pack`
+   outfit option), waiting for picks
 2. [ ] Buildings readable at a glance (one signature silhouette per type, roof color families by
        role, trade props that grow with levels) ([plan](art-direction-2026-12-22.md))
 3. [ ] World dressing: sandy paths between buildings, bushes and flowers near towns, carts and
@@ -208,6 +209,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab picks: **jobs at a glance** (round 3): Woodcutter with Log Frame (Worker), Miner with Stone
+      Basket, Builder with Tool Roll, Scout with Bedroll: big team garments and a pack per job
 
 - [ ] Lab pick: **Market** (new category for trade: Market Square, Covered Market Hall, Trading Post);
       trade (offers, carts) gets built once you pick

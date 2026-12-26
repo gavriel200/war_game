@@ -152,4 +152,26 @@ export const WORKER_VARIANTS: readonly WorkerVariant[] = [
     round: 5,
     build: (team) => riggedPerson(VILLAGER, team, 'axe', { head: 1, lift: 0.2, sat: 0.15 }),
   },
+  {
+    id: 'woodcutter-pack',
+    name: 'Woodcutter with Log Frame',
+    description:
+      'Round 3, jobs at a glance (your notes: "tool, hat, pack and apron per job, team color on a big area"): a long team tunic down to the knees, a knit cap in team colors, a frame of split logs on the back and the axe: a woodcutter from across the map.',
+    round: 3,
+    build: person((team) => ({
+      build: 'broad',
+      skin: SKIN_TAN,
+      hair: 0x6b4426,
+      hairStyle: 'short',
+      beard: 0x6b4426,
+      shirt: team,
+      sleeves: 'rolled',
+      tunicSkirt: team,
+      trousers: 0x5a4a3a,
+      boots: BOOT,
+      belt: LEATHER,
+      hat: { kind: 'knitCap', color: team },
+      pack: { kind: 'logs', color: LEATHER },
+    })),
+  },
 ];
