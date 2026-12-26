@@ -46,7 +46,8 @@ Render (from the code, not timed headless: the headless browser renders on the C
 
 - Every near person is **one skinned draw** (plus its shadow): 300 people is about 600 draws.
   Far people are already one instanced crowd (`render/farCrowd.ts`).
-- **Trees are one draw each** (ROADMAP's known shortcut), and a forest is hundreds of trees.
+- Trees are already instanced (`render/forestBatch.ts`: one draw per tree shape for every still tree
+  in view; ROADMAP's "one draw per tree" note is out of date).
 - Buildings merge their still parts (`AutoBatch`): fine.
 
 ## The plan (in order, each measured before and after)
@@ -59,8 +60,12 @@ Render (from the code, not timed headless: the headless browser renders on the C
    strike) with the perf tool, then fix the biggest (e.g. re-path a chase only when the target has
    moved a metre, follow the target directly when in the open). Separation and collision already use
    the grid.
-2. **Trees as InstancedMesh** per species and stage (their sway in the shader): hundreds of draws to
-   a handful.
+   **Profiled (same night):** at 800 units combat's 3.4 ms a tick splits into marching on
+   (attack-move stepping, 1.37), chasing (0.85), the enemy search (0.86), and almost nothing for
+   strikes: each about 2 µs per unit, growing about linearly. 2,000 units would cost about 13 ms of
+   the 50 ms tick, so combat is not the wall; the render side (one draw per near person, one per
+   tree) is the first limit: trees turned out to be instanced already, so step 3 (the crowd) is next.
+2. ~~Trees as InstancedMesh~~: already done (`ForestBatch`).
 3. **Crowds: three tiers of people.** Near (selected, close to the camera): today's full rig. Middle:
    instanced people with their animation baked into a texture (one draw per kind and animation for
    all of them, the usual way browser crowds reach thousands). Far: the existing far crowd.
