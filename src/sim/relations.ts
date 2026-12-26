@@ -33,5 +33,13 @@ export function setRelation(world: World, a: PlayerId, b: PlayerId, state: Relat
   const i = world.relations.findIndex((r) => r.a === lo && r.b === hi);
   if (state === 'war') {
     if (i >= 0) world.relations.splice(i, 1);
-  } else if (i < 0) world.relations.push({ a: lo, b: hi, state });
+  } else if (i < 0) world.relations.push({ a: lo, b: hi, state, since: world.tick });
+}
+
+/** Ticks since `a` and `b` made peace (-1 when at war). */
+export function peaceAge(world: World, a: PlayerId, b: PlayerId): number {
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  const r = world.relations.find((x) => x.a === lo && x.b === hi);
+  return r ? world.tick - r.since : -1;
 }

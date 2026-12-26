@@ -41,7 +41,7 @@ import {
   trenchLines,
 } from './townPlanner';
 import type { Command } from '../commands';
-import { BUILDING_DEFS, HORSES, TICK_RATE, UNIT_DEFS, WATCHTOWER } from '../config';
+import { BUILDING_DEFS, HORSES, RAIDS, TICK_RATE, UNIT_DEFS, WATCHTOWER } from '../config';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { canAfford, storageFree, storedTotal } from '../storage';
 import { isUnlocked, researchedAt, TECH_DEFS, type TechId, techState } from '../tech';
@@ -52,6 +52,8 @@ import { isSeedTree } from '../systems/gathering';
 import { areaOf } from '../areas';
 import { researchSlots } from '../buildings';
 import { DEFENSE_DOCTRINE } from './doctrine';
+import { atWar, peaceAge } from '../relations';
+import { WILD } from '../systems/horses';
 
 /** Seconds into the game when each moment was first reached. */
 export interface Milestones {
@@ -179,6 +181,7 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   if (!hall) return out;
   const units = [...world.units.values()].filter((u) => u.owner === me);
   record(bot, world, mine, units);
+  diplomacy(world, me, units, out);
   // The call to arms as the trials found best (ai/doctrine.ts), once it has an army.
   const rally = DEFENSE_DOCTRINE.rally;
   if (bot.militia && world.players[me]?.rally !== rally)
@@ -690,6 +693,41 @@ function townWorks(
         return;
       }
     }
+  }
+}
+
+/** How often (ticks) a town weighs its neighbours, and its thresholds (fighters' strength ratios). */
+const DIPLOMACY_EVERY = 20 * 30;
+const SUE_FOR_PEACE = 1.5;
+const BREAK_PEACE = 2.5;
+const PEACE_BEFORE_BREAKING = 20 * 60 * 15;
+
+/**
+ * Peace and war (docs/plans/rivals-diplomacy.md): every half minute a town weighs each other town.
+ * It takes an offer of peace unless it is much the stronger; at war with a much stronger town it
+ * offers peace; at peace for a quarter of an hour with a much weaker one, it goes to war.
+ * The raiders and the wild herds are never asked.
+ */
+function diplomacy(world: World, me: PlayerId, units: readonly Unit[], out: Command[]): void {
+  // Once in each half minute of game time (thinks come once a second, at any tick in it).
+  if (Math.floor(world.tick / 20) % (DIPLOMACY_EVERY / 20) !== 0) return;
+  const mine = bandPower(world, units);
+  const self = world.players[me];
+  for (const other of world.players) {
+    if (other.id === me || other.name === RAIDS.name || other.name === WILD.name) continue;
+    if (![...world.buildings.values()].some((b) => b.owner === other.id && b.kind === 'townHall')) continue;
+    const theirs = bandPower(
+      world,
+      [...world.units.values()].filter((u) => u.owner === other.id),
+    );
+    if (atWar(world, me, other.id)) {
+      const offered = self?.offers.includes(other.id) ?? false;
+      if ((offered && mine <= BREAK_PEACE * theirs + 1) || theirs > SUE_FOR_PEACE * mine + 1) {
+        if (!offered && other.offers.includes(me)) continue;
+        out.push({ type: 'setRelation', playerId: me, other: other.id, state: 'peace' });
+      }
+    } else if (peaceAge(world, me, other.id) > PEACE_BEFORE_BREAKING && mine > BREAK_PEACE * theirs + 1)
+      out.push({ type: 'setRelation', playerId: me, other: other.id, state: 'war' });
   }
 }
 

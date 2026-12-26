@@ -143,6 +143,8 @@ export interface Player {
    * enemy is near); blown again, or the bell's all-clear, sends them back to their posts.
    */
   horn: boolean;
+  /** Towns offering this player peace, waiting for an answer (sim/relations.ts). */
+  offers: PlayerId[];
 }
 
 /** The call to arms: none, everyone goes for the enemy, or everyone gathers on the threatened side of the town. */
@@ -560,6 +562,8 @@ export type SimEvent =
   | { type: 'alarm'; playerId: PlayerId; ringing: boolean; sheltered: number }
   /** Two players made peace or went to war (sim/relations.ts). */
   | { type: 'relationChanged'; a: PlayerId; b: PlayerId; state: 'war' | 'peace' }
+  /** `from` offers `to` peace (an AI town to a player, who answers in the Rules tab). */
+  | { type: 'peaceOffered'; from: PlayerId; to: PlayerId }
   /** `other` turned down `playerId`'s offer of peace. */
   | { type: 'peaceRefused'; playerId: PlayerId; other: PlayerId }
   /** A raid band set out from the enemy village toward `target`'s town. */
