@@ -63,7 +63,7 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 **6. Sound**
 
-- [ ] Casual medieval background music (free to use; a volume setting)
+- [x] Casual medieval background music (three CC0 tracks by RandomMind, OpenGameArt; Settings → Music)
 
 ## Now: ninth lab batch and the night's run (2026-12-26)
 
@@ -262,6 +262,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Not seen or heard by Claude (please check): the music and UI sounds, the celebration when the
+      founded town hall is finished. The celebration's look could become lab options if you want
+      to choose it
 
 - [ ] Lab review (tenth batch): **Storehouse** (Tower Crane's ropes and struts fixed), **Ruins**
       (Marked Ground: more rubble, of the building's own material), **Market** (new: Market Square:

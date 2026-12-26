@@ -3,6 +3,7 @@ import './ui/hud.css';
 import { loadActiveDesign } from './design/activeDesign';
 import { designWithTrials, installDevTools, mapLayoutFromUrl } from './game/devTools';
 import { Game, LOCAL_PLAYER } from './game/game';
+import { startMusicOnInput } from './ui/music';
 import { playScenarioFromUrl } from './game/scenarioLoader';
 import { trialWorldFromUrl } from './game/trialLoader';
 import type { MapLayoutId } from './sim/config';
@@ -33,6 +34,8 @@ const game = new Game(container, design, {
   start: settled ? 'settled' : 'founding',
 });
 game.start();
+// Background music, from the first click or key (browsers allow sound only after one).
+startMusicOnInput();
 // First launch: choose your color, banner and symbol (not on dev/test URLs, which set their own).
 if (!world && window.location.search === '') game.greetIfNew();
 // Raids are on in a new game (gentle first, growing; the Rules tab turns them off): not in

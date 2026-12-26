@@ -41,6 +41,7 @@ import {
 } from '../sim/config';
 import { createScenario } from '../sim/scenario';
 import { BuildingPictures } from '../render/buildingPictures';
+import { setMusicVolume } from '../ui/music';
 import type { StartKind } from '../sim/placement';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
@@ -1875,6 +1876,7 @@ export class Game {
   private applySettings(s: PlayerSettings): void {
     this.settings = s;
     setVolume(s.volume);
+    setMusicVolume(s.music);
     this.dayNight.enabled = s.dayNight || this.dayNightForced;
     saveSettings(s);
     this.hud.applySettings(s);
