@@ -34,6 +34,7 @@ export type CatalogCategory =
   | 'trees'
   | 'fallenTrees'
   | 'ruins'
+  | 'market'
   | 'stone'
   | 'gold'
   | 'ground'

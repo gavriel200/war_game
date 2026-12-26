@@ -33,6 +33,7 @@ import { resolveVariant } from '../design/choices';
 import type { ActiveDesign } from '../design/design';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { RUIN_STYLES } from '../render/catalog/ruins';
+import { MARKET_VARIANTS } from '../render/catalog/markets';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { BUILDER_YARD_VARIANTS } from '../render/catalog/builderYards';
@@ -878,6 +879,12 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, treeGrove(resolveVariant(TREE_STYLES, variantId)), 5.5);
     case 'fallenTrees':
       return fallingTrees(resolveVariant(FALLEN_TREE_STYLES, variantId), s);
+    case 'market': {
+      const v = resolveVariant(MARKET_VARIANTS, variantId);
+      const group = new Group();
+      group.add(v.build(s.teamColor).root);
+      return showcase(s, group, 5.5, 0.55);
+    }
     case 'ruins': {
       // Three ruins side by side: a storehouse, a stone barracks yard (level IV), a watchtower.
       const style = resolveVariant(RUIN_STYLES, variantId);

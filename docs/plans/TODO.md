@@ -209,6 +209,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
+- [ ] Lab pick: **Market** (new category for trade: Market Square, Covered Market Hall, Trading Post);
+      trade (offers, carts) gets built once you pick
+
 - [ ] Questions in [rivals-diplomacy.md](rivals-diplomacy.md): how many rival towns, allies from the
       start, can you win by alliance or trade, is the raiders' village a permanent bandit faction
 
