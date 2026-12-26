@@ -108,6 +108,21 @@ export function hitChance(unit: Unit, d: number): number {
   return Math.min(1, aim + COMBAT.drill.aimBonus * drillShare(unit));
 }
 
+/**
+ * How high above the ground a unit stands (user, 2026-12-26: "high ground can also be achieved by
+ * going on top of a watchtower or a wall"): a tower's deck for its crew, the wall-walk for its
+ * guards, else 0. Counts toward the high-ground edge like a hill does.
+ */
+export function standingHeight(world: World, unit: Unit): number {
+  const t = unit.task;
+  if (t.kind === 'garrison' && t.phase === 'inside') {
+    const tower = world.buildings.get(t.buildingId);
+    return tower ? (WATCHTOWER.height[Math.min(tower.level, WATCHTOWER.height.length) - 1] ?? 0) : 0;
+  }
+  if (t.kind === 'wallGuard' && t.phase === 'onWall') return WALLS.walkHeight;
+  return 0;
+}
+
 /** Damage factor for striking from `dh` m above the target (negative: from below). */
 export function highGroundFactor(dh: number): number {
   const h = COMBAT.highGround;
@@ -275,8 +290,10 @@ function strike(world: World, unit: Unit, target: Unit, d: number): void {
   if (hit) {
     const bonus = def.ranged ? 1 : 1 + COMBAT.drill.damageBonus * drillShare(unit);
     const dh =
-      terrainHeight(world.terrain, unit.pos.x, unit.pos.z) -
-      terrainHeight(world.terrain, target.pos.x, target.pos.z);
+      terrainHeight(world.terrain, unit.pos.x, unit.pos.z) +
+      standingHeight(world, unit) -
+      terrainHeight(world.terrain, target.pos.x, target.pos.z) -
+      standingHeight(world, target);
     const damage =
       unitStat(world, unit.owner, unit.kind, 'damage') *
       bonus *
@@ -459,7 +476,9 @@ export function destroyBuilding(world: World, b: Building): void {
   // A finished building leaves its ruin (sites and lines leave only rubble).
   if (b.complete && !b.line)
     world.ruins.push({ kind: b.kind, owner: b.owner, pos: { ...pos }, level: b.level, tick: world.tick });
-  dismantleBuilding(world, b, BUILDING_COMBAT.salvageShare, true);
+  // A pulled-down site spills all that was brought to it (user: "they can just steal the part you
+  // put into it"); a finished building breaks into a share of its cost.
+  dismantleBuilding(world, b, b.complete ? BUILDING_COMBAT.salvageShare : 1, true);
   if (b.kind === 'gate') breachAt(world, pos, WALLS.breachWidth / 2);
   world.events.push({ type: 'buildingDestroyed', playerId: b.owner, buildingId: b.id, kind: b.kind, pos });
 }

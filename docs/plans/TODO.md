@@ -27,9 +27,9 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 **2. Sites and high ground**
 
-- [ ] Attackers hit unfinished buildings: a site has little or no health; what raiders take is what was
+- [x] Attackers hit unfinished buildings: a site has little or no health; what raiders take is what was
       put into it (the materials delivered)
-- [ ] High ground also from standing on a watchtower or a wall-walk (the damage edge, not only reach)
+- [x] High ground also from standing on a watchtower or a wall-walk (the damage edge, not only reach)
 
 **3. Barbarians (rival towns set aside)**
 

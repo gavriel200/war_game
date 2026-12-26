@@ -5,6 +5,7 @@ import { enqueueCommand } from './commands';
 import { createScenario } from './scenario';
 import { destroyBuilding } from './systems/combat';
 import { breachAt } from './walls';
+import { buildingMaxHp } from './buildings';
 import { createTestWorld, give, runTicks } from './testUtils';
 import { spawnBuilding } from './world';
 
@@ -22,6 +23,19 @@ describe('ruins and breaches', () => {
     expect(world.ruins.length).toBe(1);
     runTicks(world, secondsToTicks(BUILDING_COMBAT.ruinSeconds) + 120);
     expect(world.ruins).toEqual([]);
+  });
+
+  it('a site is weak and, knocked down, leaves only what was brought to it', () => {
+    const world = createTestWorld();
+    const site = spawnBuilding(world, 'storehouse', 0, { x: 6, z: 6 }, false);
+    const done = spawnBuilding(world, 'storehouse', 0, { x: -8, z: 6 });
+    expect(buildingMaxHp(site)).toBeLessThan(buildingMaxHp(done) * 0.1);
+    site.delivered.wood = 25;
+    const before = [...world.nodes.values()].length;
+    destroyBuilding(world, site);
+    const piles = [...world.nodes.values()].slice(before);
+    const wood = piles.reduce((n, p) => n + p.amount, 0);
+    expect(wood).toBe(25);
   });
 
   it('a construction site knocked down leaves no ruin', () => {
