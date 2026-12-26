@@ -39,6 +39,8 @@ export interface HudState {
   paused: boolean;
   selection: SelectionInfo;
   buildOffers: readonly BuildOffer[];
+  /** Kinds whose build card shows a picture of the picked model (see DockState). */
+  pictures: ReadonlySet<BuildingKind>;
   /** The building being placed, if any (and the store's resource). */
   placing: BuildingKind | null;
   placingStore: ResourceType | null;

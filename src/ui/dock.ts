@@ -163,6 +163,11 @@ export interface DockState {
   rules: RulesView;
   /** The war horn (call to arms): blown or not, and how many soldiers answered. */
   horn: { on: boolean; called: number };
+  /**
+   * Building kinds with a picture of their picked model ready (render/buildingPictures.ts): the
+   * card shows it (CSS class `pic-<kind>`, set by the game) instead of the drawn icon.
+   */
+  pictures: ReadonlySet<BuildingKind>;
 }
 
 const ICONS: Record<BuildingKind, (team: string) => string> = {
@@ -869,7 +874,13 @@ function buildHtml(state: DockState, group: string): string {
 
 /** @param hotkey the number key that places it (0: none) */
 function cardHtml(o: BuildOffer, state: DockState, hotkey: number): string {
-  const icon = o.store ? storeIcon(o.store) : ICONS[o.kind](state.teamColor);
+  // The picked model's picture when it's ready (user: "show an image of the building, easier to
+  // read"); a store card keeps its resource as a badge. Else the drawn icon.
+  const icon = state.pictures.has(o.kind)
+    ? `<span class="menu-card-pic pic-${o.kind}"></span>${o.store ? `<span class="menu-card-badge">${storeIcon(o.store)}</span>` : ''}`
+    : o.store
+      ? storeIcon(o.store)
+      : ICONS[o.kind](state.teamColor);
   if (o.lockedBy) {
     return `
       <button class="menu-card locked" ${o.lockedTech ? `data-locked-tech="${o.lockedTech.id}" data-locked-branch="${o.lockedTech.branch}"` : 'disabled'} ${tipAttr({ title: o.name, body: o.description, warn: `Research ${o.lockedBy} first${o.lockedTech ? ' · click to see it in the tree' : ''}` })}>
