@@ -103,8 +103,10 @@ export function planStreets(
   for (let i = 0; i < mains; i++) {
     const a = turn + (i / mains) * Math.PI * 2 + (h(i, 5) - 0.5) * 0.5;
     // Start clear of the hall: step out until free ground.
-    let r = 5;
-    while (r < 12 && blocked(center.x + Math.sin(a) * r, center.z + Math.cos(a) * r)) r += 1;
+    // From right by the hall (user, 2026-12-26: "start much closer to the center"): out only as far
+    // as the hall and its yard are in the way.
+    let r = WEB_START;
+    while (r < 12 && blocked(center.x + Math.sin(a) * r, center.z + Math.cos(a) * r)) r += 0.5;
     const s = walk(center.x + Math.sin(a) * r, center.z + Math.cos(a) * r, a, reach, 0, -1, i * 17);
     if (s) streets.push(s);
   }
@@ -152,6 +154,9 @@ export function planStreets(
  * rows of houses between two rings stand back to back; short alleys here and there. A ring piece
  * stops where something's in the way, and some are left out, so no two towns are alike.
  */
+/** How far from the centre (m) a web town's first streets and ring begin (was 5). */
+const WEB_START = 3.4;
+
 export function planWeb(
   center: { x: number; z: number },
   seed: number,
@@ -168,8 +173,10 @@ export function planWeb(
   for (let i = 0; i < n; i++) {
     let a = turn + (i / n) * Math.PI * 2 + (h(i, 4) - 0.5) * 0.45;
     headings.push(a);
-    let r = 5;
-    while (r < 12 && blocked(center.x + Math.sin(a) * r, center.z + Math.cos(a) * r)) r += 1;
+    // From right by the hall (user, 2026-12-26: "start much closer to the center"): out only as far
+    // as the hall and its yard are in the way.
+    let r = WEB_START;
+    while (r < 12 && blocked(center.x + Math.sin(a) * r, center.z + Math.cos(a) * r)) r += 0.5;
     let x = center.x + Math.sin(a) * r;
     let z = center.z + Math.cos(a) * r;
     const pts = [{ x, z }];
@@ -207,7 +214,7 @@ export function planWeb(
     return { x: center.x + Math.sin(a) * d, z: center.z + Math.cos(a) * d };
   };
   // Rings every RING m: a straight run between neighbouring roads, with a corner in the middle.
-  for (let d = 5 + ring * 0.7; d < reach; d += ring) {
+  for (let d = WEB_START + ring * 0.7; d < reach; d += ring) {
     for (let i = 0; i < n; i++) {
       if (h(i * 7 + d, 21) < 0.22) continue;
       const a = at(i, d);

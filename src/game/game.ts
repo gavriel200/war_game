@@ -968,6 +968,7 @@ export class Game {
       selection: this.selection,
       hover: this.input.hover,
       fog: this.fog,
+      viewDistance: this.camera.viewDistance,
     });
     this.effects.update(dt);
     this.siteDust(dt);

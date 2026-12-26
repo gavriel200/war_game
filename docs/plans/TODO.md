@@ -18,10 +18,11 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Building starts only once every material is at the site
 - [x] Out of sight: land greyer; enemy people not seen are hidden (also the watchmen on towers)
 - [x] Camera: zooming out to the top-down view and back in follow the same path
-- [ ] Small town round the hall: starts much closer, houses closer from the start, streets every way
-- [ ] Town hall: something at the front flickers
+- [x] Small town round the hall: starts much closer, houses closer from the start, streets every way
+- [~] Town hall: something at the front flickers (not seen in stills; likely people at the door popping
+      between full and far figures at the usual zoom: fixed with the switch by zoom; ask if it stays)
 - [x] Trees: no health bars on every tree by default
-- [ ] Low-graphics people: switch consistently with the camera's distance
+- [x] Low-graphics people: switch consistently with the camera's distance (everyone together, by zoom)
 - [x] Enemy buildings selected: only their information, and attack
 - [x] Bells heard at the town hall: check
 - [ ] Safe House (new building): people run there in an attack; very strong (options first)

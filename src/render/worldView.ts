@@ -90,6 +90,11 @@ export interface FrameInfo {
   hover: Hover | null;
   /** What the local player sees: enemies out of sight and unexplored land show nothing. */
   fog?: FogQuery;
+  /**
+   * How far the camera stands from what it looks at (m): when given, every person switches to
+   * the far figure or back together by it, not each by its own distance.
+   */
+  viewDistance?: number;
 }
 
 /** The fog of war as the views need it (render/fogOfWar.ts). */
@@ -154,6 +159,8 @@ export class WorldView {
    */
   private farEnter = 38;
   private farLeave = 34;
+  /** Whether the camera is far enough out that everyone is drawn as far figures (hysteresis). */
+  private farView = false;
 
   /** Where units turn into far figures and back (m from the camera). */
   setFarDistance(enter: number, leave: number): void {
@@ -477,6 +484,11 @@ export class WorldView {
     );
     const cam = f.camera.position;
     this.crowd?.begin();
+    // By the camera's zoom (user, 2026-12-26: "the low graphics people only sometimes work… make it
+    // consistent with how far the camera is"): per-person distances sat right at the switch at the
+    // usual zoom, so people near the middle popped between the two looks as they walked.
+    if (f.viewDistance !== undefined)
+      this.farView = f.viewDistance > (this.farView ? this.farLeave : this.farEnter);
     for (const unit of world.units.values()) {
       let view = this.units.get(unit.id);
       const fresh = !view;
@@ -501,7 +513,9 @@ export class WorldView {
         const dy = view.root.position.y - cam.y;
         const dz = unit.pos.z - cam.z;
         const limit = view.isFar ? this.farLeave : this.farEnter;
-        view.setFar(dx * dx + dy * dy + dz * dz > limit * limit);
+        view.setFar(
+          f.viewDistance !== undefined ? this.farView : dx * dx + dy * dy + dz * dz > limit * limit,
+        );
       } else view.setFar(false);
       if (view.isFar && this.crowd) {
         // The merged (batched) copy of the full model hangs on the unit's root, not the model:
