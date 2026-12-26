@@ -21,7 +21,7 @@ import {
 import { dropGoods } from './systems/looseGoods';
 import type { Vec2 } from './core/vec2';
 import { wallWalkNear } from './walls';
-import { relationOf, setRelation } from './relations';
+import { peaceAge, relationOf, setRelation } from './relations';
 import { bandPower } from './ai/military';
 import { WILD } from './systems/horses';
 import { canGather, createGatherTask } from './systems/gathering';
@@ -266,11 +266,13 @@ export interface SetRelationCommand {
   type: 'setRelation';
   playerId: PlayerId;
   other: PlayerId;
-  state: 'war' | 'peace';
+  state: 'war' | 'peace' | 'alliance';
 }
 
 /** An AI town turns down peace when its fighters are this many times as strong as the asker's. */
 const PEACE_REFUSAL = 1.5;
+/** Ticks of peace before a brain-played town will ally (five minutes). */
+const ALLIANCE_AFTER = 20 * 60 * 5;
 
 /** Blow the horn (Player.horn): call soldiers out, or (`on: false`) send them back to their posts. */
 export interface SoundHornCommand {
@@ -519,6 +521,30 @@ export function applyCommand(world: World, command: Command): void {
         if (mine) mine.offers = mine.offers.filter((x) => x !== other);
       }
       if (relationOf(world, me, other) === command.state) return;
+      // Ending an alliance falls back to plain peace at once.
+      if (command.state === 'peace' && relationOf(world, me, other) === 'alliance') {
+        setRelation(world, me, other, 'peace');
+        world.events.push({ type: 'relationChanged', a: me, b: other, state: 'peace' });
+        return;
+      }
+      if (command.state === 'alliance') {
+        // An alliance is asked of a town at peace: a brain-played one agrees after five minutes of
+        // peace if the asker's fighters are at least half as strong as its own.
+        if (relationOf(world, me, other) !== 'peace') return;
+        const played = world.bots.some((b) => b.player === other);
+        const power = (p: PlayerId): number =>
+          bandPower(
+            world,
+            [...world.units.values()].filter((u) => u.owner === p),
+          );
+        if (played && (peaceAge(world, me, other) < ALLIANCE_AFTER || power(me) * 2 + 1 < power(other))) {
+          world.events.push({ type: 'peaceRefused', playerId: me, other });
+          return;
+        }
+        setRelation(world, me, other, 'alliance');
+        world.events.push({ type: 'relationChanged', a: me, b: other, state: 'alliance' });
+        return;
+      }
       if (command.state === 'peace') {
         const mine = world.players[me];
         const offered = mine?.offers.includes(other) ?? false;

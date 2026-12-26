@@ -52,7 +52,7 @@ import { isSeedTree } from '../systems/gathering';
 import { areaOf } from '../areas';
 import { researchSlots } from '../buildings';
 import { DEFENSE_DOCTRINE } from './doctrine';
-import { atWar, peaceAge } from '../relations';
+import { atWar, peaceAge, relationOf } from '../relations';
 import { WILD } from '../systems/horses';
 
 /** Seconds into the game when each moment was first reached. */
@@ -726,7 +726,11 @@ function diplomacy(world: World, me: PlayerId, units: readonly Unit[], out: Comm
         if (!offered && other.offers.includes(me)) continue;
         out.push({ type: 'setRelation', playerId: me, other: other.id, state: 'peace' });
       }
-    } else if (peaceAge(world, me, other.id) > PEACE_BEFORE_BREAKING && mine > BREAK_PEACE * theirs + 1)
+    } else if (
+      relationOf(world, me, other.id) === 'peace' &&
+      peaceAge(world, me, other.id) > PEACE_BEFORE_BREAKING &&
+      mine > BREAK_PEACE * theirs + 1
+    )
       out.push({ type: 'setRelation', playerId: me, other: other.id, state: 'war' });
   }
 }

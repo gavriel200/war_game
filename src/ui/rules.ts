@@ -13,7 +13,7 @@ import { TICK_RATE } from '../sim/config';
 import type { PlayerId } from '../sim/types';
 import type { World } from '../sim/world';
 import { RAIDS } from '../sim/config';
-import { atWar } from '../sim/relations';
+import { atWar, relationOf } from '../sim/relations';
 import { WILD } from '../sim/systems/horses';
 
 export interface PostRow {
@@ -33,7 +33,14 @@ export interface RulesView {
   alarm: { mode: AlarmMode; ringing: boolean; sheltered: number };
   posts: PostRow[];
   /** The other towns: war or peace with each (raiders and the wild herds left out). */
-  neighbours: { id: PlayerId; name: string; color: string; atWar: boolean; offersPeace: boolean }[];
+  neighbours: {
+    id: PlayerId;
+    name: string;
+    color: string;
+    atWar: boolean;
+    allied: boolean;
+    offersPeace: boolean;
+  }[];
 }
 
 export function rulesView(world: World, player: PlayerId): RulesView {
@@ -85,6 +92,7 @@ export function rulesView(world: World, player: PlayerId): RulesView {
       name: o.name,
       color: `#${o.color.toString(16).padStart(6, '0')}`,
       atWar: atWar(world, player, o.id),
+      allied: relationOf(world, player, o.id) === 'alliance',
       offersPeace: p.offers.includes(o.id),
     }));
   return { raids, alarm, posts, neighbours };

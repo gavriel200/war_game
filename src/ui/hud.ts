@@ -96,7 +96,7 @@ export interface HudEvents {
   onRemovePost: (postId: number) => void;
   onRaids: (on: boolean) => void;
   /** Offer peace to (or declare war on) another town (Rules tab). */
-  onRelation: (other: number, state: 'war' | 'peace') => void;
+  onRelation: (other: number, state: 'war' | 'peace' | 'alliance') => void;
   /** The war horn (C): blow it (`on`) or stand the soldiers down. */
   onHorn: (on: boolean) => void;
   onAlarm: (mode: AlarmMode) => void;

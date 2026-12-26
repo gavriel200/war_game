@@ -15,6 +15,7 @@ import {
   Color,
 } from 'three';
 import { BUILDING_DEFS } from '../sim/config';
+import { sharesSight } from '../sim/relations';
 import type { PlayerId } from '../sim/types';
 import { isInside, type World } from '../sim/world';
 import type { FogStyle } from './catalog/fog';
@@ -64,11 +65,11 @@ export class FogOfWar {
     this.since = 0;
     this.visible.fill(0);
     for (const u of world.units.values()) {
-      if (u.owner !== this.player || isInside(u)) continue;
+      if (!sharesSight(world, u.owner, this.player) || isInside(u)) continue;
       this.stamp(u.pos.x, u.pos.z, unitSight(u) + 2);
     }
     for (const b of world.buildings.values()) {
-      if (b.owner !== this.player || b.line) continue;
+      if (!sharesSight(world, b.owner, this.player) || b.line) continue;
       const sight = b.kind === 'watchtower' && b.complete ? TOWER_SIGHT : BUILDING_SIGHT;
       this.stamp(b.pos.x, b.pos.z, sight + BUILDING_DEFS[b.kind].radius);
     }
