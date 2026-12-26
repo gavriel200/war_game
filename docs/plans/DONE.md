@@ -3,6 +3,154 @@
 Finished items, moved out of [TODO.md](TODO.md) on 2026-12-23 so it stays short. Git history has
 the details; this keeps the "what was asked and delivered" story in one place.
 
+## 2026-12-25/26: the user's notes (groups A–I), the ninth lab batch and the night run
+
+- [x] Lab notes, ninth batch, all handled with several options each (Prospectors' Camp, Ore Tipple;
+      Crane Store Tower Crane, Gantry; Nursery Grove Roomy, Garden Rows; Growing Study Roomy, Tower
+      Study; Warden's Tower Fire Arm, Beacon Pole, Fire Mast; Builders' Yard Arch, House, Great
+      Crane; Riding Grounds without the hay crane; Training Camp Open, Tent Lines; Spider-web Town
+      redone small and close with plain houses in three looks, streets off built roads, dust)
+- [x] **Engine review** done: [engine-review.md](engine-review.md). Keep three.js, TypeScript and the
+      deterministic sim; scale with profiling combat, instanced trees, a three-tier crowd (baked
+      animation for the middle tier), the sim in a Web Worker, flow fields, terrain LOD; WebGPU later.
+      The steps are in Next. (user: "make sure we are still running at the best engine and stuff for this
+      type of game to hit the right performance and gameplay"): measure the frame and tick budget at
+      scale (stress, many AI players), research what big browser RTSs use, write the findings and
+      a plan (keep three.js or not, Web Worker sim, instancing, LOD, flow fields)
+- [x] A plan for other AI players with politics and trading: [rivals-diplomacy.md](rivals-diplomacy.md)
+      (rival towns first, then war, peace and alliance in the sim, standing, a Market and trade carts)
+
+**Answered 2026-12-25 (done):**
+
+- [x] **Remove resting at home** (the go-home rule): gone; the hall still shelters villagers when
+      the alarm bell rings
+- [x] **First raid timed to the best play:** a random moment 38–44 min in, a few minutes after the
+      militia bot (best build, no idle time) has 3 fighters (32–38 min over six seeds), so the AI
+      has slack to choose its build; pacing.test.ts guards it
+
+**A. Bugs first (quick)**
+
+- [x] **Double people when zoomed out:** fixed: a unit's batched (merged) copy hung on its root and
+      stayed drawn, frozen, beside its far figure; it is dropped when the unit turns far. the far figure and the full model both drawn at once
+      (check the hand-over between the two looks, every graphics level)
+- [x] **Birds flip colours** fixed: the flap scaled the wings through zero, turning their faces over
+      under a lit material; birds and butterflies are unlit now. in the sky (check their material, normals and lighting as they turn)
+- [x] **Far figures need simple animations** (bigger bob and waddle walking, a work stroke, lunges
+      in a fight, a breath standing) for every job (walk bob, work sway, fight, carry),
+      not frozen; check horses and riders too
+
+**B. Buildings: final pass on readability**
+
+- [x] Every building **a bit bigger** (done 2026-12-25: every yard on a bigger plot, stations spaced
+      out; the starting store moved 0.8 m east to keep the lane by the hall open)
+- [x] One **signature element per building**, seen from far away: a tall trade sign hanging over each
+      yard's corner (target, swords, horseshoe, handshake, barrel, tower, axe, hammer, book, sapling,
+      sack, pick) plus a landmark per building (targets, hay crane, signal fire, yard crane, kiln
+      chimney, headframe, well sweep, log yard); all marked for the user's review
+- [x] **Lab notes (eighth batch, 2026-12-25)**, every one also "bigger" and "find the element" (all
+      14 done and marked for review; Training Yard: the improvements are on Training Camp, the pick
+      is still Drill Square):
+  - [x] Workshop (Prospectors' Lodge picked): mine elements without being a mine (Mine Adit "close
+        but not it")
+  - [x] Storehouse (Palisade Yard Detailed still best): evolve better, bigger
+  - [x] Forester (Nursery Grove): improve the well and the garden, bigger, the third look stays a
+        wood cabin
+  - [x] Scriptorium (Growing Study): bigger, the first level must read as a building, more book
+        things
+  - [x] Watchtower (Warden's Tower): odd lines at level IV; **crew rule** I–II: 1, III–IV: 2, V: 3
+        (sim); a **signal-fire place on top** lit when they see the enemy
+  - [x] Builder's Yard (Carpenters' Shed): evolve to bricks; an element that isn't wood (the
+        woodcutters own wood)
+  - [x] Ranch (Riding Grounds): bigger, people and horses clip, odd square at level I, a hay crane
+        always there, **horseshoe** as icon and on the gate, good training and live-horse
+        animations
+  - [x] Training Yard (Drill Square still picked; Training Camp better): missing training
+        animations, people inside people, bigger and spaced, a signature element like the range's
+        target
+  - [x] Throwing Range (Javelin Grounds): random people standing and clipping, a stray horse, a man
+        holding wood (why), a bit bigger, the **base targets** always there as its sign, keep the
+        weapon rack
+  - [x] Guild Hall (Hiring Hall): a clear signature element, bigger
+  - [x] Warehouse (General Store): roofs over the goods, a nicer crane that evolves, bigger, **no
+        labels** (it holds everything), new name
+  - [x] Wallwright (Proving Ground): bigger, the stations themselves evolve with the upgrades
+  - [x] Woodcutters (Woodland Sawmill): wood clearly visible (a woodland trade), bigger and spaced,
+        a better last building, better working animations
+  - [x] Town Houses (Tiny Hamlet picked): a **spider web** of random streets out of towns, streets
+        grow from one end and improve **along** their length (not the whole street at once);
+        houses side by side, doors on the street, back to back with the next street; mostly
+        straight lines that sometimes turn at an angle like real streets
+
+**C. Units: roles, stats and counters**
+
+- [x] A **unit table** (done: GAME_DESIGN.md "Units and counters", counter bonuses, throwers fall back while reloading, duels.test.ts) (attack, range, health, armour, speed, sight, cost) where each unit has a clear
+      job and counters another (spear beats horse, horse beats ranged, ranged beats spear…); tested
+      by trial battles, written into GAME_DESIGN.md
+- [x] **Scouts:** no attack, the biggest sight (checked; the hints say so); their job is to see and warn (check config and UI say so)
+- [x] **High ground** adds range and sight (hills, towers, wall-walks) (done: sight up to +35 % looking down; range was already; wall-walks come with posts on walls in D)
+- [x] **Ranged on a watchtower** fire further (+20 %) and warn the town (a manned tower rings the bell)
+- [x] **Watchtowers "fire up" when they see the enemy:** (done: a manned tower's sighting rings the alarm) a signal fire lit on the tower (the user's
+      watchtower lab note) that rings the alarm. Done: the fire is lit in game while the watch sees
+      enemy fighters (render only); still open: the tower's sighting rings the alarm (sim)
+- [x] **Enemies can kill workers and scouts** (they already did; now raiders battering a building turn on repairers and scouts within 6 m) (target choice includes them, not only soldiers and
+      buildings)
+
+**D. Town defense behaviour (AI and the player's town)**
+
+- [x] **Measured response:** (done: the call to arms sends soldiers nearest the enemy until they are 1.5x its strength, more if it grows) send only as many soldiers as the attack needs; the rest keep their
+      posts
+- [x] **Take workers and scouts to safety** (done: scouts out and about shelter at the bell; lookouts on posts stay) on an attack (the bell already shelters workers; add
+      scouts, and check nobody is left out in the fields)
+- [x] **Ruins:** (done: World.ruins, three looks in the lab's new Ruins category; salvage was already rubble on the ground) a destroyed building leaves a ruin that shows what stood there, and part of its
+      resources can be taken back
+- [x] **Rebuild after an attack:** (done: the scripted town mends breaches, then gates, towers, the rest, each on its ruin) broken fences and gates first, then the rest
+- [x] **More gates when needed** (done: a gate on the north or south wall where 3+ gatherers work outside on that side, up to 4) (the AI adds gates where its roads and workers cross the wall)
+- [x] **Roads on the paths that matter** (done: roads now reach the gates too, besides every building, the stores by the groves and quarries and the lodge) (to the woods, quarries and gates) so people move faster
+- [x] **Trenches to slow attackers** in front of the ranged (already so: trenches 3 m outside the wall on the enemy's sides, inside the gate towers' reach) (towers and walls fire while they wade)
+- [x] **Guards on the walls** once the wall-walk is researched (done: right-click your wall-walk with
+      soldiers; they climb from their side, stand along it, throwers shoot from its height, melee
+      strike at its foot; a breach brings them down. The scripted town doesn't use it yet)
+
+**E. Simulations and a general AI**
+
+- [x] **An AI score** (done: sim/ai/score.ts, `npm run trials -- score`; first run, 50 min with raids,
+      2 seeds: builder only 283, militia 1097, militia + offense 1059; without militia the raids cost
+      -691) for whole games, not only one battle: less damage taken, more buildings, more
+      research unlocked, people alive, resources gathered, time to each age
+
+**F. Controls: patrols, alarms and who does what**
+
+- [x] **Clear controls for patrols, posts and alarms;** (done: the war horn, `C` or the Horn button: measured call to arms, again to stand down; posts and patrol rounds drawn for selected soldiers, all of them while Ctrl is held, and live while setting one) start simple: the call to arms is **not**
+      automatic, the player rings it (a bell / horn button and a hotkey); routes drawn in the game
+      (also from the user's `todos`: "horn to call fighters", "make the patrol way visible")
+- [x] **See who is in a building** (done: an Inside / On watch row of cards in its panel; a tower shows only its real crew, and only a manned tower lights its fire) (a watchtower shows its guard: a face or icon on the building and
+      in its panel)
+- [x] **People overview:** (the People tab, P, already lists everyone by kind and task, idle highlighted, click to select) a panel with everyone and what they're doing now, to find forgotten or
+      idle units (grouped by job and task, click to jump)
+- [x] **Easier clicking:** (done: people pick as a capsule from feet to head on screen, wider when zoomed in; buildings already pick by their whole footprint) bigger click targets for people, buildings, towers; check every clickable
+      thing in the game
+- [x] **Hover names:** (done: after 0.35 s, a name, what it is and what it is doing; enemies show their side) hovering a unit, building or resource shows a small name label
+
+**G. Economy and progression**
+
+- [x] **No storage in the town hall:** a new game starts with a storehouse; all goods go to stores
+      (done: the hall keeps nothing; Hall Cellar became Store Cellars, +100 wood in every store)
+
+**H. Research and build menus**
+
+- [x] **Research progress in the world:** a bar beside the building that is learning (done: a gold bar over your learning buildings, dimmed while it waits)
+- [x] **"Waiting for a learner"** (done: on the building's label and its topic in the tree) shown on the building and the tree when research is paid but
+      nobody is learning
+- [x] **A close button** on side menus (research tree and others) (done: in the side panel the other tabs shrink to icons so the close button always shows)
+- [x] **Locked buildings:** (done: the build menu lists what can be built and the next step only; a locked card opens its topic in the tree and points it out) show only what can be built or researched now (hide what is further
+      ahead); clicking a locked one shows where it is in the tree or goes to the building that
+      opens that tree
+
+**I. Gameplay review**
+
+- [x] Play through the game and list what is still missing or weak: [gameplay-review-2026-12-26.md](gameplay-review-2026-12-26.md);
+      its items are in Next (victory and defeat done)
+
 ## 2026-12-22: art direction pass from the user's reference images ([plan](art-direction-2026-12-22.md))
 
 - [x] Audit against the references (screenshots of built towns): ground blotches, black fog, brown
