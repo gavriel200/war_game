@@ -227,6 +227,7 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
     world.raids.next = world.tick + secondsToTicks(20);
   }
   if (params.get('highlight') === '1') game.showHighlights(true);
+  if (params.get('daynight') === '1') game.forceDayNight();
   if (params.get('fog') === '0') game.setFog(false);
   if (params.get('fps') === '1') game.setFpsMeter(true);
   if (params.get('debug') === '1' || params.get('debug') === '2')

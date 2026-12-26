@@ -259,7 +259,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Backlog
 
-- [ ] **Day and night cycles** (from the user's `todos`)
+- [x] **Day and night cycles** (from the user's `todos`): done, render only, a 16-minute day; off by
+      default: Settings → Day and night (or `?daynight=1`). Your call whether it should be on
 - [ ] More soldiers and siege: trebuchet, battering ram (breaks walls and gates), siege tower,
       catapult, bow and arrow, crossbow (user's `todos`)
 - [ ] More from mining: a smithy that makes and uses metals; armour; metal-strengthened walls;

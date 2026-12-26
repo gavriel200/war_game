@@ -23,7 +23,10 @@ export interface SceneContext {
   scene: Scene;
   camera: PerspectiveCamera;
   sun: DirectionalLight;
+  hemi: HemisphereLight;
   sky: Mesh;
+  /** The daylight the scene was lit with (the World Colors pick's). */
+  day: Daylight;
   dispose: () => void;
 }
 
@@ -61,7 +64,8 @@ export function createSceneContext(container: HTMLElement, light?: Daylight): Sc
 
   const camera = new PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 700);
 
-  scene.add(new HemisphereLight(day.hemiSky, day.hemiGround, day.hemiIntensity));
+  const hemi = new HemisphereLight(day.hemiSky, day.hemiGround, day.hemiIntensity);
+  scene.add(hemi);
 
   const sun = new DirectionalLight(day.sun, day.sunIntensity);
   sun.castShadow = true;
@@ -87,7 +91,9 @@ export function createSceneContext(container: HTMLElement, light?: Daylight): Sc
     scene,
     camera,
     sun,
+    hemi,
     sky,
+    day,
     dispose: () => {
       window.removeEventListener('resize', onResize);
       renderer.dispose();
@@ -101,8 +107,13 @@ let currentShadowExtent = 0;
  * Keeps the sun's shadow frustum centered on the camera focus and sized to
  * the zoom level, so shadows stay crisp near the player's view.
  */
-export function updateSun(sun: DirectionalLight, focus: Vector3, viewDistance: number): void {
-  sun.position.set(focus.x + SUN_OFFSET.x, focus.y + SUN_OFFSET.y, focus.z + SUN_OFFSET.z);
+export function updateSun(
+  sun: DirectionalLight,
+  focus: Vector3,
+  viewDistance: number,
+  offset: { x: number; y: number; z: number } = SUN_OFFSET,
+): void {
+  sun.position.set(focus.x + offset.x, focus.y + offset.y, focus.z + offset.z);
   sun.target.position.copy(focus);
 
   const extent = Math.round(Math.min(90, Math.max(28, viewDistance * 1.1)));
