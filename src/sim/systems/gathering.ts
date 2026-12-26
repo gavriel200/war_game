@@ -12,7 +12,9 @@
  */
 import { footprintOf, isSite, siteCost } from '../buildings';
 import {
+  BUILDING_DEFS,
   FOREST_RULES,
+  LOOSE_GOODS,
   INTERACTION_MARGIN,
   RESOURCE_NODE_DEFS,
   RESOURCE_TYPES,
@@ -64,8 +66,13 @@ export function gatheringSystem(world: World): void {
 }
 
 function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
-  // Storage full: stop gathering (keep any cargo) until there's room again.
-  if (task.phase !== 'toDropoff' && roomFor(world, unit.owner, task.resource) <= 0) {
+  // Storage full: stop gathering (keep any cargo) until there's room again. With no store for it
+  // at all, gathering goes on and the loads are left on the ground (deliverToSite).
+  if (
+    task.phase !== 'toDropoff' &&
+    roomFor(world, unit.owner, task.resource) <= 0 &&
+    hasStoreFor(world, unit.owner, task.resource)
+  ) {
     stopForFullStorage(world, unit, task);
     return;
   }
@@ -75,6 +82,18 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
       const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
       if (!node) {
         retarget(world, unit, task);
+        return;
+      }
+      // Nowhere to take goods: those on the ground stay there; cut or mine fresh instead.
+      if (isLoose(node) && nowhereFor(world, unit.owner, task.resource)) {
+        const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, true);
+        if (!next) {
+          unit.task = { kind: 'idle' };
+          return;
+        }
+        task.nodeId = next.id;
+        task.anchor = copyVec2(next.pos);
+        task.progress = 0;
         return;
       }
       // Felling takes both hands: bring home what's carried first, then come back.
@@ -108,6 +127,12 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
       task.progress = 0;
       if (isStandingTree(node)) {
         chop(world, unit, node);
+        // Nowhere to take the wood: the felled tree is left lying as it is (kept from rotting a
+        // long while) and the next tree is cut.
+        if (!isStandingTree(node) && nowhereFor(world, unit.owner, task.resource)) {
+          node.idleTicks = -secondsToTicks(LOOSE_GOODS.keptSeconds);
+          retarget(world, unit, task);
+        }
         return;
       }
       harvestOne(world, unit, node, task);
@@ -153,7 +178,15 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
 function deliverToSite(world: World, unit: Unit, task: GatherTask): void {
   const site = siteNeeding(world, unit, task.resource);
   if (!site) {
-    unit.task = { kind: 'idle' };
+    // Nowhere to take it (user, 2026-12-26: "you should be able to chop wood and just leave it
+    // there as is"): the load stays on the ground where it was gathered, kept from rotting a long
+    // while (to carry into a store once there is one), and the work goes on.
+    if (unit.cargo) {
+      const pile = dropGoods(world, unit.cargo.resource, unit.cargo.amount, unit.pos);
+      if (pile) pile.idleTicks = Math.min(pile.idleTicks, -secondsToTicks(LOOSE_GOODS.keptSeconds));
+      unit.cargo = null;
+    }
+    task.phase = 'toNode';
     return;
   }
   const result = approach(world, unit, footprintOf(site), site.pos, INTERACTION_MARGIN + 0.6);
@@ -212,6 +245,18 @@ function siteNeeding(world: World, unit: Unit, resource: ResourceType): Building
     }
   }
   return best;
+}
+
+/** No store for `resource` and no site that needs it: gathered goods stay on the ground. */
+function nowhereFor(world: World, owner: PlayerId, resource: ResourceType): boolean {
+  return !hasStoreFor(world, owner, resource) && roomFor(world, owner, resource) <= 0;
+}
+
+/** Whether the player has a finished store that takes `resource` (full or not). */
+function hasStoreFor(world: World, owner: PlayerId, resource: ResourceType): boolean {
+  for (const b of world.buildings.values())
+    if (b.owner === owner && b.complete && BUILDING_DEFS[b.kind].dropOff.includes(resource)) return true;
+  return false;
 }
 
 function stopForFullStorage(world: World, unit: Unit, task: GatherTask): void {
@@ -326,6 +371,8 @@ export function pickGatherTarget(
   anchor: Vec2,
   from: Vec2,
   owner: PlayerId = 0,
+  /** Leave goods on the ground alone (nowhere to take them: they stay where they lie). */
+  standingOnly = false,
 ): ResourceNode | undefined {
   const area = resourceArea(world, resource, anchor);
   const resting = area.some((n) => n.resting);
@@ -338,6 +385,7 @@ export function pickGatherTarget(
   let bestSq = Infinity;
   for (const node of area) {
     const loose = isLoose(node);
+    if (loose && standingOnly) continue;
     if (!loose && !choppableByChoice(node, spareTrees)) continue;
     if (bestLoose && !loose) continue;
     const d = distanceSq(node.pos, from);
@@ -380,7 +428,8 @@ function preferLoose(world: World, unit: Unit, task: GatherTask): void {
  * (`pickGatherTarget`), or wrap up when the area is empty.
  */
 function retarget(world: World, unit: Unit, task: GatherTask): void {
-  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner);
+  const nowhere = nowhereFor(world, unit.owner, task.resource);
+  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, nowhere);
   if (next) {
     task.nodeId = next.id;
     task.anchor = copyVec2(next.pos);

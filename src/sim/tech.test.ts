@@ -18,7 +18,7 @@ import {
 } from './tech';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
 import type { Building, BuildingKind } from './types';
-import { isInside, populationCap, spawnBuilding, spawnUnit, type World } from './world';
+import { isInside, removeBuilding, populationCap, spawnBuilding, spawnUnit, type World } from './world';
 
 /**
  * A town hall at level III (so most topics are open), every research hall
@@ -151,6 +151,17 @@ describe('tech tree', () => {
     expect(canBuild(world, 0, 'roadDirt')).toBe(true);
     research(world, at('joinery'), 'joinery');
     expect(isUnlocked(world, 0, 'levelII')).toBe(true);
+  });
+
+  it('what a topic opens is lost while its building is down, and back once rebuilt', () => {
+    const { world, at } = setup();
+    const yard = at('dirtRoads');
+    research(world, yard, 'dirtRoads');
+    expect(canBuild(world, 0, 'roadDirt')).toBe(true);
+    removeBuilding(world, yard);
+    expect(canBuild(world, 0, 'roadDirt')).toBe(false);
+    spawnBuilding(world, yard.kind, 0, { x: yard.pos.x + 30, z: yard.pos.z });
+    expect(canBuild(world, 0, 'roadDirt')).toBe(true);
   });
 
   it("the mining workshop waits for Quarrying; the lodge, the woodcutters' hall and stores are there from the start", () => {

@@ -54,6 +54,7 @@ import {
 import { workBlows } from '../render/workBlows';
 import { atWar } from '../sim/relations';
 import type { StartKind } from '../sim/placement';
+import { hasTown } from '../sim/founding';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
 import type {
@@ -66,7 +67,7 @@ import type {
   SimEvent,
   UnitKind,
 } from '../sim/types';
-import { getPlayer, isInside, populationCap, populationUsed, type World } from '../sim/world';
+import { getPlayer, hallLevel, isInside, populationCap, populationUsed, type World } from '../sim/world';
 import { chooseBuilders, chooseScholar, chooseTrainee, scholarsAt } from '../input/orders';
 import { canAfford, playerStock, storageCapacity } from '../sim/storage';
 import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/dock';
@@ -80,6 +81,8 @@ import {
   TECH_IDS,
   type TechId,
   techState,
+  hasFinished,
+  type TechState,
   topicBuildingLevel,
 } from '../sim/tech';
 import { addCosts } from '../sim/cost';
@@ -104,7 +107,7 @@ import { advanceWind, setWindStrength } from '../render/wind';
 import { AmbientLife } from '../render/ambientLife';
 import { DayNight } from '../render/dayNight';
 import { PostRoutes } from '../render/postRoutes';
-import { firstSteps } from '../ui/goals';
+import { firstSteps, type GoalFocus } from '../ui/goals';
 import { hoverName } from '../ui/hoverName';
 import { play, setVolume } from '../ui/sounds';
 import { TownLife } from '../render/townLife';
@@ -208,6 +211,25 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
 
 /** What the Build tab offers, and whether the player can afford each (one card per store kind). */
 function buildOffers(world: World): BuildOffer[] {
+  // Founding (sim/founding.ts): until the town hall is placed, it is the only thing to build; while
+  // it is going up, nothing (user, 2026-12-26: no new options until the base is finished).
+  if (hasTown(world, LOCAL_PLAYER) && hallLevel(world, LOCAL_PLAYER) === 0) return [];
+  if (!hasTown(world, LOCAL_PLAYER))
+    return [
+      {
+        kind: 'townHall',
+        name: buildingName('townHall'),
+        description:
+          'Found your town here. Chop wood and your worker carries it straight to the site. Keep away from other towns.',
+        perMeter: false,
+        group: 'Buildings',
+        cost: BUILDING_DEFS.townHall.cost,
+        affordable: true,
+        lockedBy: null,
+        lockedTech: null,
+        levels: [],
+      },
+    ];
   return (Object.keys(BUILDING_DEFS) as BuildingKind[])
     .filter((kind) => BUILDING_DEFS[kind].buildable)
     .flatMap((kind) => {
@@ -352,7 +374,7 @@ function researchView(world: World): ResearchView {
           description: def.description,
           cost: def.cost,
           seconds: def.seconds,
-          state: techState(world, LOCAL_PLAYER, id),
+          state: shownState(world, id, b.at),
           affordable: canAfford(world, LOCAL_PLAYER, def.cost),
           requires: def.requires.map((r) => TECH_DEFS[r].name),
           requireIds: [...def.requires],
@@ -368,7 +390,16 @@ function researchView(world: World): ResearchView {
   };
 }
 
-/** What each building sounds like up close (ui/ambience.ts). */
+/**
+ * A topic's state as the Research tab shows it: nothing opens at a building until one stands
+ * finished (user, 2026-12-26: "the research tree shouldn't show new options… until the building
+ * is ready"), so an open topic there waits for the building.
+ */
+function shownState(world: World, id: TechId, at: BuildingKind): TechState {
+  const state = techState(world, LOCAL_PLAYER, id);
+  return state === 'available' && !hasFinished(world, LOCAL_PLAYER, at) ? 'needsBuilding' : state;
+}
+
 /** What each fighter swings or throws, for the fight sounds (all wood and stone, no metal yet). */
 const WEAPON_OF: Partial<Record<UnitKind, Weapon>> = {
   spearman: 'spear',
@@ -568,6 +599,7 @@ export class Game {
         onBuildPick: (kind, store, level) => {
           this.input.startPlacement(kind, store ?? null, level ?? 1);
         },
+        onGoalShow: (focus) => this.showGoal(focus),
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
         onForestRules: (rules) => this.issue({ type: 'setForestRules', playerId: LOCAL_PLAYER, ...rules }),
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
@@ -851,6 +883,7 @@ export class Game {
       outOfBounds: 'Off the map',
       tooShort: 'Too short',
       tooLong: 'Too long (max 120 m in one go)',
+      tooClose: 'Too close to another town',
     };
     if (def.line) {
       if (!p.started)
@@ -865,7 +898,11 @@ export class Game {
           : '';
       return `${name}<span>${length} m · ${cost || 'free'}${upgrade}</span>${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : '<span class="muted">Click to add a corner · Right-click or Enter lays it</span>'}`;
     }
-    return `${name}${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : ''}`;
+    const founding =
+      kind === 'townHall' && p.result === 'ok'
+        ? '<span class="muted">Your town will stand here: click to found it</span>'
+        : '';
+    return `${name}${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : founding}`;
   }
 
   private toggleRoute(): void {
@@ -1542,12 +1579,13 @@ export class Game {
           const anyStore = [...this.world.buildings.values()].some(
             (b) => b.owner === LOCAL_PLAYER && b.complete && BUILDING_DEFS[b.kind].dropOff.includes(r),
           );
-          this.hud.notify(
-            anyStore
-              ? `${RESOURCE_ICONS[r]} ${resourceName(r)} storage full: gathering stopped`
-              : `${RESOURCE_ICONS[r]} Nowhere to keep ${resourceName(r).toLowerCase()}: build a store (Build tab, B)`,
-            'warn',
-          );
+          // With no store at all the loads just stay on the ground (user, 2026-12-26: "you don't
+          // have to show a message for that").
+          if (anyStore)
+            this.hud.notify(
+              `${RESOURCE_ICONS[r]} ${resourceName(r)} storage full: gathering stopped`,
+              'warn',
+            );
         }
       }
       if (event.type === 'researchComplete' && event.playerId === LOCAL_PLAYER) {
@@ -1979,9 +2017,66 @@ export class Game {
     this.hud.setAlertArrows(arrows);
   }
 
+  /**
+   * First steps' "Show me" (user, 2026-12-26: "should guide him nice with things to do"): takes
+   * the player to what the goal is about: the Build tab to found the town, an idle worker, the nearest tree,
+   * the hall, or placing the building it asks for.
+   */
+  private showGoal(focus: GoalFocus): void {
+    const mine = [...this.world.units.values()].filter((u) => u.owner === LOCAL_PLAYER);
+    const hall = [...this.world.buildings.values()].find(
+      (b) => b.owner === LOCAL_PLAYER && b.kind === 'townHall',
+    );
+    const worker =
+      mine.find((u) => u.kind === 'worker' && u.task.kind === 'idle') ??
+      mine.find((u) => u.kind === 'worker');
+    switch (focus.kind) {
+      case 'spot':
+        // The Build tab, where the Town Hall card is (user, 2026-12-26: "a button to go right to
+        // the build tab").
+        this.hud.dock.show('build');
+        return;
+      case 'worker':
+        if (!worker) return;
+        this.selection.selectUnits([worker.id]);
+        this.camera.jumpTo(worker.pos);
+        return;
+      case 'tree': {
+        const from = hall?.pos ?? worker?.pos ?? this.homePosition();
+        let best: { x: number; z: number } | null = null;
+        let bestD = Infinity;
+        for (const n of this.world.nodes.values()) {
+          if (n.kind !== 'tree') continue;
+          const d = (n.pos.x - from.x) ** 2 + (n.pos.z - from.z) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = n.pos;
+          }
+        }
+        if (worker) this.selection.selectUnits([worker.id]);
+        if (best) {
+          this.camera.jumpTo(best);
+          this.effects.movePing(best);
+        }
+        return;
+      }
+      case 'hall':
+        if (!hall) return;
+        this.selection.selectBuilding(hall.id);
+        this.camera.jumpTo(hall.pos);
+        return;
+      case 'build':
+        this.input.startPlacement(focus.building, focus.store ?? null);
+        return;
+    }
+  }
+
   private homePosition(): { x: number; z: number } {
     const hall = [...this.world.buildings.values()].find((b) => b.owner === LOCAL_PLAYER);
-    return hall ? hall.pos : { x: 0, z: 0 };
+    if (hall) return hall.pos;
+    // Founding: no hall yet, so start over the first unit.
+    const unit = [...this.world.units.values()].find((u) => u.owner === LOCAL_PLAYER);
+    return unit ? unit.pos : { x: 0, z: 0 };
   }
 
   /** Dev: shows the debug overlay (fps, draw calls, triangles), as the backquote key does. */

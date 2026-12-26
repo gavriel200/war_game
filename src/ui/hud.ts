@@ -6,6 +6,7 @@
  * "+10 wood" popups. Reads state, never mutates the World.
  */
 import { glyph } from './glyphs';
+import type { Goal, GoalFocus } from './goals';
 import type { AlarmMode } from '../sim/types';
 import type { WorkforceView } from './workforce';
 import type { RulesView } from './rules';
@@ -92,6 +93,8 @@ export interface HudEvents {
   onUnitCard: (id: number, shift: boolean) => void;
   onAction: (action: PanelAction) => void;
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
+  /** First steps: "Show me" on the goal being worked on. */
+  onGoalShow: (focus: GoalFocus) => void;
   onSelectUnits: (ids: readonly number[]) => void;
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
@@ -198,6 +201,9 @@ export class Hud {
   private readonly goalsEl: HTMLElement;
   private lastAlertSound = -1e9;
   private goalsHtml = '';
+  /** The goal being worked on (its Show me), and how many were done when last drawn (-1: none yet). */
+  private goalNow: Goal | null = null;
+  private goalsDone = -1;
   private goalsClosed = readFlag('goalsClosed');
   private hoverNameHtml = '';
   private readonly selectBox: HTMLElement;
@@ -311,6 +317,10 @@ export class Hud {
       if ((e.target as HTMLElement).closest('button')) play('click');
     });
     this.goalsEl.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-goal-show]')) {
+        if (this.goalNow?.show) events.onGoalShow(this.goalNow.show);
+        return;
+      }
       if (!(e.target as HTMLElement).closest('[data-close-goals]')) return;
       this.goalsClosed = true;
       writeFlag('goalsClosed');
@@ -342,19 +352,33 @@ export class Hud {
    * First steps for a new player (ui/goals.ts): the next three goals not yet done, the one before
    * them ticked; hidden once all are done or when closed (remembered in this browser).
    */
-  setGoals(goals: readonly { text: string; done: boolean }[]): void {
+  setGoals(goals: readonly Goal[]): void {
     const next = goals.findIndex((g) => !g.done);
     if (this.goalsClosed || next < 0) {
       this.goalsEl.classList.add('hidden');
       return;
     }
+    this.goalNow = goals[next] ?? null;
     const shown = goals.slice(Math.max(0, next - 1), next + 3);
-    const html = `<div class="hud-goals-head"><b>First steps</b><button data-close-goals ${tipAttr({ title: 'Hide the first steps' })}>${glyph('✕')}</button></div>${shown
-      .map(
-        (g) => `<div class="hud-goal ${g.done ? 'done' : ''}">${g.done ? glyph('✔') : '•'} ${g.text}</div>`,
-      )
-      .join('')}`;
+    const row = (g: Goal): string => {
+      if (g.done) return `<div class="hud-goal done">${glyph('✔')} ${g.text}</div>`;
+      if (g !== this.goalNow) return `<div class="hud-goal later">• ${g.text}</div>`;
+      const label = g.show?.kind === 'spot' ? 'Open the Build tab' : 'Show me';
+      const show = g.show
+        ? `<button class="hud-goal-show" data-goal-show ${tipAttr({ title: label, body: g.show.kind === 'spot' ? 'The Town Hall card is there (B)' : 'Takes you to it' })}>${label}</button>`
+        : '';
+      return `<div class="hud-goal now"><div>› ${g.text}</div>${g.why ? `<div class="hud-goal-why">${g.why}</div>` : ''}${show}</div>`;
+    };
+    const html = `<div class="hud-goals-head"><b>First steps</b><span class="hud-goals-count">${next + 1} / ${goals.length}</span><button data-close-goals ${tipAttr({ title: 'Hide the first steps' })}>${glyph('✕')}</button></div>${shown.map(row).join('')}`;
     if (html !== this.goalsHtml) {
+      // A step just done: a short flash on the panel.
+      if (next > this.goalsDone && this.goalsDone >= 0) {
+        this.goalsEl.classList.remove('flash');
+        void this.goalsEl.offsetWidth;
+        this.goalsEl.classList.add('flash');
+        play('done');
+      }
+      this.goalsDone = next;
       this.goalsEl.innerHTML = html;
       this.goalsHtml = html;
     }
@@ -585,7 +609,7 @@ export class Hud {
     this.floaters.appendChild(node);
   }
 
-  /** A short framed message at the top of the screen that fades out by itself. */
+  /** A short framed message under the top bar (below any placing hint) that fades out by itself. */
   notify(html: string, kind: NoticeKind = 'info'): void {
     // A warning sounds (at most every 1.5 s, so a battle doesn't ring on and on).
     if (kind === 'warn' && performance.now() - this.lastAlertSound > 1500) {

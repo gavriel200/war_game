@@ -115,6 +115,11 @@ export interface Player {
   color: number;
   /** Researched techs, in the order they were finished. */
   techs: TechId[];
+  /**
+   * Kinds of building the player had finished and then lost (destroyed, dismantled): what topics
+   * learned there open is locked until one stands finished again (sim/tech.ts isUnlocked).
+   */
+  lost: BuildingKind[];
   /** Developer cheat: anything can be placed, and sites finish at once for free. */
   devInstantBuild: boolean;
   /** Developer cheat: every topic, building and level open (nothing researched). */

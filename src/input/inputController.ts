@@ -306,6 +306,8 @@ export class InputController {
       ...(this.placingLevel > 1 ? { level: this.placingLevel } : {}),
     });
     this.deps.effects.movePing(spot);
+    // A town is founded once: no second hall to place.
+    if (kind === 'townHall') this.exitPlacement();
     return true;
   }
 

@@ -5,12 +5,13 @@
  */
 import { BUILDING_DEFS, NAV, NAV_PLACEMENT, SURFACES, type Surface, WALL_TIERS } from './config';
 import type { Vec2 } from './core/vec2';
+import { farFromTowns } from './founding';
 import { polylineCells, polylineLength } from './ground';
 import { forEachFootprintCell } from './nav/navGrid';
 import type { BuildingKind, PlayerId } from './types';
 import type { World } from './world';
 
-export type PlacementResult = 'ok' | 'blocked' | 'outOfBounds' | 'tooShort' | 'tooLong';
+export type PlacementResult = 'ok' | 'blocked' | 'outOfBounds' | 'tooShort' | 'tooLong' | 'tooClose';
 
 /** A line (road, fence) is between these lengths in total (m). */
 export const LINE_LENGTH = { min: 1, max: 120 } as const;
@@ -78,5 +79,7 @@ export function checkPlacement(
     const blocked = (world.nav.blockers[idx] ?? 0) > 0 && !(kind === 'gate' && lesserWall(world, idx, 0));
     if (blocked || cost <= 0 || cost > NAV_PLACEMENT.maxTerrainCost) result = 'blocked';
   });
+  // A town hall keeps away from other towns (sim/founding.ts).
+  if (result === 'ok' && kind === 'townHall' && !farFromTowns(world, _playerId, pos)) return 'tooClose';
   return result;
 }

@@ -13,6 +13,22 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's notes of 2026-12-26, fourth message (in this order)
+
+- [x] A new game: the player chooses where the town stands (places the town hall; away from other
+      towns), starting with one worker and one scout to look around first
+- [x] First steps guide: the step being worked on shows why and a "Show me" button (the first one
+      opens the Build tab), a step count, a flash when one is done
+- [x] Messages under the top bar, never hidden by the placing banner
+- [x] No "nowhere to keep wood" message: with no store, felled trees are left lying (kept a long
+      while) and the worker cuts on
+- [x] Nothing new to build while the hall is a site; topics of a building wait until it stands
+      finished; a building's unlocks are lost while it is destroyed and back once rebuilt
+- [ ] Ctrl (highlights): show what is out of view (markers at the screen edge)
+- [ ] Fog memory: trees, stones and buildings once seen stay shown as last seen until seen again
+- [ ] Turn a building while placing it
+- [ ] Saves: save and load games
+
 ## Done: the user's notes of 2026-12-26, third message
 
 - [x] Lab: Music and Place Sounds shown as sound boards (every track playable with time and progress,

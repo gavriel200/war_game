@@ -470,9 +470,15 @@ h3 {
 
 /* ---------------------------------------------------------------- toasts & popups */
 
+.hud-hint:not(.hidden) ~ .hud-toasts {
+  top: 132px;
+}
+
 .hud-toasts {
   position: absolute;
-  top: 48px;
+  /* Under the top bar and its banners (user, 2026-12-26: a red message hidden by the banner at
+     the top); further down while the placing hint shows there. */
+  top: 92px;
   left: 50%;
   display: flex;
   flex-direction: column;
@@ -3263,6 +3269,66 @@ body.no-tips .tip {
 .hud-goal.done {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+.hud-goal.later {
+  color: var(--muted);
+}
+
+.hud-goal.now {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 7px;
+  border-left: 3px solid var(--brass-hi);
+  border-radius: calc(4px * var(--round));
+  background: rgba(255, 255, 255, 0.05);
+  font-weight: 600;
+}
+
+.hud-goal-why {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+
+.hud-goal-show {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 10px;
+  border: 1px solid var(--brass);
+  border-radius: calc(10px * var(--round));
+  background: var(--btn-bg);
+  color: var(--btn-ink, inherit);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.hud-goal-show:hover {
+  border-color: var(--brass-hi);
+}
+
+.hud-goals-count {
+  margin-left: auto;
+  margin-right: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hud-goals.flash {
+  animation: goal-flash 0.9s ease;
+}
+
+@keyframes goal-flash {
+  0% {
+    box-shadow: 0 0 0 0 var(--brass-hi);
+  }
+  40% {
+    box-shadow: 0 0 0 4px var(--brass-hi);
+  }
+  100% {
+    box-shadow: var(--frame-shadow);
+  }
 }
 
 /* A selected person's task, over their head. */

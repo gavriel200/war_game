@@ -65,6 +65,7 @@ import {
 } from './tech';
 import { findNearestNode, removeBuilding, spawnBuilding, spawnUnit, type World } from './world';
 import { moveBuilding } from './moveBuilding';
+import { foundingAllows } from './founding';
 import { releaseHawk } from './hawks';
 
 export interface MoveCommand {
@@ -1049,8 +1050,11 @@ function placeLine(world: World, c: PlaceLineCommand): void {
 
 function placeBuilding(world: World, c: PlaceBuildingCommand): void {
   if (BUILDING_DEFS[c.building].line) return; // lines are placed with placeLine
+  // The town hall is placed once, by the player founding the town (sim/founding.ts).
+  const founding = c.building === 'townHall';
   if (
-    !canBuild(world, c.playerId, c.building) ||
+    !foundingAllows(world, c.playerId, c.building) ||
+    (!founding && !canBuild(world, c.playerId, c.building)) ||
     checkPlacement(world, c.playerId, c.building, c.pos) !== 'ok'
   )
     return;
