@@ -14,9 +14,12 @@ export interface PlayerSettings {
   readonly panSpeed: PanSpeed;
   /** Hover cards on buttons and cards. */
   readonly tooltips: boolean;
+  /** UI sounds' volume (0 silent – 1). */
+  readonly volume: number;
 }
 
 export const UI_SCALES: readonly number[] = [0.85, 1, 1.15, 1.3];
+export const VOLUMES: readonly number[] = [0, 0.25, 0.5, 1];
 export const PAN_SPEEDS: readonly PanSpeed[] = ['slow', 'normal', 'fast'];
 export const PAN_SPEED_FACTOR: Record<PanSpeed, number> = { slow: 0.6, normal: 1, fast: 1.6 };
 
@@ -25,6 +28,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   edgePan: true,
   panSpeed: 'normal',
   tooltips: true,
+  volume: 0.5,
 };
 
 const KEY = 'war-game.settings';
@@ -47,6 +51,10 @@ export function parseSettings(raw: string | null): PlayerSettings {
     edgePan: typeof d['edgePan'] === 'boolean' ? d['edgePan'] : DEFAULT_SETTINGS.edgePan,
     panSpeed,
     tooltips: typeof d['tooltips'] === 'boolean' ? d['tooltips'] : DEFAULT_SETTINGS.tooltips,
+    volume:
+      typeof d['volume'] === 'number' && VOLUMES.includes(d['volume'])
+        ? d['volume']
+        : DEFAULT_SETTINGS.volume,
   };
 }
 

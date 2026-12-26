@@ -6,7 +6,7 @@
  * The game pauses while it is open. Reads and reports; the game applies.
  */
 import { type PlayerArms, TEAM_COLORS } from './arms';
-import { PAN_SPEEDS, type PanSpeed, type PlayerSettings, UI_SCALES } from './settings';
+import { PAN_SPEEDS, type PanSpeed, type PlayerSettings, UI_SCALES, VOLUMES } from './settings';
 
 export interface GameMenuEvents {
   onClose: () => void;
@@ -153,6 +153,9 @@ export class GameMenu {
       case 'tips':
         this.setSettings({ ...s.settings, tooltips: value === '1' });
         break;
+      case 'vol':
+        this.setSettings({ ...s.settings, volume: Number(value) });
+        break;
     }
     this.draw();
   }
@@ -269,6 +272,14 @@ function settingsHtml(s: GameMenuState): string {
         UI_SCALES.map((v) => ({ gm: `scale:${v}`, text: `${Math.round(v * 100)}%`, on: set.uiScale === v })),
       )}
       ${onOff('Hover cards', 'tips', set.tooltips)}
+      ${choice(
+        'Sounds',
+        VOLUMES.map((v) => ({
+          gm: `vol:${v}`,
+          text: v === 0 ? 'Off' : `${Math.round(v * 100)}%`,
+          on: set.volume === v,
+        })),
+      )}
       <div class="gm-section">Camera</div>
       ${onOff('Screen-edge panning', 'edge', set.edgePan)}
       ${choice(

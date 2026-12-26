@@ -199,7 +199,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        fences, softer trees, water foam edge
 4. [ ] RTS interface: bottom command card (portrait, stats, 5x3 order grid with hotkeys),
        idle-worker and army buttons, minimap tools
-5. [ ] UI sounds (clicks, alerts) with a volume setting
+5. [x] UI sounds (clicks, alerts) with a volume setting (done: synthesized clicks, a two-note alert,
+       the war horn and a chime when building or research is done; Settings → Sounds)
 6. [ ] The enemy village becomes a real AI player using the same brain as the scripted town
        ([player-brain.md](player-brain.md)): perception → goals → arbiter, personality numbers
        (moved from GAMEPLAY_PARKED; part of E above)

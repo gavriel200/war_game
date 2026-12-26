@@ -88,6 +88,7 @@ import { AmbientLife } from '../render/ambientLife';
 import { PostRoutes } from '../render/postRoutes';
 import { firstSteps } from '../ui/goals';
 import { hoverName } from '../ui/hoverName';
+import { play, setVolume } from '../ui/sounds';
 import { TownLife } from '../render/townLife';
 import type { Vec2 } from '../sim/core/vec2';
 import { activityOf, type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
@@ -125,6 +126,19 @@ const GFX_KEY = 'war-game.graphics';
 export const LOCAL_PLAYER: PlayerId = 0;
 
 const UP = new Vector3(0, 1, 0);
+/** Orders to units and buildings that click when given. */
+const ORDER_SOUNDS: ReadonlySet<string> = new Set([
+  'move',
+  'attack',
+  'attackMove',
+  'gather',
+  'build',
+  'placeBuilding',
+  'placeLine',
+  'setPost',
+  'manWall',
+  'garrison',
+]);
 const FOOTPRINT_CORNERS: readonly (readonly [number, number])[] = [
   [-1, -1],
   [1, -1],
@@ -799,6 +813,9 @@ export class Game {
   issue(command: Command): void {
     enqueueCommand(this.world, command);
     this.hudModelsAge = Infinity; // show its effect on the next frame
+    // An order heard: a click; the war horn its own call.
+    if (command.type === 'soundHorn') play(command.on ? 'horn' : 'click');
+    else if (ORDER_SOUNDS.has(command.type)) play('click');
   }
 
   private tick(): void {
@@ -1358,6 +1375,11 @@ export class Game {
           'warn',
         );
       if (event.type === 'buildingDestroyed' && event.kind === 'townHall') this.checkOutcome();
+      if (
+        (event.type === 'buildingComplete' || event.type === 'researchComplete') &&
+        event.playerId === LOCAL_PLAYER
+      )
+        play('done');
       if (event.type === 'buildingDestroyed') {
         this.effects.puff(event.pos, 1.2, 0x8a7a62);
         this.effects.puff({ x: event.pos.x + 0.8, z: event.pos.z - 0.6 }, 0.6, 0x6a5a48);
@@ -1791,6 +1813,7 @@ export class Game {
   /** Player settings from the game menu: interface and camera (remembered in this browser). */
   private applySettings(s: PlayerSettings): void {
     this.settings = s;
+    setVolume(s.volume);
     saveSettings(s);
     this.hud.applySettings(s);
     this.camera.edgePan = s.edgePan;
