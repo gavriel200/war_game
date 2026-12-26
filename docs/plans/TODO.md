@@ -13,7 +13,25 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
-## Now: the user's notes of 2026-12-26, sixth message (in this order)
+## Now: the user's notes of 2026-12-26, seventh message (big systems: plan in [CIV_SCALE.md](CIV_SCALE.md))
+
+- [x] Map (top-down view): the selected units' panel no longer hides part of it (the map fits above)
+- [x] Weapon range apart from sight, more from high ground: already in the sim; soldiers' cards now
+      show Damage, Range and Sight
+- [x] Repository pushed to GitHub (`origin`, gavriel200/war_game)
+- [ ] Tactics research field (War Tent?) with the Alarm Horn researched there; formations (line with
+      ranged behind, loose, square, wedge, column), facing by right-drag, stances
+- [ ] Mountain Rock: huge, slow stone source on the hills (lab options first)
+- [ ] Cart: carries 200 of anything, horse upgrade (lab options first); settler cart founds towns
+- [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first)
+- [ ] Upkeep: buildings taking wood/stone/gold per minute; net income in the top bar
+- [ ] Town population and happiness (Civ 5 style), happiness buildings
+- [ ] Many towns: charter research, where a town may stand, land borders, conquest, per-town limits
+      and soldier caps, research in parallel, a Towns list to manage them
+- [ ] Gold finite; mining underground (veins, pits), smelting and smithing: to talk through
+- [ ] Other ideas (seasons, trade, morale, siege engines, wonders, events): see the plan
+
+## Done: the user's notes of 2026-12-26, sixth message (in this order)
 
 - [x] Building starts only once every material is at the site
 - [x] Out of sight: land greyer; enemy people not seen are hidden (also the watchmen on towers)
@@ -355,6 +373,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
+- [ ] **Civ-scale questions** (15 of them, in [CIV_SCALE.md](CIV_SCALE.md)): food as a resource?
+      citizens apart from units? soldier upkeep? metals and veins? town gaps, shared research,
+      conquest; carts raidable; Tactics building; bell/horn behind research; archers new unit or upgrade
 - [ ] Lab pick: **Safe House** (new: Stone Strongroom, Log Blockhouse, Earth Refuge)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
