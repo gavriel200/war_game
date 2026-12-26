@@ -369,11 +369,9 @@
     },
     "storehouse": {
       "selected": "crane-store-tower",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "crane-store-tower": "it is still cliping throught stuff please check again if neede make taller"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -458,9 +456,19 @@
             "crane-store-tower": "the cranes of 3 - 5 are cliping through the store please make it so they dont move into the small house"
           },
           "resolution": "Tower Crane III-V: the arm swings only over the open front-left of the yard, never back over the store"
+        },
+        {
+          "at": "2026-12-26T12:04:04.171Z",
+          "selected": "crane-store-tower",
+          "notes": "",
+          "variantNotes": {
+            "crane-store-tower": "it is still cliping throught stuff please check again if neede make taller"
+          },
+          "resolution": "Tower Crane taller and clear of the store: the store keeps to four bays (no longer runs in behind the crane), the crane stands further forward on a 0.9 m stone footing (IV) and a 2.2 m tower (V), the treadwheel beside it, the arm swinging over the open yard"
         }
       ],
-      "updatedAt": "2026-12-26T11:37:19.909Z"
+      "changeSummary": "Tower Crane taller and clear of the store: the store keeps to four bays (no longer runs in behind the crane), the crane stands further forward on a 0.9 m stone footing (IV) and a 2.2 m tower (V), the treadwheel beside it, the arm swinging over the open yard",
+      "updatedAt": "2026-12-26T12:04:04.171Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -1850,11 +1858,9 @@
     },
     "cottages": {
       "selected": "hamlet-web-small",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hamlet-web-small": "this is very nice but still i see a built road and the street on each other fix that - make sure the houses start building from the inside closer to where the stree started\nalso make sure it starts much closer and houses closer to each other\nand the starting streets dont all come at the same time slowly from diff places and stuff play around with this\nhouses closer to each other"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1940,9 +1946,19 @@
             "hamlet-web-streets": "in terms of the roads and stuff this is the best - but, roads need to come from another road/ built road or a building they cant come from nother - \nbuilt roads should destroy in thier path any small house - make it all even smaller like by hlaf i think it will add more places\nsmall houases doors should always face the smalls treet\nshouldnt be parallel to a built road and the upgrade of it should be much slower\nhouses even closer and when there is another stree should be back to back close\nand add more viarity og small houses "
           },
           "resolution": "Every street town: streets only start at the hall, a building, a built road or another street, never run alongside a built road, side streets open only where houses have reached; a built road clears any house it touches; doors square to the street. New: Web of Streets: Small and Small Timber (half the size, back to back between rings 2.6 m apart, eight kinds of house, slow improvements)"
+        },
+        {
+          "at": "2026-12-26T12:04:05.075Z",
+          "selected": "hamlet-web-small",
+          "notes": "",
+          "variantNotes": {
+            "hamlet-web-small": "this is very nice but still i see a built road and the street on each other fix that - make sure the houses start building from the inside closer to where the stree started\nalso make sure it starts much closer and houses closer to each other\nand the starting streets dont all come at the same time slowly from diff places and stuff play around with this\nhouses closer to each other"
+          },
+          "resolution": "Web of Streets: Small: no street drawn over a built road (and none alongside one, 2.6 m); houses fill each street from where it begins; main streets open one at a time (one more for every six houses, or when the open ones are full), in a seeded order; houses closer (0.86 m) and nearer the street and the hall"
         }
       ],
-      "updatedAt": "2026-12-26T11:40:06.377Z"
+      "changeSummary": "Web of Streets: Small: no street drawn over a built road (and none alongside one, 2.6 m); houses fill each street from where it begins; main streets open one at a time (one more for every six houses, or when the open ones are full), in a seeded order; houses closer (0.86 m) and nearer the street and the hall",
+      "updatedAt": "2026-12-26T12:04:05.075Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -2041,11 +2057,20 @@
     },
     "placeSounds": {
       "selected": null,
-      "status": "open",
-      "notes": "naa need to find better\neach place should have its own should have like sword swing sounds chop people talking busy street etc etc\n",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-26T11:40:37.683Z"
+      "history": [
+        {
+          "at": "2026-12-26T12:04:05.966Z",
+          "selected": null,
+          "notes": "naa need to find better\neach place should have its own should have like sword swing sounds chop people talking busy street etc etc\n",
+          "variantNotes": {},
+          "resolution": "Real recordings now (CC0, Freesound): birds and axes in the woods, a crew with picks at the mine, hammering and sawing at the builders, a medieval street crowd and the bell at the hall, practice swords at the drill yard, a war march with sword clashes and swings in a fight. Each card has a button per place to loop it and a level meter"
+        }
+      ],
+      "updatedAt": "2026-12-26T12:04:05.966Z",
+      "changeSummary": "Real recordings now (CC0, Freesound): birds and axes in the woods, a crew with picks at the mine, hammering and sawing at the builders, a medieval street crowd and the bell at the hall, practice swords at the drill yard, a war march with sword clashes and swings in a fight. Each card has a button per place to loop it and a level meter"
     },
     "barbarianCamp": {
       "selected": "hide-tents",
@@ -2056,5 +2081,5 @@
       "updatedAt": "2026-12-26T11:36:48.940Z"
     }
   },
-  "updatedAt": "2026-12-26T11:40:38.536Z"
+  "updatedAt": "2026-12-26T12:04:05.967Z"
 }

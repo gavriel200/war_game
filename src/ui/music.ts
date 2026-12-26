@@ -112,17 +112,3 @@ export function startMusicOnInput(): void {
   window.addEventListener('pointerdown', go);
   window.addEventListener('keydown', go);
 }
-
-/** Design Lab: plays one mood of a set now (a click started it), or stops with null. */
-export function previewMusic(s: MusicSet | null, m: Mood = 'peace'): void {
-  if (!s) {
-    audio?.pause();
-    started = false;
-    return;
-  }
-  set = s;
-  mood = m;
-  volume = Math.max(volume, 0.5);
-  started = true;
-  play();
-}

@@ -112,7 +112,7 @@ export const PLACE_SOUND_STYLES: readonly PlaceSoundStyle[] = [
     id: 'lively',
     name: 'Lively',
     description:
-      'Zoom in on a place and hear it: axes and birds by the woodcutters and foresters, picks on stone at the mine, hammers at the builders and the wallwright, the crowd and now and then the bell at the town hall and market, clacks and shouts at the training yards, clashes and a drum where a fight is. Busy, under the music.',
+      'Real recordings (your note: "sword swings, chop, people talking, busy street"): birds and axes chopping in the woods, a crew at work with picks at the mine, hammering and sawing at the builders, a medieval street crowd and now and then the bell at the town hall, practice swords clacking at the drill yards, a war march with sword clashes and swings in a fight. Full and busy.',
     round: 1,
     volume: 0.8,
     busy: 1.4,
@@ -122,7 +122,8 @@ export const PLACE_SOUND_STYLES: readonly PlaceSoundStyle[] = [
   {
     id: 'soft',
     name: 'Soft',
-    description: 'The same places, sparser and quieter: a chop now and then, a far hammer, the murmur low.',
+    description:
+      'The same recordings, quieter and with fewer single hits: the place is there, but further off.',
     round: 1,
     volume: 0.45,
     busy: 0.7,
@@ -132,7 +133,8 @@ export const PLACE_SOUND_STYLES: readonly PlaceSoundStyle[] = [
   {
     id: 'work-only',
     name: 'Work Only',
-    description: 'Only the work itself (axes, picks, hammers, clashes): no birds, no crowd murmur.',
+    description:
+      'Only the work (axes, picks, hammers and saws, practice swords, clashes): no birds, no crowd, no march under it.',
     round: 1,
     volume: 0.6,
     busy: 1,

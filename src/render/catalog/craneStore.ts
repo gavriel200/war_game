@@ -42,7 +42,8 @@ const BX0 = -1.7;
 
 /** The bays: `n` open bays across the back (posts, a back wall, a pent roof), a loft over them from III. */
 function bays(k: Kit, team: number, level: number): void {
-  const n = Math.min(5, level + 1);
+  // Four bays at most, so the store never runs in behind the crane (user: "still clipping").
+  const n = Math.min(4, level + 1);
   const stone = level >= 4;
   const w = n * BW;
   const cx = BX0 + w / 2;
@@ -182,12 +183,13 @@ function wheel(k: Kit, x: number, y: number, z: number, r: number): void {
  * of 3–5 are clipping through the store, make it so they don't move into the small house"): its
  * centre points toward −x and a little forward, a narrow swing either side, never back over the bays.
  */
-const AWAY_BASE = 0.45;
+const AWAY_BASE = 0.1;
 const AWAY_AMP = 0.35;
 
 function towerCrane(k: Kit, team: number, level: number): void {
   const x = 1.15;
-  const z = 0.5;
+  // Forward of the store, clear of its eaves.
+  const z = 0.68;
   if (level === 1) {
     // Sheerlegs: two legs meeting at the top, a back rope to a stake, the load under the apex.
     const top: [number, number, number] = [x, 2.5, z - 0.15];
@@ -236,14 +238,15 @@ function towerCrane(k: Kit, team: number, level: number): void {
         load(g, 0, -0.04, 1.5, 1.6, 2);
       }),
     );
-    for (const s of [-1, 1]) k.box(0.08, 1.4, 0.08, TIMBER_DARK, x - 0.75 + s * 0.25, 0.7, z + 0.4);
-    wheel(k, x - 0.75, 0.75, z + 0.4, 0.62);
+    for (const s of [-1, 1]) k.box(0.08, 1.4, 0.08, TIMBER_DARK, x - 0.75 + s * 0.25, 0.7, z);
+    wheel(k, x - 0.75, 0.75, z, 0.62);
     return;
   }
   if (level === 4) {
-    k.box(1.2, 0.4, 1.2, STONE, x, 0.2, z);
-    for (let y = 0.13; y < 0.4; y += 0.13) k.box(1.22, 0.02, 1.22, STONE_DARK, x, y, z);
-    k.moving(x, 0.4, z, { kind: 'swing', axis: 'y', amp: AWAY_AMP, period: 14, base: AWAY_BASE }, (g0) =>
+    // A taller stone footing lifts the crane house above the store's eaves.
+    k.box(1.2, 0.9, 1.2, STONE, x, 0.45, z);
+    for (let y = 0.15; y < 0.9; y += 0.18) k.box(1.22, 0.02, 1.22, STONE_DARK, x, y, z);
+    k.moving(x, 0.9, z, { kind: 'swing', axis: 'y', amp: AWAY_AMP, period: 14, base: AWAY_BASE }, (g0) =>
       g0.group(0, 0, -Math.PI / 2, (g) => {
         // The crane house: three boarded walls, open to the front to show the wheel.
         g.box(1.05, 1.5, 0.06, PLANK, 0, 0.75, -0.5);
@@ -261,10 +264,13 @@ function towerCrane(k: Kit, team: number, level: number): void {
     return;
   }
   // V: the stone crane tower.
-  k.add(new CylinderGeometry(0.62, 0.7, 1.4, 12), STONE, [x, 0.7, z]);
-  for (const y of [0.45, 0.9, 1.3]) k.add(new CylinderGeometry(0.64, 0.66, 0.04, 12), STONE_DARK, [x, y, z]);
+  // A taller tower: the cab and its jib turn above the store's roof.
+  k.add(new CylinderGeometry(0.62, 0.7, 2.2, 12), STONE, [x, 1.1, z]);
+  for (const y of [0.45, 0.9, 1.35, 1.8, 2.15])
+    k.add(new CylinderGeometry(0.64, 0.66, 0.04, 12), STONE_DARK, [x, y, z]);
   k.box(0.34, 0.6, 0.05, 0x2a1d12, x, 0.3, z + 0.66);
-  k.moving(x, 1.4, z, { kind: 'swing', axis: 'y', amp: AWAY_AMP, period: 15, base: AWAY_BASE }, (g0) =>
+  k.box(0.2, 0.3, 0.05, 0x2a1d12, x, 1.5, z + 0.67);
+  k.moving(x, 2.2, z, { kind: 'swing', axis: 'y', amp: AWAY_AMP, period: 15, base: AWAY_BASE }, (g0) =>
     g0.group(0, 0, -Math.PI / 2, (g) => {
       g.add(new CylinderGeometry(0.66, 0.66, 1.0, 10, 1, true), PLANK, [0, 0.5, 0]);
       g.box(0.5, 0.7, 0.05, 0x2a1d12, 0, 0.45, 0.62);
