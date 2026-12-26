@@ -20,6 +20,7 @@ import {
   type Vector3,
 } from 'three';
 import type { ActiveDesign } from '../design/design';
+import { isBarbarian } from '../sim/barbarians';
 import type { Building, EntityId, ResourceNode, ResourceType } from '../sim/types';
 import { buildingCapacity } from '../sim/storage';
 import { buildingHp, buildingMaxHp, type TraineeInfo, traineesAt } from '../sim/buildings';
@@ -355,6 +356,14 @@ export class WorldView {
         });
       }
       case 'storehouse': {
+        // A barbarian camp's store has a look of its own (sim/barbarians.ts), its heap by its stock.
+        if (isBarbarian(world, building.owner)) {
+          const camp = this.design.barbarianCamp.build(team);
+          return new ConstructionView(building, world, camp.root, team, (b) => {
+            const held = b.store.wood + b.store.stone + b.store.gold;
+            camp.setStock(held / 300);
+          });
+        }
         const model = this.design.storehouse.build(team);
         // A store that grows by itself (the store yard) takes no Storehouse Growth dressing.
         const levels = model.setLevel

@@ -48,6 +48,15 @@ gathering is automated so the player thinks about empire, not micro.
 | Victory and defeat | When a town hall falls: you win if no rival hall stands, lose if none of yours does; a banner offers Keep playing or New game |
 | Horses | Herds graze and grow back (1 per 4 min). A worker at a ranch catches one in 30 s and leads it home. Two or more breed a foal every 2 min while there's room (6–24 by level); foals grow in 90 s. Horses are spent on pack horses (workers, miners, builders) and on riders: everyone can ride (user: "all of them as needed on horse"): clubman → rider and scout → mounted scout from the start; spearman, slinger and javelineer → mounted after Riding. Mounted kinds are faster and tougher, throwers and spears hit harder | `HORSES`, `systems/horses.ts` |
 
+## Barbarians (2026-12-26)
+
+The raiders are the barbarians: no diplomacy with them, ever. Their village sends the raids (below);
+small camps round the map (two on the starter map, three on the Highlands) each keep a store with
+goods in it, two gatherers who chop and quarry nearby and fill it, and two clubmen on guard; the
+village has gatherers too. Burn a camp's store and you get a bounty (80 wood, 40 stone, 40 gold;
+the village hall 200/120/100) straight into your stores, and everything they had stored spills
+onto the ground for your workers to carry off. `BARBARIANS`, `sim/barbarians.ts`.
+
 ## Founding and growth (2026-12-26)
 
 A new game starts with the town hall as a site and one worker: chop wood and it goes straight to

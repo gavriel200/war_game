@@ -38,6 +38,7 @@ import { dismantleBuilding } from '../dismantle';
 import { footprintDistance } from '../footprint';
 import { unitStat } from '../tech';
 import { terrainHeight } from '../terrain';
+import { payBounty } from '../barbarians';
 import type {
   AttackTask,
   BreachTask,
@@ -345,7 +346,10 @@ function updateSiege(world: World, unit: Unit, b: Building): void {
   // A building is a big target: easy to hit.
   const hit = def.ranged ? rngFloat(world.rng) < Math.min(1, hitChance(unit, d) + 0.3) : true;
   const at = nearestPointOf(b, unit.pos);
-  if (hit) b.damage += buildingDamage(world, unit, buildingArmor(b));
+  if (hit) {
+    b.damage += buildingDamage(world, unit, buildingArmor(b));
+    b.hitBy = unit.owner;
+  }
   world.events.push({
     type: 'attack',
     attackerId: unit.id,
@@ -481,6 +485,7 @@ export function destroyBuilding(world: World, b: Building): void {
   dismantleBuilding(world, b, b.complete ? BUILDING_COMBAT.salvageShare : 1, true);
   if (b.kind === 'gate') breachAt(world, pos, WALLS.breachWidth / 2);
   world.events.push({ type: 'buildingDestroyed', playerId: b.owner, buildingId: b.id, kind: b.kind, pos });
+  payBounty(world, b);
 }
 
 /** Orders a soldier goes back to after a fight: marching on, its guard post, its patrol. */

@@ -745,3 +745,17 @@ level (`hallAllowsLevel`), and a topic needs its building at least at the hall l
 (`topicBuildingLevel`). The scripted town raises a research building when a topic it wants waits.
 
 **Consequences.** A chain: hall level → building level → research. The pacing windows still hold.
+
+## 070: Barbarians are the raiders, with camps that gather and pay a bounty
+
+**Context.** The user (2026-12-26): "other than AI players, AI barbarians that don't really build
+much: a small base, they just gather stuff; they'd be the ones to sometimes attack; you get a bonus
+from killing them and taking their stored resources; no diplomacy", and "for now put aside rival
+towns".
+
+**Decision.** No new faction: the raiders (already always at war, already sending the raids) are
+the barbarians. Small camps on fixed map spots each keep a store (its look a lab pick: Barbarian
+Camp), gatherers kept busy by a small system, and a guard post. Buildings remember who struck
+them last (`Building.hitBy`); burning a barbarian store or their hall pays a bounty to that player.
+
+**Consequences.** Rival towns stay in the code (dev only) but get no further work for now.

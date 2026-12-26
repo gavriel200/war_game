@@ -34,6 +34,7 @@ import type { ActiveDesign } from '../design/design';
 import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fallenTrees';
 import { RUIN_STYLES } from '../render/catalog/ruins';
 import { MARKET_VARIANTS } from '../render/catalog/markets';
+import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { BUILDER_YARD_VARIANTS } from '../render/catalog/builderYards';
@@ -889,6 +890,18 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const group = new Group();
       group.add(v.build(s.teamColor).root);
       return showcase(s, group, 5.5, 0.55);
+    }
+    case 'barbarianCamp': {
+      // Three camps from poor to rich: the heap grows with what it holds.
+      const v = resolveVariant(BARBARIAN_CAMP_VARIANTS, variantId);
+      const group = new Group();
+      [0, 0.5, 1].forEach((fill, i) => {
+        const m = v.build(0xb83a2e);
+        m.setStock(fill);
+        m.root.position.x = (i - 1) * 5.4;
+        group.add(m.root);
+      });
+      return showcase(s, group, 8, 0.55);
     }
     case 'ruins': {
       // Three ruins side by side, one per material: a timber storehouse (II), a stone training yard

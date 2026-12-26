@@ -242,6 +242,7 @@ export function spawnBuilding(
     breeding: 0,
     damage: 0,
     closed: false,
+    hitBy: null,
   };
   world.buildings.set(building.id, building);
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, 1);

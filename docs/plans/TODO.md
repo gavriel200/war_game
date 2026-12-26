@@ -33,7 +33,7 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 **3. Barbarians (rival towns set aside)**
 
-- [ ] Barbarian camps: AI that barely builds (a small base), gathers, and now and then attacks; no
+- [x] Barbarian camps: AI that barely builds (a small base), gathers, and now and then attacks; no
       diplomacy with them; killing them and taking their camp gives a bonus and their stored goods
 
 **4. Music**
@@ -292,6 +292,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab pick: **Barbarian Camp** (new: Hide Tents, Log Stockade, Raider Longhouse); until you pick,
+      camps show Hide Tents
 
 - [ ] Lab review (eleventh batch): Storehouse (crane), Ruins (rubble = real piles), Town Houses (new
       Web of Streets: Small and Small Timber; street rules for every street town)

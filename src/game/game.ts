@@ -1400,6 +1400,17 @@ export class Game {
           'warn',
         );
       if (event.type === 'buildingDestroyed' && event.kind === 'townHall') this.checkOutcome();
+      if (event.type === 'bounty' && event.playerId === LOCAL_PLAYER) {
+        const paid = (['wood', 'stone', 'gold'] as const)
+          .filter((r) => (event.goods[r] ?? 0) > 0)
+          .map((r) => `${RESOURCE_ICONS[r]} ${event.goods[r] ?? 0}`)
+          .join(' ');
+        this.hud.notify(
+          `<b>${event.kind === 'townHall' ? 'The barbarian village is burned!' : 'A barbarian camp is burned!'}</b> Bounty ${paid}; their goods lie there to carry off`,
+          'done',
+        );
+        play('done');
+      }
       if (
         (event.type === 'buildingComplete' || event.type === 'researchComplete') &&
         event.playerId === LOCAL_PLAYER
