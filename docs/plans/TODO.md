@@ -316,8 +316,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 - [ ] **No endless kiting** (review 7): a thrower stops falling back after a while, or melee cuts
       corners to catch it
 
-0. [ ] Engine steps from [engine-review.md](engine-review.md), in order: profile combat (chase and
-       strike costs) and fix the biggest; trees as InstancedMesh; middle-distance people instanced
+0. [ ] Engine steps from [engine-review.md](engine-review.md), in order: (combat profiled: linear,
+       not the limit; trees already instanced) middle-distance people instanced
        with baked animation; the sim in a Web Worker; flow fields for armies; terrain LOD
 
 1. [ ] Jobs distinct: new rounds of the worker, miner, builder and scout (tool, hat, pack and

@@ -266,7 +266,7 @@ Built feature by feature. Each milestone should be playable.
 - Nav terrain heights are cached per layout + seed; the ground layer is not
   persisted separately (it's in the World).
 - Terrain mesh resolution (1.7 vertices/m) is coarse for 1.2 m trenches.
-- Trees are one merged mesh each (one draw call per tree); move to `InstancedMesh`
+- Trees: still trees are instanced (render/forestBatch.ts); only falling and chopped trees draw alone
   per species/shape when forests get big.
 - Unchosen catalog variants stay in the bundle; prune once categories are final.
 - Units hidden behind trees show only while hovered/selected (outline silhouette);
