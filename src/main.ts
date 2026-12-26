@@ -5,6 +5,10 @@ import { designWithTrials, installDevTools, mapLayoutFromUrl } from './game/devT
 import { Game, LOCAL_PLAYER } from './game/game';
 import { playScenarioFromUrl } from './game/scenarioLoader';
 import { trialWorldFromUrl } from './game/trialLoader';
+import type { MapLayoutId } from './sim/config';
+import { addRivalTown } from './sim/rivals';
+import { createScenario } from './sim/scenario';
+import type { World } from './sim/world';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
@@ -14,7 +18,8 @@ const layout = import.meta.env.DEV ? mapLayoutFromUrl(window.location.search) : 
 // ?trial=<defense>~<attack>&seed=N plays a defense trial (sim/trials) in the real game (dev only).
 const world = import.meta.env.DEV
   ? (trialWorldFromUrl(window.location.search) ??
-    (await playScenarioFromUrl(window.location.search, container)))
+    (await playScenarioFromUrl(window.location.search, container)) ??
+    rivalsWorldFromUrl(window.location.search, layout))
   : undefined;
 const picked = await loadActiveDesign();
 const design = import.meta.env.DEV ? designWithTrials(picked, window.location.search) : picked;
@@ -35,4 +40,16 @@ if (import.meta.env.DEV) {
   installDevTools(game);
   // Sent by the dev server when a pick changes in the Design Lab (notes don't count).
   import.meta.hot?.on('design:selection-changed', () => window.location.reload());
+}
+
+/**
+ * ?rivals=N (dev): a new game with N rival towns played by the brain (sim/rivals.ts), on the
+ * Highlands unless ?map= says otherwise.
+ */
+function rivalsWorldFromUrl(search: string, map: MapLayoutId | undefined): World | undefined {
+  const n = Number(new URLSearchParams(search).get('rivals') ?? 0);
+  if (!(n > 0)) return undefined;
+  const w = createScenario(map ?? 'highlands', 1);
+  for (let i = 0; i < Math.min(4, n); i++) addRivalTown(w);
+  return w;
 }

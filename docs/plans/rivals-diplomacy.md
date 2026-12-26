@@ -54,7 +54,8 @@ alarms, towers, gates: allies walk through each other's gates).
 ## 4. Order of work (each its own task, options first for every new look)
 
 1. Rival towns on the Highlands map, run by today's bot with personality numbers; fog per player for
-   AI perception; the score per rival in the trials.
+   AI perception; the score per rival in the trials. **Started 2026-12-26:** `sim/rivals.ts` adds
+   towns (hall, Wood Store, three workers, two groves) run by the bot with militia; `?rivals=N`.
 2. Relations in the sim (`hostile` reads them), war and peace only; AI answers; the Diplomacy tab.
 3. Standing and its reasons; alliances (shared sight, allied call to arms, gates).
 4. The Market and trade carts (lab options for both), offers and acceptance; raids on carts.
