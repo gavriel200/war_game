@@ -1244,6 +1244,11 @@ export class Game {
     this.minimap.root.classList.add('hidden');
     this.hud.setAlertArrows([]);
     this.hud.setMarkers(null);
+    this.marks = null;
+    // Everything drawn over 3D people goes (user, 2026-12-26: the activity icons stayed in the middle
+    // of the map); the map frame never updates them, so they'd hang there frozen.
+    this.hud.setTaskIcons([]);
+    this.hud.setHoverName(null);
     this.reachRings.hide();
   }
 
@@ -1610,7 +1615,9 @@ export class Game {
         this.income.add(this.world.tick * TICK_SECONDS, event.resource, event.amount);
         const y = terrainHeight(this.world.terrain, event.pos.x, event.pos.z) + 2;
         const screen = this.picker.worldToScreen(this.tmp.set(event.pos.x, y, event.pos.z));
-        if (screen) this.hud.resourcePopup(screen.x, screen.y, event.resource, event.amount);
+        // Not over the map: it would float where the 3D view had the spot.
+        if (screen && !this.map.open)
+          this.hud.resourcePopup(screen.x, screen.y, event.resource, event.amount);
       }
       if (event.type === 'storageFull' && event.playerId === LOCAL_PLAYER) {
         // Several gatherers stop at once; one notice is enough.

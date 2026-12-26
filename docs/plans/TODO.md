@@ -25,6 +25,7 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Low-graphics people: switch consistently with the camera's distance (everyone together, by zoom)
 - [x] Enemy buildings selected: only their information, and attack
 - [x] Bells heard at the town hall: check
+- [x] Map (top-down view): activity icons, the hover name and delivery popups no longer hang over it
 - [x] Safe House (new building): people run there in an attack (12 each, else the hall); 1400 health;
       three looks in the lab (Stone Strongroom stands in until picked)
 - [x] Birds: their angle when flying
