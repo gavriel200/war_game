@@ -558,6 +558,10 @@ export type SimEvent =
   | { type: 'wallBreached'; playerId: PlayerId; pos: Vec2 }
   | { type: 'gateClosed'; playerId: PlayerId; buildingId: EntityId; closed: boolean }
   | { type: 'alarm'; playerId: PlayerId; ringing: boolean; sheltered: number }
+  /** Two players made peace or went to war (sim/relations.ts). */
+  | { type: 'relationChanged'; a: PlayerId; b: PlayerId; state: 'war' | 'peace' }
+  /** `other` turned down `playerId`'s offer of peace. */
+  | { type: 'peaceRefused'; playerId: PlayerId; other: PlayerId }
   /** A raid band set out from the enemy village toward `target`'s town. */
   | { type: 'raidLaunched'; target: PlayerId; wave: number; size: number; from: Vec2 }
   | { type: 'upgradeComplete'; playerId: PlayerId; buildingId: EntityId; level: number }
