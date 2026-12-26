@@ -301,8 +301,8 @@
       "updatedAt": "2026-11-16T21:46:31.793Z"
     },
     "workshop": {
-      "selected": "prospectors-lodge",
-      "status": "review",
+      "selected": "prospectors-camp",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -365,14 +365,15 @@
           "resolution": "Two new no-house yards half again as big with mine carts: Prospectors' Camp (a work shed that grows, carts on rails to the ore heap) and Ore Tipple (carts on a trestle, taller each level, to an ore bin and chute)"
         }
       ],
-      "changeSummary": "Two new no-house yards half again as big with mine carts: Prospectors' Camp (a work shed that grows, carts on rails to the ore heap) and Ore Tipple (carts on a trestle, taller each level, to an ore bin and chute)",
-      "updatedAt": "2026-12-25T23:06:37.751Z"
+      "updatedAt": "2026-12-26T09:07:51.127Z"
     },
     "storehouse": {
-      "selected": "palisade-yard-detailed",
-      "status": "review",
+      "selected": "crane-store-tower",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "crane-store-tower": "nice but the crane sometimes here looks wierd just lines not connected please check"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -441,8 +442,7 @@
           "resolution": "Crane Store done again, yard 1.22x bigger: Tower Crane (one crane growing from sheerlegs to a stone crane tower) and Gantry (a trolley running along a beam over the bays)"
         }
       ],
-      "changeSummary": "Crane Store done again, yard 1.22x bigger: Tower Crane (one crane growing from sheerlegs to a stone crane tower) and Gantry (a trolley running along a beam over the bays)",
-      "updatedAt": "2026-12-25T23:06:38.366Z"
+      "updatedAt": "2026-12-26T09:06:59.191Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -535,8 +535,8 @@
       "updatedAt": "2026-11-17T17:51:56.770Z"
     },
     "forester": {
-      "selected": "nursery-grove",
-      "status": "review",
+      "selected": "nursery-grove-roomy",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -589,8 +589,7 @@
           "resolution": "Nursery Grove bigger: Roomy (everything 1.5x, people their size) and Garden Rows (the pick's stations on a bigger yard with seedling rows along the sides)"
         }
       ],
-      "changeSummary": "Nursery Grove bigger: Roomy (everything 1.5x, people their size) and Garden Rows (the pick's stations on a bigger yard with seedling rows along the sides)",
-      "updatedAt": "2026-12-25T23:06:39.003Z"
+      "updatedAt": "2026-12-26T09:06:17.394Z"
     },
     "trenches": {
       "selected": "wattle-soft",
@@ -670,8 +669,8 @@
       "updatedAt": "2026-11-22T11:05:46.878Z"
     },
     "scriptorium": {
-      "selected": "growing-study",
-      "status": "review",
+      "selected": "growing-study-tower",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -754,8 +753,7 @@
           "resolution": "Growing Study on a bigger plot: Roomy (stations spaced out) and Tower Study (V's observatory built onto the house as a tall domed tower, the yard cleared)"
         }
       ],
-      "changeSummary": "Growing Study on a bigger plot: Roomy (stations spaced out) and Tower Study (V's observatory built onto the house as a tall domed tower, the yard cleared)",
-      "updatedAt": "2026-12-25T23:06:39.616Z"
+      "updatedAt": "2026-12-26T09:04:30.375Z"
     },
     "storehouseLevels": {
       "selected": "store-watch-corners-stone",
@@ -837,8 +835,8 @@
       "updatedAt": "2026-11-22T16:29:21.004Z"
     },
     "watchtower": {
-      "selected": "wardens-tower",
-      "status": "review",
+      "selected": "wardens-fire-arm",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -891,12 +889,11 @@
           "resolution": "A proper iron fire basket on every option; level II's fire now crowns the roof; three new side placements: Fire Arm, Beacon Pole (leaning out past the roof), Fire Mast (strapped up the wall)"
         }
       ],
-      "changeSummary": "A proper iron fire basket on every option; level II's fire now crowns the roof; three new side placements: Fire Arm, Beacon Pole (leaning out past the roof), Fire Mast (strapped up the wall)",
-      "updatedAt": "2026-12-25T23:06:40.269Z"
+      "updatedAt": "2026-12-26T09:03:19.387Z"
     },
     "builderYard": {
-      "selected": "carpenters-shed",
-      "status": "review",
+      "selected": "builders-arch",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -949,8 +946,7 @@
           "resolution": "Three builders' yards with one main masonry piece instead of the woodwork: The Arch (on its centring), The House (going up in scaffolding), The Great Crane (sheerlegs to treadwheel)"
         }
       ],
-      "changeSummary": "Three builders' yards with one main masonry piece instead of the woodwork: The Arch (on its centring), The House (going up in scaffolding), The Great Crane (sheerlegs to treadwheel)",
-      "updatedAt": "2026-12-25T23:06:40.917Z"
+      "updatedAt": "2026-12-26T09:05:32.285Z"
     },
     "sledge": {
       "selected": "sledges-to-handcart",
@@ -1004,7 +1000,7 @@
     },
     "ranch": {
       "selected": "riding-grounds",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1057,8 +1053,7 @@
           "resolution": "Hay crane removed from Riding Grounds"
         }
       ],
-      "changeSummary": "Hay crane removed from Riding Grounds",
-      "updatedAt": "2026-12-25T23:06:41.557Z"
+      "updatedAt": "2026-12-26T09:03:40.456Z"
     },
     "walls": {
       "selected": "timber-walls",
@@ -1176,8 +1171,8 @@
       "updatedAt": "2026-12-24T17:29:21.690Z"
     },
     "trainingYard": {
-      "selected": "drill-square",
-      "status": "review",
+      "selected": "training-camp-open",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1239,8 +1234,7 @@
           "resolution": "Training Camp without the house: Open (the sparring ring takes its corner) and Tent Lines (low tents along the back fence)"
         }
       ],
-      "changeSummary": "Training Camp without the house: Open (the sparring ring takes its corner) and Tent Lines (low tents along the back fence)",
-      "updatedAt": "2026-12-25T23:06:42.199Z"
+      "updatedAt": "2026-12-26T09:02:41.629Z"
     },
     "throwingRange": {
       "selected": "javelin-grounds",
@@ -1838,8 +1832,8 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "make the house/roads smaller - still see that when you add real roads it doesnt over write it when it should\nhouess should be rapted its starting to look better but still needs improving - needs more random streets going out of it - if we make it smaller i think it will be better also the roads of the small town should grow not just appear - like be paved - same when upgraded\nand only after there are roads small houses will start to come on it - also make the people walking there smaller - add min animations and veraity to them\n",
       "variantNotes": {},
       "history": [
         {
@@ -1912,8 +1906,7 @@
           "resolution": "Spider-web Town redone: small plain houses (no huts, five shapes, five stages) close together on thin streets; streets never on built roads, a road over a street replaces it in dust; dust on every building site; also Timber and Stone looks"
         }
       ],
-      "updatedAt": "2026-12-25T23:06:42.869Z",
-      "changeSummary": "Spider-web Town redone: small plain houses (no huts, five shapes, five stages) close together on thin streets; streets never on built roads, a road over a street replaces it in dust; dust on every building site; also Timber and Stone looks"
+      "updatedAt": "2026-12-26T09:12:29.559Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -1955,7 +1948,28 @@
         }
       ],
       "updatedAt": "2026-12-24T18:33:26.007Z"
+    },
+    "market": {
+      "selected": null,
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "market-square": "good as a start needs evolution stages and improvemntes"
+      },
+      "history": [],
+      "updatedAt": "2026-12-26T09:00:40.131Z"
+    },
+    "ruins": {
+      "selected": "marked-ground",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "charred-frame": "amazing ",
+        "marked-ground": "love it, note to take some more rubble from number #1 its looking nice there, but rubble should be like from what it was built if its a wood then wood ifs stone etc"
+      },
+      "history": [],
+      "updatedAt": "2026-12-26T09:01:38.771Z"
     }
   },
-  "updatedAt": "2026-12-25T23:06:42.870Z"
+  "updatedAt": "2026-12-26T09:12:30.063Z"
 }
