@@ -48,6 +48,8 @@ export class StrategicMap implements PickSource {
   private drag: { x: number; y: number } | null = null;
   private readonly abort = new AbortController();
   private shown = false;
+  /** Screen px at the bottom covered by the HUD (the selection panel): the map fits above it. */
+  private bottomInset = 0;
 
   constructor(
     private readonly input: HTMLCanvasElement,
@@ -77,6 +79,17 @@ export class StrategicMap implements PickSource {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code), { signal });
     window.addEventListener('blur', () => this.keys.clear(), { signal });
     window.addEventListener('resize', () => this.shown && this.resize(), { signal });
+  }
+
+  /**
+   * How much of the bottom the HUD covers (user, 2026-12-26: the selected units' panel hid part of
+   * the map): the whole map fits above it and can be panned out from under it.
+   */
+  setBottomInset(px: number): void {
+    const next = Math.max(0, Math.round(px));
+    if (Math.abs(next - this.bottomInset) < 2) return;
+    this.bottomInset = next;
+    if (this.shown) this.resize();
   }
 
   get open(): boolean {
@@ -230,14 +243,17 @@ export class StrategicMap implements PickSource {
     const w = this.input.clientWidth;
     const h = this.input.clientHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Showing the whole map before: stays the whole map in the new size (the panel came or went).
+    const wasFit = Math.abs(this.t.scale - fitScale(this.t, this.half)) < 1e-6;
     this.t.width = w;
-    this.t.height = h;
+    // The view (fit, centre, panning limits) is the part above the panel; the canvas stays full height.
+    this.t.height = Math.max(1, h - this.bottomInset);
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
     const min = fitScale(this.t, this.half);
-    if (this.t.scale < min) this.t.scale = min;
+    if (this.t.scale < min || wasFit) this.t.scale = min;
     clampCenter(this.t, this.half);
   }
 

@@ -63,7 +63,8 @@ export class MapPainter {
     const st = this.style;
     ctx.save();
     ctx.fillStyle = css(st.paper, st.terrain === 'table' ? 1 : 0.85);
-    ctx.fillRect(0, 0, t.width, t.height);
+    // The canvas runs on under the HUD's bottom panel, below the view (t.height): paper there too.
+    ctx.fillRect(0, 0, t.width, ctx.canvas.height);
     const a = worldToScreen(t, { x: -this.half, z: -this.half });
     const span = this.half * 2 * t.scale;
     ctx.imageSmoothingEnabled = true;

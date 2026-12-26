@@ -1169,6 +1169,7 @@ export class Game {
     this.fog.update(this.world, dt);
     this.handleEvents();
     this.alerts.update(this.world.tick * TICK_SECONDS);
+    this.map.setBottomInset(this.hud.bottomCover);
     this.map.update(dt, {
       localPlayer: LOCAL_PLAYER,
       selected: this.selection.units,
