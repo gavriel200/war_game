@@ -13,7 +13,37 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
-## Now: the user's notes of 2026-12-26 (in this order)
+## Now: the user's notes of 2026-12-26, second message (in this order)
+
+**1. Lab notes (eleventh batch)**
+
+- [x] Storehouse, Crane Store: Tower Crane: at levels III–V the crane swings through the store house
+- [x] Town Houses, Web of Streets (best roads so far): streets only start from another street, a built
+      road or a building; a built road clears small houses in its path; everything half the size again
+      (more places); doors always face the street; no street running alongside a built road; much
+      slower improvements; houses closer, back to back where streets meet; more house variety
+- [x] Ruins (Marked Ground): what fell is the real piles you can carry off to build elsewhere
+- [x] Design Lab: models don't spin by default
+
+**2. Sites and high ground**
+
+- [ ] Attackers hit unfinished buildings: a site has little or no health; what raiders take is what was
+      put into it (the materials delivered)
+- [ ] High ground also from standing on a watchtower or a wall-walk (the damage edge, not only reach)
+
+**3. Barbarians (rival towns set aside)**
+
+- [ ] Barbarian camps: AI that barely builds (a small base), gathers, and now and then attacks; no
+      diplomacy with them; killing them and taking their camp gives a bonus and their stored goods
+
+**4. Music**
+
+- [ ] Event music: the music changes with what happens (war, raid, victory…)
+- [ ] Place music: zooming in on a place (town hall, workshops, work yards, a fight) plays its own
+      ambience
+- [ ] Every music and sound choice offered in the Design Lab (options first)
+
+## Done today: the user's notes of 2026-12-26 (first message)
 
 **1. Lab notes (tenth batch)**
 
@@ -263,6 +293,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
+- [ ] Lab review (eleventh batch): Storehouse (crane), Ruins (rubble = real piles), Town Houses (new
+      Web of Streets: Small and Small Timber; street rules for every street town)
+
 - [ ] Not seen or heard by Claude (please check): the music and UI sounds, the celebration when the
       founded town hall is finished. The celebration's look could become lab options if you want
       to choose it
@@ -330,7 +363,7 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       calls fighters (user's `todos`)
 - [ ] Sawpits as "buildings cost 10 % less wood" (needs a cost effect)
 - [ ] Jump-in scenarios on the Highlands map; make it the default map once the user has tried it
-- [~] Diplomacy, trade and limited resources between players: planned in
+- [~] (Set aside by the user, 2026-12-26: rival towns wait; barbarians first.) Diplomacy, trade and limited resources between players: planned in
   [rivals-diplomacy.md](rivals-diplomacy.md). Step 1 started: rival towns played by the brain
   (`sim/rivals.ts`, `?rivals=N` or Dev tab → Rival towns, Highlands); at war with everyone.
   Next: fog per AI player, personalities, then relations

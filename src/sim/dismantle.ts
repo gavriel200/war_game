@@ -82,8 +82,9 @@ export function dismantleBuilding(world: World, building: Building, share: numbe
  * order (deterministic); piles that land together merge.
  */
 function dropRubble(world: World, goods: Cost, building: Building): void {
-  // Two rings, spaced wider than LOOSE_GOODS.mergeDistance so the piles stay apart.
-  const r = Math.max(1.8, BUILDING_DEFS[building.kind].radius * 0.8);
+  // Two rings over the ruin's own ground (user: "what fell is the pickable stuff"): the piles are
+  // the ruin's rubble heaps; spaced wider than LOOSE_GOODS.mergeDistance so they stay apart.
+  const r = Math.max(1.5, BUILDING_DEFS[building.kind].radius * 0.42);
   const spots: Vec2[] = [
     ...HEX_DIRS.map((d) => ({ x: building.pos.x + d.x * r, z: building.pos.z + d.z * r })),
     ...HEX_DIRS_TURNED.map((d) => ({ x: building.pos.x + d.x * r * 1.6, z: building.pos.z + d.z * r * 1.6 })),

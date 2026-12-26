@@ -68,6 +68,8 @@ export interface TownGrowth {
   readonly wobble?: number;
   /** Size of the town's people (default 0.95). */
   readonly walkerScale?: number;
+  /** Seconds a house stands in scaffolding while improved (default 14). */
+  readonly upgradeSeconds?: number;
   /** Game seconds between new houses and between improvements (default 12 and 9). */
   readonly buildEvery?: number;
   readonly improveEvery?: number;
@@ -294,6 +296,23 @@ const THATCHED_LOOK: Parameters<typeof cottages>[0] = {
     t === 1 ? logWalls(k, w, d, h) : t === 4 ? stoneFloor(k, w, d, h) : plasterWalls(k, w, d, h, t >= 3),
   steep: 0.95,
 };
+
+/**
+ * More kinds of small house in one town (user, eleventh lab batch: "add more variety of small
+ * houses"): the ready-made homes (shapes 0–2) mixed with the five web-town houses in `look`
+ * (shapes 3–7), whose five stages are spread over the town's four.
+ */
+const MIXED_SHAPES = 3 + WEB_SHAPES;
+function mixedHouse(look: 'plaster' | 'timber') {
+  return (tier: number, shape = 0): BufferGeometry =>
+    shape < 3
+      ? quietGeometry(kaykitHome(tier, shape), 0.22, 0.05)
+      : webHouse(
+          look,
+          [1, 2, 4, 5][Math.min(COTTAGE_TIERS, Math.max(1, tier)) - 1] ?? 1,
+          (shape - 3) % WEB_SHAPES,
+        );
+}
 
 export const COTTAGE_STYLES: readonly CottageStyle[] = [
   {
@@ -543,6 +562,64 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
       improveEvery: 12,
     },
     build: (tier, shape) => webHouse('stone', tier, shape),
+  },
+  // Round 11 (user on Web of Streets, "in terms of the roads this is the best"): half the size
+  // again (more places), houses back to back between the rings, doors square to the street, much
+  // slower improvements, more kinds of house. (Streets from a street, road or building only, and
+  // roads clearing houses in their path, apply to every street town.)
+  {
+    id: 'hamlet-web-small',
+    name: 'Web of Streets: Small',
+    description:
+      'Web of Streets at half the size: little houses shoulder to shoulder and back to back between ring streets 2.6 m apart, doors square to their street; eight kinds of house (the ready-made homes and five plaster cottages), improved slowly (a long while in scaffolding). Streets only start at the hall, a building, a built road or another street, never run alongside a built road, and a road built through the town clears the houses in its way.',
+    round: 11,
+    levels: COTTAGE_TIERS,
+    shapes: MIXED_SHAPES,
+    scale: 0.3,
+    growth: {
+      spacing: 1.0,
+      perPoint: 2.6,
+      roadStep: 1.2,
+      roadOffset: 0.55,
+      roadPull: 10,
+      neighbourPull: 6,
+      gaps: 0.05,
+      streets: true,
+      web: true,
+      streetScale: 0.32,
+      ring: 2.6,
+      walkerScale: 0.36,
+      improveEvery: 40,
+      upgradeSeconds: 45,
+    },
+    build: mixedHouse('plaster'),
+  },
+  {
+    id: 'hamlet-web-small-timber',
+    name: 'Web of Streets: Small Timber',
+    description:
+      'The same small web town with timber-framed cottages among the ready-made homes: half the size, back to back between the rings, doors to the street, slow improvements, streets only from a street, road or building.',
+    round: 11,
+    levels: COTTAGE_TIERS,
+    shapes: MIXED_SHAPES,
+    scale: 0.3,
+    growth: {
+      spacing: 1.0,
+      perPoint: 2.6,
+      roadStep: 1.2,
+      roadOffset: 0.55,
+      roadPull: 10,
+      neighbourPull: 6,
+      gaps: 0.05,
+      streets: true,
+      web: true,
+      streetScale: 0.32,
+      ring: 2.6,
+      walkerScale: 0.36,
+      improveEvery: 40,
+      upgradeSeconds: 45,
+    },
+    build: mixedHouse('timber'),
   },
   // Round 10 (user on Tiny Hamlet: "make the houses and roads smaller… needs more random streets
   // going out of it… the roads of the small town should grow, not just appear, like be paved, same

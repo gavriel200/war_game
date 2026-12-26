@@ -369,11 +369,9 @@
     },
     "storehouse": {
       "selected": "crane-store-tower",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "crane-store-tower": "the cranes of 3 - 5 are cliping through the store please make it so they dont move into the small house"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -449,9 +447,19 @@
             "crane-store-tower": "nice but the crane sometimes here looks wierd just lines not connected please check"
           },
           "resolution": "Tower Crane: every leg, rope, jib and brace now runs between the points it joins (new Kit.beam), so nothing hangs loose: the sheerlegs meet at the top, the boom is roped to the mast head, the guy ropes reach the mast top"
+        },
+        {
+          "at": "2026-12-26T11:03:47.939Z",
+          "selected": "crane-store-tower",
+          "notes": "",
+          "variantNotes": {
+            "crane-store-tower": "the cranes of 3 - 5 are cliping through the store please make it so they dont move into the small house"
+          },
+          "resolution": "Tower Crane III-V: the arm swings only over the open front-left of the yard, never back over the store"
         }
       ],
-      "updatedAt": "2026-12-26T10:47:13.632Z"
+      "changeSummary": "Tower Crane III-V: the arm swings only over the open front-left of the yard, never back over the store",
+      "updatedAt": "2026-12-26T11:03:47.939Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -1841,11 +1849,9 @@
     },
     "cottages": {
       "selected": "tiny-hamlet",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hamlet-web-streets": "in terms of the roads and stuff this is the best - but, roads need to come from another road/ built road or a building they cant come from nother - \nbuilt roads should destroy in thier path any small house - make it all even smaller like by hlaf i think it will add more places\nsmall houases doors should always face the smalls treet\nshouldnt be parallel to a built road and the upgrade of it should be much slower\nhouses even closer and when there is another stree should be back to back close\nand add more viarity og small houses "
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1922,9 +1928,19 @@
           "notes": "make the house/roads smaller - still see that when you add real roads it doesnt over write it when it should\nhouess should be rapted its starting to look better but still needs improving - needs more random streets going out of it - if we make it smaller i think it will be better also the roads of the small town should grow not just appear - like be paved - same when upgraded\nand only after there are roads small houses will start to come on it - also make the people walking there smaller - add min animations and veraity to them\n",
           "variantNotes": {},
           "resolution": "Three new Tiny Hamlet street towns (smaller houses and streets, more side streets): Growing Streets, Winding Lanes, Web of Streets. Streets are laid a stretch at a time, paved step by step (dirt, gravel, cobbles) from the centre out with dust; houses only on laid stretches; the hall caps house count and reach; smaller townsfolk in four kinds (man, woman, carrier, child) who stop and look about. Every town: trodden paths no longer cross built roads"
+        },
+        {
+          "at": "2026-12-26T11:03:49.763Z",
+          "selected": "tiny-hamlet",
+          "notes": "",
+          "variantNotes": {
+            "hamlet-web-streets": "in terms of the roads and stuff this is the best - but, roads need to come from another road/ built road or a building they cant come from nother - \nbuilt roads should destroy in thier path any small house - make it all even smaller like by hlaf i think it will add more places\nsmall houases doors should always face the smalls treet\nshouldnt be parallel to a built road and the upgrade of it should be much slower\nhouses even closer and when there is another stree should be back to back close\nand add more viarity og small houses "
+          },
+          "resolution": "Every street town: streets only start at the hall, a building, a built road or another street, never run alongside a built road, side streets open only where houses have reached; a built road clears any house it touches; doors square to the street. New: Web of Streets: Small and Small Timber (half the size, back to back between rings 2.6 m apart, eight kinds of house, slow improvements)"
         }
       ],
-      "updatedAt": "2026-12-26T10:45:16.034Z"
+      "updatedAt": "2026-12-26T11:03:49.763Z",
+      "changeSummary": "Every street town: streets only start at the hall, a building, a built road or another street, never run alongside a built road, side streets open only where houses have reached; a built road clears any house it touches; doors square to the street. New: Web of Streets: Small and Small Timber (half the size, back to back between rings 2.6 m apart, eight kinds of house, slow improvements)"
     },
     "motion": {
       "selected": "motion-library",
@@ -1987,11 +2003,9 @@
     },
     "ruins": {
       "selected": "marked-ground",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "marked-ground": "and make sure the stuff that fell is the picakable stuff that you can take for other places"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-26T09:41:59.722Z",
@@ -2002,10 +2016,20 @@
             "marked-ground": "love it, note to take some more rubble from number #1 its looking nice there, but rubble should be like from what it was built if its a wood then wood ifs stone etc"
           },
           "resolution": "Marked Ground: more rubble (fallen beams and a heap per ~5 m², like Charred Frame), and rubble of what the building was built of: timber and thatch (I-II), timber and plaster (III), stone (IV-V; hall and tower from III). All ruin looks use it; the lab shows one of each"
+        },
+        {
+          "at": "2026-12-26T11:03:48.855Z",
+          "selected": "marked-ground",
+          "notes": "",
+          "variantNotes": {
+            "marked-ground": "and make sure the stuff that fell is the picakable stuff that you can take for other places"
+          },
+          "resolution": "The rubble is the real goods now: the piles a ruin leaves lie on its own ground (carry them off to build elsewhere and they go); no painted heaps, the beams, outline and sign stay"
         }
       ],
-      "updatedAt": "2026-12-26T10:46:34.813Z"
+      "changeSummary": "The rubble is the real goods now: the piles a ruin leaves lie on its own ground (carry them off to build elsewhere and they go); no painted heaps, the beams, outline and sign stay",
+      "updatedAt": "2026-12-26T11:03:48.855Z"
     }
   },
-  "updatedAt": "2026-12-26T10:47:14.144Z"
+  "updatedAt": "2026-12-26T11:03:49.763Z"
 }
