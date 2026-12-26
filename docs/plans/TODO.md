@@ -313,8 +313,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       a First steps card under the ribbon, ticked off by play, ends at hall II)
 - [x] **Why each idle person is idle** (review 4): the reason on the People list (storage full,
       nothing to build, standing by, no orders); the ribbon already marks a full store
-- [ ] **No endless kiting** (review 7): a thrower stops falling back after a while, or melee cuts
-      corners to catch it
+- [ ] **No endless kiting** (review 7): tried limiting the fall-back to part of the reload (60 %,
+      85 %): either way throwers lost to foot soldiers again (the duel matrix), so it stays as is.
+      Next idea: let a chaser that has been kited for long cut the corner (aim ahead of the thrower)
 
 0. [ ] Engine steps from [engine-review.md](engine-review.md), in order: (combat profiled: linear,
        not the limit; trees already instanced) middle-distance people instanced
