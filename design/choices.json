@@ -1857,7 +1857,7 @@
     },
     "cottages": {
       "selected": "hamlet-web-small",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1965,8 +1965,7 @@
           "resolution": "Dev control for how fast the small town grows: Dev tab → Town growth speed ×0.5–×16 (also ?townSpeed=4); only the look speeds up, not the game"
         }
       ],
-      "changeSummary": "Dev control for how fast the small town grows: Dev tab → Town growth speed ×0.5–×16 (also ?townSpeed=4); only the look speeds up, not the game",
-      "updatedAt": "2026-12-26T13:43:28.213Z"
+      "updatedAt": "2026-12-26T14:41:07.285Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -2097,5 +2096,5 @@
       "updatedAt": "2026-12-26T11:36:48.940Z"
     }
   },
-  "updatedAt": "2026-12-26T14:14:01.316Z"
+  "updatedAt": "2026-12-26T14:41:12.091Z"
 }
