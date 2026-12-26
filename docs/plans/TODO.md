@@ -57,7 +57,7 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 **5. Menus**
 
 - [x] Build cards show a picture of the building (rendered from its picked look; lines keep their icons)
-- [ ] Research tree: what can be learned at the current level sits above a line on a coloured
+- [x] Research tree: what can be learned at the current level sits above a line on a coloured
       background; the rest below, greyed on another background; the line moves on upgrade. Tabs
       for research not yet unlocked are hidden. A better tree overall
 

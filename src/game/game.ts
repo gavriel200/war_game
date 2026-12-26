@@ -59,6 +59,7 @@ import { canAfford, playerStock, storageCapacity } from '../sim/storage';
 import { type BuildOffer, type DockTab, type ResearchView, roman } from '../ui/dock';
 import {
   BRANCHES,
+  bestBuildingLevel,
   buildableLevel,
   canBuild,
   researchedAt,
@@ -326,10 +327,10 @@ function researchView(world: World): ResearchView {
       id: b.id,
       name: b.name,
       note: branchNote(world, b.at),
-      // Topics two or more hall levels away stay hidden.
-      techs: TECH_IDS.filter(
-        (id) => TECH_DEFS[id].branch === b.id && techState(world, LOCAL_PLAYER, id) !== 'hidden',
-      ).map((id) => {
+      // Its building's best level here (0: none stands yet): the line in the tree sits under it.
+      level: bestBuildingLevel(world, LOCAL_PLAYER, b.at),
+      // Every topic, the far-off ones too (shown greyed below the line).
+      techs: TECH_IDS.filter((id) => TECH_DEFS[id].branch === b.id).map((id) => {
         const def = TECH_DEFS[id];
         const researching = slotOf(id);
         return {
@@ -812,6 +813,11 @@ export class Game {
   }
 
   /** Opens a tab of the command dock (dev URL `?tab=`). */
+  /** Opens Research at one field (`branch`: its TechBranch id). */
+  openResearch(branch: string): void {
+    this.hud.dock.showResearch(branch);
+  }
+
   openDockTab(tab: DockTab): void {
     if (this.hud.dock.open !== tab) this.hud.dock.toggle(tab);
   }

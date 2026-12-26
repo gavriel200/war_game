@@ -286,7 +286,10 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
 
   if (params.get('nav') === '1') game.toggleNavOverlay();
   const tab = params.get('tab');
-  if (tab === 'build' || tab === 'research' || tab === 'people' || tab === 'rules' || tab === 'dev')
+  // ?tab=research&sub=building opens one field's topics (screenshots of a branch).
+  const sub = params.get('sub');
+  if (tab === 'research' && sub) game.openResearch(sub);
+  else if (tab === 'build' || tab === 'research' || tab === 'people' || tab === 'rules' || tab === 'dev')
     game.openDockTab(tab);
   const menu = params.get('menu');
   if (menu) game.openGameMenu(menu === '1' ? undefined : menu);

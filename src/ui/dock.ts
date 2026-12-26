@@ -82,7 +82,14 @@ export interface TechCard {
 
 export interface ResearchView {
   /** One column per field, named after the building where it is studied; `note` says how it's staffed. */
-  branches: { id: TechBranch; name: string; note: string; techs: TechCard[] }[];
+  branches: {
+    id: TechBranch;
+    name: string;
+    note: string;
+    /** Best level of the building it is studied at (0: none built yet). */
+    level: number;
+    techs: TechCard[];
+  }[];
   /** False when there's no finished town hall to research at. */
   canResearch: boolean;
   /** Every research slot is taken (the hall's and any scriptorium's). */
@@ -722,9 +729,13 @@ function subTabsHtml(tab: DockTab, current: string, state: DockState): string {
         ]
       : tab === 'research'
         ? [
-            ...state.research.branches
-              .filter((b) => b.techs.length > 0)
-              .map((b) => ({ id: b.id, label: b.name, icon: BRANCH_ICONS[b.id] ?? '' })),
+            // Only fields whose building stands (user: "don't show research tabs that are still
+            // not unlocked").
+            ...visibleBranches(state.research).map((b) => ({
+              id: b.id,
+              label: b.name,
+              icon: BRANCH_ICONS[b.id] ?? '',
+            })),
             { id: 'all', label: 'Whole tree' },
           ]
         : [];
@@ -775,31 +786,72 @@ function researchHtml(r: ResearchView, branch: string): string {
       : r.slots.used > 0
         ? `Studying ${r.slots.used} of ${r.slots.total} topic${r.slots.total === 1 ? '' : 's'} at once · click a topic to cancel (refund)`
         : 'Each field is studied at its own building · pick a topic, then send learners in (right-click the building with workers) · more learners go faster';
-  const columns = r.branches
-    .filter((b) => b.techs.length > 0 && (branch === 'all' || b.id === branch))
+  const shown = visibleBranches(r);
+  const pick = shown.some((b) => b.id === branch) ? branch : 'all';
+  const columns = shown
+    .filter((b) => pick === 'all' || b.id === pick)
     .map((b) => {
-      // Rows by depth in the tree: a tech sits one row below what it needs.
+      // User, 2026-12-26: "what you can unlock at the current level is above a line on a coloured
+      // background, the rest below, greyed, on another background; when upgrading the line moves".
+      const now = b.techs.filter((t) => t.buildingLevel <= b.level);
+      const later = b.techs.filter((t) => t.buildingLevel > b.level);
+      // Rows by depth in the tree: a tech sits one row below what it needs (within its band).
       const depth = new Map<TechId, number>();
       const depthOf = (t: TechCard): number => {
         const known = depth.get(t.id);
         if (known !== undefined) return known;
-        const parents = b.techs.filter((p) => t.requireIds.includes(p.id));
+        const parents = now.filter((p) => t.requireIds.includes(p.id));
         const d = parents.length === 0 ? 0 : 1 + Math.max(...parents.map(depthOf));
         depth.set(t.id, d);
         return d;
       };
       const rows: TechCard[][] = [];
-      for (const t of b.techs) (rows[depthOf(t)] ??= []).push(t);
+      for (const t of now) (rows[depthOf(t)] ??= []).push(t);
+      const levels = [...new Set(later.map((t) => t.buildingLevel))].sort((p, q) => p - q);
+      const place = b.id === 'civic' ? 'Town Hall' : (b.techs[0]?.building ?? 'its building');
+      const line = later.length
+        ? `<div class="tech-line"><span>${glyph('⬆')} ${place} ${roman(b.level + 1)} opens the next row</span></div>`
+        : '';
+      const laterHtml = levels
+        .map(
+          (n) =>
+            `<div class="tech-later-head">${place} ${roman(n)}</div><div class="tech-row">${later
+              .filter((t) => t.buildingLevel === n)
+              .map((t) => techHtml(t, r))
+              .join('')}</div>`,
+        )
+        .join('');
       return `
-        <div class="tech-col">
-          <div class="tech-branch">${BRANCH_ICONS[b.id] ?? ''}<span>${b.name}</span>${b.note ? `<span class="tech-branch-note">${b.note}</span>` : ''}</div>
-          ${rows.map((row) => `<div class="tech-row">${row.map((t) => techHtml(t, r)).join('')}</div>`).join('')}
+        <div class="tech-col" style="--branch:${BRANCH_COLORS[b.id] ?? '#8a7a5a'}">
+          <div class="tech-branch">${BRANCH_ICONS[b.id] ?? ''}<span>${b.name}</span><span class="tech-branch-level">${roman(b.level)}</span>${b.note ? `<span class="tech-branch-note">${b.note}</span>` : ''}</div>
+          <div class="tech-now">${rows.map((row) => `<div class="tech-row">${row.map((t) => techHtml(t, r)).join('')}</div>`).join('') || '<div class="muted tech-empty">Nothing at this level</div>'}</div>
+          ${line}
+          ${laterHtml ? `<div class="tech-later">${laterHtml}</div>` : ''}
         </div>`;
     })
     .join('');
   return `
     <div class="menu-status">${hallStrip(r)}<span class="muted">${status}</span></div>
-    <div class="tech-tree ${branch === 'all' ? '' : 'single'}"><svg class="tech-lines"></svg>${columns}</div>`;
+    <div class="tech-tree ${pick === 'all' ? '' : 'single'}"><svg class="tech-lines"></svg>${columns}</div>`;
+}
+
+/** Each field's colour for its band in the tree (the coloured background of what can be learned now). */
+const BRANCH_COLORS: Partial<Record<TechBranch, string>> = {
+  civic: '#c9a24a',
+  woodcraft: '#6f9a4a',
+  workers: '#b07a4a',
+  building: '#c8823a',
+  defenses: '#7a8aa0',
+  mining: '#8a8f98',
+  melee: '#b0504a',
+  ranged: '#4a9a9a',
+  horses: '#a88a5a',
+  learning: '#8a6ab0',
+};
+
+/** Fields whose building stands (the town hall's always does), with topics to show. */
+function visibleBranches(r: ResearchView): ResearchView['branches'] {
+  return r.branches.filter((b) => b.techs.length > 0 && (b.id === 'civic' || b.level > 0));
 }
 
 /** Level numbers as on the town hall's sign. */
@@ -820,13 +872,13 @@ function techHtml(t: TechCard, r: ResearchView): string {
           : `<span>${Math.round(t.progress * 100)}%</span>`
         : t.state === 'locked'
           ? `${LOCK_ICON}<span>${t.requires.join(', ')}</span>`
-          : t.state === 'needsHall'
+          : t.state === 'needsHall' || t.state === 'hidden'
             ? `${LOCK_ICON}<span>Town Hall ${roman(t.hallLevel)}</span>`
             : t.state === 'needsBuilding'
               ? `${LOCK_ICON}<span>${t.building} ${roman(t.buildingLevel)}</span>`
               : `${costHtml(t.cost)}<span class="muted">${t.seconds}s</span>`;
   const warn =
-    t.state === 'needsHall'
+    t.state === 'needsHall' || t.state === 'hidden'
       ? `Upgrade the town hall to level ${roman(t.hallLevel)} first`
       : t.state === 'needsBuilding'
         ? `Raise a ${t.building} to level ${roman(t.buildingLevel)} first`
