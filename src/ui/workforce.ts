@@ -3,7 +3,8 @@
  * what it is doing, with the ids so a row can be selected. Pure: reads the
  * World, builds a view model.
  */
-import { BUILDING_DEFS } from '../sim/config';
+import { BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
+import { storageFree } from '../sim/storage';
 import type { BuildingKind, PlayerId, Unit, UnitKind } from '../sim/types';
 import { isInside, populationCap, type World } from '../sim/world';
 import { HOUSING_KINDS, housingCap, housingUsed } from '../sim/housing';
@@ -135,6 +136,23 @@ export function jobOf(unit: Unit): Job {
   }
 }
 
+/**
+ * Why an idle person is idle (gameplay review: "the People tab doesn't say why"): their store is
+ * full, there is nothing to build, soldiers standing by, or simply no orders.
+ */
+function idleReason(world: World, unit: Unit): string {
+  const def = UNIT_DEFS[unit.kind];
+  if (def.damage > 0) return 'standing by';
+  if (def.gathers.length > 0 && def.gathers.every((r) => storageFree(world, unit.owner, r) <= 0))
+    return 'storage full';
+  if (unit.kind === 'builder') {
+    for (const b of world.buildings.values())
+      if (b.owner === unit.owner && (!b.complete || b.upgrade || b.damage > 0)) return 'no orders';
+    return 'nothing to build';
+  }
+  return 'no orders';
+}
+
 /** The building a job is at, by name ('' when it isn't tied to one). */
 function whereOf(world: World, unit: Unit): string {
   const t = unit.task;
@@ -155,7 +173,7 @@ export function workforceView(world: World, player: PlayerId): WorkforceView {
     total++;
     const job = jobOf(u);
     if (job === 'idle' && !isInside(u)) idle.push(u.id);
-    const where = whereOf(world, u);
+    const where = job === 'idle' ? idleReason(world, u) : whereOf(world, u);
     const rows = groups.get(u.kind) ?? new Map<string, WorkforceRow>();
     groups.set(u.kind, rows);
     const key = `${job}|${where}`;

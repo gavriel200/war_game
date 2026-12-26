@@ -19,6 +19,9 @@ with full rules text).
 ```
 
 - **Top-left ribbon:** the economy at a glance. Never add buttons here; it is read-only status.
+- **Under the ribbon:** First steps (a new player's next goals, ui/goals.ts); closes with its ✕ and
+  hides itself once the hall reaches II.
+- **Hover names:** a small label by the cursor after a short rest on a unit, building or resource.
 - **Top-right cluster:** time and meta controls (route mode, speed, clock, lab, help, game menu).
 - **Bottom-left dock tabs:** every "manage the realm" screen. Badges show live state (research %,
   idle count).

@@ -18,5 +18,15 @@ describe('workforce view', () => {
     expect(rows.find((r) => r.job === 'wood')?.ids).toEqual([a, b]);
     expect(rows.at(-1)?.job).toBe('idle');
     expect(view.idle).toHaveLength(1);
+    // Idle rows say why.
+    expect(rows.at(-1)?.where).toBe('no orders');
+  });
+
+  it('an idle worker with every wood store full is idle because storage is full', () => {
+    const world = createStartingScenario(1);
+    for (const b of world.buildings.values()) if (b.kind === 'storehouse') b.store.wood = 1e6;
+    const view = workforceView(world, 0);
+    const idle = view.groups[0]!.rows.find((r) => r.job === 'idle');
+    expect(idle?.where).toBe('storage full');
   });
 });

@@ -3132,3 +3132,38 @@ body.no-tips .tip {
   gap: 10px;
   margin-top: 14px;
 }
+
+/* First steps for a new player, under the resource ribbon. */
+.hud-goals {
+  position: fixed;
+  top: 62px;
+  left: 14px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 330px;
+  padding: 8px 12px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.hud-goals-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--brass-hi);
+  font-family: var(--serif);
+}
+
+.hud-goals-head button {
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.hud-goal.done {
+  color: var(--muted);
+  text-decoration: line-through;
+}
