@@ -35,16 +35,20 @@ export function moveBlocker(world: World, b: Building): string | null {
  * horses and foals; workers tied to it (wrangling, tending) follow. Returns
  * the new site, or null.
  */
-export function moveBuilding(world: World, b: Building, pos: Vec2): Building | null {
+export function moveBuilding(world: World, b: Building, pos: Vec2, turn = b.turn): Building | null {
   if (moveBlocker(world, b) !== null) return null;
   const blocks = blocksMovement(b);
   // Check the new spot without the building's own footprint in the way.
   if (blocks) markFootprint(world.nav, footprintOf(b), b.pos, -1);
-  const fits = checkPlacement(world, b.owner, b.kind, pos) === 'ok';
+  const fits = checkPlacement(world, b.owner, b.kind, pos, turn) === 'ok';
   if (blocks) markFootprint(world.nav, footprintOf(b), b.pos, 1);
   if (!fits) return null;
+  // Moving is not losing it: what it unlocks stays open meanwhile (Player.lost).
+  const player = world.players[b.owner];
+  const lost = player ? [...player.lost] : [];
   removeBuilding(world, b);
-  const site = spawnBuilding(world, b.kind, b.owner, pos, false);
+  if (player) player.lost = lost;
+  const site = spawnBuilding(world, b.kind, b.owner, pos, false, null, turn);
   site.level = b.level;
   site.accepts = b.accepts ? [...b.accepts] : null;
   site.horses = b.horses;

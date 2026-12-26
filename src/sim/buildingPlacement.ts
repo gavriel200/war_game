@@ -6,6 +6,7 @@
 import { BUILDING_DEFS, NAV, NAV_PLACEMENT, SURFACES, type Surface, WALL_TIERS } from './config';
 import type { Vec2 } from './core/vec2';
 import { farFromTowns } from './founding';
+import { turnFootprint } from './footprint';
 import { polylineCells, polylineLength } from './ground';
 import { forEachFootprintCell } from './nav/navGrid';
 import type { BuildingKind, PlayerId } from './types';
@@ -65,10 +66,11 @@ export function checkPlacement(
   _playerId: PlayerId, // for ownership rules (territory) later
   kind: BuildingKind,
   pos: Vec2,
+  turn = 0,
 ): PlacementResult {
   const def = BUILDING_DEFS[kind];
   let result: PlacementResult = 'ok';
-  forEachFootprintCell(world.nav, def.footprint, pos, NAV.clearance * 2, (idx) => {
+  forEachFootprintCell(world.nav, turnFootprint(def.footprint, turn), pos, NAV.clearance * 2, (idx) => {
     if (result === 'outOfBounds') return;
     if (idx < 0) {
       result = 'outOfBounds';

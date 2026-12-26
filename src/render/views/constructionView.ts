@@ -39,6 +39,8 @@ export interface BuildingView {
 
 export class ConstructionView implements BuildingView {
   readonly root = new Group();
+  /** What turns with the building: the model, its ghost, the site's piles. */
+  private readonly body = new Group();
   readonly pickTarget: Object3D;
   private readonly ring: SelectionRing;
   private readonly bar = new AmountBar(1.6, 0.16);
@@ -100,7 +102,11 @@ export class ConstructionView implements BuildingView {
         o.raycast = () => undefined;
       }
     });
-    this.root.add(model, this.ghost, this.ring.root, this.bar.root);
+    // The model, its ghost and the site's piles turn with the building (Building.turn); the ring and
+    // bar stay unturned (the bar faces the camera).
+    this.body.rotation.y = (building.turn * Math.PI) / 2;
+    this.body.add(model, this.ghost);
+    this.root.add(this.body, this.ring.root, this.bar.root);
     this.buildPiles(building);
     const { x, z } = building.pos;
     this.root.position.set(x, terrainHeight(world.terrain, x, z), z);
@@ -153,7 +159,7 @@ export class ConstructionView implements BuildingView {
       pile.root.position.set(side + 0.7, 0, front - 0.6 - slot * 1.1);
       slot++;
       showItems(pile, 0);
-      this.root.add(pile.root);
+      this.body.add(pile.root);
       this.piles.push({ resource: r, pile });
     }
   }

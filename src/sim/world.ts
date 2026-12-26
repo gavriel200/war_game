@@ -220,12 +220,14 @@ export function spawnBuilding(
   pos: Vec2,
   complete = true,
   line: LineSite | null = null,
+  turn = 0,
 ): Building {
   const building: Building = {
     id: world.nextEntityId++,
     kind,
     owner,
     pos: copyVec2(pos),
+    turn: turn & 3,
     buildProgress: 0,
     complete,
     completedTick: world.tick,

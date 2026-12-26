@@ -914,8 +914,10 @@ export class Game {
     }
     const founding =
       kind === 'townHall' && p.result === 'ok'
-        ? '<span class="muted">Your town will stand here: click to found it</span>'
-        : '';
+        ? '<span class="muted">Your town will stand here: click to found it · Z turns it</span>'
+        : p.result === 'ok'
+          ? '<span class="muted">Z turns it</span>'
+          : '';
     return `${name}${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : founding}`;
   }
 

@@ -431,6 +431,7 @@ export class WorldView {
       });
     }
     const root = buildFoundation(this.design.foundations, building);
+    root.rotation.y = (building.turn * Math.PI) / 2;
     view.root.add(root);
     this.foundations.set(building.id, { level: building.level, root });
   }

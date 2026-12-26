@@ -158,7 +158,7 @@ const HELP_HTML = `
     <dt>Left click · drag</dt><dd>Select · box-select</dd>
     <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
     <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
-    <dt><kbd>B</kbd> Build</dt><dd>A palette at the side: click a card or press its number (<kbd>1</kbd>–<kbd>9</kbd>), keep placing it; right-click / <kbd>Esc</kbd> back to the palette</dd>
+    <dt><kbd>B</kbd> Build</dt><dd>A palette at the side: click a card or press its number (<kbd>1</kbd>–<kbd>9</kbd>), keep placing it; <kbd>Z</kbd> turns it (<kbd>Shift</kbd>+<kbd>Z</kbd> back); right-click / <kbd>Esc</kbd> back to the palette</dd>
     <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line · a better road over an old one costs half</dd>
     <dt>Trees</dt><dd>Felled first, then carried off · woodcutters leave seed trees and young trees standing</dd>
     <dt>Demolish</dt><dd>In a building's panel: half its cost comes back</dd>

@@ -75,6 +75,8 @@ export class InputController {
   private placingStore: ResourceType | null = null;
   /** The level the building is placed at (built straight at a researched level). */
   private placingLevel = 1;
+  /** Quarter turns of the building being placed (Z turns it; kept between placements). */
+  private placingTurn = 0;
   private placingSpot: Vec2 | null = null;
   /** Corners of the line being laid (line placement). */
   private linePoints: Vec2[] = [];
@@ -172,6 +174,12 @@ export class InputController {
   startMove(id: number, kind: BuildingKind): void {
     this.startPlacement(kind);
     this.movingId = id;
+    this.placingTurn = this.deps.world.buildings.get(id)?.turn ?? 0;
+  }
+
+  /** The quarter turns the building being placed is at (for the placing hint). */
+  get placingTurnNow(): number {
+    return this.placingTurn;
   }
 
   startPlacement(kind: BuildingKind, store: ResourceType | null = null, level = 1): void {
@@ -250,10 +258,10 @@ export class InputController {
       this.setCursor(ok ? 'crosshair' : 'not-allowed');
       return;
     }
-    const result = checkPlacement(this.deps.world, this.deps.playerId, kind, spot);
+    const result = checkPlacement(this.deps.world, this.deps.playerId, kind, spot, this.placingTurn);
     const ok = result === 'ok';
     this.preview = { result, length: null, started: false, cost: null, upgradeShare: 0 };
-    this.deps.ghost.show(kind, spot, ok, this.placingStore);
+    this.deps.ghost.show(kind, spot, ok, this.placingStore, this.placingTurn);
     this.setCursor(ok ? 'copy' : 'not-allowed');
   }
 
@@ -289,12 +297,18 @@ export class InputController {
     if (this.movingId !== null) {
       // The sim checks the spot without the building itself in the way (a short shift is fine).
       if (!spot) return false;
-      this.deps.issue({ type: 'moveBuilding', playerId, buildingId: this.movingId, pos: spot });
+      this.deps.issue({
+        type: 'moveBuilding',
+        playerId,
+        buildingId: this.movingId,
+        pos: spot,
+        turn: this.placingTurn,
+      });
       this.deps.effects.movePing(spot);
       this.exitPlacement();
       return true;
     }
-    if (!spot || checkPlacement(world, playerId, kind, spot) !== 'ok') return false;
+    if (!spot || checkPlacement(world, playerId, kind, spot, this.placingTurn) !== 'ok') return false;
     // A blueprint: the player sends builders to it (right-click it, or + on its panel).
     this.deps.issue({
       type: 'placeBuilding',
@@ -304,6 +318,7 @@ export class InputController {
       unitIds: [],
       ...(this.placingStore ? { store: this.placingStore } : {}),
       ...(this.placingLevel > 1 ? { level: this.placingLevel } : {}),
+      ...(this.placingTurn ? { turn: this.placingTurn } : {}),
     });
     this.deps.effects.movePing(spot);
     // A town is founded once: no second hall to place.
@@ -426,6 +441,12 @@ export class InputController {
       if (this.placingKind && this.linePoints.length > 0) this.linePoints = [];
       else if (this.placingKind) this.exitPlacement();
       else selection.clear();
+    }
+    // Z turns the building being placed a quarter turn (Shift+Z back).
+    if (e.code === 'KeyZ' && this.placingKind && !BUILDING_DEFS[this.placingKind].line) {
+      this.placingTurn = (this.placingTurn + (e.shiftKey ? 3 : 1)) & 3;
+      e.preventDefault();
+      return;
     }
     if ((e.code === 'Enter' || e.code === 'NumpadEnter') && this.placingKind)
       this.finishLine(this.placingKind);

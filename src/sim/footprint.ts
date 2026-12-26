@@ -22,6 +22,58 @@ export type FootprintPart =
 
 export type Footprint = readonly FootprintPart[];
 
+/** Quarter turns a building can be placed at (0–3), clockwise seen from above. */
+export type Turn = 0 | 1 | 2 | 3;
+
+/**
+ * A point of a building's local frame turned by `turn` quarter turns: (x, z) → (z, −x) per turn,
+ * the same as three.js `rotation.y = turn · π/2`, so the model and its footprint agree.
+ */
+export function turnPoint(x: number, z: number, turn: number): { x: number; z: number } {
+  switch (turn & 3) {
+    case 1:
+      return { x: z, z: -x };
+    case 2:
+      return { x: -x, z: -z };
+    case 3:
+      return { x: -z, z: x };
+    default:
+      return { x, z };
+  }
+}
+
+const turned = new WeakMap<Footprint, Footprint[]>();
+
+/** A footprint turned by quarter turns (cached per footprint; rects stay axis-aligned). */
+export function turnFootprint(footprint: Footprint, turn: number): Footprint {
+  const t = turn & 3;
+  if (t === 0) return footprint;
+  let cache = turned.get(footprint);
+  if (!cache) {
+    cache = [];
+    turned.set(footprint, cache);
+  }
+  const hit = cache[t];
+  if (hit) return hit;
+  const out: FootprintPart[] = footprint.map((part) => {
+    if (part.shape === 'circle') {
+      const c = turnPoint(part.x, part.z, t);
+      return { shape: 'circle', x: c.x, z: c.z, r: part.r };
+    }
+    const a = turnPoint(part.minX, part.minZ, t);
+    const b = turnPoint(part.maxX, part.maxZ, t);
+    return {
+      shape: 'rect',
+      minX: Math.min(a.x, b.x),
+      maxX: Math.max(a.x, b.x),
+      minZ: Math.min(a.z, b.z),
+      maxZ: Math.max(a.z, b.z),
+    };
+  });
+  cache[t] = out;
+  return out;
+}
+
 export function circleFootprint(r: number): Footprint {
   return [{ shape: 'circle', x: 0, z: 0, r }];
 }
