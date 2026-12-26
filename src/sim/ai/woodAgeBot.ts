@@ -1012,7 +1012,9 @@ function warCouncil(
   }
   rebuild(world, me, mine, out);
   if (!bot.offense) return;
-  const village = villageHall(world);
+  // The nearest town hall of anyone it is at war with (the raiders' village, or a rival town).
+  const home = mine.find((b) => b.kind === 'townHall') ?? mine[0];
+  const village = home ? nearestEnemyHall(world, me, home.pos) : undefined;
   if (!village) {
     bot.strike = null;
     return;
@@ -1065,6 +1067,22 @@ function warCouncil(
     bot.strike = { ids: ids(force), power };
     out.push({ type: 'attackMove', playerId: me, unitIds: ids(force), target: village.pos });
   }
+}
+
+/** The nearest town hall of a player `me` is at war with (never the wild herds'). */
+function nearestEnemyHall(world: World, me: PlayerId, from: Vec2): Building | undefined {
+  let best: Building | undefined;
+  let bestSq = Infinity;
+  for (const b of world.buildings.values()) {
+    if (b.kind !== 'townHall' || !atWar(world, me, b.owner)) continue;
+    if (world.players[b.owner]?.name === WILD.name) continue;
+    const d = distanceSq(b.pos, from);
+    if (d < bestSq || (d === bestSq && best && b.id < best.id)) {
+      best = b;
+      bestSq = d;
+    }
+  }
+  return best;
 }
 
 /** The enemy village's building to break next: a tower, then the nearest other, the hall last. */
