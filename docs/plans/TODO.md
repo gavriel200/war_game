@@ -137,7 +137,9 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
       ruins and rebuilding, tower beacons, unit mixes)
 - [ ] **Turn the findings into a general AI** (one brain with settings, used by enemies, allies and
       the scripted town; see [player-brain.md](player-brain.md))
-- [ ] **An AI score** for whole games, not only one battle: less damage taken, more buildings, more
+- [x] **An AI score** (done: sim/ai/score.ts, `npm run trials -- score`; first run, 50 min with raids,
+      2 seeds: builder only 283, militia 1097, militia + offense 1059; without militia the raids cost
+      -691) for whole games, not only one battle: less damage taken, more buildings, more
       research unlocked, people alive, resources gathered, time to each age
 
 **F. Controls: patrols, alarms and who does what**
