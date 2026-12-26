@@ -160,10 +160,15 @@ export class TreeView implements NodeView {
     }
     this.ring.update(ring, time);
 
-    const full = node.felled ? this.felledAmount : FOREST.yield[node.stage];
     const linger = Math.max(0, 1 - Math.max(0, this.sinceChop - BAR_LINGER + 0.5) / 0.5);
     const opacity = ring !== 'none' ? 1 : linger;
-    this.bar.update(node.amount / full, opacity, cameraQuat);
+    // A standing tree being cut shows how much chopping is left before it falls (user: "show on
+    // the tree bar, when it's being chopped, how much is left"); once down, the wood left in it.
+    const fraction =
+      !node.felled && node.work > 0
+        ? 1 - node.work / FOREST.fellSeconds[node.stage]
+        : node.amount / (node.felled ? this.felledAmount : FOREST.yield[node.stage]);
+    this.bar.update(fraction, opacity, cameraQuat);
     this.shown = ring !== 'none' || this.bar.root.visible;
   }
 
