@@ -6,8 +6,8 @@
  * free from the start (`BUILDING_DEFS.townHall`, the "growing room" rect).
  * The styles are drawn on the -x side below and the whole dressing is
  * mirrored onto the east side (`scale.x = -1`), so the numbers read as
- * "outward = more negative". At level I that yard is a staked-out plot;
- * while an upgrade runs, scaffolding stands where the next part goes up.
+ * "outward = more negative". At level I that yard is left open (no staked plot: the user read it
+ * as a gathering place); while an upgrade runs, scaffolding stands where the next part goes up.
  * A team board with gold bars under the porch roof shows the level.
  * Round 2 ("Stone Rising") turns hall, wing and lookout to stone as it grows.
  */
@@ -24,11 +24,9 @@ import {
   type LevelStyle,
   LOGS,
   PLASTER,
-  plot,
   scaffold,
   SHINGLE,
   SHINGLE_DARK,
-  stonePlot,
   SLATE,
   STONE,
   STONE_DARK,
@@ -53,7 +51,7 @@ const HALL_RIDGE = 4.66;
 function common(_team: number, d: Dressing, wingH: number, towerH: number): void {
   // three.js flips the face winding for mirrored objects, so this is safe for shading.
   d.root.scale.x = -1;
-  d.only(1, plot(new Kit(), -4.25, -2.95, -2.2, 1.0));
+  // No staked plot at level I (user: "remove the gathering place near the base"): the yard is open.
   d.building(2, scaffold(new Kit(), -4.6, -2.55, WING.back - 0.15, WING.front + 0.15, wingH));
   const t = TOWER;
   const towerSite = scaffold(
@@ -406,7 +404,6 @@ function stoneRising(
   const t = TOWER;
   const towerSite = (h: number): Kit =>
     scaffold(new Kit(), t.x - t.half - 0.1, t.x + t.half + 0.05, t.z - t.half - 0.05, t.z + t.half + 0.1, h);
-  d.only(1, stonePlot(new Kit(), -4.25, -2.95, -2.2, 1.0));
 
   // II and III, still all timber: a log wing with a porch, a better hall front.
   d.building(2, scaffold(new Kit(), -4.6, -2.55, WING.back - 0.15, WING.front + 0.15, 2.3));
@@ -693,6 +690,8 @@ function roundStoneLookout(k: Kit): void {
 /** The Log Longhall's roof (townHalls.ts): eaves, rise, half-span and length, and its front wall. */
 const ROOF = { base: 2.11, rise: 2.58, half: 2.95, length: 6.9 } as const;
 const FRONT = 3.06;
+/** The front wall's face, for things hung on it (shields stand a little proud of it). */
+const WALL_FRONT = FRONT;
 /** Where the base flag stands, in the hall's frame (render/catalog/flags.ts, TownHallView). */
 export const HALL_FLAG_SPOT = { x: 2.2, z: FRONT + 0.85 } as const;
 const THATCH_GOLD = 0xc9a24e;
@@ -783,7 +782,10 @@ function stack(k: Kit, x: number, z: number, top: number, color = STONE): void {
 
 /** Shields on the hall's front wall either side of the porch, facing +z. */
 function frontShields(k: Kit, team: number, kind: 'round' | 'kite' | 'heater', n: number): void {
-  const xs = n >= 4 ? [-2.0, -1.5, 1.5, 2.0] : n === 2 ? [-1.65, 1.65] : [-1.75, 0, 1.75].slice(0, n);
+  // Never on the door (x = 0): a shield there fought the door's faces and flickered (user: "the
+  // entrance of the main hall is jittering").
+  const xs = n >= 4 ? [-2.0, -1.5, 1.5, 2.0] : n === 2 ? [-1.65, 1.65] : [-1.75, 1.75, -1.25].slice(0, n);
+  const FRONT = WALL_FRONT + 0.07;
   xs.forEach((x, i) => {
     const y = 1.45;
     const c = i % 2 ? 0xf1ece0 : team;

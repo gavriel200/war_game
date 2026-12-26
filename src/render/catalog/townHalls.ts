@@ -684,7 +684,7 @@ function logLonghall(team: number, carved: boolean): TownHallModel {
   const front = D / 2 + 0.02;
   part(new BoxGeometry(1.15, 1.5, 0.1), 0x2e1e12, 0, base + 0.75, front, root);
   for (const y of [base + 0.35, base + 1.15])
-    part(new BoxGeometry(1.15, 0.06, 0.13), 0x3a3a3a, 0, y, front + 0.01, root);
+    part(new BoxGeometry(1.21, 0.06, 0.13), 0x3a3a3a, 0, y, front + 0.01, root);
   part(new BoxGeometry(1.45, 0.16, 0.18), shade(team, 0.85), 0, doorTop + 0.05, front + 0.03, root);
   torch(root, -0.95, 1.45, front + 0.12);
   torch(root, 0.95, 1.45, front + 0.12);

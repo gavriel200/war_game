@@ -35,7 +35,12 @@ export type YardJob =
   /** Sitting on a bench or a log about 0.4 m high (resting, watching the drill, at table). */
   | 'sit'
   /** Sawing: both hands on a saw or a frame-saw handle, pushed and pulled (sawpits, saw benches). */
-  | 'saw';
+  | 'saw'
+  /**
+   * Moving goods from one spot to another (path: [from, to]): carries a load over, stoops to set it
+   * down, walks back empty and stoops to pick up the next (user: "moving wood side to side").
+   */
+  | 'shuttle';
 
 /** Who they are: the clothes of their trade. */
 export type YardLook = 'labourer' | 'smith' | 'scholar' | 'groom' | 'carter' | 'woman' | 'soldier';
@@ -47,7 +52,7 @@ export interface YardPersonSpec {
   x?: number;
   z?: number;
   yaw?: number;
-  /** A closed round walked at a stroll (walk / carry). */
+  /** A closed round walked at a stroll (walk / carry), or the two ends of a shuttle. */
   path?: readonly (readonly [number, number])[];
   seed?: number;
   team?: number;
@@ -144,6 +149,8 @@ function actionFor(job: YardJob): HumanAction {
     case 'sit':
     case 'saw':
       return 'idle';
+    case 'shuttle':
+      return 'carry';
     default:
       return job;
   }
@@ -229,8 +236,9 @@ export function yardPerson(spec: YardPersonSpec): Object3D {
   body.scale.setScalar(SCALE);
   body.add(model.root);
   holder.add(body);
-  const path = spec.path && spec.path.length > 1 ? spec.path : null;
-  if (!path) {
+  const path = spec.path && spec.path.length > 1 && job !== 'shuttle' ? spec.path : null;
+  const ends = job === 'shuttle' && spec.path && spec.path.length > 1 ? spec.path : null;
+  if (!path && !ends) {
     holder.position.set(spec.x ?? 0, 0, spec.z ?? 0);
     body.rotation.y = spec.yaw ?? 0;
   }
@@ -254,17 +262,33 @@ export function yardPerson(spec: YardPersonSpec): Object3D {
     last = now;
     const time = now + offset;
     let walkPhase = 0;
+    let act = action;
     if (path) {
       const d = time * SPEED;
       const p = along(path, d);
       body.position.set(p.x, 0, p.z);
       body.rotation.y = p.yaw;
       walkPhase = d / STRIDE;
+    } else if (ends) {
+      const [a, b] = [ends[0] ?? [0, 0], ends[1] ?? [0, 0]];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const walkT = len / SPEED;
+      const stoop = 1.5;
+      const u = time % (2 * walkT + 2 * stoop);
+      const out = u < walkT + stoop;
+      const t = out ? u : u - walkT - stoop;
+      const k = t < walkT ? t / walkT : 1;
+      const [from, to] = out ? [a, b] : [b, a];
+      body.position.set(from[0] + (to[0] - from[0]) * k, 0, from[1] + (to[1] - from[1]) * k);
+      body.rotation.y = Math.atan2(to[0] - from[0], to[1] - from[1]);
+      walkPhase = (t * SPEED) / STRIDE;
+      // Over with a load, back empty; a stoop at each end to set it down or pick the next up.
+      act = t >= walkT ? 'pickup' : out ? 'carry' : 'walk';
     }
     // Station work swings at about a blow a second and a half.
     const swing = (time / 1.5) % 1;
     animateHuman(model, {
-      action,
+      action: act,
       walkPhase,
       swing,
       time,

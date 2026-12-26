@@ -57,6 +57,11 @@ export class ConstructionView implements BuildingView {
   private readonly height: number;
   /** Delivered materials stacked beside the site, used up as it's built. */
   private readonly piles: { resource: ResourceType; pile: GoodsPile }[] = [];
+  /**
+   * The yard's people (catalog yardPerson), hidden while the site is built (user: "when building,
+   * the person inside with an animation shouldn't be there; they appear once it's done").
+   */
+  private readonly people: Object3D[] = [];
   /** Original materials while the model is shown clipped; null once built. */
   private originals: Map<Mesh, Material | Material[]> | null = new Map();
 
@@ -78,7 +83,16 @@ export class ConstructionView implements BuildingView {
     this.height = visibleHeight(model);
     this.bar.root.position.y = this.height + 0.8;
 
+    model.traverse((o) => {
+      if (o.userData['yardPerson']) this.people.push(o);
+    });
+    for (const p of this.people) p.visible = false;
     this.ghost = model.clone();
+    const ghostPeople: Object3D[] = [];
+    this.ghost.traverse((o) => {
+      if (o.userData['yardPerson']) ghostPeople.push(o);
+    });
+    for (const p of ghostPeople) p.removeFromParent();
     this.ghost.traverse((o) => {
       if (o instanceof Mesh) {
         o.material = this.ghostMaterial;
@@ -163,6 +177,7 @@ export class ConstructionView implements BuildingView {
       mesh.material = material;
     }
     this.originals = null;
+    for (const p of this.people) p.visible = true;
     this.ghost.removeFromParent();
     this.ghostMaterial.dispose();
     for (const p of this.piles) p.pile.root.removeFromParent();

@@ -61,6 +61,38 @@ function hand(
   k.attach(p);
 }
 
+/**
+ * A chopping block: a stump with a round on it, split billets heaped beside it, and a woodcutter
+ * splitting (user: "the woodcutter hall also needs to chop wood"). The block at (x, z), the
+ * woodcutter in front of it (+z), facing it.
+ */
+function choppingBlock(
+  k: Kit,
+  team: number,
+  x: number,
+  z: number,
+  seed: number,
+  from: 'front' | 'left' = 'front',
+): void {
+  k.cyl(0.22, 0.42, LOGS[2], x, 0.21, z, undefined, 9);
+  k.cyl(0.21, 0.02, CHIPS, x, 0.43, z, undefined, 9);
+  k.cyl(0.11, 0.32, LOGS[1], x, 0.6, z, undefined, 7);
+  for (let i = 0; i < 6; i++)
+    k.box(
+      0.08,
+      0.08,
+      0.42,
+      LOGS[i % 3] ?? TIMBER,
+      x + 0.5 + (i % 3) * 0.1,
+      0.05 + Math.floor(i / 3) * 0.08,
+      z - 0.1,
+      [0, 0.3 + i * 0.2, 0],
+    );
+  k.cyl(0.35, 0.015, CHIPS, x + 0.15, 0.01, z + 0.25, undefined, 8);
+  if (from === 'front') hand(k, team, 'chop', x, z + 0.72, Math.PI, seed);
+  else hand(k, team, 'chop', x - 0.72, z, Math.PI / 2, seed);
+}
+
 function logsAlongX(k: Kit, x: number, z: number, len: number, rows: readonly number[], r = 0.12): void {
   rows.forEach((n, layer) => {
     for (let i = 0; i < n; i++)
@@ -205,6 +237,7 @@ function sawShed(k: Kit, team: number): void {
     k.log('z', 0.1, 1.1, 0.2 + i * 0.13, 1.3 + i * 0.4, 0.14, LOGS[i % 3] ?? TIMBER);
   hand(k, team, 'pickup', 2.5, 0.6, -Math.PI / 2, 305);
   stickeredStack(k, 1.7, -1.6, 6, false);
+  choppingBlock(k, team, 0.4, 1.3, 321);
 }
 
 // ------------------------------------------------------------------ IV: the gin mill
@@ -260,6 +293,7 @@ function ginMill(k: Kit, team: number): void {
       team,
     }),
   );
+  choppingBlock(k, team, 1.0, 1.7, 322, 'left');
 }
 
 // ------------------------------------------------------------------ V: the timber hall
@@ -341,6 +375,7 @@ function timberHall(k: Kit, team: number): void {
       team,
     }),
   );
+  choppingBlock(k, team, 1.9, 1.55, 323, 'left');
 }
 
 /** The Woodland Sawmill (see the module comment). */
