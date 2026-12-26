@@ -215,6 +215,18 @@ export class Hud {
   private readonly groupsBar: HTMLElement;
   private lastGroups = '';
   private readonly selectionPanel: SelectionPanel;
+  /** Screen px covered at the bottom by the selection panel or the dock bar, whichever reaches higher. */
+  private coveredBelow(): number {
+    let top = window.innerHeight;
+    for (const el of [this.selectionPanel.root, this.dock.root]) {
+      if (el.classList.contains('hidden')) continue;
+      top = Math.min(top, el.getBoundingClientRect().top);
+    }
+    return Math.max(0, window.innerHeight - top);
+  }
+
+  /** Screen px the selection panel covers at the bottom (measured at each render; 0 when hidden). */
+  bottomCover = 0;
   readonly dock: Dock;
   readonly gameMenu: GameMenu;
   private readonly routeBtn: HTMLElement;
@@ -460,6 +472,7 @@ export class Hud {
     setText(this.clock, formatGameTime(state.gameSeconds));
     this.renderSpeed(state);
     this.selectionPanel.render(state.selection);
+    this.bottomCover = this.coveredBelow();
     this.dock.render(state);
     this.renderGroups(state.groups);
     if (this.routeShown !== state.route) {
