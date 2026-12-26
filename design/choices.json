@@ -369,7 +369,7 @@
     },
     "storehouse": {
       "selected": "crane-store-tower",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -467,8 +467,7 @@
           "resolution": "Tower Crane taller and clear of the store: the store keeps to four bays (no longer runs in behind the crane), the crane stands further forward on a 0.9 m stone footing (IV) and a 2.2 m tower (V), the treadwheel beside it, the arm swinging over the open yard"
         }
       ],
-      "changeSummary": "Tower Crane taller and clear of the store: the store keeps to four bays (no longer runs in behind the crane), the crane stands further forward on a 0.9 m stone footing (IV) and a 2.2 m tower (V), the treadwheel beside it, the arm swinging over the open yard",
-      "updatedAt": "2026-12-26T12:04:04.171Z"
+      "updatedAt": "2026-12-26T12:28:16.668Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -1858,9 +1857,11 @@
     },
     "cottages": {
       "selected": "hamlet-web-small",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hamlet-web-small": "cool please add me a dev tool to controll how fast it all grows "
+      },
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1957,8 +1958,7 @@
           "resolution": "Web of Streets: Small: no street drawn over a built road (and none alongside one, 2.6 m); houses fill each street from where it begins; main streets open one at a time (one more for every six houses, or when the open ones are full), in a seeded order; houses closer (0.86 m) and nearer the street and the hall"
         }
       ],
-      "changeSummary": "Web of Streets: Small: no street drawn over a built road (and none alongside one, 2.6 m); houses fill each street from where it begins; main streets open one at a time (one more for every six houses, or when the open ones are full), in a seeded order; houses closer (0.86 m) and nearer the street and the hall",
-      "updatedAt": "2026-12-26T12:04:05.075Z"
+      "updatedAt": "2026-12-26T12:28:03.834Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -2056,10 +2056,12 @@
       "updatedAt": "2026-12-26T11:35:42.341Z"
     },
     "placeSounds": {
-      "selected": null,
-      "status": "review",
+      "selected": "work-only",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "work-only": "like this but the a fight we dont have currently swords of metal so just have that sounds for swing and throw of each wepon and when there is a fight just play what is releavnt and being done live"
+      },
       "history": [
         {
           "at": "2026-12-26T12:04:05.966Z",
@@ -2069,8 +2071,7 @@
           "resolution": "Real recordings now (CC0, Freesound): birds and axes in the woods, a crew with picks at the mine, hammering and sawing at the builders, a medieval street crowd and the bell at the hall, practice swords at the drill yard, a war march with sword clashes and swings in a fight. Each card has a button per place to loop it and a level meter"
         }
       ],
-      "updatedAt": "2026-12-26T12:04:05.966Z",
-      "changeSummary": "Real recordings now (CC0, Freesound): birds and axes in the woods, a crew with picks at the mine, hammering and sawing at the builders, a medieval street crowd and the bell at the hall, practice swords at the drill yard, a war march with sword clashes and swings in a fight. Each card has a button per place to loop it and a level meter"
+      "updatedAt": "2026-12-26T13:32:10.260Z"
     },
     "barbarianCamp": {
       "selected": "hide-tents",
@@ -2081,5 +2082,5 @@
       "updatedAt": "2026-12-26T11:36:48.940Z"
     }
   },
-  "updatedAt": "2026-12-26T12:04:05.967Z"
+  "updatedAt": "2026-12-26T13:32:10.761Z"
 }
