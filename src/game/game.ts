@@ -1371,6 +1371,11 @@ export class Game {
           event.state === 'peace' ? 'info' : 'warn',
         );
       }
+      if (event.type === 'peaceOffered' && event.to === LOCAL_PLAYER)
+        this.hud.notify(
+          `<b>${this.world.players[event.from]?.name ?? 'A town'}</b> offers peace: answer in the Rules tab (U)`,
+          'info',
+        );
       if (event.type === 'peaceRefused' && event.playerId === LOCAL_PLAYER)
         this.hud.notify(
           `${this.world.players[event.other]?.name ?? 'They'} turned down peace: their soldiers are much stronger`,

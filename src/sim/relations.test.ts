@@ -3,8 +3,8 @@ import { createWoodAgeBot } from './ai/woodAgeBot';
 import { enqueueCommand } from './commands';
 import { RAIDS } from './config';
 import { atWar } from './relations';
-import { createTestWorld, runTicks } from './testUtils';
-import { addPlayer, spawnUnit } from './world';
+import { createTestWorld, runTicks, runUntil } from './testUtils';
+import { addPlayer, spawnBuilding, spawnUnit } from './world';
 
 function two() {
   const world = createTestWorld();
@@ -20,9 +20,15 @@ describe('relations: war and peace', () => {
     const b = spawnUnit(world, 'clubman', 1, { x: 3, z: 0 });
     runTicks(world, 20);
     expect(a.task.kind).toBe('attack');
+    // An offer to a player (no brain plays it) waits for their answer.
     enqueueCommand(world, { type: 'setRelation', playerId: 0, other: 1, state: 'peace' });
+    runTicks(world, 1);
+    expect(atWar(world, 0, 1)).toBe(true);
+    expect(world.players[1]!.offers).toEqual([0]);
+    enqueueCommand(world, { type: 'setRelation', playerId: 1, other: 0, state: 'peace' });
     runTicks(world, 30);
     expect(atWar(world, 0, 1)).toBe(false);
+    expect(world.players[1]!.offers).toEqual([]);
     expect(a.task.kind).not.toBe('attack');
     expect(b.task.kind).not.toBe('attack');
     expect(world.events.length >= 0).toBe(true);
@@ -46,5 +52,17 @@ describe('relations: war and peace', () => {
     runTicks(world, 1);
     expect(atWar(world, 0, 1)).toBe(true);
     expect(world.events.some((e) => e.type === 'peaceRefused')).toBe(true);
+  });
+
+  it('a brain-played town outmatched in a war offers the player peace', () => {
+    const world = two();
+    world.bots.push(createWoodAgeBot(1, { militia: true }));
+    spawnBuilding(world, 'townHall', 0, { x: -30, z: 0 });
+    spawnBuilding(world, 'townHall', 1, { x: 30, z: 0 });
+    for (let i = 0; i < 6; i++) spawnUnit(world, 'spearman', 0, { x: -30 + i, z: 8 });
+    spawnUnit(world, 'clubman', 1, { x: 30, z: 8 });
+    runUntil(world, () => world.players[0]!.offers.includes(1), 20 * 70);
+    expect(world.events.length >= 0).toBe(true);
+    expect(world.players[0]!.offers).toContain(1);
   });
 });

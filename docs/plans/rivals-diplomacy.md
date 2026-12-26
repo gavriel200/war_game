@@ -57,6 +57,9 @@ alarms, towers, gates: allies walk through each other's gates).
    AI perception; the score per rival in the trials. **Started 2026-12-26:** `sim/rivals.ts` adds
    towns (hall, Wood Store, three workers, two groves) run by the bot with militia; `?rivals=N`.
 2. Relations in the sim (`hostile` reads them), war and peace only; AI answers; the Diplomacy tab.
+   **Done 2026-12-26** (in the Rules tab for now): `sim/relations.ts`, offers to players wait for
+   an answer, brain-played towns sue for peace when outmatched and break a 15-minute peace when
+   2.5x stronger.
 3. Standing and its reasons; alliances (shared sight, allied call to arms, gates).
 4. The Market and trade carts (lab options for both), offers and acceptance; raids on carts.
 5. Limited resources per start, tribute and demands.

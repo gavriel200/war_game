@@ -33,7 +33,7 @@ export interface RulesView {
   alarm: { mode: AlarmMode; ringing: boolean; sheltered: number };
   posts: PostRow[];
   /** The other towns: war or peace with each (raiders and the wild herds left out). */
-  neighbours: { id: PlayerId; name: string; color: string; atWar: boolean }[];
+  neighbours: { id: PlayerId; name: string; color: string; atWar: boolean; offersPeace: boolean }[];
 }
 
 export function rulesView(world: World, player: PlayerId): RulesView {
@@ -85,6 +85,7 @@ export function rulesView(world: World, player: PlayerId): RulesView {
       name: o.name,
       color: `#${o.color.toString(16).padStart(6, '0')}`,
       atWar: atWar(world, player, o.id),
+      offersPeace: p.offers.includes(o.id),
     }));
   return { raids, alarm, posts, neighbours };
 }

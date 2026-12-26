@@ -69,7 +69,7 @@ export interface World {
    */
   readonly ruins: Ruin[];
   /** Pairs of players at peace (sim/relations.ts); every pair not listed is at war. */
-  readonly relations: { a: PlayerId; b: PlayerId; state: 'peace' }[];
+  readonly relations: { a: PlayerId; b: PlayerId; state: 'peace'; since: number }[];
   /** Holes knocked through walls, until a wall is laid across them again (the AI mends these). */
   readonly breaches: Breach[];
   /** Wild horse pastures: herds graze round them and grow back to their size (systems/horses.ts). */
@@ -181,6 +181,7 @@ export function addPlayer(world: World, name: string, color: number): Player {
     alarmQuiet: -1,
     rally: 'off',
     horn: false,
+    offers: [],
     called: [],
   };
   world.players.push(player);

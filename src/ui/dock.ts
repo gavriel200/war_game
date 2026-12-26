@@ -636,11 +636,13 @@ function neighboursHtml(v: RulesView): string {
     .map(
       (n) => `
     <div class="rule-row">
-      <span class="rule-label"><span class="neighbour-dot" style="background:${n.color}"></span>${n.name}<small>${n.atWar ? 'At war: their soldiers and yours fight on sight, their raiders may come.' : 'At peace: nobody fights; you can go to war again at any time.'}</small></span>
+      <span class="rule-label"><span class="neighbour-dot" style="background:${n.color}"></span>${n.name}<small>${n.offersPeace ? '<b>They offer peace.</b> Accept, and nobody fights; refuse, and the war goes on.' : n.atWar ? 'At war: their soldiers and yours fight on sight, their raiders may come.' : 'At peace: nobody fights; you can go to war again at any time.'}</small></span>
       <span class="rule-buttons">${
-        n.atWar
-          ? `<button class="menu-level" data-relation="${n.id}" data-state="peace" ${tipAttr({ title: 'Offer peace', body: 'A town takes it unless its soldiers are much stronger than yours.' })}>Offer peace</button>`
-          : `<button class="menu-level off" data-relation="${n.id}" data-state="war">Declare war</button>`
+        n.offersPeace
+          ? `<button class="menu-level on" data-relation="${n.id}" data-state="peace">Accept peace</button><button class="menu-level off" data-relation="${n.id}" data-state="war">Refuse</button>`
+          : n.atWar
+            ? `<button class="menu-level" data-relation="${n.id}" data-state="peace" ${tipAttr({ title: 'Offer peace', body: 'A town takes it unless its soldiers are much stronger than yours.' })}>Offer peace</button>`
+            : `<button class="menu-level off" data-relation="${n.id}" data-state="war">Declare war</button>`
       }</span>
     </div>`,
     )

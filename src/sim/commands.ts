@@ -513,20 +513,36 @@ export function applyCommand(world: World, command: Command): void {
       const other = command.other;
       const them = world.players[other];
       if (!them || other === me || them.name === RAIDS.name || them.name === WILD.name) return;
+      // Answering "war" to an offer of peace refuses it.
+      if (command.state === 'war') {
+        const mine = world.players[me];
+        if (mine) mine.offers = mine.offers.filter((x) => x !== other);
+      }
       if (relationOf(world, me, other) === command.state) return;
       if (command.state === 'peace') {
+        const mine = world.players[me];
+        const offered = mine?.offers.includes(other) ?? false;
+        const played = world.bots.some((b) => b.player === other);
+        if (!offered && !played) {
+          // To a player: an offer they answer (Rules tab), not peace at once.
+          if (!them.offers.includes(me)) them.offers.push(me);
+          world.events.push({ type: 'peaceOffered', from: me, to: other });
+          return;
+        }
         // A town the brain plays weighs it: it takes peace unless it is much the stronger.
         const power = (p: PlayerId): number =>
           bandPower(
             world,
             [...world.units.values()].filter((u) => u.owner === p),
           );
-        const played = world.bots.some((b) => b.player === other);
-        if (played && power(other) > PEACE_REFUSAL * power(me) + 1) {
+        if (!offered && played && power(other) > PEACE_REFUSAL * power(me) + 1) {
           world.events.push({ type: 'peaceRefused', playerId: me, other });
           return;
         }
       }
+      // Whatever comes of it, pending offers between the two are settled.
+      for (const p of [world.players[me], them])
+        if (p) p.offers = p.offers.filter((x) => x !== me && x !== other);
       setRelation(world, me, other, command.state);
       world.events.push({ type: 'relationChanged', a: me, b: other, state: command.state });
       return;
