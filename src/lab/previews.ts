@@ -881,18 +881,24 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return fallingTrees(resolveVariant(FALLEN_TREE_STYLES, variantId), s);
     case 'market': {
       const v = resolveVariant(MARKET_VARIANTS, variantId);
+      if (v.levels)
+        return levelRow(s, 9.0, v.levels, () => {
+          const m = v.build(s.teamColor);
+          return { root: m.root as Group, setLevel: (l, up) => m.setLevel?.(l, up) };
+        });
       const group = new Group();
       group.add(v.build(s.teamColor).root);
       return showcase(s, group, 5.5, 0.55);
     }
     case 'ruins': {
-      // Three ruins side by side: a storehouse, a stone barracks yard (level IV), a watchtower.
+      // Three ruins side by side, one per material: a timber storehouse (II), a stone training yard
+      // (IV), a timber-and-plaster scriptorium (III).
       const style = resolveVariant(RUIN_STYLES, variantId);
       const group = new Group();
       const specs = [
         { kind: 'storehouse' as const, halfX: 2.2, halfZ: 1.85, level: 2, x: -6.5 },
         { kind: 'trainingYard' as const, halfX: 5.0, halfZ: 4.0, level: 4, x: 1.5 },
-        { kind: 'watchtower' as const, halfX: 1.6, halfZ: 1.6, level: 3, x: 9.5 },
+        { kind: 'scriptorium' as const, halfX: 2.6, halfZ: 2.2, level: 3, x: 10 },
       ];
       specs.forEach((sp, i) => {
         const ruin = style.build({ ...sp, team: s.teamColor, seed: 11 + i * 7 });

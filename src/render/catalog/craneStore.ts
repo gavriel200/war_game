@@ -181,9 +181,13 @@ function towerCrane(k: Kit, team: number, level: number): void {
   const x = 1.15;
   const z = 0.5;
   if (level === 1) {
-    for (const s of [-1, 1]) k.box(0.09, 2.6, 0.09, LOGS[0], x + s * 0.32, 1.25, z, [-0.22, 0, s * 0.14]);
-    k.box(0.02, 2.4, 0.02, ROPE, x, 1.2, z + 0.4, [0.35, 0, 0]);
-    load(k, x, 2.4, z - 0.3, 1.5, 0);
+    // Sheerlegs: two legs meeting at the top, a back rope to a stake, the load under the apex.
+    const top: [number, number, number] = [x, 2.5, z - 0.15];
+    for (const s of [-1, 1]) k.beam([x + s * 0.45, 0, z + 0.2], top, 0.09, LOGS[0]);
+    k.beam(top, [x, 0, z + 0.85], 0.02, ROPE);
+    k.box(0.06, 0.25, 0.06, TIMBER_DARK, x, 0.1, z + 0.85);
+    k.beam(top, [x - 0.35, 0.48, z + 0.65], 0.02, ROPE);
+    load(k, x, 2.45, z - 0.15, 1.5, 0);
     k.box(0.06, 0.55, 0.5, TIMBER_DARK, x - 0.35, 0.28, z + 0.65);
     k.cyl(0.07, 0.5, LOGS[2], x - 0.35, 0.48, z + 0.65, [Math.PI / 2, 0, 0], 7);
     return;
@@ -193,18 +197,15 @@ function towerCrane(k: Kit, team: number, level: number): void {
     for (const a of [0.6, 2.7, 4.6]) {
       const gx = x + Math.cos(a) * 0.72;
       const gz = z + Math.sin(a) * 0.72;
-      const len = Math.hypot(gx - x, 2.8, gz - z);
-      k.box(0.012, len, 0.012, ROPE, (x + gx) / 2, 1.4, (z + gz) / 2, [
-        Math.atan2(gz - z, 2.8),
-        0,
-        -Math.atan2(gx - x, 2.8),
-      ]);
+      k.beam([x, 2.8, z], [gx, 0.15, gz], 0.012, ROPE);
       k.box(0.06, 0.2, 0.06, TIMBER_DARK, gx, 0.1, gz);
     }
     k.moving(x, 0.3, z, { kind: 'swing', axis: 'y', amp: 0.8, period: 10, base: -1.2 + Math.PI / 2 }, (g0) =>
       g0.group(0, 0, -Math.PI / 2, (g) => {
-        g.box(0.08, 2.3, 0.08, TIMBER, 0, 1.0, 0.45, [0.42, 0, 0]);
-        load(g, 0, 2.05, 0.95, 1.2, 1);
+        // The boom foots on the mast and is held up by a rope from the masthead.
+        g.beam([0, 0, 0.08], [0, 2.0, 0.95], 0.08, TIMBER);
+        g.beam([0, 2.0, 0.95], [0, 2.45, 0], 0.014, ROPE);
+        load(g, 0, 1.98, 0.95, 1.2, 1);
       }),
     );
     return;
@@ -212,14 +213,19 @@ function towerCrane(k: Kit, team: number, level: number): void {
   if (level === 3) {
     for (const r of [0, Math.PI / 2]) k.box(1.1, 0.12, 0.14, TIMBER_DARK, x, 0.06, z, [0, r, 0]);
     k.box(0.18, 3.0, 0.18, TIMBER_DARK, x, 1.5, z);
-    for (const r of [0, Math.PI / 2, Math.PI, -Math.PI / 2])
-      k.group(x, z, r, (g) => g.box(0.06, 1.1, 0.06, TIMBER, 0.3, 0.45, 0, [0, 0, 0.6]));
+    for (const [dx, dz] of [
+      [0.5, 0],
+      [-0.5, 0],
+      [0, 0.5],
+      [0, -0.5],
+    ] as const)
+      k.beam([x + dx, 0.1, z + dz], [x, 1.1, z], 0.06, TIMBER);
     k.moving(x, 3.0, z, { kind: 'swing', axis: 'y', amp: 0.7, period: 12, base: 2.8 + Math.PI / 2 }, (g0) =>
       g0.group(0, 0, -Math.PI / 2, (g) => {
         g.box(0.12, 0.12, 2.0, TIMBER, 0, 0, 0.6);
-        g.box(0.06, 0.06, 1.1, TIMBER_DARK, 0, -0.5, 0.35, [0.9, 0, 0]);
+        g.beam([0, -0.9, 0.05], [0, -0.04, 1.0], 0.06, TIMBER_DARK);
         g.box(0.3, 0.3, 0.3, STONE_DARK, 0, 0.05, -0.45);
-        load(g, 0, 0, 1.5, 1.6, 2);
+        load(g, 0, -0.04, 1.5, 1.6, 2);
       }),
     );
     for (const s of [-1, 1]) k.box(0.08, 1.4, 0.08, TIMBER_DARK, x - 0.75 + s * 0.25, 0.7, z + 0.4);
@@ -238,10 +244,10 @@ function towerCrane(k: Kit, team: number, level: number): void {
         g.box(1.15, 0.1, 1.15, TIMBER_DARK, 0, 1.52, 0);
         g.gable(1.3, 1.3, 1.55, 0.55, SHINGLE, 0, 0, 'z');
         wheel(g, 0, 0.72, 0, 0.6);
-        g.box(0.14, 0.14, 2.2, TIMBER, 0, 1.75, 1.1, [-0.15, 0, 0]);
-        g.box(0.06, 0.06, 1.2, TIMBER_DARK, 0, 1.4, 0.9, [-0.6, 0, 0]);
+        g.beam([0, 1.5, 0.1], [0, 2.1, 2.1], 0.14, TIMBER);
+        g.beam([0, 1.15, 0.5], [0, 1.95, 1.6], 0.06, TIMBER_DARK);
         g.box(0.4, 0.22, 0.02, team, 0, 1.35, 0.56);
-        load(g, 0, 2.0, 2.05, 1.5, 1);
+        load(g, 0, 2.06, 2.05, 1.5, 1);
       }),
     );
     return;
@@ -256,10 +262,10 @@ function towerCrane(k: Kit, team: number, level: number): void {
       g.box(0.5, 0.7, 0.05, 0x2a1d12, 0, 0.45, 0.62);
       g.add(new CylinderGeometry(0, 0.82, 0.9, 10), SLATE, [0, 1.45, 0]);
       g.add(new SphereGeometry(0.06, 6, 4), 0xe2b64a, [0, 1.92, 0]);
-      g.box(0.15, 0.15, 2.4, TIMBER, 0, 0.85, 1.3, [-0.12, 0, 0]);
-      g.box(0.06, 0.06, 1.3, TIMBER_DARK, 0, 0.45, 0.95, [-0.55, 0, 0]);
+      g.beam([0, 0.6, 0.2], [0, 1.15, 2.5], 0.15, TIMBER);
+      g.beam([0, 0.2, 0.62], [0, 1.05, 1.95], 0.06, TIMBER_DARK);
       g.box(0.5, 0.7, 0.02, team, 0, 0.45, 0.67);
-      load(g, 0, 1.0, 2.45, 2.0, 1);
+      load(g, 0, 1.11, 2.45, 2.0, 1);
     }),
   );
 }

@@ -13,6 +13,55 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's notes of 2026-12-26 (in this order)
+
+**1. Lab notes (tenth batch)**
+
+- [x] Storehouse, Crane Store: Tower Crane: some crane lines look loose (not connected); check them
+- [x] Town Houses (Tiny Hamlet picked): houses and streets smaller; a built road must replace a town
+      street; more random streets going out; streets grow (get paved) instead of appearing, also when
+      improved; houses only come once a street reaches them; smaller town people with small animations
+      and more variety
+- [x] Market (Market Square liked as a start): growth stages and improvements per level
+- [x] Ruins (Marked Ground picked): more rubble like Charred Frame's, and rubble of the material the
+      building was made of (wood, stone…)
+
+**2. Quick fixes**
+
+- [ ] Remove the gathering place still shown near the base
+- [ ] The town hall's entrance jitters (flicker)
+- [ ] A building site shows no yard person (the working figure appears once it is finished)
+- [ ] The Woodstore's person moves wood side to side; the Woodcutters' person chops wood
+
+**3. Combat**
+
+- [ ] Rethink counters: one foot soldier should beat one thrower (throwers have less health); write
+      the reasoning down and rerun the duel matrix
+- [ ] High ground: besides range and sight, a small fighting edge (damage) for the one above
+- [ ] Range costs accuracy: the further the throw, the likelier it misses
+
+**4. Progression and the start**
+
+- [ ] A new game starts with one worker and nothing else: the worker chops wood and brings it
+      straight to the town hall site; finishing it gives a celebration (particles); then a
+      storehouse, then train workers; the steps are suggested on the side as the next task
+- [ ] The town hall offers only the buildings that unlock research (e.g. a building where roads
+      and fences are researched); upgrades of buildings are capped by the hall's level; research
+      is capped by its building's level
+- [ ] The small town round the hall grows slowly, capped in size and number of houses by the hall's
+      level and the number of buildings
+
+**5. Menus**
+
+- [ ] Build cards show a picture of the building (rendered from its picked look)
+- [ ] Research tree: what can be learned at the current level sits above a line on a coloured
+      background; the rest below, greyed on another background; the line moves on upgrade. Tabs
+      for research not yet unlocked are hidden. A better tree overall
+
+**6. Sound**
+
+- [ ] Casual medieval background music (free to use; a volume setting)
+
 ## Now: ninth lab batch and the night's run (2026-12-26)
 
 User: "go over all that is left and for each one do more than 1 variant… take in the notes", then
@@ -210,6 +259,11 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab review (tenth batch): **Storehouse** (Tower Crane's ropes and struts fixed), **Ruins**
+      (Marked Ground: more rubble, of the building's own material), **Market** (new: Market Square:
+      Growing, Square to Hall, Fair Ground, five stages each), **Town Houses** (new: Tiny Hamlet:
+      Growing Streets, Winding Lanes, Web of Streets: streets grow and get paved, houses follow)
 
 - [ ] Lab picks: **jobs at a glance** (round 3): Woodcutter with Log Frame (Worker), Miner with Stone
       Basket, Builder with Tool Roll, Scout with Bedroll: big team garments and a pack per job

@@ -27,6 +27,9 @@ export interface Plot {
   /** How far along its street from the centre (m): plots near the centre fill first. */
   readonly along: number;
   readonly rank: 0 | 1 | 2;
+  /** Its street (index into the plan) and how far along that street it stands (m). */
+  readonly street: number;
+  readonly onStreet: number;
 }
 
 /** Street widths by rank (m). */
@@ -43,7 +46,10 @@ export function planStreets(
   seed: number,
   reach: number,
   blocked: (x: number, z: number) => boolean,
+  opts: { branches?: number; wobble?: number } = {},
 ): Street[] {
+  const busy = opts.branches ?? 0;
+  const wobble = opts.wobble ?? 1;
   const streets: Street[] = [];
   const h = (a: number, b: number): number => hash2Unit(center.x * 0.37 + a, center.z * 0.53 + b, seed + 913);
   /** Too close to a street already laid (other than the one it branches off). */
@@ -64,7 +70,7 @@ export function planStreets(
     let z = z0;
     let a = heading;
     for (let s = 0; s < maxLen; s += STEP) {
-      a += (h(salt, s) - 0.5) * (rank === 0 ? 0.16 : 0.22);
+      a += (h(salt, s) - 0.5) * (rank === 0 ? 0.16 : 0.22) * wobble;
       let nx = x + Math.sin(a) * STEP;
       let nz = z + Math.cos(a) * STEP;
       if (blocked(nx, nz)) {
@@ -92,7 +98,7 @@ export function planStreets(
     return pts.length >= 3 ? { points: pts, rank } : null;
   };
   // Main roads: three or four out of the centre, spread round it.
-  const mains = 3 + (h(1, 2) < 0.5 ? 1 : 0);
+  const mains = 3 + (h(1, 2) < 0.5 ? 1 : 0) + Math.round(busy);
   const turn = h(3, 4) * Math.PI * 2;
   for (let i = 0; i < mains; i++) {
     const a = turn + (i / mains) * Math.PI * 2 + (h(i, 5) - 0.5) * 0.5;
@@ -103,10 +109,11 @@ export function planStreets(
     if (s) streets.push(s);
   }
   // Side streets off the main roads, then lanes off those, at random along them.
-  for (const [rank, every, chance, minLen, maxLen] of [
+  for (const [rank, every, chance0, minLen, maxLen] of [
     [1, 6, 0.75, 6, 14],
     [2, 5, 0.4, 4, 8],
   ] as const) {
+    const chance = Math.min(0.95, chance0 + busy * 0.35);
     const parents = streets.map((s, i) => ({ s, i })).filter(({ s }) => s.rank === rank - 1);
     for (const { s, i } of parents) {
       const pts = s.points;
@@ -296,6 +303,8 @@ export function streetPlots(
             yaw: Math.atan2(-nx, -nz),
             along: start + next,
             rank: s.rank,
+            street: si,
+            onStreet: next,
           });
         }
         next += spacing;
