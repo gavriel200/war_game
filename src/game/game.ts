@@ -90,23 +90,11 @@ import { researchSlots, siteCost } from '../sim/buildings';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { type AlertArrow, Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
-import { computeHighlights, type Highlight, type HighlightKind } from '../ui/highlights';
-import { edgeMarkers, onScreen, type ProjectedMark, type ViewRect } from '../ui/edgeMarkers';
+import { computeHighlights, type Highlight } from '../ui/highlights';
 
 /** Real seconds of play between autosaves. */
 const AUTOSAVE_SECONDS = 180;
 
-/** What one off-screen mark is called when it has no label of its own. */
-const HIGHLIGHT_NAMES: Record<HighlightKind, string> = {
-  idle: 'idle',
-  blueprint: 'needs builders',
-  building: 'building',
-  full: 'store full',
-  paused: 'research paused',
-  wood: 'forest',
-  stone: 'stone field',
-  gold: 'gold vein',
-};
 import { HighlightOverlay } from '../render/highlightOverlay';
 import { ControlGroups } from '../input/controlGroups';
 import { villagerName } from '../ui/names';
@@ -618,7 +606,6 @@ export class Game {
           this.input.startPlacement(kind, store ?? null, level ?? 1);
         },
         onGoalShow: (focus) => this.showGoal(focus),
-        onEdgeMarker: (pos) => this.camera.jumpTo(pos),
         onDevGive: (resources) => this.issue({ type: 'devGive', playerId: LOCAL_PLAYER, resources }),
         onForestRules: (rules) => this.issue({ type: 'setForestRules', playerId: LOCAL_PLAYER, ...rules }),
         onRemovePost: (postId) => this.issue({ type: 'removePost', playerId: LOCAL_PLAYER, postId }),
@@ -927,9 +914,9 @@ export class Game {
     }
     const founding =
       kind === 'townHall' && p.result === 'ok'
-        ? '<span class="muted">Your town will stand here: click to found it · Z turns it</span>'
+        ? '<span class="muted">Your town will stand here: click to found it · Q / E turn it</span>'
         : p.result === 'ok'
-          ? '<span class="muted">Z turns it</span>'
+          ? '<span class="muted">Q / E turn it</span>'
           : '';
     return `${name}${p.result !== 'ok' ? `<span class="bad">${why[p.result] ?? ''}</span>` : founding}`;
   }
@@ -968,6 +955,7 @@ export class Game {
       this.mapFrame(dt);
       return;
     }
+    this.camera.turnKeysTaken = this.input.turnKeysTaken;
     this.camera.update(dt);
     this.input.update();
     this.selection.prune(this.world);
@@ -1281,40 +1269,34 @@ export class Game {
         this.marks = null;
         this.highlightOverlay.update(null, 0);
         this.hud.setMarkers(null);
-        this.hud.setEdgeMarkers(null);
       }
       return;
     }
     this.marksTimer -= dt;
     if (!this.marks || this.marksTimer <= 0) {
       this.marksTimer = 0.25;
-      this.marks = computeHighlights(this.world, LOCAL_PLAYER);
+      // Nothing from land never seen (user: Ctrl showed what is out of sight).
+      this.marks = computeHighlights(this.world, LOCAL_PLAYER).filter(
+        (m) => !this.fog.enabled || this.fog.wasSeen(m.pos.x, m.pos.z),
+      );
     }
     this.highlightOverlay.update(this.marks, 0.5 + 0.5 * Math.sin(this.time * 4));
     const labels: MarkerLabel[] = [];
-    const projected: ProjectedMark[] = [];
-    // The map's part of the screen: under the top bar and its banners, above the dock.
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const view: ViewRect = { left: 0, top: 80, right: w, bottom: h - 110, width: w, height: h };
     for (const m of this.marks) {
+      if (!m.label) continue;
       const y = terrainHeight(this.world.terrain, m.pos.x, m.pos.z) + 1.2;
-      const p = this.picker.projectNdc(this.tmp.set(m.pos.x, y, m.pos.z));
-      const mark: ProjectedMark = {
-        kind: m.kind,
-        name: m.label ?? HIGHLIGHT_NAMES[m.kind],
-        pos: m.pos,
-        ndcX: p.x,
-        ndcY: p.y,
-        behind: p.behind,
-      };
-      // Out of view: an edge marker instead (ui/edgeMarkers.ts).
-      projected.push(mark);
-      const screen = m.label ? onScreen(mark, view) : null;
-      if (screen && m.label) labels.push({ x: screen.x, y: screen.y, text: m.label, kind: m.kind });
+      const screen = this.picker.worldToScreen(this.tmp.set(m.pos.x, y, m.pos.z));
+      // Only what is on screen (user, 2026-12-26: "Ctrl still shows stuff off screen").
+      if (
+        screen &&
+        screen.x >= 0 &&
+        screen.y >= 0 &&
+        screen.x <= window.innerWidth &&
+        screen.y <= window.innerHeight
+      )
+        labels.push({ x: screen.x, y: screen.y, text: m.label, kind: m.kind });
     }
     this.hud.setMarkers(labels);
-    this.hud.setEdgeMarkers(edgeMarkers(projected, view));
   }
 
   /** Shows the Ctrl highlights as if Ctrl were held (dev URL `?highlight=1`). */
@@ -2120,7 +2102,7 @@ export class Game {
         this.camera.jumpTo(hall.pos);
         return;
       case 'build':
-        this.input.startPlacement(focus.building, focus.store ?? null);
+        this.hud.dock.show('build');
         return;
     }
   }

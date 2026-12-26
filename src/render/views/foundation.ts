@@ -3,13 +3,13 @@ import type { Group } from 'three';
 import { BUILDING_DEFS } from '../../sim/config';
 import type { Building } from '../../sim/types';
 import type { FoundationBox, FoundationStyle } from '../catalog/foundations';
+import { partBox } from '../../sim/footprint';
 
 /** The bounding box of a building kind's footprint (m, relative to its position). */
 export function footprintBox(kind: Building['kind']): FoundationBox {
   const box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
   for (const p of BUILDING_DEFS[kind].footprint) {
-    const [minX, maxX, minZ, maxZ] =
-      p.shape === 'rect' ? [p.minX, p.maxX, p.minZ, p.maxZ] : [p.x - p.r, p.x + p.r, p.z - p.r, p.z + p.r];
+    const { minX, maxX, minZ, maxZ } = partBox(p);
     box.minX = Math.min(box.minX, minX);
     box.maxX = Math.max(box.maxX, maxX);
     box.minZ = Math.min(box.minZ, minZ);

@@ -55,6 +55,8 @@ export class CameraController {
   suspended = false;
   /** Settings (ui/settings.ts): pan at the screen edges, and how fast panning goes. */
   edgePan = true;
+  /** True while placing a building: Q and E turn it, not the camera. */
+  turnKeysTaken = false;
   panSpeed = 1;
   /** Called when the wheel zooms out further at the zoom-out limit (opens the strategic map). */
   onZoomOutPastLimit: (() => void) | null = null;
@@ -143,8 +145,11 @@ export class CameraController {
     this.goal.x = clamp(this.goal.x, -h, h);
     this.goal.z = clamp(this.goal.z, -h, h);
 
-    if (this.keys.has('KeyQ')) this.yaw -= ROTATE_KEY_SPEED * dt;
-    if (this.keys.has('KeyE')) this.yaw += ROTATE_KEY_SPEED * dt;
+    // Q / E turn the view, unless a building being placed takes them (it turns instead).
+    if (!this.turnKeysTaken) {
+      if (this.keys.has('KeyQ')) this.yaw -= ROTATE_KEY_SPEED * dt;
+      if (this.keys.has('KeyE')) this.yaw += ROTATE_KEY_SPEED * dt;
+    }
     if (this.keys.has('KeyR')) this.addTilt(TILT_KEY_SPEED * dt);
     if (this.keys.has('KeyF')) this.addTilt(-TILT_KEY_SPEED * dt);
 

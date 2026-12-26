@@ -27,6 +27,7 @@ import {
 } from '../sim/trials/trial';
 import { stepWorld } from '../sim/simulation';
 import { isInside } from '../sim/world';
+import { partBox } from '../sim/footprint';
 
 const app = document.getElementById('trials');
 if (!app) throw new Error('#trials missing');
@@ -398,14 +399,15 @@ function draw(): void {
       ? `rgb(${Math.round(200 - left * 80)}, ${Math.round(110 + left * 80)}, ${Math.round(80 + left * 120)})`
       : '#b83a2e';
     for (const f of footprintOf(b)) {
-      if (f.shape === 'rect')
+      if (f.shape !== 'circle') {
+        const box = partBox(f);
         ctx.fillRect(
-          px(b.pos.x + f.minX),
-          pz(b.pos.z + f.maxZ),
-          (f.maxX - f.minX) * SCALE,
-          (f.maxZ - f.minZ) * SCALE,
+          px(b.pos.x + box.minX),
+          pz(b.pos.z + box.maxZ),
+          (box.maxX - box.minX) * SCALE,
+          (box.maxZ - box.minZ) * SCALE,
         );
-      else {
+      } else {
         ctx.beginPath();
         ctx.arc(px(b.pos.x + f.x), pz(b.pos.z + f.z), f.r * SCALE, 0, Math.PI * 2);
         ctx.fill();

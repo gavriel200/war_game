@@ -17,6 +17,7 @@ import type { Vec2 } from './core/vec2';
 import {
   type Footprint,
   footprintBoundingRadius,
+  partBox,
   type FootprintPart,
   turnFootprint,
   turnPoint,
@@ -194,7 +195,7 @@ export function doorSpot(world: World, building: Building): Vec2 {
   // Measured in the building's own frame (door at +z), then turned with it.
   const footprint = building.line ? building.line.footprint : BUILDING_DEFS[building.kind].footprint;
   let front = -Infinity;
-  for (const part of footprint) front = Math.max(front, part.shape === 'rect' ? part.maxZ : part.z + part.r);
+  for (const part of footprint) front = Math.max(front, partBox(part).maxZ);
   if (front === -Infinity) front = footprintBoundingRadius(footprint);
   const out = turnPoint(0, front + NAV.clearance + 0.6, building.line ? 0 : building.turn);
   const spot = { x: building.pos.x + out.x, z: building.pos.z + out.z };

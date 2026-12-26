@@ -7,7 +7,7 @@
 import type { World } from './world';
 
 /** Bumped when a change makes older saves unreadable. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 type Tagged =
   | { $map: [unknown, unknown][] }

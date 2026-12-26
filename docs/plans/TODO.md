@@ -13,7 +13,14 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
-## Now: the user's notes of 2026-12-26, fourth message (in this order)
+## Now: the user's notes of 2026-12-26, fifth message
+
+- [x] Ctrl shows only what is on screen and seen (no edge markers, nothing in unexplored land)
+- [x] First steps: steps that build something get an "Open the Build tab" button
+- [x] Turn a building while placing with Q and E, smoothly, at any angle (256 steps a turn)
+- [x] Several people selected: each card says what kind it is (Worker, Spearman…), the name on hover
+
+## Done: the user's notes of 2026-12-26, fourth message (in this order)
 
 - [x] A new game: the player chooses where the town stands (places the town hall; away from other
       towns), starting with one worker and one scout to look around first
@@ -24,11 +31,10 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       while) and the worker cuts on
 - [x] Nothing new to build while the hall is a site; topics of a building wait until it stands
       finished; a building's unlocks are lost while it is destroyed and back once rebuilt
-- [x] Ctrl (highlights): what is out of view shows as markers at the screen edge (merged by kind
-      and direction, click to go there)
+- [x] Ctrl (highlights): out of view (edge markers tried, then removed at the user's next note)
 - [x] Fog memory: trees, stones and other players' buildings out of sight stay as last seen (cut or
       destroyed meanwhile: still shown until you look again; new ones hidden until seen)
-- [x] Turn a building while placing it (Z quarter turns, Shift+Z back; also when moving one)
+- [x] Turn a building while placing it (now Q / E, any angle; also when moving one)
 - [x] Saves: Save game / Load game in the game menu, quick save F6, autosave every 3 minutes (kept in
       this browser, compressed; a loaded game plays on exactly as saved)
 

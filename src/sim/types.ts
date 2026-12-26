@@ -476,8 +476,9 @@ export interface Building {
   readonly owner: PlayerId;
   readonly pos: Vec2;
   /**
-   * Quarter turns it was placed at (0–3; user, 2026-12-26: "should be able to rotate a building
-   * when placing"): its footprint, door and model turn together (sim/footprint.ts turnPoint).
+   * How far it was turned when placed, in steps of a full turn (0–255, sim/footprint.ts
+   * TURN_STEPS; user, 2026-12-26: "rotate the buildings… smooth… doesn't have to be square"):
+   * its footprint, door and model turn together (turnPoint).
    */
   readonly turn: number;
   /** Ticks of construction work done (summed over builders). */

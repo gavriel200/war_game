@@ -31,6 +31,7 @@ import type { Trainee } from './views/hallDrill';
 import { HallDrill } from './views/hallDrill';
 import { getPlayer, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
+import { TURN_STEPS } from '../sim/footprint';
 import { GoldView } from './views/goldView';
 import { LineSiteView } from './views/lineSiteView';
 import type { NodeView } from './views/nodeView';
@@ -431,7 +432,7 @@ export class WorldView {
       });
     }
     const root = buildFoundation(this.design.foundations, building);
-    root.rotation.y = (building.turn * Math.PI) / 2;
+    root.rotation.y = (building.turn * 2 * Math.PI) / TURN_STEPS;
     view.root.add(root);
     this.foundations.set(building.id, { level: building.level, root });
   }
