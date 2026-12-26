@@ -141,4 +141,32 @@ export const SCOUT_VARIANTS: readonly ScoutVariant[] = [
     round: 4,
     build: (team) => riggedPerson(RANGER, team, 'staff', { head: 1, lift: 0.2, sat: 0.15 }),
   },
+  {
+    id: 'scout-bedroll',
+    name: 'Scout with Bedroll',
+    description:
+      'Round 3, jobs at a glance: a long team cloak with its hood up and a fur collar, leg wraps, a bedroll and quiver across the back and a walking staff: someone who sleeps out on the road.',
+    round: 3,
+    build: person(
+      (team) => ({
+        build: 'slim',
+        skin: SKIN,
+        hair: 0x3a2a1e,
+        hairStyle: 'short',
+        shirt: BROWN_CLOTH,
+        sleeves: 'long',
+        tunicSkirt: team,
+        capelet: team,
+        hood: team,
+        furCollar: 0x8a7a62,
+        trousers: 0x3e3a34,
+        boots: BOOT,
+        belt: LEATHER_DARK,
+        legWraps: 0xb8a888,
+        pack: { kind: 'bedroll', color: team },
+      }),
+      SLIM,
+      'staff',
+    ),
+  },
 ];
