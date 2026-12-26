@@ -18,6 +18,7 @@ describe('parseSettings', () => {
       panSpeed: 'normal',
       tooltips: true,
       volume: 0.5,
+      music: 0.5,
       dayNight: false,
     });
   });

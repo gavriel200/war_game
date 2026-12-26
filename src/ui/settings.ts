@@ -16,6 +16,8 @@ export interface PlayerSettings {
   readonly tooltips: boolean;
   /** UI sounds' volume (0 silent – 1). */
   readonly volume: number;
+  /** Background music's volume (0 off – 1). */
+  readonly music: number;
   /** The light goes round a day and a night (render only). */
   readonly dayNight: boolean;
 }
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   panSpeed: 'normal',
   tooltips: true,
   volume: 0.5,
+  music: 0.5,
   dayNight: false,
 };
 
@@ -59,6 +62,8 @@ export function parseSettings(raw: string | null): PlayerSettings {
       typeof d['volume'] === 'number' && VOLUMES.includes(d['volume'])
         ? d['volume']
         : DEFAULT_SETTINGS.volume,
+    music:
+      typeof d['music'] === 'number' && VOLUMES.includes(d['music']) ? d['music'] : DEFAULT_SETTINGS.music,
   };
 }
 

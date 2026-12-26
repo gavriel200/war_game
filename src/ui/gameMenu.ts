@@ -159,6 +159,9 @@ export class GameMenu {
       case 'vol':
         this.setSettings({ ...s.settings, volume: Number(value) });
         break;
+      case 'music':
+        this.setSettings({ ...s.settings, music: Number(value) });
+        break;
     }
     this.draw();
   }
@@ -282,6 +285,14 @@ function settingsHtml(s: GameMenuState): string {
           gm: `vol:${v}`,
           text: v === 0 ? 'Off' : `${Math.round(v * 100)}%`,
           on: set.volume === v,
+        })),
+      )}
+      ${choice(
+        'Music',
+        VOLUMES.map((v) => ({
+          gm: `music:${v}`,
+          text: v === 0 ? 'Off' : `${Math.round(v * 100)}%`,
+          on: set.music === v,
         })),
       )}
       <div class="gm-section">Camera</div>
