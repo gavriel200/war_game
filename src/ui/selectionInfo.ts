@@ -533,6 +533,15 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
       { label: verb, value: `${(1 / stat('gatherSeconds')).toFixed(1)}/s` },
     );
   }
+  if (def.damage > 0) {
+    // Weapon range is its own number, apart from sight (user, 2026-12-26): throwers reach further
+    // downhill (combat.reachFrom), shown in the hint and by the reach rings.
+    stats.push(
+      { label: 'Damage', value: `${stat('damage').toFixed(0)} / ${def.attackSeconds.toFixed(1)} s` },
+      { label: def.ranged ? 'Range' : 'Reach', value: `${stat('range').toFixed(1)} m` },
+      { label: 'Sight', value: `${def.sight} m` },
+    );
+  }
   if (def.builds) {
     stats.push(
       { label: 'Builds', value: `×${stat('buildRate').toFixed(1)}` },

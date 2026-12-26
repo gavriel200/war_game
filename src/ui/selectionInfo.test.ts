@@ -3,7 +3,7 @@ import { enqueueCommand } from '../sim/commands';
 import { createStartingScenario } from '../sim/scenario';
 import { BUILDING_DEFS } from '../sim/config';
 import { give, runTicks, runUntil, stockpile, freeSpot } from '../sim/testUtils';
-import { spawnBuilding } from '../sim/world';
+import { spawnBuilding, spawnUnit } from '../sim/world';
 import { buildSelectionInfo, type SelectionInput } from './selectionInfo';
 
 const ctx = { nodeName: () => 'Pine' };
@@ -56,6 +56,18 @@ describe('buildSelectionInfo', () => {
       expect(info.unit.role).toBe('Worker');
       expect(info.unit.workplace).toContain('Pine');
       expect(info.unit.stats.map((s) => s.label)).toEqual(['Speed', 'Carries', 'Chops', 'Builds', 'Hauls']);
+    }
+  });
+
+  it("shows a thrower's damage, weapon range and sight (range apart from sight)", () => {
+    const w = createStartingScenario(1);
+    const slinger = spawnUnit(w, 'slinger', 0, { x: 0, z: 0 });
+    const info = buildSelectionInfo(w, { ...none, units: [slinger.id] }, ctx);
+    expect(info.kind).toBe('unit');
+    if (info.kind === 'unit') {
+      const labels = info.unit.stats.map((s) => s.label);
+      expect(labels).toEqual(['Speed', 'Damage', 'Range', 'Sight']);
+      expect(info.unit.stats.find((s) => s.label === 'Range')?.value).toBe('12.0 m');
     }
   });
 
