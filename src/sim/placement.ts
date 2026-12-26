@@ -23,18 +23,19 @@ export type StartKind = 'founding' | 'settled';
 /**
  * The player and their start at the base center. Settled: the town hall built, a Wood Store beside
  * it, three workers in front. Founding (user, 2026-12-26: "start with only one worker and nothing,
- * then build the main base: chop wood and bring it straight to the base building"): the hall as a
- * site and one worker beside it.
+ * then build the main base: chop wood and bring it straight to the base building"): one worker and
+ * no hall: the player chooses where the town stands (user, 2026-12-26: "it should make the player
+ * do it so he can choose the place") and places the hall there (sim/founding.ts); a scout looks
+ * around first.
  */
 export function spawnBase(world: World, color = PLAYER_COLOR, start: StartKind = 'settled'): void {
   const player = addPlayer(world, 'Player', color);
   const hallPos = world.terrain.baseCenter;
   if (start === 'founding') {
-    spawnBuilding(world, 'townHall', player.id, hallPos, false);
-    spawnUnit(world, 'worker', player.id, {
-      x: hallPos.x,
-      z: hallPos.z + BUILDING_DEFS.townHall.radius + 2.5,
-    });
+    spawnUnit(world, 'worker', player.id, { x: hallPos.x, z: hallPos.z });
+    // A scout to look around first (user, 2026-12-26: "start with one worker and one scout to see
+    // more of the surroundings so you could better choose the place").
+    spawnUnit(world, 'scout', player.id, { x: hallPos.x + 1.6, z: hallPos.z });
     return;
   }
   spawnBuilding(world, 'townHall', player.id, hallPos);

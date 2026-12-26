@@ -10,18 +10,24 @@ import type { MapLayoutId } from './sim/config';
 import { addRivalTown } from './sim/rivals';
 import { createScenario } from './sim/scenario';
 import type { World } from './sim/world';
+import { loadWorld } from './sim/save';
+import { readSave, takePendingLoad } from './game/saves';
 
 const container = document.getElementById('app');
 if (!container) throw new Error('#app container missing');
 
 const layout = import.meta.env.DEV ? mapLayoutFromUrl(window.location.search) : undefined;
+// Load game (game/saves.ts): the page reloads into the chosen save.
+const saved = await savedGame();
 // ?scenario=hall2 … starts from a town the scripted player built (dev only).
 // ?trial=<defense>~<attack>&seed=N plays a defense trial (sim/trials) in the real game (dev only).
-const world = import.meta.env.DEV
-  ? (trialWorldFromUrl(window.location.search) ??
-    (await playScenarioFromUrl(window.location.search, container)) ??
-    rivalsWorldFromUrl(window.location.search, layout))
-  : undefined;
+const world =
+  saved?.world ??
+  (import.meta.env.DEV
+    ? (trialWorldFromUrl(window.location.search) ??
+      (await playScenarioFromUrl(window.location.search, container)) ??
+      rivalsWorldFromUrl(window.location.search, layout))
+    : undefined);
 const picked = await loadActiveDesign();
 const design = import.meta.env.DEV ? designWithTrials(picked, window.location.search) : picked;
 // A new game founds the town from one worker (user, 2026-12-26); ?start=settled (and the demos)
@@ -34,6 +40,7 @@ const game = new Game(container, design, {
   start: settled ? 'settled' : 'founding',
 });
 game.start();
+if (saved) game.restoreSaved(saved.extra);
 // Background music, from the first click or key (browsers allow sound only after one).
 startMusicOnInput();
 // First launch: choose your color, banner and symbol (not on dev/test URLs, which set their own).
@@ -48,6 +55,18 @@ if (import.meta.env.DEV) {
   installDevTools(game);
   // Sent by the dev server when a pick changes in the Design Lab (notes don't count).
   import.meta.hot?.on('design:selection-changed', () => window.location.reload());
+}
+
+/** The save to start from, if Load game asked for one (null if none, or it can't be read). */
+async function savedGame(): Promise<{ world: World; extra: Record<string, unknown> } | null> {
+  const id = takePendingLoad();
+  if (!id) return null;
+  try {
+    const text = await readSave(id);
+    return text ? loadWorld(text) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -470,9 +470,15 @@ h3 {
 
 /* ---------------------------------------------------------------- toasts & popups */
 
+.hud-hint:not(.hidden) ~ .hud-toasts {
+  top: 132px;
+}
+
 .hud-toasts {
   position: absolute;
-  top: 48px;
+  /* Under the top bar and its banners (user, 2026-12-26: a red message hidden by the banner at
+     the top); further down while the placing hint shows there. */
+  top: 92px;
   left: 50%;
   display: flex;
   flex-direction: column;
@@ -562,6 +568,59 @@ h3 {
   font: 600 11px var(--ui-font);
   white-space: nowrap;
   pointer-events: none;
+}
+
+.hud-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 4px;
+  border: 1px solid var(--brass);
+  border-radius: calc(999px * var(--round));
+  background: rgba(24, 17, 12, 0.9);
+  color: var(--text);
+  font: 600 11px var(--ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hud-edge:hover {
+  border-color: var(--brass-hi);
+}
+
+.hud-edge-arrow {
+  display: inline-block;
+  color: var(--brass-hi);
+  font-size: 12px;
+}
+
+.hud-edge[data-kind='idle'] .hud-edge-arrow {
+  color: #ffd25a;
+}
+
+.hud-edge[data-kind='blueprint'] .hud-edge-arrow {
+  color: #7fc3ff;
+}
+
+.hud-edge[data-kind='full'] .hud-edge-arrow,
+.hud-edge[data-kind='paused'] .hud-edge-arrow {
+  color: #ff8a6a;
+}
+
+.hud-edge[data-kind='wood'] .hud-edge-arrow {
+  color: #7fd07a;
+}
+
+.hud-edge[data-kind='stone'] .hud-edge-arrow {
+  color: #c8c8c8;
+}
+
+.hud-edge[data-kind='gold'] .hud-edge-arrow {
+  color: #f3cf55;
 }
 
 .hud-marker[data-kind='building'] {
@@ -2759,6 +2818,51 @@ body.no-tips .tip {
   overflow-y: auto;
 }
 
+/* Save and Load game: one row per save. */
+.gm-saves {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  margin-top: 10px;
+}
+
+.gm-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--brass-dim);
+  border-radius: calc(6px * var(--round));
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.gm-save-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.gm-save-name small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.gm-save-tag {
+  margin-right: 6px;
+  color: var(--brass-hi);
+  font: 700 10.5px var(--display);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.gm-btn.gm-small {
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
 .gm-section {
   margin: 12px 0 6px;
   padding-bottom: 3px;
@@ -3263,6 +3367,66 @@ body.no-tips .tip {
 .hud-goal.done {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+.hud-goal.later {
+  color: var(--muted);
+}
+
+.hud-goal.now {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 7px;
+  border-left: 3px solid var(--brass-hi);
+  border-radius: calc(4px * var(--round));
+  background: rgba(255, 255, 255, 0.05);
+  font-weight: 600;
+}
+
+.hud-goal-why {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+
+.hud-goal-show {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 10px;
+  border: 1px solid var(--brass);
+  border-radius: calc(10px * var(--round));
+  background: var(--btn-bg);
+  color: var(--btn-ink, inherit);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.hud-goal-show:hover {
+  border-color: var(--brass-hi);
+}
+
+.hud-goals-count {
+  margin-left: auto;
+  margin-right: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hud-goals.flash {
+  animation: goal-flash 0.9s ease;
+}
+
+@keyframes goal-flash {
+  0% {
+    box-shadow: 0 0 0 0 var(--brass-hi);
+  }
+  40% {
+    box-shadow: 0 0 0 4px var(--brass-hi);
+  }
+  100% {
+    box-shadow: var(--frame-shadow);
+  }
 }
 
 /* A selected person's task, over their head. */

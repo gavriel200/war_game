@@ -759,3 +759,32 @@ Camp), gatherers kept busy by a small system, and a guard post. Buildings rememb
 them last (`Building.hitBy`); burning a barbarian store or their hall pays a bounty to that player.
 
 **Consequences.** Rival towns stay in the code (dev only) but get no further work for now.
+
+## 071: The player places the town hall; unlocks need their building standing
+
+**Context.** The user (2026-12-26): the base shouldn't be placed for you ("he can choose the
+place"), start with a worker and a scout to look around, no new options until a building is
+finished, and "if a building is destroyed then you need to rebuild it to get back the options it
+unlocks".
+
+**Decision.** A new game spawns one worker and one scout and no hall; `placeBuilding` takes a town
+hall only while the player has none, at least 40 m from any other player's building
+(`FOUNDING.keepAway`, placement result `tooClose`). Unlocks stay tied to topics, but a player
+remembers the kinds of building they lost (`Player.lost`, set when the last finished one is
+removed); a topic's unlock doesn't count while its building kind is lost and not rebuilt. This
+keeps tests that grant topics directly working. Stat bonuses stay (they're learned). With no store
+and no site needing it, gatherers leave felled trees lying (kept 20 min) instead of stopping.
+
+## 072: Buildings turn in quarter turns; saves are the whole World
+
+**Context.** "Should be able to rotate a building when placing" and "make a concept of saves".
+
+**Decision.** `Building.turn` is 0–3 quarter turns: footprints stay axis-aligned rects (no trig in
+the sim, so determinism holds), matching three.js `rotation.y = turn·π/2`. A save is the whole
+World encoded generically (maps, typed arrays, infinities), gzipped into IndexedDB; loading
+reloads the page into it. Saving needs no per-system code because the World is plain data
+(rule 2); a test checks that a loaded world plays on bit-identically.
+
+**Consequences.** Any non-plain thing put into the World breaks saving (the encoder throws on
+unknown typed arrays). Render-only state (town houses, fog memory of what was seen) is rebuilt
+after a load; only the explored land and the camera are saved with it.

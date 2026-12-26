@@ -87,6 +87,24 @@ export class CameraController {
   }
 
   /** Instantly places the camera, optionally at a given zoom distance. */
+  /** Where the camera looks from (for a saved game). */
+  get view(): { x: number; z: number; distance: number; yaw: number; tilt: number } {
+    return {
+      x: this.focus.x,
+      z: this.focus.z,
+      distance: this.targetDistance,
+      yaw: this.yaw,
+      tilt: this.targetTilt,
+    };
+  }
+
+  /** Back to a saved view. */
+  restoreView(v: { x: number; z: number; distance: number; yaw: number; tilt: number }): void {
+    this.jumpTo({ x: v.x, z: v.z }, v.distance);
+    this.yaw = v.yaw;
+    this.tilt = this.targetTilt = v.tilt;
+  }
+
   jumpTo(pos: Vec2, distance?: number): void {
     this.goal.set(pos.x, 0, pos.z);
     this.focus.set(pos.x, terrainHeight(this.terrain, pos.x, pos.z), pos.z);

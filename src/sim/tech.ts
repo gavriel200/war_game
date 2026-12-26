@@ -955,7 +955,25 @@ export function populationBonus(world: World, owner: PlayerId, building: Buildin
 
 export function isUnlocked(world: World, owner: PlayerId, what: Unlock): boolean {
   if (world.players[owner]?.devUnlockAll) return true;
-  for (const e of effects(world, owner)) if (e.kind === 'unlock' && e.what === what) return true;
+  // What a topic opens holds only while the building it was learned at stands finished (user,
+  // 2026-12-26: "if a building is destroyed then you need to rebuild it to get back the options
+  // it unlocks").
+  const player = world.players[owner];
+  for (const id of player?.techs ?? [])
+    for (const e of TECH_DEFS[id].effects)
+      if (e.kind === 'unlock' && e.what === what && !lostAt(world, owner, researchedAt(id))) return true;
+  return false;
+}
+
+/** Whether the player lost their last finished `kind` and has not rebuilt one (Player.lost). */
+function lostAt(world: World, owner: PlayerId, kind: BuildingKind): boolean {
+  return (world.players[owner]?.lost.includes(kind) ?? false) && !hasFinished(world, owner, kind);
+}
+
+/** Whether the player has a finished building of `kind`. */
+export function hasFinished(world: World, owner: PlayerId, kind: BuildingKind): boolean {
+  for (const b of world.buildings.values())
+    if (b.owner === owner && b.kind === kind && b.complete) return true;
   return false;
 }
 

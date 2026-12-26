@@ -45,12 +45,13 @@ export class PlacementGhost {
     scene.add(this.lineRoot);
   }
 
-  show(kind: BuildingKind, pos: Vec2, valid: boolean, store: ResourceType | null = null): void {
+  show(kind: BuildingKind, pos: Vec2, valid: boolean, store: ResourceType | null = null, turn = 0): void {
     if (kind !== this.kind || store !== this.store) this.rebuild(kind, store);
     const color = valid ? OK : BAD;
     this.modelMaterial.color.setHex(color);
     this.groundMaterial.color.setHex(color);
     this.root.position.set(pos.x, terrainHeight(this.terrain, pos.x, pos.z), pos.z);
+    this.root.rotation.y = (turn * Math.PI) / 2;
     this.root.visible = true;
   }
 

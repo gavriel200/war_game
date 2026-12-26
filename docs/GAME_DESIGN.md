@@ -59,15 +59,26 @@ onto the ground for your workers to carry off. `BARBARIANS`, `sim/barbarians.ts`
 
 ## Founding and growth (2026-12-26)
 
-A new game starts with the town hall as a site and one worker: chop wood and it goes straight to
-the site (no store yet); once the 60 wood is in, the worker builds the hall and the town is founded
+A new game starts with one worker and a scout; once the player places the town hall, chop wood and
+it goes straight to the site (no store yet); once the 60 wood is in, the worker builds the hall and the town is founded
 (a celebration). Then a Wood Store, then more workers at the hall; the First steps card leads the
 way. The chain of levels: the town hall's level caps every other building's (upgrades and placing
 at a level), and a topic needs its research building at the hall level it asks for. The hall
 itself teaches only what opens new buildings (and scouting); roads, longhouses and dismantling are
 learned at the Builder's Yard. The little town round the hall grows slowly: the hall's level caps
-its houses (6, 14, 26, 44, 70) and how far it reaches (12–46 m); streets are laid a stretch at a
+its houses (6, 16, 34, 64, 120) and how far it reaches (12–46 m); streets are laid a stretch at a
 time ahead of the houses.
+
+## Choosing the place, saves (2026-12-26)
+
+- A new game: one worker and one scout, no hall. Scout the land, then place the town hall (Build
+  tab) anywhere open, 40 m or more from other towns. First steps guide each step with a reason and
+  a Show me button.
+- Buildings turn in quarter turns while placing (Z).
+- A building's unlocks hold only while one stands: lose your last Builder's Yard and roads are
+  locked until you rebuild it.
+- Out of sight, the map shows what you last saw there (trees cut since still stand in memory).
+- Save game / Load game in the menu, F6 quick save, autosave every 3 minutes.
 
 ## Units and counters
 

@@ -248,6 +248,12 @@ export const COMBAT = {
 } as const;
 
 /** Standing orders (systems/posts.ts): a guard post's default radius (m) and the most points a patrol has. */
+/**
+ * Founding a town (user, 2026-12-26: the player chooses where the town stands): the hall keeps
+ * this far (m) from any other town's or camp's building.
+ */
+export const FOUNDING = { keepAway: 40 } as const;
+
 export const POSTS = { guardRadius: 10, maxPatrolPoints: 8 } as const;
 
 /** Resource areas (see sim/areas.ts): nodes this close (m) are one forest or field. */
@@ -1519,6 +1525,8 @@ export const LOOSE_GOODS = {
   rotSeconds: 4,
   /** A dropped load joins a pile of the same resource this close (m). */
   mergeDistance: 1.6,
+  /** Loads left where they were gathered (no store yet) wait this long (s) before they rot. */
+  keptSeconds: 1200,
 } as const;
 
 /**

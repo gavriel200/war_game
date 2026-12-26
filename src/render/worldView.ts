@@ -104,6 +104,17 @@ export class WorldView {
   private readonly viewProjection = new Matrix4();
   private readonly cullSphere = new Sphere();
   private readonly nodes = new Map<EntityId, NodeView>();
+  /**
+   * Fog memory (user, 2026-12-26: "stuff you saw like trees and stones should be as is when out of
+   * view… if another player chops all the wood you won't know until you return"): nodes and other
+   * players' buildings seen at least once. Out of sight they stay as last seen (not updated); one
+   * gone out of sight lingers as a memory (`remembered*`) until its place is seen again; one that
+   * appeared out of sight stays hidden until seen.
+   */
+  private readonly knownNodes = new Set<EntityId>();
+  private readonly knownBuildings = new Set<EntityId>();
+  private readonly rememberedNodes = new Map<EntityId, { view: NodeView; x: number; z: number }>();
+  private readonly rememberedBuildings = new Map<EntityId, { view: BuildingView; x: number; z: number }>();
   private readonly highlightScratch: Object3D[] = [];
   private readonly buildings = new Map<EntityId, BuildingView>();
   /** Ruins of destroyed buildings (World.ruins), by where and when they fell. */
@@ -420,6 +431,7 @@ export class WorldView {
       });
     }
     const root = buildFoundation(this.design.foundations, building);
+    root.rotation.y = (building.turn * Math.PI) / 2;
     view.root.add(root);
     this.foundations.set(building.id, { level: building.level, root });
   }
@@ -540,10 +552,13 @@ export class WorldView {
         this.root.add(view.root);
       }
       const ring = ringState(f.selection.node === node.id, isHovered('node', node.id));
-      view.update(node, f.dt, f.time, ring, f.camera.quaternion);
+      const inSight = !f.fog || f.fog.seen(node.pos.x, node.pos.z);
+      if (inSight) this.knownNodes.add(node.id);
+      // Out of sight: as last seen (no update), or hidden if never seen.
+      if (inSight || ring !== 'none') view.update(node, f.dt, f.time, ring, f.camera.quaternion);
       // A settled node keeps last frame's matrices (most trees, most of the time).
       setMatricesFrozen(view.root, view.settled === true);
-      view.root.visible = !f.fog || f.fog.wasSeen(node.pos.x, node.pos.z);
+      view.root.visible = this.knownNodes.has(node.id);
       if (view instanceof TreeView) {
         // Still trees are drawn by the forest batch (one draw per tree shape), only those in view.
         const batched = view.batchable;
@@ -559,6 +574,15 @@ export class WorldView {
     }
     for (const [id, view] of this.nodes) {
       if (!world.nodes.has(id)) {
+        this.knownNodes.delete(id);
+        // Gone out of sight but seen before: remembered where it stood until that place is seen.
+        const at = view.root.position;
+        if (f.fog && view.root.visible && !f.fog.seen(at.x, at.z)) {
+          if (view instanceof TreeView) view.setBatched(false);
+          this.rememberedNodes.set(id, { view, x: at.x, z: at.z });
+          this.nodes.delete(id);
+          continue;
+        }
         this.root.remove(view.root);
         const remains = view.createRemains();
         if (remains) {
@@ -570,6 +594,11 @@ export class WorldView {
     }
 
     this.forest.end();
+    for (const [id, m] of this.rememberedNodes)
+      if (!f.fog || f.fog.seen(m.x, m.z)) {
+        this.root.remove(m.view.root);
+        this.rememberedNodes.delete(id);
+      }
     this.ageRemains(f.dt);
 
     this.syncRuins(world);
@@ -584,7 +613,11 @@ export class WorldView {
       }
       this.syncFoundation(building, view);
       const ring = ringState(f.selection.building === building.id, isHovered('building', building.id));
-      view.update(building, world, { time: f.time, ring, cameraQuat: f.camera.quaternion });
+      // Other players' buildings: as last seen while out of sight (see knownBuildings).
+      const inSight = !f.fog || building.owner === f.fog.player || f.fog.seen(building.pos.x, building.pos.z);
+      if (inSight) this.knownBuildings.add(building.id);
+      if (inSight || ring !== 'none')
+        view.update(building, world, { time: f.time, ring, cameraQuat: f.camera.quaternion });
       let batch = this.buildingBatches.get(building.id);
       if (!batch) {
         batch = new AutoBatch(view.root, { scopes: [view.pickTarget], checkEvery: 8 });
@@ -594,9 +627,8 @@ export class WorldView {
       // A finished building nobody is pointing at, with nothing moving on it, keeps its matrices.
       setMatricesFrozen(view.root, building.complete && ring === 'none' && !batch.hasMovingParts);
       if (batch.changed) refreshMatrices(view.root);
-      // Enemy buildings show once you have seen where they stand (as last seen: they don't move).
-      view.root.visible =
-        !f.fog || building.owner === f.fog.player || f.fog.wasSeen(building.pos.x, building.pos.z);
+      // Enemy buildings show once you have seen them (as last seen).
+      view.root.visible = this.knownBuildings.has(building.id);
       const forestry = BUILDING_DEFS[building.kind].forestry;
       if (forestry) {
         let range = this.rangeRings.get(building.id);
@@ -622,8 +654,25 @@ export class WorldView {
     }
     this.syncHealthBars(world, f);
     this.syncResearchBars(world, f);
+    for (const [id, m] of this.rememberedBuildings)
+      if (!f.fog || f.fog.seen(m.x, m.z)) {
+        this.root.remove(m.view.root);
+        disposeGeometries(m.view.root);
+        this.rememberedBuildings.delete(id);
+      }
     for (const [id, view] of this.buildings) {
       if (!world.buildings.has(id)) {
+        this.knownBuildings.delete(id);
+        const at = view.root.position;
+        if (f.fog && view.root.visible && !f.fog.seen(at.x, at.z)) {
+          // Destroyed out of sight: still stands in memory until its place is seen again.
+          this.buildingBatches.get(id)?.dispose();
+          this.buildingBatches.delete(id);
+          this.buildings.delete(id);
+          this.foundations.delete(id);
+          this.rememberedBuildings.set(id, { view, x: at.x, z: at.z });
+          continue;
+        }
         this.buildingBatches.get(id)?.dispose();
         this.buildingBatches.delete(id);
         this.root.remove(view.root);

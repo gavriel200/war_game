@@ -143,6 +143,12 @@ export class Picker implements PickSource {
     return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
   }
 
+  /** A point in normalised device coordinates, and whether it lies behind the camera. */
+  projectNdc(point: Vector3): { x: number; y: number; behind: boolean } {
+    const v = this.tmp.copy(point).project(this.camera);
+    return { x: v.x, y: v.y, behind: v.z > 1 };
+  }
+
   private toScreen(id: EntityId): { x: number; y: number } | null {
     const anchor = this.view.unitAnchor(id, this.tmp);
     return anchor ? this.worldToScreen(anchor) : null;

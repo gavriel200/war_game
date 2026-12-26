@@ -172,6 +172,7 @@ export function addPlayer(world: World, name: string, color: number): Player {
     name,
     color,
     techs: [],
+    lost: [],
     devInstantBuild: false,
     devUnlockAll: false,
     forestRules: { ...FOREST_RULES.default },
@@ -219,12 +220,14 @@ export function spawnBuilding(
   pos: Vec2,
   complete = true,
   line: LineSite | null = null,
+  turn = 0,
 ): Building {
   const building: Building = {
     id: world.nextEntityId++,
     kind,
     owner,
     pos: copyVec2(pos),
+    turn: turn & 3,
     buildProgress: 0,
     complete,
     completedTick: world.tick,
@@ -269,6 +272,14 @@ export function spawnBuilding(
 /** Removes a building (e.g. a cancelled construction site), freeing its ground. */
 export function removeBuilding(world: World, building: Building): void {
   world.buildings.delete(building.id);
+  // The last finished one of its kind gone: what was learned there is locked until rebuilt.
+  const player = world.players[building.owner];
+  if (player && building.complete && !player.lost.includes(building.kind)) {
+    let other = false;
+    for (const b of world.buildings.values())
+      if (b.owner === building.owner && b.kind === building.kind && b.complete) other = true;
+    if (!other) player.lost.push(building.kind);
+  }
   if (building.kind === 'gate' && building.complete) setGate(world, building, -1);
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, -1);
 }

@@ -115,6 +115,11 @@ export interface Player {
   color: number;
   /** Researched techs, in the order they were finished. */
   techs: TechId[];
+  /**
+   * Kinds of building the player had finished and then lost (destroyed, dismantled): what topics
+   * learned there open is locked until one stands finished again (sim/tech.ts isUnlocked).
+   */
+  lost: BuildingKind[];
   /** Developer cheat: anything can be placed, and sites finish at once for free. */
   devInstantBuild: boolean;
   /** Developer cheat: every topic, building and level open (nothing researched). */
@@ -470,6 +475,11 @@ export interface Building {
   readonly kind: BuildingKind;
   readonly owner: PlayerId;
   readonly pos: Vec2;
+  /**
+   * Quarter turns it was placed at (0–3; user, 2026-12-26: "should be able to rotate a building
+   * when placing"): its footprint, door and model turn together (sim/footprint.ts turnPoint).
+   */
+  readonly turn: number;
   /** Ticks of construction work done (summed over builders). */
   buildProgress: number;
   /** False while under construction: no drop-off, storage or training yet. */

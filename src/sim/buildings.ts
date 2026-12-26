@@ -14,7 +14,13 @@ import {
 } from './config';
 import { polylineCells } from './ground';
 import type { Vec2 } from './core/vec2';
-import { type Footprint, footprintBoundingRadius, type FootprintPart } from './footprint';
+import {
+  type Footprint,
+  footprintBoundingRadius,
+  type FootprintPart,
+  turnFootprint,
+  turnPoint,
+} from './footprint';
 import { cellCenter, isWalkable } from './nav/navGrid';
 import { nearestWalkableCell } from './nav/pathfinding';
 import { addCosts } from './cost';
@@ -23,7 +29,9 @@ import type { World } from './world';
 
 /** The ground a building or site occupies: its kind's footprint, or its line's shape. */
 export function footprintOf(building: Building): Footprint {
-  return building.line ? building.line.footprint : BUILDING_DEFS[building.kind].footprint;
+  return building.line
+    ? building.line.footprint
+    : turnFootprint(BUILDING_DEFS[building.kind].footprint, building.turn);
 }
 
 /** How many topics a research building can study at once (its def, plus what its levels add). */
@@ -179,15 +187,17 @@ export function buildFraction(building: Building): number {
 }
 
 /**
- * Where units come out of a building: in front of its door (doors face +z),
+ * Where units come out of a building: in front of its door (doors face +z, turned with it),
  * or the nearest open ground to that spot.
  */
 export function doorSpot(world: World, building: Building): Vec2 {
-  const footprint = footprintOf(building);
+  // Measured in the building's own frame (door at +z), then turned with it.
+  const footprint = building.line ? building.line.footprint : BUILDING_DEFS[building.kind].footprint;
   let front = -Infinity;
   for (const part of footprint) front = Math.max(front, part.shape === 'rect' ? part.maxZ : part.z + part.r);
   if (front === -Infinity) front = footprintBoundingRadius(footprint);
-  const spot = { x: building.pos.x, z: building.pos.z + front + NAV.clearance + 0.6 };
+  const out = turnPoint(0, front + NAV.clearance + 0.6, building.line ? 0 : building.turn);
+  const spot = { x: building.pos.x + out.x, z: building.pos.z + out.z };
   if (isWalkable(world.nav, spot.x, spot.z)) return spot;
   const cell = nearestWalkableCell(world.nav, spot, Math.ceil(6 / world.nav.cellSize));
   return cell >= 0 ? cellCenter(world.nav, cell) : spot;
