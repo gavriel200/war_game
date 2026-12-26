@@ -41,7 +41,9 @@ import {
 } from '../sim/config';
 import { createScenario } from '../sim/scenario';
 import { BuildingPictures } from '../render/buildingPictures';
-import { setMusicVolume } from '../ui/music';
+import { setMood, setMusicSet, setMusicVolume } from '../ui/music';
+import { type Place, setAmbienceVolume, setPlaceStyle, updateAmbience } from '../ui/ambience';
+import { atWar } from '../sim/relations';
 import type { StartKind } from '../sim/placement';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
@@ -356,6 +358,35 @@ function researchView(world: World): ResearchView {
   };
 }
 
+/** What each building sounds like up close (ui/ambience.ts). */
+const PLACE_OF: Partial<Record<BuildingKind, Place>> = {
+  woodcutters: 'wood',
+  forester: 'wood',
+  miningWorkshop: 'stone',
+  builderYard: 'build',
+  wallwright: 'build',
+  guildHall: 'build',
+  townHall: 'hall',
+  scriptorium: 'hall',
+  storehouse: 'hall',
+  warehouse: 'hall',
+  trainingYard: 'drill',
+  throwingRange: 'drill',
+  ranch: 'drill',
+  watchtower: 'drill',
+  gate: 'build',
+};
+
+/** Whether enemy fighters stand within `r` m of any of the player's buildings. */
+function enemyNearTown(world: World, me: number, r: number): boolean {
+  const mine = [...world.buildings.values()].filter((b) => b.owner === me && !b.line);
+  for (const u of world.units.values()) {
+    if (u.owner === me || UNIT_DEFS[u.kind].damage <= 0 || !atWar(world, u.owner, me)) continue;
+    for (const b of mine) if ((u.pos.x - b.pos.x) ** 2 + (u.pos.z - b.pos.z) ** 2 < r * r) return true;
+  }
+  return false;
+}
+
 export class Game {
   readonly world: World;
   readonly loop: GameLoop;
@@ -498,6 +529,8 @@ export class Game {
     const team = getPlayer(this.world, LOCAL_PLAYER).color;
     this.teamHex = `#${team.toString(16).padStart(6, '0')}`;
     this.pictures = new BuildingPictures(design, team);
+    setMusicSet(design.music);
+    setPlaceStyle(design.placeSounds);
     this.hud = new Hud(
       container,
       {
@@ -860,6 +893,7 @@ export class Game {
     this.siteDust(dt);
     this.updatePostRoutes();
     this.updateHoverName(dt);
+    this.updateSound(dt);
     this.updateTaskIcons();
     this.goalsClock += dt;
     if (this.goalsClock >= 1) {
@@ -967,6 +1001,7 @@ export class Game {
     if (mine > 0 && rivals > 0) return;
     this.outcomeShown = true;
     this.loop.paused = true;
+    setMood(mine === 0 ? 'defeat' : 'victory');
     this.hud.showOutcome(
       mine === 0
         ? { win: false, title: 'Defeat', body: 'Your town hall has fallen.' }
@@ -1374,8 +1409,14 @@ export class Game {
   private handleEvents(): void {
     const now = this.world.tick * TICK_SECONDS;
     for (const event of this.pendingEvents) {
-      if (event.type === 'attack' && this.attacksLocal(event.attackerId, event.targetId))
+      if (event.type === 'attack' && this.attacksLocal(event.attackerId, event.targetId)) {
         this.alerts.report(event.at, now);
+        this.lastFight = this.time;
+      }
+      if (event.type === 'attack') {
+        this.fights[this.fightIndex] = { x: event.at.x, z: event.at.z, time: this.time };
+        this.fightIndex = (this.fightIndex + 1) % this.fights.length;
+      }
       if (event.type === 'buildingDestroyed' && event.playerId === LOCAL_PLAYER)
         this.alerts.report(event.pos, now, 'lost');
       if (event.type === 'wallBreached' && event.playerId === LOCAL_PLAYER)
@@ -1513,6 +1554,58 @@ export class Game {
       }
     }
     this.pendingEvents.length = 0;
+  }
+
+  /** When the local player last fought (game-clock seconds), and recent blows anywhere. */
+  private lastFight = -Infinity;
+  private readonly fights: { x: number; z: number; time: number }[] = Array.from({ length: 24 }, () => ({
+    x: 0,
+    z: 0,
+    time: -Infinity,
+  }));
+  private fightIndex = 0;
+  private soundCheck = 0;
+  private place: Place | null = null;
+
+  /**
+   * Music by what happens (user: "on war we switch music"): war while enemy fighters are near
+   * the town or our people fight, peace after a quiet spell; and the sounds of the place the
+   * camera is close to (user: "ambient when zooming into specific places").
+   */
+  private updateSound(dt: number): void {
+    this.soundCheck -= dt;
+    if (this.soundCheck <= 0) {
+      this.soundCheck = 0.5;
+      if (!this.outcomeShown) {
+        const near = enemyNearTown(this.world, LOCAL_PLAYER, 28);
+        if (near || this.time - this.lastFight < 8) setMood('war');
+        else if (this.time - this.lastFight > 15) setMood('peace');
+      }
+      this.place = this.placeInView();
+    }
+    const d = this.camera.viewDistance;
+    const closeness = 1 - Math.max(0, Math.min(1, (d - 18) / 30));
+    updateAmbience(dt, closeness > 0.05 ? this.place : null, closeness);
+  }
+
+  /** The place under the camera: a fight, else the building at its focus. */
+  private placeInView(): Place | null {
+    const f = this.camera.focus;
+    for (const b of this.fights)
+      if (this.time - b.time < 3 && (b.x - f.x) ** 2 + (b.z - f.z) ** 2 < 14 * 14) return 'battle';
+    let best: Building | null = null;
+    let bestD = 12 * 12;
+    for (const b of this.world.buildings.values()) {
+      if (b.line) continue;
+      const d = (b.pos.x - f.x) ** 2 + (b.pos.z - f.z) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = b;
+      }
+    }
+    if (!best) return null;
+    if (!best.complete || best.upgrade) return 'build';
+    return PLACE_OF[best.kind] ?? null;
   }
 
   /** Pictures of the picked buildings for the Build tab, and the style sheet that shows them. */
@@ -1888,6 +1981,7 @@ export class Game {
     this.settings = s;
     setVolume(s.volume);
     setMusicVolume(s.music);
+    setAmbienceVolume(s.volume);
     this.dayNight.enabled = s.dayNight || this.dayNightForced;
     saveSettings(s);
     this.hud.applySettings(s);

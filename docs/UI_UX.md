@@ -164,6 +164,9 @@ darker ground in rows by the level that opens them. Upgrading the building moves
 
 ## Sound
 
-UI sounds (Settings → Sounds) and background music (Settings → Music: three calm CC0 medieval
-tracks played in turn, faded in, under the game; it starts on the first click or key, as browsers
-require). Credits: `public/music/CREDITS.md`.
+UI sounds (Settings → Sounds) and background music (Settings → Music; it starts on the first click
+or key, as browsers require). The music follows the game: calm in peace, battle music while enemy
+fighters are near the town or your people fight (back to calm after 15 quiet seconds), a victory
+or defeat piece at the end. Close in on a place and hear it (synthesized; the Sounds volume):
+woods, mine, builders, hall, drill yards, a fight. Both are Design Lab picks (Music, Place Sounds,
+with ▶ Listen). Credits: `public/music/CREDITS.md`.

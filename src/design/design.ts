@@ -24,6 +24,12 @@ import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fall
 import { RUIN_STYLES, type RuinStyle } from '../render/catalog/ruins';
 import { MARKET_VARIANTS, type MarketVariant } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS, type BarbarianCampVariant } from '../render/catalog/barbarianCamps';
+import {
+  MUSIC_SETS,
+  type MusicSet,
+  PLACE_SOUND_STYLES,
+  type PlaceSoundStyle,
+} from '../render/catalog/sounds';
 import { FENCE_STYLES, type FenceStyle } from '../render/catalog/fences';
 import { FORESTER_VARIANTS, type ForesterVariant } from '../render/catalog/foresters';
 import { BUILDER_YARD_VARIANTS, type BuilderYardVariant } from '../render/catalog/builderYards';
@@ -98,6 +104,8 @@ export interface ActiveDesign {
   ruins: RuinStyle;
   market: MarketVariant;
   barbarianCamp: BarbarianCampVariant;
+  music: MusicSet;
+  placeSounds: PlaceSoundStyle;
   stone: StoneDepositStyle;
   ground: GroundStyle;
   roads: RoadStyle;
@@ -166,6 +174,8 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     ruins: resolveVariant(RUIN_STYLES, pick('ruins')),
     market: resolveVariant(MARKET_VARIANTS, pick('market')),
     barbarianCamp: resolveVariant(BARBARIAN_CAMP_VARIANTS, pick('barbarianCamp')),
+    music: resolveVariant(MUSIC_SETS, pick('music')),
+    placeSounds: resolveVariant(PLACE_SOUND_STYLES, pick('placeSounds')),
     stone: resolveVariant(STONE_DEPOSIT_STYLES, pick('stone')),
     ground: resolveVariant(GROUND_STYLES, pick('ground')),
     roads: resolveVariant(ROAD_STYLES, pick('roads')),

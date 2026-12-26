@@ -8,6 +8,9 @@
  * history, the boxes are cleared, and the category shows "Needs your review"
  * with a summary of what changed.
  */
+import { demoAmbience } from '../ui/ambience';
+import { previewMusic } from '../ui/music';
+import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
@@ -542,6 +545,7 @@ export class LabApp {
           <div class="card-actions">
             <button class="choose" data-choose="${v.id}">${chosen ? '✓ Chosen' : 'Choose this'}</button>
             <button class="chip" data-inspect="${v.id}">⤢ Inspect</button>
+            ${this.category === 'music' || this.category === 'placeSounds' ? `<button class="chip" data-listen="${v.id}">▶ Listen</button>` : ''}
           </div>
           <textarea data-note="${v.id}" rows="2" placeholder="Notes on this option: what to keep, what to change…"></textarea>
         </div>
@@ -600,6 +604,14 @@ export class LabApp {
     if (pose) {
       this.settings.pose = pose.dataset['pose'] as WorkerPoseMode;
       this.content.querySelectorAll('[data-pose]').forEach((b) => b.classList.toggle('on', b === pose));
+      return;
+    }
+
+    const listen = t.closest<HTMLElement>('[data-listen]');
+    if (listen) {
+      const id = listen.dataset['listen'] ?? '';
+      if (this.category === 'music') previewMusic(resolveVariant(MUSIC_SETS, id), 'war');
+      else demoAmbience(resolveVariant(PLACE_SOUND_STYLES, id));
       return;
     }
 
