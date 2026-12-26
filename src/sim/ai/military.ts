@@ -13,6 +13,7 @@ import { regionLabels } from '../nav/regions';
 import { unitStat } from '../tech';
 import type { Building, EntityId, PlayerId, Unit } from '../types';
 import { isInside, type World } from '../world';
+import { atWar } from '../relations';
 
 /** Whether the unit can fight (wild horses, workers and scouts can't). */
 export function isFighter(u: Unit): boolean {
@@ -53,7 +54,7 @@ export function threatNear(world: World, player: PlayerId, radius: number): Thre
   const r2 = radius * radius;
   const units: Unit[] = [];
   for (const u of world.units.values()) {
-    if (u.owner === player || !isFighter(u) || isInside(u) || u.hp <= 0) continue;
+    if (!atWar(world, u.owner, player) || !isFighter(u) || isInside(u) || u.hp <= 0) continue;
     if (mine.some((b) => distanceSq(b.pos, u.pos) <= r2)) units.push(u);
   }
   if (units.length === 0) return null;

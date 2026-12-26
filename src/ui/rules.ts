@@ -12,6 +12,9 @@ import { villageHall } from '../sim/systems/raids';
 import { TICK_RATE } from '../sim/config';
 import type { PlayerId } from '../sim/types';
 import type { World } from '../sim/world';
+import { RAIDS } from '../sim/config';
+import { atWar } from '../sim/relations';
+import { WILD } from '../sim/systems/horses';
 
 export interface PostRow {
   id: number;
@@ -29,6 +32,8 @@ export interface RulesView {
   /** The alarm bell: the rule, whether it rings now and how many it sent in. */
   alarm: { mode: AlarmMode; ringing: boolean; sheltered: number };
   posts: PostRow[];
+  /** The other towns: war or peace with each (raiders and the wild herds left out). */
+  neighbours: { id: PlayerId; name: string; color: string; atWar: boolean }[];
 }
 
 export function rulesView(world: World, player: PlayerId): RulesView {
@@ -45,6 +50,7 @@ export function rulesView(world: World, player: PlayerId): RulesView {
       raids,
       alarm: { mode: 'off', ringing: false, sheltered: 0 },
       posts: [],
+      neighbours: [],
     };
   const hall = [...world.buildings.values()].find((b) => b.owner === player && b.kind === 'townHall');
   const posts = p.posts.map((post) => {
@@ -66,5 +72,19 @@ export function rulesView(world: World, player: PlayerId): RulesView {
     };
   });
   const alarm = { mode: p.alarm, ringing: p.alarmQuiet >= 0, sheltered: p.sheltered.length };
-  return { raids, alarm, posts };
+  const neighbours = world.players
+    .filter(
+      (o) =>
+        o.id !== player &&
+        o.name !== RAIDS.name &&
+        o.name !== WILD.name &&
+        [...world.buildings.values()].some((b) => b.owner === o.id && b.kind === 'townHall'),
+    )
+    .map((o) => ({
+      id: o.id,
+      name: o.name,
+      color: `#${o.color.toString(16).padStart(6, '0')}`,
+      atWar: atWar(world, player, o.id),
+    }));
+  return { raids, alarm, posts, neighbours };
 }

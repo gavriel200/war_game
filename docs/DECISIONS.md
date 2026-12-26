@@ -691,3 +691,15 @@ decision → consequences.
   mends breaches, then rebuilds gates, towers and the rest on their ruins, one at a time.
 - **Consequences:** Ruins are drawn from the new Ruins lab category. Any AI can rebuild from the
   two lists; both are in the checksum.
+
+## 067: Relations between players decide who fights
+
+- **Context:** Rival towns played by the brain (docs/plans/rivals-diplomacy.md) and the user's
+  "politics": not every other player should be an enemy.
+- **Decision:** `World.relations` lists the pairs at peace; every other pair is at war.
+  `atWar` (sim/relations.ts) is the one test for hostility: combat targets, sieges, enemy gates and
+  walls, the alarm bell and the bot's threat check all use it. `setRelation` declares war at once;
+  an offer of peace is taken by a brain-played town unless its fighters are 1.5x the asker's, and
+  never by the raiders. The Rules tab lists the neighbours with Offer peace / Declare war.
+- **Consequences:** Alliances, standing and trade (the plan's next steps) build on the same list.
+  Gates still open only for their owner.

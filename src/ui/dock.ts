@@ -103,6 +103,8 @@ export interface ResearchView {
 export type DockTab = 'build' | 'research' | 'people' | 'rules' | 'dev';
 
 export interface DockEvents {
+  /** Offer peace to (or declare war on) another town. */
+  onRelation(other: number, state: 'war' | 'peace'): void;
   /** The war horn blown (`on`) or the soldiers stood down. */
   onHorn(on: boolean): void;
   onBuildPick: (kind: BuildingKind, store?: ResourceType, level?: number) => void;
@@ -521,6 +523,13 @@ export class Dock {
       this.events.onRaids(raids.dataset['raids'] === '1');
       return;
     }
+    const relation = target.closest<HTMLElement>('[data-relation]');
+    if (relation) {
+      const state = relation.dataset['state'];
+      if (state === 'war' || state === 'peace')
+        this.events.onRelation(Number(relation.dataset['relation']), state);
+      return;
+    }
     const alarm = target.closest<HTMLElement>('[data-alarm]');
     if (alarm) {
       const mode = alarm.dataset['alarm'];
@@ -620,6 +629,25 @@ function peopleHtml(w: WorkforceView): string {
   return `<div class="menu-status"><span class="sel-level">${w.total} / ${w.cap} people</span>${idle}</div><div class="people-rooms">${rooms}</div>${groups}`;
 }
 
+/** The other towns: war or peace with each, and the button to change it. */
+function neighboursHtml(v: RulesView): string {
+  if (v.neighbours.length === 0) return '';
+  const rows = v.neighbours
+    .map(
+      (n) => `
+    <div class="rule-row">
+      <span class="rule-label"><span class="neighbour-dot" style="background:${n.color}"></span>${n.name}<small>${n.atWar ? 'At war: their soldiers and yours fight on sight, their raiders may come.' : 'At peace: nobody fights; you can go to war again at any time.'}</small></span>
+      <span class="rule-buttons">${
+        n.atWar
+          ? `<button class="menu-level" data-relation="${n.id}" data-state="peace" ${tipAttr({ title: 'Offer peace', body: 'A town takes it unless its soldiers are much stronger than yours.' })}>Offer peace</button>`
+          : `<button class="menu-level off" data-relation="${n.id}" data-state="war">Declare war</button>`
+      }</span>
+    </div>`,
+    )
+    .join('');
+  return `<div class="menu-group"><div class="menu-group-title">Neighbours</div>${rows}</div>`;
+}
+
 /** The alarm bell rule: Off / Near the town / Far out, and whether it rings now. */
 function alarmHtml(v: RulesView): string {
   const a = v.alarm;
@@ -664,6 +692,7 @@ function rulesHtml(state: DockState): string {
   return `<div class="menu-group"><div class="menu-group-title">Raids</div>
     <div class="rule-row"><span class="rule-label">Raiders from the enemy village<small>${raidNote} Burn their town hall to end the raids.</small></span><span class="rule-buttons">${raidChip(false, 'Off')}${raidChip(true, 'Every few minutes')}</span></div>
   </div>
+  ${neighboursHtml(v)}
   <div class="menu-group"><div class="menu-group-title">Soldiers: guard posts and patrols</div>${posts}</div>
   ${alarmHtml(v)}
   <div class="menu-group"><div class="menu-group-title">Forests · all woodcutters</div>

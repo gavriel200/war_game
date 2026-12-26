@@ -3189,3 +3189,14 @@ body.no-tips .tip {
   height: 100%;
   fill: currentColor;
 }
+
+/* A neighbour town's color in the Rules tab. */
+.neighbour-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 50%;
+  vertical-align: -1px;
+}

@@ -32,6 +32,7 @@ import {
   counterBonus,
 } from '../config';
 import { distance, distanceSq, type Vec2 } from '../core/vec2';
+import { atWar } from '../relations';
 import { rngFloat } from '../core/rng';
 import { dismantleBuilding } from '../dismantle';
 import { footprintDistance } from '../footprint';
@@ -64,8 +65,8 @@ export function fights(unit: Unit): boolean {
   return UNIT_DEFS[unit.kind].damage > 0;
 }
 
-export function hostile(a: Unit, b: Unit): boolean {
-  return a.owner !== b.owner && a.kind !== 'horse' && b.kind !== 'horse';
+export function hostile(world: World, a: Unit, b: Unit): boolean {
+  return a.kind !== 'horse' && b.kind !== 'horse' && atWar(world, a.owner, b.owner);
 }
 
 /** Share (0–1) of a full drill. */
@@ -212,7 +213,7 @@ function updateAttack(world: World, unit: Unit, task: AttackTask): void {
     return;
   }
   const target = world.units.get(task.targetId);
-  if (!target || target.hp <= 0 || isInside(target)) {
+  if (!target || target.hp <= 0 || isInside(target) || !hostile(world, unit, target)) {
     resumeWork(unit);
     return;
   }
@@ -284,7 +285,7 @@ function strike(world: World, unit: Unit, target: Unit, d: number, reach: number
 
 /** Closes in on an enemy building and strikes it when in reach. */
 function updateSiege(world: World, unit: Unit, b: Building): void {
-  if (b.owner === unit.owner || buildingHp(b) <= 0) {
+  if (!atWar(world, b.owner, unit.owner) || buildingHp(b) <= 0) {
     resumeWork(unit);
     return;
   }
@@ -367,7 +368,7 @@ function nearestEnemyGate(world: World, unit: Unit, range: number): Building | u
   let best: Building | undefined;
   let bestSq = range * range;
   for (const b of world.buildings.values()) {
-    if (b.kind !== 'gate' || b.owner === unit.owner || !b.complete) continue;
+    if (b.kind !== 'gate' || !atWar(world, b.owner, unit.owner) || !b.complete) continue;
     const d = distanceSq(unit.pos, b.pos);
     if (d < bestSq) {
       best = b;
@@ -419,7 +420,7 @@ export function nearestEnemyBuilding(world: World, unit: Unit, range: number): B
   let best: Building | undefined;
   let bestSq = range * range;
   for (const b of world.buildings.values()) {
-    if (b.owner === unit.owner || b.line) continue;
+    if (!atWar(world, b.owner, unit.owner) || b.line) continue;
     const d = footprintDistance(footprintOf(b), b.pos, unit.pos);
     if (d * d < bestSq) {
       best = b;
@@ -470,7 +471,7 @@ export function nearestEnemy(world: World, unit: Unit, range: number): Unit | un
   const farSq = far * far;
   let here: number | null = null;
   for (const other of world.units.values()) {
-    if (!hostile(unit, other) || other.hp <= 0 || isInside(other)) continue;
+    if (!hostile(world, unit, other) || other.hp <= 0 || isInside(other)) continue;
     const d = distanceSq(unit.pos, other.pos);
     if (d >= bestSq || d > farSq) continue;
     // Looking down from high ground sees further, looking up less (heights only for those near).
@@ -510,7 +511,7 @@ function updateGarrison(world: World, unit: Unit, task: GarrisonTask, scan: numb
   let bestD = Infinity;
   let bestReach = 0;
   for (const foe of world.units.values()) {
-    if (!hostile(unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
+    if (!hostile(world, unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
     const reach =
       reachFrom(world, unit, top - terrainHeight(world.terrain, foe.pos.x, foe.pos.z)) *
       (1 + WATCHTOWER.reachBonus);
@@ -553,7 +554,7 @@ function updateWallGuard(world: World, unit: Unit, task: WallGuardTask, scan: nu
   let bestD = Infinity;
   let bestReach = 0;
   for (const foe of world.units.values()) {
-    if (!hostile(unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
+    if (!hostile(world, unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
     const reach = def.ranged
       ? reachFrom(world, unit, top - terrainHeight(world.terrain, foe.pos.x, foe.pos.z))
       : WALLS.guardReach;

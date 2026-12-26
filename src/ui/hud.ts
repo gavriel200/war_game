@@ -95,6 +95,8 @@ export interface HudEvents {
   onForestRules: (rules: ForestRules) => void;
   onRemovePost: (postId: number) => void;
   onRaids: (on: boolean) => void;
+  /** Offer peace to (or declare war on) another town (Rules tab). */
+  onRelation: (other: number, state: 'war' | 'peace') => void;
   /** The war horn (C): blow it (`on`) or stand the soldiers down. */
   onHorn: (on: boolean) => void;
   onAlarm: (mode: AlarmMode) => void;
@@ -264,6 +266,7 @@ export class Hud {
         onRaids: events.onRaids,
         onAlarm: events.onAlarm,
         onHorn: events.onHorn,
+        onRelation: events.onRelation,
         onUpgradeHall: events.onUpgradeHall,
         onResearch: events.onResearch,
         onCancelResearch: events.onCancelResearch,

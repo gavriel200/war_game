@@ -13,6 +13,7 @@ import { lineBand } from './buildings';
 import { addBlocker } from './nav/navGrid';
 import type { PlayerId, Structure } from './types';
 import type { World } from './world';
+import { atWar } from './relations';
 
 /** The wall tier's line def (its band in the nav grid). */
 function wallLine(tier: number) {
@@ -57,7 +58,7 @@ export function enemyWallNear(
 ): { segment: Structure; point: Vec2; distance: number } | undefined {
   let best: { segment: Structure; point: Vec2; distance: number } | undefined;
   for (const s of world.structures) {
-    if (s.kind !== 'fence' || s.owner === attacker) continue;
+    if (s.kind !== 'fence' || !atWar(world, s.owner, attacker)) continue;
     const near = nearestOnSegment(s, p);
     if (near.distance <= range && (!best || near.distance < best.distance))
       best = { segment: s, point: near.point, distance: near.distance };

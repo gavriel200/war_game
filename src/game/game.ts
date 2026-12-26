@@ -493,6 +493,8 @@ export class Game {
         onRaids: (on) => this.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on }),
         onAlarm: (mode) => this.issue({ type: 'setAlarm', playerId: LOCAL_PLAYER, mode }),
         onHorn: (on) => this.issue({ type: 'soundHorn', playerId: LOCAL_PLAYER, on }),
+        onRelation: (other, state) =>
+          this.issue({ type: 'setRelation', playerId: LOCAL_PLAYER, other, state }),
         onGraphics: (id) => {
           if (isGraphicsQuality(id)) this.setGraphicsQuality(id);
         },
@@ -1362,6 +1364,18 @@ export class Game {
         if (event.playerId === LOCAL_PLAYER)
           this.hud.notify(`Your <b>${buildingName(event.kind)}</b> was destroyed`, 'warn');
       }
+      if (event.type === 'relationChanged' && (event.a === LOCAL_PLAYER || event.b === LOCAL_PLAYER)) {
+        const other = this.world.players[event.a === LOCAL_PLAYER ? event.b : event.a]?.name ?? 'A town';
+        this.hud.notify(
+          event.state === 'peace' ? `<b>Peace</b> with ${other}` : `<b>War</b> with ${other}`,
+          event.state === 'peace' ? 'info' : 'warn',
+        );
+      }
+      if (event.type === 'peaceRefused' && event.playerId === LOCAL_PLAYER)
+        this.hud.notify(
+          `${this.world.players[event.other]?.name ?? 'They'} turned down peace: their soldiers are much stronger`,
+          'warn',
+        );
       if (event.type === 'wallBreached') {
         this.effects.puff(event.pos, 0.8, 0x8a7a62);
         if (event.playerId === LOCAL_PLAYER)

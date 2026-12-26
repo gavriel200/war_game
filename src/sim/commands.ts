@@ -15,11 +15,15 @@ import {
   RESOURCE_NODE_DEFS,
   RESOURCE_TYPES,
   UNIT_DEFS,
+  RAIDS,
   WALLS,
 } from './config';
 import { dropGoods } from './systems/looseGoods';
 import type { Vec2 } from './core/vec2';
 import { wallWalkNear } from './walls';
+import { relationOf, setRelation } from './relations';
+import { bandPower } from './ai/military';
+import { WILD } from './systems/horses';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
 import type {
@@ -254,6 +258,20 @@ export interface SetRallyCommand {
   mode: RallyMode;
 }
 
+/**
+ * Offer peace to `other` or declare war on it (sim/relations.ts). War is at once; an offer of
+ * peace is taken by a town the brain plays unless it is much stronger, never by the raiders.
+ */
+export interface SetRelationCommand {
+  type: 'setRelation';
+  playerId: PlayerId;
+  other: PlayerId;
+  state: 'war' | 'peace';
+}
+
+/** An AI town turns down peace when its fighters are this many times as strong as the asker's. */
+const PEACE_REFUSAL = 1.5;
+
 /** Blow the horn (Player.horn): call soldiers out, or (`on: false`) send them back to their posts. */
 export interface SoundHornCommand {
   type: 'soundHorn';
@@ -435,6 +453,7 @@ export type Command =
   | SetAlarmCommand
   | SetRallyCommand
   | SoundHornCommand
+  | SetRelationCommand
   | SetRaidsCommand
   | CallOutCommand
   | TendCommand
@@ -487,6 +506,29 @@ export function applyCommand(world: World, command: Command): void {
     case 'setRally': {
       const player = world.players[command.playerId];
       if (player) player.rally = command.mode;
+      return;
+    }
+    case 'setRelation': {
+      const me = command.playerId;
+      const other = command.other;
+      const them = world.players[other];
+      if (!them || other === me || them.name === RAIDS.name || them.name === WILD.name) return;
+      if (relationOf(world, me, other) === command.state) return;
+      if (command.state === 'peace') {
+        // A town the brain plays weighs it: it takes peace unless it is much the stronger.
+        const power = (p: PlayerId): number =>
+          bandPower(
+            world,
+            [...world.units.values()].filter((u) => u.owner === p),
+          );
+        const played = world.bots.some((b) => b.player === other);
+        if (played && power(other) > PEACE_REFUSAL * power(me) + 1) {
+          world.events.push({ type: 'peaceRefused', playerId: me, other });
+          return;
+        }
+      }
+      setRelation(world, me, other, command.state);
+      world.events.push({ type: 'relationChanged', a: me, b: other, state: command.state });
       return;
     }
     case 'soundHorn': {

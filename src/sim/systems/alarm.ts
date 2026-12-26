@@ -15,6 +15,7 @@ import type { Building, Player, Unit, UnitTask } from '../types';
 import type { Vec2 } from '../core/vec2';
 import { isInside, type World } from '../world';
 import { callOut } from './posts';
+import { atWar } from '../relations';
 
 /** The bell listens this often (ticks). */
 const ALARM_CHECK = 10;
@@ -71,7 +72,7 @@ function enemyNear(world: World, player: Player, radius: number): Unit | undefin
   let bestSq = Infinity;
   let seen: Unit | undefined;
   for (const u of world.units.values()) {
-    if (u.owner === player.id || UNIT_DEFS[u.kind].damage <= 0 || isInside(u)) continue;
+    if (!atWar(world, u.owner, player.id) || UNIT_DEFS[u.kind].damage <= 0 || isInside(u)) continue;
     for (const b of mine) {
       const d = distanceSq(u.pos, b.pos);
       if (d <= r2 && d < bestSq) {
@@ -126,7 +127,7 @@ function threats(world: World, player: Player, radius: number, foe: Unit): Unit[
   const mine: Building[] = [];
   for (const b of world.buildings.values()) if (b.owner === player.id && !b.line) mine.push(b);
   for (const u of world.units.values()) {
-    if (u.owner === player.id || UNIT_DEFS[u.kind].damage <= 0 || isInside(u)) continue;
+    if (!atWar(world, u.owner, player.id) || UNIT_DEFS[u.kind].damage <= 0 || isInside(u)) continue;
     if (u === foe || distanceSq(u.pos, foe.pos) < 100 || mine.some((b) => distanceSq(u.pos, b.pos) <= r2))
       out.push(u);
   }
