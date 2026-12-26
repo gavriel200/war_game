@@ -40,6 +40,7 @@ import {
   UNIT_DEFS,
 } from '../sim/config';
 import { createScenario } from '../sim/scenario';
+import { BuildingPictures } from '../render/buildingPictures';
 import type { StartKind } from '../sim/placement';
 import { stepWorld } from '../sim/simulation';
 import { terrainHeight } from '../sim/terrain';
@@ -494,6 +495,7 @@ export class Game {
     this.ctx.scene.add(this.townLife.root);
     const team = getPlayer(this.world, LOCAL_PLAYER).color;
     this.teamHex = `#${team.toString(16).padStart(6, '0')}`;
+    this.pictures = new BuildingPictures(design, team);
     this.hud = new Hud(
       container,
       {
@@ -1495,7 +1497,30 @@ export class Game {
     this.pendingEvents.length = 0;
   }
 
+  /** Pictures of the picked buildings for the Build tab, and the style sheet that shows them. */
+  private readonly pictures: BuildingPictures;
+  private readonly pictureStyle = document.head.appendChild(document.createElement('style'));
+  private pictureVersion = -1;
+  private readonly pictured = new Set<BuildingKind>();
+
+  /** Makes the next building picture, and adds the ready ones to the style sheet. */
+  private updatePictures(): void {
+    this.pictures.request(this.hudModels?.buildOffers.map((o) => o.kind) ?? []);
+    this.pictures.step();
+    if (this.pictures.version === this.pictureVersion) return;
+    this.pictureVersion = this.pictures.version;
+    const rules: string[] = [];
+    for (const o of this.hudModels?.buildOffers ?? []) {
+      const url = this.pictures.get(o.kind);
+      if (!url || this.pictured.has(o.kind)) continue;
+      this.pictured.add(o.kind);
+      rules.push(`.pic-${o.kind}{background-image:url(${url})}`);
+    }
+    if (rules.length) this.pictureStyle.textContent += rules.join('\n');
+  }
+
   private updateHud(dt: number): void {
+    this.updatePictures();
     const units = this.selection.unitIds();
     const key = `${units.join(',')}|${this.selection.building}|${this.selection.node}|${this.input.placing}`;
     this.hudModelsAge += dt;
@@ -1536,6 +1561,7 @@ export class Game {
         on: this.world.players[LOCAL_PLAYER]?.horn ?? false,
         called: this.world.players[LOCAL_PLAYER]?.called.length ?? 0,
       },
+      pictures: this.pictured,
       route: this.route,
       placingInfo: this.placingInfo(),
       devInstantBuild: this.world.players[LOCAL_PLAYER]?.devInstantBuild ?? false,

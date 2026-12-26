@@ -1114,6 +1114,32 @@ h3 {
   flex: none;
 }
 
+/* A picture of the picked building (render/buildingPictures.ts), set per kind as .pic-<kind>. */
+.menu-card-pic {
+  display: block;
+  width: 72px;
+  height: 54px;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.menu-card.locked .menu-card-pic {
+  filter: grayscale(1) brightness(0.65);
+}
+
+.menu-card-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+}
+
+.menu-card-badge > svg {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--brass);
+}
+
 .menu-card-icon > svg {
   display: block;
   width: 56px;
@@ -2438,6 +2464,16 @@ h3 {
 .menu.side[data-tab='build'] .menu-card-icon > svg {
   width: 40px;
   height: 40px;
+}
+
+.menu.side[data-tab='build'] .menu-card-pic {
+  width: 76px;
+  height: 57px;
+}
+
+.menu.side[data-tab='build'] .menu-card-badge > svg {
+  width: 18px;
+  height: 18px;
 }
 
 .menu.side[data-tab='build'] .menu-card-name {
