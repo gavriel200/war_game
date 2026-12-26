@@ -167,6 +167,11 @@ darker ground in rows by the level that opens them. Upgrading the building moves
 UI sounds (Settings → Sounds) and background music (Settings → Music; it starts on the first click
 or key, as browsers require). The music follows the game: calm in peace, battle music while enemy
 fighters are near the town or your people fight (back to calm after 15 quiet seconds), a victory
-or defeat piece at the end. Close in on a place and hear it (synthesized; the Sounds volume):
-woods, mine, builders, hall, drill yards, a fight. Both are Design Lab picks (Music, Place Sounds,
-with ▶ Listen). Credits: `public/music/CREDITS.md`.
+or defeat piece at the end. Close in on a place and hear it (real CC0 recordings; the Sounds
+volume): woods, mine, builders, hall, drill yards. A fight is heard blow by blow as it happens,
+near the camera and in sight: each weapon's swing or throw, then its landing (club, spear, sling,
+javelin; all wood and stone). Both are Design Lab picks (Music, Place Sounds: sound boards on each
+card). Credits: `public/music/CREDITS.md`, `public/sounds/CREDITS.md`.
+
+The Dev tab's **Town growth speed** (×0.5–×16, also `?townSpeed=`) speeds up only the small town's
+look (streets, houses, upgrades), not the game.

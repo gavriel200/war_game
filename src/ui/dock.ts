@@ -125,6 +125,8 @@ export interface DockEvents {
   onDevCheat: (cheat: DevCheat) => void;
   /** Dev tab: a graphics preset (one of DockState.graphics.options). */
   onGraphics: (id: string) => void;
+  /** Dev tab: how fast the small town around the hall grows (1 = normal). */
+  onTownSpeed: (speed: number) => void;
   /** Rules tab: how woodcutters treat forests. */
   onForestRules: (rules: ForestRules) => void;
   /** People tab: select these units (closes the menu). */
@@ -160,6 +162,8 @@ export interface DockState {
   fpsOn: boolean;
   /** Graphics presets and the one in use. */
   graphics: { current: string; options: readonly { id: string; label: string }[] };
+  /** How fast the small town grows (a dev control, render-only). */
+  townSpeed: number;
   /** Dev cheat: every topic, building and level open. */
   devUnlockAll: boolean;
   /** The player's forest rules (Rules tab). */
@@ -578,6 +582,11 @@ export class Dock {
       this.events.onDevCheat(cheat);
       return;
     }
+    const townSpeed = target.closest<HTMLElement>('[data-town-speed]')?.dataset['townSpeed'];
+    if (townSpeed) {
+      this.events.onTownSpeed(Number(townSpeed));
+      return;
+    }
     const gfx = target.closest<HTMLElement>('[data-gfx]')?.dataset['gfx'];
     if (gfx) {
       this.events.onGraphics(gfx);
@@ -992,6 +1001,9 @@ const GFX_TIPS: Record<string, string> = {
   low: 'No edge smoothing, the 3D view drawn slightly softer, far figures from 32 m. The fastest.',
 };
 
+/** The Dev tab's town growth speeds. */
+const TOWN_SPEEDS = [0.5, 1, 2, 4, 8, 16] as const;
+
 function devHtml(state: DockState): string {
   const gifts = DEV_GIFTS.map((g, i) => {
     const parts = costParts(g.resources);
@@ -1023,5 +1035,9 @@ function devHtml(state: DockState): string {
         `<button class="dock-dev ${o.id === state.graphics.current ? 'on' : ''}" data-gfx="${o.id}" ${tipAttr({ title: `Graphics: ${o.label}`, body: GFX_TIPS[o.id] ?? '' })}>${o.label}</button>`,
     )
     .join('');
-  return `<div class="menu-group"><div class="menu-group-title">Jump in (a real game played up to a point)</div><div class="dock-dev-row">${jumps}${maps}${rivals}</div></div><div class="menu-group"><div class="menu-group-title">Graphics (for weaker computers; remembered)</div><div class="dock-dev-row">${gfx}</div></div><div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
+  const town = TOWN_SPEEDS.map(
+    (x) =>
+      `<button class="dock-dev ${x === state.townSpeed ? 'on' : ''}" data-town-speed="${x}" ${tipAttr({ title: `Town growth ×${x}`, body: 'How fast the small town around the town hall grows: its streets, new houses and their upgrades (also ?townSpeed=4). Only the look: the game itself is not sped up.' })}>×${x}</button>`,
+  ).join('');
+  return `<div class="menu-group"><div class="menu-group-title">Town growth speed (small town around the hall)</div><div class="dock-dev-row">${town}</div></div><div class="menu-group"><div class="menu-group-title">Jump in (a real game played up to a point)</div><div class="dock-dev-row">${jumps}${maps}${rivals}</div></div><div class="menu-group"><div class="menu-group-title">Graphics (for weaker computers; remembered)</div><div class="dock-dev-row">${gfx}</div></div><div class="menu-group"><div class="menu-group-title">Resources</div><div class="dock-dev-row">${gifts}</div></div><div class="menu-group"><div class="menu-group-title">Cheats</div><div class="dock-dev-row">${cheats}</div></div>`;
 }

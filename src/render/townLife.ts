@@ -354,12 +354,27 @@ export class TownLife {
       }
   }
 
+  /**
+   * How fast the town grows (a Dev tab control and ?townSpeed=, user: "add me a dev tool to
+   * control how fast it all grows"). Only the look: the town keeps its own clock, run at this
+   * speed from game time.
+   */
+  speed = 1;
+  private clock = 0;
+  private lastTick = -1;
+
   /** Grows the towns (about once a game second) and redraws the houses. */
   update(world: World, fog: SeenTest | null): void {
-    const now = world.tick * TICK_SECONDS;
+    const sim = world.tick * TICK_SECONDS;
+    // A new or loaded game starts the town clock at game time.
+    if (this.lastTick < 0 || world.tick < this.lastTick) this.clock = sim;
+    else this.clock += (world.tick - this.lastTick) * TICK_SECONDS * this.speed;
+    this.lastTick = world.tick;
+    const now = this.clock;
     this.walk(world, fog, performance.now() / 1000);
-    if (now - this.lastCheck < 1 && now >= this.lastCheck) return;
-    this.lastCheck = now;
+    const every = Math.min(1, 1 / this.speed);
+    if (sim - this.lastCheck < every && sim >= this.lastCheck) return;
+    this.lastCheck = sim;
     const sig = this.signature(world);
     if (sig !== this.buildingSig) {
       // Buildings came or went: drop houses now standing where they no longer may.

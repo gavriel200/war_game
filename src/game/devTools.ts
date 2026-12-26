@@ -230,6 +230,8 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('daynight') === '1') game.forceDayNight();
   if (params.get('fog') === '0') game.setFog(false);
   if (params.get('fps') === '1') game.setFpsMeter(true);
+  const townSpeed = Number(params.get('townSpeed'));
+  if (townSpeed > 0) game.setTownSpeed(townSpeed);
   if (params.get('debug') === '1' || params.get('debug') === '2')
     game.toggleDebugOverlay(params.get('debug') === '2');
   if (params.get('map') === '1') game.openMap();

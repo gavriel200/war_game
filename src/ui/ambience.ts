@@ -4,9 +4,12 @@
  * sword swing sounds, chop, people talking, busy street"). Close in on a place and hear it, from
  * real recordings (CC0, Freesound; credits in public/sounds/CREDITS.md):
  *
- * - each place loops a bed (a crowd, birds, a march) and its work (axes, picks, hammering and
- *   sawing, practice swords), and drops single hits in at random (a chop, a pick, a clash, a
- *   swing, the bell);
+ * - each place loops a bed (a crowd, birds) and its work (axes, picks, hammering and sawing,
+ *   practice swords), and drops single hits in at random (a chop, a pick, the bell);
+ * - a fight is heard blow by blow, live (user, 2026-12-26: "we don't have swords of metal, so
+ *   just have the sounds for swing and throw of each weapon, and when there is a fight just play
+ *   what is relevant and being done live"): each strike or throw near the camera plays its
+ *   weapon's swing or throw, then its landing (a wooden knock on a body, a stone in the dirt);
  * - how loud and how busy, and whether the beds play, is the Design Lab pick (Place Sounds).
  *
  * Files load on first need; changing place fades one out and the other in.
@@ -67,22 +70,68 @@ const RECIPES: Record<Place, Recipe> = {
     hits: [{ file: 'whoosh', gain: 0.5 }],
     rate: 0.6,
   },
-  battle: {
-    beds: [{ file: 'viking-march', gain: 0.7 }],
-    work: [],
-    hits: [
-      { file: 'clash-1', gain: 0.7 },
-      { file: 'clash-2', gain: 0.7 },
-      { file: 'clash-3', gain: 0.7 },
-      { file: 'clash-4', gain: 0.7 },
-      { file: 'whoosh', gain: 0.5 },
+  // A fight has no loop of its own: each blow and throw is heard as it happens (fightSound).
+  battle: { beds: [], work: [], hits: [], rate: 0 },
+};
+
+/** The wooden weapons of the game's fighters. */
+export type Weapon = 'club' | 'spear' | 'sling' | 'javelin';
+
+interface WeaponSounds {
+  /** The swing or the throw. */
+  start: readonly Layer[];
+  /** Landing on someone. */
+  hit: readonly Layer[];
+  /** Landing on the ground (a missed throw). */
+  miss: readonly Layer[];
+}
+
+const WEAPONS: Record<Weapon, WeaponSounds> = {
+  club: {
+    start: [{ file: 'club-swing', gain: 0.6 }],
+    hit: [
+      { file: 'club-hit', gain: 0.8 },
+      { file: 'body-hit', gain: 0.7 },
     ],
-    rate: 2.2,
+    miss: [],
+  },
+  spear: {
+    start: [{ file: 'swish', gain: 0.55 }],
+    hit: [{ file: 'body-hit', gain: 0.8 }],
+    miss: [],
+  },
+  sling: {
+    start: [{ file: 'sling-fly', gain: 0.55 }],
+    hit: [{ file: 'body-hit', gain: 0.55 }],
+    miss: [{ file: 'stone-land', gain: 0.5 }],
+  },
+  javelin: {
+    start: [{ file: 'javelin-throw', gain: 0.6 }],
+    hit: [{ file: 'body-hit', gain: 0.75 }],
+    miss: [{ file: 'stone-land', gain: 0.35 }],
   },
 };
 
+/** Every weapon, in order, with its name (for the lab). */
+export const WEAPON_LIST: readonly { id: Weapon; name: string }[] = [
+  { id: 'club', name: 'Club' },
+  { id: 'spear', name: 'Spear' },
+  { id: 'sling', name: 'Sling' },
+  { id: 'javelin', name: 'Javelin' },
+];
+
+/** A melee blow lands this long after the swing starts (s). */
+const BLOW_LANDS = 0.16;
+/** At most this many blows are heard per FIGHT_WINDOW seconds (a big battle stays a din, not a roar). */
+const FIGHT_VOICES = 6;
+const FIGHT_WINDOW = 0.25;
+
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+/** The live fight sounds, outside the place fade (they follow the blows, not the camera's place). */
+let fightBus: GainNode | null = null;
+let fightWindowStart = 0;
+let fightVoices = 0;
 /** Taps the output so the Design Lab can show a level meter (proof it's sounding). */
 let meter: AnalyserNode | null = null;
 let shown = 0;
@@ -107,6 +156,8 @@ function audio(): AudioContext | null {
   meter = ctx.createAnalyser();
   meter.fftSize = 1024;
   master.connect(meter);
+  fightBus = ctx.createGain();
+  fightBus.connect(meter);
   meter.connect(ctx.destination);
   return ctx;
 }
@@ -166,18 +217,49 @@ function stopGroup(): void {
   group = null;
 }
 
-/** A single sound, a little higher or lower each time. */
-function hit(layer: Layer): void {
-  if (!ctx || !master) return;
+/** A single sound, a little higher or lower each time, `delay` seconds from now. */
+function hit(layer: Layer, out: AudioNode | null = master, loud = 1, delay = 0): void {
+  if (!ctx || !out) return;
   const b = buffer(layer.file);
   if (!b) return;
   const src = ctx.createBufferSource();
   src.buffer = b;
   src.playbackRate.value = 0.9 + Math.random() * 0.2;
   const g = ctx.createGain();
-  g.gain.value = layer.gain * (0.7 + Math.random() * 0.3);
-  src.connect(g).connect(master);
-  src.start();
+  g.gain.value = layer.gain * loud * (0.7 + Math.random() * 0.3);
+  src.connect(g).connect(out);
+  src.start(ctx.currentTime + delay);
+}
+
+function pick(layers: readonly Layer[]): Layer | undefined {
+  return layers[Math.floor(Math.random() * layers.length)];
+}
+
+/**
+ * One blow or throw of a fight, heard as it happens: the weapon's swing or throw now, then its
+ * landing (after `flight` seconds for a throw). `loud` (0–1) is how near it is to the camera.
+ */
+export function fightSound(weapon: Weapon, landed: boolean, flight: number, loud: number): void {
+  if (!style || style.volume <= 0 || volume <= 0 || loud <= 0.02) return;
+  if (!audio() || !ctx || !fightBus || ctx.state !== 'running') {
+    void ctx?.resume().catch(() => undefined);
+    return;
+  }
+  const w = WEAPONS[weapon];
+  for (const l of [...w.start, ...w.hit, ...w.miss, { file: 'grunt', gain: 0 }]) buffer(l.file);
+  if (ctx.currentTime - fightWindowStart > FIGHT_WINDOW) {
+    fightWindowStart = ctx.currentTime;
+    fightVoices = 0;
+  }
+  if (fightVoices >= FIGHT_VOICES) return;
+  fightVoices++;
+  fightBus.gain.value = style.volume * volume;
+  const start = pick(w.start);
+  if (start) hit(start, fightBus, loud);
+  const lands = flight > 0 ? flight : BLOW_LANDS;
+  const end = pick(landed ? w.hit : w.miss);
+  if (end) hit(end, fightBus, loud, lands);
+  if (landed && Math.random() < 0.2) hit({ file: 'grunt', gain: 0.45 }, fightBus, loud, lands + 0.05);
 }
 
 export function setPlaceStyle(s: PlaceSoundStyle): void {
@@ -241,6 +323,25 @@ export function ambienceLevel(): number {
 
 let loopId = 0;
 
+/** Design Lab: one blow or throw of a weapon, landing (call from a click). */
+export function playBlow(s: PlaceSoundStyle, weapon: Weapon): void {
+  style = s;
+  volume = 1;
+  if (!audio() || !ctx) return;
+  const ranged = weapon === 'sling' || weapon === 'javelin';
+  const go = (): void => fightSound(weapon, true, ranged ? 0.7 : 0, 1);
+  // The first time, wait for the files to load.
+  const w = WEAPONS[weapon];
+  const ready = [...w.start, ...w.hit].every((l) => buffers.get(l.file) instanceof AudioBuffer);
+  void ctx.resume().then(() => {
+    if (ready) go();
+    else {
+      for (const l of [...w.start, ...w.hit]) buffer(l.file);
+      window.setTimeout(go, 400);
+    }
+  });
+}
+
 /**
  * Design Lab: loops one place's sounds with a style (null stops). Call from a click: browsers
  * only start sound after one.
@@ -255,7 +356,20 @@ export function playPlace(s: PlaceSoundStyle, at: Place | null): void {
   const tick = (): void => {
     if (id !== loopId) return;
     const now = performance.now();
-    updateAmbience((now - last) / 1000, at, at ? 1 : 0);
+    const dt = (now - last) / 1000;
+    updateAmbience(dt, at, at ? 1 : 0);
+    // A fight in the lab: blows and throws of every weapon, as a skirmish would sound.
+    if (at === 'battle' && Math.random() < 2.5 * s.busy * dt) {
+      const w = WEAPON_LIST[Math.floor(Math.random() * WEAPON_LIST.length)];
+      const ranged = w?.id === 'sling' || w?.id === 'javelin';
+      if (w)
+        fightSound(
+          w.id,
+          Math.random() < 0.6,
+          ranged ? 0.5 + Math.random() * 0.6 : 0,
+          0.6 + Math.random() * 0.4,
+        );
+    }
     last = now;
     if (at || level > 0.01) requestAnimationFrame(tick);
   };

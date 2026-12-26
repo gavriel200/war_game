@@ -1857,11 +1857,9 @@
     },
     "cottages": {
       "selected": "hamlet-web-small",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "hamlet-web-small": "cool please add me a dev tool to controll how fast it all grows "
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1956,9 +1954,19 @@
             "hamlet-web-small": "this is very nice but still i see a built road and the street on each other fix that - make sure the houses start building from the inside closer to where the stree started\nalso make sure it starts much closer and houses closer to each other\nand the starting streets dont all come at the same time slowly from diff places and stuff play around with this\nhouses closer to each other"
           },
           "resolution": "Web of Streets: Small: no street drawn over a built road (and none alongside one, 2.6 m); houses fill each street from where it begins; main streets open one at a time (one more for every six houses, or when the open ones are full), in a seeded order; houses closer (0.86 m) and nearer the street and the hall"
+        },
+        {
+          "at": "2026-12-26T13:43:28.213Z",
+          "selected": "hamlet-web-small",
+          "notes": "",
+          "variantNotes": {
+            "hamlet-web-small": "cool please add me a dev tool to controll how fast it all grows "
+          },
+          "resolution": "Dev control for how fast the small town grows: Dev tab → Town growth speed ×0.5–×16 (also ?townSpeed=4); only the look speeds up, not the game"
         }
       ],
-      "updatedAt": "2026-12-26T12:28:03.834Z"
+      "changeSummary": "Dev control for how fast the small town grows: Dev tab → Town growth speed ×0.5–×16 (also ?townSpeed=4); only the look speeds up, not the game",
+      "updatedAt": "2026-12-26T13:43:28.213Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -2057,11 +2065,9 @@
     },
     "placeSounds": {
       "selected": "work-only",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "work-only": "like this but the a fight we dont have currently swords of metal so just have that sounds for swing and throw of each wepon and when there is a fight just play what is releavnt and being done live"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-26T12:04:05.966Z",
@@ -2069,9 +2075,19 @@
           "notes": "naa need to find better\neach place should have its own should have like sword swing sounds chop people talking busy street etc etc\n",
           "variantNotes": {},
           "resolution": "Real recordings now (CC0, Freesound): birds and axes in the woods, a crew with picks at the mine, hammering and sawing at the builders, a medieval street crowd and the bell at the hall, practice swords at the drill yard, a war march with sword clashes and swings in a fight. Each card has a button per place to loop it and a level meter"
+        },
+        {
+          "at": "2026-12-26T13:43:29.231Z",
+          "selected": "work-only",
+          "notes": "",
+          "variantNotes": {
+            "work-only": "like this but the a fight we dont have currently swords of metal so just have that sounds for swing and throw of each wepon and when there is a fight just play what is releavnt and being done live"
+          },
+          "resolution": "No metal: clashes and the march are gone. A fight is now heard blow by blow, live: each weapon's swing or throw, then its landing (club knock, spear thrust, sling stone, javelin; a stone in the dirt on a miss). On the card: Club / Spear / Sling / Javelin play one blow, 'A fight' a skirmish"
         }
       ],
-      "updatedAt": "2026-12-26T13:32:10.260Z"
+      "updatedAt": "2026-12-26T13:43:29.231Z",
+      "changeSummary": "No metal: clashes and the march are gone. A fight is now heard blow by blow, live: each weapon's swing or throw, then its landing (club knock, spear thrust, sling stone, javelin; a stone in the dirt on a miss). On the card: Club / Spear / Sling / Javelin play one blow, 'A fight' a skirmish"
     },
     "barbarianCamp": {
       "selected": "hide-tents",
@@ -2082,5 +2098,5 @@
       "updatedAt": "2026-12-26T11:36:48.940Z"
     }
   },
-  "updatedAt": "2026-12-26T13:32:10.761Z"
+  "updatedAt": "2026-12-26T13:43:29.232Z"
 }

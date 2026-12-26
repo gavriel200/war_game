@@ -54,6 +54,7 @@ export interface HudState {
   fogOn: boolean;
   fpsOn: boolean;
   graphics: { current: string; options: readonly { id: string; label: string }[] };
+  townSpeed: number;
   devUnlockAll: boolean;
   workforce: WorkforceView;
   forestRules: ForestRules;
@@ -95,6 +96,7 @@ export interface HudEvents {
   onDevGive: (resources: Cost) => void;
   onDevCheat: (cheat: DevCheat) => void;
   onGraphics: (id: string) => void;
+  onTownSpeed: (speed: number) => void;
   onForestRules: (rules: ForestRules) => void;
   onRemovePost: (postId: number) => void;
   onRaids: (on: boolean) => void;
@@ -265,6 +267,7 @@ export class Hud {
         onDevGive: events.onDevGive,
         onDevCheat: events.onDevCheat,
         onGraphics: events.onGraphics,
+        onTownSpeed: events.onTownSpeed,
         onForestRules: events.onForestRules,
         onRemovePost: events.onRemovePost,
         onRaids: events.onRaids,

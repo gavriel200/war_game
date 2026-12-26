@@ -18,10 +18,13 @@ here with thanks. Files are Freesound's high-quality previews.
 | hammer.mp3            | Outside Hammer (342542)                                          | sgrowe            |
 | wooden-swords.mp3     | wooden sword foley (438905)                                      | lizt5498          |
 | whoosh.mp3            | Whoosh 03 (733890)                                               | velcronator       |
-| viking-march.mp3      | Jorvik Viking Festival March, York (789926)                      | loup_sakurafu     |
-| clash-1.mp3           | Sword_Clash (7) (326868)                                         | JohnBuhr          |
-| clash-2.mp3           | Swords Clash - High Quality #2 (364530)                          | Christopherderp   |
-| clash-3.mp3           | Sword clash 1 (471095)                                           | spycrah           |
-| clash-4.mp3           | Sword block combo (440069)                                       | ethanchase7744    |
+| club-swing.mp3        | Swinging staff whoosh (strong) 04 (422513)                       | Nightflame        |
+| club-hit.mp3          | Stick Hits the Head (735436)                                     | maatre            |
+| body-hit.mp3          | body_hit.wav (276600)                                            | insanity54        |
+| swish.mp3             | Swish Swipe Short (877976)                                       | Qvantor           |
+| sling-fly.mp3         | Slingshot flyby (394208)                                         | saturdaysoundguy  |
+| javelin-throw.mp3     | Throwing / Whip Effect (346373)                                  | denao270          |
+| stone-land.mp3        | Single Rock hit Dirt (319222)                                    | worthahep88       |
+| grunt.mp3             | Voice_AdultMale_PainGrunts_09 (547209)                           | MrFossy           |
 
 Sound pages: https://freesound.org/s/<number>/
