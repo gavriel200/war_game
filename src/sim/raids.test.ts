@@ -17,7 +17,8 @@ describe('the enemy village and its raids', () => {
       (b) => b.owner === raiders && b.kind === 'watchtower',
     );
     expect(towers).toHaveLength(2);
-    expect(world.players[raiders]!.posts).toHaveLength(1);
+    // The village's guard, and one for each barbarian camp (sim/barbarians.ts).
+    expect(world.players[raiders]!.posts).toHaveLength(1 + world.terrain.barbarianCamps.length);
   });
 
   it('no raids until switched on; then bands set out, each wave bigger', () => {

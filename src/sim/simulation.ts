@@ -21,6 +21,7 @@ import { productionSystem } from './systems/production';
 import { putAwaySystem } from './systems/putAway';
 import { postsSystem } from './systems/posts';
 import { raidsSystem } from './systems/raids';
+import { barbariansSystem } from './barbarians';
 import { wavesSystem } from './systems/waves';
 import { researchSystem } from './systems/research';
 import { retrainingSystem } from './systems/retraining';
@@ -41,6 +42,7 @@ export const SYSTEMS: readonly (readonly [name: string, run: (world: World) => v
   ['production', productionSystem],
   ['research', researchSystem],
   ['raids', raidsSystem],
+  ['barbarians', barbariansSystem],
   ['waves', wavesSystem],
   ['bots', botsSystem],
   ['alarm', alarmSystem],

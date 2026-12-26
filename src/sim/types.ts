@@ -508,6 +508,8 @@ export interface Building {
   damage: number;
   /** Gates: shut against enemies nearby (their opening is taken out of the nav grid). */
   closed: boolean;
+  /** The player whose fighter struck it last (bounties: sim/barbarians.ts), or null. */
+  hitBy: PlayerId | null;
 }
 
 /** One topic under research at a building. */
@@ -556,6 +558,8 @@ export type SimEvent =
       flight: number;
     }
   | { type: 'unitDied'; playerId: PlayerId; unitId: EntityId; kind: UnitKind; pos: Vec2 }
+  /** A barbarian store or hall burned: its bounty paid to `playerId`. */
+  | { type: 'bounty'; playerId: PlayerId; kind: BuildingKind; goods: Cost; pos: Vec2 }
   | { type: 'buildingDestroyed'; playerId: PlayerId; buildingId: EntityId; kind: BuildingKind; pos: Vec2 }
   | { type: 'wallBreached'; playerId: PlayerId; pos: Vec2 }
   | { type: 'gateClosed'; playerId: PlayerId; buildingId: EntityId; closed: boolean }

@@ -7,6 +7,7 @@ import { BUILDER_VARIANTS } from './builders';
 import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { RUIN_STYLES } from './ruins';
 import { MARKET_VARIANTS } from './markets';
+import { BARBARIAN_CAMP_VARIANTS } from './barbarianCamps';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
 import { BUILDER_YARD_VARIANTS } from './builderYards';
@@ -260,6 +261,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New, for trade between towns (docs/plans/rivals-diplomacy.md): where offers are posted and trade carts load. Not in the game yet: pick its look first.',
     variants: MARKET_VARIANTS,
+  },
+  {
+    id: 'barbarianCamp',
+    label: 'Barbarian Camp',
+    description:
+      'New (your note: barbarians "that don’t really build much: a small base, they gather stuff, they sometimes attack, and you get a bonus from killing them and taking their stored resources"): the small camps round the map where they keep their plunder. The heap grows with what a camp holds; burn it for a bounty and its goods.',
+    variants: BARBARIAN_CAMP_VARIANTS,
   },
   {
     id: 'stone',

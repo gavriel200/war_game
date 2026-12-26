@@ -30,6 +30,8 @@ export interface MapLayout {
   river: boolean;
   /** Flat ground kept for enemy villages (raids). */
   camps: readonly { x: number; z: number }[];
+  /** Small barbarian camps (sim/barbarians.ts): a store, gatherers and a guard each. */
+  barbarianCamps?: readonly { x: number; z: number }[];
   /** Where the river runs (its mean z) and its fords' x (else the frontier map's seeded draw). */
   riverZ?: number;
   fords?: readonly number[];
@@ -55,6 +57,10 @@ export const MAP_LAYOUTS: Record<MapLayoutId, MapLayout> = {
     mountains: 0,
     river: false,
     camps: [{ x: 60, z: -60 }],
+    barbarianCamps: [
+      { x: -64, z: 60 },
+      { x: 66, z: 52 },
+    ],
   },
   frontier: {
     size: 180,
@@ -76,6 +82,11 @@ export const MAP_LAYOUTS: Record<MapLayoutId, MapLayout> = {
     mountains: 5,
     river: true,
     camps: [{ x: 70, z: -100 }],
+    barbarianCamps: [
+      { x: -104, z: 20 },
+      { x: -36, z: 104 },
+      { x: 104, z: 46 },
+    ],
     riverZ: -64,
     fords: [-86, -24, 34, 92],
     mountainRing: [58, 108],
@@ -1687,3 +1698,25 @@ export const FORMATION_SPACING = 1.2;
 
 /** Fraction of overlap resolved per tick when units bump into each other. */
 export const SEPARATION_STRENGTH = 0.5;
+
+/**
+ * Barbarians (user, 2026-12-26: "AI barbarians that don't really build much: a small base, they
+ * gather stuff, they're the ones that sometimes attack, you get a bonus from killing them and taking
+ * their stored resources; no diplomacy with them"). They are the raiders' people (RAIDS): their
+ * village sends the raids; small camps round the map each keep a store, `gatherers` workers
+ * fetching from within `gatherRadius` m and a guard. A store starts with `stock`. Burning a camp's
+ * store pays `bounty.camp` (the village's hall `bounty.village`) to whoever struck last, on top
+ * of everything spilled from their stores.
+ */
+export const BARBARIANS = {
+  stock: { wood: 60, stone: 30, gold: 20 },
+  gatherers: 2,
+  guards: ['clubman', 'clubman'] as const,
+  gatherRadius: 24,
+  thinkSeconds: 3,
+  flatRadius: 7,
+  bounty: {
+    camp: { wood: 80, stone: 40, gold: 40 },
+    village: { wood: 200, stone: 120, gold: 100 },
+  },
+} as const;

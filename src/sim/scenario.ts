@@ -11,6 +11,7 @@ import { createFrontierScenario, spawnStoneAreas } from './frontierScenario';
 import { PLAYER_COLOR, placeDeposits, spawnBase, spawnForest, type StartKind } from './placement';
 import { spawnHerd } from './systems/horses';
 import { addEnemyVillage } from './systems/raids';
+import { addBarbarianCamps } from './barbarians';
 import { createWorld, type World } from './world';
 
 /**
@@ -29,6 +30,7 @@ export function createScenario(
   addHerds(world);
   // The enemy village stands from the start (raids only come once switched on).
   addEnemyVillage(world);
+  addBarbarianCamps(world);
   return world;
 }
 
@@ -68,5 +70,6 @@ export function createHighlandsScenario(seed = 1, color = PLAYER_COLOR, start: S
   spawnStoneAreas(world, [...STARTER_MAP.forests, ...HIGHLANDS_MAP.forests]);
   for (const h of HIGHLANDS_MAP.pastures) spawnHerd(world, h.center, h.count);
   addEnemyVillage(world);
+  addBarbarianCamps(world);
   return world;
 }
