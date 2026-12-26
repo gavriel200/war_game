@@ -36,22 +36,46 @@ export interface DuelResult {
   seconds: number;
 }
 
-/** Fights `a` against `b`, each side worth about `budget` wood, on open ground. */
-export function duel(a: UnitKind, b: UnitKind, budget = 420, seed = 1): DuelResult {
+/**
+ * Fights `a` against `b`, each side worth about `budget` wood, on open ground; with `count`, that
+ * many of each instead (1: one on one).
+ */
+export function duel(a: UnitKind, b: UnitKind, budget = 420, seed = 1, count?: number): DuelResult {
+  const n = (kind: UnitKind): number => count ?? Math.max(1, Math.round(budget / unitWorth(kind)));
+  const r = battle(Array<UnitKind>(n(a)).fill(a), Array<UnitKind>(n(b)).fill(b), seed);
+  return { a, b, ...r };
+}
+
+/** Units worth about `budget` wood in the given shares, e.g. half foot and half throwers. */
+export function army(budget: number, mix: readonly (readonly [UnitKind, number])[]): UnitKind[] {
+  const out: UnitKind[] = [];
+  for (const [kind, share] of mix)
+    for (let i = Math.max(1, Math.round((budget * share) / unitWorth(kind))); i > 0; i--) out.push(kind);
+  return out;
+}
+
+/**
+ * Two armies meet on open ground and fight to the end (each side attack-moves on the other); hand-
+ * to-hand fighters take the front rows. Returns who won and what share of its worth it kept.
+ */
+export function battle(
+  armyA: readonly UnitKind[],
+  armyB: readonly UnitKind[],
+  seed = 1,
+): Omit<DuelResult, 'a' | 'b'> {
   const world = createTestWorld(seed);
   addPlayer(world, 'Foe', 0xb83a2e);
-  const side = (kind: UnitKind, owner: number, x: number): number[] => {
-    const n = Math.max(1, Math.round(budget / unitWorth(kind)));
-    const ids: number[] = [];
-    for (let i = 0; i < n; i++) {
+  const side = (kinds: readonly UnitKind[], owner: number, x: number): number[] => {
+    // Front rows first: hand-to-hand before throwers.
+    const sorted = [...kinds].sort((p, q) => Number(UNIT_DEFS[p].ranged) - Number(UNIT_DEFS[q].ranged));
+    return sorted.map((kind, i) => {
       const row = Math.floor(i / 4);
       const col = i % 4;
-      ids.push(spawnUnit(world, kind, owner, { x: x + Math.sign(x) * row * 1.4, z: (col - 1.5) * 1.6 }).id);
-    }
-    return ids;
+      return spawnUnit(world, kind, owner, { x: x + Math.sign(x) * row * 1.4, z: (col - 1.5) * 1.6 }).id;
+    });
   };
-  const ours = side(a, 0, -14);
-  const theirs = side(b, 1, 14);
+  const ours = side(armyA, 0, -14);
+  const theirs = side(armyB, 1, 14);
   enqueueCommand(world, { type: 'attackMove', playerId: 0, unitIds: ours, target: { x: 14, z: 0 } });
   enqueueCommand(world, { type: 'attackMove', playerId: 1, unitIds: theirs, target: { x: -14, z: 0 } });
   const worth = (ids: number[]): number => {
@@ -75,10 +99,10 @@ export function duel(a: UnitKind, b: UnitKind, budget = 420, seed = 1): DuelResu
     if (!aa || !bb) {
       const winner = aa ? 1 : bb ? -1 : 0;
       const margin = winner === 1 ? worth(ours) / startA : winner === -1 ? worth(theirs) / startB : 0;
-      return { a, b, winner, margin, seconds: ticks / 20 };
+      return { winner, margin, seconds: ticks / 20 };
     }
   }
-  return { a, b, winner: 0, margin: 0, seconds: ticks / 20 };
+  return { winner: 0, margin: 0, seconds: ticks / 20 };
 }
 
 /** The fighting kinds the duels compare. */

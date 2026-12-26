@@ -98,12 +98,20 @@ export function gap(a: Unit, b: Unit): number {
   return distance(a.pos, b.pos) - UNIT_DEFS[a.kind].radius - UNIT_DEFS[b.kind].radius;
 }
 
-/** Chance (0–1) that a throw over `d` m hits, for a thrower reaching `reach` m. */
-export function hitChance(unit: Unit, d: number, reach: number): number {
-  const near = reach * COMBAT.nearShare;
-  const t = d <= near ? 0 : Math.min(1, (d - near) / Math.max(0.01, reach - near));
-  const aim = COMBAT.nearAccuracy + (COMBAT.farAccuracy - COMBAT.nearAccuracy) * t;
+/**
+ * Chance (0–1) that a throw over `d` m hits: sure up close, less with every metre beyond
+ * (COMBAT.aim), so the longer the throw the likelier the miss; drill steadies the aim.
+ */
+export function hitChance(unit: Unit, d: number): number {
+  const a = COMBAT.aim;
+  const aim = Math.max(a.floor, a.near - Math.max(0, d - a.nearDist) * a.perMeter);
   return Math.min(1, aim + COMBAT.drill.aimBonus * drillShare(unit));
+}
+
+/** Damage factor for striking from `dh` m above the target (negative: from below). */
+export function highGroundFactor(dh: number): number {
+  const h = COMBAT.highGround;
+  return 1 + Math.max(h.min, Math.min(h.max, dh * h.perMeter));
 }
 
 /** Throwers posted in (or climbing) a watchtower. */
@@ -239,7 +247,9 @@ function updateAttack(world: World, unit: Unit, task: AttackTask): void {
     UNIT_DEFS[unit.kind].ranged &&
     !UNIT_DEFS[target.kind].ranged &&
     UNIT_DEFS[target.kind].damage > 0 &&
-    d < COMBAT.kite.gap
+    d < COMBAT.kite.gap &&
+    unitStat(world, target.owner, target.kind, 'speed') <
+      unitStat(world, unit.owner, unit.kind, 'speed') * COMBAT.kite.slower
   ) {
     const dx = unit.pos.x - target.pos.x;
     const dz = unit.pos.z - target.pos.z;
@@ -252,28 +262,37 @@ function updateAttack(world: World, unit: Unit, task: AttackTask): void {
   }
   unit.path = null;
   if (unit.cooldown > 0) return;
-  strike(world, unit, target, d, reach);
+  strike(world, unit, target, d);
 }
 
-function strike(world: World, unit: Unit, target: Unit, d: number, reach: number): void {
+function strike(world: World, unit: Unit, target: Unit, d: number): void {
   const def = UNIT_DEFS[unit.kind];
   unit.cooldown = secondsToTicks(def.attackSeconds);
-  const hit = def.ranged ? rngFloat(world.rng) < hitChance(unit, d, reach) : true;
+  // A thrower caught hand to hand fights with a knife: it can't miss, but hurts less.
+  const knife = def.ranged && d <= COMBAT.closeQuarters.within;
+  const thrown = def.ranged && !knife;
+  const hit = thrown ? rngFloat(world.rng) < hitChance(unit, d) : true;
   if (hit) {
     const bonus = def.ranged ? 1 : 1 + COMBAT.drill.damageBonus * drillShare(unit);
+    const dh =
+      terrainHeight(world.terrain, unit.pos.x, unit.pos.z) -
+      terrainHeight(world.terrain, target.pos.x, target.pos.z);
     const damage =
-      unitStat(world, unit.owner, unit.kind, 'damage') * bonus * counterBonus(unit.kind, target.kind);
+      unitStat(world, unit.owner, unit.kind, 'damage') *
+      bonus *
+      (knife ? COMBAT.closeQuarters.damage : counterBonus(unit.kind, target.kind)) *
+      highGroundFactor(dh);
     target.hp -= Math.max(1, damage - UNIT_DEFS[target.kind].armor);
   }
   world.events.push({
     type: 'attack',
     attackerId: unit.id,
     targetId: target.id,
-    ranged: def.ranged,
+    ranged: thrown,
     hit,
     from: { ...unit.pos },
     at: hit ? { ...target.pos } : missSpot(world, unit, target),
-    flight: def.ranged ? distance(unit.pos, target.pos) / COMBAT.missileSpeed : 0,
+    flight: thrown ? distance(unit.pos, target.pos) / COMBAT.missileSpeed : 0,
   });
   // A soldier that's hit (and isn't already fighting) turns on whoever hit it.
   if (fights(target) && target.task.kind !== 'attack' && !isInside(target)) {
@@ -307,7 +326,7 @@ function updateSiege(world: World, unit: Unit, b: Building): void {
   unit.cooldown = secondsToTicks(def.attackSeconds);
   const d = footprintDistance(footprint, b.pos, unit.pos) - def.radius;
   // A building is a big target: easy to hit.
-  const hit = def.ranged ? rngFloat(world.rng) < Math.min(1, hitChance(unit, d, reach) + 0.3) : true;
+  const hit = def.ranged ? rngFloat(world.rng) < Math.min(1, hitChance(unit, d) + 0.3) : true;
   const at = nearestPointOf(b, unit.pos);
   if (hit) b.damage += buildingDamage(world, unit, buildingArmor(b));
   world.events.push({
@@ -509,7 +528,6 @@ function updateGarrison(world: World, unit: Unit, task: GarrisonTask, scan: numb
   const top = terrainHeight(world.terrain, tower.pos.x, tower.pos.z) + towerHeight(tower);
   let best: Unit | undefined;
   let bestD = Infinity;
-  let bestReach = 0;
   for (const foe of world.units.values()) {
     if (!hostile(world, unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
     const reach =
@@ -519,10 +537,9 @@ function updateGarrison(world: World, unit: Unit, task: GarrisonTask, scan: numb
     if (d <= reach && d < bestD) {
       best = foe;
       bestD = d;
-      bestReach = reach;
     }
   }
-  if (best) strike(world, unit, best, bestD, bestReach);
+  if (best) strike(world, unit, best, bestD);
 }
 
 /**
@@ -552,7 +569,6 @@ function updateWallGuard(world: World, unit: Unit, task: WallGuardTask, scan: nu
   const top = terrainHeight(world.terrain, unit.pos.x, unit.pos.z) + WALLS.walkHeight;
   let best: Unit | undefined;
   let bestD = Infinity;
-  let bestReach = 0;
   for (const foe of world.units.values()) {
     if (!hostile(world, unit, foe) || foe.hp <= 0 || isInside(foe)) continue;
     const reach = def.ranged
@@ -562,10 +578,9 @@ function updateWallGuard(world: World, unit: Unit, task: WallGuardTask, scan: nu
     if (d <= reach && d < bestD) {
       best = foe;
       bestD = d;
-      bestReach = reach;
     }
   }
-  if (best) strike(world, unit, best, bestD, bestReach);
+  if (best) strike(world, unit, best, bestD);
 }
 
 /** Walks into its hall, drills until fully drilled, then comes out at the door. */

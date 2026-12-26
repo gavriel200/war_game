@@ -483,13 +483,13 @@ const UNIT_HINTS: Record<UnitKind, string> = {
   scout:
     'Right-click the map to send it out: it runs fast and sees furthest of anyone on foot, lifting the fog of war · it does not fight, keep it out of reach · on a guard post it rings the bell when it sees the enemy',
   clubman:
-    'Cheap and many: holds its own against most · right-click an enemy to fight it · idle soldiers fight what comes near · right-click the Training Yard to drill, the Throwing Range to become a slinger',
+    'Cheap and many: catches and beats throwers hand to hand · loses to horsemen · right-click an enemy to fight it · idle soldiers fight what comes near · right-click the Training Yard to drill, the Throwing Range to become a slinger',
   spearman:
-    'Beats horsemen (hits riders much harder) · loses to slingers · right-click an enemy to fight it · right-click the Throwing Range to become a javelineer (after Javelins)',
+    'Beats horsemen (hits riders much harder) and throwers hand to hand · right-click an enemy to fight it · right-click the Throwing Range to become a javelineer (after Javelins)',
   slinger:
-    'Beats soldiers on foot (falls back while it reloads) · loses to horsemen · from higher ground it reaches further · hold Ctrl to see the reach',
+    'Thins out foot soldiers from behind a line, a wall or a tower · weak hand to hand (a knife, little health): keep it behind clubmen · the further the throw, the likelier it misses · from higher ground it reaches further and hits harder · hold Ctrl to see the reach',
   javelineer:
-    'Hard hits at a shorter reach: beats spearmen, hurts horses · falls back while it reloads · loses to horsemen who catch it · hold Ctrl to see the reach',
+    'Hard hits at a shorter reach, more sure than a sling: hurts horses, beats horse slingers · weak hand to hand: keep it behind a line · loses to horsemen who catch it · hold Ctrl to see the reach',
   rider:
     'Beats slingers and javelineers (rides them down) and clubmen · loses to spearmen · right-click an enemy to charge it · drills at the Training Yard',
   horseSpearman:
@@ -562,7 +562,7 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   trainingYard:
     'The melee hall: trains clubmen, and spearmen once Wooden Spears are researched. Soldiers sent in drill and come out fighting better.',
   throwingRange:
-    'The ranged hall: clubmen sent in come out slingers, spearmen javelineers (after Javelins). Throwers drill here. Aim falls with distance; throwing downhill reaches further.',
+    'The ranged hall: clubmen sent in come out slingers, spearmen javelineers (after Javelins). Throwers drill here. Aim falls with every metre of a throw; throwing downhill reaches further and hits harder.',
   builderYard:
     'Where building is studied: Joinery, Carpentry, Masonry and Stonecraft let every building rise a level; fences and roads too. Trains builders once researched.',
   forester:

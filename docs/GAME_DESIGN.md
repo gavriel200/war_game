@@ -38,7 +38,7 @@ gathering is automated so the player thinks about empire, not micro.
 | Walkability         | Blocked: steep slopes, deep water, building/resource footprints, fences. Bodies never overlap obstacles. N shows the walkability map                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `NAV`, footprints                                                     |
 | UI                  | Resource ribbon; dock menus Build (level chips) / Research (a column per building) / People (P: everyone by job, each kind's room, click to select, idle count) / Rules (U: raids, the alarm bell, guard posts and patrols with who is on them, forest rules) / Dev (Jump in scenarios, Raiders, Unlock all). Hold Ctrl: what every building is doing, idle units, paused research, every thrower's reach. Soldiers: K guard a spot, J patrol (click points, right-click to finish). Control groups; selection panel with + Learner, + Builder, Fit a sledge, Guard/Patrol, the hall's To work / Call out                                                                                                                                              | `src/ui/`                                                             |
 
-| Combat | Soldiers fight the units and buildings of players they are at war with (not wild horses); counters, kiting and high ground in "Units and counters" below: idle ones engage what they see (people first, then buildings), the hit fight back. Every building has health (more per level, a share for a site; stone levels shrug off blows; thrown missiles do a third); destroyed ones break into rubble: 40% of their cost plus everything they held lie on the ground round the ruin as piles anyone can carry off (they linger 8 min before rotting). Builders repair damaged buildings (right-click). Guard posts and patrols go back to their post after a fight. Ranged aim 95% up to 40% of reach, 35% at the end; +5% reach per meter of drop (max +30%), uphill -15% at most. Drill in their hall: +30% damage (melee), +15% aim (ranged). Dev: Raiders, `?demo=battle` | `COMBAT`, `systems/combat.ts` |
+| Combat | Soldiers fight the units and buildings of players they are at war with (not wild horses); counters, kiting and high ground in "Units and counters" below: idle ones engage what they see (people first, then buildings), the hit fight back. Every building has health (more per level, a share for a site; stone levels shrug off blows; thrown missiles do a third); destroyed ones break into rubble: 40% of their cost plus everything they held lie on the ground round the ruin as piles anyone can carry off (they linger 8 min before rotting). Builders repair damaged buildings (right-click). Guard posts and patrols go back to their post after a fight. Ranged aim 95% out to 3 m, 6% less per metre beyond (20% at worst): longer throws miss more; +5% reach per meter of drop (max +30%), uphill -15% at most; +5% damage per metre above the target for every fighter (max +20%, -10% from below). A thrower caught hand to hand fights with a knife at half damage. Drill in their hall: +30% damage (melee), +15% aim (ranged). Dev: Raiders, `?demo=battle` | `COMBAT`, `systems/combat.ts` |
 | Raids | On in a new game (Rules tab turns them off; `?raids=0`): gentle first, growing with time. The first band (2 clubmen) sets out from the raiders' village at a random moment 38–44 minutes in, a few minutes after the best play (the militia bot) has 3 fighters, so there is slack to choose a build; bands grow 2, 3, 4, 5, 7, 9 … 18 and come every 7–10 minutes at first, 45 s sooner each wave, down to 4–5½; slingers from wave 3, spearmen from 4. They march on the town hall. Burn the village hall to end the raids | `RAIDS`, `systems/raids.ts` |
 | Alarm bell | A rule (Rules tab): Off, Near the town (enemy fighters within 18 m of any of your buildings) or Far out (36 m). When it rings, workers, miners and builders out of doors run into the nearest town hall; 6 s after the last enemy has gone the all-clear sends each back to the job it left. Soldiers and scouts never shelter. On (near) by default | `ALARM`, `systems/alarm.ts` |
 | Call to arms | The war horn (C or the Horn button): soldiers on posts, on patrol or idle answer, nearest the enemy first and only until they are 1.5x its strength (more if the band grows); with nobody near they gather at the hall. Again, or the all-clear, sends them back to their posts. The Rules tab's call-to-arms setting does the same when the bell rings. Scouts out and about shelter with the villagers |
@@ -50,33 +50,49 @@ gathering is automated so the player thinks about empire, not micro.
 
 ## Units and counters
 
-Every fighter has a job and a counter (2026-12-26, from the user's "each unit should have a job and
-counter another"). Damage is multiplied against the tag a unit counters (`bonus` in `UNIT_DEFS`,
-tags from `unitTags`: foot or mounted, melee or ranged). Throwers fall back while they reload when
-a hand-to-hand fighter is at their heels (`COMBAT.kite`), so only faster horsemen pin them down.
-Worth = wood for training, retraining and a horse (40).
+Every fighter has a job and a counter (2026-12-25, from the user's "each unit should have a job and
+counter another"), rethought 2026-12-26 ("1v1 foot should win against ranged since range should
+have less health… think about counters more"):
+
+- **Foot beats throwers hand to hand.** Throwers are lightly built (26 and 34 health) and caught
+  close they fight with a knife at half damage (`COMBAT.closeQuarters`). They step back while they
+  reload only from a chaser clearly slower than themselves (`COMBAT.kite.slower`: under 85 % of
+  their speed), so a slinger can't keep away from a clubman, but a horse slinger can from foot.
+- **Throwers earn their place behind a line, on walls, in towers and from high ground.** They are
+  cheap (a clubman retrained for 5 wood, a spearman for 10) and hit hard at range, so half clubs
+  and half slingers hold an all-club army of the same cost and beat an all-spear one.
+- **Spears stop horses; horses ride down throwers; javelins hurt horses** (and so beat horse
+  throwers).
+- **Range costs aim:** 95 % out to 3 m, then 6 % less for every metre (a sling at 12 m hits ~41 %,
+  a javelin at 9 m ~59 %, a stone from a tower's extra reach less still).
+- **High ground** gives range (throwing downhill), sight, and a small edge in every blow and throw:
+  +5 % damage per metre above the target, up to +20 % (−10 % striking uphill).
+
+Damage is multiplied against the tag a unit counters (`bonus` in `UNIT_DEFS`, tags from `unitTags`:
+foot or mounted, melee or ranged). Worth = wood for training, retraining and a horse (40).
 
 | Unit             | Worth | HP  | Dmg | Every | Reach | Armour | Speed | Sight | Counters (x damage)     | Job                                 |
 | ---------------- | ----- | --- | --- | ----- | ----- | ------ | ----- | ----- | ----------------------- | ----------------------------------- |
-| Clubman          | 30    | 60  | 6   | 1.2 s | 0.5   | 0      | 3.3   | 8     |                         | cheap all-rounder                   |
+| Clubman          | 30    | 60  | 6   | 1.2 s | 0.5   | 0      | 3.3   | 8     |                         | cheap all-rounder, catches throwers |
 | Spearman         | 40    | 70  | 8   | 1.5 s | 1.3   | 1      | 3.1   | 8     | mounted x2.5            | stops horsemen                      |
-| Slinger          | 50    | 35  | 5   | 2 s   | 12    | 0      | 3.3   | 14    | foot x2                 | thins out soldiers on foot          |
-| Javelineer       | 70    | 45  | 11  | 2.6 s | 9     | 0      | 3.2   | 12    | foot x1.6, mounted x1.8 | heavy throws, hurts horses          |
+| Slinger          | 35    | 26  | 7   | 1.6 s | 12    | 0      | 3.3   | 14    | foot x2                 | thins out foot soldiers from behind |
+| Javelineer       | 50    | 34  | 12  | 2.3 s | 9     | 0      | 3.2   | 12    | foot x1.6, mounted x1.8 | heavy throws, hurts horses          |
 | Rider            | 110   | 190 | 13  | 1.3 s | 0.7   | 2      | 5.5   | 11    | ranged x2.5             | rides down throwers                 |
 | Horse spearman   | 140   | 230 | 14  | 1.6 s | 1.6   | 3      | 5.2   | 11    | mounted x2, ranged x1.6 | heavy horse: throwers and horsemen  |
-| Horse slinger    | 140   | 110 | 8   | 2 s   | 12    | 1      | 5.2   | 15    | foot x2                 | harries foot soldiers               |
-| Horse javelineer | 170   | 150 | 17  | 2.6 s | 9     | 1      | 5.0   | 13    | foot x1.6, mounted x1.8 | rides in, throws hard               |
+| Horse slinger    | 125   | 90  | 8   | 2 s   | 12    | 1      | 5.2   | 15    | foot x2                 | harries foot soldiers (kites them)  |
+| Horse javelineer | 150   | 125 | 17  | 2.6 s | 9     | 1      | 5.0   | 13    | foot x1.6, mounted x1.8 | rides in, throws hard               |
 | Scout            | 40    | 30  | 0   |       |       | 0      | 4.6   | 16    |                         | sees furthest on foot; never fights |
 | Mounted scout    | 110   | 50  | 0   |       |       | 0      | 6.4   | 19    |                         | the fastest, sees furthest          |
 
-Duels at equal cost (420 wood a side, three seeds; `npm run trials -- duels`): spearmen beat both
-horse kinds (+74, +81); horsemen beat every thrower (+67 to +94); slingers beat foot melee (+61,
-+68); javelineers beat spearmen (+41); clubmen hold their own against most (within ±50).
-`sim/trials/duels.test.ts` keeps these counters true.
+Trials (three seeds; `npm run trials -- duels` prints all three tables): one on one, every foot
+soldier beats every thrower (+31 to +59); at equal cost (420 wood a side) spearmen beat both horse
+kinds (+74, +81), horsemen beat every thrower (+52 to +97), foot beats throwers (+45 to +69),
+javelineers beat horse slingers (+76); mixed armies: half clubs, half slingers hold all clubs (+6)
+and beat all spears (+43). `sim/trials/duels.test.ts` keeps these true.
 
-**High ground:** a thrower reaches up to 30 % further downhill (`COMBAT.downhillPerMeter`), and any
-fighter notices enemies up to 35 % further when looking down on them (`COMBAT.highSight`); towers
-add `WATCHTOWER.reachBonus` (20 %) to their crew's throws. A manned watchtower sees 22 m: its
+**More from high ground:** a thrower reaches up to 30 % further downhill (`COMBAT.downhillPerMeter`),
+and any fighter notices enemies up to 35 % further when looking down on them (`COMBAT.highSight`);
+towers add `WATCHTOWER.reachBonus` (20 %) to their crew's throws. A manned watchtower sees 22 m: its
 signal fire is lit and the town's alarm rings. Raiders battering a building turn on anyone who comes
 within 6 m (repairers, scouts) and then go back to it.
 

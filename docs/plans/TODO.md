@@ -38,10 +38,10 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 **3. Combat**
 
-- [ ] Rethink counters: one foot soldier should beat one thrower (throwers have less health); write
+- [x] Rethink counters: one foot soldier should beat one thrower (throwers have less health); write
       the reasoning down and rerun the duel matrix
-- [ ] High ground: besides range and sight, a small fighting edge (damage) for the one above
-- [ ] Range costs accuracy: the further the throw, the likelier it misses
+- [x] High ground: besides range and sight, a small fighting edge (damage) for the one above
+- [x] Range costs accuracy: the further the throw, the likelier it misses
 
 **4. Progression and the start**
 

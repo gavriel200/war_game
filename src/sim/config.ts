@@ -189,18 +189,29 @@ export const RESEARCH = {
 } as const;
 
 /**
- * Fighting (systems/combat.ts). Ranged aim: `nearAccuracy` up to
- * `nearShare` of the reach, falling to `farAccuracy` at the very end.
- * Height: every meter the thrower stands above the target adds
- * `downhillPerMeter` to the reach (up to `maxDownhill`); throwing uphill
- * takes it off (down to `maxUphill`). Drill: `seconds` inside its hall
- * make a soldier hit `damageBonus` harder (melee) or aim `aimBonus`
- * better (ranged). Missiles fly at `missileSpeed` m/s (shown only).
+ * Fighting (systems/combat.ts).
+ *
+ * Aim (user, 2026-12-26: "the more range you have the less accurate it is, so you attack from
+ * further away but may miss more"): a throw hits `aim.near` of the time out to `aim.nearDist` m,
+ * then `aim.perMeter` less for every metre beyond, never below `aim.floor`: a sling at 12 m hits
+ * about 41 %, a javelin at 9 m about 59 %, a stone from a tower's extra reach less still.
+ * Throwing downhill adds `downhillPerMeter` to the reach (up to `maxDownhill`); throwing uphill
+ * takes it off (down to `maxUphill`).
+ *
+ * High ground (user: "other than more range and sight, when you have the high ground as a soldier
+ * you get a small advantage"): every blow and throw from above does `highGround.perMeter` more
+ * damage for each metre the striker stands above the target (up to `max`), less from below.
+ *
+ * Close quarters (user: "1v1 foot should win against ranged"): a thrower caught hand to hand
+ * (`closeQuarters.within` m) fights with a knife, at `closeQuarters.damage` of its throw.
+ *
+ * Drill: `seconds` inside its hall make a soldier hit `damageBonus` harder (melee) or aim
+ * `aimBonus` better (ranged). Missiles fly at `missileSpeed` m/s (shown only).
  */
 export const COMBAT = {
-  nearAccuracy: 0.95,
-  farAccuracy: 0.35,
-  nearShare: 0.4,
+  aim: { near: 0.95, nearDist: 3, perMeter: 0.06, floor: 0.2 },
+  highGround: { perMeter: 0.05, min: -0.1, max: 0.2 },
+  closeQuarters: { within: 1.2, damage: 0.5 },
   downhillPerMeter: 0.05,
   maxDownhill: 0.3,
   maxUphill: -0.15,
@@ -210,8 +221,12 @@ export const COMBAT = {
   scanSeconds: 0.5,
   /** Melee fighters strike from this far past their reach while closing in (m). */
   meleeSlack: 0.3,
-  /** Throwers step `step` m back while reloading when a hand-to-hand fighter is within `gap` m. */
-  kite: { gap: 3.5, step: 2.5 },
+  /**
+   * Throwers step `step` m back while reloading when a hand-to-hand fighter is within `gap` m, but
+   * only from a chaser clearly slower (under `slower` of their speed: horse throwers kite foot; a slinger can't outrun a
+   * clubman, so one on one the clubman catches it).
+   */
+  kite: { gap: 3.5, step: 2.5, slower: 0.85 },
   /**
    * High ground (user: "high ground adds range and sight"): a fighter notices enemies further when
    * looking down on them, `perMeter` of its sight for every metre below it (between `min` and `max`).
@@ -356,12 +371,15 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
     drillsAt: 'trainingYard',
     bonus: { mounted: 2.5 },
   }),
-  /** Sling: the longest reach, a light stone, not much aim far out. */
+  /**
+   * Sling: the longest reach, a light stone, not much aim far out; lightly built and no fighter
+   * hand to hand (user: "range should have less health").
+   */
   slinger: soldier({
     speed: 3.3,
-    hp: 35,
-    damage: 5,
-    attackSeconds: 2,
+    hp: 26,
+    damage: 7,
+    attackSeconds: 1.6,
     range: 12,
     ranged: true,
     sight: 14,
@@ -422,9 +440,9 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
   /** Javelins: shorter reach, heavy hits. */
   javelineer: soldier({
     speed: 3.2,
-    hp: 45,
-    damage: 11,
-    attackSeconds: 2.6,
+    hp: 34,
+    damage: 12,
+    attackSeconds: 2.3,
     range: 9,
     ranged: true,
     sight: 12,
@@ -435,7 +453,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
   /** A slinger on horseback: harries from range and is gone before the foe closes in. */
   horseSlinger: soldier({
     speed: 5.2,
-    hp: 110,
+    hp: 90,
     damage: 8,
     attackSeconds: 2,
     range: 12,
@@ -448,7 +466,7 @@ export const UNIT_DEFS: Record<UnitKind, UnitDef> = {
   /** A javelineer on horseback: rides in, throws hard, rides off. */
   horseJavelineer: soldier({
     speed: 5.0,
-    hp: 150,
+    hp: 125,
     damage: 17,
     attackSeconds: 2.6,
     range: 9,
@@ -1065,8 +1083,8 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     buildSeconds: 80,
     trains: [],
     retrains: [
-      { from: 'clubman', to: 'slinger', cost: { wood: 20 }, seconds: 15 },
-      { from: 'spearman', to: 'javelineer', cost: { wood: 30 }, seconds: 20, unlock: 'javelins' },
+      { from: 'clubman', to: 'slinger', cost: { wood: 5 }, seconds: 15 },
+      { from: 'spearman', to: 'javelineer', cost: { wood: 10 }, seconds: 20, unlock: 'javelins' },
     ],
     researches: true,
     researchSlots: 1,
