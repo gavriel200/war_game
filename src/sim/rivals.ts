@@ -1,14 +1,14 @@
 /**
  * Rival towns (docs/plans/rivals-diplomacy.md, step 1; user: "see if you want to start working on
- * other AI players"): another player with its own town hall, Wood Store, three workers and groves,
+ * other AI players"): another player with its own town hall, Wood Store, three workers, groves, stone and gold,
  * played inside the sim by the scripted town's brain (ai/woodAgeBot.ts via World.bots), so it
  * gathers, builds, researches, walls itself and raises militia, and replays bit for bit.
- * Rivals are at war with everyone (diplomacy comes later).
+ * Rivals start at war with everyone (sim/relations.ts: peace, alliances). The first is warlike.
  */
 import { createWoodAgeBot } from './ai/woodAgeBot';
 import { BUILDING_DEFS } from './config';
 import { distanceSq, type Vec2 } from './core/vec2';
-import { spawnForest } from './placement';
+import { placeDeposits, spawnForest } from './placement';
 import { terrainSlope, waterDepth } from './terrain';
 import type { PlayerId } from './types';
 import { addPlayer, removeResourceNode, spawnBuilding, spawnUnit, type World } from './world';
@@ -77,6 +77,23 @@ export function addRivalTown(world: World): PlayerId | undefined {
   const out = Math.atan2(at.x, at.z);
   for (const turn of [-0.9, 0.9])
     spawnForest(world, { x: at.x + Math.sin(out + turn) * 24, z: at.z + Math.cos(out + turn) * 24 }, 9, 26);
-  world.bots.push(createWoodAgeBot(player.id, { militia: true }));
+  // Stone and a little gold within reach, as the player's start has (hall III needs stone).
+  placeDeposits(
+    world,
+    'stoneDeposit',
+    { x: at.x + Math.sin(out + Math.PI) * 22, z: at.z + Math.cos(out + Math.PI) * 22 },
+    3.5,
+    [4, 5],
+  );
+  placeDeposits(
+    world,
+    'goldDeposit',
+    { x: at.x + Math.sin(out + 2.2) * 26, z: at.z + Math.cos(out + 2.2) * 26 },
+    2.6,
+    [2, 3],
+  );
+  // Personalities: the first rival is warlike (marches on the nearest town it is at war with once
+  // clearly stronger), the others keep to themselves and defend.
+  world.bots.push(createWoodAgeBot(player.id, { militia: true, offense: n === 0 }));
   return player.id;
 }
