@@ -9,7 +9,7 @@
  * post, on patrol or standing idle at the enemy nearest the town; at the all-clear they go back
  * to their posts.
  */
-import { ALARM, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
+import { ALARM, SAFE_HOUSE, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
 import { distanceSq } from '../core/vec2';
 import type { Building, Player, Unit, UnitTask } from '../types';
 import type { Vec2 } from '../core/vec2';
@@ -224,6 +224,30 @@ function shelters(unit: Unit): boolean {
   return unit.kind === 'worker' || unit.kind === 'miner' || unit.kind === 'builder';
 }
 
+/**
+ * Where a villager shelters: the nearest finished Safe House with room (user, 2026-12-26: "a place
+ * for the people to run when there is an attack"), or else the nearest finished town hall.
+ * `taken` counts who is already sent to each Safe House this ring.
+ */
+function nearestShelter(world: World, unit: Unit, taken: Map<number, number>): Building | undefined {
+  let best: Building | undefined;
+  let bestSq = Infinity;
+  for (const b of world.buildings.values()) {
+    if (b.owner !== unit.owner || b.kind !== 'safeHouse' || !b.complete) continue;
+    if ((taken.get(b.id) ?? 0) >= SAFE_HOUSE.room) continue;
+    const d = distanceSq(b.pos, unit.pos);
+    if (d < bestSq) {
+      best = b;
+      bestSq = d;
+    }
+  }
+  if (best) {
+    taken.set(best.id, (taken.get(best.id) ?? 0) + 1);
+    return best;
+  }
+  return nearestHall(world, unit);
+}
+
 /** The nearest finished town hall of the unit's owner. */
 function nearestHall(world: World, unit: Unit): Building | undefined {
   let best: Building | undefined;
@@ -239,14 +263,19 @@ function nearestHall(world: World, unit: Unit): Building | undefined {
   return best;
 }
 
-/** Rings the bell: every villager out of doors runs into the nearest hall, remembering its job. */
+/** Rings the bell: every villager out of doors runs into the nearest shelter, remembering its job. */
 function ring(world: World, player: Player): void {
   player.sheltered = [];
+  // Who is already in each Safe House (rang before, or sent in), so none is overfilled.
+  const taken = new Map<number, number>();
+  for (const u of world.units.values())
+    if (u.owner === player.id && u.task.kind === 'rest')
+      taken.set(u.task.buildingId, (taken.get(u.task.buildingId) ?? 0) + 1);
   for (const unit of world.units.values()) {
     if (unit.owner !== player.id || !shelters(unit) || isInside(unit)) continue;
     const t = unit.task;
     if (t.kind === 'rest' || t.kind === 'train' || t.kind === 'study') continue;
-    const hall = nearestHall(world, unit);
+    const hall = nearestShelter(world, unit, taken);
     if (!hall) continue;
     const back: UnitTask = t.kind === 'idle' ? { kind: 'idle' } : structuredClone(t);
     player.sheltered.push({ unitId: unit.id, task: back });

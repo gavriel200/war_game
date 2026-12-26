@@ -763,7 +763,13 @@ export class TownLife {
     const mains = plan.streets.map((st, i) => (st.rank === 0 ? i : -1)).filter((i) => i >= 0);
     // A seeded order, so the town doesn't open them going round the clock.
     mains.sort((a, b) => hash2Unit(a, 3, 91) - hash2Unit(b, 3, 91));
-    const openMains = new Set(mains.slice(0, 1 + Math.floor(houses / 6) + (this.extraMains.get(owner) ?? 0)));
+    // A web town opens all its main streets at once, every way from the hall (user, 2026-12-26:
+    // "roads going to all directions not only one").
+    const openMains = new Set(
+      this.growth.web
+        ? mains
+        : mains.slice(0, 1 + Math.floor(houses / 6) + (this.extraMains.get(owner) ?? 0)),
+    );
     plan.streets.forEach((st, i) => {
       const laid = plan.laid[i] ?? 0;
       const start = st.points[0];

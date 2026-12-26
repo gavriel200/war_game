@@ -577,10 +577,10 @@ export const COTTAGE_STYLES: readonly CottageStyle[] = [
     shapes: MIXED_SHAPES,
     scale: 0.3,
     growth: {
-      spacing: 0.7,
+      spacing: 0.56, // closer from the start (user, 2026-12-26)
       perPoint: 2.6,
       roadStep: 1.2,
-      roadOffset: 0.36,
+      roadOffset: 0.32,
       roadPull: 10,
       neighbourPull: 6,
       gaps: 0.05,

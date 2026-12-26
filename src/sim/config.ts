@@ -252,7 +252,11 @@ export const COMBAT = {
  * Founding a town (user, 2026-12-26: the player chooses where the town stands): the hall keeps
  * this far (m) from any other town's or camp's building.
  */
-export const FOUNDING = { keepAway: 40 } as const;
+export const FOUNDING = {
+  keepAway: 40,
+  /** Room for people before the hall stands: the worker and the scout a new game starts with. */
+  campRoom: 2,
+} as const;
 
 export const POSTS = { guardRadius: 10, maxPatrolPoints: 8 } as const;
 
@@ -1321,7 +1325,27 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     // Each level: taller (more reach from the top) and room for one more thrower.
     levels: woodFirstLevels(90),
   },
+  // A Safe House (user, 2026-12-26: "a place for the people to run when there is an attack, with a
+  // lot of health so it guards the people"): the bell sends villagers to the nearest one with room
+  // (or the hall); stout as the hall itself, though small.
+  safeHouse: {
+    radius: 2.3,
+    footprint: [{ shape: 'rect', minX: -1.9, maxX: 1.9, minZ: -1.7, maxZ: 1.7 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    hp: 1400,
+    buildable: true,
+    cost: { wood: 120 },
+    buildSeconds: 60,
+    trains: [],
+    retrains: [],
+    researches: false,
+  },
 };
+
+/** How many villagers a Safe House shelters (the hall takes anyone who doesn't fit elsewhere). */
+export const SAFE_HOUSE = { room: 12 } as const;
 
 /**
  * Horses (systems/horses.ts). Wild herds graze round their pastures
@@ -1627,7 +1651,8 @@ export const STARTER_MAP = {
 export const RAIDS = {
   name: 'Raiders',
   color: 0xb83a2e,
-  firstSeconds: [2280, 2640],
+  // +60 s (2026-12-26): sites are built only once every material is in (army at 38:10 on seed 1).
+  firstSeconds: [2340, 2700],
   everySeconds: { first: [420, 600], last: [240, 330], shrink: 45 },
   /** Band size by wave (the last one repeats). */
   bands: [2, 3, 4, 5, 7, 9, 11, 13, 15, 18],

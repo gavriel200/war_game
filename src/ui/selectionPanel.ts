@@ -454,11 +454,15 @@ function buildingSheet(b: BuildingDetail, armed: boolean): string {
   const body = c
     ? `${c.materials.map((m) => bar('Brought', m.delivered, m.needed, RESOURCE_ICONS[m.resource])).join('')}
        ${bar('Built', Math.round(c.progress * 100), 100, '')}
-       <div class="sel-actions">
+       ${
+         b.enemy
+           ? ''
+           : `<div class="sel-actions">
          <button class="sel-action" data-action="addBuilder" data-building="${b.id}" ${tipAttr({ title: 'Add a builder', body: 'Sends the nearest free builder or worker (builders first).' })}>+ Worker</button>
          <span class="sel-action-note">${c.builders} builder${c.builders === 1 ? '' : 's'}</span>
          <button class="sel-action danger" data-action="cancelBuilding" data-building="${b.id}" ${tipAttr({ title: 'Cancel construction', body: 'Removes the blueprint. Materials already brought go back to storage.' })}>Cancel</button>
        </div>`
+       }`
     : `${stats(b.stats)}${insideRow(b)}${restingRow(b)}${bannerRow(b)}${upgradeRow(b)}${studyRow(b)}${filterRow(b)}${b.trains.map((t) => trainRow(b.id, t)).join('')}${queueRow(b)}${b.retrains.map((r) => retrainRow(b.id, r)).join('')}${b.fits.map((f) => fitRow(b.id, f)).join('')}${forestryRow(b)}${demolishRow(b, armed)}`;
   return `
     <div class="sel-sheet">

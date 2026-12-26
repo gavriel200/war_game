@@ -169,7 +169,9 @@ export class AmbientLife {
       const cx = wrapNear(homeX, focus.x, sky);
       const cz = wrapNear(homeZ, focus.z, sky);
       const height = focus.y + (16 + hash(f, 5) * 8) * this.reach;
-      const heading = a + (speed > 0 ? Math.PI / 2 : -Math.PI / 2);
+      // Facing the way they fly round the circle: its tangent (−sin a, cos a), turned back when
+      // the flock circles the other way (user, 2026-12-26: "check the birds' angle when they fly").
+      const heading = speed > 0 ? -a : Math.PI - a;
       for (let b = 0; b < BIRDS_PER_FLOCK; b++) {
         const i = f * BIRDS_PER_FLOCK + b;
         // A loose V behind the leader.

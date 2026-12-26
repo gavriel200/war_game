@@ -13,7 +13,24 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
-## Now: the user's notes of 2026-12-26, fifth message
+## Now: the user's notes of 2026-12-26, sixth message (in this order)
+
+- [x] Building starts only once every material is at the site
+- [x] Out of sight: land greyer; enemy people not seen are hidden (also the watchmen on towers)
+- [x] Camera: zooming out to the top-down view and back in follow the same path
+- [x] Small town round the hall: starts much closer, houses closer from the start, streets every way
+- [~] Town hall: something at the front flickers (not seen in stills; likely people at the door popping
+  between full and far figures at the usual zoom: fixed with the switch by zoom; ask if it stays)
+- [x] Trees: no health bars on every tree by default
+- [x] Low-graphics people: switch consistently with the camera's distance (everyone together, by zoom)
+- [x] Enemy buildings selected: only their information, and attack
+- [x] Bells heard at the town hall: check
+- [x] Safe House (new building): people run there in an attack (12 each, else the hall); 1400 health;
+      three looks in the lab (Stone Strongroom stands in until picked)
+- [x] Birds: their angle when flying
+- [x] People cap: a new game shows room for its 2 people
+
+## Done: the user's notes of 2026-12-26, fifth message
 
 - [x] Ctrl shows only what is on screen and seen (no edge markers, nothing in unexplored land)
 - [x] First steps: steps that build something get an "Open the Build tab" button
@@ -336,6 +353,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab pick: **Safe House** (new: Stone Strongroom, Log Blockhouse, Earth Refuge)
+- [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,
       Javelin and "A fight" on the card; not heard by Claude), Town Houses (try the Dev tab's

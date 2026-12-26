@@ -83,7 +83,9 @@ export type BuildingKind =
   /** A horse ranch: a wrangler catches wild horses; horses breed there. */
   | 'ranch'
   /** A watchtower: throwers posted inside shoot from its height. */
-  | 'watchtower';
+  | 'watchtower'
+  /** A Safe House: villagers run inside when the bell rings; very strong (sim/systems/alarm.ts). */
+  | 'safeHouse';
 
 /** A finished line structure that needs drawing as its own shape (fences). */
 /** A finished line structure's segment: fences (drawn as panels) and trenches (their dug shape). */

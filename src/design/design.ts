@@ -24,6 +24,7 @@ import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fall
 import { RUIN_STYLES, type RuinStyle } from '../render/catalog/ruins';
 import { MARKET_VARIANTS, type MarketVariant } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS, type BarbarianCampVariant } from '../render/catalog/barbarianCamps';
+import { SAFE_HOUSE_VARIANTS, type SafeHouseVariant } from '../render/catalog/safeHouses';
 import {
   MUSIC_SETS,
   type MusicSet,
@@ -104,6 +105,7 @@ export interface ActiveDesign {
   ruins: RuinStyle;
   market: MarketVariant;
   barbarianCamp: BarbarianCampVariant;
+  safeHouse: SafeHouseVariant;
   music: MusicSet;
   placeSounds: PlaceSoundStyle;
   stone: StoneDepositStyle;
@@ -174,6 +176,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     ruins: resolveVariant(RUIN_STYLES, pick('ruins')),
     market: resolveVariant(MARKET_VARIANTS, pick('market')),
     barbarianCamp: resolveVariant(BARBARIAN_CAMP_VARIANTS, pick('barbarianCamp')),
+    safeHouse: resolveVariant(SAFE_HOUSE_VARIANTS, pick('safeHouse')),
     music: resolveVariant(MUSIC_SETS, pick('music')),
     placeSounds: resolveVariant(PLACE_SOUND_STYLES, pick('placeSounds')),
     stone: resolveVariant(STONE_DEPOSIT_STYLES, pick('stone')),

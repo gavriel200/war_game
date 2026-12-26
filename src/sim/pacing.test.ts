@@ -39,7 +39,7 @@ const WINDOWS: Partial<Record<keyof Milestones, [number, number]>> = {
   firstResearch: [120, 420],
   builderYard: [240, 720],
   hallLevel2: [600, 1080],
-  quarrying: [900, 1620],
+  quarrying: [900, 1680], // +60 s: sites wait for every material (2026-12-26)
   workshop: [1020, 1740],
   hallLevel3: [1440, 2100],
   hallLevel4: [2340, 3300],

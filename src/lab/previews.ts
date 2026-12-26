@@ -35,6 +35,7 @@ import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fall
 import { RUIN_STYLES } from '../render/catalog/ruins';
 import { MARKET_VARIANTS } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
+import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
@@ -904,6 +905,18 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const group = new Group();
       group.add(v.build());
       return showcase(s, group, 1.6, 0.5);
+    }
+    case 'safeHouse': {
+      // Empty, and with people sheltering inside.
+      const v = resolveVariant(SAFE_HOUSE_VARIANTS, variantId);
+      const group = new Group();
+      [false, true].forEach((on, i) => {
+        const m = v.build(0x3a6fd8);
+        m.setSheltering(on);
+        m.root.position.x = (i - 0.5) * 5;
+        group.add(m.root);
+      });
+      return showcase(s, group, 6, 0.55);
     }
     case 'barbarianCamp': {
       // Three camps from poor to rich: the heap grows with what it holds.

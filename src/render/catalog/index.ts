@@ -8,6 +8,7 @@ import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { RUIN_STYLES } from './ruins';
 import { MARKET_VARIANTS } from './markets';
 import { BARBARIAN_CAMP_VARIANTS } from './barbarianCamps';
+import { SAFE_HOUSE_VARIANTS } from './safeHouses';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from './sounds';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
@@ -269,6 +270,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New (your note: barbarians "that don’t really build much: a small base, they gather stuff, they sometimes attack, and you get a bonus from killing them and taking their stored resources"): the small camps round the map where they keep their plunder. The heap grows with what a camp holds; burn it for a bounty and its goods.',
     variants: BARBARIAN_CAMP_VARIANTS,
+  },
+  {
+    id: 'safeHouse',
+    label: 'Safe House',
+    description:
+      'New (your note: "a place for the people to run when there is an attack, with a lot of health so it guards the people"): when the bell rings, villagers run into the nearest Safe House with room (12 each) and stay until the all-clear. Left: empty; right: people sheltering inside (door barred, slits lit). Until you pick, the first option stands in the game.',
+    variants: SAFE_HOUSE_VARIANTS,
   },
   {
     id: 'music',

@@ -5,6 +5,7 @@
  * ones, removes views whose entity is gone. Views never mutate the World.
  */
 import { ForestBatch } from './forestBatch';
+import { memoryMaterial, setMemoryLook } from './memoryLook';
 import { footprintOf } from '../sim/buildings';
 import { footprintDistance } from '../sim/footprint';
 import type { Vec2 } from '../sim/core/vec2';
@@ -29,7 +30,7 @@ import { hasTech, TECH_DEFS } from '../sim/tech';
 import { MILITIA_KINDS, type MilitiaKind } from './catalog/militia';
 import type { Trainee } from './views/hallDrill';
 import { HallDrill } from './views/hallDrill';
-import { getPlayer, type World } from '../sim/world';
+import { getPlayer, isInside, type World } from '../sim/world';
 import { type BuildingView, ConstructionView } from './views/constructionView';
 import { TURN_STEPS } from '../sim/footprint';
 import { GoldView } from './views/goldView';
@@ -89,6 +90,11 @@ export interface FrameInfo {
   hover: Hover | null;
   /** What the local player sees: enemies out of sight and unexplored land show nothing. */
   fog?: FogQuery;
+  /**
+   * How far the camera stands from what it looks at (m): when given, every person switches to
+   * the far figure or back together by it, not each by its own distance.
+   */
+  viewDistance?: number;
 }
 
 /** The fog of war as the views need it (render/fogOfWar.ts). */
@@ -113,6 +119,11 @@ export class WorldView {
    * appeared out of sight stays hidden until seen.
    */
   private readonly knownNodes = new Set<EntityId>();
+  /** Out of sight and shown greyed (render/memoryLook.ts). */
+  private readonly greyNodes = new Set<EntityId>();
+  private readonly greyBuildings = new Set<EntityId>();
+  /** Hides what stands on a building that only sight shows (watchmen on an enemy tower). */
+  private readonly outOfSight = new Map<EntityId, () => void>();
   private readonly knownBuildings = new Set<EntityId>();
   private readonly rememberedNodes = new Map<EntityId, { view: NodeView; x: number; z: number }>();
   private readonly rememberedBuildings = new Map<EntityId, { view: BuildingView; x: number; z: number }>();
@@ -148,6 +159,8 @@ export class WorldView {
    */
   private farEnter = 38;
   private farLeave = 34;
+  /** Whether the camera is far enough out that everyone is drawn as far figures (hysteresis). */
+  private farView = false;
 
   /** Where units turn into far figures and back (m from the camera). */
   setFarDistance(enter: number, leave: number): void {
@@ -268,6 +281,13 @@ export class WorldView {
         let lit = false;
         let checked = -1;
         let manned = -1;
+        // Out of sight, nobody is shown on it (user, 2026-12-26: enemy people not seen are hidden,
+        // "also on watch towers"); seen again, its real crew.
+        this.outOfSight.set(building.id, () => {
+          model.setCrew?.(0);
+          manned = -1;
+          checked = -1;
+        });
         return new ConstructionView(building, world, model.root, team, (b, w, time) => {
           model.setLevel(b.level, b.upgrade !== null);
           if (time - checked < 0.5) return;
@@ -282,6 +302,23 @@ export class WorldView {
           const now = crew > 0 && towerSeesEnemy(w, b);
           if (now !== lit) model.setSignal?.(now);
           lit = now;
+        });
+      }
+      case 'safeHouse': {
+        const model = this.design.safeHouse.build(team);
+        let sheltering = false;
+        let checked = -1;
+        return new ConstructionView(building, world, model.root, team, (b, w, time) => {
+          if (time - checked < 0.5) return;
+          checked = time;
+          let inside = false;
+          for (const u of w.units.values())
+            if (u.task.kind === 'rest' && u.task.buildingId === b.id && isInside(u)) {
+              inside = true;
+              break;
+            }
+          if (inside !== sheltering) model.setSheltering(inside);
+          sheltering = inside;
         });
       }
       case 'townHall':
@@ -464,6 +501,11 @@ export class WorldView {
     );
     const cam = f.camera.position;
     this.crowd?.begin();
+    // By the camera's zoom (user, 2026-12-26: "the low graphics people only sometimes work… make it
+    // consistent with how far the camera is"): per-person distances sat right at the switch at the
+    // usual zoom, so people near the middle popped between the two looks as they walked.
+    if (f.viewDistance !== undefined)
+      this.farView = f.viewDistance > (this.farView ? this.farLeave : this.farEnter);
     for (const unit of world.units.values()) {
       let view = this.units.get(unit.id);
       const fresh = !view;
@@ -488,7 +530,9 @@ export class WorldView {
         const dy = view.root.position.y - cam.y;
         const dz = unit.pos.z - cam.z;
         const limit = view.isFar ? this.farLeave : this.farEnter;
-        view.setFar(dx * dx + dy * dy + dz * dz > limit * limit);
+        view.setFar(
+          f.viewDistance !== undefined ? this.farView : dx * dx + dy * dy + dz * dz > limit * limit,
+        );
       } else view.setFar(false);
       if (view.isFar && this.crowd) {
         // The merged (batched) copy of the full model hangs on the unit's root, not the model:
@@ -560,6 +604,12 @@ export class WorldView {
       // A settled node keeps last frame's matrices (most trees, most of the time).
       setMatricesFrozen(view.root, view.settled === true);
       view.root.visible = this.knownNodes.has(node.id);
+      const grey = !inSight && view.root.visible;
+      if (grey !== this.greyNodes.has(node.id)) {
+        setMemoryLook(view.root, grey);
+        if (grey) this.greyNodes.add(node.id);
+        else this.greyNodes.delete(node.id);
+      }
       if (view instanceof TreeView) {
         // Still trees are drawn by the forest batch (one draw per tree shape), only those in view.
         const batched = view.batchable;
@@ -569,13 +619,18 @@ export class WorldView {
           this.cullSphere.center.set(node.pos.x, view.root.position.y + h * 0.5, node.pos.z);
           this.cullSphere.radius = h * 0.6 + 1;
           if (this.frustum.intersectsSphere(this.cullSphere))
-            this.forest.add(view.geometry, view.material, view.instanceMatrix(this.treeMatrix));
+            this.forest.add(
+              view.geometry,
+              grey ? memoryMaterial(view.material) : view.material,
+              view.instanceMatrix(this.treeMatrix),
+            );
         }
       }
     }
     for (const [id, view] of this.nodes) {
       if (!world.nodes.has(id)) {
         this.knownNodes.delete(id);
+        this.greyNodes.delete(id);
         // Gone out of sight but seen before: remembered where it stood until that place is seen.
         const at = view.root.position;
         if (f.fog && view.root.visible && !f.fog.seen(at.x, at.z)) {
@@ -628,8 +683,17 @@ export class WorldView {
       // A finished building nobody is pointing at, with nothing moving on it, keeps its matrices.
       setMatricesFrozen(view.root, building.complete && ring === 'none' && !batch.hasMovingParts);
       if (batch.changed) refreshMatrices(view.root);
-      // Enemy buildings show once you have seen them (as last seen).
+      // Enemy buildings show once you have seen them (as last seen), greyed while out of sight.
       view.root.visible = this.knownBuildings.has(building.id);
+      const grey = !inSight && view.root.visible;
+      if (grey !== this.greyBuildings.has(building.id)) {
+        setMemoryLook(view.root, grey);
+        if (grey) {
+          this.greyBuildings.add(building.id);
+          this.outOfSight.get(building.id)?.();
+        } else this.greyBuildings.delete(building.id);
+        refreshMatrices(view.root);
+      }
       const forestry = BUILDING_DEFS[building.kind].forestry;
       if (forestry) {
         let range = this.rangeRings.get(building.id);
@@ -664,6 +728,8 @@ export class WorldView {
     for (const [id, view] of this.buildings) {
       if (!world.buildings.has(id)) {
         this.knownBuildings.delete(id);
+        this.greyBuildings.delete(id);
+        this.outOfSight.delete(id);
         const at = view.root.position;
         if (f.fog && view.root.visible && !f.fog.seen(at.x, at.z)) {
           // Destroyed out of sight: still stands in memory until its place is seen again.

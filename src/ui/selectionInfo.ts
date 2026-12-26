@@ -152,6 +152,8 @@ export interface RetrainOffer {
 
 export interface BuildingDetail {
   id: EntityId;
+  /** Someone else's: shown for what it is (health, stores), with nothing to order. */
+  enemy: boolean;
   kind: BuildingKind;
   name: string;
   teamColor: string;
@@ -300,6 +302,7 @@ export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoC
   if (building) {
     const detail = buildingDetail(world, building);
     detail.banner = ctx.banner?.(building) ?? null;
+    if (building.owner !== (ctx.player ?? 0)) return { kind: 'building', building: enemyView(detail) };
     return { kind: 'building', building: detail };
   }
 
@@ -410,7 +413,10 @@ export function activityOf(world: World, unit: Unit): { activity: ActivityKind; 
       return { activity: 'moving', label: 'On patrol' };
     case 'rest':
       return task.phase === 'inside'
-        ? { activity: 'idle', label: 'Sheltering in the town hall (the bell)' }
+        ? {
+            activity: 'idle',
+            label: `Sheltering in the ${world.buildings.get(task.buildingId)?.kind === 'safeHouse' ? 'Safe House' : 'town hall'} (the bell)`,
+          }
         : { activity: 'moving', label: 'Running to shelter (the bell)' };
     case 'attackMove':
       return { activity: 'moving', label: 'Marching, ready to fight' };
@@ -586,7 +592,37 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
     'A worker sent here (right-click it) catches wild horses from the herds and leads them home. Two or more horses breed a foal every two minutes while there is room. Horses are spent on pack horses (workers, miners and builders carry three times as much) and on riders: any soldier or a scout sent here rides out faster and tougher (clubmen and scouts from the start, the others after Riding).',
   watchtower:
     'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
+  safeHouse:
+    'When the bell rings, villagers run into the nearest Safe House with room (12 each) instead of the hall, and stay there until the all-clear. Very strong walls keep them safe.',
 };
+
+/**
+ * Someone else's building (user, 2026-12-26: "no options to do stuff when selecting enemy
+ * buildings, only see its value, data, health, and attack it"): what it is, its health and stores,
+ * and no orders.
+ */
+function enemyView(d: BuildingDetail): BuildingDetail {
+  return {
+    ...d,
+    enemy: true,
+    description: 'Not yours. To attack it, select your soldiers and right-click it.',
+    health: d.health ? { ...d.health, note: '' } : null,
+    construction: d.construction ? { ...d.construction, builders: 0 } : null,
+    trains: [],
+    queue: [],
+    retrains: [],
+    fits: [],
+    filter: null,
+    resting: null,
+    inside: [],
+    banner: null,
+    upgrade: null,
+    study: null,
+    forestry: null,
+    demolish: null,
+    move: null,
+  };
+}
 
 function buildingDetail(world: World, building: Building): BuildingDetail {
   const def = BUILDING_DEFS[building.kind];
@@ -626,6 +662,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
     const { builders, materials, starved } = siteDetail(world, building, units);
     return {
       id: building.id,
+      enemy: false,
       kind: building.kind,
       name: building.line
         ? `${buildingName(building.kind)} · ${building.line.length} m`
@@ -784,6 +821,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
 
   return {
     id: building.id,
+    enemy: false,
     kind: building.kind,
     name: siteName(building.kind, building.accepts),
     teamColor: teamHex(world, owner),
