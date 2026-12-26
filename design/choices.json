@@ -369,9 +369,11 @@
     },
     "storehouse": {
       "selected": "crane-store-tower",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "crane-store-tower": "it is still cliping throught stuff please check again if neede make taller"
+      },
       "history": [
         {
           "at": "2026-11-16T22:09:55.108Z",
@@ -458,8 +460,7 @@
           "resolution": "Tower Crane III-V: the arm swings only over the open front-left of the yard, never back over the store"
         }
       ],
-      "changeSummary": "Tower Crane III-V: the arm swings only over the open front-left of the yard, never back over the store",
-      "updatedAt": "2026-12-26T11:03:47.939Z"
+      "updatedAt": "2026-12-26T11:37:19.909Z"
     },
     "miner": {
       "selected": "leather-cap-miner",
@@ -1848,10 +1849,12 @@
       "updatedAt": "2026-12-23T18:41:08.514Z"
     },
     "cottages": {
-      "selected": "tiny-hamlet",
-      "status": "review",
+      "selected": "hamlet-web-small",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "hamlet-web-small": "this is very nice but still i see a built road and the street on each other fix that - make sure the houses start building from the inside closer to where the stree started\nalso make sure it starts much closer and houses closer to each other\nand the starting streets dont all come at the same time slowly from diff places and stuff play around with this\nhouses closer to each other"
+      },
       "history": [
         {
           "at": "2026-12-23T22:02:19.437Z",
@@ -1939,8 +1942,7 @@
           "resolution": "Every street town: streets only start at the hall, a building, a built road or another street, never run alongside a built road, side streets open only where houses have reached; a built road clears any house it touches; doors square to the street. New: Web of Streets: Small and Small Timber (half the size, back to back between rings 2.6 m apart, eight kinds of house, slow improvements)"
         }
       ],
-      "updatedAt": "2026-12-26T11:03:49.763Z",
-      "changeSummary": "Every street town: streets only start at the hall, a building, a built road or another street, never run alongside a built road, side streets open only where houses have reached; a built road clears any house it touches; doors square to the street. New: Web of Streets: Small and Small Timber (half the size, back to back between rings 2.6 m apart, eight kinds of house, slow improvements)"
+      "updatedAt": "2026-12-26T11:40:06.377Z"
     },
     "motion": {
       "selected": "motion-library",
@@ -2003,7 +2005,7 @@
     },
     "ruins": {
       "selected": "marked-ground",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2027,9 +2029,32 @@
           "resolution": "The rubble is the real goods now: the piles a ruin leaves lie on its own ground (carry them off to build elsewhere and they go); no painted heaps, the beams, outline and sign stay"
         }
       ],
-      "changeSummary": "The rubble is the real goods now: the piles a ruin leaves lie on its own ground (carry them off to build elsewhere and they go); no painted heaps, the beams, outline and sign stay",
-      "updatedAt": "2026-12-26T11:03:48.855Z"
+      "updatedAt": "2026-12-26T11:36:58.853Z"
+    },
+    "music": {
+      "selected": "minstrels",
+      "status": "final",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-26T11:35:42.341Z"
+    },
+    "placeSounds": {
+      "selected": null,
+      "status": "open",
+      "notes": "naa need to find better\neach place should have its own should have like sword swing sounds chop people talking busy street etc etc\n",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-26T11:40:37.683Z"
+    },
+    "barbarianCamp": {
+      "selected": "hide-tents",
+      "status": "final",
+      "notes": "",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-26T11:36:48.940Z"
     }
   },
-  "updatedAt": "2026-12-26T11:03:49.763Z"
+  "updatedAt": "2026-12-26T11:40:38.536Z"
 }
