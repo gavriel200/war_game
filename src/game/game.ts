@@ -86,6 +86,7 @@ import { setMotionSet } from '../render/models/motionClips';
 import { advanceWind, setWindStrength } from '../render/wind';
 import { AmbientLife } from '../render/ambientLife';
 import { PostRoutes } from '../render/postRoutes';
+import { firstSteps } from '../ui/goals';
 import { hoverName } from '../ui/hoverName';
 import { TownLife } from '../render/townLife';
 import type { Vec2 } from '../sim/core/vec2';
@@ -826,6 +827,11 @@ export class Game {
     this.siteDust(dt);
     this.updatePostRoutes();
     this.updateHoverName(dt);
+    this.goalsClock += dt;
+    if (this.goalsClock >= 1) {
+      this.goalsClock = 0;
+      this.hud.setGoals(firstSteps(this.world, LOCAL_PLAYER));
+    }
     advanceWind(dt);
     this.life.update(dt, this.camera.focus);
     this.townLife.update(this.world, this.fog.enabled ? this.fog : null);
@@ -878,6 +884,9 @@ export class Game {
    * A frame with the strategic map open: the sim, input, fog and HUD run;
    * nothing 3D is posed or drawn (the map covers it), the cheapest view.
    */
+  /** Seconds since the first-steps goals were last checked. */
+  private goalsClock = 1;
+
   /** The game's end, once shown (it is shown once; the player may keep playing). */
   private outcomeShown = false;
 

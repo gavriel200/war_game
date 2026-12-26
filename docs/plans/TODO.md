@@ -309,9 +309,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 - [x] **Victory and defeat** (gameplay review 1): when a town hall falls, you win if no rival hall
       stands and lose if none of yours does; a banner offers Keep playing or New game
-- [ ] **First steps for a new player** (review 2): a short goal list for the first minutes
-- [ ] **Why each idle person is idle** (review 4): the reason on the People list, and storage full
-      kept visible on the ribbon until it clears
+- [x] **First steps for a new player** (review 2): a short goal list for the first minutes (done:
+      a First steps card under the ribbon, ticked off by play, ends at hall II)
+- [x] **Why each idle person is idle** (review 4): the reason on the People list (storage full,
+      nothing to build, standing by, no orders); the ribbon already marks a full store
 - [ ] **No endless kiting** (review 7): a thrower stops falling back after a while, or melee cuts
       corners to catch it
 

@@ -187,6 +187,9 @@ export class Hud {
   private readonly legend: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly hoverNameEl: HTMLElement;
+  private readonly goalsEl: HTMLElement;
+  private goalsHtml = '';
+  private goalsClosed = readFlag('goalsClosed');
   private hoverNameHtml = '';
   private readonly selectBox: HTMLElement;
   private readonly floaters: HTMLElement;
@@ -235,6 +238,7 @@ export class Hud {
       <div class="hud-help frame hidden" data-ref="help">${HELP_HTML}</div>
       <div class="hud-hint hidden" data-ref="hint"></div>
       <div class="hud-hovername hidden" data-ref="hoverName"></div>
+      <div class="hud-goals frame hidden" data-ref="goals"></div>
       <pre class="hud-debug frame hidden" data-ref="debug"></pre>
       <div class="hud-legend frame hidden" data-ref="legend"></div>
       <div class="hud-select-box hidden" data-ref="box"></div>
@@ -289,6 +293,13 @@ export class Hud {
     this.legend = this.ref('legend');
     this.hint = this.ref('hint');
     this.hoverNameEl = this.ref('hoverName');
+    this.goalsEl = this.ref('goals');
+    this.goalsEl.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('[data-close-goals]')) return;
+      this.goalsClosed = true;
+      writeFlag('goalsClosed');
+      this.goalsEl.classList.add('hidden');
+    });
     this.selectBox = this.ref('box');
     this.floaters = this.ref('floaters');
     this.markers = this.ref('markers');
@@ -309,6 +320,29 @@ export class Hud {
       const b = (e.target as HTMLElement).closest<HTMLElement>('.speed-btn');
       if (b) events.onSpeed(Number(b.dataset['speed']));
     });
+  }
+
+  /**
+   * First steps for a new player (ui/goals.ts): the next three goals not yet done, the one before
+   * them ticked; hidden once all are done or when closed (remembered in this browser).
+   */
+  setGoals(goals: readonly { text: string; done: boolean }[]): void {
+    const next = goals.findIndex((g) => !g.done);
+    if (this.goalsClosed || next < 0) {
+      this.goalsEl.classList.add('hidden');
+      return;
+    }
+    const shown = goals.slice(Math.max(0, next - 1), next + 3);
+    const html = `<div class="hud-goals-head"><b>First steps</b><button data-close-goals ${tipAttr({ title: 'Hide the first steps' })}>${glyph('✕')}</button></div>${shown
+      .map(
+        (g) => `<div class="hud-goal ${g.done ? 'done' : ''}">${g.done ? glyph('✔') : '•'} ${g.text}</div>`,
+      )
+      .join('')}`;
+    if (html !== this.goalsHtml) {
+      this.goalsEl.innerHTML = html;
+      this.goalsHtml = html;
+    }
+    this.goalsEl.classList.remove('hidden');
   }
 
   /** The end of the game: a banner with Keep playing and New game. */
@@ -574,4 +608,21 @@ function el(tag: string, className: string): HTMLElement {
 
 function setText(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;
+}
+
+/** A per-browser flag (a convenience: private windows may not keep it). */
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(`warGame.${key}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string): void {
+  try {
+    localStorage.setItem(`warGame.${key}`, '1');
+  } catch {
+    // Not kept: fine.
+  }
 }
