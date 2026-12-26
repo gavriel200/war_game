@@ -2065,7 +2065,7 @@
     },
     "placeSounds": {
       "selected": "work-only",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2086,8 +2086,7 @@
           "resolution": "No metal: clashes and the march are gone. A fight is now heard blow by blow, live: each weapon's swing or throw, then its landing (club knock, spear thrust, sling stone, javelin; a stone in the dirt on a miss). On the card: Club / Spear / Sling / Javelin play one blow, 'A fight' a skirmish"
         }
       ],
-      "updatedAt": "2026-12-26T13:43:29.231Z",
-      "changeSummary": "No metal: clashes and the march are gone. A fight is now heard blow by blow, live: each weapon's swing or throw, then its landing (club knock, spear thrust, sling stone, javelin; a stone in the dirt on a miss). On the card: Club / Spear / Sling / Javelin play one blow, 'A fight' a skirmish"
+      "updatedAt": "2026-12-26T14:14:00.796Z"
     },
     "barbarianCamp": {
       "selected": "hide-tents",
@@ -2098,5 +2097,5 @@
       "updatedAt": "2026-12-26T11:36:48.940Z"
     }
   },
-  "updatedAt": "2026-12-26T13:43:29.232Z"
+  "updatedAt": "2026-12-26T14:14:01.316Z"
 }

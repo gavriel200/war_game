@@ -25,6 +25,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Town Houses: a dev control for how fast the small town grows (Dev tab ×0.5–×16, `?townSpeed=`)
 - [x] Place Sounds (Work Only picked): no metal clashes or march; a fight is heard blow by blow,
       live: each weapon's swing or throw and its landing (club, spear, sling, javelin)
+- [x] Lab: Town Houses "Stages I–V" view: each hall level's finished town in turn, nothing built
+      near the hall (fullest the level allows, or the hall alone)
 
 ## Now: the user's notes of 2026-12-26, second message (in this order)
 
@@ -306,6 +308,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
+- [ ] Town Houses: with nothing built nearby every house grows behind the hall, none in front
+      (seen in the lab's Stages view): fix, or is it right? Ask the user
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,
       Javelin and "A fight" on the card; not heard by Claude), Town Houses (try the Dev tab's
       growth speed)
