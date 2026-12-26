@@ -795,7 +795,7 @@ export class Game {
     this.map = new StrategicMap(canvas, this.world, design, LOCAL_PLAYER, () => this.fog, {
       onExit: (at) => this.closeMap(at),
     });
-    this.camera.onZoomOutPastLimit = () => this.openMap();
+    this.camera.onZoomOutPastLimit = () => this.openMap(true);
     this.portrait = new PortraitRenderer(this.ctx.renderer, this.ctx.scene);
     this.picker = new Picker(this.ctx.camera, canvas, this.view, terrainMesh);
     this.input = new InputController({
@@ -1224,8 +1224,11 @@ export class Game {
     this.portrait.render(target.root, subject.kind, live, target.facing, this.time, { center, radius });
   }
 
-  /** Opens the strategic map (Tab, or zooming out past the 3D limit). */
-  openMap(): void {
+  /**
+   * Opens the strategic map (Tab: the whole land; zooming out past the 3D limit, `fromZoom`: at its
+   * closest zoom over where the camera looks, the way back in mirrors it).
+   */
+  openMap(fromZoom = false): void {
     if (this.map.open) return;
     // Corners past the horizon reach far off the land: hold the outline to the map.
     const h = this.world.terrain.playableHalfSize;
@@ -1233,7 +1236,7 @@ export class Game {
       x: Math.max(-h, Math.min(h, p.x)),
       z: Math.max(-h, Math.min(h, p.z)),
     }));
-    this.map.show();
+    this.map.show(fromZoom ? { x: this.camera.focus.x, z: this.camera.focus.z } : undefined);
     this.input.usePicker(this.map);
     this.camera.enabled = false;
     this.minimap.root.classList.add('hidden');
@@ -1242,13 +1245,13 @@ export class Game {
     this.reachRings.hide();
   }
 
-  /** Back to 3D, looking at `at` from far out (or where the camera was). */
+  /** Back to 3D, looking at `at` from as far out as 3D goes (where zooming out opened the map). */
   closeMap(at?: Vec2): void {
     if (!this.map.open) return;
     this.map.hide();
     this.input.usePicker(this.picker);
     this.camera.enabled = true;
-    if (at) this.camera.jumpTo(at, 60);
+    if (at) this.camera.jumpTo(at, Infinity);
     this.minimap.root.classList.remove('hidden');
   }
 

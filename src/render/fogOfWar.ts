@@ -173,6 +173,7 @@ export function createFogVeil(terrain: Mesh, fog: FogOfWar, style: FogStyle): Th
       origin: { value: fog.origin },
       extent: { value: fog.size * FOG_CELL },
       color: { value: new Color(style.color) },
+      exploredColor: { value: new Color(style.exploredColor ?? style.color) },
       exploredAlpha: { value: style.explored },
       unexploredAlpha: { value: style.unexplored },
       softness: { value: style.softness / fog.size },
@@ -191,7 +192,7 @@ export function createFogVeil(terrain: Mesh, fog: FogOfWar, style: FogStyle): Th
     fragmentShader: /* glsl */ `
       uniform sampler2D fogMap;
       uniform float origin, extent, exploredAlpha, unexploredAlpha, softness, drift, time, enabled;
-      uniform vec3 color;
+      uniform vec3 color, exploredColor;
       varying vec2 vWorld;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
@@ -206,14 +207,15 @@ export function createFogVeil(terrain: Mesh, fog: FogOfWar, style: FogStyle): Th
         vec2 f = texture2D(fogMap, uv).rg * 0.4
           + texture2D(fogMap, uv + vec2(s.x, 0.0)).rg * 0.15 + texture2D(fogMap, uv - vec2(s.x, 0.0)).rg * 0.15
           + texture2D(fogMap, uv + vec2(0.0, s.y)).rg * 0.15 + texture2D(fogMap, uv - vec2(0.0, s.y)).rg * 0.15;
-        float a = mix(unexploredAlpha, exploredAlpha, smoothstep(0.1, 0.9, f.g));
+        float known = smoothstep(0.1, 0.9, f.g);
+        float a = mix(unexploredAlpha, exploredAlpha, known);
         a *= 1.0 - smoothstep(0.15, 0.85, f.r);
         if (drift > 0.0) {
           float n = noise(vWorld * 0.06 + vec2(time * 0.02, time * 0.013)) * 0.6 + noise(vWorld * 0.17 - time * 0.03) * 0.4;
           a *= mix(1.0, 0.75 + n * 0.5, drift);
         }
         if (a < 0.01) discard;
-        gl_FragColor = vec4(color, clamp(a, 0.0, 1.0));
+        gl_FragColor = vec4(mix(color, exploredColor, known), clamp(a, 0.0, 1.0));
       }`,
   });
   const veil = new ThreeMesh(terrain.geometry, material);

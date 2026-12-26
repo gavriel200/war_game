@@ -11,6 +11,8 @@ export interface FogStyle extends VariantMeta {
   color: number;
   /** Opacity over explored land out of sight. */
   explored: number;
+  /** The veil's color over explored land (default: `color`): a grey washes the color out. */
+  exploredColor?: number;
   /** Opacity over land never seen. */
   unexplored: number;
   /** Soft edge width, in fog cells (2 m each). */
@@ -26,7 +28,10 @@ export const FOG_STYLES: readonly FogStyle[] = [
     description: 'Classic RTS: the unknown is near black, explored land dimmed to a dusky grey.',
     round: 1,
     color: 0x0c0d12,
-    explored: 0.5,
+    // A grey wash over land out of sight (user, 2026-12-26: "out of view needs to be even more
+    // greyed out"; was black at 0.5).
+    explored: 0.7,
+    exploredColor: 0x4a4c52,
     unexplored: 0.94,
     softness: 1.5,
     drift: 0,

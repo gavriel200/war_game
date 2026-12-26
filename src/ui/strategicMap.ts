@@ -83,12 +83,16 @@ export class StrategicMap implements PickSource {
     return this.shown;
   }
 
-  /** Opens the map: the whole land in view, centered (or on `focus` when zoomed in). */
+  /**
+   * Opens the map: the whole land in view, centered; or, coming from zooming out of the 3D view
+   * (`focus`), at its closest zoom over that spot, so zooming out and back in are one path
+   * (user, 2026-12-26: "the zoom out to top-down view and zoom in back are not the same").
+   */
   show(focus?: Vec2): void {
     this.shown = true;
     this.canvas.classList.remove('hidden');
     this.resize();
-    this.t.scale = fitScale(this.t, this.half);
+    this.t.scale = focus ? MAX_SCALE : fitScale(this.t, this.half);
     this.t.cx = focus?.x ?? 0;
     this.t.cz = focus?.z ?? 0;
     clampCenter(this.t, this.half);

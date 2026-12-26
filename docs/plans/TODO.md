@@ -16,8 +16,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 ## Now: the user's notes of 2026-12-26, sixth message (in this order)
 
 - [x] Building starts only once every material is at the site
-- [ ] Out of sight: land greyer; enemy people not seen are hidden (also the watchmen on towers)
-- [ ] Camera: zooming out to the top-down view and back in follow the same path
+- [x] Out of sight: land greyer; enemy people not seen are hidden (also the watchmen on towers)
+- [x] Camera: zooming out to the top-down view and back in follow the same path
 - [ ] Small town round the hall: starts much closer, houses closer from the start, streets every way
 - [ ] Town hall: something at the front flickers
 - [x] Trees: no health bars on every tree by default
