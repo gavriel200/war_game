@@ -67,6 +67,12 @@ isn't finished.
   open the game menu. Keep that order (the capture listener in `game.ts` decides "nothing to
   cancel").
 
+## Sounds
+
+UI sounds are synthesized (`ui/sounds.ts`): a click for buttons and orders, a two-note alert for
+warnings (at most every 1.5 s), the war horn, a chime when a building or topic is done. Volume:
+Settings → Sounds (Off, 25 %, 50 %, 100 %). A new sound goes there, not as a file.
+
 ## 3. Look rules (don't look like a web page)
 
 The user chooses every look in the Design Lab (CLAUDE.md, options first). Within the chosen

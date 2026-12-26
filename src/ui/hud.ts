@@ -20,6 +20,7 @@ import type { SelectionInfo } from './selectionInfo';
 import { type PanelAction, SelectionPanel } from './selectionPanel';
 import { installTooltips, setTip, tipAttr } from './tooltip';
 import { GameMenu, type GameMenuEvents } from './gameMenu';
+import { play } from './sounds';
 import type { PlayerSettings } from './settings';
 
 export interface ResourceReading {
@@ -191,6 +192,7 @@ export class Hud {
   private readonly hint: HTMLElement;
   private readonly hoverNameEl: HTMLElement;
   private readonly goalsEl: HTMLElement;
+  private lastAlertSound = -1e9;
   private goalsHtml = '';
   private goalsClosed = readFlag('goalsClosed');
   private hoverNameHtml = '';
@@ -299,6 +301,10 @@ export class Hud {
     this.hint = this.ref('hint');
     this.hoverNameEl = this.ref('hoverName');
     this.goalsEl = this.ref('goals');
+    // Buttons in the HUD click.
+    this.root.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button')) play('click');
+    });
     this.goalsEl.addEventListener('click', (e) => {
       if (!(e.target as HTMLElement).closest('[data-close-goals]')) return;
       this.goalsClosed = true;
@@ -576,6 +582,11 @@ export class Hud {
 
   /** A short framed message at the top of the screen that fades out by itself. */
   notify(html: string, kind: NoticeKind = 'info'): void {
+    // A warning sounds (at most every 1.5 s, so a battle doesn't ring on and on).
+    if (kind === 'warn' && performance.now() - this.lastAlertSound > 1500) {
+      this.lastAlertSound = performance.now();
+      play('alert');
+    }
     const node = el('div', `hud-toast toast-${kind}`);
     node.innerHTML = `<span class="toast-icon">${NOTICE_ICONS[kind]}</span><span>${html}</span>`;
     node.addEventListener('animationend', () => node.remove());
