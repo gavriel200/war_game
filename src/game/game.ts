@@ -878,6 +878,36 @@ export class Game {
    * A frame with the strategic map open: the sim, input, fog and HUD run;
    * nothing 3D is posed or drawn (the map covers it), the cheapest view.
    */
+  /** The game's end, once shown (it is shown once; the player may keep playing). */
+  private outcomeShown = false;
+
+  /**
+   * Victory or defeat (gameplay review: "no way to win or lose"): when a town hall falls, the
+   * local player wins if no rival town hall stands, and loses if none of theirs does.
+   */
+  private checkOutcome(): void {
+    if (this.outcomeShown) return;
+    let mine = 0;
+    let rivals = 0;
+    for (const b of this.world.buildings.values()) {
+      if (b.kind !== 'townHall') continue;
+      if (b.owner === LOCAL_PLAYER) mine++;
+      else rivals++;
+    }
+    if (mine > 0 && rivals > 0) return;
+    this.outcomeShown = true;
+    this.loop.paused = true;
+    this.hud.showOutcome(
+      mine === 0
+        ? { win: false, title: 'Defeat', body: 'Your town hall has fallen.' }
+        : { win: true, title: 'Victory', body: 'No rival town hall still stands: the land is yours.' },
+      () => {
+        this.loop.paused = false;
+      },
+      () => this.openGameMenu('newgame'),
+    );
+  }
+
   /** How long the cursor has rested on the same thing, and which. */
   private hoverKey = '';
   private hoverFor = 0;
@@ -1293,6 +1323,7 @@ export class Game {
           `<b>Raiders!</b> A band of ${event.size} has set out from the village in the south-east (raid ${event.wave})`,
           'warn',
         );
+      if (event.type === 'buildingDestroyed' && event.kind === 'townHall') this.checkOutcome();
       if (event.type === 'buildingDestroyed') {
         this.effects.puff(event.pos, 1.2, 0x8a7a62);
         this.effects.puff({ x: event.pos.x + 0.8, z: event.pos.z - 0.6 }, 0.6, 0x6a5a48);

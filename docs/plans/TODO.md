@@ -187,8 +187,8 @@ Detail and the reasoning for each group: [notes-2026-12-25.md](notes-2026-12-25.
 
 **I. Gameplay review**
 
-- [ ] Play through the game and list what is still missing or weak (written to a plan, then into
-      this list)
+- [x] Play through the game and list what is still missing or weak: [gameplay-review-2026-12-26.md](gameplay-review-2026-12-26.md);
+      its items are in Next (victory and defeat done)
 
 ## Earlier notes (2026-12-24 and before)
 
@@ -306,6 +306,14 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       soldiers from the outfit kit once armour upgrades are designed
 
 ## Next
+
+- [x] **Victory and defeat** (gameplay review 1): when a town hall falls, you win if no rival hall
+      stands and lose if none of yours does; a banner offers Keep playing or New game
+- [ ] **First steps for a new player** (review 2): a short goal list for the first minutes
+- [ ] **Why each idle person is idle** (review 4): the reason on the People list, and storage full
+      kept visible on the ribbon until it clears
+- [ ] **No endless kiting** (review 7): a thrower stops falling back after a while, or melee cuts
+      corners to catch it
 
 0. [ ] Engine steps from [engine-review.md](engine-review.md), in order: profile combat (chase and
        strike costs) and fix the biggest; trees as InstancedMesh; middle-distance people instanced

@@ -311,6 +311,25 @@ export class Hud {
     });
   }
 
+  /** The end of the game: a banner with Keep playing and New game. */
+  showOutcome(o: { win: boolean; title: string; body: string }, onKeep: () => void, onNew: () => void): void {
+    const el = document.createElement('div');
+    el.className = `hud-outcome frame ${o.win ? 'win' : 'loss'}`;
+    el.innerHTML = `<div class="hud-outcome-title">${o.title}</div><p>${o.body}</p>
+      <div class="hud-outcome-actions"><button class="gm-btn" data-keep>Keep playing</button><button class="gm-btn" data-new>New game</button></div>`;
+    el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-keep]')) {
+        el.remove();
+        onKeep();
+      } else if (t.closest('[data-new]')) {
+        el.remove();
+        onNew();
+      }
+    });
+    this.root.appendChild(el);
+  }
+
   /** The hover name next to the cursor (null hides it). */
   setHoverName(label: { title: string; line: string } | null, x = 0, y = 0): void {
     if (!label) {

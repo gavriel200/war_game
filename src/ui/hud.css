@@ -3099,3 +3099,36 @@ body.no-tips .tip {
       0 0 18px rgba(255, 211, 107, 0.7);
   }
 }
+
+/* The end of the game (victory or defeat). */
+.hud-outcome {
+  position: fixed;
+  top: 28%;
+  left: 50%;
+  z-index: 40;
+  min-width: 340px;
+  padding: 22px 30px 20px;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.hud-outcome-title {
+  margin-bottom: 6px;
+  font: 700 34px var(--serif);
+  letter-spacing: 1px;
+}
+
+.hud-outcome.win .hud-outcome-title {
+  color: var(--brass-hi);
+}
+
+.hud-outcome.loss .hud-outcome-title {
+  color: #e0714a;
+}
+
+.hud-outcome-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
