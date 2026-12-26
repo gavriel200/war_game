@@ -175,7 +175,8 @@ const HELP_HTML = `
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
     <dt><kbd>.</kbd> Idle</dt><dd>Select the next idle villager and look at it</dd>
     <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · one step back: leave placing / close a menu / deselect, then the game menu</dd>
-    <dt><kbd>F10</kbd> · ☰</dt><dd>Game menu: pause, settings (graphics, panel size, camera), controls, new game (your color, banner, symbol)</dd>
+    <dt><kbd>F10</kbd> · ☰</dt><dd>Game menu: pause, save and load games, settings (graphics, panel size, camera), controls, new game (your color, banner, symbol)</dd>
+    <dt><kbd>F6</kbd></dt><dd>Quick save (Load game in the menu lists it; the game also autosaves every 3 minutes)</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
     <dt>Right-click a wall-walk</dt><dd>With soldiers selected: they go up and stand guard on it (throwers reach further from the height)</dd>
     <dt><kbd>C</kbd></dt><dd>War horn: call soldiers to arms (only as many as the enemy near needs); again to send them back to their posts</dd>

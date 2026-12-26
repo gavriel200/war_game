@@ -18,6 +18,20 @@ export interface GameMenuEvents {
   /** A graphics preset id from `GameMenuState.graphicsOptions`. */
   onGraphics: (id: string) => void;
   onFps: (on: boolean) => void;
+  /** Save the game: over the save `id`, or as a new one (null). */
+  onSave: (id: string | null) => void;
+  /** Load the save `id` (the page reloads into it). */
+  onLoad: (id: string) => void;
+  onDeleteSave: (id: string) => void;
+}
+
+/** A save as the menu lists it. */
+export interface SaveRow {
+  id: string;
+  kind: 'manual' | 'quick' | 'auto';
+  name: string;
+  savedAt: number;
+  gameSeconds: number;
 }
 
 export interface GameMenuState {
@@ -26,6 +40,8 @@ export interface GameMenuState {
   graphicsOptions: readonly { id: string; label: string; note: string }[];
   fps: boolean;
   arms: ArmsMenu;
+  /** The saves, newest first (null while they are being read). */
+  saves: readonly SaveRow[] | null;
 }
 
 /** The New game page: the arms being chosen, with pictures the game paints. */
@@ -40,7 +56,7 @@ export interface ArmsMenu {
   readonly first: boolean;
 }
 
-type Page = 'main' | 'settings' | 'controls' | 'newgame';
+type Page = 'main' | 'settings' | 'controls' | 'newgame' | 'save' | 'load';
 
 const PAN_LABELS: Record<PanSpeed, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
 
@@ -76,9 +92,23 @@ export class GameMenu {
     this.root.classList.add('hidden');
   }
 
+  /** The saves were read (or changed): the save and load pages list them. */
+  setSaves(saves: readonly SaveRow[]): void {
+    if (!this.state) return;
+    this.state.saves = saves;
+    if (this.isOpen) this.draw();
+  }
+
   /** Shows a page by name (dev links: `?menu=settings`); unknown names stay on the main page. */
   showPage(name: string): void {
-    if (name === 'settings' || name === 'controls' || name === 'newgame') this.page = name;
+    if (
+      name === 'settings' ||
+      name === 'controls' ||
+      name === 'newgame' ||
+      name === 'save' ||
+      name === 'load'
+    )
+      this.page = name;
     else if (name === 'restart') this.page = 'newgame';
     this.draw();
   }
@@ -101,7 +131,9 @@ export class GameMenu {
           ? settingsHtml(s)
           : this.page === 'controls'
             ? `${headHtml('Controls')}<div class="gm-scroll gm-controls">${this.controlsHtml}</div>${backHtml()}`
-            : newGameHtml(s.arms);
+            : this.page === 'save' || this.page === 'load'
+              ? savesHtml(this.page, s.saves)
+              : newGameHtml(s.arms);
   }
 
   private onClick(e: MouseEvent): void {
@@ -123,6 +155,15 @@ export class GameMenu {
         break;
       case 'newgame':
         this.events.onNewGame(s.arms.arms);
+        return;
+      case 'save':
+        this.events.onSave(value ? value : null);
+        return;
+      case 'load':
+        if (value) this.events.onLoad(value);
+        return;
+      case 'delsave':
+        if (value) this.events.onDeleteSave(value);
         return;
       case 'armscolor':
         s.arms = this.events.armsMenu({ ...s.arms.arms, color: Number(value) });
@@ -185,12 +226,60 @@ function mainHtml(): string {
   return `${headHtml('Game Paused')}
     <div class="gm-list">
       <button class="gm-btn gm-primary" data-gm="resume">Resume <kbd>Esc</kbd></button>
+      <button class="gm-btn" data-gm="page:save">Save game <kbd>F6</kbd></button>
+      <button class="gm-btn" data-gm="page:load">Load game</button>
       <button class="gm-btn" data-gm="page:settings">Settings</button>
       <button class="gm-btn" data-gm="page:controls">Controls</button>
       <a class="gm-btn" href="/lab.html" target="_blank">Design Lab</a>
       <span class="gm-gap"></span>
       <button class="gm-btn gm-danger" data-gm="page:newgame">New game</button>
     </div>`;
+}
+
+const SAVE_KIND: Record<SaveRow['kind'], string> = { manual: '', quick: 'Quick save', auto: 'Autosave' };
+
+/** "14:05" of game time, or "1:14:05". */
+function clock(seconds: number): string {
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+}
+
+/** When it was saved, in this browser's words ("today 18:04", "3 Jan 09:12"). */
+function when(ms: number): string {
+  const d = new Date(ms);
+  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString()
+    ? `today ${time}`
+    : `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${time}`;
+}
+
+/** Save game: a new save or over one of yours. Load game: every save, quick and auto too. */
+function savesHtml(page: 'save' | 'load', saves: readonly SaveRow[] | null): string {
+  const list = (saves ?? []).filter((r) => page === 'load' || r.kind === 'manual');
+  const rows = list
+    .map((r) => {
+      const tag = SAVE_KIND[r.kind] ? `<span class="gm-save-tag">${SAVE_KIND[r.kind]}</span>` : '';
+      const act =
+        page === 'save'
+          ? `<button class="gm-btn gm-small" data-gm="save:${r.id}">Save over</button>`
+          : `<button class="gm-btn gm-small gm-primary" data-gm="load:${r.id}">Load</button>`;
+      return `<div class="gm-save"><div class="gm-save-name">${tag}${r.name}<small>Game time ${clock(r.gameSeconds)} · saved ${when(r.savedAt)}</small></div>${act}<button class="gm-btn gm-small" data-gm="delsave:${r.id}" title="Delete this save">✕</button></div>`;
+    })
+    .join('');
+  const empty =
+    saves === null
+      ? '<p class="gm-note">Reading your saves…</p>'
+      : list.length === 0
+        ? `<p class="gm-note">${page === 'save' ? 'No saves yet.' : 'No saves yet: save from this menu or press F6.'}</p>`
+        : '';
+  const top =
+    page === 'save'
+      ? '<button class="gm-btn gm-primary" data-gm="save:">Save as a new game</button>'
+      : '<p class="gm-note">Loading leaves this game (save it first to keep it).</p>';
+  return `${headHtml(page === 'save' ? 'Save game' : 'Load game')}<div class="gm-list">${top}</div><div class="gm-scroll gm-saves">${empty}${rows}</div>${backHtml()}`;
 }
 
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;

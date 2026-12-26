@@ -62,7 +62,9 @@ isn't finished.
 - **Taken:** `B T P U` dock · `C` war horn · `X K J L M G H N` actions/toggles · `Space Tab . Backspace` ·
   `1`–`9` groups (or build cards while Build is open) · `F1 F10 Esc` · `` ` `` debug.
 - **Z** (while placing a building): turn it a quarter turn (Shift+Z back).
-- **Free:** `V Y I O` and `F2`–`F9`. A future command-card grid (AoE IV style) needs a
+- **F6**: quick save (one slot; Load game lists it). The game menu has Save game and Load game;
+  an autosave every 3 minutes of play.
+- **Free:** `V Y I O`, `F2`–`F5` and `F7`–`F9`. A future command-card grid (AoE IV style) needs a
   remap of camera rotate/tilt: **ask the user** before moving camera keys.
 - Esc means "back one step": drop a line in progress → leave placing → close a menu → deselect →
   open the game menu. Keep that order (the capture listener in `game.ts` decides "nothing to

@@ -2818,6 +2818,51 @@ body.no-tips .tip {
   overflow-y: auto;
 }
 
+/* Save and Load game: one row per save. */
+.gm-saves {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  margin-top: 10px;
+}
+
+.gm-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--brass-dim);
+  border-radius: calc(6px * var(--round));
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.gm-save-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.gm-save-name small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.gm-save-tag {
+  margin-right: 6px;
+  color: var(--brass-hi);
+  font: 700 10.5px var(--display);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.gm-btn.gm-small {
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
 .gm-section {
   margin: 12px 0 6px;
   padding-bottom: 3px;

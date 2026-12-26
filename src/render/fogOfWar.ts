@@ -113,6 +113,16 @@ export class FogOfWar {
     return k >= 0 && this.visible[k] === 1;
   }
 
+  /** The land ever seen, as a copy (for a saved game). */
+  exploredCells(): Uint8Array {
+    return this.explored.slice();
+  }
+
+  /** Back to a saved game's explored land (ignored if the grid size differs). */
+  restoreExplored(cells: Uint8Array): void {
+    if (cells.length === this.explored.length) this.explored.set(cells);
+  }
+
   /** Whether the player has ever seen (x, z). */
   wasSeen(x: number, z: number): boolean {
     if (!this.enabled) return true;

@@ -93,6 +93,9 @@ import { type AlertArrow, Hud, type MarkerLabel, type ResourceReading } from '..
 import { computeHighlights, type Highlight, type HighlightKind } from '../ui/highlights';
 import { edgeMarkers, onScreen, type ProjectedMark, type ViewRect } from '../ui/edgeMarkers';
 
+/** Real seconds of play between autosaves. */
+const AUTOSAVE_SECONDS = 180;
+
 /** What one off-screen mark is called when it has no label of its own. */
 const HIGHLIGHT_NAMES: Record<HighlightKind, string> = {
   idle: 'idle',
@@ -121,6 +124,8 @@ import { AmbientLife } from '../render/ambientLife';
 import { DayNight } from '../render/dayNight';
 import { PostRoutes } from '../render/postRoutes';
 import { firstSteps, type GoalFocus } from '../ui/goals';
+import { saveWorld } from '../sim/save';
+import { deleteSave, listSaves, loadOnReload, type SaveKind, writeSave } from './saves';
 import { hoverName } from '../ui/hoverName';
 import { play, setVolume } from '../ui/sounds';
 import { TownLife } from '../render/townLife';
@@ -638,6 +643,14 @@ export class Game {
             if (isGraphicsQuality(id)) this.setGraphicsQuality(id);
           },
           onFps: (on) => this.setFpsMeter(on),
+          onSave: (id) => void this.saveGame('manual', id),
+          onLoad: (id) => loadOnReload(id),
+          onDeleteSave: (id) => {
+            deleteSave(id).then(
+              () => this.refreshSaves(),
+              () => undefined,
+            );
+          },
         },
         onTownSpeed: (speed) => this.setTownSpeed(speed),
         onDevCheat: (cheat) => {
@@ -975,6 +988,14 @@ export class Game {
     this.updateSound(dt);
     this.updateTaskIcons();
     this.goalsClock += dt;
+    // Autosave every few minutes of play (one slot, replaced each time).
+    if (!this.loop.paused && this.world.tick > 0) {
+      this.sinceAutosave += dt;
+      if (this.sinceAutosave >= AUTOSAVE_SECONDS) {
+        this.sinceAutosave = 0;
+        void this.saveGame('auto');
+      }
+    }
     if (this.goalsClock >= 1) {
       this.goalsClock = 0;
       this.hud.setGoals(firstSteps(this.world, LOCAL_PLAYER));
@@ -2159,9 +2180,61 @@ export class Game {
       })),
       fps: this.fpsMeter,
       arms: this.armsMenu(this.arms, this.firstArms),
+      saves: null,
     });
     if (page) this.hud.gameMenu.showPage(page);
+    this.refreshSaves();
   }
+
+  /** Reads the saves for the menu's Save and Load pages. */
+  private refreshSaves(): void {
+    listSaves().then(
+      (list) => this.hud.gameMenu.setSaves(list),
+      () => this.hud.gameMenu.setSaves([]),
+    );
+  }
+
+  /**
+   * Saves the game (user, 2026-12-26: "make a concept of saves in the game"): the whole world
+   * (sim/save.ts), the camera and the land explored, into `id` (or a new save).
+   */
+  async saveGame(kind: SaveKind, id: string | null = null): Promise<void> {
+    const text = saveWorld(this.world, {
+      camera: this.camera.view,
+      explored: this.fog.exploredCells(),
+    });
+    const hall = hallLevel(this.world, LOCAL_PLAYER);
+    const people = [...this.world.units.values()].filter((u) => u.owner === LOCAL_PLAYER).length;
+    const name = `${hall > 0 ? `Town hall ${roman(hall)}` : 'Founding'} · ${people} people`;
+    try {
+      await writeSave(
+        {
+          id: id ?? (kind === 'manual' ? `save-${Date.now()}` : kind),
+          kind,
+          name,
+          savedAt: Date.now(),
+          gameSeconds: this.world.tick * TICK_SECONDS,
+        },
+        text,
+      );
+      if (kind !== 'auto') this.hud.notify('Game saved', 'done');
+    } catch {
+      this.hud.notify('The game could not be saved here', 'warn');
+    }
+    if (this.hud.gameMenu.isOpen) this.refreshSaves();
+  }
+
+  /** Back to a loaded save's camera and explored land (main.ts, after `loadWorld`). */
+  restoreSaved(extra: Record<string, unknown>): void {
+    const cam = extra['camera'] as Parameters<CameraController['restoreView']>[0] | undefined;
+    if (cam) this.camera.restoreView(cam);
+    const explored = extra['explored'];
+    if (explored instanceof Uint8Array) this.fog.restoreExplored(explored);
+    this.hud.notify('Game loaded', 'done');
+  }
+
+  /** Seconds of play since the last autosave. */
+  private sinceAutosave = 0;
 
   closeGameMenu(): void {
     this.hud.gameMenu.close();
@@ -2266,6 +2339,11 @@ export class Game {
         break;
       case 'F1':
         this.hud.toggleHelp();
+        e.preventDefault();
+        break;
+      case 'F6':
+        // Quick save (one slot; the Load game page lists it).
+        void this.saveGame('quick');
         e.preventDefault();
         break;
       case 'Backquote':

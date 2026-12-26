@@ -29,7 +29,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Fog memory: trees, stones and other players' buildings out of sight stay as last seen (cut or
       destroyed meanwhile: still shown until you look again; new ones hidden until seen)
 - [x] Turn a building while placing it (Z quarter turns, Shift+Z back; also when moving one)
-- [ ] Saves: save and load games
+- [x] Saves: Save game / Load game in the game menu, quick save F6, autosave every 3 minutes (kept in
+      this browser, compressed; a loaded game plays on exactly as saved)
 
 ## Done: the user's notes of 2026-12-26, third message
 
