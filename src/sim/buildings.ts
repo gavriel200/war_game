@@ -225,13 +225,15 @@ export function traineesAt(world: World, building: Building): TraineeInfo[] {
 
 /**
  * Full health of a building as it stands: its def's health, more for every
- * level; a site only for the share built so far (BUILDING_COMBAT).
+ * level; a site only a little (BUILDING_COMBAT.siteShare, siteHealth).
  */
 export function buildingMaxHp(building: Building): number {
   const def = BUILDING_DEFS[building.kind];
   const full = def.hp * (1 + BUILDING_COMBAT.levelHp * (building.level - 1));
   if (building.complete) return full;
-  return full * Math.max(BUILDING_COMBAT.siteShare, buildFraction(building));
+  // A site is scaffolding and stacked materials (user, 2026-12-26: "a building not yet built
+  // shouldn't have health, or a lot less"): half the health of the share built, a little at least.
+  return full * Math.max(BUILDING_COMBAT.siteShare, buildFraction(building) * BUILDING_COMBAT.siteHealth);
 }
 
 /** Health left (0 when destroyed). */

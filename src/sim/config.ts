@@ -1384,14 +1384,17 @@ export const WATCHTOWER = {
 /**
  * Buildings under attack (systems/combat.ts). A building's health is its
  * def's `hp`, plus `levelHp` of it for every level above I; a site has
- * health for the share built (at least `siteShare`). Stone levels shrug off
+ * `siteHealth` of the share built (at least `siteShare`), and when pulled down leaves just
+ * what was delivered to it. Stone levels shrug off
  * blows: `armor` is taken off every hit at each level (IV and V). Thrown
  * stones and javelins do `rangedShare` of their damage to buildings. A
  * builder repairs `repairPerBuildRate` health a second at build rate 1.
  */
 export const BUILDING_COMBAT = {
   levelHp: 0.4,
-  siteShare: 0.15,
+  siteShare: 0.05,
+  /** A site's health: this share of the built part's (scaffolding is easy to pull down). */
+  siteHealth: 0.5,
   armor: [0, 0, 1, 3, 5],
   rangedShare: 0.35,
   repairPerBuildRate: 6,

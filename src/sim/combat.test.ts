@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { traineesAt } from './buildings';
 import { enqueueCommand } from './commands';
-import { COMBAT, UNIT_DEFS } from './config';
+import { COMBAT, UNIT_DEFS, WALLS, WATCHTOWER } from './config';
 import { worldChecksum } from './checksum';
-import { hitChance, highGroundFactor, nearestEnemy, reachFrom } from './systems/combat';
+import { hitChance, highGroundFactor, nearestEnemy, reachFrom, standingHeight } from './systems/combat';
 import { terrainHeight } from './terrain';
 import { createTestWorld, runTicks, runUntil, stockpile } from './testUtils';
 import { addPlayer, isInside, spawnBuilding, spawnUnit } from './world';
@@ -55,6 +55,18 @@ describe('combat', () => {
     expect(hitChance(s, UNIT_DEFS.slinger.range)).toBeLessThan(hitChance(s, UNIT_DEFS.javelineer.range));
     expect(hitChance(s, UNIT_DEFS.slinger.range)).toBeCloseTo(0.41);
     expect(hitChance(s, 60)).toBeCloseTo(COMBAT.aim.floor);
+  });
+
+  it('a wall-walk or a tower deck is high ground too', () => {
+    const world = setup();
+    const s = spawnUnit(world, 'slinger', 0, { x: 0, z: 0 });
+    expect(standingHeight(world, s)).toBe(0);
+    s.task = { kind: 'wallGuard', spot: { x: 0, z: 0 }, foot: { x: 0, z: 1 }, phase: 'onWall' };
+    expect(standingHeight(world, s)).toBe(WALLS.walkHeight);
+    const tower = spawnBuilding(world, 'watchtower', 0, { x: 8, z: 8 });
+    s.task = { kind: 'garrison', buildingId: tower.id, phase: 'inside' };
+    expect(standingHeight(world, s)).toBe(WATCHTOWER.height[0]);
+    expect(highGroundFactor(standingHeight(world, s))).toBeGreaterThan(1);
   });
 
   it('strikes from higher ground hit harder, from below softer', () => {

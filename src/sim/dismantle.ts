@@ -24,7 +24,8 @@ import { removeBuilding, resumeWork, type World } from './world';
 
 /** What it took to build: its cost plus every level it has. */
 export function investedCost(building: Building): Cost {
-  return buildCost(building);
+  // A site holds only what was brought to it so far.
+  return building.complete ? buildCost(building) : { ...building.delivered };
 }
 
 /** Orders paid for but not finished: the training queue, research, and what was delivered for an upgrade. */
