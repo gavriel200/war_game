@@ -117,13 +117,14 @@ function villagerGeometries(): ReturnType<typeof mergeParts>[] {
 /** The child is the fourth kind, drawn smaller. */
 const CHILD = 3;
 
-const MAX_HOUSES_PER_TOWN = 80;
+const MAX_HOUSES_PER_TOWN = 140;
 /**
  * The hall's level caps the town (user, 2026-12-26: "the small town around the base should start
  * very slow and have a limit based on the number of buildings and the base level, both in size and
  * in number of houses"): at most this many houses, and streets out to this far (m), per hall level.
  */
-const HOUSE_CAP = [0, 6, 14, 26, 44, 70] as const;
+// User, 2026-12-26 (on the lab's Stages view): "make the fullest even more".
+const HOUSE_CAP = [0, 6, 16, 34, 64, 120] as const;
 const REACH_CAP = [0, 12, 18, 26, 36, 46] as const;
 /** Metres a street grows per game second (user: "the roads should grow, not just appear"). */
 const STREET_GROW = 0.5;
@@ -809,6 +810,23 @@ export class TownLife {
         if (h.owner === owner && (h.x - p.x) ** 2 + (h.z - p.z) ** 2 < 3.2 * 3.2) near++;
       // From where its street begins outward (user: "houses start building from the inside,
       // closer to where the street started").
+      // A web town fills ring by ring on every side at once (user: "why only one side is growing,
+      // all of them should grow from within"): how far from the hall comes first, the neighbours
+      // only a little (a strong pull kept one side growing and the rest empty).
+      if (this.growth.web) {
+        const score =
+          Math.hypot(p.x - plan.center.x, p.z - plan.center.z) +
+          p.rank * 0.6 +
+          hash2Unit(p.x * 7, p.z * 13, world.seed) * 1.2 -
+          Math.min(2, near) * 0.3;
+        if (score >= bestScore) continue;
+        const clear = Math.min(1, this.growth.roadOffset * 0.9);
+        if (streetDistSq(plan.streets, p.x, p.z) < clear * clear) continue;
+        if (!this.tryKey(world, p.key, p.x, p.z)) continue;
+        bestScore = score;
+        best = this.spotAt(p.key, p.x, p.z, p.yaw, Math.round(p.x * 13 + p.z * 7), p.rank);
+        continue;
+      }
       const score =
         p.along * 0.5 +
         p.onStreet * 1.5 +
