@@ -73,10 +73,15 @@ export function addRivalTown(world: World): PlayerId | undefined {
   store.accepts = ['wood'];
   const front = at.z + BUILDING_DEFS.townHall.radius + 2.5;
   for (const x of [-1.4, 0, 1.4]) spawnUnit(world, 'worker', player.id, { x: at.x + x, z: front });
-  // Two groves of its own, out from the middle.
+  // Four groves of its own round it (the player's start has a dozen forests within reach).
   const out = Math.atan2(at.x, at.z);
-  for (const turn of [-0.9, 0.9])
-    spawnForest(world, { x: at.x + Math.sin(out + turn) * 24, z: at.z + Math.cos(out + turn) * 24 }, 9, 26);
+  for (const [turn, d] of [
+    [-0.9, 24],
+    [0.9, 24],
+    [-2.0, 30],
+    [2.0, 30],
+  ] as const)
+    spawnForest(world, { x: at.x + Math.sin(out + turn) * d, z: at.z + Math.cos(out + turn) * d }, 9, 28);
   // Stone and a little gold within reach, as the player's start has (hall III needs stone).
   placeDeposits(
     world,
