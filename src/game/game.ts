@@ -81,7 +81,7 @@ import {
   topicBuildingLevel,
 } from '../sim/tech';
 import { addCosts } from '../sim/cost';
-import { researchSlots } from '../sim/buildings';
+import { researchSlots, siteCost } from '../sim/buildings';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { type AlertArrow, Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
@@ -1622,6 +1622,19 @@ export class Game {
     fightSound((kind && WEAPON_OF[kind]) ?? 'club', landed, flight, loud);
   }
 
+  /**
+   * A site sounds busy only once everything it needs is there and someone is building (user:
+   * "the sound of building should only play when all the resources are there and someone is
+   * already doing the building").
+   */
+  private buildersAtWork(site: Building): boolean {
+    const cost = siteCost(site);
+    for (const r of RESOURCE_TYPES) if ((site.delivered[r] ?? 0) < (cost[r] ?? 0)) return false;
+    for (const u of this.world.units.values())
+      if (u.task.kind === 'build' && u.task.buildingId === site.id && u.task.phase === 'work') return true;
+    return false;
+  }
+
   /** The place under the camera: a fight, else the building at its focus. */
   private placeInView(): Place | null {
     const f = this.camera.focus;
@@ -1638,7 +1651,7 @@ export class Game {
       }
     }
     if (!best) return null;
-    if (!best.complete || best.upgrade) return 'build';
+    if (!best.complete || best.upgrade) return this.buildersAtWork(best) ? 'build' : null;
     return PLACE_OF[best.kind] ?? null;
   }
 
