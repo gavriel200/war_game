@@ -8,6 +8,7 @@ import { FALLEN_TREE_STYLES } from './fallenTrees';
 import { RUIN_STYLES } from './ruins';
 import { MARKET_VARIANTS } from './markets';
 import { BARBARIAN_CAMP_VARIANTS } from './barbarianCamps';
+import { MUSIC_SETS, PLACE_SOUND_STYLES } from './sounds';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
 import { BUILDER_YARD_VARIANTS } from './builderYards';
@@ -268,6 +269,20 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New (your note: barbarians "that don’t really build much: a small base, they gather stuff, they sometimes attack, and you get a bonus from killing them and taking their stored resources"): the small camps round the map where they keep their plunder. The heap grows with what a camp holds; burn it for a bounty and its goods.',
     variants: BARBARIAN_CAMP_VARIANTS,
+  },
+  {
+    id: 'music',
+    label: 'Music',
+    description:
+      'Your note: "the music is amazing… add event music: on war we switch music". Each option is a set of tracks by mood: calm in peace, battle music when fighting comes near your town, a victory or defeat piece at the end. ▶ Listen plays its war music (all CC0, credits in public/music/CREDITS.md).',
+    variants: MUSIC_SETS,
+  },
+  {
+    id: 'placeSounds',
+    label: 'Place Sounds',
+    description:
+      'Your note: "add ambient sounds when zooming into specific places: town hall, workplaces, work yards, fighting, each its own". Close in on a place and hear it. ▶ Listen plays a few seconds of each place in turn: woods, mine, builders, hall, drill yard, a fight.',
+    variants: PLACE_SOUND_STYLES,
   },
   {
     id: 'stone',

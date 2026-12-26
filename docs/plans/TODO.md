@@ -38,10 +38,10 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 **4. Music**
 
-- [ ] Event music: the music changes with what happens (war, raid, victory…)
-- [ ] Place music: zooming in on a place (town hall, workshops, work yards, a fight) plays its own
+- [x] Event music: the music changes with what happens (war, raid, victory…)
+- [x] Place music: zooming in on a place (town hall, workshops, work yards, a fight) plays its own
       ambience
-- [ ] Every music and sound choice offered in the Design Lab (options first)
+- [x] Every music and sound choice offered in the Design Lab (options first)
 
 ## Done today: the user's notes of 2026-12-26 (first message)
 
@@ -292,6 +292,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab picks: **Music** (Minstrels; Minstrels and War Drums; Minstrels, Both Wars) and **Place Sounds**
+      (Lively, Soft, Work Only): ▶ Listen on each card. Not heard by Claude
 
 - [ ] Lab pick: **Barbarian Camp** (new: Hide Tents, Log Stockade, Raider Longhouse); until you pick,
       camps show Hide Tents

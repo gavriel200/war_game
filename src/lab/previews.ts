@@ -35,6 +35,7 @@ import { FALLEN_TREE_STYLES, type FallenTreeStyle } from '../render/catalog/fall
 import { RUIN_STYLES } from '../render/catalog/ruins';
 import { MARKET_VARIANTS } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
+import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { BUILDER_YARD_VARIANTS } from '../render/catalog/builderYards';
@@ -890,6 +891,17 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const group = new Group();
       group.add(v.build(s.teamColor).root);
       return showcase(s, group, 5.5, 0.55);
+    }
+    case 'music':
+    case 'placeSounds': {
+      // Sounds: a little picture on the card; ▶ Listen on the card plays them.
+      const v =
+        category === 'music'
+          ? resolveVariant(MUSIC_SETS, variantId)
+          : resolveVariant(PLACE_SOUND_STYLES, variantId);
+      const group = new Group();
+      group.add(v.build());
+      return showcase(s, group, 1.6, 0.5);
     }
     case 'barbarianCamp': {
       // Three camps from poor to rich: the heap grows with what it holds.

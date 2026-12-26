@@ -36,6 +36,8 @@ export type CatalogCategory =
   | 'ruins'
   | 'market'
   | 'barbarianCamp'
+  | 'music'
+  | 'placeSounds'
   | 'stone'
   | 'gold'
   | 'ground'
