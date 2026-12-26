@@ -391,8 +391,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       calls fighters (user's `todos`)
 - [ ] Sawpits as "buildings cost 10 % less wood" (needs a cost effect)
 - [ ] Jump-in scenarios on the Highlands map; make it the default map once the user has tried it
-- [ ] Diplomacy, trade and limited resources between players: planned in
-      [rivals-diplomacy.md](rivals-diplomacy.md); step 1 (rival towns) is next once the user answers
+- [~] Diplomacy, trade and limited resources between players: planned in
+  [rivals-diplomacy.md](rivals-diplomacy.md). Step 1 started: rival towns played by the brain
+  (`sim/rivals.ts`, `?rivals=N` or Dev tab → Rival towns, Highlands); at war with everyone.
+  Next: fog per AI player, personalities, then relations
 
 - [ ] Level looks for the Forester's Lodge and Mining Workshop (options first)
 - [ ] Construction site and sapling looks as lab options
