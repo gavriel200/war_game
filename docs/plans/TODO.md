@@ -37,7 +37,7 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] New-game settings: when the first raid comes (Off, Early ~15–20 min, Normal ~39–45, Late ~60–70)
 - [ ] A limit on how many work one resource at once (numbers asked on the Questions page)
 - [~] Safe Houses: upgrades done (room 12 → 20 → 30, round-2 looks grow with them); a limit per town and
-      the hall's room by level wait for the Questions page answer
+  the hall's room by level wait for the Questions page answer
 - [ ] Later: caltrops and stake lines (break to pass, hurt the breakers, kill horses at once)
 - [ ] Later: a rider whose horse dies fights on, on foot
 - [ ] Later: bridges, moats and channels, stairs and ramps on hills, siege ladders (with counters)
