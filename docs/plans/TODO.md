@@ -393,9 +393,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Lab pick: **War Tent** (round 2: War Camp, five levels, after the note on Command Pavilion)
-- [ ] Lab pick: **Mountain Rock** (new: Granite Crag, Quarry Hill, Stone Teeth, Layered Mesa)
-- [ ] Lab review: **Safe House** (Shelter Tower picked: more detail, no chimney)
+- [ ] Lab pick: **War Tent** (War Camp reworked: bigger, no towers, the council table at the heart)
+- [ ] Lab pick: **Mountain Rock** (round 2: Granite Hill, Granite Crag and Quarry Hill combined)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,

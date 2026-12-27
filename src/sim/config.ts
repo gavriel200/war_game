@@ -1121,9 +1121,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * (opened by Warcraft at the hall). Every War Tent option fits inside this (open side facing +z).
    */
   warTent: {
-    // Lab note (2026-12-27): "make it bigger"; a camp of 7 × 5.8 m like the big yards.
-    radius: 4.4,
-    footprint: [{ shape: 'rect', minX: -3.5, maxX: 3.5, minZ: -2.9, maxZ: 2.9 }],
+    // Lab notes (2026-12-27): "make it bigger", then "too cramped, space things out": 9 × 7.4 m.
+    radius: 5.6,
+    footprint: [{ shape: 'rect', minX: -4.5, maxX: 4.5, minZ: -3.7, maxZ: 3.7 }],
     dropOff: [],
     storage: {},
     population: 0,

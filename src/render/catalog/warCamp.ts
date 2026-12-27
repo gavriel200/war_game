@@ -2,21 +2,20 @@
  * The War Camp: War Tent round 2 (lab note on Command Pavilion, 2026-12-27: "needs evolutions, make
  * it bigger, find the needed element to make it distinct, and add some better details").
  *
- * What makes it read as the War Tent from afar, at every level: the **great war standard** (a tall
- * pole with a swallow-tailed banner in your colour, swaying, taller each level), the **map table**
- * with the captains leaning over it, the **bell and horn** of the town's alarm (both learned here),
- * and a sign with a war horn. The camp grows from a bivouac to a marshal's court:
+ * Lab note on round 2 (2026-12-27: "looking very good; too cramped, make bigger, space things out;
+ * not a fan of the watch tower, the main focus should be the table with the map and people sitting
+ * and thinking about strategy"): a 9 × 7.4 m plot, no towers, and at every level the **council of
+ * war** at the front: the map table open to the sky (seen from the game's camera), captains seated
+ * round it on stools, the leader standing over it, more of them each level. Also always there: the
+ * **great war standard** (swallow-tailed, swaying, taller each level), the bell and the horn (a
+ * tripod, then a frame, then under a roof), and a sign with a war horn.
  *
- * I a captain's bivouac: a ridge tent, a campfire with a man resting by it, the map on a board over
- * two barrels, a bell hung from a tripod, spears stacked, a rope line round it;
- * II a command tent: a round pavilion striped in your colour with a dagged valance and guy ropes,
- * the map table under an awning, a bell on a frame, a weapon rack, a guard at the door;
- * III a war camp: a bigger pavilion, an officers' tent, two men sparring, the bell under a little
- * roof, shields stacked;
- * IV a grand pavilion: two tiers, the map table on a raised platform with three commanders, a
- * timber lookout with the bell, banners at the gate, a messenger running;
- * V a marshal's court: the grand pavilion on a stone plinth, a stone bell tower with the great
- * bell and the horn, captured shields as trophies, an avenue of banners, guards at the gate.
+ * I a captain's bivouac: a ridge tent, a campfire, the map on a board over barrels, three captains;
+ * II a command tent: a striped round pavilion, the council ground with banner posts, four captains;
+ * III a war camp: a bigger pavilion, an officers' tent, men sparring, five captains;
+ * IV a grand pavilion in two tiers, the council on a raised deck, six captains, a messenger coming;
+ * V a marshal's court: the pavilion on a stone plinth, a paved court, the long table with eight
+ * captains and two standing, the bell on a stone foot, trophies, an avenue of banners.
  */
 import {
   ConeGeometry,
@@ -36,13 +35,11 @@ import {
   Kit,
   LOGS,
   scaffold,
-  SLATE,
   STONE,
   STONE_DARK,
   STONE_LIGHT,
   TIMBER,
   TIMBER_DARK,
-  TIMBER_FRESH,
 } from './levelKit';
 import { tradeSign } from './signs';
 import { enclosure, fenceFor } from './yardKit';
@@ -445,40 +442,6 @@ function ridgeTent(
   });
 }
 
-/** An awning: a canvas sheet on two front poles, sloping back to the tent; your colour on its edge. */
-function awning(
-  k: Kit,
-  team: number,
-  x: number,
-  z: number,
-  w: number,
-  d: number,
-  hi: number,
-  lo: number,
-): void {
-  for (const s of [-1, 1]) {
-    k.cyl(0.05, lo, TIMBER_DARK, x + s * w * 0.48, lo / 2, z + d / 2, undefined, 6);
-    k.beam(
-      [x + s * w * 0.48, lo, z + d / 2],
-      [x + s * w * 0.48 + s * 0.5, 0.08, z + d / 2 + 0.8],
-      0.02,
-      ROPE,
-    );
-  }
-  const rise = hi - lo;
-  const slope = Math.atan2(rise, d);
-  const len = Math.sqrt(d * d + rise * rise);
-  k.box(w, 0.04, len, CANVAS, x, (hi + lo) / 2, z, [-slope, 0, 0]);
-  k.box(w, 0.18, 0.04, team, x, lo - 0.08, z + d / 2 + 0.02);
-  for (let i = 0; i < 6; i++)
-    k.add(
-      new ConeGeometry(0.08, 0.16, 3),
-      i % 2 ? GOLD : team,
-      [x - w / 2 + (i + 0.5) * (w / 6), lo - 0.24, z + d / 2 + 0.02],
-      [Math.PI, 0, 0],
-    );
-}
-
 // ---------------------------------------------------------------- bell stands, by level
 
 /** I: a bell hung from a tripod of poles. */
@@ -507,213 +470,244 @@ function bellFrame(k: Kit, x: number, z: number, roofed: boolean, yaw = 0): void
   });
 }
 
-/** IV: a timber lookout on four legs, the bell in its open top under a pyramid roof, a ladder. */
-function lookout(k: Kit, team: number, x: number, z: number): void {
-  const h = 3.1;
-  for (const sx of [-1, 1])
-    for (const sz of [-1, 1])
-      k.beam([x + sx * 0.75, 0, z + sz * 0.75], [x + sx * 0.55, h + 1.0, z + sz * 0.55], 0.14, TIMBER_DARK);
-  for (const y of [1.0, 2.1])
-    for (const sz of [-1, 1])
-      k.beam([x - 0.75, y - 0.6, z + sz * 0.7], [x + 0.75, y, z + sz * 0.7], 0.06, TIMBER);
-  k.box(1.5, 0.12, 1.5, PLANK, x, h, z);
-  for (const sz of [-1, 1]) k.box(1.5, 0.35, 0.06, TIMBER, x, h + 0.25, z + sz * 0.72);
-  k.box(0.06, 0.35, 1.5, TIMBER, x - 0.72, h + 0.25, z);
-  bell(k, x, h + 0.95, z, 0.85);
-  k.add(new ConeGeometry(1.15, 0.8, 4), 0x4a3a2c, [x, h + 1.4, z], [0, Math.PI / 4, 0]);
-  finial(k, team, x, h + 1.75, z, 0.5);
-  // The ladder up the front.
-  for (const s of [-1, 1])
-    k.beam([x + 0.95 + s * 0.2, 0, z + 0.3], [x + 0.6 + s * 0.2, h, z + 0.3], 0.05, TIMBER_FRESH);
-  for (let i = 1; i < 9; i++) {
-    const t = i / 9;
-    k.box(0.42, 0.04, 0.04, TIMBER_FRESH, x + 0.95 - 0.35 * t, h * t, z + 0.3);
-  }
+// ---------------------------------------------------------------- the council (the heart of it)
+
+/** A stool to sit on at the council table. */
+function stool(k: Kit, x: number, z: number): void {
+  k.cyl(0.17, 0.4, TIMBER, x, 0.2, z, undefined, 8);
+  k.cyl(0.2, 0.05, TIMBER_DARK, x, 0.42, z, undefined, 8);
 }
 
-/** V: a stone bell tower with an open belfry, the great bell, a slate spire and your banner. */
-function stoneBellTower(k: Kit, team: number, x: number, z: number): void {
-  const s = 1.3;
-  const h = 3.3;
-  k.box(s + 0.2, 0.3, s + 0.2, STONE_DARK, x, 0.15, z);
-  k.box(s, h, s, STONE, x, h / 2 + 0.2, z);
-  for (let y = 0.7; y < h; y += 0.45) k.box(s + 0.03, 0.04, s + 0.03, STONE_LIGHT, x, y, z);
-  // Quoins at the corners.
+/**
+ * The council of war (lab note, 2026-12-27: "the main focus should be the table with the map and
+ * people sitting and thinking about strategy"): the map table at (x, z), `w` × `d`, captains seated
+ * round it on stools, `standing` more on their feet over it (the one leading the council).
+ */
+function council(
+  k: Kit,
+  team: number,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  seated: number,
+  standing: number,
+  seed: number,
+  y = 0,
+): void {
+  k.raised(y, (r) => mapTable(r, team, x, z, w, d));
+  // Seats along the back and front, then the two ends; the captains face the map.
+  const seats: [number, number, number][] = [];
+  const along = Math.max(1, Math.floor(w / 0.75));
+  for (let i = 0; i < along; i++) {
+    const sx = x - w / 2 + (i + 0.5) * (w / along);
+    seats.push([sx, z - d / 2 - 0.5, 0], [sx, z + d / 2 + 0.5, Math.PI]);
+  }
+  seats.push([x - w / 2 - 0.5, z, Math.PI / 2], [x + w / 2 + 0.5, z, -Math.PI / 2]);
+  // The back row first (faces seen from the front), then the ends, then the front.
+  const order = [
+    ...seats.filter((s) => s[2] === 0),
+    ...seats.filter((s) => Math.abs(s[2]) === Math.PI / 2),
+    ...seats.filter((s) => s[2] === Math.PI),
+  ];
+  order.slice(0, seated).forEach(([sx, sz, yaw], i) => {
+    k.raised(y, (r) => stool(r, sx, sz));
+    const p = yardPerson({
+      job: 'sit',
+      look: i % 3 === 2 ? 'scholar' : 'soldier',
+      x: sx,
+      z: sz,
+      yaw,
+      seed: seed + i,
+      team,
+    });
+    p.position.y = y;
+    k.attach(p);
+  });
+  // Those standing lean over from the far end and the back corner.
+  const stands: [number, number, number][] = [
+    [x - w / 2 - 0.45, z - d / 2 - 0.35, Math.PI / 4],
+    [x + w / 2 + 0.45, z - d / 2 - 0.35, -Math.PI / 4],
+  ];
+  stands.slice(0, standing).forEach(([sx, sz, yaw], i) => {
+    const p = yardPerson({ job: 'idle', look: 'soldier', x: sx, z: sz, yaw, seed: seed + 20 + i, team });
+    p.position.y = y;
+    k.attach(p);
+  });
+}
+
+/**
+ * The council ground, open to the sky so the table reads from the game's high camera: a banner post
+ * at each corner (your colour, gold finials) and a low rail between, the gap toward the gate.
+ */
+function councilGround(k: Kit, team: number, x: number, z: number, w: number, d: number, h: number): void {
   for (const sx of [-1, 1])
-    for (const sz of [-1, 1])
-      for (let y = 0.45; y < h; y += 0.6)
-        k.box(0.22, 0.24, 0.22, STONE_LIGHT, x + sx * s * 0.47, y, z + sz * s * 0.47);
-  // The belfry: four piers, the great bell hanging between them.
-  const top = h + 0.2;
-  for (const sx of [-1, 1])
-    for (const sz of [-1, 1]) k.box(0.3, 1.25, 0.3, STONE_LIGHT, x + sx * 0.5, top + 0.62, z + sz * 0.5);
-  k.box(s + 0.15, 0.2, s + 0.15, STONE_LIGHT, x, top + 1.32, z);
-  bell(k, x, top + 1.15, z, 1.2);
-  k.add(new ConeGeometry(1.05, 1.6, 4), SLATE, [x, top + 2.22, z], [0, Math.PI / 4, 0]);
-  finial(k, team, x, top + 2.95, z, 0.5);
-  // The door, a narrow window, and your banner on the face toward the court.
-  k.box(0.6, 1.0, 0.08, DOORWAY, x, 0.7, z + s / 2 + 0.02);
-  k.box(0.7, 0.12, 0.12, STONE_LIGHT, x, 1.25, z + s / 2 + 0.03);
-  banner(k, team, x + s / 2 + 0.03, 3.0, z, 0.45, 1.1, Math.PI / 2);
-  k.window(x, 2.5, z + s / 2 + 0.02, 'z+', 0.45, STONE_DARK);
+    for (const sz of [-1, 1]) {
+      const px = x + (sx * w) / 2;
+      const pz = z + (sz * d) / 2;
+      k.cyl(0.07, h, TIMBER_DARK, px, h / 2, pz, undefined, 8);
+      k.add(new SphereGeometry(0.09, 6, 4), GOLD, [px, h + 0.06, pz]);
+      // Banners on the back posts only: the front stays clear to see the table.
+      if (sz < 0) banner(k, team, px, h - 0.15, pz + 0.05, 0.36, 0.85);
+    }
+  const rail = (ax: number, az: number, bx: number, bz: number): void => {
+    k.beam([ax, 0.55, az], [bx, 0.55, bz], 0.05, TIMBER);
+    k.beam([ax, 0.3, az], [bx, 0.3, bz], 0.04, ROPE);
+  };
+  rail(x - w / 2, z - d / 2, x + w / 2, z - d / 2);
+  rail(x - w / 2, z - d / 2, x - w / 2, z + d / 2);
+  rail(x + w / 2, z - d / 2, x + w / 2, z + d / 2);
+  rail(x - w / 2, z + d / 2, x - 0.5, z + d / 2);
 }
 
 // ---------------------------------------------------------------- the levels
 
-const PLOT = { minX: -3.42, maxX: 3.42, minZ: -2.82, maxZ: 2.82 } as const;
-const GATE = [0.55, 1.75] as const;
+const PLOT = { minX: -4.42, maxX: 4.42, minZ: -3.62, maxZ: 3.62 } as const;
+const GATE = [1.0, 2.3] as const;
 
 /** I: a captain's bivouac. */
 function bivouac(k: Kit, team: number): void {
-  ridgeTent(k, team, -1.9, -1.25, 0, 2.0, 2.5, 1.6);
-  campfire(k, 0.1, -0.35);
-  seatLog(k, 0.1, -1.1, 0);
-  person(k, team, 'sit', 0.1, -1.0, 0, 401);
-  seatLog(k, 0.95, -0.15, Math.PI / 2 + 0.3);
-  // The map on a board over two barrels, the captain over it, a scout reporting.
-  for (const s of [-1, 1]) barrel(k, -1.55 + s * 0.6, 1.25);
-  k.box(1.7, 0.06, 0.8, PLANK, -1.55, 0.64, 1.25);
-  k.box(1.4, 0.015, 0.6, PARCHMENT, -1.55, 0.68, 1.25);
-  k.beam([-2.1, 0.69, 1.4], [-1.2, 0.69, 1.05], 0.04, RIVER);
-  for (let i = 0; i < 3; i++) k.box(0.1, 0.07, 0.06, team, -1.8 + i * 0.15, 0.72, 1.35);
-  k.box(0.1, 0.07, 0.06, ENEMY, -1.15, 0.72, 1.1);
-  person(k, team, 'idle', -1.55, 0.6, 0, 402);
-  person(k, team, 'idle', -0.45, 1.25, -Math.PI / 2, 403, 'labourer');
-  standard(k, team, 1.0, -1.95, 3.6, 0.6, 1.0);
-  bellTripod(k, 2.55, -0.9);
-  k.box(0.12, 1.5, 0.12, TIMBER_DARK, 2.6, 0.75, 0.5);
-  warHorn(k, team, 2.6, 1.45, 0.5, Math.PI / 4);
-  stackedArms(k, team, 2.5, 1.65);
-  sentry(k, team, 1.15, 2.35, 0, 404);
+  ridgeTent(k, team, -2.7, -1.9, 0, 2.0, 2.5, 1.6);
+  campfire(k, 1.0, -1.0);
+  seatLog(k, 1.0, -1.8, 0);
+  person(k, team, 'sit', 1.0, -1.7, 0, 401);
+  // The council: the map on a board over two barrels, captains on stools round it.
+  for (const s of [-1, 1]) barrel(k, -0.9 + s * 0.6, 1.3);
+  k.box(1.7, 0.06, 0.85, PLANK, -0.9, 0.64, 1.3);
+  k.box(1.4, 0.015, 0.62, PARCHMENT, -0.9, 0.68, 1.3);
+  k.beam([-1.45, 0.69, 1.45], [-0.55, 0.69, 1.1], 0.04, RIVER);
+  for (let i = 0; i < 3; i++) k.box(0.1, 0.07, 0.06, team, -1.15 + i * 0.15, 0.72, 1.4);
+  k.box(0.1, 0.07, 0.06, ENEMY, -0.5, 0.72, 1.15);
+  for (const [sx, sz, yaw, seed] of [
+    [-1.2, 0.5, 0, 402],
+    [-0.4, 0.5, 0, 403],
+    [-2.25, 1.3, Math.PI / 2, 405],
+  ] as const) {
+    stool(k, sx, sz);
+    person(k, team, 'sit', sx, sz, yaw, seed);
+  }
+  person(k, team, 'idle', 0.45, 1.3, -Math.PI / 2, 406, 'labourer');
+  standard(k, team, 2.4, -2.6, 3.8, 0.6, 1.0);
+  bellTripod(k, 3.5, -1.0);
+  k.box(0.12, 1.5, 0.12, TIMBER_DARK, 3.6, 0.75, 0.6);
+  warHorn(k, team, 3.6, 1.45, 0.6, Math.PI / 4);
+  stackedArms(k, team, 3.4, 2.5);
+  sentry(k, team, GATE[0] - 0.35, 3.1, 0, 404);
 }
 
 /** II: a command tent. */
 function commandTent(k: Kit, team: number): void {
-  pavilion(k, team, -1.3, -1.0, { r: 1.35, wall: 1.35, roof: 1.6, seg: 12 });
-  awning(k, team, -1.3, 1.05, 2.1, 1.3, 1.3, 1.05);
-  mapTable(k, team, -1.3, 1.05, 1.5, 0.85);
-  person(k, team, 'idle', -1.3, 0.45, 0, 411);
-  person(k, team, 'idle', -2.35, 1.05, Math.PI / 2, 412);
-  standard(k, team, 1.05, -2.1, 4.5, 0.7, 1.25);
-  bellFrame(k, 2.55, -0.85, false, Math.PI / 2);
-  k.box(0.12, 1.6, 0.12, TIMBER_DARK, 2.7, 0.8, 0.45);
-  warHorn(k, team, 2.7, 1.55, 0.45, Math.PI / 4);
-  weaponRack(k, team, 2.75, 1.6, -Math.PI / 2, 5);
-  campfire(k, 0.65, -0.5);
-  barrel(k, -3.0, 1.9);
-  barrel(k, -2.55, 2.15);
-  crate(k, -3.0, 2.35, 0.4, 0, 0.3);
-  sentry(k, team, -0.55, 0.65, 0.3, 413);
-  sentry(k, team, 1.15, 2.4, 0, 414);
+  pavilion(k, team, -2.2, -1.6, { r: 1.4, wall: 1.35, roof: 1.6, seg: 12 });
+  councilGround(k, team, -0.7, 1.3, 3.4, 2.6, 1.8);
+  council(k, team, -0.7, 1.3, 1.8, 0.95, 4, 1, 411);
+  standard(k, team, 2.0, -2.7, 4.6, 0.7, 1.25);
+  bellFrame(k, 3.5, -1.2, false, Math.PI / 2);
+  k.box(0.12, 1.6, 0.12, TIMBER_DARK, 3.6, 0.8, 0.6);
+  warHorn(k, team, 3.6, 1.55, 0.6, Math.PI / 4);
+  weaponRack(k, team, 3.7, 2.4, -Math.PI / 2, 5);
+  campfire(k, 1.0, -1.1);
+  barrel(k, -3.9, 2.6);
+  barrel(k, -3.45, 2.9);
+  crate(k, -3.9, 3.05, 0.4, 0, 0.3);
+  sentry(k, team, -1.3, -0.05, 0.3, 413);
+  sentry(k, team, GATE[0] - 0.35, 3.1, 0, 414);
 }
 
 /** III: a war camp. */
 function warCampLevel(k: Kit, team: number): void {
-  pavilion(k, team, -1.1, -1.0, { r: 1.6, wall: 1.45, roof: 1.85, seg: 14 });
-  ridgeTent(k, team, 2.35, -1.75, -Math.PI / 2, 1.5, 1.9, 1.3);
-  awning(k, team, -1.1, 1.3, 2.3, 1.2, 1.4, 1.15);
-  mapTable(k, team, -1.1, 1.3, 1.6, 0.9);
-  person(k, team, 'idle', -1.1, 0.7, 0, 421);
-  person(k, team, 'idle', -2.2, 1.3, Math.PI / 2, 422);
-  person(k, team, 'idle', -0.05, 1.45, -Math.PI / 2, 423, 'scholar');
-  standard(k, team, 0.75, -2.35, 5.3, 0.8, 1.45);
-  bellFrame(k, 2.75, 0.05, true, Math.PI / 2);
-  // Two men sparring by the gate.
-  person(k, team, 'strike', 1.25, 0.55, Math.PI * 0.75, 424);
-  person(k, team, 'thrust', 0.6, -0.1, -Math.PI * 0.25, 425);
-  weaponRack(k, team, 2.85, 1.85, -Math.PI / 2, 5);
+  pavilion(k, team, -2.2, -1.6, { r: 1.6, wall: 1.45, roof: 1.85, seg: 14 });
+  ridgeTent(k, team, 2.9, -2.5, -Math.PI / 2, 1.5, 1.9, 1.3);
+  councilGround(k, team, -0.5, 1.35, 3.6, 2.7, 2.0);
+  council(k, team, -0.5, 1.35, 2.0, 1.0, 5, 1, 421);
+  standard(k, team, 0.8, -2.9, 5.3, 0.8, 1.45);
+  bellFrame(k, 3.7, -0.6, true, Math.PI / 2);
+  // Two men sparring on the open ground by the gate.
+  person(k, team, 'strike', 2.6, 1.3, Math.PI * 0.75, 424);
+  person(k, team, 'thrust', 2.0, 0.6, -Math.PI * 0.25, 425);
+  weaponRack(k, team, 3.8, 2.6, -Math.PI / 2, 5);
   warHorn(k, team, GATE[1] + 0.05, 1.0, PLOT.maxZ - 0.1, 0);
-  stackedArms(k, team, -2.9, 2.1);
-  barrel(k, 1.95, -0.6);
-  crate(k, 2.0, -0.05, 0.4, 0, 0.2);
-  sentry(k, team, GATE[0] - 0.35, 2.4, 0, 426);
+  stackedArms(k, team, -3.8, 2.7);
+  barrel(k, 1.6, -1.2);
+  crate(k, 2.1, -1.0, 0.4, 0, 0.2);
+  sentry(k, team, GATE[0] - 0.35, 3.15, 0, 426);
 }
 
 /** IV: a grand pavilion. */
 function grandPavilion(k: Kit, team: number): void {
-  pavilion(k, team, -1.0, -1.05, { r: 1.75, wall: 1.6, roof: 2.6, seg: 16, tiers: true });
-  // The raised platform with the map table and three commanders, steps to the court.
-  k.box(2.6, 0.25, 1.4, PLANK, -1.0, 0.125, 1.55);
-  for (let i = 0; i < 6; i++) k.box(0.03, 0.26, 1.4, TIMBER_DARK, -2.2 + i * 0.48, 0.13, 1.55);
-  k.box(0.8, 0.12, 0.35, PLANK, 0.5, 0.06, 1.7);
-  k.raised(0.25, (r) => mapTable(r, team, -1.0, 1.55, 1.7, 0.95));
-  for (const [px, pz, yaw, seed, look] of [
-    [-1.0, 0.95, 0, 431, 'soldier'],
-    [-2.1, 1.55, Math.PI / 2, 432, 'soldier'],
-    [-1.0, 2.15, Math.PI, 433, 'scholar'],
-  ] as const) {
-    const p = yardPerson({ job: 'idle', look, x: px, z: pz, yaw, seed, team });
-    p.position.y = 0.25;
-    k.attach(p);
-  }
-  // The lookout at the back corner, the standard before it where both read from the front.
-  standard(k, team, 1.35, -0.2, 6.2, 0.95, 1.7);
-  lookout(k, team, 2.6, -1.9);
-  warHorn(k, team, 1.82, 1.7, -1.1, Math.PI / 4);
-  // Banners on the gate posts.
+  pavilion(k, team, -2.2, -1.55, { r: 1.75, wall: 1.6, roof: 2.6, seg: 16, tiers: true });
+  // The council on a raised deck under its canopy, steps down to the court.
+  k.box(3.8, 0.25, 2.6, PLANK, -0.4, 0.125, 1.5);
+  for (let i = 0; i < 8; i++) k.box(0.03, 0.26, 2.6, TIMBER_DARK, -2.15 + i * 0.5, 0.13, 1.5);
+  k.box(1.0, 0.12, 0.4, PLANK, -0.4, 0.06, 3.0);
+  k.raised(0.25, (r) => councilGround(r, team, -0.4, 1.5, 3.7, 2.5, 2.2));
+  council(k, team, -0.4, 1.5, 2.2, 1.1, 6, 1, 431, 0.25);
+  standard(k, team, 1.6, -2.7, 6.2, 0.95, 1.7);
+  bellFrame(k, 3.7, -1.6, true, Math.PI / 2);
+  warHorn(k, team, 3.75, 1.75, -0.3, Math.PI / 2);
+  k.box(0.12, 1.9, 0.12, TIMBER_DARK, 3.75, 0.95, -0.3);
   for (const gx of GATE) banner(k, team, gx, 2.1, PLOT.maxZ + 0.1, 0.4, 0.9);
-  weaponRack(k, team, 2.85, 1.95, -Math.PI / 2, 6);
-  person(k, team, 'strike', 1.9, 1.1, -Math.PI / 2, 434);
-  // A messenger running between the gate and the commanders.
+  weaponRack(k, team, 3.8, 2.6, -Math.PI / 2, 6);
+  person(k, team, 'strike', 2.6, 0.9, -Math.PI / 2, 434);
+  // A messenger coming in from the gate with news for the council.
   k.attach(
     yardPerson({
       job: 'walk',
       look: 'soldier',
       path: [
-        [1.15, 2.4],
-        [0.9, 1.75],
-        [0.45, 1.7],
-        [0.9, 1.75],
+        [1.65, 3.2],
+        [1.5, 2.2],
+        [1.25, 1.6],
+        [1.5, 2.2],
       ],
       seed: 435,
       team,
     }),
   );
-  barrel(k, -3.0, 2.25);
-  crate(k, -2.95, 1.0, 0.45, 0, 0.4);
-  crate(k, -2.95, 1.0, 0.35, 0.45, 0.1);
-  for (const gx of GATE) sentry(k, team, gx + (gx < 1 ? -0.4 : 0.4), 2.45, 0, 436 + gx);
+  barrel(k, -3.9, 2.9);
+  crate(k, -3.9, 2.2, 0.45, 0, 0.4);
+  crate(k, -3.9, 2.2, 0.35, 0.45, 0.1);
+  for (const gx of GATE) sentry(k, team, gx + (gx < 1.5 ? -0.4 : 0.4), 3.15, 0, 436 + gx);
 }
 
 /** V: a marshal's court. */
 function marshalsCourt(k: Kit, team: number): void {
-  // The stone plinth under the grand pavilion, steps down to the court.
-  k.add(new CylinderGeometry(2.25, 2.35, 0.35, 16), STONE, [-1.0, 0.175, -1.0]);
-  k.add(new CylinderGeometry(2.27, 2.27, 0.05, 16), STONE_LIGHT, [-1.0, 0.36, -1.0]);
+  // The stone plinth under the grand pavilion.
+  k.add(new CylinderGeometry(2.25, 2.35, 0.35, 16), STONE, [-2.2, 0.175, -1.5]);
+  k.add(new CylinderGeometry(2.27, 2.27, 0.05, 16), STONE_LIGHT, [-2.2, 0.36, -1.5]);
   k.raised(0.35, (r) =>
-    pavilion(r, team, -1.0, -1.0, { r: 1.85, wall: 1.7, roof: 2.9, seg: 16, tiers: true }),
+    pavilion(r, team, -2.2, -1.5, { r: 1.85, wall: 1.7, roof: 2.9, seg: 16, tiers: true }),
   );
-  k.box(1.3, 0.18, 0.4, STONE_LIGHT, -1.0, 0.09, 1.45);
-  // The war table of stone, the plan of battle on it, four commanders round it.
-  k.box(2.0, 0.12, 1.0, STONE_LIGHT, -0.95, 0.06, 2.05);
-  mapTable(k, team, -0.95, 2.05, 1.8, 0.95);
-  person(k, team, 'idle', -0.95, 1.45, 0, 441);
-  person(k, team, 'idle', -2.05, 2.05, Math.PI / 2, 442);
-  person(k, team, 'idle', 0.15, 2.05, -Math.PI / 2, 443, 'scholar');
-  standard(k, team, 1.45, -0.25, 7.2, 1.05, 1.95);
-  stoneBellTower(k, team, 2.55, -1.9);
-  warHorn(k, team, 2.95, 1.75, -1.2, 0);
-  trophy(k, 2.75, 1.35, -Math.PI / 2);
+  // The council court: a paved floor, a great canopy, the marshal's long table, captains all round.
+  k.box(4.4, 0.2, 3.0, STONE_LIGHT, -0.3, 0.1, 1.55);
+  for (let i = 0; i < 5; i++) k.box(4.4, 0.01, 0.03, STONE, -0.3, 0.205, 0.25 + i * 0.6);
+  k.raised(0.2, (r) => councilGround(r, team, -0.3, 1.55, 4.3, 2.9, 2.4));
+  council(k, team, -0.3, 1.55, 2.6, 1.2, 8, 2, 441, 0.2);
+  standard(k, team, 1.9, -2.6, 7.2, 1.05, 1.95);
+  // The bell under its own roof on a stone foot, the horn on a post beside it.
+  k.box(1.6, 0.3, 1.0, STONE, 3.7, 0.15, -1.6);
+  k.raised(0.3, (r) => bellFrame(r, 3.7, -1.6, true, Math.PI / 2));
+  k.box(0.12, 1.9, 0.12, TIMBER_DARK, 3.75, 0.95, -0.3);
+  warHorn(k, team, 3.75, 1.75, -0.3, Math.PI / 2);
+  trophy(k, 3.8, 1.6, -Math.PI / 2);
   // An avenue of banners from the gate.
   for (const [bx, bz] of [
-    [GATE[0] - 0.05, 1.6],
-    [GATE[1] + 0.05, 1.6],
+    [GATE[0] - 0.05, 2.9],
+    [GATE[1] + 0.05, 2.9],
   ] as const) {
     k.cyl(0.05, 2.6, TIMBER_DARK, bx, 1.3, bz, undefined, 6);
     banner(k, team, bx, 2.5, bz + 0.04, 0.42, 1.0);
   }
-  for (const gx of GATE) sentry(k, team, gx + (gx < 1 ? -0.4 : 0.4), 2.45, 0, 446 + gx);
-  person(k, team, 'thrust', 1.9, 0.35, -Math.PI * 0.6, 447);
+  for (const gx of GATE) sentry(k, team, gx + (gx < 1.5 ? -0.4 : 0.4), 3.2, 0, 446 + gx);
 }
 
 /** The War Camp (see the module comment): five levels, nothing carried from one to the next. */
 export function warCamp(team: number): WarTentModel {
   const d = new Dressing();
   const ground = new Kit();
-  ground.box(6.9, 0.03, 5.7, DIRT, 0, 0.012, 0);
-  // A trodden way from the gate to the commanders.
-  ground.box(GATE[1] - GATE[0], 0.012, 2.2, PATH, (GATE[0] + GATE[1]) / 2, 0.03, 1.7);
-  tradeSign(ground, 'horn', { x: 3.45, z: 2.85, height: 3.4, team });
+  ground.box(8.9, 0.03, 7.3, DIRT, 0, 0.012, 0);
+  // A trodden way from the gate to the council.
+  ground.box(GATE[1] - GATE[0], 0.012, 2.4, PATH, (GATE[0] + GATE[1]) / 2, 0.03, 2.4);
+  tradeSign(ground, 'horn', { x: 4.45, z: 3.65, height: 3.4, team });
   d.from(1, ground);
   const levels = [bivouac, commandTent, warCampLevel, grandPavilion, marshalsCourt];
   levels.forEach((make, i) => {
@@ -721,7 +715,7 @@ export function warCamp(team: number): WarTentModel {
     make(k, team);
     d.only(i + 1, k);
     d.only(i + 1, enclosure(new Kit(), fenceFor(i + 1), PLOT, GATE));
-    if (i > 0) d.building(i + 1, scaffold(new Kit(), -3.2, 1.0, -2.7, 0.8, 2.6 + i * 0.6));
+    if (i > 0) d.building(i + 1, scaffold(new Kit(), -4.2, -0.2, -3.4, 0.2, 2.6 + i * 0.6));
   });
   const done = d.done();
   return { root: done.root as Group, setLevel: done.setLevel };
