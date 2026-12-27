@@ -16,6 +16,7 @@ import {
   RESOURCE_TYPES,
   UNIT_DEFS,
   RAIDS,
+  type RaidTiming,
   WALLS,
 } from './config';
 import { dropGoods } from './systems/looseGoods';
@@ -256,6 +257,8 @@ export interface SetRaidsCommand {
   type: 'setRaids';
   playerId: PlayerId;
   on: boolean;
+  /** When the first band comes (default normal). */
+  timing?: RaidTiming;
 }
 
 /** The call to arms rule (Player.rally). */
@@ -505,7 +508,7 @@ export function applyCommand(world: World, command: Command): void {
       return;
     }
     case 'setRaids':
-      setRaids(world, command.playerId, command.on);
+      setRaids(world, command.playerId, command.on, command.timing);
       return;
     case 'setAlarm': {
       const player = world.players[command.playerId];

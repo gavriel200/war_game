@@ -19,7 +19,7 @@
  * Deterministic: band sizes and timings come from the world's Rng.
  */
 import { doorSpot } from '../buildings';
-import { POSTS, RAIDS, secondsToTicks } from '../config';
+import { POSTS, RAIDS, type RaidTiming, secondsToTicks } from '../config';
 import { rngRange } from '../core/rng';
 import { distanceSq, type Vec2 } from '../core/vec2';
 import { bandPower, ids, isFighter, reachableBuildings, threatNear } from '../ai/military';
@@ -87,12 +87,12 @@ export function addEnemyVillage(world: World): Building | undefined {
 }
 
 /** Switches raids on against `target` (building the village if needed), or off. */
-export function setRaids(world: World, target: PlayerId, on: boolean): void {
+export function setRaids(world: World, target: PlayerId, on: boolean, timing: RaidTiming = 'normal'): void {
   world.raids.on = on;
   world.raids.target = target;
   if (!on) return;
   addEnemyVillage(world);
-  const [from, to] = RAIDS.firstSeconds;
+  const [from, to] = RAIDS.firstByTiming[timing];
   world.raids.next = world.tick + secondsToTicks(rngRange(world.rng, from, to));
 }
 

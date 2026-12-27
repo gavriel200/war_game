@@ -1648,11 +1648,19 @@ export const STARTER_MAP = {
  * third of them are slingers; spearmen join from wave `spearsFrom`. Burn
  * their town hall and the raids stop.
  */
+/** When a new game's first raid comes (RAIDS.firstByTiming). */
+export type RaidTiming = 'early' | 'normal' | 'late';
+
 export const RAIDS = {
   name: 'Raiders',
   color: 0xb83a2e,
   // +60 s (2026-12-26): sites are built only once every material is in (army at 38:10 on seed 1).
   firstSeconds: [2340, 2700],
+  /**
+   * The first band's window by the new game's choice (user, 2026-12-27: "chosen in the new-game
+   * settings"); `normal` is `firstSeconds`.
+   */
+  firstByTiming: { early: [900, 1200], normal: [2340, 2700], late: [3600, 4200] },
   everySeconds: { first: [420, 600], last: [240, 330], shrink: 45 },
   /** Band size by wave (the last one repeats). */
   bands: [2, 3, 4, 5, 7, 9, 11, 13, 15, 18],
