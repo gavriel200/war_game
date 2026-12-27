@@ -38,9 +38,11 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       follow-ups answered too
 - [x] Links between the game, Design Lab, Questions and Trials (every page to every other)
 - [x] New-game settings: when the first raid comes (Off, Early ~15–20 min, Normal ~39–45, Late ~60–70)
-- [ ] A limit on how many work one resource at once: tree 1, stone 4, gold 3, mountain rock 8, pile 2
-- [~] Safe Houses: upgrades done (room 12 → 20 → 30, round-2 looks grow with them); Shelter Tower
-  picked and detailed. Next: one per hall level in a town; the hall shelters 8 per hall level
+- [x] A limit on how many work one resource at once: tree 1, stone 4, gold 3, pile 2 (mountain rock 8
+      when it comes); a late arrival takes the nearest free one or waits
+- [x] Safe Houses: upgrades done (room 12 → 20 → 30, round-2 looks grow with them); Shelter Tower
+      picked and detailed; one per hall level (a full card in the Build tab says so); the hall shelters 8
+      per hall level, and who finds no room stays out
 - [ ] Later: stake lines drawn like walls and spiked pits (break to pass, hurt the breakers, kill
       horses at once; the rider thrown fights on foot)
 - [ ] Later: riders: some blows hit the horse; a rider whose horse dies fights on, on foot; later

@@ -53,6 +53,40 @@ describe('the alarm bell', () => {
     expect(sent.filter((id) => id === hall.id)).toHaveLength(1);
   });
 
+  it('the hall shelters 8 a level; who finds no room anywhere stays out', () => {
+    const { world, hall, worker } = town();
+    const more = Array.from({ length: 10 }, (_, i) =>
+      spawnUnit(world, 'worker', 0, { x: 11 + (i % 4), z: 3 + Math.floor(i / 4) }),
+    );
+    for (const u of more) u.task = { kind: 'idle' };
+    const raider = spawnUnit(world, 'clubman', 1, { x: 0, z: ALARM.radius.near - 2 });
+    raider.task = { kind: 'idle' };
+    runTicks(world, 11);
+    const inHall = [worker, ...more].filter((u) => u.task.kind === 'rest' && u.task.buildingId === hall.id);
+    expect(inHall).toHaveLength(SAFE_HOUSE.hallPerLevel * hall.level);
+  });
+
+  it('one Safe House per hall level', () => {
+    const { world, hall } = town();
+    const place = (x: number): void =>
+      enqueueCommand(world, {
+        type: 'placeBuilding',
+        playerId: 0,
+        building: 'safeHouse',
+        pos: { x, z: -14 },
+        unitIds: [],
+      });
+    place(-12);
+    place(0);
+    runTicks(world, 2);
+    const count = (): number => [...world.buildings.values()].filter((b) => b.kind === 'safeHouse').length;
+    expect(count()).toBe(1);
+    hall.level = 2;
+    place(12);
+    runTicks(world, 2);
+    expect(count()).toBe(2);
+  });
+
   it('rings when enemy fighters come near: villagers run inside, and go back to their jobs at the all-clear', () => {
     const { world, worker } = town();
     const saved = { kind: 'move' as const, target: { x: 14, z: 6 }, route: 'fastest' as const };

@@ -9,7 +9,7 @@
  * post, on patrol or standing idle at the enemy nearest the town; at the all-clear they go back
  * to their posts.
  */
-import { ALARM, safeHouseRoom, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
+import { ALARM, SAFE_HOUSE, safeHouseRoom, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
 import { distanceSq } from '../core/vec2';
 import type { Building, Player, Unit, UnitTask } from '../types';
 import type { Vec2 } from '../core/vec2';
@@ -232,7 +232,8 @@ function shelters(unit: Unit): boolean {
 
 /**
  * Where a villager shelters: the nearest finished Safe House with room (user, 2026-12-26: "a place
- * for the people to run when there is an attack"), or else the nearest finished town hall.
+ * for the people to run when there is an attack"), or else the nearest town hall with room; when
+ * every place is full, nowhere (they stay out: build more shelter).
  * `taken` counts who is already sent to each Safe House this ring.
  */
 function nearestShelter(world: World, unit: Unit, taken: Map<number, number>): Building | undefined {
@@ -251,21 +252,23 @@ function nearestShelter(world: World, unit: Unit, taken: Map<number, number>): B
     taken.set(best.id, (taken.get(best.id) ?? 0) + 1);
     return best;
   }
-  return nearestHall(world, unit);
+  return nearestHall(world, unit, taken);
 }
 
-/** The nearest finished town hall of the unit's owner. */
-function nearestHall(world: World, unit: Unit): Building | undefined {
+/** The nearest finished town hall of the unit's owner with room (SAFE_HOUSE.hallPerLevel a level). */
+function nearestHall(world: World, unit: Unit, taken: Map<number, number>): Building | undefined {
   let best: Building | undefined;
   let bestSq = Infinity;
   for (const b of world.buildings.values()) {
     if (b.owner !== unit.owner || b.kind !== 'townHall' || !b.complete) continue;
+    if ((taken.get(b.id) ?? 0) >= SAFE_HOUSE.hallPerLevel * b.level) continue;
     const d = distanceSq(b.pos, unit.pos);
     if (d < bestSq) {
       best = b;
       bestSq = d;
     }
   }
+  if (best) taken.set(best.id, (taken.get(best.id) ?? 0) + 1);
   return best;
 }
 

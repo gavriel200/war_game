@@ -3,6 +3,7 @@
  * player input, AI players, and (later) network peers all produce Commands.
  * They are plain data, queued, and applied at the start of the next tick.
  */
+import { atBuildLimit } from './buildLimits';
 import { formationOrder, takeFormation } from './formations';
 import { checkLinePlacement, checkPlacement } from './buildingPlacement';
 import { lineCenter, lineFootprint, roadUpgradeShare } from './buildings';
@@ -1126,6 +1127,7 @@ function placeBuilding(world: World, c: PlaceBuildingCommand): void {
   if (
     !foundingAllows(world, c.playerId, c.building) ||
     (!founding && !canBuild(world, c.playerId, c.building)) ||
+    atBuildLimit(world, c.playerId, c.building) ||
     checkPlacement(world, c.playerId, c.building, c.pos, c.turn ?? 0) !== 'ok'
   )
     return;
