@@ -197,6 +197,8 @@ export interface MoveTask {
   kind: 'move';
   target: Vec2;
   route: RouteMode;
+  /** Most m/s: a formation marches at its slowest member's pace (formations.ts). */
+  pace?: number;
 }
 
 /**
@@ -294,7 +296,12 @@ export interface BreachTask {
 export interface AttackMoveTask {
   kind: 'attackMove';
   target: Vec2;
+  /** Most m/s (a formation's pace). */
+  pace?: number;
 }
+
+/** How a group of soldiers stands (formations.ts). */
+export type FormationKind = 'line' | 'column' | 'loose' | 'square' | 'wedge';
 
 /**
  * A wrangler's work at a ranch (systems/horses.ts): walk to the nearest wild
@@ -443,6 +450,8 @@ export interface Unit {
   studied: number;
   /** What it carries loads with (GEAR_DEFS). */
   gear: Gear;
+  /** The formation it keeps with its group (soldiers; formations.ts); unset: none. */
+  formation?: FormationKind;
   /** Health left (UnitDef.hp when whole); at 0 it dies. */
   hp: number;
   /** Ticks until it can strike again. */

@@ -58,6 +58,10 @@ export type Unlock =
   | 'warTent'
   | 'alarmBell'
   | 'warHorn'
+  /** Formations past Line and Column (formations.ts). */
+  | 'looseOrder'
+  | 'squareFormation'
+  | 'wedgeFormation'
   /** Building levels II–V, for every kind of building (Builder's Yard research). */
   | 'levelII'
   | 'levelIII'
@@ -115,6 +119,9 @@ export type TechId =
   | 'warcraft'
   | 'alarmBell'
   | 'warHorn'
+  | 'looseOrder'
+  | 'squareFormation'
+  | 'wedgeFormation'
   | 'dirtRoads'
   | 'scouting'
   | 'falconry'
@@ -847,6 +854,39 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 60,
     requires: ['alarmBell'],
     effects: [{ kind: 'unlock', what: 'warHorn' }],
+  },
+  // Formations (user, 2026-12-27; "most are learned as needed"): Line and Column come with the
+  // tent; these three are studied there.
+  looseOrder: {
+    name: 'Loose Order',
+    description:
+      'Soldiers can stand in Loose order: spread out twice as wide, so sling stones and javelins find fewer marks.',
+    branch: 'tactics',
+    cost: { wood: 120 },
+    seconds: 75,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'looseOrder' }],
+  },
+  squareFormation: {
+    name: 'The Square',
+    description:
+      'Soldiers can form a hollow Square: fighters and riders all round the edge, throwers safe inside. Against horsemen from every side.',
+    branch: 'tactics',
+    cost: { wood: 180 },
+    seconds: 100,
+    requires: ['looseOrder'],
+    hallLevel: 3,
+    effects: [{ kind: 'unlock', what: 'squareFormation' }],
+  },
+  wedgeFormation: {
+    name: 'The Wedge',
+    description: 'Soldiers can form a Wedge: riders at the point, fighters behind them, to break a line.',
+    branch: 'tactics',
+    cost: { wood: 180 },
+    seconds: 100,
+    requires: ['looseOrder'],
+    hallLevel: 3,
+    effects: [{ kind: 'unlock', what: 'wedgeFormation' }],
   },
 
   // ---------------------------------------------------------------- learning (scriptorium): general

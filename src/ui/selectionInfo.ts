@@ -2,6 +2,7 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
+import { FORMATIONS, formationAllowed, sharedFormation } from '../sim/formations';
 import { hawkBlocker } from '../sim/hawks';
 import { hasTech } from '../sim/tech';
 import { ranchRoom } from '../sim/systems/horses';
@@ -27,6 +28,7 @@ import type {
   BuildingKind,
   Cost,
   EntityId,
+  FormationKind,
   PlayerId,
   ResourceNode,
   ResourceType,
@@ -259,9 +261,58 @@ export interface NodeDetail {
   resting: { mature: number; of: number } | null;
 }
 
+/** The formation buttons for a group with two or more soldiers (sim/formations.ts). */
+export interface FormationRow {
+  /** The formation they all keep, else null. */
+  current: FormationKind | null;
+  options: { kind: FormationKind; name: string; allowed: boolean; note: string }[];
+}
+
+const FORMATION_TEXT: Record<FormationKind, { name: string; note: string; needs: string }> = {
+  line: {
+    name: 'Line',
+    note: 'Fighters in front, throwers behind them, riders on the wings.',
+    needs: 'a War Tent',
+  },
+  column: {
+    name: 'Column',
+    note: 'Two abreast, fighters leading: for marching along roads.',
+    needs: 'a War Tent',
+  },
+  loose: {
+    name: 'Loose',
+    note: 'A line spread out twice as wide: fewer marks for stones and javelins.',
+    needs: 'Loose Order (War Tent)',
+  },
+  square: {
+    name: 'Square',
+    note: 'Fighters and riders all round the edge, throwers inside: against horsemen.',
+    needs: 'The Square (War Tent)',
+  },
+  wedge: {
+    name: 'Wedge',
+    note: 'Riders at the point, fighters behind: to break a line.',
+    needs: 'The Wedge (War Tent)',
+  },
+};
+
+function formationRow(world: World, units: readonly Unit[]): FormationRow | null {
+  const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
+  if (soldiers.length < 2) return null;
+  const owner = soldiers[0]?.owner ?? 0;
+  return {
+    current: sharedFormation(soldiers),
+    options: FORMATIONS.map((kind) => {
+      const t = FORMATION_TEXT[kind];
+      const allowed = formationAllowed(world, owner, kind);
+      return { kind, name: t.name, allowed, note: allowed ? t.note : `${t.note} Needs ${t.needs}.` };
+    }),
+  };
+}
+
 export type SelectionInfo =
   | { kind: 'none' }
-  | { kind: 'group'; title: string; units: UnitCard[] }
+  | { kind: 'group'; title: string; units: UnitCard[]; formations: FormationRow | null }
   | { kind: 'unit'; unit: UnitDetail }
   | { kind: 'building'; building: BuildingDetail }
   | { kind: 'node'; node: NodeDetail };
@@ -296,7 +347,12 @@ export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoC
     const title = sameKind
       ? `${units.length} ${unitKindName(first.kind, units.length)}`
       : `${units.length} units`;
-    return { kind: 'group', title, units: units.map((u) => unitCard(world, u)) };
+    return {
+      kind: 'group',
+      title,
+      units: units.map((u) => unitCard(world, u)),
+      formations: formationRow(world, units),
+    };
   }
 
   const building = sel.building === null ? undefined : world.buildings.get(sel.building);

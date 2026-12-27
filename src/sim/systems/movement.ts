@@ -52,7 +52,9 @@ export function unitStepDistance(world: World, unit: Unit): number {
     unit.cargo && unit.cargo.amount > 0
       ? Math.min(1, unitStat(world, unit.owner, unit.kind, 'carrySpeed') * gearDef(world, unit).carrySpeed)
       : 1;
-  return speed * Math.min(1, load) * TICK_SECONDS;
+  const t = unit.task;
+  const pace = (t.kind === 'move' || t.kind === 'attackMove') && t.pace !== undefined ? t.pace : Infinity;
+  return Math.min(speed * Math.min(1, load), pace) * TICK_SECONDS;
 }
 
 /**

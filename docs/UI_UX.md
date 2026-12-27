@@ -36,25 +36,26 @@ with full rules text).
 Every action has a **mouse path** and, where it is frequent, a **key**. A feature with neither
 isn't finished.
 
-| Want to…                      | Mouse                                                                        | Key                                 |
-| ----------------------------- | ---------------------------------------------------------------------------- | ----------------------------------- |
-| Build                         | Build tab → card (a picture of the picked model; lines keep an icon) → place | `B`, then `1`–`9`                   |
-| Keep placing / stop           | left-click again / right-click                                               | `Esc` (back to the palette)         |
-| Research a building's topics  | select the building → its research, or Research tab                          | `T` (opens the selected building's) |
-| See and select your workforce | People tab → click a row                                                     | `P`                                 |
-| Town rules (forests, alarm)   | Rules tab                                                                    | `U`                                 |
-| Next idle villager            | People badge                                                                 | `.`                                 |
-| Save / recall a group         | group chips                                                                  | `Ctrl+1`–`9` / `1`–`9`              |
-| Stop · guard · patrol         | selection panel buttons                                                      | `X` · `K` · `J`                     |
-| Call to arms / stand down     | Horn button beside the dock tabs                                             | `C`                                 |
-| Guards on the wall-walk       | soldiers selected → right-click your wall-walk                               | –                                   |
-| Move a building               | selection panel                                                              | `M`                                 |
-| Jump to the latest attack     | alert card                                                                   | `Backspace`                         |
-| Home                          | –                                                                            | `H`                                 |
-| Strategic map                 | zoom all the way out                                                         | `Tab`                               |
-| Pause · speed                 | top-right buttons                                                            | `Space` · `+` `−`                   |
-| Game menu (settings, restart) | ☰ top right                                                                 | `Esc` (nothing to cancel) · `F10`   |
-| Help                          | ?                                                                            | `F1`                                |
+| Want to…                      | Mouse                                                                         | Key                                 |
+| ----------------------------- | ----------------------------------------------------------------------------- | ----------------------------------- |
+| Build                         | Build tab → card (a picture of the picked model; lines keep an icon) → place  | `B`, then `1`–`9`                   |
+| Keep placing / stop           | left-click again / right-click                                                | `Esc` (back to the palette)         |
+| Research a building's topics  | select the building → its research, or Research tab                           | `T` (opens the selected building's) |
+| See and select your workforce | People tab → click a row                                                      | `P`                                 |
+| Town rules (forests, alarm)   | Rules tab                                                                     | `U`                                 |
+| Next idle villager            | People badge                                                                  | `.`                                 |
+| Save / recall a group         | group chips                                                                   | `Ctrl+1`–`9` / `1`–`9`              |
+| Stop · guard · patrol         | selection panel buttons                                                       | `X` · `K` · `J`                     |
+| Formation (2+ soldiers)       | selection panel row: Line, Column, Loose, Square, Wedge; right-drag the front | `V` cycles                          |
+| Call to arms / stand down     | Horn button beside the dock tabs                                              | `C`                                 |
+| Guards on the wall-walk       | soldiers selected → right-click your wall-walk                                | –                                   |
+| Move a building               | selection panel                                                               | `M`                                 |
+| Jump to the latest attack     | alert card                                                                    | `Backspace`                         |
+| Home                          | –                                                                             | `H`                                 |
+| Strategic map                 | zoom all the way out                                                          | `Tab`                               |
+| Pause · speed                 | top-right buttons                                                             | `Space` · `+` `−`                   |
+| Game menu (settings, restart) | ☰ top right                                                                  | `Esc` (nothing to cancel) · `F10`   |
+| Help                          | ?                                                                             | `F1`                                |
 
 ### Keyboard map (keep it conflict-free)
 
@@ -64,7 +65,7 @@ isn't finished.
 - **Q / E** while placing a building: turn it smoothly, any angle (hold); the camera turns otherwise.
 - **F6**: quick save (one slot; Load game lists it). The game menu has Save game and Load game;
   an autosave every 3 minutes of play.
-- **Free:** `Z V Y I O`, `F2`–`F5` and `F7`–`F9`. A future command-card grid (AoE IV style) needs a
+- **Free:** `Z Y I O`, `F2`–`F5` and `F7`–`F9`. A future command-card grid (AoE IV style) needs a
   remap of camera rotate/tilt: **ask the user** before moving camera keys.
 - Esc means "back one step": drop a line in progress → leave placing → close a menu → deselect →
   open the game menu. Keep that order (the capture listener in `game.ts` decides "nothing to

@@ -3,6 +3,7 @@
  * player input, AI players, and (later) network peers all produce Commands.
  * They are plain data, queued, and applied at the start of the next tick.
  */
+import { formationOrder, takeFormation } from './formations';
 import { checkLinePlacement, checkPlacement } from './buildingPlacement';
 import { lineCenter, lineFootprint, roadUpgradeShare } from './buildings';
 import { polylineLength } from './ground';
@@ -33,6 +34,7 @@ import type {
   BuildingKind,
   Cost,
   EntityId,
+  FormationKind,
   Gear,
   PlayerId,
   Post,
@@ -76,6 +78,18 @@ export interface MoveCommand {
   target: Vec2;
   /** Default 'fastest' (uses roads). */
   route?: RouteMode;
+  /** A formation faces this way (a right-drag sets it; else the way it marches). */
+  facing?: Vec2;
+  /** A formation's front this wide (m; a right-drag's length). */
+  width?: number;
+}
+
+/** Soldiers take up a formation (null: none) and re-form where they stand (formations.ts). */
+export interface SetFormationCommand {
+  type: 'setFormation';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  formation: FormationKind | null;
 }
 
 /** Lay out a line structure (a road, a fence) through `points` as one construction site. */
@@ -391,6 +405,8 @@ export interface AttackMoveCommand {
   playerId: PlayerId;
   unitIds: readonly EntityId[];
   target: Vec2;
+  facing?: Vec2;
+  width?: number;
 }
 
 /** Send workers to a Horse Ranch to wrangle wild horses (they leave their job; it resumes after). */
@@ -435,6 +451,7 @@ export interface RetrainCommand {
 
 export type Command =
   | MoveCommand
+  | SetFormationCommand
   | GatherCommand
   | StopCommand
   | PlaceBuildingCommand
@@ -732,6 +749,10 @@ export function applyCommand(world: World, command: Command): void {
     for (const unit of units) if (UNIT_DEFS[unit.kind].builds) unit.autoBuild = command.on;
     return;
   }
+  if (command.type === 'setFormation') {
+    takeFormation(world, command.playerId, units, command.formation);
+    return;
+  }
   if (command.type === 'putDown') {
     // Only those carrying something: they put it down and stop (a walk goes on).
     for (const unit of units) {
@@ -769,6 +790,22 @@ export function applyCommand(world: World, command: Command): void {
 
   switch (command.type) {
     case 'move': {
+      const formed = formationOrder(
+        world,
+        command.playerId,
+        units,
+        command.target,
+        command.facing,
+        command.width,
+      );
+      if (formed) {
+        for (const unit of units) {
+          const target = clampToPlayableArea(world.terrain, formed.slots.get(unit.id) ?? command.target);
+          unit.task = { kind: 'move', route: command.route ?? 'fastest', target, pace: formed.pace };
+          unit.path = null;
+        }
+        return;
+      }
       const offsets = formationOffsets(units.length, FORMATION_SPACING);
       units.forEach((unit, i) => {
         const offset = offsets[i] ?? { x: 0, z: 0 };
@@ -873,6 +910,25 @@ export function applyCommand(world: World, command: Command): void {
     }
 
     case 'attackMove': {
+      const formed = formationOrder(
+        world,
+        command.playerId,
+        units,
+        command.target,
+        command.facing,
+        command.width,
+      );
+      if (formed) {
+        for (const unit of units) {
+          const target = clampToPlayableArea(world.terrain, formed.slots.get(unit.id) ?? command.target);
+          unit.task =
+            UNIT_DEFS[unit.kind].damage > 0
+              ? { kind: 'attackMove', target, pace: formed.pace }
+              : { kind: 'move', target, route: 'fastest', pace: formed.pace };
+          unit.path = null;
+        }
+        return;
+      }
       const offsets = formationOffsets(units.length, FORMATION_SPACING);
       units.forEach((unit, i) => {
         const offset = offsets[i] ?? { x: 0, z: 0 };

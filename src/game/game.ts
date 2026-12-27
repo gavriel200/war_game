@@ -1355,6 +1355,14 @@ export class Game {
       case 'stop':
         this.issue({ type: 'stop', playerId: LOCAL_PLAYER, unitIds: action.unitIds });
         break;
+      case 'formation':
+        this.issue({
+          type: 'setFormation',
+          playerId: LOCAL_PLAYER,
+          unitIds: action.unitIds,
+          formation: action.formation,
+        });
+        break;
       case 'train':
         // Each one is paid as it's queued; the sim stops at a full queue or empty purse.
         for (let i = 0; i < action.count; i++)

@@ -1893,6 +1893,25 @@ h3 {
   gap: 8px;
 }
 
+/* Formation buttons: the one the group keeps is lit. */
+.sel-formations {
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.sel-formations-label {
+  margin-right: 4px;
+  color: var(--ink-dim, #b9a888);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sel-action.sel-formation.on {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 1px var(--brass-hi);
+}
+
 /* The banner picker: ◀ name ▶. */
 .sel-banner-name {
   min-width: 9em;

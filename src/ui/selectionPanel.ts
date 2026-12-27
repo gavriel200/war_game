@@ -3,10 +3,11 @@
  * grid for groups, a detail sheet for one unit, building or resource, with
  * the building's actions (train a worker, send a worker to become a miner).
  */
+import { FORMATIONS } from '../sim/formations';
 import { glyph } from './glyphs';
 import { HAWK } from '../sim/config';
 import { RESEARCH, UNIT_DEFS } from '../sim/config';
-import type { Cost, EntityId, ResourceType, UnitKind, Gear } from '../sim/types';
+import type { Cost, EntityId, FormationKind, ResourceType, UnitKind, Gear } from '../sim/types';
 import { costParts, formatGameTime, unitKindName } from './describe';
 import { tipAttr } from './tooltip';
 import { roman } from './dock';
@@ -28,6 +29,7 @@ import type {
   BuildingDetail,
   NodeDetail,
   FitOffer,
+  FormationRow,
   RetrainOffer,
   SelectionInfo,
   Stat,
@@ -83,7 +85,9 @@ export type PanelAction =
   /** Keep only these of the group selected (a kind chip). */
   | { kind: 'selectOnly'; unitIds: EntityId[] }
   /** Stop whatever they are doing (X). */
-  | { kind: 'stop'; unitIds: EntityId[] };
+  | { kind: 'stop'; unitIds: EntityId[] }
+  /** Soldiers take up a formation (null: none). */
+  | { kind: 'formation'; unitIds: EntityId[]; formation: FormationKind | null };
 
 export interface SelectionPanelEvents {
   /** A unit card was clicked. Shift = remove from selection. */
@@ -190,6 +194,15 @@ export class SelectionPanel {
             this.render(this.lastInfo);
           }
           break;
+        case 'formation': {
+          const f = button.dataset['formation'] ?? '';
+          events.onAction({
+            kind: 'formation',
+            unitIds: (button.dataset['units'] ?? '').split(',').map(Number),
+            formation: FORMATIONS.includes(f as FormationKind) ? (f as FormationKind) : null,
+          });
+          break;
+        }
         case 'post':
           events.onAction({
             kind: 'post',
@@ -235,7 +248,8 @@ function renderInfo(info: SelectionInfo, armed: EntityId | null): string {
         ${kindChips(info.units)}
         <div class="sel-grid">${info.units.map(card).join('')}</div>
         ${cargoActions(info.units.filter((u) => u.cargo > 0))}
-        ${postActions(info.units, stopButton(info.units.map((u) => u.id)))}`;
+        ${postActions(info.units, stopButton(info.units.map((u) => u.id)))}
+        ${formationActions(info)}`;
     case 'unit':
       return unitSheet(info.unit);
     case 'building':
@@ -377,6 +391,29 @@ function hawkRow(u: UnitDetail): string {
       hotkey: 'L',
     },
   )} ${blocked ? 'disabled' : ''}>${glyph('🦅')} Release hawk<kbd>L</kbd></button></div>`;
+}
+
+/** The formation buttons (two or more soldiers): the one kept lit; again to drop it; V cycles. */
+function formationActions(info: { units: readonly UnitCard[]; formations: FormationRow | null }): string {
+  const row = info.formations;
+  if (!row) return '';
+  const ids = info.units
+    .filter((u) => UNIT_DEFS[u.kind].damage > 0)
+    .map((u) => u.id)
+    .join(',');
+  const buttons = row.options
+    .map((o) => {
+      const on = row.current === o.kind;
+      return `<button class="sel-action sel-formation${on ? ' on' : ''}" data-action="formation" data-formation="${on ? '' : o.kind}" data-units="${ids}" ${tipAttr(
+        {
+          title: on ? `${o.name} (click to drop it)` : o.name,
+          body: `${o.note} They march at the slowest one's pace. Right-drag on the ground to draw where the front stands and which way it faces.`,
+          hotkey: 'V',
+        },
+      )} ${o.allowed ? '' : 'disabled'}>${o.name}</button>`;
+    })
+    .join('');
+  return `<div class="sel-actions sel-formations"><span class="sel-formations-label">Formation</span>${buttons}</div>`;
 }
 
 /** Guard / Patrol for the soldiers among the units in hand. */

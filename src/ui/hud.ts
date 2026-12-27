@@ -175,6 +175,7 @@ const HELP_HTML = `
     <dt><kbd>F6</kbd></dt><dd>Quick save (Load game in the menu lists it; the game also autosaves every 3 minutes)</dd>
     <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
     <dt>Right-click a wall-walk</dt><dd>With soldiers selected: they go up and stand guard on it (throwers reach further from the height)</dd>
+    <dt><kbd>V</kbd></dt><dd>Soldiers selected: their next formation (Line, Column… after a War Tent); right-drag the ground to draw where the front stands and which way it faces</dd>
     <dt><kbd>C</kbd></dt><dd>War horn: call soldiers to arms (only as many as the enemy near needs); again to send them back to their posts</dd>
     <dt><kbd>L</kbd></dt><dd>Scouts (after Falconry): release the hawk: the scout stands still and sees much further for a while</dd>
     <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed ×½ to ×16 (or the buttons top right)</dd>

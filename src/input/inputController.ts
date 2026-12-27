@@ -4,6 +4,7 @@
  * Also runs building placement: a preview follows the cursor until the
  * player clicks a valid spot (or cancels).
  */
+import { FORMATIONS, formationAllowed, formationSlots, sharedFormation } from '../sim/formations';
 import { isSite, needsRepair } from '../sim/buildings';
 import type { Effects } from '../render/effects';
 import type { PlacementGhost } from '../render/placementGhost';
@@ -18,7 +19,16 @@ import { wallWalkNear } from '../sim/walls';
 import { polylineLength } from '../sim/ground';
 import { canGather } from '../sim/systems/gathering';
 import { accepts } from '../sim/storage';
-import type { BuildingKind, Cost, EntityId, PlayerId, ResourceType, RouteMode } from '../sim/types';
+import type {
+  BuildingKind,
+  Cost,
+  EntityId,
+  FormationKind,
+  PlayerId,
+  ResourceType,
+  RouteMode,
+  Unit,
+} from '../sim/types';
 import type { World } from '../sim/world';
 import type { PickSource, ScreenRect } from './picking';
 import type { Selection } from './selection';
@@ -68,6 +78,12 @@ export class InputController {
   private overCanvas = false;
   private dragStart: { x: number; y: number } | null = null;
   private boxSelecting = false;
+  /**
+   * Right button held (Total War style): a click gives the order on release; a drag with a
+   * formation selected draws its front line (where it stands, how wide, which way it faces).
+   */
+  private rightStart: { x: number; y: number } | null = null;
+  private rightLine: { from: Vec2; to: Vec2 } | null = null;
   private readonly abort = new AbortController();
   /** The building being placed, if any. */
   private placingKind: BuildingKind | null = null;
@@ -388,12 +404,105 @@ export class InputController {
       this.dragStart = { x: e.clientX, y: e.clientY };
       this.boxSelecting = false;
     } else if (e.button === 2) {
-      this.commandAt(e.clientX, e.clientY);
+      this.rightStart = { x: e.clientX, y: e.clientY };
+      this.rightLine = null;
     }
+  }
+
+  /** The selected soldiers' shared formation, if they have one they may use (else null). */
+  private selectedFormation(): { units: Unit[]; kind: FormationKind } | null {
+    const { selection, world, playerId } = this.deps;
+    const units = selection
+      .unitIds()
+      .map((id) => world.units.get(id))
+      .filter((u): u is Unit => u !== undefined);
+    if (units.length < 2) return null;
+    const kind = sharedFormation(units);
+    return kind !== null && formationAllowed(world, playerId, kind) ? { units, kind } : null;
+  }
+
+  /** Where a drawn front line puts the group: its middle, which way it faces, how wide. */
+  private lineOrder(units: readonly Unit[], from: Vec2, to: Vec2): { at: Vec2; facing: Vec2; width: number } {
+    const at = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 };
+    let cx = 0;
+    let cz = 0;
+    for (const u of units) {
+      cx += u.pos.x / units.length;
+      cz += u.pos.z / units.length;
+    }
+    // Square to the line, on the far side from where the group stands now (it faces its advance).
+    let facing = { x: -(to.z - from.z), z: to.x - from.x };
+    if (facing.x * (at.x - cx) + facing.z * (at.z - cz) < 0) facing = { x: -facing.x, z: -facing.z };
+    return { at, facing, width: Math.hypot(to.x - from.x, to.z - from.z) };
+  }
+
+  /** While right-dragging: the drawn line's spots, shown on the ground. */
+  private updateRightDrag(x: number, y: number): void {
+    if (!this.rightStart) return;
+    const dx = x - this.rightStart.x;
+    const dy = y - this.rightStart.y;
+    if (!this.rightLine && dx * dx + dy * dy <= DRAG_THRESHOLD * DRAG_THRESHOLD * 4) return;
+    const formed = this.selectedFormation();
+    const from = this.deps.picker.ground(this.rightStart.x, this.rightStart.y);
+    const to = this.deps.picker.ground(x, y);
+    if (!formed || !from || !to) return;
+    this.rightLine = { from: { x: from.x, z: from.z }, to: { x: to.x, z: to.z } };
+    const o = this.lineOrder(formed.units, this.rightLine.from, this.rightLine.to);
+    this.deps.effects.formationPreview([
+      ...formationSlots(formed.units, formed.kind, o.at, o.facing, o.width).values(),
+    ]);
+  }
+
+  /** Right button up: the drawn line's order, or the click's. */
+  private finishRight(): void {
+    const start = this.rightStart;
+    const line = this.rightLine;
+    this.rightStart = null;
+    this.rightLine = null;
+    this.deps.effects.formationPreview(null);
+    if (!start) return;
+    const formed = line ? this.selectedFormation() : null;
+    if (line && formed) {
+      const o = this.lineOrder(formed.units, line.from, line.to);
+      const { playerId, selection } = this.deps;
+      this.deps.issue({
+        type: 'move',
+        playerId,
+        unitIds: selection.unitIds(),
+        target: o.at,
+        facing: o.facing,
+        width: o.width,
+        route: this.deps.routeMode(),
+      });
+      this.deps.effects.movePing(o.at);
+      return;
+    }
+    this.commandAt(start.x, start.y);
+  }
+
+  /** V: the selected soldiers take the next formation they may use (after the last: none). */
+  private cycleFormation(): void {
+    const { selection, world, playerId } = this.deps;
+    const units = selection
+      .unitIds()
+      .map((id) => world.units.get(id))
+      .filter((u): u is Unit => u !== undefined && UNIT_DEFS[u.kind].damage > 0);
+    if (units.length < 2) return;
+    const allowed = FORMATIONS.filter((k) => formationAllowed(world, playerId, k));
+    if (allowed.length === 0) return;
+    const now = sharedFormation(units);
+    const next = now === null ? allowed[0] : allowed[allowed.indexOf(now) + 1];
+    this.deps.issue({
+      type: 'setFormation',
+      playerId,
+      unitIds: units.map((u) => u.id),
+      formation: next ?? null,
+    });
   }
 
   private onPointerMove(e: PointerEvent): void {
     this.pointer = { x: e.clientX, y: e.clientY };
+    if (this.rightStart) this.updateRightDrag(e.clientX, e.clientY);
     if (!this.dragStart) return;
     const dx = e.clientX - this.dragStart.x;
     const dy = e.clientY - this.dragStart.y;
@@ -402,6 +511,10 @@ export class InputController {
   }
 
   private onPointerUp(e: PointerEvent): void {
+    if (e.button === 2) {
+      this.finishRight();
+      return;
+    }
     if (e.button !== 0 || !this.dragStart) return;
     const { selection, picker } = this.deps;
 
@@ -453,6 +566,11 @@ export class InputController {
     if (this.postMode) {
       if (e.code === 'Escape') this.postMode = null;
       if (e.code === 'Enter' || e.code === 'NumpadEnter') this.finishPost();
+      return;
+    }
+    // Soldiers selected: V their next formation.
+    if (e.code === 'KeyV' && !this.placingKind && !e.ctrlKey && !e.metaKey) {
+      this.cycleFormation();
       return;
     }
     // Soldiers selected: K guard a spot, J patrol.
