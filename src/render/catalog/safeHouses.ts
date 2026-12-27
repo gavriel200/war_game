@@ -5,7 +5,7 @@
  * windows), small beside the hall. Fits the Safe House footprint (±1.9 × ±1.7 m, door toward +z).
  * `setSheltering` shows people are inside: the door shut and barred, a light in the slits.
  */
-import { CylinderGeometry, type Object3D } from 'three';
+import { CylinderGeometry, Group, type Object3D } from 'three';
 import {
   GLOW,
   IRON,
@@ -25,6 +25,8 @@ export interface SafeHouseModel {
   root: Object3D;
   /** People inside (true): the door barred and the slits lit. */
   setSheltering(on: boolean): void;
+  /** The building's level (I–III): round-2 looks grow with it; round-1 looks stay as they are. */
+  setLevel?(level: number): void;
 }
 
 export interface SafeHouseVariant extends VariantMeta {
@@ -129,6 +131,212 @@ function earthRefuge(team: number): SafeHouseModel {
   return finish(k, shelterParts(1.5, 0.9, [[0, 1.4, 1.75]]));
 }
 
+// ---------------------------------------------------------------- round 2 (lab note, 2026-12-27:
+// "add some evolutions to it and make it more distinct and understandable that it's this"): three
+// stages each (I timber, II on a stone footing, III all stone, matching the upgrades), and one sign
+// they all share so a Safe House reads at a glance: a board over the door painted with a pale house
+// sheltering three people, lanterns either side.
+
+const PALE = 0xf2ead8;
+
+/** The shelter sign: a board in your colour with a house and three heads, lanterns either side. */
+function shelterSign(k: Kit, team: number, y: number, z: number): void {
+  k.box(1.1, 0.72, 0.06, TIMBER_DARK, 0, y, z);
+  k.box(1.0, 0.62, 0.03, team, 0, y, z + 0.035);
+  // A pale roof over three little people (heads and bodies): shelter, read from afar.
+  k.beam([-0.36, y + 0.04, z + 0.06], [0, y + 0.24, z + 0.06], 0.07, PALE);
+  k.beam([0, y + 0.24, z + 0.06], [0.36, y + 0.04, z + 0.06], 0.07, PALE);
+  for (const x of [-0.15, 0, 0.15]) {
+    k.box(0.07, 0.07, 0.02, PALE, x, y - 0.02, z + 0.06);
+    k.box(0.1, 0.13, 0.02, PALE, x, y - 0.14, z + 0.06);
+  }
+  for (const x of [-0.65, 0.65]) {
+    k.box(0.05, 0.3, 0.05, IRON, x, y + 0.05, z + 0.05);
+    k.box(0.14, 0.18, 0.14, GLOW, x, y - 0.15, z + 0.1);
+  }
+}
+
+/** Three stage meshes and the shelter dressing, shown by level. */
+function staged(stages: readonly Kit[], shelter: Kit): SafeHouseModel {
+  const root = new Group();
+  const meshes = stages.map((k) => {
+    const m = k.mesh();
+    root.add(m);
+    return m;
+  });
+  const lit = shelter.mesh();
+  lit.visible = false;
+  root.add(lit);
+  const show = (level: number): void => {
+    const i = Math.min(Math.max(level, 1), stages.length) - 1;
+    meshes.forEach((m, j) => (m.visible = j === i));
+  };
+  show(1);
+  return {
+    root,
+    setSheltering(on) {
+      lit.visible = on;
+    },
+    setLevel: show,
+  };
+}
+
+/** Shelter Tower: a squat round tower; I timber, II stone below and timber above, III all stone with a walk on top. */
+function shelterTower(team: number): SafeHouseModel {
+  const tower = (stage: number): Kit => {
+    const k = new Kit();
+    const r = 1.5 + stage * 0.08;
+    const h = 2.2 + stage * 0.5;
+    k.add(new CylinderGeometry(r + 0.15, r + 0.25, 0.3, 12), STONE_DARK, [0, 0.15, 0], undefined, 0);
+    if (stage === 1) {
+      // Upright logs all round, close set round a solid core.
+      k.add(
+        new CylinderGeometry(r - 0.1, r - 0.1, h, 12),
+        LOGS[1] ?? TIMBER,
+        [0, h / 2 + 0.2, 0],
+        undefined,
+        0,
+      );
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        k.cyl(0.2, h, LOGS[i % 3] ?? TIMBER, Math.sin(a) * r, h / 2 + 0.2, Math.cos(a) * r);
+      }
+    } else {
+      const stoneH = stage === 2 ? h * 0.55 : h;
+      k.add(new CylinderGeometry(r, r + 0.08, stoneH, 12), STONE, [0, stoneH / 2 + 0.2, 0], undefined, 0);
+      for (let y = 0.6; y < stoneH; y += 0.45)
+        k.add(new CylinderGeometry(r + 0.02, r + 0.02, 0.04, 12), STONE_LIGHT, [0, y, 0], undefined, 0);
+      if (stage === 2)
+        k.add(
+          new CylinderGeometry(r - 0.05, r - 0.05, h - stoneH, 12),
+          LOGS[0],
+          [0, stoneH + (h - stoneH) / 2 + 0.2, 0],
+          undefined,
+          0,
+        );
+    }
+    if (stage === 3) {
+      // A walk on top behind merlons, a beacon basket.
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        k.box(0.34, 0.4, 0.3, STONE_LIGHT, Math.sin(a) * (r - 0.05), h + 0.4, Math.cos(a) * (r - 0.05), [
+          0,
+          a,
+          0,
+        ]);
+      }
+      k.cyl(0.12, 0.8, IRON, 0, h + 0.6, 0);
+      k.cone(0.35, 0.4, IRON, 0, h + 1.1, 0, 6, [Math.PI, 0, 0]);
+      k.smoke(0, h + 1.4, 0, 0x9a948a, 0.5);
+    } else {
+      k.cone(r + 0.5, 1.4, stage === 1 ? SHINGLE : SLATE, 0, h + 0.9, 0, 10);
+    }
+    // The heavy door and the sign.
+    k.box(0.85, 1.35, 0.14, TIMBER_DARK, 0, 0.88, r + 0.02);
+    for (const y of [0.5, 0.9, 1.3]) k.box(0.9, 0.06, 0.04, IRON, 0, y, r + 0.1);
+    shelterSign(k, team, 1.95, r + 0.08);
+    return k;
+  };
+  return staged(
+    [tower(1), tower(2), tower(3)],
+    shelterParts(1.62, 0.9, [
+      [-0.9, 2.0, 1.3],
+      [0.9, 2.0, 1.3],
+    ]),
+  );
+}
+
+/** Fortified Longhouse: I a log house with shutters barred, II a stone plinth and buttresses, III stone walls in a ring of stakes. */
+function fortifiedLonghouse(team: number): SafeHouseModel {
+  const house = (stage: number): Kit => {
+    const k = new Kit();
+    k.box(3.7, 0.25, 3.3, STONE_DARK, 0, 0.12, 0);
+    if (stage === 1) {
+      for (let i = 0; i < 6; i++) {
+        const y = 0.4 + i * 0.28;
+        for (const z of [-1.2, 1.2]) k.log('x', -1.6, 1.6, y, z, 0.14, LOGS[i % 3] ?? TIMBER);
+        for (const x of [-1.5, 1.5]) k.log('z', -1.3, 1.3, y + 0.14, x, 0.14, LOGS[(i + 1) % 3] ?? TIMBER);
+      }
+    } else {
+      k.box(3.2, 0.9, 2.6, STONE, 0, 0.7, 0);
+      if (stage === 2) k.box(3.1, 1.0, 2.5, LOGS[0], 0, 1.65, 0);
+      else {
+        k.box(3.2, 1.1, 2.6, STONE, 0, 1.7, 0);
+        for (let y = 0.6; y < 2.2; y += 0.4) k.box(3.24, 0.04, 2.64, STONE_LIGHT, 0, y, 0);
+      }
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) k.box(0.35, 1.6, 0.35, STONE_DARK, sx * 1.6, 0.85, sz * 1.3);
+    }
+    k.gable(3.0, 3.6, 2.15, 1.1, stage === 1 ? SHINGLE : SLATE, 0, 0, 'x');
+    // Shutters barred across.
+    for (const x of [-1.0, 1.0]) {
+      k.box(0.5, 0.45, 0.06, TIMBER_DARK, x, 1.5, 1.33);
+      k.box(0.6, 0.06, 0.04, IRON, x, 1.5, 1.38);
+    }
+    k.box(0.9, 1.4, 0.14, TIMBER_DARK, 0, 0.9, 1.33);
+    for (const y of [0.5, 1.0, 1.45]) k.box(0.95, 0.06, 0.04, IRON, 0, y, 1.42);
+    shelterSign(k, team, 2.0, 1.4);
+    if (stage === 3) {
+      // A ring of sharpened stakes round it.
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2;
+        if (Math.abs(Math.sin(a)) < 0.2 && Math.cos(a) > 0) continue;
+        const x = Math.sin(a) * 2.0;
+        const z = Math.cos(a) * 1.85;
+        if (z > 1.5 && Math.abs(x) < 0.7) continue;
+        k.cone(0.07, 0.8, TIMBER, x, 0.4, z, 5, [Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.0]);
+      }
+    }
+    return k;
+  };
+  return staged(
+    [house(1), house(2), house(3)],
+    shelterParts(1.33, 0.9, [
+      [-1.0, 1.5, 1.4],
+      [1.0, 1.5, 1.4],
+    ]),
+  );
+}
+
+/** Refuge Cellar: a small house over a cellar people go down into; the cellar hatch grows into a stone vault. */
+function refugeCellar(team: number): SafeHouseModel {
+  const cellar = (stage: number): Kit => {
+    const k = new Kit();
+    // The earth bank over the cellar, higher each stage.
+    const bank = 0.4 + stage * 0.25;
+    k.box(3.7, bank, 3.3, EARTH, 0, bank / 2, 0);
+    k.box(3.8, 0.12, 3.4, TURF, 0, bank + 0.04, 0);
+    // The cellar way in: steps down between walls, a slanted hatch over it.
+    const wall = stage === 1 ? TIMBER : STONE_LIGHT;
+    for (const x of [-0.7, 0.7]) k.box(0.25, bank + 0.3, 1.1, wall, x, (bank + 0.3) / 2, 1.3);
+    k.box(1.2, 0.08, 1.2, TIMBER_DARK, 0, bank + 0.2, 1.25, [0.5, 0, 0]);
+    k.box(1.25, 0.06, 0.06, IRON, 0, bank + 0.25, 1.2);
+    // On top: a hut (I), a stone hut (II), a stone vault with a lookout (III).
+    if (stage === 1) {
+      k.box(1.8, 1.0, 1.6, TIMBER, -0.3, bank + 0.6, -0.5);
+      k.gable(1.9, 1.8, bank + 1.1, 0.7, SHINGLE, -0.3, -0.5, 'z');
+    } else if (stage === 2) {
+      k.box(2.0, 1.1, 1.7, STONE, -0.3, bank + 0.65, -0.5);
+      k.gable(2.1, 1.9, bank + 1.2, 0.75, SLATE, -0.3, -0.5, 'z');
+    } else {
+      k.add(
+        new CylinderGeometry(1.1, 1.1, 2.4, 10, 1, false, 0, Math.PI),
+        STONE,
+        [-0.2, bank + 0.1, -0.6],
+        [0, 0, Math.PI / 2],
+        0,
+      );
+      k.box(0.6, 1.4, 0.6, STONE_LIGHT, 0.9, bank + 1.3, -0.9);
+      for (const x of [0.72, 1.08]) k.box(0.18, 0.25, 0.6, STONE_LIGHT, x, bank + 2.1, -0.9);
+    }
+    shelterSign(k, team, bank + 0.85, 1.85);
+    k.cyl(0.05, 1.6, TIMBER, 1.4, bank + 0.8, 1.2);
+    k.box(0.5, 0.32, 0.03, team, 1.65, bank + 1.4, 1.2);
+    return k;
+  };
+  return staged([cellar(1), cellar(2), cellar(3)], shelterParts(1.25, 0.9, []));
+}
+
 export const SAFE_HOUSE_VARIANTS: readonly SafeHouseVariant[] = [
   {
     id: 'stone-strongroom',
@@ -153,5 +361,29 @@ export const SAFE_HOUSE_VARIANTS: readonly SafeHouseVariant[] = [
       'A mound of earth and turf over low stone walls, a stone-framed door dug into the front, a smoke hole and a pennant in your colour on top. Barred and lit when people shelter inside.',
     round: 1,
     build: earthRefuge,
+  },
+  {
+    id: 'shelter-tower',
+    name: 'Shelter Tower',
+    description:
+      'Round 2 (your note: evolutions, and plainly a Safe House): a squat round tower, the shelter sign over its heavy door (a pale house with three people, lanterns either side). I upright logs under shingles; II stone below, timber above, slate; III all stone with a walk behind merlons and a beacon.',
+    round: 2,
+    build: shelterTower,
+  },
+  {
+    id: 'fortified-longhouse',
+    name: 'Fortified Longhouse',
+    description:
+      'Round 2: a longhouse shut tight, shutters barred across, the shelter sign over the iron-strapped door. I logs; II a stone plinth with buttresses, slate roof; III stone walls inside a ring of sharpened stakes.',
+    round: 2,
+    build: fortifiedLonghouse,
+  },
+  {
+    id: 'refuge-cellar',
+    name: 'Refuge Cellar',
+    description:
+      'Round 2: people go down into a cellar under an earth bank, through a hatch between walls, the shelter sign over the steps. I a timber hut on top; II a stone hut and stone walls; III a stone vault with a lookout, the bank higher.',
+    round: 2,
+    build: refugeCellar,
   },
 ];

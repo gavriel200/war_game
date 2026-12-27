@@ -215,7 +215,8 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   ranch:
     'Send a worker to wrangle wild horses; two or more horses breed. Horses make pack horses and riders.',
   watchtower: 'Post throwers inside (right-click it with them): they shoot from the top and reach further.',
-  safeHouse: 'Your villagers run in here when the bell rings (12 each), safe behind very strong walls.',
+  safeHouse:
+    'Your villagers run in here when the bell rings (12; upgrade for 20, then 30), safe behind very strong walls.',
   warTent: 'Tactics are learned here: the alarm bell and the war horn first.',
 };
 

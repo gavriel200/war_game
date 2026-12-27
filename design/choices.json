@@ -2097,12 +2097,21 @@
     },
     "safeHouse": {
       "selected": null,
-      "status": "open",
-      "notes": "add some evolutions to it and make it more desticnt and understandable that its this",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-27T11:27:50.982Z"
+      "history": [
+        {
+          "at": "2026-12-27T11:59:01.550Z",
+          "selected": null,
+          "notes": "add some evolutions to it and make it more desticnt and understandable that its this",
+          "variantNotes": {},
+          "resolution": "Round 2: three new looks that grow in three stages (I timber, II stone footing, III all stone) to match the new upgrades (room 12, 20, 30), all with one shelter sign over the door (a roof over three people, lanterns) so it reads as the Safe House"
+        }
+      ],
+      "updatedAt": "2026-12-27T11:59:01.550Z",
+      "changeSummary": "Round 2: three new looks that grow in three stages (I timber, II stone footing, III all stone) to match the new upgrades (room 12, 20, 30), all with one shelter sign over the door (a roof over three people, lanterns) so it reads as the Safe House"
     }
   },
-  "updatedAt": "2026-12-27T11:27:51.490Z"
+  "updatedAt": "2026-12-27T11:59:01.551Z"
 }

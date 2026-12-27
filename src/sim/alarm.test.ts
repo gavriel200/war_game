@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALARM, SAFE_HOUSE, secondsToTicks, WATCHTOWER } from './config';
+import { ALARM, SAFE_HOUSE, safeHouseRoom, secondsToTicks, WATCHTOWER } from './config';
 import { enqueueCommand } from './commands';
 import { createTestWorld, runTicks, runUntil } from './testUtils';
 import { isInside, spawnBuilding, spawnUnit } from './world';
@@ -31,6 +31,11 @@ describe('the alarm bell', () => {
     enqueueCommand(world, { type: 'soundHorn', playerId: 0, on: true });
     runTicks(world, 2);
     expect(world.players[0]!.horn).toBe(false);
+  });
+
+  it('a Safe House holds more at each level', () => {
+    expect([1, 2, 3].map(safeHouseRoom)).toEqual([12, 20, 30]);
+    expect(safeHouseRoom(9)).toBe(30);
   });
 
   it('villagers run into the nearest Safe House with room; who does not fit goes to the hall', () => {

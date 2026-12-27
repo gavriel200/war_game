@@ -908,16 +908,20 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 1.6, 0.5);
     }
     case 'safeHouse': {
-      // Empty, and with people sheltering inside.
+      // Levels I–III left to right (round-1 looks don't change with level), the last with people
+      // sheltering inside; round 1: empty and sheltering.
       const v = resolveVariant(SAFE_HOUSE_VARIANTS, variantId);
       const group = new Group();
-      [false, true].forEach((on, i) => {
+      const staged = v.build(0x3a6fd8).setLevel !== undefined;
+      const shown = staged ? [1, 2, 3] : [1, 1];
+      shown.forEach((level, i) => {
         const m = v.build(0x3a6fd8);
-        m.setSheltering(on);
-        m.root.position.x = (i - 0.5) * 5;
+        m.setLevel?.(level);
+        m.setSheltering(i === shown.length - 1);
+        m.root.position.x = (i - (shown.length - 1) / 2) * 5;
         group.add(m.root);
       });
-      return showcase(s, group, 6, 0.55);
+      return showcase(s, group, staged ? 8.5 : 6, 0.55);
     }
     case 'warTent': {
       const group = new Group();

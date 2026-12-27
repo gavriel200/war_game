@@ -20,9 +20,9 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       show Damage, Range and Sight
 - [x] Repository pushed to GitHub (`origin`, gavriel200/war_game)
 - [~] Tactics: War Tent (Warcraft at the hall, 3 looks in the lab), Tactics field with Alarm Bell and
-      War Horn (the bell, the horn and the call to arms locked until researched; the scripted town learns
-      them at hall III). Next: formations; formations (line with
-      ranged behind, loose, square, wedge, column), facing by right-drag, stances
+  War Horn (the bell, the horn and the call to arms locked until researched; the scripted town learns
+  them at hall III). Next: formations; formations (line with
+  ranged behind, loose, square, wedge, column), facing by right-drag, stances
 - [ ] Mountain Rock: huge, slow stone source on the hills (lab options first)
 - [ ] Cart: carries 200 of anything, horse upgrade (lab options first); settler cart founds towns
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first)
@@ -36,7 +36,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Links between the game, Design Lab, Questions and Trials (every page to every other)
 - [x] New-game settings: when the first raid comes (Off, Early ~15–20 min, Normal ~39–45, Late ~60–70)
 - [ ] A limit on how many work one resource at once (numbers asked on the Questions page)
-- [ ] Safe Houses: a limit per town, an upgrade, the hall's room by level (numbers asked)
+- [~] Safe Houses: upgrades done (room 12 → 20 → 30, round-2 looks grow with them); a limit per town and
+      the hall's room by level wait for the Questions page answer
 - [ ] Later: caltrops and stake lines (break to pass, hurt the breakers, kill horses at once)
 - [ ] Later: a rider whose horse dies fights on, on foot
 - [ ] Later: bridges, moats and channels, stairs and ramps on hills, siege ladders (with counters)
@@ -387,7 +388,7 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
       areas, revolts, work limits, Safe Houses, which formations need research, the early bell,
       riders losing horses, spikes, shaping the land
 - [ ] Lab pick: **War Tent** (new: Command Pavilion, Campaign Tent, Field Lodge)
-- [ ] Lab pick: **Safe House** (new: Stone Strongroom, Log Blockhouse, Earth Refuge)
+- [ ] Lab pick: **Safe House** (round 2: Shelter Tower, Fortified Longhouse, Refuge Cellar, each in three stages)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,

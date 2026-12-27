@@ -20,6 +20,7 @@ import {
   TICK_RATE,
   UNIT_DEFS,
   MOVE_BUILDING,
+  safeHouseRoom,
 } from '../sim/config';
 import type {
   Building,
@@ -602,7 +603,7 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
   watchtower:
     'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
   safeHouse:
-    'When the bell rings, villagers run into the nearest Safe House with room (12 each) instead of the hall, and stay there until the all-clear. Very strong walls keep them safe.',
+    'When the bell rings, villagers run into the nearest Safe House with room instead of the hall, and stay there until the all-clear. Very strong walls keep them safe. Upgrade it for more room: 12, then 20 at level II, 30 at III.',
   warTent:
     'Tactics are researched here: first the Alarm Bell (villagers run to shelter when enemies come near), then the War Horn (C sends your soldiers at the enemy; the call to arms). Formations come later.',
 };
@@ -659,6 +660,8 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
           : '',
     };
   }
+  if (building.kind === 'safeHouse')
+    stats.push({ label: 'Shelters', value: `${safeHouseRoom(building.level)} people` });
   for (const r of ['wood', 'stone', 'gold'] as const) {
     if (buildingCapacity(world, building, r) > 0 || building.store[r] > 0)
       stats.push({
