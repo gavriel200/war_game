@@ -2096,10 +2096,12 @@
       "updatedAt": "2026-12-26T11:36:48.940Z"
     },
     "safeHouse": {
-      "selected": null,
-      "status": "review",
+      "selected": "shelter-tower",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "shelter-tower": "but do improve it just abit more deatail nicer looking\nremove chimny "
+      },
       "history": [
         {
           "at": "2026-12-27T11:59:01.550Z",
@@ -2109,9 +2111,18 @@
           "resolution": "Round 2: three new looks that grow in three stages (I timber, II stone footing, III all stone) to match the new upgrades (room 12, 20, 30), all with one shelter sign over the door (a roof over three people, lanterns) so it reads as the Safe House"
         }
       ],
-      "updatedAt": "2026-12-27T11:59:01.550Z",
-      "changeSummary": "Round 2: three new looks that grow in three stages (I timber, II stone footing, III all stone) to match the new upgrades (room 12, 20, 30), all with one shelter sign over the door (a roof over three people, lanterns) so it reads as the Safe House"
+      "updatedAt": "2026-12-27T13:21:01.335Z"
+    },
+    "warTent": {
+      "selected": null,
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "command-pavilion": "needs evolutions make it bigger find the needed elemeent to make its destinket and also add some better details feels like very low effort both here and safe house you are better then this"
+      },
+      "history": [],
+      "updatedAt": "2026-12-27T13:21:43.373Z"
     }
   },
-  "updatedAt": "2026-12-27T11:59:01.551Z"
+  "updatedAt": "2026-12-27T13:21:44.674Z"
 }

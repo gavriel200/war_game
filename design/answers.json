@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T11:33:02.346Z",
+  "updatedAt": "2026-12-27T13:20:09.137Z",
   "answers": {
     "food": {
       "picks": [],
@@ -18,17 +18,30 @@
       "delegate": false
     },
     "happyBuildings": {
-      "picks": ["fair", "tavern", "chapel", "bath", "market", "garden"],
+      "picks": [
+        "fair",
+        "tavern",
+        "chapel",
+        "bath",
+        "market",
+        "garden"
+      ],
       "note": "all of the above and also add like caliseum fighting pits and stuff",
       "delegate": false
     },
     "popGives": {
-      "picks": ["research", "hall", "taxes"],
+      "picks": [
+        "research",
+        "hall",
+        "taxes"
+      ],
       "note": "",
       "delegate": false
     },
     "upkeepBuildings": {
-      "picks": ["stop"],
+      "picks": [
+        "stop"
+      ],
       "note": "need to think about this system better see what and where its relevant - ",
       "delegate": false
     },
@@ -38,137 +51,304 @@
       "delegate": true
     },
     "rockSize": {
-      "picks": ["20x"],
+      "picks": [
+        "20x"
+      ],
       "note": "",
       "delegate": false
     },
     "rockMiners": {
-      "picks": ["8"],
+      "picks": [
+        "8"
+      ],
       "note": "and also make sure there is a limmit to other reasources on how many can work at it at the same time",
       "delegate": false
     },
     "rockCount": {
-      "picks": ["few-high"],
+      "picks": [
+        "few-high"
+      ],
       "note": "",
       "delegate": false
     },
     "metals": {
-      "picks": ["full"],
+      "picks": [
+        "full"
+      ],
       "note": "iron copper tin silver gold and you do need to reasurch to use each and they each are imporove on the other -  so like armor from copper is weaker then other etc or think of the best level system there",
       "delegate": false
     },
     "veins": {
-      "picks": ["prospect"],
+      "picks": [
+        "prospect"
+      ],
       "note": "they need to check areas and there are skills to search for it better and it is under the map there are places with more and less",
       "delegate": false
     },
     "pits": {
-      "picks": ["building"],
+      "picks": [
+        "building"
+      ],
       "note": "a building but not when its distroyed should look good with hole untill all resources taken from it then it becomes normal land again",
       "delegate": false
     },
     "smithing": {
-      "picks": ["buildings", "weapons", "armour", "tools"],
+      "picks": [
+        "buildings",
+        "weapons",
+        "armour",
+        "tools"
+      ],
       "note": "",
       "delegate": false
     },
     "foundUnlock": {
-      "picks": ["charter"],
+      "picks": [
+        "charter"
+      ],
       "note": "",
       "delegate": false
     },
     "townGap": {
-      "picks": ["gap60"],
+      "picks": [
+        "gap60"
+      ],
       "note": "",
       "delegate": false
     },
     "research": {
-      "picks": ["parallel"],
+      "picks": [
+        "parallel"
+      ],
       "note": "",
       "delegate": false
     },
     "limits": {
-      "picks": ["hall", "guild", "ranch", "range", "scriptorium", "training"],
+      "picks": [
+        "hall",
+        "guild",
+        "ranch",
+        "range",
+        "scriptorium",
+        "training"
+      ],
       "note": "",
       "delegate": false
     },
     "soldierCap": {
-      "picks": ["realm"],
+      "picks": [
+        "realm"
+      ],
       "note": "but each town could have diff cap, like you could have 80 where 20 from one and 60 for another",
       "delegate": false
     },
     "conquest": {
-      "picks": ["raze"],
+      "picks": [
+        "raze"
+      ],
       "note": "if taken happenes starts low - happenes is per town",
       "delegate": false
     },
     "manage": {
-      "picks": ["list", "names", "rally", "keys"],
+      "picks": [
+        "list",
+        "names",
+        "rally",
+        "keys"
+      ],
       "note": "",
       "delegate": false
     },
     "cartBasics": {
-      "picks": ["people"],
+      "picks": [
+        "people"
+      ],
       "note": "",
       "delegate": false
     },
     "cartRaid": {
-      "picks": ["destroy"],
+      "picks": [
+        "destroy"
+      ],
       "note": "",
       "delegate": false
     },
     "cartRoutes": {
-      "picks": ["yes"],
+      "picks": [
+        "yes"
+      ],
       "note": "you could create and manage reources moved between towns but it requires a building for that",
       "delegate": false
     },
     "tacticsWhere": {
-      "picks": ["tent"],
+      "picks": [
+        "tent"
+      ],
       "note": "",
       "delegate": false
     },
     "bellLocked": {
-      "picks": ["both"],
+      "picks": [
+        "both"
+      ],
       "note": "",
       "delegate": false
     },
     "formations": {
-      "picks": ["column", "wedge", "line", "loose", "square"],
+      "picks": [
+        "column",
+        "wedge",
+        "line",
+        "loose",
+        "square"
+      ],
       "note": "",
       "delegate": false
     },
     "facing": {
-      "picks": ["both"],
+      "picks": [
+        "both"
+      ],
       "note": "",
       "delegate": false
     },
     "battleExtras": {
-      "picks": ["stances", "flank", "morale", "skirmish", "shieldwall"],
+      "picks": [
+        "stances",
+        "flank",
+        "morale",
+        "skirmish",
+        "shieldwall"
+      ],
       "note": "and most are learned as needed",
       "delegate": false
     },
     "archers": {
-      "picks": ["unit"],
+      "picks": [
+        "unit"
+      ],
       "note": "",
       "delegate": false
     },
     "bowLine": {
-      "picks": ["longbow", "fire", "horsebow", "bodkin", "crossbow"],
+      "picks": [
+        "longbow",
+        "fire",
+        "horsebow",
+        "bodkin",
+        "crossbow"
+      ],
       "note": "",
       "delegate": false
     },
     "nextIdeas": {
-      "picks": ["siege", "wonders", "events", "diplomacy", "roads", "seasons", "trade", "lords"],
+      "picks": [
+        "siege",
+        "wonders",
+        "events",
+        "diplomacy",
+        "roads",
+        "seasons",
+        "trade",
+        "lords"
+      ],
       "note": "also maybe add bridges to close a town and maybe changing and creating rivers with digging to create a defence around a town\nalso creating stairs and tuff if want to build on a hill\nand the needed ounters for it\nbuilding ledders that solders can take and put up walls",
       "delegate": false
     },
     "order": {
-      "picks": ["suggested"],
+      "picks": [
+        "suggested"
+      ],
       "note": "",
       "delegate": false
     },
     "raidsTime": {
-      "picks": ["choose"],
+      "picks": [
+        "choose"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "citizensJobs": {
+      "picks": [
+        "yes"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "goldSource": {
+      "picks": [
+        "taxes",
+        "market",
+        "trade",
+        "mines"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "foodAreas": {
+      "picks": [
+        "mixed"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "revolt": {
+      "picks": [],
+      "note": "its neutral but diplomacy or retake by force can get it back",
+      "delegate": true
+    },
+    "gatherLimits": {
+      "picks": [
+        "suggested"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "safeHouses": {
+      "picks": [
+        "suggested"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "tacticsLearned": {
+      "picks": [
+        "all"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "bellStart": {
+      "picks": [
+        "ok"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "dismount": {
+      "picks": [
+        "split"
+      ],
+      "note": "and later there will be armored horses so they would have more helth",
+      "delegate": false
+    },
+    "spikes": {
+      "picks": [
+        "stakes",
+        "pits",
+        "rider"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "terrain": {
+      "picks": [
+        "ladders",
+        "moats",
+        "bridges",
+        "ramps"
+      ],
       "note": "",
       "delegate": false
     }
