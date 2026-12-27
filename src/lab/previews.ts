@@ -980,7 +980,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const gap = n > 4 ? 7 : 8;
       for (let i = 0; i < n; i++) {
         const m = v.build(7);
-        m.setAmount(1 - (i + 0.5) / n);
+        m.setAmount(1 - i / (n - 1));
         m.root.position.x = (i - (n - 1) / 2) * gap;
         group.add(m.root);
       }

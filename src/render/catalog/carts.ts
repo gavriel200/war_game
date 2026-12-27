@@ -128,16 +128,22 @@ function assemble(
 }
 
 /** Shafts reaching forward for a pair of horses side by side, a crossbar and traces. */
-function shafts(k: Kit, y: number, front: number, width: number): void {
+function shafts(k: Kit, bedY: number, front: number, width: number): void {
+  // Bolted under the bed's front (lab note, 2026-12-27: the pulling gear must join the cart).
+  const y = bedY - 0.08;
+  k.box(width * 0.75, 0.08, 0.4, IRON, 0, y, front - 0.15);
   for (const s of [-1, 1])
-    k.beam([s * width * 0.3, y, front], [s * width * 0.55, y + 0.35, front + 2.4], 0.07, TIMBER);
+    k.beam([s * width * 0.3, y, front - 0.3], [s * width * 0.55, y + 0.35, front + 2.4], 0.07, TIMBER);
   k.box(width * 1.3, 0.07, 0.07, TIMBER_DARK, 0, y + 0.3, front + 2.1);
   k.box(0.07, 0.07, 2.2, TIMBER_DARK, 0, y + 0.12, front + 1.1);
 }
 
 /** A pulling bar for two people: a pole forward and a crossbar at hand height, rope loops on it. */
-function pullBar(k: Kit, y: number, front: number): void {
-  k.beam([0, y, front], [0, 0.88, front + 1.05], 0.08, TIMBER);
+function pullBar(k: Kit, bedY: number, front: number): void {
+  // A pole bolted under the bed's front, so it plainly joins the cart.
+  const y = bedY - 0.08;
+  k.box(0.3, 0.08, 0.4, IRON, 0, y, front - 0.15);
+  k.beam([0, y, front - 0.3], [0, 0.88, front + 1.05], 0.08, TIMBER);
   k.box(1.1, 0.07, 0.07, TIMBER_DARK, 0, 0.88, front + 1.05);
   for (const s of [-0.35, 0.35]) k.add(new TorusGeometry(0.06, 0.015, 4, 8), ROPE, [s, 0.86, front + 1.05]);
 }
@@ -174,9 +180,9 @@ function handWagon(team: number): CartModel {
   }
   for (const z of [-len / 2, len / 2]) body.box(w, 0.3, 0.05, PLANK, 0, bedY + 0.17, z);
   const people = new Kit();
-  pullBar(people, 0.45, len / 2);
+  pullBar(people, bedY, len / 2);
   const horses = new Kit();
-  shafts(horses, 0.5, len / 2, w);
+  shafts(horses, bedY, len / 2, w);
   return assemble(body, people, horses, { y: bedY + 0.04, len, width: w });
 }
 
@@ -202,10 +208,10 @@ function tumbrel(team: number): CartModel {
   const people = new Kit();
   // People take the shafts themselves: two short shafts, a crossbar at hand height.
   for (const s of [-1, 1])
-    people.beam([s * 0.35, bedY, len / 2], [s * 0.35, 0.88, len / 2 + 1.0], 0.07, TIMBER);
+    people.beam([s * 0.35, bedY - 0.05, len / 2 - 0.3], [s * 0.35, 0.88, len / 2 + 1.0], 0.07, TIMBER);
   people.box(0.9, 0.07, 0.07, TIMBER_DARK, 0, 0.88, len / 2 + 1.0);
   const horses = new Kit();
-  shafts(horses, bedY - 0.1, len / 2, w);
+  shafts(horses, bedY, len / 2, w);
   return assemble(body, people, horses, { y: bedY + 0.05, len, width: w });
 }
 
@@ -238,9 +244,9 @@ function coveredWagon(team: number): CartModel {
   body.cyl(0.03, 1.3, TIMBER_DARK, -w / 2 + 0.05, bedY + 0.9, len / 2 - 0.2, undefined, 5);
   body.box(0.4, 0.22, 0.02, team, -w / 2 + 0.27, bedY + 1.4, len / 2 - 0.2);
   const people = new Kit();
-  pullBar(people, 0.45, len / 2);
+  pullBar(people, bedY, len / 2);
   const horses = new Kit();
-  shafts(horses, 0.5, len / 2, w);
+  shafts(horses, bedY, len / 2, w);
   // The heaps sit in the open front third mostly; inside the cover they peek out at the back.
   return assemble(body, people, horses, { y: bedY + 0.05, len: len * 0.95, width: w * 0.9 });
 }
@@ -283,17 +289,17 @@ function rackWain(team: number): CartModel {
     body.box(0.85, 0.05, 0.05, TIMBER_FRESH, 0, bedY + 0.78, z);
   }
   const people = new Kit();
-  pullBar(people, 0.4, len / 2);
+  pullBar(people, bedY, len / 2);
   const horses = new Kit();
-  shafts(horses, 0.45, len / 2, w);
+  shafts(horses, bedY, len / 2, w);
   return assemble(body, people, horses, { y: bedY + 0.04, len, width: w });
 }
 
 /**
  * Freight Wagon (round 2; lab note, 2026-12-27: "combine 2 and 3, make it a bit nicer, 4 wheels and
  * a thing above it with back support"): the Tumbrel's high iron-banded plank sides on the Covered
- * Wagon's four wheels (big at the back, smaller in front), a canvas hood on hoops over the back half,
- * and a driver's bench up front with a backrest under a little canopy.
+ * Wagon's four wheels (big at the back, smaller in front), a canvas hood on hoops over the back half.
+ * Its driver's bench and canopy came off (next note: "don't like the front part").
  */
 function freightWagon(team: number): CartModel {
   const body = new Kit();
@@ -330,36 +336,15 @@ function freightWagon(team: number): CartModel {
   body.add(cover, CANVAS, [0, bedY + 0.5, -len / 2 + 0.7], [Math.PI / 2, 0, 0], 0.04);
   for (const z of [-len / 2 + 0.15, -len / 2 + 1.25])
     body.add(new TorusGeometry(w / 2 + 0.05, 0.05, 4, 12, Math.PI), team, [0, bedY + 0.5, z]);
-  // The driver's bench on a foot-board out front: a seat, a backrest, a little canopy on posts.
-  const fz = len / 2 + 0.25;
-  body.box(w * 0.9, 0.05, 0.5, PLANK_DARK, 0, bedY + 0.05, fz + 0.05);
-  for (const s of [-1, 1]) body.box(0.07, 0.45, 0.07, TIMBER_DARK, s * w * 0.38, bedY + 0.27, fz);
-  body.box(w * 0.85, 0.07, 0.36, PLANK, 0, bedY + 0.5, fz);
-  body.box(w * 0.85, 0.08, 0.02, team, 0, bedY + 0.42, fz + 0.18);
-  body.box(w * 0.85, 0.42, 0.06, PLANK, 0, bedY + 0.74, fz - 0.17, [-0.15, 0, 0]);
-  body.box(w * 0.86, 0.06, 0.08, PLANK_DARK, 0, bedY + 0.96, fz - 0.2);
-  for (const s of [-1, 1]) {
-    body.cyl(0.03, 0.95, TIMBER_DARK, s * w * 0.42, bedY + 1.0, fz - 0.15, undefined, 5);
-    body.cyl(0.03, 0.95, TIMBER_DARK, s * w * 0.42, bedY + 1.0, fz + 0.3, undefined, 5);
-  }
-  body.box(w * 0.95, 0.05, 0.6, team, 0, bedY + 1.5, fz + 0.08);
-  for (const s of [-1, 1]) body.box(0.02, 0.12, 0.6, CANVAS, s * w * 0.475, bedY + 1.44, fz + 0.08);
-  // A lantern at the canopy's corner, a barrel slung on the side, a toolbox under the bench.
-  body.cyl(0.005, 0.15, IRON, w * 0.42, bedY + 1.38, fz + 0.3, undefined, 4);
-  body.box(0.09, 0.13, 0.09, GOLD, w * 0.42, bedY + 1.25, fz + 0.3);
+  // A barrel slung on the side, iron-shod corners on the front board.
   body.cyl(0.17, 0.38, TIMBER, -w / 2 - 0.2, bedY + 0.1, -0.3, undefined, 8);
   for (const y of [-0.1, 0.1]) body.cyl(0.18, 0.03, IRON, -w / 2 - 0.2, bedY + 0.1 + y, -0.3, undefined, 8);
-  body.box(0.6, 0.22, 0.25, PLANK_DARK, 0, bedY - 0.2, fz - 0.05);
+  const fz = len / 2;
   const people = new Kit();
-  pullBar(people, 0.5, fz + 0.3);
+  pullBar(people, bedY, fz);
   const horses = new Kit();
-  shafts(horses, 0.55, fz + 0.3, w);
-  return assemble(body, people, horses, {
-    y: bedY + 0.05,
-    len: len * 0.92,
-    width: w * 0.9,
-    hitch: fz + 1.55,
-  });
+  shafts(horses, bedY, fz, w);
+  return assemble(body, people, horses, { y: bedY + 0.05, len: len * 0.92, width: w * 0.9 });
 }
 
 export const CART_VARIANTS: readonly CartVariant[] = [
@@ -367,7 +352,7 @@ export const CART_VARIANTS: readonly CartVariant[] = [
     id: 'freight-wagon',
     name: 'Freight Wagon',
     description:
-      'Round 2 (your note: combine the Tumbrel and the Covered Wagon, a bit nicer, four wheels, a seat with back support): the Tumbrel’s high iron-banded sides on four wheels, big at the back; a canvas hood with bands in your colour over the back half; a driver’s bench with a backrest under a little canopy, a lantern, a barrel and a toolbox.',
+      'Round 2, reworked (your notes: the Tumbrel and the Covered Wagon combined, four wheels; then no front part, and the pulling gear joined to the cart): the Tumbrel’s high iron-banded sides on four wheels, big at the back; a canvas hood with bands in your colour over the back half; the pole or shafts bolted under the bed’s front.',
     round: 2,
     build: freightWagon,
   },
