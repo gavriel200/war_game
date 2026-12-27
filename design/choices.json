@@ -2097,7 +2097,7 @@
     },
     "safeHouse": {
       "selected": "shelter-tower",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2118,14 +2118,15 @@
           "resolution": "Shelter Tower: beacon pole and smoke (the 'chimney') gone; coursed stone blocks, timber hoardings on brackets, iron bands, a stone arch and studded door, arrow slits, a corbelled parapet with a slate turret roof at III, your pennant on top, water barrels, grain sacks and firewood by the door"
         }
       ],
-      "changeSummary": "Shelter Tower: beacon pole and smoke (the 'chimney') gone; coursed stone blocks, timber hoardings on brackets, iron bands, a stone arch and studded door, arrow slits, a corbelled parapet with a slate turret roof at III, your pennant on top, water barrels, grain sacks and firewood by the door",
-      "updatedAt": "2026-12-27T13:43:41.449Z"
+      "updatedAt": "2026-12-27T14:08:17.008Z"
     },
     "warTent": {
       "selected": null,
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "war-camp": "looking very good to craped make bigger space things out\nnot fan of the watch tower main focus should be the tabel with map and people sitting and thinking about strategy and stuff"
+      },
       "history": [
         {
           "at": "2026-12-27T13:43:42.441Z",
@@ -2137,9 +2138,18 @@
           "resolution": "New option War Camp (round 2, 5 levels, bigger 7x5.8 m plot): bivouac, command tent, war camp, grand pavilion, marshal's court; always marked by the great war standard, the map table with captains, the bell and horn, and a war-horn sign"
         }
       ],
-      "updatedAt": "2026-12-27T13:43:42.441Z",
-      "changeSummary": "New option War Camp (round 2, 5 levels, bigger 7x5.8 m plot): bivouac, command tent, war camp, grand pavilion, marshal's court; always marked by the great war standard, the map table with captains, the bell and horn, and a war-horn sign"
+      "updatedAt": "2026-12-27T14:09:17.405Z"
+    },
+    "mountainRock": {
+      "selected": null,
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "granite-crag": "i really like this one but its too spiky maybe try combine like 2 and 1 somehow nice loove the levels created and blocks"
+      },
+      "history": [],
+      "updatedAt": "2026-12-27T14:10:00.696Z"
     }
   },
-  "updatedAt": "2026-12-27T13:43:42.442Z"
+  "updatedAt": "2026-12-27T14:10:01.218Z"
 }
