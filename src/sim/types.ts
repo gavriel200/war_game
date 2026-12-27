@@ -288,7 +288,14 @@ export interface TendTask {
 export interface AttackTask {
   kind: 'attack';
   targetId: EntityId;
+  /** A Defensive soldier's spot: it gives up a chase that takes it further (COMBAT.defendLeash). */
+  leash?: Vec2;
+  /** Holding its ground: it never moves, and lets go of a foe out of reach. */
+  hold?: true;
 }
+
+/** How a soldier meets enemies it sees (stances.ts); unset on the unit: aggressive. */
+export type Stance = 'aggressive' | 'defensive' | 'hold';
 
 /** Knock a hole in an enemy wall at `at` (a point on it): strike it until it gives way. */
 export interface BreachTask {
@@ -458,6 +465,8 @@ export interface Unit {
   gear: Gear;
   /** The formation it keeps with its group (soldiers; formations.ts); unset: none. */
   formation?: FormationKind;
+  /** Its stance when standing (unset: aggressive, chasing what it sees). */
+  stance?: 'defensive' | 'hold';
   /** Health left (UnitDef.hp when whole); at 0 it dies. */
   hp: number;
   /** Ticks until it can strike again. */

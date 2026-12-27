@@ -4,6 +4,7 @@
  * They are plain data, queued, and applied at the start of the next tick.
  */
 import { atBuildLimit } from './buildLimits';
+import { setStance } from './stances';
 import { formationOrder, takeFormation } from './formations';
 import { checkLinePlacement, checkPlacement } from './buildingPlacement';
 import { lineCenter, lineFootprint, roadUpgradeShare } from './buildings';
@@ -30,6 +31,7 @@ import { WILD } from './systems/horses';
 import { canGather, createGatherTask } from './systems/gathering';
 import { clampToPlayableArea } from './terrain';
 import type {
+  Stance,
   AlarmMode,
   RallyMode,
   BuildingKind,
@@ -91,6 +93,14 @@ export interface SetFormationCommand {
   playerId: PlayerId;
   unitIds: readonly EntityId[];
   formation: FormationKind | null;
+}
+
+/** Soldiers take a stance (stances.ts): how they meet enemies they see. */
+export interface SetStanceCommand {
+  type: 'setStance';
+  playerId: PlayerId;
+  unitIds: readonly EntityId[];
+  stance: Stance;
 }
 
 /** Lay out a line structure (a road, a fence) through `points` as one construction site. */
@@ -453,6 +463,7 @@ export interface RetrainCommand {
 export type Command =
   | MoveCommand
   | SetFormationCommand
+  | SetStanceCommand
   | GatherCommand
   | StopCommand
   | PlaceBuildingCommand
@@ -748,6 +759,10 @@ export function applyCommand(world: World, command: Command): void {
   if (units.length === 0) return;
   if (command.type === 'setAutoBuild') {
     for (const unit of units) if (UNIT_DEFS[unit.kind].builds) unit.autoBuild = command.on;
+    return;
+  }
+  if (command.type === 'setStance') {
+    setStance(world, command.playerId, units, command.stance);
     return;
   }
   if (command.type === 'setFormation') {

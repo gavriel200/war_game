@@ -23,8 +23,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
   War Horn (the bell, the horn and the call to arms locked until researched; the scripted town learns
   them at hall III). Formations done: all five researched at the tent (Line first); V cycles; a
   right-drag draws the front; the group keeps the slowest pace and faces the drawn way on arrival.
-  War Tent levels I–V (bigger plot) with the War Camp look in the lab. Next: stances, flanking,
-  morale, shield wall, skirmish (all researched)
+  War Tent levels I–V (bigger plot) with the War Camp look in the lab. Stances done (Aggressive,
+  Defensive, Hold Ground). Next: flanking, morale, shield wall, skirmish (all researched)
 - [~] Mountain Rock: huge, slow stone source on the hills: four looks in the lab (each in four
   stages as it is mined); in the game once picked (5,000 stone, half speed, 8 miners, 2–4 on
   high ground)
@@ -51,6 +51,14 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [ ] Later: riders: some blows hit the horse; a rider whose horse dies fights on, on foot; later
       armoured horses
 - [ ] Later: bridges, moats and channels, stairs and ramps on hills, siege ladders (with counters)
+- [ ] Later (user, 2026-12-27): diplomacy like Civ: leaders you talk to (politics, trade, declare
+      war, peace), each with a face and a manner
+- [ ] Later: better-looking people close up, many kinds: lords and ladies, kings and queens, as well
+      as villagers (lab options first)
+- [ ] Later: leader portraits possibly in 2D (SVG art) with animations for talking and for moments:
+      declaring war, sad, happy, thinking, yes, no (try both 3D and SVG in the lab and let the user pick)
+- [ ] Later: units answer when ordered, Warcraft-style ("On my way", "Yes, my lord", now and then a
+      funny one): voice lines or text barks over the unit; see where it fits and how it sounds
 
 ## Done: the user's notes of 2026-12-26, sixth message (in this order)
 

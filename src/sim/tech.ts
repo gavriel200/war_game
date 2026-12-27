@@ -61,6 +61,7 @@ export type Unlock =
   /** Formations (formations.ts): every one researched at the War Tent. */
   | 'lineFormation'
   | 'columnFormation'
+  | 'stances'
   | 'looseOrder'
   | 'squareFormation'
   | 'wedgeFormation'
@@ -123,6 +124,7 @@ export type TechId =
   | 'warHorn'
   | 'lineFormation'
   | 'columnFormation'
+  | 'stances'
   | 'looseOrder'
   | 'squareFormation'
   | 'wedgeFormation'
@@ -879,6 +881,16 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 40,
     requires: ['lineFormation'],
     effects: [{ kind: 'unlock', what: 'columnFormation' }],
+  },
+  stances: {
+    name: 'Stances',
+    description:
+      'Soldiers can be told how to meet the enemy: Aggressive (chase what they see), Defensive (fight what comes near, then go back to their spot) or Hold Ground (never move; strike only what is in reach).',
+    branch: 'tactics',
+    cost: { wood: 90 },
+    seconds: 60,
+    requires: ['lineFormation'],
+    effects: [{ kind: 'unlock', what: 'stances' }],
   },
   looseOrder: {
     name: 'Loose Order',
