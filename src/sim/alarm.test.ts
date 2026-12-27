@@ -4,8 +4,10 @@ import { enqueueCommand } from './commands';
 import { createTestWorld, runTicks, runUntil } from './testUtils';
 import { isInside, spawnBuilding, spawnUnit } from './world';
 
-function town() {
+function town(researched = true) {
   const world = createTestWorld();
+  // The bell and the horn are learned at the War Tent.
+  if (researched) world.players[0]!.techs.push('alarmBell', 'warHorn');
   const hall = spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
   const worker = spawnUnit(world, 'worker', 0, { x: 10, z: 4 });
   enqueueCommand(world, { type: 'move', playerId: 0, unitIds: [worker.id], target: { x: 12, z: 6 } });
@@ -15,6 +17,22 @@ function town() {
 }
 
 describe('the alarm bell', () => {
+  it('rings only once Alarm Bell is researched, and the horn only after War Horn', () => {
+    const { world, worker } = town(false);
+    spawnUnit(world, 'clubman', 1, { x: 16, z: 8 });
+    runTicks(world, 20 * 2);
+    expect(worker.task.kind).not.toBe('rest');
+    enqueueCommand(world, { type: 'soundHorn', playerId: 0, on: true });
+    runTicks(world, 2);
+    expect(world.players[0]!.horn).toBe(false);
+    world.players[0]!.techs.push('alarmBell');
+    runUntil(world, () => worker.task.kind === 'rest', 20 * 10);
+    expect(worker.task.kind).toBe('rest');
+    enqueueCommand(world, { type: 'soundHorn', playerId: 0, on: true });
+    runTicks(world, 2);
+    expect(world.players[0]!.horn).toBe(false);
+  });
+
   it('villagers run into the nearest Safe House with room; who does not fit goes to the hall', () => {
     const { world, hall, worker } = town();
     const safe = spawnBuilding(world, 'safeHouse', 0, { x: 14, z: 10 });

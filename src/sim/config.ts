@@ -1114,6 +1114,26 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     unlock: 'throwingRange',
     levels: roomLevels(woodFirstLevels(140, RESEARCH_LEVELS), [2, 2, 2, 2]),
   },
+  /**
+   * The War Tent (user, 2026-12-27): where tactics are learned, the alarm bell and war horn first
+   * (opened by Warcraft at the hall). Every War Tent option fits inside this (open side facing +z).
+   */
+  warTent: {
+    radius: 3.6,
+    footprint: [{ shape: 'rect', minX: -3.0, maxX: 3.0, minZ: -2.6, maxZ: 2.6 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    hp: 450,
+    buildable: true,
+    cost: { wood: 90 },
+    buildSeconds: 45,
+    trains: [],
+    retrains: [],
+    researches: true,
+    researchSlots: 1,
+    unlock: 'warTent',
+  },
   /** The building hall: researches levels, fences and roads; trains builders. */
   builderYard: {
     radius: 4.4,

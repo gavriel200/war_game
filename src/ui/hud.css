@@ -782,6 +782,11 @@ h3 {
   margin-left: 10px;
 }
 
+.dock-tab.dock-horn.locked {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .dock-tab.dock-horn.on {
   border-color: #e0714a;
   color: #ffd2b8;

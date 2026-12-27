@@ -4,6 +4,7 @@
  * the forest rules (all woodcutters), the go-home rule for idle villagers,
  * and each guard post and patrol with the soldiers on it.
  */
+import { isUnlocked } from '../sim/tech';
 import type { AlarmMode } from '../sim/types';
 import { villagerName } from './names';
 import { unitKindName } from './describe';
@@ -30,7 +31,8 @@ export interface RulesView {
   /** Raids from the enemy village: on, seconds to the next band, bands so far; village standing. */
   raids: { on: boolean; nextIn: number; wave: number; village: boolean };
   /** The alarm bell: the rule, whether it rings now and how many it sent in. */
-  alarm: { mode: AlarmMode; ringing: boolean; sheltered: number };
+  /** `learned`: Alarm Bell researched at the War Tent (no bell before). */
+  alarm: { mode: AlarmMode; ringing: boolean; sheltered: number; learned: boolean };
   posts: PostRow[];
   /** The other towns: war or peace with each (raiders and the wild herds left out). */
   neighbours: {
@@ -55,7 +57,7 @@ export function rulesView(world: World, player: PlayerId): RulesView {
   if (!p)
     return {
       raids,
-      alarm: { mode: 'off', ringing: false, sheltered: 0 },
+      alarm: { mode: 'off', ringing: false, sheltered: 0, learned: false },
       posts: [],
       neighbours: [],
     };
@@ -78,7 +80,12 @@ export function rulesView(world: World, player: PlayerId): RulesView {
       unitIds: units.map((u) => u.id),
     };
   });
-  const alarm = { mode: p.alarm, ringing: p.alarmQuiet >= 0, sheltered: p.sheltered.length };
+  const alarm = {
+    mode: p.alarm,
+    ringing: p.alarmQuiet >= 0,
+    sheltered: p.sheltered.length,
+    learned: isUnlocked(world, player, 'alarmBell'),
+  };
   const neighbours = world.players
     .filter(
       (o) =>

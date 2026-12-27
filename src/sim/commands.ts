@@ -586,6 +586,8 @@ export function applyCommand(world: World, command: Command): void {
     case 'soundHorn': {
       const player = world.players[command.playerId];
       if (!player) return;
+      // Researched at the War Tent (War Horn); standing down always works.
+      if (command.on && !isUnlocked(world, command.playerId, 'warHorn')) return;
       player.horn = command.on;
       if (command.on) hornCall(world, player);
       else standDown(world, player);

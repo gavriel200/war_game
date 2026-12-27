@@ -315,6 +315,8 @@ export function setupTrial(defense: DefenseDoctrine, attack: AttackDoctrine, see
   // goods in the hall and its bot gathers, builds and studies while the bands come.
   town.devInstantBuild = false;
   town.devUnlockAll = false;
+  // A prepared town knows its bell and horn (researched at the War Tent in a real game).
+  town.techs.push('alarmBell', 'warHorn');
   hall.store.wood += 300;
   hall.store.stone += 100;
   world.bots.push(createWoodAgeBot(TOWN_ID));
