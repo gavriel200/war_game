@@ -62,6 +62,8 @@ export type Unlock =
   | 'lineFormation'
   | 'columnFormation'
   | 'stances'
+  /** Throwers fall back from close hand-to-hand fighters (War Tent). */
+  | 'skirmish'
   | 'looseOrder'
   | 'squareFormation'
   | 'wedgeFormation'
@@ -125,6 +127,7 @@ export type TechId =
   | 'lineFormation'
   | 'columnFormation'
   | 'stances'
+  | 'skirmish'
   | 'looseOrder'
   | 'squareFormation'
   | 'wedgeFormation'
@@ -877,6 +880,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     name: 'The Column',
     description: 'Soldiers can march in a Column, two abreast: narrow enough for roads and gates.',
     branch: 'tactics',
+    buildingLevel: 2,
     cost: { wood: 60 },
     seconds: 40,
     requires: ['lineFormation'],
@@ -885,18 +889,31 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
   stances: {
     name: 'Stances',
     description:
-      'Soldiers can be told how to meet the enemy: Aggressive (chase what they see), Defensive (fight what comes near, then go back to their spot) or Hold Ground (never move; strike only what is in reach).',
+      'Soldiers stand Defensive (fight what comes near, then go back to their spot). Now they can also be Aggressive (chase what they see) or Hold Ground (never move; strike only what is in reach). Needs the War Tent at level II.',
     branch: 'tactics',
+    buildingLevel: 2,
     cost: { wood: 90 },
     seconds: 60,
     requires: ['lineFormation'],
     effects: [{ kind: 'unlock', what: 'stances' }],
+  },
+  skirmish: {
+    name: 'Skirmish',
+    description:
+      'Slingers and javelin men step back from any hand-to-hand fighter that comes within 5 m while they ready the next throw, however fast it is. Needs the War Tent at level III.',
+    branch: 'tactics',
+    buildingLevel: 3,
+    cost: { wood: 80 },
+    seconds: 50,
+    requires: ['lineFormation'],
+    effects: [{ kind: 'unlock', what: 'skirmish' }],
   },
   looseOrder: {
     name: 'Loose Order',
     description:
       'Soldiers can stand in Loose order: spread out twice as wide, so sling stones and javelins find fewer marks.',
     branch: 'tactics',
+    buildingLevel: 3,
     cost: { wood: 120 },
     seconds: 75,
     requires: ['lineFormation'],
@@ -907,6 +924,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     description:
       'Soldiers can form a hollow Square: fighters and riders all round the edge, throwers safe inside. Against horsemen from every side.',
     branch: 'tactics',
+    buildingLevel: 4,
     cost: { wood: 180 },
     seconds: 100,
     requires: ['looseOrder'],
@@ -917,6 +935,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     name: 'The Wedge',
     description: 'Soldiers can form a Wedge: riders at the point, fighters behind them, to break a line.',
     branch: 'tactics',
+    buildingLevel: 4,
     cost: { wood: 180 },
     seconds: 100,
     requires: ['looseOrder'],

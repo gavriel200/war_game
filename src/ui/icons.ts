@@ -48,6 +48,8 @@ export const TREE_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">
 
 const ACTIVITY_PATHS: Record<string, string> = {
   idle: '<path d="M7 8h6l-6 8h6M14 4h4l-4 5h4" stroke="currentColor" stroke-width="1.8" fill="none"/>',
+  waiting:
+    '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M10 19h4l-2-2z" fill="currentColor"/>',
   moving:
     '<path d="M5 18l4-4M9 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11 9l-2 6 4 3v4M11 9l4 3 3-1" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
   toWork:

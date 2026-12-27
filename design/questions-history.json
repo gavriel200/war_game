@@ -3428,6 +3428,857 @@
         "delegate": true
       },
       "handledAt": "2026-12-27T21:02:30.819Z"
+    },
+    {
+      "question": {
+        "id": "stanceExplain",
+        "section": "stances",
+        "title": "The three stances as they work today",
+        "context": "**Aggressive** (the default): a soldier who sees an enemy (inside its sight, about 12–15 m) goes for it, chases it as far as it runs, and then looks for the next one. Good for attacking; bad if you want them to stay put, since they can be pulled away.\n\n**Defensive:** it fights any enemy that comes into sight, but never chases more than 10 m from the spot where you left it; past that it gives up and walks back to its spot, facing the way it faced. Good for guarding a gate or a hill.\n\n**Hold Ground:** it never moves by itself. It only hits enemies already within its reach (a spearman’s reach, or a slinger’s range); otherwise it stands. Good for a shield line that must not break.\n\nIn every stance, an order you give (move, attack) is always obeyed; the stance only decides what they do **on their own**.",
+        "options": [
+          {
+            "id": "clear",
+            "label": "Clear: keep these three"
+          },
+          {
+            "id": "passive",
+            "label": "Also add Passive",
+            "detail": "Never fights back, even when hit: for workers or for slipping past."
+          },
+          {
+            "id": "fewer",
+            "label": "Just two: Hold and Free",
+            "detail": "Simpler: either they stay put, or they fight whatever they see."
+          }
+        ],
+        "recommended": "clear"
+      },
+      "answer": {
+        "picks": [],
+        "note": "im thinking maybe we want to have that as resurched strategy and by deafult it just holds ground - only attacks when you tell them and if you tell them to attack they go after it\n\nalso allow to just slecel somone and send them to attack to an area rather then someone specific and then you could do it with multiple units - makes sense - but then again maybe its just the agressive think of what is the best",
+        "delegate": true
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "stanceHit",
+        "section": "stances",
+        "title": "Hold Ground and being shot at",
+        "context": "A soldier on Hold Ground is hit by a slinger out of its reach. Today it stands and takes it.",
+        "options": [
+          {
+            "id": "stand",
+            "label": "Stands and takes it (you decide what to do)"
+          },
+          {
+            "id": "step",
+            "label": "Steps forward to strike back, then returns to its place"
+          },
+          {
+            "id": "alert",
+            "label": "Stands, but an alert tells you they are under fire"
+          }
+        ],
+        "recommended": "alert"
+      },
+      "answer": {
+        "picks": [
+          "alert"
+        ],
+        "note": "like on the map alert red and also sound and maybe a banner - under attack - have that in general if there is an attack out of view",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "stanceWorkers",
+        "section": "stances",
+        "title": "Workers when an enemy comes",
+        "context": "Today workers carry on (and run to shelter when the bell rings).",
+        "options": [
+          {
+            "id": "flee",
+            "label": "Run from enemies they see, then go back to work"
+          },
+          {
+            "id": "fight",
+            "label": "Fight back weakly when hit"
+          },
+          {
+            "id": "asnow",
+            "label": "As now: the bell decides"
+          }
+        ],
+        "recommended": "flee"
+      },
+      "answer": {
+        "picks": [
+          "asnow"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "stanceGroups",
+        "section": "stances",
+        "title": "One stance per group?",
+        "context": "Today you set it per soldier (for everyone selected).",
+        "options": [
+          {
+            "id": "soldier",
+            "label": "Per soldier, as now"
+          },
+          {
+            "id": "group",
+            "label": "Per control group (1–9): a group keeps its stance as soldiers join it"
+          }
+        ],
+        "recommended": "soldier"
+      },
+      "answer": {
+        "picks": [],
+        "note": "you can do it per solder or select multiple and give them all - make sure its visable easily somehow in the ui maybe stand different - also have a sound like read solder hu when going on defence think of it\nand maybe diff idle animation also think of it. or just other ui ux element",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "abilities",
+        "section": "tactics",
+        "title": "Special orders like the area volley: which do you want?",
+        "context": "Each would be a tactics topic at the War Tent, used from a button on the selected soldiers (with a cooldown).",
+        "options": [
+          {
+            "id": "volley",
+            "label": "Area volley (archers): shoot at a spot, less accurate, longer reach"
+          },
+          {
+            "id": "charge",
+            "label": "Cavalry charge: riders run through a line, knock down and stun for 2 s"
+          },
+          {
+            "id": "brace",
+            "label": "Brace (spearmen): set spears, double damage to a charging rider"
+          },
+          {
+            "id": "rally",
+            "label": "Rally cry: wounded soldiers nearby heal a little"
+          },
+          {
+            "id": "fireVolley",
+            "label": "Fire volley at buildings (with fire arrows)"
+          },
+          {
+            "id": "throwAll",
+            "label": "Javelin salvo: every javelin man throws at once, then a long wait"
+          }
+        ],
+        "multi": true,
+        "recommended": "volley"
+      },
+      "answer": {
+        "picks": [
+          "volley",
+          "charge",
+          "brace"
+        ],
+        "note": "think of more others",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "abilityUse",
+        "section": "tactics",
+        "title": "How are they used?",
+        "context": "An order like the volley.",
+        "options": [
+          {
+            "id": "button",
+            "label": "A button in the selection panel, then click the ground"
+          },
+          {
+            "id": "key",
+            "label": "A key, then click (free keys: Z Y I O)"
+          },
+          {
+            "id": "auto",
+            "label": "Soldiers use them by themselves when it fits (you can turn that off)"
+          }
+        ],
+        "recommended": "button"
+      },
+      "answer": {
+        "picks": [
+          "button"
+        ],
+        "note": "a button like skill on a group but also have a shortcut for it",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "skirmishRange",
+        "section": "tactics",
+        "title": "Skirmish: how close before throwers step back?",
+        "context": "Throwers fall back from melee enemies coming close (always, once researched).",
+        "options": [
+          {
+            "id": "5",
+            "label": "5 m"
+          },
+          {
+            "id": "8",
+            "label": "8 m (more room, but they fall back more often)"
+          },
+          {
+            "id": "half",
+            "label": "Half their range"
+          }
+        ],
+        "recommended": "5"
+      },
+      "answer": {
+        "picks": [
+          "5"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "shieldWallWho",
+        "section": "tactics",
+        "title": "Shield Wall: who can form it?",
+        "context": "A sixth formation: front hits do less, same damage dealt; counter: go round it.",
+        "options": [
+          {
+            "id": "spear",
+            "label": "Spearmen only"
+          },
+          {
+            "id": "melee",
+            "label": "Any melee soldier (clubmen too)"
+          },
+          {
+            "id": "shield",
+            "label": "Whoever carries a shield (a later look and item)"
+          }
+        ],
+        "recommended": "spear"
+      },
+      "answer": {
+        "picks": [
+          "shield"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "heroWhat",
+        "section": "heroes",
+        "title": "What is a hero?",
+        "context": "You wrote that you have ideas about heroes; these are the starting points.",
+        "options": [
+          {
+            "id": "lord",
+            "label": "A lord of each town (one per town), who fights and leads"
+          },
+          {
+            "id": "few",
+            "label": "A few heroes for the whole realm, earned or hired"
+          },
+          {
+            "id": "ruler",
+            "label": "You, the ruler, on the field (and if you fall…)"
+          }
+        ]
+      },
+      "answer": {
+        "picks": [
+          "lord"
+        ],
+        "note": "and maybe sometimes event or resurch may add more then one per town its something unlocked/resurched",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "heroHow",
+        "section": "heroes",
+        "title": "How do you get one?",
+        "context": "",
+        "options": [
+          {
+            "id": "hall",
+            "label": "Appears when the hall reaches a level"
+          },
+          {
+            "id": "train",
+            "label": "Trained at the War Tent, costly"
+          },
+          {
+            "id": "earned",
+            "label": "A veteran soldier who survives many fights becomes one"
+          },
+          {
+            "id": "tavern",
+            "label": "Hired at the Tavern (wandering heroes)"
+          }
+        ],
+        "multi": true
+      },
+      "answer": {
+        "picks": [
+          "train"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "heroAbilities",
+        "section": "heroes",
+        "title": "What can a hero do?",
+        "context": "Your example: a bonus while blowing a horn.",
+        "options": [
+          {
+            "id": "horn",
+            "label": "Horn: nearby fighters hit harder for a while"
+          },
+          {
+            "id": "banner",
+            "label": "Banner: nearby fighters take less damage"
+          },
+          {
+            "id": "heal",
+            "label": "Field surgeon: heals the wounded nearby"
+          },
+          {
+            "id": "inspire",
+            "label": "Workers nearby work faster (a town hero)"
+          },
+          {
+            "id": "duel",
+            "label": "Challenge: duel an enemy hero"
+          },
+          {
+            "id": "levels",
+            "label": "Levels up and picks new abilities"
+          }
+        ],
+        "multi": true
+      },
+      "answer": {
+        "picks": [],
+        "note": "each one would have its own special ability - more health then usual units\nand may be upgraded with more abilities - maybe it needs a building for that at a specific level",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "heroDeath",
+        "section": "heroes",
+        "title": "When a hero falls?",
+        "context": "",
+        "options": [
+          {
+            "id": "gone",
+            "label": "Gone for good"
+          },
+          {
+            "id": "back",
+            "label": "Comes back at the hall after a while (like Warcraft)"
+          },
+          {
+            "id": "ransom",
+            "label": "Captured: the enemy can ask a ransom"
+          }
+        ],
+        "recommended": "back"
+      },
+      "answer": {
+        "picks": [
+          "gone"
+        ],
+        "note": "you may train a new one",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "heroLook",
+        "section": "heroes",
+        "title": "Their look",
+        "context": "Options in the lab, of course; any direction?",
+        "options": [
+          {
+            "id": "mounted",
+            "label": "On a horse"
+          },
+          {
+            "id": "armour",
+            "label": "Bigger, shinier armour, a cloak in your colour"
+          },
+          {
+            "id": "named",
+            "label": "A name and a small portrait in the panel (with the diplomacy portraits)"
+          }
+        ],
+        "multi": true
+      },
+      "answer": {
+        "picks": [],
+        "note": "its a bit random - if you already have horses and stuff it maybe with horse - maybe spearman maybe sword/club etc diff abilites - and they look speacial maybe a cape and have a better cyrcle around maybe showing highlighting its a hero think - and should have multiple designes some beards some not long hair diff armor and all - make sure there are enough to have random and nice looking",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "quarryLook",
+        "section": "rockcart",
+        "title": "The Quarry: what is it?",
+        "context": "Mountain Rock is mined only once a Quarry stands by it.",
+        "options": [
+          {
+            "id": "yard",
+            "label": "A small yard at its foot: crane, sledges, a shed; miners drop stone there"
+          },
+          {
+            "id": "workshop",
+            "label": "A workshop that also trains the miners for it"
+          },
+          {
+            "id": "both",
+            "label": "Yard plus a store: the stone waits there for carts"
+          }
+        ],
+        "recommended": "yard"
+      },
+      "answer": {
+        "picks": [
+          "yard"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "cartFlow",
+        "section": "rockcart",
+        "title": "Cart: is this the flow you mean?",
+        "context": "1. Select the cart, set how much of each to take (or \"what this site needs\").\n\n2. Workers you assign bring those goods to the cart from the store.\n\n3. Once it is full, you assign one or two pullers and send it; it unloads at the other end by itself.",
+        "options": [
+          {
+            "id": "yes",
+            "label": "Yes"
+          },
+          {
+            "id": "auto",
+            "label": "Yes, but step 2 should use any idle workers by itself"
+          }
+        ],
+        "recommended": "yes"
+      },
+      "answer": {
+        "picks": [
+          "yes"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "shelterCalc",
+        "section": "built",
+        "title": "Safe House room, worked out from the town",
+        "context": "Proposal: the hall shelters 8 per hall level (8, 16, 24, 32, 40). Safe Houses: one per hall level, holding 12 → 20 → 30 as upgraded. At hall III with 3 Safe Houses at the top, that is 24 + 90 = 114 places, more than a town has. A tighter idea: each Safe House shelters 8 → 12 → 16, so room grows with the hall but stays scarce enough that where you put them matters.",
+        "options": [
+          {
+            "id": "tight",
+            "label": "Tighter: 8 → 12 → 16 each"
+          },
+          {
+            "id": "asnow",
+            "label": "As now: 12 → 20 → 30"
+          },
+          {
+            "id": "pop",
+            "label": "Each holds a share of the population (room always fits about 60 % of people)"
+          }
+        ],
+        "recommended": "pop"
+      },
+      "answer": {
+        "picks": [],
+        "note": "think of the max people that are not worriors and lets say there should be around 100% room for them after all is built meaning all the available safe housues and the base.\nbut it wont be cheap",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "waitIcon",
+        "section": "built",
+        "title": "The waiting worker’s icon",
+        "context": "A worker waiting for a free tree or deposit gets an icon over them.",
+        "options": [
+          {
+            "id": "hourglass",
+            "label": "An hourglass"
+          },
+          {
+            "id": "dots",
+            "label": "Three dots, like a thought"
+          },
+          {
+            "id": "tool",
+            "label": "Their tool, greyed"
+          }
+        ],
+        "recommended": "hourglass"
+      },
+      "answer": {
+        "picks": [
+          "hourglass"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "foodBalance",
+        "section": "food",
+        "title": "Food as a balance: is this it?",
+        "context": "Your idea: food is not gathered. Farms, fishing huts and hunters each **give** some food; each citizen (and soldier?) **needs** some. If what you make is above what you need, the town grows; if equal, it stays; if below, it shrinks or gets unhappy.",
+        "options": [
+          {
+            "id": "yes",
+            "label": "Yes, exactly"
+          },
+          {
+            "id": "soldiers",
+            "label": "Yes, and soldiers need food too (that is the army’s upkeep)"
+          },
+          {
+            "id": "store",
+            "label": "Yes, but the surplus also builds up a store for hard times"
+          }
+        ],
+        "recommended": "soldiers"
+      },
+      "answer": {
+        "picks": [],
+        "note": "if its equal or above what you need it grows - if its bellow just makes unhappy alot bellow very un happy - maybe if its extrem then die -\n",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "goldUpkeep",
+        "section": "food",
+        "title": "So: no gold upkeep at all?",
+        "context": "If food is the brake on soldiers, gold stays for building, research and trade.",
+        "options": [
+          {
+            "id": "none",
+            "label": "No gold upkeep"
+          },
+          {
+            "id": "mercs",
+            "label": "Only hired mercenaries cost gold"
+          },
+          {
+            "id": "later",
+            "label": "Decide later, after food"
+          }
+        ],
+        "recommended": "mercs"
+      },
+      "answer": {
+        "picks": [
+          "mercs"
+        ],
+        "note": "but that is for later to add",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "battleIdea",
+        "section": "battle",
+        "title": "Declared battles: my take",
+        "context": "It is real: medieval armies did sometimes agree a field and a day (a \"pitched battle\" by appointment, often sent by herald), and both sides formed up first. In the game it gives a pause to gather, set formations, plant stakes and pick ground, which suits the tactics we are building. The risk is that it is less common than raids and sieges, so it should be one choice, not the only way to fight.\n\nHow should it work?",
+        "options": [
+          {
+            "id": "herald",
+            "label": "Through diplomacy: one side proposes place and time, the other accepts or loses face"
+          },
+          {
+            "id": "timer",
+            "label": "A countdown (say 3 minutes) before the fight may start; units can’t cross a line before"
+          },
+          {
+            "id": "ground",
+            "label": "Both see the field; each side deploys in its half"
+          },
+          {
+            "id": "reward",
+            "label": "The winner gets something set beforehand (gold, a town, peace terms)"
+          }
+        ],
+        "multi": true,
+        "recommended": "herald"
+      },
+      "answer": {
+        "picks": [],
+        "note": "i think with deplomecy either when declaring war or if you are already at war one of the sides may say that they declare a battel each - if accepted then you have like the area of the battel and where you are allowed to be before when it starts it starts - it can also be done on a sidge on another town yours or thiers -\nalso need to think what happens if you dont accept\nbut if while prepairing you attack there or somewhere else you will lose credability and bad fame for all other politics\nallies may be disappointed\nalso you may ask for allies help and stuff\nwin/lose maybe should put at stake a town that you get for that - or gold and stuff- and after war you may be either surrender/pause to war or just cotniue but the one who lost will lose cred. need to think of options nice and intresting ",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "battleRefuse",
+        "section": "battle",
+        "title": "Refusing a battle",
+        "context": "",
+        "options": [
+          {
+            "id": "face",
+            "label": "Allowed, but your towns lose some happiness (cowardice)"
+          },
+          {
+            "id": "free",
+            "label": "Always free to refuse"
+          },
+          {
+            "id": "ai",
+            "label": "Rulers with a proud temper rarely refuse"
+          }
+        ],
+        "multi": true,
+        "recommended": "face"
+      },
+      "answer": {
+        "picks": [],
+        "note": "yes need to think of options happenes is good and some cred or if you have an ally at war with them then they will be disapointed",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "shipBuild",
+        "section": "ships",
+        "title": "Building ships",
+        "context": "Your two ideas.",
+        "options": [
+          {
+            "id": "yard",
+            "label": "A shipyard on the shore builds them straight into the water"
+          },
+          {
+            "id": "drag",
+            "label": "Built anywhere on land, then dragged to the water by workers (slow, can be attacked)"
+          },
+          {
+            "id": "both",
+            "label": "Both: small boats built and dragged, big ships only at a shipyard"
+          }
+        ],
+        "recommended": "both"
+      },
+      "answer": {
+        "picks": [
+          "yard"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "shipKinds",
+        "section": "ships",
+        "title": "Which ships?",
+        "context": "Medieval ships (pick any).",
+        "options": [
+          {
+            "id": "raft",
+            "label": "Rafts (carry people and goods across)"
+          },
+          {
+            "id": "rowboat",
+            "label": "Rowing boats and longships (fast, rowed)"
+          },
+          {
+            "id": "cog",
+            "label": "A cog: sails, big hold, slow (trade, carrying armies)"
+          },
+          {
+            "id": "fishing",
+            "label": "Fishing boats (food)"
+          },
+          {
+            "id": "war",
+            "label": "War galleys or castle-ships (fighting on water)"
+          }
+        ],
+        "multi": true,
+        "recommended": "rowboat"
+      },
+      "answer": {
+        "picks": [],
+        "note": "need to have diff levels for that - fishing is a whole other thing not realted \nshould be for transport/war/trade etc",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "current",
+        "section": "ships",
+        "title": "River current",
+        "context": "Rivers flow; rowing upstream is slower.",
+        "options": [
+          {
+            "id": "rowSail",
+            "label": "Rowing: slower upstream, faster downstream; sails depend on the wind"
+          },
+          {
+            "id": "simple",
+            "label": "Just slower upstream and faster downstream for all"
+          },
+          {
+            "id": "drift",
+            "label": "Also, a boat left alone drifts downstream"
+          }
+        ],
+        "multi": true,
+        "recommended": "simple"
+      },
+      "answer": {
+        "picks": [
+          "simple"
+        ],
+        "note": "and on sea where there is no rivers then its based on wind",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "riverDig",
+        "section": "ships",
+        "title": "Rivers you dig",
+        "context": "Digging channels and moats is in the plan. With currents:",
+        "options": [
+          {
+            "id": "flow",
+            "label": "A dug channel flows from where it joins a river toward where it leads (downhill)"
+          },
+          {
+            "id": "still",
+            "label": "Dug water is still (no current), only real rivers flow"
+          }
+        ],
+        "recommended": "still"
+      },
+      "answer": {
+        "picks": [
+          "still"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "shipWhen",
+        "section": "ships",
+        "title": "When?",
+        "context": "Ships need water on the map and a lot of new parts.",
+        "options": [
+          {
+            "id": "later",
+            "label": "After many towns and diplomacy"
+          },
+          {
+            "id": "soon",
+            "label": "Sooner: with the river and moat work"
+          }
+        ],
+        "recommended": "later"
+      },
+      "answer": {
+        "picks": [
+          "later"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "bronze",
+        "section": "mining",
+        "title": "Metals in history: bronze?",
+        "context": "In history: **copper** was the first metal (soft, easy to smelt); with **tin** it made **bronze** (harder; by the Middle Ages used for bells, cannon and fittings); **iron** was *the* medieval metal (tools, weapons, mail) though harder to smelt; **steel** (iron made harder) gave the best blades and plate; **silver** and **gold** were money and wealth. Suggested order: copper, (tin and bronze), iron, steel; silver and gold apart as precious metals.",
+        "options": [
+          {
+            "id": "full",
+            "label": "Copper, tin and bronze, iron, steel; silver and gold apart"
+          },
+          {
+            "id": "noBronze",
+            "label": "Skip bronze: copper, iron, steel; silver and gold apart"
+          },
+          {
+            "id": "iron",
+            "label": "Iron and steel only, plus silver and gold"
+          }
+        ],
+        "recommended": "full"
+      },
+      "answer": {
+        "picks": [
+          "full"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T21:53:21.126Z"
     }
   ]
 }

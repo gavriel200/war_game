@@ -518,6 +518,8 @@ export class Game {
   private frameStats = new FrameStats();
   /** Where the local player is under attack (minimap pulses, edge arrows). */
   private readonly alerts = new AlertTracker();
+  /** Alerts already called out with a banner and a sound (each once, when out of view). */
+  private readonly announcedAlerts = new Set<number>();
   /** What the local player sees (render-side); the Dev tab or ?fog=0 turns it off. */
   readonly fog: FogOfWar;
   private readonly fogVeil: Mesh;
@@ -1083,6 +1085,20 @@ export class Game {
       const { activity, label } = activityOf(this.world, u);
       list.push({ x: at.x, y: at.y, activity, label });
     }
+    // Workers waiting for a free tree or deposit show their hourglass even unselected (user,
+    // 2026-12-27), so a crowded grove is seen at a glance.
+    for (const u of this.world.units.values()) {
+      if (list.length >= 24) break;
+      if (u.owner !== LOCAL_PLAYER || u.task.kind !== 'gather' || !u.task.waiting) continue;
+      if (this.selection.units.has(u.id)) continue;
+      const anchor = this.view.unitAnchor(u.id, this.taskScratch);
+      if (!anchor) continue;
+      anchor.y += 0.6;
+      const at = this.picker.worldToScreen(anchor);
+      if (!at) continue;
+      const { activity, label } = activityOf(this.world, u);
+      list.push({ x: at.x, y: at.y, activity, label });
+    }
     this.hud.setTaskIcons(list);
   }
 
@@ -1395,6 +1411,9 @@ export class Game {
         return;
       case 'post':
         this.input.startPost(action.post, action.unitIds);
+        return;
+      case 'attackArea':
+        this.input.startAttackArea(action.unitIds);
         return;
       case 'callOut':
         this.issue({
@@ -2073,6 +2092,10 @@ export class Game {
   /** Edge arrows for alerts outside the view (pooled in the HUD). */
   private updateAlertArrows(): void {
     this.alerts.update(this.world.tick * TICK_SECONDS);
+    if (this.announcedAlerts.size > 32) {
+      const live = new Set(this.alerts.alerts.map((a) => a.id));
+      for (const id of this.announcedAlerts) if (!live.has(id)) this.announcedAlerts.delete(id);
+    }
     const r = this.ctx.renderer.domElement.getBoundingClientRect();
     const arrows: AlertArrow[] = [];
     const focus = this.camera.focus;
@@ -2090,6 +2113,18 @@ export class Game {
       const cy = r.height / 2;
       const edge = edgeArrow(cx + (x - cx) * k, cy + (yy - cy) * k, r.width, r.height, 48);
       if (!edge) continue;
+      // A fight out of view is called out once (user, 2026-12-27: "an alert, a sound, maybe a
+      // banner: under attack"); the warning notice plays the alert sound.
+      if (!this.announcedAlerts.has(a.id)) {
+        this.announcedAlerts.add(a.id);
+        const what =
+          a.kind === 'breach'
+            ? 'Your wall is breached!'
+            : a.kind === 'lost'
+              ? 'Under attack: losses!'
+              : 'Under attack!';
+        this.hud.notify(`<b>${what}</b> Follow the red arrow, or click it to go there`, 'warn');
+      }
       const d = Math.round(Math.hypot(a.pos.x - focus.x, a.pos.z - focus.z));
       arrows.push({
         id: a.id,
