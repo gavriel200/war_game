@@ -181,3 +181,10 @@ card). Credits: `public/music/CREDITS.md`, `public/sounds/CREDITS.md`.
 
 The Dev tab's **Town growth speed** (×0.5–×16, also `?townSpeed=`) speeds up only the small town's
 look (streets, houses, upgrades), not the game.
+
+## Between the pages
+
+Game, Design Lab, Questions and Defense Trials link to each other (`ui/pageLinks.ts`): the tool
+pages share one strip of links in their header (the page you're on marked; the game opens in a
+new tab). From the game: the top bar's ✎ (Design Lab) and 📜 (Questions) buttons, and all three
+in the game menu (Esc), each in a new tab so the game keeps running.

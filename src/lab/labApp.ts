@@ -8,6 +8,7 @@
  * history, the boxes are cleared, and the category shows "Needs your review"
  * with a summary of what changed.
  */
+import { pageLinksHtml } from '../ui/pageLinks';
 import { mountSoundBoard, stopSounds } from './soundBoard';
 import { Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -185,8 +186,7 @@ export class LabApp {
         <div class="lab-brand">⚒ Design Lab <span>War Game</span></div>
         <p class="lab-how">Pick an option · leave notes on what to change · mark <b>Final</b> or <b>Close</b> it. Then ask Claude for a design review.</p>
         <div class="lab-status" data-ref="status"></div>
-        <a class="lab-game-link" href="/questions.html">Questions ↗</a>
-        <a class="lab-game-link" href="/" target="_blank">Open game ↗</a>
+        ${pageLinksHtml('lab')}
         <button class="lab-close" data-close-lab title="Close the Design Lab">✕ Close lab</button>
       </header>
       <nav class="lab-nav" data-ref="nav"></nav>
