@@ -2122,11 +2122,9 @@
     },
     "warTent": {
       "selected": null,
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "war-camp": "looking very good to craped make bigger space things out\nnot fan of the watch tower main focus should be the tabel with map and people sitting and thinking about strategy and stuff"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-27T13:43:42.441Z",
@@ -2136,20 +2134,39 @@
             "command-pavilion": "needs evolutions make it bigger find the needed elemeent to make its destinket and also add some better details feels like very low effort both here and safe house you are better then this"
           },
           "resolution": "New option War Camp (round 2, 5 levels, bigger 7x5.8 m plot): bivouac, command tent, war camp, grand pavilion, marshal's court; always marked by the great war standard, the map table with captains, the bell and horn, and a war-horn sign"
+        },
+        {
+          "at": "2026-12-27T14:17:58.334Z",
+          "selected": null,
+          "notes": "",
+          "variantNotes": {
+            "war-camp": "looking very good to craped make bigger space things out\nnot fan of the watch tower main focus should be the tabel with map and people sitting and thinking about strategy and stuff"
+          },
+          "resolution": "War Camp reworked: 9 x 7.4 m plot, things spaced out; the lookout and stone bell tower gone (a bell frame, roofed later); the council of war is the heart of every level: the map table open to the sky with captains seated round it on stools and the leader standing, 3 to 10 people as it grows"
         }
       ],
-      "updatedAt": "2026-12-27T14:09:17.405Z"
+      "changeSummary": "War Camp reworked: 9 x 7.4 m plot, things spaced out; the lookout and stone bell tower gone (a bell frame, roofed later); the council of war is the heart of every level: the map table open to the sky with captains seated round it on stools and the leader standing, 3 to 10 people as it grows",
+      "updatedAt": "2026-12-27T14:17:58.334Z"
     },
     "mountainRock": {
       "selected": null,
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "granite-crag": "i really like this one but its too spiky maybe try combine like 2 and 1 somehow nice loove the levels created and blocks"
-      },
-      "history": [],
-      "updatedAt": "2026-12-27T14:10:00.696Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-27T14:17:59.251Z",
+          "selected": null,
+          "notes": "",
+          "variantNotes": {
+            "granite-crag": "i really like this one but its too spiky maybe try combine like 2 and 1 somehow nice loove the levels created and blocks"
+          },
+          "resolution": "New Granite Hill (round 2): Quarry Hill's round stone hill with grass, crowned by blunt granite outcrops instead of spikes; same mined stages, benches, ladder, hoist and cut blocks"
+        }
+      ],
+      "updatedAt": "2026-12-27T14:17:59.251Z",
+      "changeSummary": "New Granite Hill (round 2): Quarry Hill's round stone hill with grass, crowned by blunt granite outcrops instead of spikes; same mined stages, benches, ladder, hoist and cut blocks"
     }
   },
-  "updatedAt": "2026-12-27T14:10:01.218Z"
+  "updatedAt": "2026-12-27T14:17:59.253Z"
 }

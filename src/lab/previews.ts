@@ -928,7 +928,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'warTent': {
       const tent = resolveVariant(WAR_TENT_VARIANTS, variantId);
       if (tent.levels)
-        return levelRow(s, 8.2, tent.levels, () => {
+        return levelRow(s, 10.5, tent.levels, () => {
           const m = tent.build(s.teamColor);
           return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
         });

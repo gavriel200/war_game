@@ -223,6 +223,65 @@ function quarryHill(seed: number): MountainRockModel {
   return staged([stage(0), stage(1), stage(2), stage(3)]);
 }
 
+/**
+ * Granite Hill (round 2; lab note on Granite Crag, 2026-12-27: "I really like this one but it's too
+ * spiky, maybe try to combine 2 and 1; love the levels and the blocks"): Quarry Hill's round stone
+ * hill with grass on its shoulders, crowned by Granite Crag's outcrops made blunt (broad, flat-topped
+ * blocks of granite, not spikes). Mined as the crag was: the front outcrops are cut down to pale
+ * tops, benches step into the face, a ladder, then a hoist, cut blocks pile at the foot.
+ */
+function graniteHill(seed: number): MountainRockModel {
+  // Outcrops on the crown: x, z, radius, height (the tallest at the back).
+  const tors = [
+    [-0.3, -1.3, 1.15, 2.6],
+    [0.95, -0.9, 0.95, 2.1],
+    [-1.5, -0.7, 0.9, 1.9],
+    [0.2, -0.1, 0.9, 1.6],
+    [-0.9, 0.5, 0.75, 1.3],
+    [1.6, 0.2, 0.7, 1.2],
+  ] as const;
+  const stage = (s: number): Kit => {
+    const rng = createRng(seed * 19 + 9);
+    const k = new Kit();
+    const hill = [2.2, 2.0, 1.75, 1.4][s] ?? 2.2;
+    // The hill: a broad dome of weathered stone, grass on its back shoulders.
+    crag(k, rng, 3.3, 0x9e9a90, 0, 0, -0.4, 1.05, hill / 3.3, 0.95);
+    crag(k, rng, 2.0, GRASS, -1.4, hill * 0.7, -1.6, 1.1, 0.3, 0.8);
+    crag(k, rng, 1.5, GRASS, 1.7, hill * 0.6, -1.4, 1.0, 0.3, 0.8);
+    for (let i = 0; i < 5; i++)
+      k.add(
+        new CylinderGeometry(0, 0.3, 0.8, 6),
+        GRASS_DARK,
+        [-2.6 + i * 1.2, hill * 0.62 + 0.3, -2.1 + (i % 2) * 0.4],
+        undefined,
+        0.1,
+      );
+    // The outcrops: blunt granite tors, the front ones cut first.
+    tors.forEach(([x, z, r, h], i) => {
+      const front = (z + 1.3) / 1.9;
+      const keep = Math.max(0.2, Math.min(1, 1 - s * (0.16 + front * 0.24)));
+      const hh = h * keep;
+      const g = new CylinderGeometry(r * 0.72, r, hh, 6);
+      displace(g, r * 0.1, i * 17 + seed);
+      k.add(g, GRANITE[i % 3] ?? GRANITE[0], [x, hill * 0.8 + hh / 2, z], [0, rngFloat(rng) * 6, 0], 0.07);
+      // A rounded weathered cap, or a pale flat cut top where it has been quarried.
+      if (keep < 0.95)
+        k.add(new CylinderGeometry(r * 0.7, r * 0.72, 0.07, 6), CUT, [x, hill * 0.8 + hh + 0.01, z]);
+      else crag(k, rng, r * 0.72, GRANITE[(i + 1) % 3] ?? GRANITE[0], x, hill * 0.8 + hh, z, 1, 0.35, 1);
+    });
+    // The face, cut deeper each stage.
+    if (s >= 1) bench(k, 0.1, 0.9, 2.05, 3.0, 1.1, 0.9);
+    if (s >= 2) bench(k, 0, 1.6, 1.15, 2.6, 1.0, 0.7);
+    if (s >= 3) bench(k, -0.1, 2.1, 0.35, 2.2, 0.9, 0.5);
+    if (s >= 1) ladder(k, [1.7, 0, 2.85], [1.6, 0.9, 2.55]);
+    if (s >= 2) hoist(k, -2.3, 2.3, 3.2);
+    blocks(k, rng, 2.5, 2.9, [0, 3, 6, 9][s] ?? 0);
+    scree(k, rng, 0.5, 2.8, 1.6 + s * 0.4, 12 + s * 8, 0x9e9a90);
+    return k;
+  };
+  return staged([stage(0), stage(1), stage(2), stage(3)]);
+}
+
 const BASALT = [0x6f6f74, 0x7a7a80, 0x66666b] as const;
 
 /** Stone Teeth: huge six-sided pillars of dark stone standing together; cut down one by one. */
@@ -308,6 +367,14 @@ function layeredMesa(seed: number): MountainRockModel {
 }
 
 export const MOUNTAIN_ROCK_VARIANTS: readonly MountainRockVariant[] = [
+  {
+    id: 'granite-hill',
+    name: 'Granite Hill',
+    description:
+      'Round 2 (your note on Granite Crag: too spiky, combine it with Quarry Hill; keep the levels and blocks): a round stone hill with grass on its shoulders, crowned by blunt granite outcrops. Mined: the front outcrops are cut down to pale flat tops, benches step into the face, a ladder then a hoist go up, cut blocks pile at its foot.',
+    round: 2,
+    build: graniteHill,
+  },
   {
     id: 'granite-crag',
     name: 'Granite Crag',
