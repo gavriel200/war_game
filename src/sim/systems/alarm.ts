@@ -9,7 +9,7 @@
  * post, on patrol or standing idle at the enemy nearest the town; at the all-clear they go back
  * to their posts.
  */
-import { ALARM, SAFE_HOUSE, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
+import { ALARM, safeHouseRoom, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../config';
 import { distanceSq } from '../core/vec2';
 import type { Building, Player, Unit, UnitTask } from '../types';
 import type { Vec2 } from '../core/vec2';
@@ -240,7 +240,7 @@ function nearestShelter(world: World, unit: Unit, taken: Map<number, number>): B
   let bestSq = Infinity;
   for (const b of world.buildings.values()) {
     if (b.owner !== unit.owner || b.kind !== 'safeHouse' || !b.complete) continue;
-    if ((taken.get(b.id) ?? 0) >= SAFE_HOUSE.room) continue;
+    if ((taken.get(b.id) ?? 0) >= safeHouseRoom(b.level)) continue;
     const d = distanceSq(b.pos, unit.pos);
     if (d < bestSq) {
       best = b;

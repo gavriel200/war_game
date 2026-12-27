@@ -308,7 +308,13 @@ export class WorldView {
         const model = this.design.safeHouse.build(team);
         let sheltering = false;
         let checked = -1;
+        let shown = building.level;
+        model.setLevel?.(shown);
         return new ConstructionView(building, world, model.root, team, (b, w, time) => {
+          if (b.level !== shown) {
+            shown = b.level;
+            model.setLevel?.(shown);
+          }
           if (time - checked < 0.5) return;
           checked = time;
           let inside = false;

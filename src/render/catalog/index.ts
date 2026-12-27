@@ -276,7 +276,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     id: 'safeHouse',
     label: 'Safe House',
     description:
-      'New (your note: "a place for the people to run when there is an attack, with a lot of health so it guards the people"): when the bell rings, villagers run into the nearest Safe House with room (12 each) and stay until the all-clear. Left: empty; right: people sheltering inside (door barred, slits lit). Until you pick, the first option stands in the game.',
+      'A shelter the bell sends villagers to (12; upgraded 20, then 30). Round 2 (your note: "add some evolutions to it and make it more distinct and understandable that it’s this"): levels I, II, III left to right, the last with people inside; all share the shelter sign over the door (a house with three people, lanterns). Round 1 (no levels): empty and sheltering. Until you pick, Stone Strongroom stands in the game.',
     variants: SAFE_HOUSE_VARIANTS,
   },
   {

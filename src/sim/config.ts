@@ -1361,11 +1361,27 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     trains: [],
     retrains: [],
     researches: false,
+    // Two upgrades: more room each time (SAFE_HOUSE.roomByLevel).
+    levels: woodFirstLevels(120).slice(0, 2),
   },
 };
 
 /** How many villagers a Safe House shelters (the hall takes anyone who doesn't fit elsewhere). */
-export const SAFE_HOUSE = { room: 12 } as const;
+export const SAFE_HOUSE = {
+  room: 12,
+  /**
+   * Room at each level (user, 2026-12-27: "you can upgrade the safe houses"; lab note: "add some
+   * evolutions to it"): I timber, II on a stone footing, III all stone. Health grows with each
+   * level as every building's does.
+   */
+  roomByLevel: [12, 20, 30],
+} as const;
+
+/** How many a Safe House at `level` shelters. */
+export function safeHouseRoom(level: number): number {
+  const rooms = SAFE_HOUSE.roomByLevel;
+  return rooms[Math.min(Math.max(level, 1), rooms.length) - 1] ?? SAFE_HOUSE.room;
+}
 
 /**
  * Horses (systems/horses.ts). Wild herds graze round their pastures
