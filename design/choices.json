@@ -2121,8 +2121,8 @@
       "updatedAt": "2026-12-27T14:08:17.008Z"
     },
     "warTent": {
-      "selected": null,
-      "status": "review",
+      "selected": "war-camp",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2145,14 +2145,15 @@
           "resolution": "War Camp reworked: 9 x 7.4 m plot, things spaced out; the lookout and stone bell tower gone (a bell frame, roofed later); the council of war is the heart of every level: the map table open to the sky with captains seated round it on stools and the leader standing, 3 to 10 people as it grows"
         }
       ],
-      "changeSummary": "War Camp reworked: 9 x 7.4 m plot, things spaced out; the lookout and stone bell tower gone (a bell frame, roofed later); the council of war is the heart of every level: the map table open to the sky with captains seated round it on stools and the leader standing, 3 to 10 people as it grows",
-      "updatedAt": "2026-12-27T14:17:58.334Z"
+      "updatedAt": "2026-12-27T16:26:40.236Z"
     },
     "mountainRock": {
       "selected": null,
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "granite-hill": "love it but also show it depleding more and more over time "
+      },
       "history": [
         {
           "at": "2026-12-27T14:17:59.251Z",
@@ -2164,9 +2165,16 @@
           "resolution": "New Granite Hill (round 2): Quarry Hill's round stone hill with grass, crowned by blunt granite outcrops instead of spikes; same mined stages, benches, ladder, hoist and cut blocks"
         }
       ],
-      "updatedAt": "2026-12-27T14:17:59.251Z",
-      "changeSummary": "New Granite Hill (round 2): Quarry Hill's round stone hill with grass, crowned by blunt granite outcrops instead of spikes; same mined stages, benches, ladder, hoist and cut blocks"
+      "updatedAt": "2026-12-27T16:27:02.567Z"
+    },
+    "cart": {
+      "selected": null,
+      "status": "open",
+      "notes": "combine 2 and 3 make it abit nicer 4 weeeles and a thing above it with back support",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-27T16:27:44.702Z"
     }
   },
-  "updatedAt": "2026-12-27T14:17:59.253Z"
+  "updatedAt": "2026-12-27T16:27:45.221Z"
 }
