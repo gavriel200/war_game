@@ -58,7 +58,9 @@ export type Unlock =
   | 'warTent'
   | 'alarmBell'
   | 'warHorn'
-  /** Formations past Line and Column (formations.ts). */
+  /** Formations (formations.ts): every one researched at the War Tent. */
+  | 'lineFormation'
+  | 'columnFormation'
   | 'looseOrder'
   | 'squareFormation'
   | 'wedgeFormation'
@@ -119,6 +121,8 @@ export type TechId =
   | 'warcraft'
   | 'alarmBell'
   | 'warHorn'
+  | 'lineFormation'
+  | 'columnFormation'
   | 'looseOrder'
   | 'squareFormation'
   | 'wedgeFormation'
@@ -855,8 +859,27 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     requires: ['alarmBell'],
     effects: [{ kind: 'unlock', what: 'warHorn' }],
   },
-  // Formations (user, 2026-12-27; "most are learned as needed"): Line and Column come with the
-  // tent; these three are studied there.
+  // Formations (user, 2026-12-27: "every formation and rule researched"): all studied at the tent,
+  // Line first, the rest after it.
+  lineFormation: {
+    name: 'The Line',
+    description:
+      'Soldiers can form a Line: fighters in front, throwers behind them, riders on the wings. Right-drag to draw where it stands and faces.',
+    branch: 'tactics',
+    cost: { wood: 50 },
+    seconds: 35,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'lineFormation' }],
+  },
+  columnFormation: {
+    name: 'The Column',
+    description: 'Soldiers can march in a Column, two abreast: narrow enough for roads and gates.',
+    branch: 'tactics',
+    cost: { wood: 60 },
+    seconds: 40,
+    requires: ['lineFormation'],
+    effects: [{ kind: 'unlock', what: 'columnFormation' }],
+  },
   looseOrder: {
     name: 'Loose Order',
     description:
@@ -864,7 +887,7 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     branch: 'tactics',
     cost: { wood: 120 },
     seconds: 75,
-    requires: [],
+    requires: ['lineFormation'],
     effects: [{ kind: 'unlock', what: 'looseOrder' }],
   },
   squareFormation: {

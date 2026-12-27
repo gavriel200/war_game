@@ -299,6 +299,9 @@ export class UnitView {
       targetYaw = Math.atan2(dx, dz);
       // With a sledge the load rides behind: hands free, just walking.
       action = climbing ? 'climb' : carrying && unit.gear !== 'sledge' ? 'carry' : 'walk';
+    } else if (task.kind === 'idle' && task.face) {
+      // A formation that has arrived turns to face the way it was drawn.
+      targetYaw = Math.atan2(task.face.x, task.face.z);
     } else if (task.kind === 'attack') {
       // Facing the enemy; the strike or throw timed to the attack (impact as it lands).
       const foe = world.units.get(task.targetId);

@@ -21,9 +21,10 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Repository pushed to GitHub (`origin`, gavriel200/war_game)
 - [~] Tactics: War Tent (Warcraft at the hall, 3 looks in the lab), Tactics field with Alarm Bell and
   War Horn (the bell, the horn and the call to arms locked until researched; the scripted town learns
-  them at hall III). Formations done: Line and Column with the tent; Loose, Square and Wedge researched;
-  V cycles; a right-drag draws the front; the group keeps the slowest pace. Next: soldiers face the
-  drawn way on arrival; stances, flanking, morale, shield wall, skirmish
+  them at hall III). Formations done: all five researched at the tent (Line first); V cycles; a
+  right-drag draws the front; the group keeps the slowest pace and faces the drawn way on arrival.
+  War Tent levels I–V (bigger plot) with the War Camp look in the lab. Next: stances, flanking,
+  morale, shield wall, skirmish (all researched)
 - [ ] Mountain Rock: huge, slow stone source on the hills (lab options first)
 - [ ] Cart: carries 200 of anything, horse upgrade (lab options first); settler cart founds towns
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first)
@@ -33,14 +34,17 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       and soldier caps, research in parallel, a Towns list to manage them
 - [ ] Gold finite; mining underground (veins, pits), smelting and smithing: to talk through
 - [ ] Other ideas (seasons, trade, morale, siege engines, wonders, events): see the plan
-- [x] Questions page answered (2026-12-27); decisions in [CIV_SCALE.md](CIV_SCALE.md); 11 follow-ups added
+- [x] Questions page answered (2026-12-27); decisions in [CIV_SCALE.md](CIV_SCALE.md); the 11
+      follow-ups answered too
 - [x] Links between the game, Design Lab, Questions and Trials (every page to every other)
 - [x] New-game settings: when the first raid comes (Off, Early ~15–20 min, Normal ~39–45, Late ~60–70)
-- [ ] A limit on how many work one resource at once (numbers asked on the Questions page)
-- [~] Safe Houses: upgrades done (room 12 → 20 → 30, round-2 looks grow with them); a limit per town and
-  the hall's room by level wait for the Questions page answer
-- [ ] Later: caltrops and stake lines (break to pass, hurt the breakers, kill horses at once)
-- [ ] Later: a rider whose horse dies fights on, on foot
+- [ ] A limit on how many work one resource at once: tree 1, stone 4, gold 3, mountain rock 8, pile 2
+- [~] Safe Houses: upgrades done (room 12 → 20 → 30, round-2 looks grow with them); Shelter Tower
+  picked and detailed. Next: one per hall level in a town; the hall shelters 8 per hall level
+- [ ] Later: stake lines drawn like walls and spiked pits (break to pass, hurt the breakers, kill
+      horses at once; the rider thrown fights on foot)
+- [ ] Later: riders: some blows hit the horse; a rider whose horse dies fights on, on foot; later
+      armoured horses
 - [ ] Later: bridges, moats and channels, stairs and ramps on hills, siege ladders (with counters)
 
 ## Done: the user's notes of 2026-12-26, sixth message (in this order)
@@ -385,11 +389,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] **Questions page** (`/questions.html`): 11 follow-ups (2026-12-27) on citizens, gold, food
-      areas, revolts, work limits, Safe Houses, which formations need research, the early bell,
-      riders losing horses, spikes, shaping the land
-- [ ] Lab pick: **War Tent** (new: Command Pavilion, Campaign Tent, Field Lodge)
-- [ ] Lab pick: **Safe House** (round 2: Shelter Tower, Fortified Longhouse, Refuge Cellar, each in three stages)
+- [ ] Lab pick: **War Tent** (round 2: War Camp, five levels, after the note on Command Pavilion)
+- [ ] Lab review: **Safe House** (Shelter Tower picked: more detail, no chimney)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,

@@ -1119,8 +1119,9 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    * (opened by Warcraft at the hall). Every War Tent option fits inside this (open side facing +z).
    */
   warTent: {
-    radius: 3.6,
-    footprint: [{ shape: 'rect', minX: -3.0, maxX: 3.0, minZ: -2.6, maxZ: 2.6 }],
+    // Lab note (2026-12-27): "make it bigger"; a camp of 7 × 5.8 m like the big yards.
+    radius: 4.4,
+    footprint: [{ shape: 'rect', minX: -3.5, maxX: 3.5, minZ: -2.9, maxZ: 2.9 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1133,6 +1134,8 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: true,
     researchSlots: 1,
     unlock: 'warTent',
+    // Lab note: "needs evolutions"; a camp that grows to a command hall, a second topic at III and V.
+    levels: woodFirstLevels(90, RESEARCH_LEVELS),
   },
   /** The building hall: researches levels, fences and roads; trains builders. */
   builderYard: {

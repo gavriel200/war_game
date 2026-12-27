@@ -254,6 +254,7 @@ describe('determinism of the Wood Age systems', () => {
       );
       // Formations: a War Tent, the slingers in line, sent with a drawn facing.
       spawnBuilding(world, 'warTent', 0, { x: hall.pos.x - 14, z: hall.pos.z + 6 });
+      world.players[0]!.techs.push('lineFormation'); // setup: the Line is researched
       const ids = slingers.map((u) => u.id);
       enqueueCommand(world, { type: 'setFormation', playerId: 0, unitIds: ids, formation: 'line' });
       enqueueCommand(world, {

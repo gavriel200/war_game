@@ -8,6 +8,7 @@
 import { CylinderGeometry, Group, type Object3D } from 'three';
 import {
   GLOW,
+  GOLD,
   IRON,
   Kit,
   LOGS,
@@ -181,69 +182,210 @@ function staged(stages: readonly Kit[], shelter: Kit): SafeHouseModel {
   };
 }
 
-/** Shelter Tower: a squat round tower; I timber, II stone below and timber above, III all stone with a walk on top. */
+/**
+ * Shelter Tower (picked; lab note 2026-12-27: "improve it a bit, more detail, nicer looking; remove
+ * the chimney"): a squat round tower, the shelter sign over its heavy door. I upright logs bound
+ * with iron under a timber hoarding and shingles; II a stone ground floor in coursed blocks, the
+ * hoarding above, slate; III all stone with a battered foot, a corbelled parapet and a slate turret
+ * roof. Water barrels, grain sacks and firewood by the door: what the people inside will need.
+ */
 function shelterTower(team: number): SafeHouseModel {
+  const STONES = [STONE_LIGHT, STONE, 0xc9c5bb, STONE_LIGHT] as const;
+  /** Coursed stone blocks round a drum of radius r from y0 to y1, each course offset by half a block. */
+  const coursed = (k: Kit, r: number, y0: number, y1: number): void => {
+    k.add(new CylinderGeometry(r, r, y1 - y0, 16), 0x8f8a80, [0, (y0 + y1) / 2, 0], undefined, 0);
+    const n = Math.round((Math.PI * 2 * r) / 0.55);
+    let row = 0;
+    for (let y = y0 + 0.17; y < y1 - 0.1; y += 0.36, row++)
+      for (let i = 0; i < n; i++) {
+        const a = ((i + (row % 2) * 0.5) / n) * Math.PI * 2;
+        // Leave the doorway clear.
+        if (Math.cos(a) > 0.93 && y < 1.75) continue;
+        const w = 0.46 + ((i * 7 + row * 3) % 4) * 0.03;
+        const c = STONES[(i * 5 + row * 3) % 4] ?? STONE;
+        k.box(w, 0.31, 0.1, c, Math.sin(a) * (r + 0.03), y, Math.cos(a) * (r + 0.03), [0, a, 0]);
+      }
+  };
+  /** A timber hoarding: a gallery jutting out on brackets, planked, with loopholes. */
+  const hoarding = (k: Kit, r: number, y: number): void => {
+    const out = r + 0.3;
+    k.add(new CylinderGeometry(out, out, 0.75, 16), TIMBER, [0, y + 0.375, 0], undefined, 0.08);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const s = Math.sin(a);
+      const c = Math.cos(a);
+      k.box(0.05, 0.75, 0.05, TIMBER_DARK, s * (out + 0.02), y + 0.375, c * (out + 0.02), [0, a, 0]);
+      k.beam([s * (r - 0.02), y - 0.5, c * (r - 0.02)], [s * out, y + 0.02, c * out], 0.09, TIMBER_DARK);
+      if (i % 4 === 2)
+        k.box(0.08, 0.26, 0.04, 0x1e1712, s * (out + 0.03), y + 0.42, c * (out + 0.03), [0, a, 0]);
+    }
+    k.add(new CylinderGeometry(out + 0.04, out + 0.04, 0.08, 16), TIMBER_DARK, [0, y + 0.02, 0]);
+  };
+  /** A pennant in your colour on a mast over a roof's point. */
+  const pennant = (k: Kit, y: number): void => {
+    k.cyl(0.04, 0.9, TIMBER_DARK, 0, y + 0.45, 0, undefined, 6);
+    k.add(new CylinderGeometry(0.08, 0.08, 0.08, 8), GOLD, [0, y + 0.92, 0]);
+    k.box(0.55, 0.24, 0.02, team, 0.3, y + 0.75, 0, [0, 0, -0.08]);
+  };
+  /** The door: heavy planks with iron straps and studs, a stone arch on the stone stages, a step. */
+  const door = (k: Kit, r: number, stone: boolean): void => {
+    const z = r + 0.04;
+    k.box(1.1, 0.12, 0.5, STONE_LIGHT, 0, 0.06, z + 0.15);
+    k.box(0.85, 1.4, 0.14, TIMBER_DARK, 0, 0.82, z);
+    for (const y of [0.45, 0.85, 1.25]) k.box(0.9, 0.06, 0.04, IRON, 0, y, z + 0.08);
+    for (const x of [-0.28, 0, 0.28])
+      for (const y of [0.65, 1.05]) k.box(0.05, 0.05, 0.03, IRON, x, y, z + 0.09);
+    k.box(0.08, 0.08, 0.06, IRON, 0.3, 0.85, z + 0.1);
+    if (stone)
+      for (let i = 0; i <= 6; i++) {
+        const a = Math.PI * (i / 6);
+        k.box(
+          0.2,
+          0.26,
+          0.2,
+          i % 2 ? STONE_LIGHT : STONE,
+          Math.cos(a) * 0.55,
+          1.5 + Math.sin(a) * 0.4,
+          z + 0.02,
+          [0, 0, a - Math.PI / 2],
+        );
+      }
+    else {
+      for (const x of [-0.5, 0.5]) k.box(0.14, 1.65, 0.14, TIMBER, x, 0.82, z + 0.03);
+      k.box(1.2, 0.16, 0.18, TIMBER, 0, 1.62, z + 0.03);
+    }
+  };
+  /** What the people inside will need: water barrels, grain sacks, firewood against the wall. */
+  const supplies = (k: Kit, r: number): void => {
+    for (const [x, z] of [
+      [-0.95, r + 0.2],
+      [-1.35, r - 0.25],
+    ] as const) {
+      k.cyl(0.22, 0.55, TIMBER, x, 0.28, z, undefined, 10);
+      for (const dy of [0.1, 0.45]) k.cyl(0.235, 0.04, IRON, x, dy, z, undefined, 10);
+      k.cyl(0.2, 0.02, 0x5a86b0, x, 0.56, z, undefined, 10);
+    }
+    for (const [x, z, s] of [
+      [0.95, r + 0.25, 1],
+      [1.25, r + 0.05, 0.9],
+      [1.05, r + 0.15, 0.8],
+    ] as const)
+      k.add(new CylinderGeometry(0.15 * s, 0.2 * s, 0.38 * s, 8), 0xd8c49a, [
+        x,
+        0.19 * s + (s < 0.85 ? 0.3 : 0),
+        z,
+      ]);
+    // Split firewood stacked against the right side.
+    for (let row = 0; row < 3; row++)
+      for (let i = 0; i < 4 - row; i++) {
+        const a = 1.25 + (i - (3 - row) / 2) * 0.13;
+        k.cyl(
+          0.08,
+          0.55,
+          LOGS[(i + row) % 3] ?? TIMBER,
+          Math.sin(a) * (r + 0.2),
+          0.09 + row * 0.15,
+          Math.cos(a) * (r + 0.2),
+          [Math.PI / 2, a, 0],
+        );
+      }
+  };
   const tower = (stage: number): Kit => {
     const k = new Kit();
-    const r = 1.5 + stage * 0.08;
-    const h = 2.2 + stage * 0.5;
-    k.add(new CylinderGeometry(r + 0.15, r + 0.25, 0.3, 12), STONE_DARK, [0, 0.15, 0], undefined, 0);
+    const r = 1.45 + stage * 0.05;
+    const h = 2.3 + stage * 0.5;
+    // A footing of fieldstones, wider at the bottom (battered) once it is all stone.
+    k.add(
+      new CylinderGeometry(r + 0.12, r + (stage === 3 ? 0.4 : 0.25), stage === 3 ? 0.7 : 0.3, 16),
+      STONE_DARK,
+      [0, stage === 3 ? 0.35 : 0.15, 0],
+    );
     if (stage === 1) {
-      // Upright logs all round, close set round a solid core.
       k.add(
-        new CylinderGeometry(r - 0.1, r - 0.1, h, 12),
+        new CylinderGeometry(r - 0.1, r - 0.1, h, 14),
         LOGS[1] ?? TIMBER,
         [0, h / 2 + 0.2, 0],
         undefined,
         0,
       );
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        k.cyl(0.2, h, LOGS[i % 3] ?? TIMBER, Math.sin(a) * r, h / 2 + 0.2, Math.cos(a) * r);
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2;
+        if (Math.cos(a) > 0.95) continue;
+        k.cyl(0.19, h, LOGS[i % 3] ?? TIMBER, Math.sin(a) * r, h / 2 + 0.2, Math.cos(a) * r);
       }
-    } else {
-      const stoneH = stage === 2 ? h * 0.55 : h;
-      k.add(new CylinderGeometry(r, r + 0.08, stoneH, 12), STONE, [0, stoneH / 2 + 0.2, 0], undefined, 0);
-      for (let y = 0.6; y < stoneH; y += 0.45)
-        k.add(new CylinderGeometry(r + 0.02, r + 0.02, 0.04, 12), STONE_LIGHT, [0, y, 0], undefined, 0);
-      if (stage === 2)
-        k.add(
-          new CylinderGeometry(r - 0.05, r - 0.05, h - stoneH, 12),
-          LOGS[0],
-          [0, stoneH + (h - stoneH) / 2 + 0.2, 0],
-          undefined,
-          0,
+      for (const y of [0.8, h - 0.2])
+        k.add(new CylinderGeometry(r + 0.2, r + 0.2, 0.08, 16, 1, true), IRON, [0, y, 0], undefined, 0);
+      hoarding(k, r, h + 0.2);
+      k.cone(r + 0.62, 1.5, SHINGLE, 0, h + 0.95 + 0.75, 0, 12);
+      pennant(k, h + 2.45);
+    } else if (stage === 2) {
+      const stoneH = h * 0.6;
+      coursed(k, r, 0.2, stoneH + 0.2);
+      k.add(
+        new CylinderGeometry(r - 0.02, r - 0.02, h - stoneH, 16),
+        LOGS[0],
+        [0, stoneH + (h - stoneH) / 2 + 0.2, 0],
+        undefined,
+        0,
+      );
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        k.box(
+          0.08,
+          h - stoneH,
+          0.06,
+          TIMBER_DARK,
+          Math.sin(a) * r,
+          stoneH + (h - stoneH) / 2 + 0.2,
+          Math.cos(a) * r,
+          [0, a, 0],
         );
-    }
-    if (stage === 3) {
-      // A walk on top behind merlons, a beacon basket.
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        k.box(0.34, 0.4, 0.3, STONE_LIGHT, Math.sin(a) * (r - 0.05), h + 0.4, Math.cos(a) * (r - 0.05), [
+      }
+      hoarding(k, r, h + 0.2);
+      k.cone(r + 0.62, 1.6, SLATE, 0, h + 0.95 + 0.8, 0, 12);
+      pennant(k, h + 2.55);
+    } else {
+      coursed(k, r, 0.2, h + 0.2);
+      // A corbelled parapet: a ring of corbels, then merlons, a slate turret roof rising inside.
+      const top = h + 0.2;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        k.box(0.2, 0.28, 0.3, STONE_LIGHT, Math.sin(a) * (r + 0.1), top - 0.1, Math.cos(a) * (r + 0.1), [
           0,
           a,
           0,
         ]);
       }
-      k.cyl(0.12, 0.8, IRON, 0, h + 0.6, 0);
-      k.cone(0.35, 0.4, IRON, 0, h + 1.1, 0, 6, [Math.PI, 0, 0]);
-      k.smoke(0, h + 1.4, 0, 0x9a948a, 0.5);
-    } else {
-      k.cone(r + 0.5, 1.4, stage === 1 ? SHINGLE : SLATE, 0, h + 0.9, 0, 10);
+      k.add(new CylinderGeometry(r + 0.22, r + 0.22, 0.3, 16), STONE, [0, top + 0.15, 0]);
+      for (let i = 0; i < 12; i++) {
+        const a = ((i + 0.5) / 12) * Math.PI * 2;
+        k.box(0.38, 0.4, 0.26, STONE_LIGHT, Math.sin(a) * (r + 0.12), top + 0.5, Math.cos(a) * (r + 0.12), [
+          0,
+          a,
+          0,
+        ]);
+      }
+      k.add(new CylinderGeometry(r - 0.35, r - 0.35, 0.7, 14), STONE, [0, top + 0.5, 0]);
+      k.cone(r - 0.1, 1.7, SLATE, 0, top + 1.7, 0, 12);
+      k.add(new CylinderGeometry(r - 0.1, r - 0.1, 0.06, 12), TIMBER_DARK, [0, top + 0.86, 0]);
+      pennant(k, top + 2.5);
     }
-    // The heavy door and the sign.
-    k.box(0.85, 1.35, 0.14, TIMBER_DARK, 0, 0.88, r + 0.02);
-    for (const y of [0.5, 0.9, 1.3]) k.box(0.9, 0.06, 0.04, IRON, 0, y, r + 0.1);
-    shelterSign(k, team, 1.95, r + 0.08);
+    // Arrow slits round the body.
+    for (const a of [-1.1, -0.6, 0.6, 1.1, 2.2, -2.2]) {
+      const y = stage === 1 ? 1.9 : 1.95;
+      k.box(0.1, 0.36, 0.06, 0x1e1712, Math.sin(a) * (r + 0.05), y, Math.cos(a) * (r + 0.05), [0, a, 0]);
+    }
+    door(k, r, stage > 1);
+    shelterSign(k, team, 2.3, r + 0.1);
+    supplies(k, r);
     return k;
   };
-  return staged(
-    [tower(1), tower(2), tower(3)],
-    shelterParts(1.62, 0.9, [
-      [-0.9, 2.0, 1.3],
-      [0.9, 2.0, 1.3],
-    ]),
-  );
+  // Sheltering: the door barred, the front slits lit (deep enough to show on every stage).
+  const lit = new Kit();
+  lit.box(1.0, 0.09, 0.3, IRON, 0, 0.85, 1.65);
+  for (const a of [-1.1, -0.6, 0.6, 1.1])
+    lit.box(0.08, 0.3, 0.26, GLOW, Math.sin(a) * 1.58, 1.93, Math.cos(a) * 1.58, [0, a, 0]);
+  return staged([tower(1), tower(2), tower(3)], lit);
 }
 
 /** Fortified Longhouse: I a log house with shutters barred, II a stone plinth and buttresses, III stone walls in a ring of stakes. */
@@ -366,7 +508,7 @@ export const SAFE_HOUSE_VARIANTS: readonly SafeHouseVariant[] = [
     id: 'shelter-tower',
     name: 'Shelter Tower',
     description:
-      'Round 2 (your note: evolutions, and plainly a Safe House): a squat round tower, the shelter sign over its heavy door (a pale house with three people, lanterns either side). I upright logs under shingles; II stone below, timber above, slate; III all stone with a walk behind merlons and a beacon.',
+      'Round 2 (your note: evolutions, and plainly a Safe House), then more detail and no chimney: a squat round tower, the shelter sign over its iron-strapped door (a pale house with three people, lanterns either side), water barrels, grain sacks and firewood by it. I upright logs bound with iron under a timber hoarding and shingles; II a ground floor of coursed stone blocks under the hoarding, slate; III all stone with a battered foot, a corbelled parapet and a slate turret roof, your pennant on top.',
     round: 2,
     build: shelterTower,
   },

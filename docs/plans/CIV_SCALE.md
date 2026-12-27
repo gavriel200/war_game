@@ -66,6 +66,27 @@ Read with `npm run questions -- answers`; follow-ups are on the Questions page.
   - New-game settings choose when the first raid comes.
   - Safe Houses: a limit per town, upgradable, and the hall's room grows with its level.
 
+### Follow-ups (answered 2026-12-27)
+
+- **Citizens** are fully separate from the units you control.
+- **Gold over a long game:** taxes from citizens, markets selling surplus, trade routes, and mines
+  (silver and gold).
+- **Food:** farms on fertile land, fishing on water, hunting in forests.
+- **A revolt:** the town turns neutral; diplomacy or taking it back by force can win it back.
+- **How many can work one resource at once:** a tree 1, a stone deposit 4, a gold deposit 3, a
+  mountain rock 8, a pile on the ground 2.
+- **Safe Houses and the hall:** the hall shelters 8 people per hall level; one Safe House per hall
+  level in a town; a Safe House holds 12, then 20 (and 30 at III) as it is upgraded.
+- **Research:** every formation and every rule of fighting (stances, shield wall, skirmish, flanking,
+  morale) is researched at the War Tent; Line and Column too (done).
+- **No bell at the start** is fine: research it in time.
+- **A rider's horse:** some blows hit the man, some the horse; a rider whose horse dies fights on
+  foot. Later, armoured horses with more health.
+- **Spikes:** stake lines drawn like walls; spiked pits; a horse killed by spikes throws its rider
+  (on foot, as above).
+- **Shaping the land, all four:** siege ladders (and pushing them off walls); moats and channels
+  that a river fills; bridges and drawbridges that close; stairs, ramps and terraces on hills.
+
 ---
 
 ## 1. Town population and happiness (like Civ 5)

@@ -5,8 +5,8 @@
  * front, throwers behind them, riders on the wings (or at the point of a wedge), anyone else at the
  * rear. The group marches at its slowest member's pace so it arrives in shape.
  *
- * Learned at the War Tent: Line and Column once one stands; Loose Order, Square and Wedge are its
- * topics. Pure and deterministic: the facing comes in as a vector (no trigonometry).
+ * Learned at the War Tent (user, 2026-12-27: "every formation and rule researched"): each one is a
+ * topic there. Pure and deterministic: the facing comes in as a vector (no trigonometry).
  */
 import { FORMATION_SPACING, UNIT_DEFS } from './config';
 import type { Vec2 } from './core/vec2';
@@ -16,10 +16,10 @@ import type { World } from './world';
 
 export const FORMATIONS: readonly FormationKind[] = ['line', 'column', 'loose', 'square', 'wedge'];
 
-/** The topic each formation needs at the War Tent (Line and Column: the tent standing). */
+/** The topic each formation needs at the War Tent. */
 export const FORMATION_UNLOCK: Readonly<Record<FormationKind, Unlock | null>> = {
-  line: null,
-  column: null,
+  line: 'lineFormation',
+  column: 'columnFormation',
   loose: 'looseOrder',
   square: 'squareFormation',
   wedge: 'wedgeFormation',
@@ -239,7 +239,7 @@ export function formationOrder(
   target: Vec2,
   facing?: Vec2,
   width?: number,
-): { slots: Map<number, Vec2>; pace: number } | null {
+): { slots: Map<number, Vec2>; pace: number; face: Vec2 } | null {
   if (units.length < 2) return null;
   const kind = sharedFormation(units);
   if (kind === null || !formationAllowed(world, owner, kind)) return null;
@@ -247,7 +247,7 @@ export function formationOrder(
   const face = facing ?? { x: target.x - from.x, z: target.z - from.z };
   let pace = Infinity;
   for (const u of units) pace = Math.min(pace, unitStat(world, u.owner, u.kind, 'speed'));
-  return { slots: formationSlots(units, kind, target, face, width), pace };
+  return { slots: formationSlots(units, kind, target, face, width), pace, face };
 }
 
 /**
@@ -280,7 +280,7 @@ export function takeFormation(
   for (const u of soldiers) {
     const target = order.slots.get(u.id);
     if (!target) continue;
-    u.task = { kind: 'move', target, route: 'fastest', pace: order.pace };
+    u.task = { kind: 'move', target, route: 'fastest', pace: order.pace, face: order.face };
     u.path = null;
   }
 }
