@@ -2148,8 +2148,8 @@
       "updatedAt": "2026-12-27T16:26:40.236Z"
     },
     "mountainRock": {
-      "selected": null,
-      "status": "review",
+      "selected": "granite-hill",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2181,12 +2181,11 @@
           "resolution": "Granite Hill: used up, it is bare ground with a shallow scar and leftover chips (no blocks to take); the block yard grows then is carried off as it runs out; the empty look shows only at zero"
         }
       ],
-      "changeSummary": "Granite Hill: used up, it is bare ground with a shallow scar and leftover chips (no blocks to take); the block yard grows then is carried off as it runs out; the empty look shows only at zero",
-      "updatedAt": "2026-12-27T21:02:05.462Z"
+      "updatedAt": "2026-12-27T21:08:51.902Z"
     },
     "cart": {
-      "selected": null,
-      "status": "review",
+      "selected": "freight-wagon",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2205,9 +2204,8 @@
           "resolution": "Freight Wagon: the front bench and canopy removed; every cart's pole or shafts now bolted under the bed's front with an iron plate so it joins the cart"
         }
       ],
-      "updatedAt": "2026-12-27T21:02:06.199Z",
-      "changeSummary": "Freight Wagon: the front bench and canopy removed; every cart's pole or shafts now bolted under the bed's front with an iron plate so it joins the cart"
+      "updatedAt": "2026-12-27T21:08:44.246Z"
     }
   },
-  "updatedAt": "2026-12-27T21:02:06.202Z"
+  "updatedAt": "2026-12-27T21:08:52.412Z"
 }
