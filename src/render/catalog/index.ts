@@ -10,6 +10,7 @@ import { MARKET_VARIANTS } from './markets';
 import { BARBARIAN_CAMP_VARIANTS } from './barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from './safeHouses';
 import { WAR_TENT_VARIANTS } from './warTents';
+import { MOUNTAIN_ROCK_VARIANTS } from './mountainRocks';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from './sounds';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
@@ -283,8 +284,15 @@ export const CATALOG: readonly CategoryInfo[] = [
     id: 'warTent',
     label: 'War Tent',
     description:
-      'New (your answers: tactics are researched at "a new building: War Tent"; the alarm bell and the war horn are learned there first, formations later). Each carries the town’s bell on a frame and a horn on a post. Until you pick, the first option stands in the game.',
+      'Where tactics are researched: the alarm bell, the war horn, every formation. Round 2, War Camp (your note on Command Pavilion: evolutions, bigger, one thing that makes it distinct, better details): levels I–V left to right, on a bigger plot. Round 1 (no levels): one model at every level. Until you pick, the first option stands in the game.',
     variants: WAR_TENT_VARIANTS,
+  },
+  {
+    id: 'mountainRock',
+    label: 'Mountain Rock',
+    description:
+      'New (your answers: a huge source of stone on the hills, 5,000 stone, mined at half speed by up to 8 miners, 2–4 on a map). Each is shown in four stages left to right as it is mined (whole, three quarters, half, nearly gone), eight miners at the first for scale.',
+    variants: MOUNTAIN_ROCK_VARIANTS,
   },
   {
     id: 'music',

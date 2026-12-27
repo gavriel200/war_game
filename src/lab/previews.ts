@@ -37,6 +37,8 @@ import { MARKET_VARIANTS } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
+import { MOUNTAIN_ROCK_VARIANTS } from '../render/catalog/mountainRocks';
+import { yardPerson } from '../render/catalog/yardPeople';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
@@ -933,6 +935,31 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const group = new Group();
       group.add(tent.build(0x3a6fd8).root);
       return showcase(s, group, 6.5, 0.55);
+    }
+    case 'mountainRock': {
+      // Four stages as it is mined, left to right; eight miners at the whole one for scale.
+      const v = resolveVariant(MOUNTAIN_ROCK_VARIANTS, variantId);
+      const group = new Group();
+      [1, 0.7, 0.45, 0.15].forEach((left, i) => {
+        const m = v.build(7);
+        m.setAmount(left);
+        m.root.position.x = (i - 1.5) * 8;
+        group.add(m.root);
+      });
+      for (let i = 0; i < 8; i++) {
+        const a = -1.1 + (i / 7) * 2.2;
+        const miner = yardPerson({
+          job: 'mine',
+          look: 'labourer',
+          x: -12 + Math.sin(a) * 3.4,
+          z: Math.cos(a) * 3.0 + 0.4,
+          yaw: a + Math.PI,
+          seed: 600 + i,
+          team: s.teamColor,
+        });
+        group.add(miner);
+      }
+      return showcase(s, group, 17, 0.5);
     }
     case 'barbarianCamp': {
       // Three camps from poor to rich: the heap grows with what it holds.

@@ -25,7 +25,9 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
   right-drag draws the front; the group keeps the slowest pace and faces the drawn way on arrival.
   War Tent levels I–V (bigger plot) with the War Camp look in the lab. Next: stances, flanking,
   morale, shield wall, skirmish (all researched)
-- [ ] Mountain Rock: huge, slow stone source on the hills (lab options first)
+- [~] Mountain Rock: huge, slow stone source on the hills: four looks in the lab (each in four
+  stages as it is mined); in the game once picked (5,000 stone, half speed, 8 miners, 2–4 on
+  high ground)
 - [ ] Cart: carries 200 of anything, horse upgrade (lab options first); settler cart founds towns
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first)
 - [ ] Upkeep: buildings taking wood/stone/gold per minute; net income in the top bar
@@ -392,6 +394,7 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 ## Waiting on the user
 
 - [ ] Lab pick: **War Tent** (round 2: War Camp, five levels, after the note on Command Pavilion)
+- [ ] Lab pick: **Mountain Rock** (new: Granite Crag, Quarry Hill, Stone Teeth, Layered Mesa)
 - [ ] Lab review: **Safe House** (Shelter Tower picked: more detail, no chimney)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
