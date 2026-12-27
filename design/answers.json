@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T11:25:42.210Z",
+  "updatedAt": "2026-12-27T11:33:02.346Z",
   "answers": {
     "food": {
       "picks": [],
@@ -157,11 +157,6 @@
       "note": "",
       "delegate": false
     },
-    "rangeShown": {
-      "picks": ["ok"],
-      "note": "",
-      "delegate": false
-    },
     "nextIdeas": {
       "picks": ["siege", "wonders", "events", "diplomacy", "roads", "seasons", "trade", "lords"],
       "note": "also maybe add bridges to close a town and maybe changing and creating rivers with digging to create a defence around a town\nalso creating stairs and tuff if want to build on a hill\nand the needed ounters for it\nbuilding ledders that solders can take and put up walls",
@@ -172,53 +167,8 @@
       "note": "",
       "delegate": false
     },
-    "flicker": {
-      "picks": ["gone"],
-      "note": "",
-      "delegate": false
-    },
-    "safeHouse": {
-      "picks": [],
-      "note": "each one has limmit both the towns hall and safe houses \nyou can upgrade the safe houses - also spread them \nbase has per its level and stuff\n",
-      "delegate": true
-    },
-    "founding": {
-      "picks": ["ok"],
-      "note": "",
-      "delegate": false
-    },
-    "materials": {
-      "picks": ["ok"],
-      "note": "",
-      "delegate": false
-    },
-    "felled": {
-      "picks": ["ok"],
-      "note": "",
-      "delegate": false
-    },
-    "saves": {
-      "picks": ["ok"],
-      "note": "",
-      "delegate": false
-    },
     "raidsTime": {
       "picks": ["choose"],
-      "note": "",
-      "delegate": false
-    },
-    "turning": {
-      "picks": ["ok"],
-      "note": "",
-      "delegate": false
-    },
-    "fog": {
-      "picks": ["ok"],
-      "note": "",
-      "delegate": false
-    },
-    "push": {
-      "picks": ["every"],
       "note": "",
       "delegate": false
     }

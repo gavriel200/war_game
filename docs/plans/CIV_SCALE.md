@@ -8,6 +8,64 @@ soldiers' cards show damage, weapon range and sight.
 **Already in the game:** weapon range is separate from sight, and throwing downhill reaches
 further (`combat.reachFrom`). Height also changes damage and sight. Ctrl shows throwers' reach.
 
+## Decisions (the user's answers, 2026-12-27)
+
+Read with `npm run questions -- answers`; follow-ups are on the Questions page.
+
+- **People:**
+  - No food now; food later, grown only in particular areas, needed to grow.
+  - Citizens are apart from the units you control.
+  - Unhappy towns lose people, and so lose what they could build and research. Long unhappiness
+    brings a revolt: the town becomes a new, weakened AI player.
+  - All the happiness buildings, plus an arena or fighting pits.
+  - Population unlocks advanced research and hall levels, and gives gold from taxes.
+- **Upkeep:** unpaid buildings stop working. Which buildings pay, and soldiers' pay, are to be
+  thought through; try a few setups.
+- **Mountain rock:**
+  - 5,000 stone, mined at half speed, up to 8 miners.
+  - 2–4 on a map, on high ground.
+  - Every resource gets a limit on how many can work it at once.
+- **Metals:**
+  - Iron, copper, tin, silver and gold, each researched, each better than the last (armour,
+    weapons, tools, advanced buildings).
+  - Veins are hidden under the land and found by prospecting, which gets better with research.
+  - A mine is a building with a pit. Destroyed, it leaves a hole until the vein is empty; then
+    the land is plain again.
+- **Towns:**
+  - A Charter unlocks founding.
+  - A new hall stands at least 60 m from any hall, outside others' land, on explored ground.
+  - Research is shared, and towns research in parallel.
+  - One per town: Town Hall, Scriptorium, Training Yard, Throwing Range, Ranch, Workers'
+    Guild, Builder's Yard and Mining Workshop.
+  - One soldier cap for the whole realm, made of each town's own part.
+  - A taken town can be kept or burnt; a kept one starts unhappy.
+  - Happiness is per town.
+  - A Towns list, town names on the map, keys to cycle towns, rally points and training per town.
+- **Carts:**
+  - Pulled by people (200); with horses after research (400, twice as fast).
+  - Attackable: a destroyed cart spills its goods.
+  - Supply routes run from a building that manages what moves between towns.
+- **Tactics:**
+  - A War Tent.
+  - The bell and the horn are locked until researched.
+  - All five formations.
+  - A click keeps the facing; a drag sets it.
+  - Stances, flanking, morale, shield wall and skirmish, mostly researched as needed.
+- **Bows:**
+  - Archers are a new unit, retrained from slingers.
+  - Longbows, bodkin arrows, fire arrows, horse archers and crossbows.
+  - Weapon range is good as it is.
+- **Ideas:**
+  - All of them: seasons, trade, lords, siege engines, wonders, events, roads, diplomacy.
+  - Also: bridges to close a town, digging rivers and moats, stairs on hills, siege ladders, each
+    with its counter.
+  - Caltrops and spike lines that must be broken, hurt whoever breaks them, and kill horses at once.
+  - A rider whose horse dies fights on, on foot.
+- **Order:** as suggested.
+- **Checks:**
+  - New-game settings choose when the first raid comes.
+  - Safe Houses: a limit per town, upgradable, and the hall's room grows with its level.
+
 ---
 
 ## 1. Town population and happiness (like Civ 5)

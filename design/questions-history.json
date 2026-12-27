@@ -1,0 +1,295 @@
+{
+  "handled": [
+    {
+      "question": {
+        "id": "rangeShown",
+        "section": "bows",
+        "title": "Weapon range: is this enough?",
+        "context": "Every weapon already has a range apart from its sight (sling 12 m, javelin 9 m, a hand-to-hand reach for melee). Throwing downhill adds reach, uphill takes some off, and height also adds damage and sight. Soldiers' cards now show Damage, Range and Sight; holding Ctrl draws the throwers' reach on the ground.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good as it is"
+          },
+          {
+            "id": "ring",
+            "label": "Also show the reach ring when a thrower is selected (not only with Ctrl)"
+          },
+          {
+            "id": "more",
+            "label": "High ground should matter more"
+          }
+        ],
+        "built": true
+      },
+      "answer": {
+        "picks": ["ok"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "flicker",
+        "section": "built",
+        "title": "Town hall front flicker: still there?",
+        "context": "You saw something flicker at the front of the hall. It didn't show in stills; the likely cause was people at the door popping between full and far figures, now switched by camera distance for everyone together.",
+        "options": [
+          {
+            "id": "gone",
+            "label": "Gone"
+          },
+          {
+            "id": "still",
+            "label": "Still there (say where and at what zoom in the note)"
+          }
+        ],
+        "built": true
+      },
+      "answer": {
+        "picks": ["gone"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "safeHouse",
+        "section": "built",
+        "title": "Safe House",
+        "context": "When the bell rings, villagers run to the nearest Safe House with room (12 each), else to the hall. It has 1,400 health and costs 120 wood. Three looks wait in the lab (Stone Strongroom stands in).",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good as it is"
+          },
+          {
+            "id": "more",
+            "label": "Hold more people"
+          },
+          {
+            "id": "stone",
+            "label": "Should cost stone too"
+          },
+          {
+            "id": "fight",
+            "label": "People inside should throw stones out"
+          }
+        ],
+        "built": true
+      },
+      "answer": {
+        "picks": [],
+        "note": "each one has limmit both the towns hall and safe houses \nyou can upgrade the safe houses - also spread them \nbase has per its level and stuff\n",
+        "delegate": true
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "founding",
+        "section": "built",
+        "title": "Choosing where your town stands",
+        "context": "A new game starts with one worker and one scout and no hall; you place the hall yourself, at least 40 m from any other town. Until it's built, the Build tab offers only the hall.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good as it is"
+          },
+          {
+            "id": "more",
+            "label": "Start with more people"
+          },
+          {
+            "id": "resources",
+            "label": "Show good spots (wood, stone nearby) while placing"
+          }
+        ],
+        "built": true
+      },
+      "answer": {
+        "picks": ["ok"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "materials",
+        "section": "built",
+        "title": "Building waits for every material",
+        "context": "A site doesn't start building until all its materials are delivered; then builders put it up.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good as it is"
+          },
+          {
+            "id": "stages",
+            "label": "Build in stages as materials arrive (foundation, walls, roof)"
+          }
+        ],
+        "built": true
+      },
+      "answer": {
+        "picks": ["ok"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "felled",
+        "section": "built",
+        "title": "Felled trees with nowhere to take the wood",
+        "context": "With no store, workers fell trees and leave them lying (kept about 20 minutes), then cut on; no message. Once a store stands, they collect it.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good as it is"
+          },
+          {
+            "id": "forever",
+            "label": "Keep felled trees forever"
+          },
+          {
+            "id": "stop",
+            "label": "Workers should wait instead of felling more"
+          }
+        ],
+        "built": true
+      },
+      "answer": {
+        "picks": ["ok"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "saves",
+        "section": "built",
+        "title": "Saves",
+        "context": "Save and Load in the game menu, quick save with F6, autosave every 3 minutes. Saves are kept in this browser only (compressed).",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good as it is"
+          },
+          {
+            "id": "file",
+            "label": "Also save to / load from a file"
+          },
+          {
+            "id": "often",
+            "label": "Autosave more often"
+          },
+          {
+            "id": "slots",
+            "label": "Keep only the last few autosaves"
+          }
+        ],
+        "multi": true,
+        "built": true
+      },
+      "answer": {
+        "picks": ["ok"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "turning",
+        "section": "built",
+        "title": "Turning buildings",
+        "context": "While placing (or moving) a building, Q and E turn it smoothly, at any angle.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "snap",
+            "label": "Hold Shift to snap to 45°"
+          },
+          {
+            "id": "wheel",
+            "label": "Also turn with Ctrl + mouse wheel"
+          }
+        ],
+        "built": true
+      },
+      "answer": {
+        "picks": ["ok"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "fog",
+        "section": "built",
+        "title": "Out of sight",
+        "context": "Land you've seen but can't see now is greyed; trees, stones and others' buildings stay as you last saw them; enemy people out of sight are hidden.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "darker",
+            "label": "Darker still"
+          },
+          {
+            "id": "lighter",
+            "label": "Lighter"
+          }
+        ],
+        "built": true
+      },
+      "answer": {
+        "picks": ["ok"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    },
+    {
+      "question": {
+        "id": "push",
+        "section": "work",
+        "title": "Pushing to GitHub",
+        "context": "The repository is on github.com/gavriel200/war_game.",
+        "options": [
+          {
+            "id": "every",
+            "label": "Push after every merge"
+          },
+          {
+            "id": "asked",
+            "label": "Only when I ask"
+          },
+          {
+            "id": "end",
+            "label": "At the end of each session"
+          }
+        ],
+        "recommended": "every"
+      },
+      "answer": {
+        "picks": ["every"],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-27T11:33:02.346Z"
+    }
+  ]
+}
