@@ -2149,9 +2149,11 @@
     },
     "mountainRock": {
       "selected": null,
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "granite-hill": "but also when all the rocks are taken there shouldnt be blocks of rock there to take.\n"
+      },
       "history": [
         {
           "at": "2026-12-27T14:17:59.251Z",
@@ -2172,13 +2174,12 @@
           "resolution": "Granite Hill now goes through eight mining steps: the outcrops come down and vanish, the hill sinks and loses its grass, benches step deeper, the block yard grows, ending as a stepped pit and a stump (the lab shows all eight in a row)"
         }
       ],
-      "changeSummary": "Granite Hill now goes through eight mining steps: the outcrops come down and vanish, the hill sinks and loses its grass, benches step deeper, the block yard grows, ending as a stepped pit and a stump (the lab shows all eight in a row)",
-      "updatedAt": "2026-12-27T16:36:30.625Z"
+      "updatedAt": "2026-12-27T16:51:51.699Z"
     },
     "cart": {
       "selected": null,
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "dont like the front part also make sure the pull stuff is connected to the cart",
       "variantNotes": {},
       "history": [
         {
@@ -2189,9 +2190,8 @@
           "resolution": "New round-2 option Freight Wagon: the Tumbrel's high iron-banded sides on four wheels, a canvas hood over the back half, and a driver's bench with a backrest under a little canopy"
         }
       ],
-      "updatedAt": "2026-12-27T16:36:31.568Z",
-      "changeSummary": "New round-2 option Freight Wagon: the Tumbrel's high iron-banded sides on four wheels, a canvas hood over the back half, and a driver's bench with a backrest under a little canopy"
+      "updatedAt": "2026-12-27T16:51:23.172Z"
     }
   },
-  "updatedAt": "2026-12-27T16:36:31.571Z"
+  "updatedAt": "2026-12-27T16:51:52.225Z"
 }
