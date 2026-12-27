@@ -6,12 +6,13 @@
  * The game pauses while it is open. Reads and reports; the game applies.
  */
 import { type PlayerArms, TEAM_COLORS } from './arms';
+import { isRaidChoice, RAID_CHOICES, type RaidChoice } from './raidChoice';
 import { PAN_SPEEDS, type PanSpeed, type PlayerSettings, UI_SCALES, VOLUMES } from './settings';
 
 export interface GameMenuEvents {
   onClose: () => void;
-  /** Start a new game with these arms. */
-  onNewGame: (arms: PlayerArms) => void;
+  /** Start a new game with these arms and raids. */
+  onNewGame: (arms: PlayerArms, raids: RaidChoice) => void;
   /** The New game page's choice changed: the game redraws the preview and symbol icons for it. */
   armsMenu: (arms: PlayerArms) => ArmsMenu;
   onSettings: (s: PlayerSettings) => void;
@@ -40,6 +41,8 @@ export interface GameMenuState {
   graphicsOptions: readonly { id: string; label: string; note: string }[];
   fps: boolean;
   arms: ArmsMenu;
+  /** When the new game's first raid comes. */
+  raids: RaidChoice;
   /** The saves, newest first (null while they are being read). */
   saves: readonly SaveRow[] | null;
 }
@@ -133,7 +136,7 @@ export class GameMenu {
             ? `${headHtml('Controls')}<div class="gm-scroll gm-controls">${this.controlsHtml}</div>${backHtml()}`
             : this.page === 'save' || this.page === 'load'
               ? savesHtml(this.page, s.saves)
-              : newGameHtml(s.arms);
+              : newGameHtml(s.arms, s.raids);
   }
 
   private onClick(e: MouseEvent): void {
@@ -154,7 +157,7 @@ export class GameMenu {
         this.page = (value as Page | undefined) ?? 'main';
         break;
       case 'newgame':
-        this.events.onNewGame(s.arms.arms);
+        this.events.onNewGame(s.arms.arms, s.raids);
         return;
       case 'save':
         this.events.onSave(value ? value : null);
@@ -165,6 +168,9 @@ export class GameMenu {
       case 'delsave':
         if (value) this.events.onDeleteSave(value);
         return;
+      case 'raids':
+        if (isRaidChoice(value)) s.raids = value;
+        break;
       case 'armscolor':
         s.arms = this.events.armsMenu({ ...s.arms.arms, color: Number(value) });
         break;
@@ -287,7 +293,7 @@ function savesHtml(page: 'save' | 'load', saves: readonly SaveRow[] | null): str
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 
 /** New game: your color, banner and symbol beside the banner laid out flat, then start. */
-function newGameHtml(m: ArmsMenu): string {
+function newGameHtml(m: ArmsMenu, raids: RaidChoice): string {
   const a = m.arms;
   const colorName = TEAM_COLORS.find((c) => c.value === a.color)?.name ?? '';
   const swatches = TEAM_COLORS.map(
@@ -319,6 +325,10 @@ function newGameHtml(m: ArmsMenu): string {
         <div class="gm-symbols">${symbols}</div>
       </div>
     </div>
+    ${choice(
+      'First raid',
+      RAID_CHOICES.map((c) => ({ gm: `raids:${c.id}`, text: c.label, on: c.id === raids, tip: c.tip })),
+    )}
     <p class="gm-text gm-note">Your color marks your buildings, people and banner.${
       m.first ? '' : ' This town and everything in it will be lost.'
     }</p>

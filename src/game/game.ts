@@ -129,6 +129,7 @@ import {
   withSymbol,
 } from '../render/catalog/flags';
 import { DEFAULT_ARMS, loadArms, type PlayerArms, saveArms } from '../ui/arms';
+import { loadRaidChoice, saveRaidChoice } from '../ui/raidChoice';
 import type { ArmsMenu } from '../ui/gameMenu';
 import { AlertTracker, edgeArrow } from '../ui/alerts';
 import type { ActiveDesign } from '../design/design';
@@ -621,8 +622,9 @@ export class Game {
         onMenuOpen: () => this.openGameMenu(),
         menu: {
           onClose: () => this.closeGameMenu(),
-          onNewGame: (arms) => {
+          onNewGame: (arms, raids) => {
             saveArms(arms);
+            saveRaidChoice(raids);
             window.location.reload();
           },
           armsMenu: (arms) => this.armsMenu(arms, false),
@@ -2175,6 +2177,7 @@ export class Game {
       })),
       fps: this.fpsMeter,
       arms: this.armsMenu(this.arms, this.firstArms),
+      raids: loadRaidChoice(),
       saves: null,
     });
     if (page) this.hud.gameMenu.showPage(page);

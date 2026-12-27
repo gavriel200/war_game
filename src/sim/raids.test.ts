@@ -52,6 +52,17 @@ describe('the enemy village and its raids', () => {
     expect(gap()).toBeLessThanOrEqual(20 * RAIDS.everySeconds.last[1] + 1);
   });
 
+  it("the new game's choice sets when the first band comes", () => {
+    for (const timing of ['early', 'normal', 'late'] as const) {
+      const world = createScenario('starter', 1);
+      enqueueCommand(world, { type: 'setRaids', playerId: 0, on: true, timing });
+      runTicks(world, 1);
+      const [from, to] = RAIDS.firstByTiming[timing];
+      expect(world.raids.next).toBeGreaterThan(world.tick + 20 * (from - 1));
+      expect(world.raids.next).toBeLessThanOrEqual(world.tick + 20 * to);
+    }
+  });
+
   it('raids are deterministic', () => {
     const run = () => {
       const world = createScenario('starter', 7);

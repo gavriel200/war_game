@@ -32,7 +32,7 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [ ] Other ideas (seasons, trade, morale, siege engines, wonders, events): see the plan
 - [x] Questions page answered (2026-12-27); decisions in [CIV_SCALE.md](CIV_SCALE.md); 11 follow-ups added
 - [x] Links between the game, Design Lab, Questions and Trials (every page to every other)
-- [ ] New-game settings: when the first raid comes
+- [x] New-game settings: when the first raid comes (Off, Early ~15–20 min, Normal ~39–45, Late ~60–70)
 - [ ] A limit on how many work one resource at once (numbers asked on the Questions page)
 - [ ] Safe Houses: a limit per town, an upgrade, the hall's room by level (numbers asked)
 - [ ] Later: caltrops and stake lines (break to pass, hurt the breakers, kill horses at once)

@@ -1,4 +1,5 @@
 import './ui/fonts.css';
+import { loadRaidChoice } from './ui/raidChoice';
 import './ui/hud.css';
 import { loadActiveDesign } from './design/activeDesign';
 import { designWithTrials, installDevTools, mapLayoutFromUrl } from './game/devTools';
@@ -48,8 +49,10 @@ if (!world && window.location.search === '') game.greetIfNew();
 // Raids are on in a new game (gentle first, growing; the Rules tab turns them off): not in
 // jump-in scenarios or demos, which set their own, nor with ?raids= (0: off; 1: dev tools, sooner).
 const params = new URLSearchParams(window.location.search);
-if (!world && !params.has('demo') && !params.has('raids'))
-  game.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on: true });
+// When the first band comes is the New Game page's choice (Off, Early, Normal, Late).
+const raidChoice = loadRaidChoice();
+if (!world && !params.has('demo') && !params.has('raids') && raidChoice !== 'off')
+  game.issue({ type: 'setRaids', playerId: LOCAL_PLAYER, on: true, timing: raidChoice });
 
 if (import.meta.env.DEV) {
   installDevTools(game);
