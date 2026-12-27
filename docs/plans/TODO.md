@@ -21,8 +21,9 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Repository pushed to GitHub (`origin`, gavriel200/war_game)
 - [~] Tactics: War Tent (Warcraft at the hall, 3 looks in the lab), Tactics field with Alarm Bell and
   War Horn (the bell, the horn and the call to arms locked until researched; the scripted town learns
-  them at hall III). Next: formations; formations (line with
-  ranged behind, loose, square, wedge, column), facing by right-drag, stances
+  them at hall III). Formations done: Line and Column with the tent; Loose, Square and Wedge researched;
+  V cycles; a right-drag draws the front; the group keeps the slowest pace. Next: soldiers face the
+  drawn way on arrival; stances, flanking, morale, shield wall, skirmish
 - [ ] Mountain Rock: huge, slow stone source on the hills (lab options first)
 - [ ] Cart: carries 200 of anything, horse upgrade (lab options first); settler cart founds towns
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first)

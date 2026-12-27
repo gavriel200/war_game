@@ -16,6 +16,12 @@ import { PALETTE } from './palette';
 
 const PING_GEO = new RingGeometry(0.5, 0.65, 32).rotateX(-Math.PI / 2);
 const PING_SECONDS = 0.55;
+const PREVIEW_MATERIAL = new MeshBasicMaterial({
+  color: PALETTE.movePing,
+  transparent: true,
+  opacity: 0.85,
+  depthWrite: false,
+});
 // Big enough to follow in flight from the game camera (user: "show me the projectile fly").
 const STONE_GEO = new DodecahedronGeometry(0.085, 0);
 const JAVELIN_GEO = new CylinderGeometry(0.02, 0.02, 1.1, 5).rotateX(Math.PI / 2);
@@ -113,6 +119,8 @@ interface Ping {
 
 export class Effects {
   private readonly pings: Ping[] = [];
+  /** The drawn formation's spots (reused rings, shown while right-dragging). */
+  private readonly previewRings: Mesh[] = [];
   private readonly missiles: Missile[] = [];
   private readonly puffs: Puff[] = [];
   private readonly sparks: Spark[] = [];
@@ -123,6 +131,23 @@ export class Effects {
     private readonly scene: Scene,
     private readonly terrain: TerrainSpec,
   ) {}
+
+  /** Rings on the ground where each soldier of a drawn formation will stand (null: none). */
+  formationPreview(points: readonly Vec2[] | null): void {
+    const n = points?.length ?? 0;
+    while (this.previewRings.length < n) {
+      const ring = new Mesh(PING_GEO, PREVIEW_MATERIAL);
+      ring.scale.setScalar(0.55);
+      ring.renderOrder = 2;
+      this.scene.add(ring);
+      this.previewRings.push(ring);
+    }
+    this.previewRings.forEach((ring, i) => {
+      const p = points?.[i];
+      ring.visible = p !== undefined;
+      if (p) ring.position.set(p.x, terrainHeight(this.terrain, p.x, p.z) + 0.06, p.z);
+    });
+  }
 
   /** Ring that pulses where a move order was given. */
   movePing(pos: Vec2): void {

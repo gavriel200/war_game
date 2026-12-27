@@ -249,8 +249,21 @@ describe('determinism of the Wood Age systems', () => {
       ranch.horses = 2;
       const worker = [...world.units.values()].find((u) => u.kind === 'worker')!;
       enqueueCommand(world, { type: 'wrangle', playerId: 0, unitIds: [worker.id], buildingId: ranch.id });
-      for (let i = 0; i < 3; i++)
-        spawnUnit(world, 'slinger', 0, { x: hall.pos.x + 4 + i, z: hall.pos.z + 9 });
+      const slingers = [0, 1, 2].map((i) =>
+        spawnUnit(world, 'slinger', 0, { x: hall.pos.x + 4 + i, z: hall.pos.z + 9 }),
+      );
+      // Formations: a War Tent, the slingers in line, sent with a drawn facing.
+      spawnBuilding(world, 'warTent', 0, { x: hall.pos.x - 14, z: hall.pos.z + 6 });
+      const ids = slingers.map((u) => u.id);
+      enqueueCommand(world, { type: 'setFormation', playerId: 0, unitIds: ids, formation: 'line' });
+      enqueueCommand(world, {
+        type: 'attackMove',
+        playerId: 0,
+        unitIds: ids,
+        target: { x: hall.pos.x + 8, z: hall.pos.z + 14 },
+        facing: { x: 1, z: 0.3 },
+        width: 4,
+      });
       enqueueCommand(world, { type: 'devCheat', playerId: 0, cheat: 'spawnRaiders' });
       runTicks(world, 20 * 60 * 3);
       return worldChecksum(world);
@@ -265,6 +278,7 @@ describe('determinism of defense, raids and rules', () => {
       const world = createScenario('starter', 5);
       const hall = [...world.buildings.values()].find((b) => b.kind === 'townHall')!;
       world.players[0]!.devInstantBuild = true;
+      world.players[0]!.techs.push('alarmBell', 'warHorn'); // setup: the bell is researched
       enqueueCommand(world, {
         type: 'placeLine',
         playerId: 0,
