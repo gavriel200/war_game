@@ -89,6 +89,89 @@ Read with `npm run questions -- answers`; follow-ups are on the Questions page.
 
 ---
 
+### Third round (answered 2026-12-27, evening)
+
+- **Tactics:**
+  - **Flanking** is always there (no research): side +25 %, back +50 %. Fighters usually turn to
+    face whoever attacks them, so it matters mostly against formations held facing one way, and
+    against someone already fighting one on one who is hit from the side or back.
+  - **Skirmish** (researched): throwers always fall back from melee that comes close.
+  - **Shield Wall:** a sixth formation. Hits on it from the front do less; it deals the same
+    damage. Its counter is going round it.
+  - **Morale: left out for now.** Instead, heroes with special abilities that help fighters
+    (for example a bonus while a horn is blown). Questions about heroes are on the page.
+  - **No Drilled Ranks:** formations keep the usual pace.
+  - **Order:** flanking, skirmish, shield wall.
+  - **Area volley:** archers (or a group with archers) can be told to shoot at an area: a
+    tactics topic; less accurate but longer reach. More abilities like it to come (a cavalry
+    charge that breaks and stuns, and so on): questions on the page.
+- **Mountain Rock:** mined by ordinary miners, but only once a **Quarry** is built by it. Used
+  up, it is gone: plain ground and a few leftovers.
+- **Cart:** you assign the workers who pull it: two, or one going slower. Loading: choose how
+  much you want (or "what this site needs"), workers bring it to the cart, and once it is all
+  there you assign the pullers.
+- **Roads** give every unit the same speed bonus.
+- **Checks:**
+  - Stances need a talk: what Aggressive and Defensive mean, and their ground rules (on the
+    page).
+  - Gathering limits stay as they are. A worker with nowhere free to work waits, with an icon
+    over them, as idle workers have.
+  - War Tent levels each open more topics.
+  - Safe House room: work it out from the population at each stage. The limit may grow with the
+    hall (a proposal is on the page).
+  - **Raids** are just a nearby barbarian camp attacking, and you can attack it too. Later, on
+    bigger maps, AI rulers and barbarians are randomized, each behaving a bit differently:
+    whether you get attacked depends on the world.
+- **Bows:** archers carry a tall bow nearly their height and a quiver of white-fletched arrows.
+  Fire arrows just do more damage. Arrows never run out.
+- **Upkeep: undecided.** The user is unsure about soldiers' pay and its timing in real time.
+  Idea: no gold upkeep; food is not gathered, it is a balance: farms and the like give X,
+  population needs Y, and you need X above Y. Follow-ups on the page.
+- **People:**
+  - **Houses** are not tied to population. The picture follows it: the more people, the more
+    houses you see, and new ones spring up quickly. The small town stays capped in size, so it
+    never covers the map.
+  - **Mood** shows as a face and a number (+5 or −3) in the top bar, per town in the Towns list.
+  - The **Tavern** comes first.
+  - **Food** comes after population works without it.
+- **Towns:**
+  - Names are given from a list of made-up medieval names, and you can rename them.
+  - **Borders:** perhaps only on the minimap. In the world, the owner's colour shows now and then
+    (banners, shields on walls); holding Ctrl tints the ground lightly.
+  - **Rivals:** the map size sets how many there are. Each is generated with its own starting
+    point, behaviour and politics, and wants its own trades (think Civ).
+- **Mining:**
+  - Miners prospect: a "prospect here" order digs a test hole.
+  - **Metals follow history:**
+    - Copper first: soft tools, easy to smelt.
+    - Tin with it makes bronze: fittings, bells.
+    - Then iron: the great medieval metal for weapons, armour and tools, and harder to work.
+    - Then steel: the best blades and plate.
+    - Silver and gold are precious: coin, trade, happiness, wonders.
+
+    Whether bronze stays is to be confirmed.
+- **Diplomacy:**
+  - A full-screen talk with the ruler in their hall, and the game pauses meanwhile.
+  - Portraits: several options in the lab, each with several poses and animations.
+  - Rulers are made up, with their own name and temper.
+  - It starts with alliances, war and peace.
+  - The user's idea: a **declared battle**, a place and time agreed beforehand, giving time to
+    bring units and plan (questions on the page).
+- **Unit replies:** a demo of each kind (text, browser voice, mumble, recorded), where you order
+  a unit to walk or work and it answers. Funny lines come now and then, at random. Each kind of
+  unit gets its own voice and lines.
+- **Later:**
+  - **Stake lines and pits** are built by workers, so workers go into the battle, bringing wood
+    or chopping it on the spot.
+  - **Riders** have two bars stacked in the usual place: rider over horse.
+  - **Seasons** start as a look only, and later.
+  - **Events** come later. All of them are wanted (merchants, refugees, harvests, plague).
+- **New idea: ships** (user, 2026-12-27):
+  - Built on land and dragged to the water, or built at a shipyard on the water.
+  - Rivers have a current, which matters for the rivers you dig and for sailing on them: rowing
+    upriver is slower.
+  - Questions on the page.
+
 ## 1. Town population and happiness (like Civ 5)
 
 **Proposal.** Each town has a **population** (its citizens: the small town of houses that grows

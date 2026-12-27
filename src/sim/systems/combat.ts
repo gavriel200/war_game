@@ -61,6 +61,7 @@ import { isInside, resumeWork, type World } from '../world';
 import { approach, moveAlong, withinReach } from './movement';
 import { unitSight } from '../hawks';
 import { engage } from '../stances';
+import { flankFactor } from '../flanking';
 
 /** Soldiers fight; workers, miners and builders don't. */
 export function fights(unit: Unit): boolean {
@@ -318,7 +319,8 @@ function strike(world: World, unit: Unit, target: Unit, d: number): void {
       unitStat(world, unit.owner, unit.kind, 'damage') *
       bonus *
       (knife ? COMBAT.closeQuarters.damage : counterBonus(unit.kind, target.kind)) *
-      highGroundFactor(dh);
+      highGroundFactor(dh) *
+      flankFactor(world, target, unit.pos);
     target.hp -= Math.max(1, damage - UNIT_DEFS[target.kind].armor);
   }
   world.events.push({

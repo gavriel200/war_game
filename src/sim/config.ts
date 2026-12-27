@@ -222,6 +222,8 @@ export const RESEARCH = {
 export const COMBAT = {
   /** A Defensive soldier chases no further than this from its spot (m), then walks back. */
   defendLeash: 10,
+  /** Blows landing on a soldier's side or back do this much more (flanking.ts). */
+  flank: { side: 1.25, back: 1.5 },
   aim: { near: 0.95, nearDist: 3, perMeter: 0.06, floor: 0.2 },
   highGround: { perMeter: 0.05, min: -0.1, max: 0.2 },
   closeQuarters: { within: 1.2, damage: 0.5 },

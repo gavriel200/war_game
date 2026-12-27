@@ -126,7 +126,7 @@ function hoist(k: Kit, x: number, z: number, h: number): void {
 }
 
 /** One mesh per stage, shown by what is left (evenly spaced: four stages switch at ¾, ½, ¼). */
-function staged(stages: readonly Kit[]): MountainRockModel {
+function staged(stages: readonly Kit[], emptyLast = false): MountainRockModel {
   const root = new Group();
   const meshes = stages.map((k) => {
     const m = k.mesh();
@@ -135,7 +135,11 @@ function staged(stages: readonly Kit[]): MountainRockModel {
   });
   const setAmount = (left: number): void => {
     const n = meshes.length;
-    const i = Math.min(n - 1, Math.max(0, Math.floor((1 - left) * n)));
+    // `emptyLast`: the last stage is the used-up one, shown only once nothing is left.
+    const i =
+      emptyLast && left <= 0
+        ? n - 1
+        : Math.min(n - (emptyLast ? 2 : 1), Math.max(0, Math.floor((1 - left) * (emptyLast ? n - 1 : n))));
     meshes.forEach((m, j) => (m.visible = j === i));
   };
   setAmount(1);
@@ -250,6 +254,13 @@ function graniteHill(seed: number): MountainRockModel {
   const stage = (t: number): Kit => {
     const rng = createRng(seed * 19 + 9);
     const k = new Kit();
+    // Used up (user, 2026-12-27): plain ground, a shallow scar and leftover chips; nothing to take.
+    if (t >= 1) {
+      k.add(new CylinderGeometry(3.2, 3.4, 0.06, 10), 0xa9a596, [0, 0.03, -0.3], undefined, 0.06);
+      bench(k, 0, 0.1, 0.6, 2.6, 1.4, 0.1);
+      scree(k, rng, 0, 0, 3.0, 26, 0x9e9a90);
+      return k;
+    }
     // The hill sinks as it is cut away, and narrows at the end.
     const hill = 2.2 - t * 1.65;
     const wide = 1.05 - t * 0.4;
@@ -303,12 +314,17 @@ function graniteHill(seed: number): MountainRockModel {
     if (t >= 0.12) ladder(k, [1.7, 0, 2.85], [1.6, Math.min(0.9, hill * 0.5), 2.55]);
     if (t >= 0.3 && t < 0.95) hoist(k, -2.3, 2.3, 3.2 - t * 0.8);
     // The longer it is worked, the bigger the yard: cut blocks and chips.
-    blocks(k, rng, 2.5, 2.9, Math.round(t * 12));
-    if (t > 0.5) blocks(k, rng, -2.6, 3.1, Math.round((t - 0.5) * 12));
+    // The yard of cut blocks grows while the face is worked, then is carried off as it runs out.
+    const yard = t < 0.7 ? t / 0.7 : (1 - t) / 0.3;
+    blocks(k, rng, 2.5, 2.9, Math.round(yard * 9));
+    if (t > 0.4 && t < 0.9) blocks(k, rng, -2.6, 3.1, Math.round(yard * 5));
     scree(k, rng, 0.5, 2.8, 1.6 + t * 1.4, 12 + Math.round(t * 28), 0x9e9a90);
     return k;
   };
-  return staged(Array.from({ length: GRANITE_HILL_STAGES }, (_, i) => stage(i / (GRANITE_HILL_STAGES - 1))));
+  return staged(
+    Array.from({ length: GRANITE_HILL_STAGES }, (_, i) => stage(i / (GRANITE_HILL_STAGES - 1))),
+    true,
+  );
 }
 
 const BASALT = [0x6f6f74, 0x7a7a80, 0x66666b] as const;
@@ -400,7 +416,7 @@ export const MOUNTAIN_ROCK_VARIANTS: readonly MountainRockVariant[] = [
     id: 'granite-hill',
     name: 'Granite Hill',
     description:
-      'Round 2 (your note on Granite Crag: too spiky, combine it with Quarry Hill; keep the levels and blocks): a round stone hill with grass on its shoulders, crowned by blunt granite outcrops. Mined in eight steps: the front outcrops are cut down and then gone, benches step deeper into the face, the hill sinks and its grass is eaten away, a ladder then a hoist go up, the yard of cut blocks grows, until only a stepped pit and a low stump are left.',
+      'Round 2 (your note on Granite Crag: too spiky, combine it with Quarry Hill; keep the levels and blocks): a round stone hill with grass on its shoulders, crowned by blunt granite outcrops. Mined in eight steps: the front outcrops are cut down and then gone, benches step deeper into the face, the hill sinks and its grass is eaten away, a ladder then a hoist go up, the yard of cut blocks grows and is then carried off; used up, only a shallow scar and leftover chips remain, nothing to take.',
     round: 2,
     stages: GRANITE_HILL_STAGES,
     build: graniteHill,

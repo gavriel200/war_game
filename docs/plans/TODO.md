@@ -24,14 +24,23 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
   them at hall III). Formations done: all five researched at the tent (Line first); V cycles; a
   right-drag draws the front; the group keeps the slowest pace and faces the drawn way on arrival.
   War Tent levels I–V (bigger plot) with the War Camp look in the lab. Stances done (Aggressive,
-  Defensive, Hold Ground). Next: flanking, morale, shield wall, skirmish (all researched)
+  Defensive, Hold Ground). Flanking done (always on: side +25 %, back +50 %). Next (answers of 2026-12-27,
+  evening): skirmish (researched), Shield Wall as a sixth formation, area volley for archers; no
+  morale and no Drilled Ranks for now. War Tent levels each open more topics
 - [~] Mountain Rock: huge, slow stone source on the hills: four looks in the lab (each in four
   stages as it is mined; Granite Hill, round 2, in eight); in the game once picked (5,000 stone, half speed, 8 miners, 2–4 on
   high ground)
 - [~] Cart: carries 200 of anything, horse upgrade; settler cart founds towns. Four looks in the lab
   (Hand Wagon, Tumbrel, Covered Wagon, Rack Wain) and round 2's Freight Wagon (Tumbrel + Covered
   Wagon, four wheels, a driver's bench with a backrest); built once picked
-- [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first)
+- [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first: a tall bow
+      and a quiver of white-fletched arrows; arrows never run out; fire arrows = more damage)
+- [ ] Quarry: a building needed before miners work a Mountain Rock (lab looks first)
+- [ ] Cart flow: set what to take, workers bring it to the cart, assign one or two pullers (one is
+      slower)
+- [ ] Roads: every unit gets the same speed bonus on them
+- [ ] A worker waiting for a free tree or deposit shows an icon over them
+- [ ] Heroes with abilities that help fighters (horn bonus…), instead of morale (questions out)
 - [ ] Upkeep: buildings taking wood/stone/gold per minute; net income in the top bar
 - [ ] Town population and happiness (Civ 5 style), happiness buildings
 - [ ] Many towns: charter research, where a town may stand, land borders, conquest, per-town limits
@@ -61,6 +70,12 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       as villagers (lab options first)
 - [ ] Later: leader portraits possibly in 2D (SVG art) with animations for talking and for moments:
       declaring war, sad, happy, thinking, yes, no (try both 3D and SVG in the lab and let the user pick)
+- [ ] Later: ships (user, 2026-12-27): built on land and dragged to water, or at a shipyard on the
+      water; rivers have a current (rowing upriver slower), also for dug rivers (questions out)
+- [ ] Later: declared battles (a place and time agreed through diplomacy; questions out)
+- [ ] Later: seasons (look first), events (merchants, refugees, harvests, plague: all wanted)
+- [ ] Later: unit replies: a demo of each kind (text, browser voice, mumble, recorded) where you
+      order a unit and hear it, to choose from; funny lines at random; each unit kind its own
 - [ ] Later: units answer when ordered, Warcraft-style ("On my way", "Yes, my lord", now and then a
       funny one): voice lines or text barks over the unit; see where it fits and how it sounds
 
@@ -406,10 +421,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Questions page: 49 new questions (tactics extras, Mountain Rock and Cart in the game, checks on
-      what is in, bows, upkeep, people, towns, mining, diplomacy, unit replies, later ideas)
-- [ ] Lab pick: **Mountain Rock** (Granite Hill now in eight mining steps: approve or pick)
-- [ ] Lab pick: **Cart** (round 2: Freight Wagon; or Hand Wagon, Tumbrel, Covered Wagon, Rack Wain)
+- [ ] Questions page: 27 new questions (stances explained, tactics and special orders, heroes,
+      Quarry and cart, Safe House room, food as a balance, declared battles, ships, metals)
+- [ ] Lab pick: **Mountain Rock** (Granite Hill: eight mining steps, ends as bare ground)
+- [ ] Lab pick: **Cart** (Freight Wagon without the front part; all carts' pulling gear joined)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,
