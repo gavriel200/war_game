@@ -2,6 +2,7 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
+import { stanceAllowed, stanceOf } from '../sim/stances';
 import { FORMATIONS, formationAllowed, sharedFormation } from '../sim/formations';
 import { hawkBlocker } from '../sim/hawks';
 import { hasTech } from '../sim/tech';
@@ -36,6 +37,7 @@ import type {
   Unit,
   UnitKind,
   Gear,
+  Stance,
 } from '../sim/types';
 import { getPlayer, isInside, type World } from '../sim/world';
 import { hasRoomFor, housingCap, housingUsed } from '../sim/housing';
@@ -102,6 +104,45 @@ export interface UnitDetail extends UnitCard {
   autoBuild: boolean | null;
   /** Scouts after Falconry: whether the hawk can go up now, and why not (null: no hawk). */
   hawk: { blocked: string | null } | null;
+  /** Soldiers: the stance buttons (null for other kinds). */
+  stances: StanceRow | null;
+}
+
+/** The stance buttons for soldiers (sim/stances.ts). */
+export interface StanceRow {
+  /** The stance they all keep, else null (mixed). */
+  current: Stance | null;
+  options: { stance: Stance; name: string; allowed: boolean; note: string }[];
+}
+
+const STANCE_TEXT: Record<Stance, { name: string; note: string }> = {
+  aggressive: { name: 'Aggressive', note: 'Chase any enemy they see.' },
+  defensive: {
+    name: 'Defensive',
+    note: 'Fight what comes near, then go back to their spot; no long chases.',
+  },
+  hold: { name: 'Hold Ground', note: 'Never move: strike only what is in reach.' },
+};
+
+/** The stance row for the soldiers among `units`, or null with none. */
+function stanceRow(world: World, units: readonly Unit[]): StanceRow | null {
+  const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
+  const first = soldiers[0];
+  if (!first) return null;
+  const current = soldiers.every((u) => stanceOf(u) === stanceOf(first)) ? stanceOf(first) : null;
+  return {
+    current,
+    options: (['aggressive', 'defensive', 'hold'] as const).map((stance) => {
+      const allowed = stanceAllowed(world, first.owner, stance);
+      const t = STANCE_TEXT[stance];
+      return {
+        stance,
+        name: t.name,
+        allowed,
+        note: allowed ? t.note : `${t.note} Research Stances (War Tent).`,
+      };
+    }),
+  };
 }
 
 /** A unit the building can produce, e.g. "Worker for 50 gold". */
@@ -313,7 +354,13 @@ function formationRow(world: World, units: readonly Unit[]): FormationRow | null
 
 export type SelectionInfo =
   | { kind: 'none' }
-  | { kind: 'group'; title: string; units: UnitCard[]; formations: FormationRow | null }
+  | {
+      kind: 'group';
+      title: string;
+      units: UnitCard[];
+      formations: FormationRow | null;
+      stances: StanceRow | null;
+    }
   | { kind: 'unit'; unit: UnitDetail }
   | { kind: 'building'; building: BuildingDetail }
   | { kind: 'node'; node: NodeDetail };
@@ -353,6 +400,7 @@ export function buildSelectionInfo(world: World, sel: SelectionInput, ctx: InfoC
       title,
       units: units.map((u) => unitCard(world, u)),
       formations: formationRow(world, units),
+      stances: stanceRow(world, units),
     };
   }
 
@@ -612,6 +660,7 @@ function unitDetail(world: World, unit: Unit, ctx: InfoContext): UnitDetail {
     stats,
     workplace,
     hint: UNIT_HINTS[unit.kind],
+    stances: stanceRow(world, [unit]),
     autoBuild: unit.kind === 'builder' ? unit.autoBuild : null,
     hawk:
       (unit.kind === 'scout' || unit.kind === 'mountedScout') && hasTech(world, unit.owner, 'falconry')

@@ -7,7 +7,7 @@ import { FORMATIONS } from '../sim/formations';
 import { glyph } from './glyphs';
 import { HAWK } from '../sim/config';
 import { RESEARCH, UNIT_DEFS } from '../sim/config';
-import type { Cost, EntityId, FormationKind, ResourceType, UnitKind, Gear } from '../sim/types';
+import type { Cost, EntityId, FormationKind, ResourceType, Stance, UnitKind, Gear } from '../sim/types';
 import { costParts, formatGameTime, unitKindName } from './describe';
 import { tipAttr } from './tooltip';
 import { roman } from './dock';
@@ -37,6 +37,7 @@ import type {
   UnitCard,
   UnitDetail,
   Health,
+  StanceRow,
 } from './selectionInfo';
 
 /** Shift-click on a train button queues this many. */
@@ -87,7 +88,9 @@ export type PanelAction =
   /** Stop whatever they are doing (X). */
   | { kind: 'stop'; unitIds: EntityId[] }
   /** Soldiers take up a formation (null: none). */
-  | { kind: 'formation'; unitIds: EntityId[]; formation: FormationKind | null };
+  | { kind: 'formation'; unitIds: EntityId[]; formation: FormationKind | null }
+  /** Soldiers take a stance. */
+  | { kind: 'stance'; unitIds: EntityId[]; stance: Stance };
 
 export interface SelectionPanelEvents {
   /** A unit card was clicked. Shift = remove from selection. */
@@ -203,6 +206,16 @@ export class SelectionPanel {
           });
           break;
         }
+        case 'stance': {
+          const st = button.dataset['stance'];
+          if (st === 'aggressive' || st === 'defensive' || st === 'hold')
+            events.onAction({
+              kind: 'stance',
+              unitIds: (button.dataset['units'] ?? '').split(',').map(Number),
+              stance: st,
+            });
+          break;
+        }
         case 'post':
           events.onAction({
             kind: 'post',
@@ -249,7 +262,11 @@ function renderInfo(info: SelectionInfo, armed: EntityId | null): string {
         <div class="sel-grid">${info.units.map(card).join('')}</div>
         ${cargoActions(info.units.filter((u) => u.cargo > 0))}
         ${postActions(info.units, stopButton(info.units.map((u) => u.id)))}
-        ${formationActions(info)}`;
+        ${formationActions(info)}
+        ${stanceActions(
+          info.units.map((u) => u.id),
+          info.stances,
+        )}`;
     case 'unit':
       return unitSheet(info.unit);
     case 'building':
@@ -360,6 +377,7 @@ function unitSheet(u: UnitDetail): string {
         ${autoBuildRow(u)}
         ${hawkRow(u)}
         ${postActions([u], stopButton([u.id]))}
+        ${stanceActions([u.id], u.stances)}
         <div class="sel-line muted small">${u.hint}</div>
       </div>
     </div>`;
@@ -391,6 +409,20 @@ function hawkRow(u: UnitDetail): string {
       hotkey: 'L',
     },
   )} ${blocked ? 'disabled' : ''}>${glyph('🦅')} Release hawk<kbd>L</kbd></button></div>`;
+}
+
+/** The stance buttons (soldiers): the one they keep lit; locked until Stances is researched. */
+function stanceActions(ids: readonly EntityId[], row: StanceRow | null): string {
+  if (!row) return '';
+  const buttons = row.options
+    .map(
+      (o) =>
+        `<button class="sel-action sel-formation${row.current === o.stance ? ' on' : ''}" data-action="stance" data-stance="${o.stance}" data-units="${ids.join(',')}" ${tipAttr(
+          { title: o.name, body: o.note },
+        )} ${o.allowed ? '' : 'disabled'}>${o.name}</button>`,
+    )
+    .join('');
+  return `<div class="sel-actions sel-formations"><span class="sel-formations-label">Stance</span>${buttons}</div>`;
 }
 
 /** The formation buttons (two or more soldiers): the one kept lit; again to drop it; V cycles. */

@@ -60,6 +60,7 @@ import {
 import { isInside, resumeWork, type World } from '../world';
 import { approach, moveAlong, withinReach } from './movement';
 import { unitSight } from '../hawks';
+import { engage } from '../stances';
 
 /** Soldiers fight; workers, miners and builders don't. */
 export function fights(unit: Unit): boolean {
@@ -180,10 +181,17 @@ export function combatSystem(world: World): void {
       const foe =
         nearestEnemy(world, unit, sight) ??
         (task.kind === 'breach' ? undefined : nearestEnemyBuilding(world, unit, sight));
-      if (foe) {
-        // Marching on afterwards (or standing again).
-        unit.resume = task.kind === 'attackMove' ? task : null;
-        unit.task = { kind: 'attack', targetId: foe.id };
+      // Holding its ground, it takes on only people it can already reach (no walking to a building).
+      const target = foe ? world.units.get(foe.id) : undefined;
+      const inReach =
+        unit.stance !== 'hold' ||
+        task.kind !== 'idle' ||
+        (target !== undefined && gap(unit, target) <= reachAgainst(world, unit, target) + COMBAT.meleeSlack);
+      if (foe && inReach) {
+        // Marching on afterwards; or by its stance (stances.ts): back to its spot, or standing.
+        const e = engage(unit, task, foe.id);
+        unit.resume = e.after;
+        unit.task = e.attack;
         unit.path = null;
       }
     }
@@ -245,6 +253,15 @@ function updateAttack(world: World, unit: Unit, task: AttackTask): void {
   const reach = reachAgainst(world, unit, target);
   const d = gap(unit, target);
   const slack = UNIT_DEFS[unit.kind].ranged ? 0 : COMBAT.meleeSlack;
+  // By its stance: holding, it lets a foe out of reach go; defending, it breaks off a long chase.
+  if (
+    d > reach + slack &&
+    (task.hold || (task.leash && distance(unit.pos, task.leash) > COMBAT.defendLeash))
+  ) {
+    unit.path = null;
+    resumeWork(unit);
+    return;
+  }
   if (d > reach + slack) {
     // Close in until the target is within reach (a little inside it).
     const stop = reach * 0.9 + UNIT_DEFS[unit.kind].radius + UNIT_DEFS[target.kind].radius;
@@ -260,6 +277,7 @@ function updateAttack(world: World, unit: Unit, task: AttackTask): void {
   // thrower with a hand-to-hand fighter at its heels steps away instead of standing to be hit,
   // and throws again when ready; only the faster horsemen can pin it down.
   if (
+    !task.hold &&
     unit.cooldown > 0 &&
     UNIT_DEFS[unit.kind].ranged &&
     !UNIT_DEFS[target.kind].ranged &&

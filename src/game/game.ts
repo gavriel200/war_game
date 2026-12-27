@@ -1367,6 +1367,14 @@ export class Game {
       case 'stop':
         this.issue({ type: 'stop', playerId: LOCAL_PLAYER, unitIds: action.unitIds });
         break;
+      case 'stance':
+        this.issue({
+          type: 'setStance',
+          playerId: LOCAL_PLAYER,
+          unitIds: action.unitIds,
+          stance: action.stance,
+        });
+        break;
       case 'formation':
         this.issue({
           type: 'setFormation',

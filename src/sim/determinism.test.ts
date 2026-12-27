@@ -257,6 +257,8 @@ describe('determinism of the Wood Age systems', () => {
       world.players[0]!.techs.push('lineFormation'); // setup: the Line is researched
       const ids = slingers.map((u) => u.id);
       enqueueCommand(world, { type: 'setFormation', playerId: 0, unitIds: ids, formation: 'line' });
+      world.players[0]!.techs.push('stances'); // setup: Stances researched
+      enqueueCommand(world, { type: 'setStance', playerId: 0, unitIds: ids, stance: 'defensive' });
       enqueueCommand(world, {
         type: 'attackMove',
         playerId: 0,
