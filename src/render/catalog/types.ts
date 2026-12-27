@@ -39,6 +39,7 @@ export type CatalogCategory =
   | 'safeHouse'
   | 'warTent'
   | 'mountainRock'
+  | 'cart'
   | 'music'
   | 'placeSounds'
   | 'stone'

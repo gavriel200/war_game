@@ -28,7 +28,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [~] Mountain Rock: huge, slow stone source on the hills: four looks in the lab (each in four
   stages as it is mined); in the game once picked (5,000 stone, half speed, 8 miners, 2–4 on
   high ground)
-- [ ] Cart: carries 200 of anything, horse upgrade (lab options first); settler cart founds towns
+- [~] Cart: carries 200 of anything, horse upgrade; settler cart founds towns. Four looks in the lab
+  (Hand Wagon, Tumbrel, Covered Wagon, Rack Wain); built once picked
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first)
 - [ ] Upkeep: buildings taking wood/stone/gold per minute; net income in the top bar
 - [ ] Town population and happiness (Civ 5 style), happiness buildings
@@ -395,6 +396,7 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 - [ ] Lab pick: **War Tent** (War Camp reworked: bigger, no towers, the council table at the heart)
 - [ ] Lab pick: **Mountain Rock** (round 2: Granite Hill, Granite Crag and Quarry Hill combined)
+- [ ] Lab pick: **Cart** (new: Hand Wagon, Tumbrel, Covered Wagon, Rack Wain)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,
