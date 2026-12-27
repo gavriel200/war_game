@@ -28,12 +28,14 @@ import {
 import { stepWorld } from '../sim/simulation';
 import { isInside } from '../sim/world';
 import { partBox } from '../sim/footprint';
+import { pageLinksHtml } from '../ui/pageLinks';
 
 const app = document.getElementById('trials');
 if (!app) throw new Error('#trials missing');
 
 app.innerHTML = `
   <header>
+    <div style="float: right">${pageLinksHtml('trials')}</div>
     <h1>Defense trials</h1>
     <p>Every defense against every attack over many seeds: random sides, sizes, timings and country; the town's AI gathers and builds while it is attacked. Score = how much of the town's building health is left (100 = untouched).</p>
   </header>

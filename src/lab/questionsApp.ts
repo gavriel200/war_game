@@ -16,6 +16,7 @@ import {
   type QuestionsFile,
   togglePick,
 } from './questionsModel';
+import { pageLinksHtml } from '../ui/pageLinks';
 
 const SAVE_DELAY_MS = 600;
 
@@ -58,8 +59,7 @@ export class QuestionsApp {
         <div class="q-meter" data-ref="meter"></div>
         <label class="q-filter"><input type="checkbox" data-ref="filter" /> Unanswered only</label>
         <div class="q-status" data-ref="status"></div>
-        <a class="q-link" href="/lab.html">Design Lab ↗</a>
-        <a class="q-link" href="/" target="_blank">Game ↗</a>
+        ${pageLinksHtml('questions')}
       </header>
       <nav class="q-nav" data-ref="nav"></nav>
       <main class="q-content" data-ref="content"></main>

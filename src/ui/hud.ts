@@ -260,6 +260,7 @@ export class Hud {
           <div class="hud-fps hidden" data-ref="fps"></div>
           <div class="hud-clock" data-ref="clock">0:00</div>
           <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>${glyph('✎')}</a>
+          <a class="hud-btn round" href="/questions.html" target="_blank" ${tipAttr({ title: 'Questions', body: "Claude's open questions for you (the game menu also links the Defense Trials)" })}>${glyph('📜')}</a>
           <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
           <button class="hud-btn round hud-menu-btn" data-ref="menuBtn" ${tipAttr({ title: 'Game menu', body: 'Pause, settings, controls, new game', hotkey: 'Esc · F10' })}>${glyph('☰')}</button>
         </div>

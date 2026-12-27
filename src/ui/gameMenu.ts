@@ -230,7 +230,9 @@ function mainHtml(): string {
       <button class="gm-btn" data-gm="page:load">Load game</button>
       <button class="gm-btn" data-gm="page:settings">Settings</button>
       <button class="gm-btn" data-gm="page:controls">Controls</button>
-      <a class="gm-btn" href="/lab.html" target="_blank">Design Lab</a>
+      <a class="gm-btn" href="/lab.html" target="_blank">Design Lab ↗</a>
+      <a class="gm-btn" href="/questions.html" target="_blank">Questions ↗</a>
+      <a class="gm-btn" href="/trials.html" target="_blank">Defense Trials ↗</a>
       <span class="gm-gap"></span>
       <button class="gm-btn gm-danger" data-gm="page:newgame">New game</button>
     </div>`;
