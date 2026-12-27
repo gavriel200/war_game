@@ -11,6 +11,7 @@ import { BARBARIAN_CAMP_VARIANTS } from './barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from './safeHouses';
 import { WAR_TENT_VARIANTS } from './warTents';
 import { MOUNTAIN_ROCK_VARIANTS } from './mountainRocks';
+import { CART_VARIANTS } from './carts';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from './sounds';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
@@ -293,6 +294,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New (your answers: a huge source of stone on the hills, 5,000 stone, mined at half speed by up to 8 miners, 2–4 on a map). Each is shown in four stages left to right as it is mined (whole, three quarters, half, nearly gone), eight miners at the first for scale.',
     variants: MOUNTAIN_ROCK_VARIANTS,
+  },
+  {
+    id: 'cart',
+    label: 'Cart',
+    description:
+      'New (your answers: pulled by people, 200 of anything; with horses after research, 400 and twice as fast; it can be attacked and spills its goods; it carries what a new town needs). Each card shows it empty pulled by two people, then with a mixed load (wood at the back, stone, gold sacks at the front), then full of logs behind two horses.',
+    variants: CART_VARIANTS,
   },
   {
     id: 'music',

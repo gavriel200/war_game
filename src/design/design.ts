@@ -27,6 +27,7 @@ import { BARBARIAN_CAMP_VARIANTS, type BarbarianCampVariant } from '../render/ca
 import { SAFE_HOUSE_VARIANTS, type SafeHouseVariant } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS, type WarTentVariant } from '../render/catalog/warTents';
 import { MOUNTAIN_ROCK_VARIANTS, type MountainRockVariant } from '../render/catalog/mountainRocks';
+import { CART_VARIANTS, type CartVariant } from '../render/catalog/carts';
 import {
   MUSIC_SETS,
   type MusicSet,
@@ -110,6 +111,7 @@ export interface ActiveDesign {
   safeHouse: SafeHouseVariant;
   warTent: WarTentVariant;
   mountainRock: MountainRockVariant;
+  cart: CartVariant;
   music: MusicSet;
   placeSounds: PlaceSoundStyle;
   stone: StoneDepositStyle;
@@ -183,6 +185,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     safeHouse: resolveVariant(SAFE_HOUSE_VARIANTS, pick('safeHouse')),
     warTent: resolveVariant(WAR_TENT_VARIANTS, pick('warTent')),
     mountainRock: resolveVariant(MOUNTAIN_ROCK_VARIANTS, pick('mountainRock')),
+    cart: resolveVariant(CART_VARIANTS, pick('cart')),
     music: resolveVariant(MUSIC_SETS, pick('music')),
     placeSounds: resolveVariant(PLACE_SOUND_STYLES, pick('placeSounds')),
     stone: resolveVariant(STONE_DEPOSIT_STYLES, pick('stone')),

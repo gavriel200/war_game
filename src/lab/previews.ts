@@ -38,6 +38,7 @@ import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
 import { MOUNTAIN_ROCK_VARIANTS } from '../render/catalog/mountainRocks';
+import { CART_VARIANTS } from '../render/catalog/carts';
 import { yardPerson } from '../render/catalog/yardPeople';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { FENCE_STYLES } from '../render/catalog/fences';
@@ -935,6 +936,41 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const group = new Group();
       group.add(tent.build(0x3a6fd8).root);
       return showcase(s, group, 6.5, 0.55);
+    }
+    case 'cart': {
+      // Pulled by two people, empty; by two people with a mixed load; by two horses, full of logs.
+      const v = resolveVariant(CART_VARIANTS, variantId);
+      const group = new Group();
+      const shown = [
+        { load: {}, horses: false },
+        { load: { wood: 0.4, stone: 0.35, gold: 0.25 }, horses: false },
+        { load: { wood: 1 }, horses: true },
+      ];
+      shown.forEach(({ load, horses }, i) => {
+        const holder = new Group();
+        const cart = v.build(s.teamColor);
+        cart.setLoad(load);
+        cart.setDraught(horses);
+        holder.add(cart.root);
+        for (const side of [-1, 1]) {
+          if (horses) {
+            const horse = s.design.horse.build(s.teamColor);
+            horse.setHarness?.(true);
+            horse.animate(0.3 + side * 0.2, true);
+            horse.root.scale.setScalar(0.8);
+            horse.root.position.set(side * 0.5, 0, 3.0);
+            holder.add(horse.root);
+          } else {
+            const worker = s.design.worker.build(s.teamColor);
+            animateHuman(worker, { action: 'walk', walkPhase: 0.3 + side * 0.25, swing: 0, time: 1 });
+            worker.root.position.set(side * 0.35, 0, 2.55);
+            holder.add(worker.root);
+          }
+        }
+        holder.position.x = (i - 1) * 3.6;
+        group.add(holder);
+      });
+      return showcase(s, group, 6.5, 0.5);
     }
     case 'mountainRock': {
       // Four stages as it is mined, left to right; eight miners at the whole one for scale.
