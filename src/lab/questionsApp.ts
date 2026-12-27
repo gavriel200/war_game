@@ -12,6 +12,10 @@ import {
   parseAnswers,
   parseQuestions,
   progress,
+  type QuestionStage,
+  STAGE_LABEL,
+  STAGES,
+  stageOf,
   type Question,
   type QuestionsFile,
   togglePick,
@@ -46,6 +50,7 @@ export class QuestionsApp {
   private saveTimer = 0;
   private saving = false;
   private onlyOpen = false;
+  private onlyStage: QuestionStage | undefined;
   private readonly nav: HTMLElement;
   private readonly content: HTMLElement;
   private readonly status: HTMLElement;
@@ -57,6 +62,10 @@ export class QuestionsApp {
         <div class="q-brand">❓ Questions <span>War Game</span></div>
         <p class="q-how">Pick an answer, add a note, or press <b>You decide</b>. It saves by itself; tell Claude when you're done.</p>
         <div class="q-meter" data-ref="meter"></div>
+        <select class="q-filter q-stage-filter" data-ref="stage" title="Show questions about…">
+          <option value="">Everything</option>
+          ${STAGES.map((s) => `<option value="${s}">${STAGE_LABEL[s]}</option>`).join('')}
+        </select>
         <label class="q-filter"><input type="checkbox" data-ref="filter" /> Unanswered only</label>
         <div class="q-status" data-ref="status"></div>
         ${pageLinksHtml('questions')}
@@ -70,6 +79,11 @@ export class QuestionsApp {
     this.meter = this.ref('meter');
     this.ref<HTMLInputElement>('filter').addEventListener('change', (e) => {
       this.onlyOpen = (e.target as HTMLInputElement).checked;
+      this.render();
+    });
+    this.ref<HTMLSelectElement>('stage').addEventListener('change', (e) => {
+      const v = (e.target as HTMLSelectElement).value;
+      this.onlyStage = STAGES.find((s) => s === v);
       this.render();
     });
     this.content.addEventListener('click', (e) => this.onClick(e));
@@ -122,14 +136,20 @@ export class QuestionsApp {
     const all = [...sections];
     if (questions.some((q) => !known.has(q.section))) all.push({ id: 'other', title: 'Other' });
     const inSection = (id: string): Question[] =>
-      questions.filter((q) => (known.has(q.section) ? q.section === id : id === 'other'));
+      questions.filter(
+        (q) =>
+          (known.has(q.section) ? q.section === id : id === 'other') &&
+          (!this.onlyStage || stageOf(q, sections) === this.onlyStage),
+      );
 
     this.nav.innerHTML = all
       .map((s) => {
         const p = progress(inSection(s.id), this.answers);
         const done = p.done === p.total && p.total > 0;
+        if (p.total === 0 && this.onlyStage) return '';
+        const dot = s.stage ? `<i class="q-dot ${s.stage}" title="${STAGE_LABEL[s.stage]}"></i>` : '';
         return `<button class="q-nav-item${done ? ' done' : ''}" data-goto="${esc(s.id)}">
-          <span>${esc(s.title)}</span><em>${p.done}/${p.total}</em></button>`;
+          <span>${dot}${esc(s.title)}</span><em>${p.done}/${p.total}</em></button>`;
       })
       .join('');
 
@@ -139,9 +159,10 @@ export class QuestionsApp {
       all
         .map((s) => {
           const qs = inSection(s.id).filter((q) => !this.onlyOpen || !isAnswered(this.answers[q.id]));
-          if (qs.length === 0 && this.onlyOpen) return '';
+          if (qs.length === 0 && (this.onlyOpen || this.onlyStage)) return '';
+          const tag = s.stage ? ` <span class="q-tag ${s.stage}">${STAGE_LABEL[s.stage]}</span>` : '';
           return `<section class="q-section" id="sec-${esc(s.id)}">
-            <h2>${esc(s.title)}</h2>${s.blurb ? `<p class="q-blurb">${esc(s.blurb)}</p>` : ''}
+            <h2>${esc(s.title)}${tag}</h2>${s.blurb ? `<p class="q-blurb">${esc(s.blurb)}</p>` : ''}
             ${qs.map((q) => this.card(q)).join('')}
           </section>`;
         })
@@ -151,6 +172,7 @@ export class QuestionsApp {
 
   private card(q: Question): string {
     const a = this.answer(q.id);
+    const stage = stageOf(q, this.file.sections);
     const options = q.options
       .map((o) => {
         const on = a.picks.includes(o.id);
@@ -164,7 +186,7 @@ export class QuestionsApp {
     return `<article class="q-card${isAnswered(a) ? ' answered' : ''}" data-card="${esc(q.id)}">
       <header>
         <h3>${esc(q.title)}</h3>
-        ${q.built ? '<span class="q-tag built">In the game</span>' : ''}
+        ${stage ? `<span class="q-tag ${stage}">${STAGE_LABEL[stage]}</span>` : ''}
         ${q.multi ? '<span class="q-tag">Pick any</span>' : ''}
         <span class="q-done">✓ Answered</span>
       </header>

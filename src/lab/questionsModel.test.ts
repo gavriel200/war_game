@@ -6,6 +6,7 @@ import {
   parseQuestions,
   progress,
   type Question,
+  stageOf,
   togglePick,
 } from './questionsModel';
 
@@ -53,6 +54,27 @@ describe('questions model', () => {
     let b = togglePick(many, emptyAnswer(), 'x');
     b = togglePick(many, b, 'y');
     expect(b.picks).toEqual(['x', 'y']);
+  });
+
+  it('a question stands where its section does unless it says otherwise', () => {
+    const file = parseQuestions({
+      sections: [
+        { id: 's', title: 'S', stage: 'working' },
+        { id: 't', title: 'T', stage: 'nonsense' },
+      ],
+      questions: [
+        { id: 'a', section: 's', title: 'A?' },
+        { id: 'b', section: 's', title: 'B?', stage: 'built' },
+        { id: 'c', section: 't', title: 'C?', built: true },
+        { id: 'd', section: 't', title: 'D?' },
+      ],
+    });
+    expect(file.questions.map((q) => stageOf(q, file.sections))).toEqual([
+      'working',
+      'built',
+      'built',
+      undefined,
+    ]);
   });
 
   it('a pick takes the question back from Claude', () => {
