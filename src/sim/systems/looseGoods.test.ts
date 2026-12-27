@@ -33,16 +33,22 @@ describe('felling trees', () => {
     expect(tree.amount).toBeLessThan(FOREST.yield.mature);
   });
 
-  it('fells faster with more choppers', () => {
-    const time = (choppers: number): number => {
-      const { world, gather } = setup();
-      const tree = spawnResourceNode(world, 'tree', { x: 8, z: 0 });
-      const ids = [...world.units.keys()];
-      for (let i = 1; i < choppers; i++) ids.push(spawnUnit(world, 'worker', 0, { x: i, z: 6 }).id);
-      gather(tree.id, ids);
-      return runUntil(world, () => tree.felled);
-    };
-    expect(time(3)).toBeLessThan(time(1) * 0.75);
+  // User, 2026-12-27: one woodcutter per tree (RESOURCE_NODE_DEFS.tree.workers); more choppers
+  // fell more trees, not one tree faster.
+  it('one chopper per tree: a second sent to it waits for its turn', () => {
+    const { world, gather } = setup();
+    const tree = spawnResourceNode(world, 'tree', { x: 8, z: 0 });
+    const ids = [...world.units.keys(), spawnUnit(world, 'worker', 0, { x: 1, z: 6 }).id];
+    gather(tree.id, ids);
+    let most = 0;
+    runUntil(world, () => {
+      const at = [...world.units.values()].filter(
+        (u) => u.task.kind === 'gather' && u.task.nodeId === tree.id && u.task.phase === 'harvesting',
+      ).length;
+      most = Math.max(most, at);
+      return tree.felled;
+    });
+    expect(most).toBe(1);
   });
 
   it('clears fallen trees in the area before felling the next one', () => {

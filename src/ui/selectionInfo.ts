@@ -21,6 +21,7 @@ import {
   TICK_RATE,
   UNIT_DEFS,
   MOVE_BUILDING,
+  SAFE_HOUSE,
   safeHouseRoom,
 } from '../sim/config';
 import type {
@@ -718,6 +719,8 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   }
   if (building.kind === 'safeHouse')
     stats.push({ label: 'Shelters', value: `${safeHouseRoom(building.level)} people` });
+  if (building.kind === 'townHall' && building.complete)
+    stats.push({ label: 'Shelters', value: `${SAFE_HOUSE.hallPerLevel * building.level} people` });
   for (const r of ['wood', 'stone', 'gold'] as const) {
     if (buildingCapacity(world, building, r) > 0 || building.store[r] > 0)
       stats.push({

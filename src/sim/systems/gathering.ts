@@ -3,7 +3,7 @@
  * See GatherTask in types.ts for the state machine.
  *
  * A standing tree gives nothing until it's felled: "harvesting" it is
- * chopping, shared by everyone at it. Once down it lies holding its wood,
+ * chopping, one woodcutter at a time (workerLimit). Once down it lies holding its wood,
  * picked up as quickly as from a pile. Nobody starts felling with wood in
  * their hands: they take it to a store first. Goods on the ground (felled trees, piles) come
  * first: gatherers clear them before cutting or mining more. When storage is
@@ -59,13 +59,38 @@ export function createGatherTask(world: World, unit: Unit, node: ResourceNode): 
   };
 }
 
+/** How many may work `node` at once (RESOURCE_NODE_DEFS.workers; goods on the ground: a pile's). */
+export function workerLimit(node: ResourceNode): number {
+  return isLoose(node) ? LOOSE_GOODS.workers : RESOURCE_NODE_DEFS[node.kind].workers;
+}
+
+/**
+ * Who is at each node this tick: `working` harvests it, `claimed` adds those walking to it. A
+ * gatherer arriving at a node with every place taken goes to the nearest free one (or waits).
+ */
+interface Tally {
+  working: Map<number, number>;
+  claimed: Map<number, number>;
+}
+
+const bump = (m: Map<number, number>, id: number, by = 1): void => {
+  m.set(id, (m.get(id) ?? 0) + by);
+};
+
 export function gatheringSystem(world: World): void {
+  const tally: Tally = { working: new Map(), claimed: new Map() };
   for (const unit of world.units.values()) {
-    if (unit.task.kind === 'gather') updateGatherer(world, unit, unit.task);
+    const t = unit.task;
+    if (t.kind !== 'gather' || t.nodeId === null) continue;
+    if (t.phase === 'harvesting') bump(tally.working, t.nodeId);
+    if (t.phase === 'harvesting' || t.phase === 'toNode') bump(tally.claimed, t.nodeId);
+  }
+  for (const unit of world.units.values()) {
+    if (unit.task.kind === 'gather') updateGatherer(world, unit, unit.task, tally);
   }
 }
 
-function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
+function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally): void {
   // Storage full: stop gathering (keep any cargo) until there's room again. With no store for it
   // at all, gathering goes on and the loads are left on the ground (deliverToSite).
   if (
@@ -81,12 +106,14 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
     case 'toNode': {
       const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
       if (!node) {
-        retarget(world, unit, task);
+        retarget(world, unit, task, tally);
         return;
       }
       // Nowhere to take goods: those on the ground stay there; cut or mine fresh instead.
       if (isLoose(node) && nowhereFor(world, unit.owner, task.resource)) {
-        const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, true);
+        const next =
+          pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, true, { tally }) ??
+          pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, true);
         if (!next) {
           unit.task = { kind: 'idle' };
           return;
@@ -104,6 +131,22 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
       const footprint = RESOURCE_NODE_DEFS[node.kind].footprint;
       const result = approach(world, unit, footprint, node.pos, INTERACTION_MARGIN);
       if (result === 'arrived') {
+        // Every place at it taken: the nearest free one in the area, else wait here for a place.
+        if ((tally.working.get(node.id) ?? 0) >= workerLimit(node)) {
+          const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, false, {
+            tally,
+            avoid: node.id,
+          });
+          if (next) {
+            bump(tally.claimed, node.id, -1);
+            bump(tally.claimed, next.id);
+            task.nodeId = next.id;
+            task.anchor = copyVec2(next.pos);
+            task.progress = 0;
+          }
+          return;
+        }
+        bump(tally.working, node.id);
         task.phase = 'harvesting';
       } else if (result === 'stuck') {
         unit.task = { kind: 'idle' }; // can't reach this resource
@@ -114,7 +157,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
     case 'harvesting': {
       const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
       if (!node) {
-        retarget(world, unit, task);
+        retarget(world, unit, task, tally);
         return;
       }
       const footprint = RESOURCE_NODE_DEFS[node.kind].footprint;
@@ -131,7 +174,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         // long while) and the next tree is cut.
         if (!isStandingTree(node) && nowhereFor(world, unit.owner, task.resource)) {
           node.idleTicks = -secondsToTicks(LOOSE_GOODS.keptSeconds);
-          retarget(world, unit, task);
+          retarget(world, unit, task, tally);
         }
         return;
       }
@@ -160,7 +203,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask): void {
         if (roomFor(world, unit.owner, task.resource) <= 0) stopForFullStorage(world, unit, task);
         else {
           task.phase = 'toNode';
-          preferLoose(world, unit, task);
+          preferLoose(world, unit, task, tally);
         }
       } else if (result === 'stuck') {
         unit.task = { kind: 'idle' }; // can't reach a drop-off
@@ -373,6 +416,8 @@ export function pickGatherTarget(
   owner: PlayerId = 0,
   /** Leave goods on the ground alone (nowhere to take them: they stay where they lie). */
   standingOnly = false,
+  /** Skip nodes whose places are all claimed this tick (and `avoid`, the one just found full). */
+  room?: { tally: Tally; avoid?: number },
 ): ResourceNode | undefined {
   const area = resourceArea(world, resource, anchor);
   const resting = area.some((n) => n.resting);
@@ -387,6 +432,8 @@ export function pickGatherTarget(
     const loose = isLoose(node);
     if (loose && standingOnly) continue;
     if (!loose && !choppableByChoice(node, spareTrees)) continue;
+    if (room && (node.id === room.avoid || (room.tally.claimed.get(node.id) ?? 0) >= workerLimit(node)))
+      continue;
     if (bestLoose && !loose) continue;
     const d = distanceSq(node.pos, from);
     if ((loose && !bestLoose) || d < bestSq) {
@@ -413,10 +460,10 @@ function choppableByChoice(node: ResourceNode, spareTrees: boolean): boolean {
  * Back from a drop-off: if goods lie on the ground in the area and the
  * target is a fresh standing node (nobody has started on it), clear those first.
  */
-function preferLoose(world: World, unit: Unit, task: GatherTask): void {
+function preferLoose(world: World, unit: Unit, task: GatherTask, tally: Tally): void {
   const current = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
   if (!current || isLoose(current) || current.work > 0) return;
-  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner);
+  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, false, { tally });
   if (!next || !isLoose(next)) return;
   task.nodeId = next.id;
   task.anchor = copyVec2(next.pos);
@@ -427,10 +474,14 @@ function preferLoose(world: World, unit: Unit, task: GatherTask): void {
  * The target node is gone: switch to the best one left in the same area
  * (`pickGatherTarget`), or wrap up when the area is empty.
  */
-function retarget(world: World, unit: Unit, task: GatherTask): void {
+function retarget(world: World, unit: Unit, task: GatherTask, tally: Tally): void {
   const nowhere = nowhereFor(world, unit.owner, task.resource);
-  const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, nowhere);
+  // A free one if there is; else the nearest, to wait there for a place.
+  const next =
+    pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, nowhere, { tally }) ??
+    pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, nowhere);
   if (next) {
+    bump(tally.claimed, next.id);
     task.nodeId = next.id;
     task.anchor = copyVec2(next.pos);
     task.phase = 'toNode';

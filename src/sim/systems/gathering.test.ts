@@ -199,3 +199,50 @@ describe('gathering', () => {
     runUntil(world, () => worker.task.kind === 'idle' && world.tick > 101);
   });
 });
+
+describe('how many work one resource at once', () => {
+  const working = (world: ReturnType<typeof createTestWorld>, nodeId: number): number =>
+    [...world.units.values()].filter(
+      (u) => u.task.kind === 'gather' && u.task.nodeId === nodeId && u.task.phase === 'harvesting',
+    ).length;
+
+  it('one woodcutter per tree: the others ordered to it take the trees nearby', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    // A grove big enough that its seed trees (kept standing) leave plenty to cut.
+    const trees = Array.from({ length: 16 }, (_, i) =>
+      spawnResourceNode(world, 'tree', { x: 12 + (i % 4) * 2, z: -3 + Math.floor(i / 4) * 2 }, 100),
+    );
+    const target = trees[4]!;
+    const units = [0, 1, 2].map((i) => spawnUnit(world, 'worker', 0, { x: 2 + i, z: 6 }));
+    enqueueCommand(world, {
+      type: 'gather',
+      playerId: 0,
+      unitIds: units.map((u) => u.id),
+      nodeId: target.id,
+    });
+    runUntil(
+      world,
+      () => units.every((u) => u.task.kind === 'gather' && u.task.phase === 'harvesting'),
+      20 * TICK_RATE,
+    );
+    for (const t of trees) expect(working(world, t.id)).toBeLessThanOrEqual(1);
+    expect(working(world, target.id)).toBe(1);
+  });
+
+  it('up to four at a stone deposit; the fifth waits for a place', () => {
+    const world = createTestWorld();
+    spawnBuilding(world, 'storehouse', 0, { x: 0, z: 0 });
+    const rock = spawnResourceNode(world, 'stoneDeposit', { x: 10, z: 0 }, 250);
+    const units = [0, 1, 2, 3, 4].map((i) => spawnUnit(world, 'miner', 0, { x: 4, z: -2 + i }));
+    enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: units.map((u) => u.id), nodeId: rock.id });
+    let most = 0;
+    for (let i = 0; i < 20 * TICK_RATE; i++) {
+      runTicks(world, 1);
+      most = Math.max(most, working(world, rock.id));
+    }
+    expect(most).toBe(4);
+    // Nobody gave up: the fifth is still on the job, waiting its turn.
+    expect(units.every((u) => u.task.kind === 'gather')).toBe(true);
+  });
+});

@@ -46,6 +46,8 @@ export interface BuildOffer {
   lockedBy: string | null;
   /** That research and its branch (a click on the locked card opens it in the tree). */
   lockedTech?: { id: TechId; branch: string } | null;
+  /** Set when as many stand as may (sim/buildLimits.ts): why, e.g. "2 of 2: one per hall level". */
+  full?: string | null;
   /** Roads and other lines: `cost` is per meter, and it's placed as a line. */
   perMeter: boolean;
   /** Which group of the Build tab it shows in. */
@@ -957,6 +959,17 @@ function cardHtml(o: BuildOffer, state: DockState, hotkey: number): string {
           <span class="menu-card-name">${o.name}</span>
           <span class="menu-card-desc">${o.description}</span>
           <span class="menu-card-lock">${LOCK_ICON}Research ${o.lockedBy}</span>
+        </span>
+      </button>`;
+  }
+  if (o.full) {
+    return `
+      <button class="menu-card locked" disabled ${tipAttr({ title: o.name, body: o.description, warn: o.full })}>
+        <span class="menu-card-icon">${icon}</span>
+        <span class="menu-card-text">
+          <span class="menu-card-name">${o.name}</span>
+          <span class="menu-card-desc">${o.description}</span>
+          <span class="menu-card-lock">${o.full}</span>
         </span>
       </button>`;
   }

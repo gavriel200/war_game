@@ -642,6 +642,8 @@ function roomLevels(levels: LevelDef[], room: readonly number[]): LevelDef[] {
 export interface BuildingDef {
   /** Overall size (m): selection ring, keeping scenery and resources clear. */
   radius: number;
+  /** At most this many per town hall level (sites count; sim/buildLimits.ts). */
+  perHallLevel?: number;
   /** Solid ground area units walk around; matches the chosen model's walls and props. */
   footprint: Footprint;
   /** Resources workers can deposit here. */
@@ -1366,10 +1368,12 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     researches: false,
     // Two upgrades: more room each time (SAFE_HOUSE.roomByLevel).
     levels: woodFirstLevels(120).slice(0, 2),
+    // User, 2026-12-27: "one Safe House per hall level in a town".
+    perHallLevel: 1,
   },
 };
 
-/** How many villagers a Safe House shelters (the hall takes anyone who doesn't fit elsewhere). */
+/** How many villagers a Safe House and the town hall shelter (user, 2026-12-27). */
 export const SAFE_HOUSE = {
   room: 12,
   /**
@@ -1378,6 +1382,8 @@ export const SAFE_HOUSE = {
    * level as every building's does.
    */
   roomByLevel: [12, 20, 30],
+  /** The town hall shelters this many per hall level; anyone who finds no room stays out. */
+  hallPerLevel: 8,
 } as const;
 
 /** How many a Safe House at `level` shelters. */
@@ -1547,26 +1553,57 @@ export interface ResourceNodeDef {
   blocks: boolean;
   /** Loose goods (piles): quick to pick up, and they rot if left lying (LOOSE_GOODS). */
   loose?: boolean;
+  /**
+   * How many may work it at once (user, 2026-12-27: "a tree 1, a stone deposit 4, a gold deposit 3,
+   * a mountain rock 8, a pile 2"); a felled tree counts as a pile (LOOSE_GOODS.workers).
+   */
+  workers: number;
 }
+
+/** How many may pick up from one pile or felled tree at once (user, 2026-12-27). */
+const PILE_WORKERS = 2;
 
 export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
   /** Trunk only: units walk between trees, under the branches. */
-  tree: { resource: 'wood', amount: 40, radius: 0.5, footprint: circleFootprint(0.25), blocks: true },
+  tree: {
+    resource: 'wood',
+    amount: 40,
+    radius: 0.5,
+    footprint: circleFootprint(0.25),
+    blocks: true,
+    workers: 1,
+  },
   stoneDeposit: {
     resource: 'stone',
     amount: 250,
     radius: 1.1,
     footprint: circleFootprint(1.0),
     blocks: true,
+    workers: 4,
   },
-  goldDeposit: { resource: 'gold', amount: 250, radius: 1.0, footprint: circleFootprint(0.85), blocks: true },
+  goldDeposit: {
+    resource: 'gold',
+    amount: 250,
+    radius: 1.0,
+    footprint: circleFootprint(0.85),
+    blocks: true,
+    workers: 3,
+  },
   woodPile: pileDef('wood'),
   stonePile: pileDef('stone'),
   goldPile: pileDef('gold'),
 };
 
 function pileDef(resource: ResourceType): ResourceNodeDef {
-  return { resource, amount: 0, radius: 0.6, footprint: circleFootprint(0.4), blocks: false, loose: true };
+  return {
+    resource,
+    amount: 0,
+    radius: 0.6,
+    footprint: circleFootprint(0.4),
+    blocks: false,
+    loose: true,
+    workers: PILE_WORKERS,
+  };
 }
 
 /** The pile kind that holds loose `resource`. */
@@ -1588,6 +1625,8 @@ export const LOOSE_GOODS = {
   rotSeconds: 4,
   /** A dropped load joins a pile of the same resource this close (m). */
   mergeDistance: 1.6,
+  /** How many may pick up from one pile or felled tree at once. */
+  workers: PILE_WORKERS,
   /** Loads left where they were gathered (no store yet) wait this long (s) before they rot. */
   keptSeconds: 1200,
 } as const;

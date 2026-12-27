@@ -2,6 +2,7 @@
  * Composition root: creates the World and wires simulation, rendering,
  * input and UI together. Owns the per-frame orchestration.
  */
+import { buildLimit, ownedCount } from '../sim/buildLimits';
 import { ReachRings } from '../render/reachRings';
 import { workforceView, type WorkforceView } from '../ui/workforce';
 import { rulesView, type RulesView } from '../ui/rules';
@@ -267,6 +268,7 @@ function buildOffers(world: World): BuildOffer[] {
         lockedTech:
           !canBuild(world, LOCAL_PLAYER, kind) && tech ? { id: tech, branch: TECH_DEFS[tech].branch } : null,
         levels: line ? [] : levelOffers(world, kind),
+        full: fullNote(world, kind),
       };
       // Only what can be built now, or is the next step (its research can be started now or is
       // under way); what lies further ahead stays out of the menu (user, group H).
@@ -283,6 +285,16 @@ function buildOffers(world: World): BuildOffer[] {
         store: r,
       }));
     });
+}
+
+/** Why no more of `kind` may be placed (as many stand as the hall's level allows), else null. */
+function fullNote(world: World, kind: BuildingKind): string | null {
+  const max = buildLimit(world, LOCAL_PLAYER, kind);
+  if (max === null) return null;
+  const have = ownedCount(world, LOCAL_PLAYER, kind);
+  if (have < max) return null;
+  const per = BUILDING_DEFS[kind].perHallLevel ?? 1;
+  return `${have} of ${max}: ${per === 1 ? 'one' : per} per hall level`;
 }
 
 /** The higher levels `kind` can be built at straight away, with the whole cost of each. */
