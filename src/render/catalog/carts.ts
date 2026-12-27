@@ -18,6 +18,8 @@ export interface CartModel {
   setLoad(load: Partial<Record<ResourceType, number>>): void;
   /** Horses (true) or people (false) pull it: shafts for horses, a pulling bar for people. */
   setDraught(horses: boolean): void;
+  /** How far forward (z) the people pulling it stand; horses go a little further on. */
+  hitch: number;
 }
 
 export interface CartVariant extends VariantMeta {
@@ -97,7 +99,7 @@ function assemble(
   body: Kit,
   people: Kit,
   horses: Kit,
-  bed: { y: number; len: number; width: number },
+  bed: { y: number; len: number; width: number; hitch?: number },
   extra?: (load: Partial<Record<ResourceType, number>>) => void,
 ): CartModel {
   const root = new Group();
@@ -122,7 +124,7 @@ function assemble(
   };
   setLoad({});
   setDraught(false);
-  return { root, setLoad, setDraught };
+  return { root, setLoad, setDraught, hitch: bed.hitch ?? 2.55 };
 }
 
 /** Shafts reaching forward for a pair of horses side by side, a crossbar and traces. */
@@ -287,7 +289,88 @@ function rackWain(team: number): CartModel {
   return assemble(body, people, horses, { y: bedY + 0.04, len, width: w });
 }
 
+/**
+ * Freight Wagon (round 2; lab note, 2026-12-27: "combine 2 and 3, make it a bit nicer, 4 wheels and
+ * a thing above it with back support"): the Tumbrel's high iron-banded plank sides on the Covered
+ * Wagon's four wheels (big at the back, smaller in front), a canvas hood on hoops over the back half,
+ * and a driver's bench up front with a backrest under a little canopy.
+ */
+function freightWagon(team: number): CartModel {
+  const body = new Kit();
+  const len = 2.7;
+  const w = 1.4;
+  const bedY = 0.74;
+  for (const [z, r] of [
+    [-0.85, 0.56],
+    [0.9, 0.42],
+  ] as const) {
+    for (const s of [-1, 1]) wheel(body, r, s * (w / 2 + 0.1), z, 10);
+    body.cyl(0.055, w + 0.28, IRON, 0, r, z, [0, 0, Math.PI / 2], 6);
+  }
+  // The undercarriage: a perch pole joining the axles, the bed on it.
+  body.box(0.12, 0.1, 2.0, TIMBER_DARK, 0, 0.5, 0);
+  body.box(w, 0.09, len, PLANK, 0, bedY, 0);
+  // High plank sides, banded with iron, your colour on a board along each, brass at the corners.
+  for (const s of [-1, 1]) {
+    body.box(0.06, 0.5, len, PLANK, s * (w / 2), bedY + 0.25, 0);
+    body.box(0.065, 0.05, len, PLANK_DARK, s * (w / 2), bedY + 0.5, 0);
+    for (const z of [-1.0, -0.3, 0.4, 1.1])
+      body.box(0.08, 0.52, 0.06, IRON, s * (w / 2 + 0.01), bedY + 0.25, z);
+    body.box(0.07, 0.2, 1.9, team, s * (w / 2 + 0.02), bedY + 0.3, 0.05);
+    for (const z of [-len / 2, len / 2]) body.box(0.1, 0.1, 0.1, GOLD, s * (w / 2), bedY + 0.5, z);
+  }
+  body.box(w, 0.5, 0.06, PLANK, 0, bedY + 0.25, -len / 2);
+  body.box(w, 0.3, 0.06, PLANK_DARK, 0, bedY + 0.15, len / 2);
+  // The hood: hoops and canvas over the back half, bands in your colour; the front stays open.
+  for (let i = 0; i < 3; i++) {
+    const z = -len / 2 + 0.12 + i * 0.55;
+    body.add(new TorusGeometry(w / 2, 0.03, 4, 12, Math.PI), TIMBER_DARK, [0, bedY + 0.5, z]);
+  }
+  const cover = new CylinderGeometry(w / 2 + 0.03, w / 2 + 0.03, 1.25, 12, 1, true, Math.PI / 2, Math.PI);
+  body.add(cover, CANVAS, [0, bedY + 0.5, -len / 2 + 0.7], [Math.PI / 2, 0, 0], 0.04);
+  for (const z of [-len / 2 + 0.15, -len / 2 + 1.25])
+    body.add(new TorusGeometry(w / 2 + 0.05, 0.05, 4, 12, Math.PI), team, [0, bedY + 0.5, z]);
+  // The driver's bench on a foot-board out front: a seat, a backrest, a little canopy on posts.
+  const fz = len / 2 + 0.25;
+  body.box(w * 0.9, 0.05, 0.5, PLANK_DARK, 0, bedY + 0.05, fz + 0.05);
+  for (const s of [-1, 1]) body.box(0.07, 0.45, 0.07, TIMBER_DARK, s * w * 0.38, bedY + 0.27, fz);
+  body.box(w * 0.85, 0.07, 0.36, PLANK, 0, bedY + 0.5, fz);
+  body.box(w * 0.85, 0.08, 0.02, team, 0, bedY + 0.42, fz + 0.18);
+  body.box(w * 0.85, 0.42, 0.06, PLANK, 0, bedY + 0.74, fz - 0.17, [-0.15, 0, 0]);
+  body.box(w * 0.86, 0.06, 0.08, PLANK_DARK, 0, bedY + 0.96, fz - 0.2);
+  for (const s of [-1, 1]) {
+    body.cyl(0.03, 0.95, TIMBER_DARK, s * w * 0.42, bedY + 1.0, fz - 0.15, undefined, 5);
+    body.cyl(0.03, 0.95, TIMBER_DARK, s * w * 0.42, bedY + 1.0, fz + 0.3, undefined, 5);
+  }
+  body.box(w * 0.95, 0.05, 0.6, team, 0, bedY + 1.5, fz + 0.08);
+  for (const s of [-1, 1]) body.box(0.02, 0.12, 0.6, CANVAS, s * w * 0.475, bedY + 1.44, fz + 0.08);
+  // A lantern at the canopy's corner, a barrel slung on the side, a toolbox under the bench.
+  body.cyl(0.005, 0.15, IRON, w * 0.42, bedY + 1.38, fz + 0.3, undefined, 4);
+  body.box(0.09, 0.13, 0.09, GOLD, w * 0.42, bedY + 1.25, fz + 0.3);
+  body.cyl(0.17, 0.38, TIMBER, -w / 2 - 0.2, bedY + 0.1, -0.3, undefined, 8);
+  for (const y of [-0.1, 0.1]) body.cyl(0.18, 0.03, IRON, -w / 2 - 0.2, bedY + 0.1 + y, -0.3, undefined, 8);
+  body.box(0.6, 0.22, 0.25, PLANK_DARK, 0, bedY - 0.2, fz - 0.05);
+  const people = new Kit();
+  pullBar(people, 0.5, fz + 0.3);
+  const horses = new Kit();
+  shafts(horses, 0.55, fz + 0.3, w);
+  return assemble(body, people, horses, {
+    y: bedY + 0.05,
+    len: len * 0.92,
+    width: w * 0.9,
+    hitch: fz + 1.55,
+  });
+}
+
 export const CART_VARIANTS: readonly CartVariant[] = [
+  {
+    id: 'freight-wagon',
+    name: 'Freight Wagon',
+    description:
+      'Round 2 (your note: combine the Tumbrel and the Covered Wagon, a bit nicer, four wheels, a seat with back support): the Tumbrel’s high iron-banded sides on four wheels, big at the back; a canvas hood with bands in your colour over the back half; a driver’s bench with a backrest under a little canopy, a lantern, a barrel and a toolbox.',
+    round: 2,
+    build: freightWagon,
+  },
   {
     id: 'hand-wagon',
     name: 'Hand Wagon',

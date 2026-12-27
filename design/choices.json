@@ -2149,11 +2149,9 @@
     },
     "mountainRock": {
       "selected": null,
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "granite-hill": "love it but also show it depleding more and more over time "
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-27T14:17:59.251Z",
@@ -2163,18 +2161,37 @@
             "granite-crag": "i really like this one but its too spiky maybe try combine like 2 and 1 somehow nice loove the levels created and blocks"
           },
           "resolution": "New Granite Hill (round 2): Quarry Hill's round stone hill with grass, crowned by blunt granite outcrops instead of spikes; same mined stages, benches, ladder, hoist and cut blocks"
+        },
+        {
+          "at": "2026-12-27T16:36:30.625Z",
+          "selected": null,
+          "notes": "",
+          "variantNotes": {
+            "granite-hill": "love it but also show it depleding more and more over time "
+          },
+          "resolution": "Granite Hill now goes through eight mining steps: the outcrops come down and vanish, the hill sinks and loses its grass, benches step deeper, the block yard grows, ending as a stepped pit and a stump (the lab shows all eight in a row)"
         }
       ],
-      "updatedAt": "2026-12-27T16:27:02.567Z"
+      "changeSummary": "Granite Hill now goes through eight mining steps: the outcrops come down and vanish, the hill sinks and loses its grass, benches step deeper, the block yard grows, ending as a stepped pit and a stump (the lab shows all eight in a row)",
+      "updatedAt": "2026-12-27T16:36:30.625Z"
     },
     "cart": {
       "selected": null,
-      "status": "open",
-      "notes": "combine 2 and 3 make it abit nicer 4 weeeles and a thing above it with back support",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-27T16:27:44.702Z"
+      "history": [
+        {
+          "at": "2026-12-27T16:36:31.568Z",
+          "selected": null,
+          "notes": "combine 2 and 3 make it abit nicer 4 weeeles and a thing above it with back support",
+          "variantNotes": {},
+          "resolution": "New round-2 option Freight Wagon: the Tumbrel's high iron-banded sides on four wheels, a canvas hood over the back half, and a driver's bench with a backrest under a little canopy"
+        }
+      ],
+      "updatedAt": "2026-12-27T16:36:31.568Z",
+      "changeSummary": "New round-2 option Freight Wagon: the Tumbrel's high iron-banded sides on four wheels, a canvas hood over the back half, and a driver's bench with a backrest under a little canopy"
     }
   },
-  "updatedAt": "2026-12-27T16:27:45.221Z"
+  "updatedAt": "2026-12-27T16:36:31.571Z"
 }

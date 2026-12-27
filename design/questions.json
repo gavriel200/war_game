@@ -1,62 +1,1158 @@
 {
   "version": 1,
-  "intro": "Questions from Claude about the next big systems, and about things already in the game that need a word from you. Each question has a **Suggested** option; pick whichever you like (or several where it says **Pick any**), write your own answer in the note box, or press **You decide** to leave it to Claude.\n\nThe full plan behind these is docs/plans/CIV_SCALE.md. When you've answered everything you care about, tell Claude, who reads the answers and starts building.",
+  "intro": "Questions from Claude about what is being built now, what is planned, later ideas, and things already in the game that could still change. Each card says where its subject stands: **In the game**, **Being built**, **Planned** or **Later idea** (filter by it at the top). Each question has a **Suggested** option; pick whichever you like (or several where it says **Pick any**), write your own answer in the note box, or press **You decide** to leave it to Claude.\n\nSkip anything you don’t care about. New questions keep coming here as work goes on. When you’ve answered what you want, tell Claude.",
   "sections": [
     {
-      "id": "follow",
-      "title": "Follow-ups (new)",
-      "blurb": "Questions from your answers of 2026-12-27, and your newest ideas."
+      "id": "tactics",
+      "title": "Tactics extras",
+      "stage": "working",
+      "blurb": "Next up: shield wall, skirmish, flanking and morale, all researched at the War Tent."
+    },
+    {
+      "id": "rockcart",
+      "title": "Mountain Rock & Cart in the game",
+      "stage": "working",
+      "blurb": "How they work once you have picked their looks."
+    },
+    {
+      "id": "built",
+      "title": "Already in: check",
+      "stage": "built",
+      "blurb": "Things in the game now that could still change. Leave any you are happy with."
+    },
+    {
+      "id": "bows",
+      "title": "Bows",
+      "stage": "planned",
+      "blurb": "Archers, then longbows, bodkin and fire arrows, horse archers and crossbows."
+    },
+    {
+      "id": "upkeep",
+      "title": "Upkeep",
+      "stage": "planned",
+      "blurb": "What costs something every minute, and what happens when it is not paid."
     },
     {
       "id": "people",
       "title": "Population & happiness",
-      "blurb": "A town that grows, like Civilization 5, and buildings that keep its people happy."
-    },
-    {
-      "id": "upkeep",
-      "title": "Upkeep & economy",
-      "blurb": "Buildings and soldiers that cost something every minute."
-    },
-    {
-      "id": "stone",
-      "title": "Mountain stone",
-      "blurb": "A huge, slow stone source, since stone is finite and trees grow back."
-    },
-    {
-      "id": "mining",
-      "title": "Gold, metals & mines",
-      "blurb": "Finite gold for now; digging, smelting and smithing later."
+      "stage": "planned",
+      "blurb": "Citizens, houses and keeping a town happy."
     },
     {
       "id": "towns",
       "title": "Many towns",
-      "blurb": "Founding more towns, where they may stand, taking others' towns, running them all."
+      "stage": "planned",
+      "blurb": "Founding, borders and running several towns."
     },
     {
-      "id": "carts",
-      "title": "Carts",
-      "blurb": "Moving lots of material at once."
+      "id": "mining",
+      "title": "Mining & metals",
+      "stage": "planned",
+      "blurb": "Hidden veins, mines, smelting and smithing."
     },
     {
-      "id": "tactics",
-      "title": "Tactics & formations",
-      "blurb": "Ordering an army as one, like Total War."
+      "id": "diplomacy",
+      "title": "Diplomacy & leaders",
+      "stage": "later",
+      "blurb": "Talking to other rulers, like Civ."
     },
     {
-      "id": "bows",
-      "title": "Bows & weapon range",
-      "blurb": "Better ranged weapons."
+      "id": "voices",
+      "title": "Unit replies",
+      "stage": "later",
+      "blurb": "Units answering your orders, Warcraft-style."
     },
     {
-      "id": "ideas",
-      "title": "Other ideas",
-      "blurb": "Things that could make the game richer."
-    },
-    {
-      "id": "built",
-      "title": "Already in the game: check",
-      "blurb": "Built recently from your notes; confirm or change how they work."
+      "id": "later",
+      "title": "Other later ideas",
+      "stage": "later",
+      "blurb": "Stakes, riders, shaping the land, seasons and events."
     }
   ],
-  "questions": []
+  "questions": [
+    {
+      "id": "shieldWall",
+      "section": "tactics",
+      "title": "Shield Wall: how should it work?",
+      "context": "Planned: spearmen standing close together take much less from arrows, stones and javelins coming from the front, but move slowly.",
+      "options": [
+        {
+          "id": "formation",
+          "label": "A sixth formation",
+          "detail": "Pick it like Line or Square: spearmen lock shields in a tight front rank; slow (half pace); missiles from the front do a third."
+        },
+        {
+          "id": "passive",
+          "label": "Automatic in the Line",
+          "detail": "Once researched, spearmen in a Line take half from missiles in front; nothing to press."
+        },
+        {
+          "id": "toggle",
+          "label": "A button for any shielded soldier",
+          "detail": "Raise shields: slower, and far less hurt by missiles, from any side."
+        }
+      ],
+      "recommended": "formation"
+    },
+    {
+      "id": "skirmish",
+      "section": "tactics",
+      "title": "Skirmish: when do throwers fall back?",
+      "context": "Planned: slingers and javelin men step back from melee soldiers that come close, then throw again.",
+      "options": [
+        {
+          "id": "always",
+          "label": "Always, once researched",
+          "detail": "Any thrower falls back by itself when a melee enemy comes within 5 m."
+        },
+        {
+          "id": "stance",
+          "label": "A fourth stance, \"Skirmish\"",
+          "detail": "Only the throwers you set to it do it; the others stand."
+        },
+        {
+          "id": "loose",
+          "label": "Only in the Loose formation"
+        }
+      ],
+      "recommended": "stance"
+    },
+    {
+      "id": "flanking",
+      "section": "tactics",
+      "title": "Flanking: how much more should a hit from the side or back do?",
+      "context": "Planned: soldiers hit from their side or back take more, so going round an enemy line pays.",
+      "options": [
+        {
+          "id": "small",
+          "label": "Side +25 %, back +50 %"
+        },
+        {
+          "id": "big",
+          "label": "Side +50 %, back +100 %",
+          "detail": "Strong: flanking decides fights."
+        },
+        {
+          "id": "riders",
+          "label": "Only riders get the bonus",
+          "detail": "Charging horsemen into the back is the point."
+        }
+      ],
+      "recommended": "small"
+    },
+    {
+      "id": "flankResearch",
+      "section": "tactics",
+      "title": "Flanking: researched, or always there?",
+      "context": "You said most tactics are researched. Flanking is partly just how fighting works, though.",
+      "options": [
+        {
+          "id": "always",
+          "label": "Always there",
+          "detail": "Everyone gets it from the start; no topic."
+        },
+        {
+          "id": "research",
+          "label": "Researched at the War Tent",
+          "detail": "Before it, a hit is a hit from any side."
+        }
+      ],
+      "recommended": "always"
+    },
+    {
+      "id": "moraleBreak",
+      "section": "tactics",
+      "title": "Morale: what makes soldiers lose heart?",
+      "context": "Planned: each soldier (or group) has morale; when it runs out they run for home, then rally after a while.",
+      "options": [
+        {
+          "id": "losses",
+          "label": "Losing many of their group"
+        },
+        {
+          "id": "outnumbered",
+          "label": "Being outnumbered nearby"
+        },
+        {
+          "id": "flanked",
+          "label": "Being hit from the side or back"
+        },
+        {
+          "id": "leader",
+          "label": "Their lord or captain falling (once lords exist)"
+        },
+        {
+          "id": "tired",
+          "label": "Fighting for a long time"
+        }
+      ],
+      "multi": true,
+      "recommended": "losses"
+    },
+    {
+      "id": "moraleBoost",
+      "section": "tactics",
+      "title": "Morale: what keeps it up?",
+      "context": "Things that give soldiers heart, so they hold longer.",
+      "options": [
+        {
+          "id": "horn",
+          "label": "The war horn sounding nearby"
+        },
+        {
+          "id": "banner",
+          "label": "A standard bearer in the group (a new unit)"
+        },
+        {
+          "id": "home",
+          "label": "Fighting inside their own land"
+        },
+        {
+          "id": "winning",
+          "label": "Winning: every enemy that falls or runs"
+        },
+        {
+          "id": "rank",
+          "label": "Experience: veterans hold longer"
+        }
+      ],
+      "multi": true,
+      "recommended": "horn"
+    },
+    {
+      "id": "moraleRout",
+      "section": "tactics",
+      "title": "Morale: what does a routing soldier do?",
+      "context": "When morale runs out.",
+      "options": [
+        {
+          "id": "home",
+          "label": "Runs to the nearest hall or Safe House, then rallies after 20 s",
+          "detail": "You get them back but lose them from the fight."
+        },
+        {
+          "id": "away",
+          "label": "Runs straight away from the enemy, rallies when no one follows"
+        },
+        {
+          "id": "desert",
+          "label": "Some never come back (gone for good)"
+        }
+      ],
+      "recommended": "home"
+    },
+    {
+      "id": "moraleShow",
+      "section": "tactics",
+      "title": "Morale: how should it show?",
+      "context": "You need to see that a group is wavering before it breaks.",
+      "options": [
+        {
+          "id": "bar",
+          "label": "A second thin bar under health on each soldier"
+        },
+        {
+          "id": "flag",
+          "label": "A small banner over the group that droops and turns pale"
+        },
+        {
+          "id": "panel",
+          "label": "Only in the selection panel"
+        },
+        {
+          "id": "fleeing",
+          "label": "Only when they run: a white flag over them"
+        }
+      ],
+      "recommended": "flag"
+    },
+    {
+      "id": "drilled",
+      "section": "tactics",
+      "title": "Drilled Ranks: also add it?",
+      "context": "In the plan: a topic that lets formations move faster (today they keep the slowest member’s pace).",
+      "options": [
+        {
+          "id": "yes",
+          "label": "Yes, formations move 20 % faster"
+        },
+        {
+          "id": "no",
+          "label": "No, keep the list short"
+        }
+      ],
+      "recommended": "yes"
+    },
+    {
+      "id": "tacticsOrder",
+      "section": "tactics",
+      "title": "Which first?",
+      "context": "The order to build them in. Each is a topic at the War Tent.",
+      "options": [
+        {
+          "id": "suggested",
+          "label": "Flanking, morale, skirmish, shield wall",
+          "detail": "Flanking and morale change every fight; the other two build on them."
+        },
+        {
+          "id": "defence",
+          "label": "Shield wall and skirmish first",
+          "detail": "The things that protect your soldiers before the ones that win fights."
+        }
+      ],
+      "recommended": "suggested"
+    },
+    {
+      "id": "rockWho",
+      "section": "rockcart",
+      "title": "Mountain Rock: who mines it?",
+      "context": "Today miners work stone deposits. The Mountain Rock holds 5,000 stone, mined at half speed by up to 8.",
+      "options": [
+        {
+          "id": "miners",
+          "label": "Ordinary miners"
+        },
+        {
+          "id": "quarry",
+          "label": "A Quarry building placed against it",
+          "detail": "A small yard at its foot with a crane; miners work from it and drop stone there, so they don’t walk home."
+        },
+        {
+          "id": "quarrymen",
+          "label": "A new kind of worker, quarrymen",
+          "detail": "Trained at the Mining Workshop after a topic; faster on rock."
+        }
+      ],
+      "recommended": "quarry"
+    },
+    {
+      "id": "rockGone",
+      "section": "rockcart",
+      "title": "Mountain Rock: when it is used up?",
+      "context": "Granite Hill now shows eight steps of being mined, ending as a stepped pit and a low stump.",
+      "options": [
+        {
+          "id": "pit",
+          "label": "The quarry pit stays for good",
+          "detail": "The land remembers it; nothing can be built on the pit."
+        },
+        {
+          "id": "flat",
+          "label": "It becomes flat land you can build on"
+        },
+        {
+          "id": "pond",
+          "label": "The pit fills with water over time",
+          "detail": "A small pond (pretty, and later a fishing spot)."
+        }
+      ],
+      "recommended": "pit"
+    },
+    {
+      "id": "cartCrew",
+      "section": "rockcart",
+      "title": "Cart: who pulls it?",
+      "context": "Pulled by people (200 load), or by horses after research (400, twice as fast).",
+      "options": [
+        {
+          "id": "two",
+          "label": "Two workers you assign",
+          "detail": "They leave their work while pulling; you pick which."
+        },
+        {
+          "id": "own",
+          "label": "The cart comes with its own two carters",
+          "detail": "Built at the Builder’s Yard as one unit; it costs two of your people."
+        },
+        {
+          "id": "any",
+          "label": "Any two idle workers nearby take it when you order it out"
+        }
+      ],
+      "recommended": "own"
+    },
+    {
+      "id": "cartLoad",
+      "section": "rockcart",
+      "title": "Cart: how do you load it?",
+      "context": "A cart holds a mix of wood, stone and gold.",
+      "options": [
+        {
+          "id": "panel",
+          "label": "Choose amounts in its panel",
+          "detail": "Three sliders or +/− buttons, then send it to a store."
+        },
+        {
+          "id": "forBuilding",
+          "label": "\"Bring what this site needs\"",
+          "detail": "Point it at a building site; it fetches exactly the materials missing."
+        },
+        {
+          "id": "route",
+          "label": "Supply runs between two stores",
+          "detail": "Set once; it goes back and forth carrying what is low at the other end."
+        }
+      ],
+      "multi": true,
+      "recommended": "forBuilding"
+    },
+    {
+      "id": "cartRoads",
+      "section": "rockcart",
+      "title": "Cart: roads?",
+      "context": "Carts are slow; roads could matter a lot for them.",
+      "options": [
+        {
+          "id": "fast",
+          "label": "Twice as fast on roads"
+        },
+        {
+          "id": "only",
+          "label": "A little faster on roads, very slow off them (half speed on rough ground)"
+        },
+        {
+          "id": "same",
+          "label": "No difference"
+        }
+      ],
+      "recommended": "only"
+    },
+    {
+      "id": "stanceDefault",
+      "section": "built",
+      "title": "Stance of newly trained soldiers",
+      "context": "Stances (Aggressive, Defensive, Hold Ground) are in once researched. New soldiers come out Aggressive.",
+      "options": [
+        {
+          "id": "aggr",
+          "label": "Aggressive, as now"
+        },
+        {
+          "id": "def",
+          "label": "Defensive"
+        },
+        {
+          "id": "yard",
+          "label": "Whatever you set on the building that trains them",
+          "detail": "A stance button on the Training Yard and Throwing Range."
+        }
+      ],
+      "recommended": "yard"
+    },
+    {
+      "id": "stanceLeash",
+      "section": "built",
+      "title": "Defensive: how far do they chase?",
+      "context": "A Defensive soldier gives up the chase after 10 m from its spot and walks back.",
+      "options": [
+        {
+          "id": "ok",
+          "label": "10 m is right"
+        },
+        {
+          "id": "short",
+          "label": "Shorter, 6 m"
+        },
+        {
+          "id": "long",
+          "label": "Longer, 16 m"
+        }
+      ],
+      "recommended": "ok"
+    },
+    {
+      "id": "stanceKeys",
+      "section": "built",
+      "title": "Stance hotkeys?",
+      "context": "Today stances are set only in the selection panel. Free keys: Z, Y, I, O.",
+      "options": [
+        {
+          "id": "cycle",
+          "label": "One key cycles the stance (Z)"
+        },
+        {
+          "id": "three",
+          "label": "Three keys, one per stance (Z, I, O)"
+        },
+        {
+          "id": "none",
+          "label": "Panel only"
+        }
+      ],
+      "recommended": "cycle"
+    },
+    {
+      "id": "limitsOk",
+      "section": "built",
+      "title": "How many can work one resource at once",
+      "context": "In the game: a tree 1, a stone deposit 4, a gold deposit 3, a pile of goods 2. A late arrival goes to the nearest free one, or waits.",
+      "options": [
+        {
+          "id": "ok",
+          "label": "Good as it is"
+        },
+        {
+          "id": "more",
+          "label": "Stone and gold allow more (6 and 4)"
+        },
+        {
+          "id": "fewer",
+          "label": "Fewer (stone 3, gold 2)"
+        }
+      ],
+      "recommended": "ok"
+    },
+    {
+      "id": "waitOrMove",
+      "section": "built",
+      "title": "A worker with nowhere free to work",
+      "context": "When every tree or deposit near the one you sent them to is taken, the worker waits by it.",
+      "options": [
+        {
+          "id": "wait",
+          "label": "Waits, as now"
+        },
+        {
+          "id": "farther",
+          "label": "Walks to the nearest free one however far"
+        },
+        {
+          "id": "home",
+          "label": "Goes idle and an icon shows it (like idle workers)"
+        }
+      ],
+      "recommended": "farther"
+    },
+    {
+      "id": "warTentLevels",
+      "section": "built",
+      "title": "War Tent levels: what do they give?",
+      "context": "The War Camp grows through five levels (more captains at the table). Today the levels only change how it looks and its health.",
+      "options": [
+        {
+          "id": "topics",
+          "label": "Each level opens more topics",
+          "detail": "Like the Scriptorium: level II for Column and stances, III for shield wall and skirmish…"
+        },
+        {
+          "id": "speed",
+          "label": "Each level studies faster"
+        },
+        {
+          "id": "look",
+          "label": "Look only, as now"
+        }
+      ],
+      "recommended": "topics"
+    },
+    {
+      "id": "shelterOk",
+      "section": "built",
+      "title": "Safe Houses: one per hall level",
+      "context": "One Safe House per hall level; the hall shelters 8 per level; who finds no room stays out.",
+      "options": [
+        {
+          "id": "ok",
+          "label": "Good"
+        },
+        {
+          "id": "two",
+          "label": "Two per hall level"
+        },
+        {
+          "id": "free",
+          "label": "No limit, but each costs more than the last"
+        }
+      ],
+      "recommended": "ok"
+    },
+    {
+      "id": "raidStart",
+      "section": "built",
+      "title": "First raid choices",
+      "context": "A new game asks when the first raid comes: Off, Early (~15–20 min), Normal (~39–45), Late (~60–70).",
+      "options": [
+        {
+          "id": "ok",
+          "label": "Good"
+        },
+        {
+          "id": "grow",
+          "label": "Raids should also grow bigger with time"
+        },
+        {
+          "id": "scale",
+          "label": "Raids should match how strong you are"
+        }
+      ],
+      "recommended": "grow"
+    },
+    {
+      "id": "archerLook",
+      "section": "bows",
+      "title": "Archers: what should mark them at a glance?",
+      "context": "A new unit, so the look goes to the lab. What should every option have?",
+      "options": [
+        {
+          "id": "bow",
+          "label": "A tall bow, nearly their height"
+        },
+        {
+          "id": "quiver",
+          "label": "A quiver of white-fletched arrows on the back or hip"
+        },
+        {
+          "id": "hood",
+          "label": "A hood (green or brown)"
+        },
+        {
+          "id": "gambeson",
+          "label": "A padded coat"
+        },
+        {
+          "id": "team",
+          "label": "Your colour on a sash or the quiver"
+        }
+      ],
+      "multi": true,
+      "recommended": "bow"
+    },
+    {
+      "id": "volley",
+      "section": "bows",
+      "title": "Volleys at the ground?",
+      "context": "Archers could shoot at a spot instead of a target: a rain of arrows on an area.",
+      "options": [
+        {
+          "id": "yes",
+          "label": "Yes, an order to shoot at an area"
+        },
+        {
+          "id": "later",
+          "label": "Later, with longbows"
+        },
+        {
+          "id": "no",
+          "label": "No"
+        }
+      ],
+      "recommended": "later"
+    },
+    {
+      "id": "fireArrows",
+      "section": "bows",
+      "title": "Fire arrows: what do they do?",
+      "context": "Planned as a topic.",
+      "options": [
+        {
+          "id": "burn",
+          "label": "Set buildings burning: damage over time until workers put it out"
+        },
+        {
+          "id": "spread",
+          "label": "Burn and can spread to wooden buildings close by"
+        },
+        {
+          "id": "dmg",
+          "label": "Just more damage to buildings"
+        }
+      ],
+      "recommended": "burn"
+    },
+    {
+      "id": "arrows",
+      "section": "bows",
+      "title": "Do arrows run out?",
+      "context": "Today slings and javelins never run out.",
+      "options": [
+        {
+          "id": "never",
+          "label": "Never"
+        },
+        {
+          "id": "wood",
+          "label": "Archers carry 30; refilled at a store, costing a little wood"
+        },
+        {
+          "id": "cart",
+          "label": "Refilled from a cart that follows the army"
+        }
+      ],
+      "recommended": "never"
+    },
+    {
+      "id": "upkeepFirst",
+      "section": "upkeep",
+      "title": "Which setup to try first?",
+      "context": "You said: try a few. Each needs a net income line in the top bar.",
+      "options": [
+        {
+          "id": "pay",
+          "label": "Soldiers paid in gold, nothing else"
+        },
+        {
+          "id": "build",
+          "label": "Buildings cost wood or stone, soldiers free"
+        },
+        {
+          "id": "both",
+          "label": "Both, small amounts"
+        }
+      ],
+      "recommended": "pay"
+    },
+    {
+      "id": "unpaid",
+      "section": "upkeep",
+      "title": "Soldiers not paid?",
+      "context": "When gold runs out and soldiers cost gold.",
+      "options": [
+        {
+          "id": "morale",
+          "label": "Their morale falls, they fight worse"
+        },
+        {
+          "id": "desert",
+          "label": "Some leave, one by one"
+        },
+        {
+          "id": "stop",
+          "label": "No new soldiers can be trained, that’s all"
+        }
+      ],
+      "multi": true,
+      "recommended": "morale"
+    },
+    {
+      "id": "houses",
+      "section": "people",
+      "title": "Houses: built by you, or by themselves?",
+      "context": "Today the small town round the hall grows by itself (only a picture). With real citizens:",
+      "options": [
+        {
+          "id": "self",
+          "label": "They grow by themselves, as now, and count as population"
+        },
+        {
+          "id": "place",
+          "label": "You place houses (like Age of Empires); each holds a few"
+        },
+        {
+          "id": "zones",
+          "label": "You mark streets or land for homes; houses fill in by themselves"
+        }
+      ],
+      "recommended": "self"
+    },
+    {
+      "id": "happyShow",
+      "section": "people",
+      "title": "How should a town’s mood show?",
+      "context": "Happiness is per town.",
+      "options": [
+        {
+          "id": "face",
+          "label": "A face in the top bar (and per town in the Towns list)"
+        },
+        {
+          "id": "number",
+          "label": "A number: +5 happy, −3 unhappy"
+        },
+        {
+          "id": "town",
+          "label": "In the town itself: people cheering or grumbling, banners or rubbish"
+        }
+      ],
+      "multi": true,
+      "recommended": "face"
+    },
+    {
+      "id": "happyFirst",
+      "section": "people",
+      "title": "First happiness building?",
+      "context": "All of them are wanted; which to build first?",
+      "options": [
+        {
+          "id": "tavern",
+          "label": "Tavern"
+        },
+        {
+          "id": "chapel",
+          "label": "Chapel"
+        },
+        {
+          "id": "market",
+          "label": "Market (also the start of trade)"
+        },
+        {
+          "id": "arena",
+          "label": "Arena / fighting pits"
+        }
+      ],
+      "recommended": "tavern"
+    },
+    {
+      "id": "food",
+      "section": "people",
+      "title": "Food: when?",
+      "context": "You said food later, grown only in some places (farms on fertile land, fishing, hunting).",
+      "options": [
+        {
+          "id": "withPeople",
+          "label": "With population: growth needs food from the start"
+        },
+        {
+          "id": "after",
+          "label": "After population works without it"
+        }
+      ],
+      "recommended": "after"
+    },
+    {
+      "id": "townNames",
+      "section": "towns",
+      "title": "Town names",
+      "context": "Town names show on the map and in the Towns list.",
+      "options": [
+        {
+          "id": "you",
+          "label": "You name each one when founded"
+        },
+        {
+          "id": "auto",
+          "label": "Given from a list of made-up medieval names; rename if you like"
+        }
+      ],
+      "recommended": "auto"
+    },
+    {
+      "id": "border",
+      "section": "towns",
+      "title": "How should land borders look?",
+      "context": "Each town claims land round it, growing with its level.",
+      "options": [
+        {
+          "id": "line",
+          "label": "A line in the owner’s colour on the ground"
+        },
+        {
+          "id": "tint",
+          "label": "The ground lightly tinted inside"
+        },
+        {
+          "id": "stones",
+          "label": "Boundary stones and banners at the edge"
+        },
+        {
+          "id": "map",
+          "label": "Only on the top-down map"
+        }
+      ],
+      "multi": true,
+      "recommended": "line"
+    },
+    {
+      "id": "rivals",
+      "section": "towns",
+      "title": "How many rival rulers on a normal map?",
+      "context": "For the \"huge live map with many AI players\" in the vision.",
+      "options": [
+        {
+          "id": "3",
+          "label": "3"
+        },
+        {
+          "id": "5",
+          "label": "5"
+        },
+        {
+          "id": "7",
+          "label": "7 or more (bigger maps)"
+        },
+        {
+          "id": "choose",
+          "label": "Chosen in New Game"
+        }
+      ],
+      "recommended": "choose"
+    },
+    {
+      "id": "prospect",
+      "section": "mining",
+      "title": "Who finds hidden veins?",
+      "context": "Veins are hidden and found by prospecting, better with research.",
+      "options": [
+        {
+          "id": "miner",
+          "label": "Miners: a \"prospect here\" order; they dig a test hole"
+        },
+        {
+          "id": "scout",
+          "label": "A Prospector unit that walks around and finds them"
+        },
+        {
+          "id": "research",
+          "label": "Research reveals veins in your land"
+        }
+      ],
+      "recommended": "miner"
+    },
+    {
+      "id": "metalOrder",
+      "section": "mining",
+      "title": "Which metal first?",
+      "context": "Iron, copper, tin, silver and gold, each researched.",
+      "options": [
+        {
+          "id": "iron",
+          "label": "Iron first (tools and weapons)"
+        },
+        {
+          "id": "copper",
+          "label": "Copper and tin first, then iron (the old order)"
+        }
+      ],
+      "recommended": "iron"
+    },
+    {
+      "id": "dipScreen",
+      "section": "diplomacy",
+      "title": "Talking to a ruler: what kind of screen?",
+      "context": "Like Civ: you meet another ruler to talk trade, peace or war.",
+      "options": [
+        {
+          "id": "full",
+          "label": "Full screen: the ruler in their hall, you talk to them",
+          "detail": "Like Civ: a scene behind them, them moving and speaking."
+        },
+        {
+          "id": "panel",
+          "label": "A large panel with their portrait and the choices"
+        },
+        {
+          "id": "letter",
+          "label": "Letters and envoys: a parchment with their seal and face"
+        }
+      ],
+      "recommended": "full"
+    },
+    {
+      "id": "dipArt",
+      "section": "diplomacy",
+      "title": "Portraits: what style?",
+      "context": "You suggested 2D SVG with animations (talking, declaring war, sad, happy, thinking, yes, no). I’ll put several in the lab.",
+      "options": [
+        {
+          "id": "storybook",
+          "label": "Storybook painted (soft shapes, warm light, like the game)"
+        },
+        {
+          "id": "flat",
+          "label": "Clean flat vector, bold shapes"
+        },
+        {
+          "id": "manuscript",
+          "label": "Illuminated manuscript: gold leaf, ink lines"
+        },
+        {
+          "id": "3d",
+          "label": "3D close-up of our own people models"
+        }
+      ],
+      "multi": true,
+      "recommended": "storybook"
+    },
+    {
+      "id": "rulers",
+      "section": "diplomacy",
+      "title": "Who are the rulers?",
+      "context": "Each AI player would have a leader with a face and a manner.",
+      "options": [
+        {
+          "id": "made",
+          "label": "Made-up rulers with their own names and temper (proud, sly, kind, warlike)"
+        },
+        {
+          "id": "random",
+          "label": "Made up anew each game"
+        }
+      ],
+      "recommended": "made"
+    },
+    {
+      "id": "dipFirst",
+      "section": "diplomacy",
+      "title": "First things to say",
+      "context": "What diplomacy should start with.",
+      "options": [
+        {
+          "id": "war",
+          "label": "Declare war / make peace"
+        },
+        {
+          "id": "trade",
+          "label": "Trade resources"
+        },
+        {
+          "id": "alliance",
+          "label": "Alliances"
+        },
+        {
+          "id": "tribute",
+          "label": "Demand or pay tribute"
+        },
+        {
+          "id": "marriage",
+          "label": "Royal marriages"
+        }
+      ],
+      "multi": true,
+      "recommended": "war"
+    },
+    {
+      "id": "barkHow",
+      "section": "voices",
+      "title": "How should units answer?",
+      "context": "When you select or order a unit it says something (\"On my way\", \"Yes, my lord\").",
+      "options": [
+        {
+          "id": "text",
+          "label": "Text over the unit only"
+        },
+        {
+          "id": "speech",
+          "label": "Spoken: made with the browser’s speech voice",
+          "detail": "Works now, but sounds like a computer."
+        },
+        {
+          "id": "mumble",
+          "label": "Mumbled sound (a made-up language, like The Sims) with the words in text"
+        },
+        {
+          "id": "recorded",
+          "label": "Real recorded voices (you would record or provide them)"
+        }
+      ],
+      "recommended": "mumble"
+    },
+    {
+      "id": "barkFunny",
+      "section": "voices",
+      "title": "Funny lines?",
+      "context": "Warcraft’s units get cheeky when you click them many times.",
+      "options": [
+        {
+          "id": "yes",
+          "label": "Yes: after 5 clicks they get funny"
+        },
+        {
+          "id": "some",
+          "label": "Now and then, rarely"
+        },
+        {
+          "id": "no",
+          "label": "Plain only"
+        }
+      ],
+      "recommended": "yes"
+    },
+    {
+      "id": "barkKinds",
+      "section": "voices",
+      "title": "Different lines for different units?",
+      "context": "Pick one.",
+      "options": [
+        {
+          "id": "each",
+          "label": "Each kind its own voice and lines (workers, spearmen, miners…)"
+        },
+        {
+          "id": "two",
+          "label": "Workers and soldiers only"
+        }
+      ],
+      "recommended": "each"
+    },
+    {
+      "id": "stakesWho",
+      "section": "later",
+      "title": "Stake lines and pits: who builds them?",
+      "context": "Drawn like walls; they must be broken to pass.",
+      "options": [
+        {
+          "id": "workers",
+          "label": "Workers, like walls"
+        },
+        {
+          "id": "soldiers",
+          "label": "Soldiers themselves, quickly, in the field (spearmen plant stakes)"
+        }
+      ],
+      "recommended": "soldiers"
+    },
+    {
+      "id": "horseBar",
+      "section": "later",
+      "title": "Riders: show the horse’s health?",
+      "context": "Some blows hit the horse; the rider fights on foot if it dies.",
+      "options": [
+        {
+          "id": "two",
+          "label": "Two bars: rider and horse"
+        },
+        {
+          "id": "one",
+          "label": "One bar, the horse’s shown in the panel only"
+        }
+      ],
+      "recommended": "two"
+    },
+    {
+      "id": "seasons",
+      "section": "later",
+      "title": "Seasons",
+      "context": "In the ideas list.",
+      "options": [
+        {
+          "id": "look",
+          "label": "Look only at first (snow, autumn leaves)"
+        },
+        {
+          "id": "effect",
+          "label": "With effects: winter slows work and growth, rivers freeze"
+        },
+        {
+          "id": "skip",
+          "label": "Not now"
+        }
+      ],
+      "recommended": "look"
+    },
+    {
+      "id": "eventsFirst",
+      "section": "later",
+      "title": "Events first?",
+      "context": "Events happen now and then to a town.",
+      "options": [
+        {
+          "id": "merchants",
+          "label": "Wandering merchants"
+        },
+        {
+          "id": "refugees",
+          "label": "Refugees asking to join"
+        },
+        {
+          "id": "harvest",
+          "label": "Good harvest / bad winter"
+        },
+        {
+          "id": "plague",
+          "label": "Plague"
+        }
+      ],
+      "multi": true,
+      "recommended": "merchants"
+    }
+  ]
 }

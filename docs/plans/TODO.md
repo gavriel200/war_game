@@ -26,10 +26,11 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
   War Tent levels I–V (bigger plot) with the War Camp look in the lab. Stances done (Aggressive,
   Defensive, Hold Ground). Next: flanking, morale, shield wall, skirmish (all researched)
 - [~] Mountain Rock: huge, slow stone source on the hills: four looks in the lab (each in four
-  stages as it is mined); in the game once picked (5,000 stone, half speed, 8 miners, 2–4 on
+  stages as it is mined; Granite Hill, round 2, in eight); in the game once picked (5,000 stone, half speed, 8 miners, 2–4 on
   high ground)
 - [~] Cart: carries 200 of anything, horse upgrade; settler cart founds towns. Four looks in the lab
-  (Hand Wagon, Tumbrel, Covered Wagon, Rack Wain); built once picked
+  (Hand Wagon, Tumbrel, Covered Wagon, Rack Wain) and round 2's Freight Wagon (Tumbrel + Covered
+  Wagon, four wheels, a driver's bench with a backrest); built once picked
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first)
 - [ ] Upkeep: buildings taking wood/stone/gold per minute; net income in the top bar
 - [ ] Town population and happiness (Civ 5 style), happiness buildings
@@ -37,6 +38,9 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       and soldier caps, research in parallel, a Towns list to manage them
 - [ ] Gold finite; mining underground (veins, pits), smelting and smithing: to talk through
 - [ ] Other ideas (seasons, trade, morale, siege engines, wonders, events): see the plan
+- [x] Questions page: each section and card says where its subject stands (In the game, Being built,
+      Planned, Later idea), with a filter; 49 new questions on everything in this list (user,
+      2026-12-27: keep asking, about built things too)
 - [x] Questions page answered (2026-12-27); decisions in [CIV_SCALE.md](CIV_SCALE.md); the 11
       follow-ups answered too
 - [x] Links between the game, Design Lab, Questions and Trials (every page to every other)
@@ -402,9 +406,10 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Lab pick: **War Tent** (War Camp reworked: bigger, no towers, the council table at the heart)
-- [ ] Lab pick: **Mountain Rock** (round 2: Granite Hill, Granite Crag and Quarry Hill combined)
-- [ ] Lab pick: **Cart** (new: Hand Wagon, Tumbrel, Covered Wagon, Rack Wain)
+- [ ] Questions page: 49 new questions (tactics extras, Mountain Rock and Cart in the game, checks on
+      what is in, bows, upkeep, people, towns, mining, diplomacy, unit replies, later ideas)
+- [ ] Lab pick: **Mountain Rock** (Granite Hill now in eight mining steps: approve or pick)
+- [ ] Lab pick: **Cart** (round 2: Freight Wagon; or Hand Wagon, Tumbrel, Covered Wagon, Rack Wain)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,

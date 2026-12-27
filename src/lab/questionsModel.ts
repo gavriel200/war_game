@@ -5,6 +5,24 @@
  * `npm run questions` reads them back. Pure parsing and counting, tested.
  */
 
+/**
+ * Where the thing a question is about stands, as in the Design Lab's statuses (user, 2026-12-27:
+ * keep asking about things already in the game too): in the game, being built now, planned next, or
+ * a later idea.
+ */
+export type QuestionStage = 'built' | 'working' | 'planned' | 'later';
+
+export const STAGES: readonly QuestionStage[] = ['built', 'working', 'planned', 'later'];
+
+export const STAGE_LABEL: Record<QuestionStage, string> = {
+  built: 'In the game',
+  working: 'Being built',
+  planned: 'Planned',
+  later: 'Later idea',
+};
+
+const asStage = (v: unknown): QuestionStage | undefined => STAGES.find((s) => s === v);
+
 export interface QuestionOption {
   id: string;
   label: string;
@@ -24,8 +42,8 @@ export interface Question {
   multi?: boolean;
   /** Claude's suggestion (an option id). */
   recommended?: string;
-  /** Already in the game as described: the question confirms or changes it. */
-  built?: boolean;
+  /** Where its subject stands; unset: its section's. (Old files' `built: true` reads as 'built'.) */
+  stage?: QuestionStage;
 }
 
 export interface QuestionSection {
@@ -33,6 +51,8 @@ export interface QuestionSection {
   title: string;
   /** One line under the section title. */
   blurb?: string;
+  /** Where the section's subject stands (its questions' default). */
+  stage?: QuestionStage;
 }
 
 export interface QuestionsFile {
@@ -70,6 +90,8 @@ export function parseQuestions(raw: unknown): QuestionsFile {
     .map((s): QuestionSection => {
       const section: QuestionSection = { id: str(s['id']), title: str(s['title']) };
       if (str(s['blurb'])) section.blurb = str(s['blurb']);
+      const stage = asStage(s['stage']);
+      if (stage) section.stage = stage;
       return section;
     });
   const questions = arr(o['questions'])
@@ -91,11 +113,17 @@ export function parseQuestions(raw: unknown): QuestionsFile {
           }),
       };
       if (q['multi'] === true) question.multi = true;
-      if (q['built'] === true) question.built = true;
+      const stage = asStage(q['stage']) ?? (q['built'] === true ? 'built' : undefined);
+      if (stage) question.stage = stage;
       if (str(q['recommended'])) question.recommended = str(q['recommended']);
       return question;
     });
   return { version: 1, intro: str(o['intro']), sections, questions };
+}
+
+/** Where a question's subject stands: its own stage, else its section's. */
+export function stageOf(q: Question, sections: readonly QuestionSection[]): QuestionStage | undefined {
+  return q.stage ?? sections.find((s) => s.id === q.section)?.stage;
 }
 
 /** Reads answers.json leniently. */

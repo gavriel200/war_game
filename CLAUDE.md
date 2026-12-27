@@ -89,7 +89,10 @@ Pages: `/` = game, `/lab.html` = Design Lab, `/questions.html` = Questions, `/st
 
 **Questions page** (`/questions.html`): open questions for the user (design choices, how a
 feature should work, checks on built features) go in `design/questions.json` with options and a
-suggestion, never guessed. The user answers there (saved to `design/answers.json`); when they say
+suggestion, never guessed. Keep it full (user, 2026-12-27): ask about everything on the to-do
+list, what is being built, and things already in the game that could still change. Each section
+(and card, if different) has a `stage`: `built` (In the game), `working` (Being built), `planned`
+or `later`. The user answers there (saved to `design/answers.json`); when they say
 they're done: `npm run questions -- answers` (also `status`, `open`), act on them, then
 `npm run questions -- done <id>...` to move handled ones to `design/questions-history.json`.
 

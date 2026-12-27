@@ -958,12 +958,12 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
             horse.setHarness?.(true);
             horse.animate(0.3 + side * 0.2, true);
             horse.root.scale.setScalar(0.8);
-            horse.root.position.set(side * 0.5, 0, 3.0);
+            horse.root.position.set(side * 0.5, 0, cart.hitch + 0.45);
             holder.add(horse.root);
           } else {
             const worker = s.design.worker.build(s.teamColor);
             animateHuman(worker, { action: 'walk', walkPhase: 0.3 + side * 0.25, swing: 0, time: 1 });
-            worker.root.position.set(side * 0.35, 0, 2.55);
+            worker.root.position.set(side * 0.35, 0, cart.hitch);
             holder.add(worker.root);
           }
         }
@@ -973,21 +973,23 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, 6.5, 0.5);
     }
     case 'mountainRock': {
-      // Four stages as it is mined, left to right; eight miners at the whole one for scale.
+      // Each stage as it is mined, left to right; eight miners at the whole one for scale.
       const v = resolveVariant(MOUNTAIN_ROCK_VARIANTS, variantId);
       const group = new Group();
-      [1, 0.7, 0.45, 0.15].forEach((left, i) => {
+      const n = v.stages ?? 4;
+      const gap = n > 4 ? 7 : 8;
+      for (let i = 0; i < n; i++) {
         const m = v.build(7);
-        m.setAmount(left);
-        m.root.position.x = (i - 1.5) * 8;
+        m.setAmount(1 - (i + 0.5) / n);
+        m.root.position.x = (i - (n - 1) / 2) * gap;
         group.add(m.root);
-      });
+      }
       for (let i = 0; i < 8; i++) {
         const a = -1.1 + (i / 7) * 2.2;
         const miner = yardPerson({
           job: 'mine',
           look: 'labourer',
-          x: -12 + Math.sin(a) * 3.4,
+          x: -((n - 1) / 2) * gap + Math.sin(a) * 3.4,
           z: Math.cos(a) * 3.0 + 0.4,
           yaw: a + Math.PI,
           seed: 600 + i,
@@ -995,7 +997,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         });
         group.add(miner);
       }
-      return showcase(s, group, 17, 0.5);
+      return showcase(s, group, n > 4 ? 28 : 17, 0.5);
     }
     case 'barbarianCamp': {
       // Three camps from poor to rich: the heap grows with what it holds.

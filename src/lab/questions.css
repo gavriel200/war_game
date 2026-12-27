@@ -219,8 +219,62 @@ body {
   white-space: nowrap;
 }
 
+/* Where a question's subject stands, like the Design Lab's statuses. */
 .q-tag.built {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.q-tag.working {
+  border-color: var(--accent);
   color: var(--accent);
+}
+
+.q-tag.planned {
+  color: var(--text);
+}
+
+.q-tag.later {
+  border-style: dashed;
+}
+
+.q-section h2 .q-tag {
+  margin-left: 8px;
+  vertical-align: middle;
+  font-weight: normal;
+}
+
+.q-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--muted);
+}
+
+.q-dot.built {
+  background: var(--good);
+}
+
+.q-dot.working {
+  background: var(--accent);
+}
+
+.q-dot.later {
+  background: none;
+  border: 1px dashed var(--muted);
+}
+
+.q-stage-filter {
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
 }
 
 .q-done {
