@@ -3,6 +3,11 @@
   "intro": "Questions from Claude about the next big systems, and about things already in the game that need a word from you. Each question has a **Suggested** option; pick whichever you like (or several where it says **Pick any**), write your own answer in the note box, or press **You decide** to leave it to Claude.\n\nThe full plan behind these is docs/plans/CIV_SCALE.md. When you've answered everything you care about, tell Claude, who reads the answers and starts building.",
   "sections": [
     {
+      "id": "follow",
+      "title": "Follow-ups (new)",
+      "blurb": "Questions from your answers of 2026-12-27, and your newest ideas."
+    },
+    {
       "id": "people",
       "title": "Population & happiness",
       "blurb": "A town that grows, like Civilization 5, and buildings that keep its people happy."
@@ -27,18 +32,278 @@
       "title": "Many towns",
       "blurb": "Founding more towns, where they may stand, taking others' towns, running them all."
     },
-    { "id": "carts", "title": "Carts", "blurb": "Moving lots of material at once." },
-    { "id": "tactics", "title": "Tactics & formations", "blurb": "Ordering an army as one, like Total War." },
-    { "id": "bows", "title": "Bows & weapon range", "blurb": "Better ranged weapons." },
-    { "id": "ideas", "title": "Other ideas", "blurb": "Things that could make the game richer." },
+    {
+      "id": "carts",
+      "title": "Carts",
+      "blurb": "Moving lots of material at once."
+    },
+    {
+      "id": "tactics",
+      "title": "Tactics & formations",
+      "blurb": "Ordering an army as one, like Total War."
+    },
+    {
+      "id": "bows",
+      "title": "Bows & weapon range",
+      "blurb": "Better ranged weapons."
+    },
+    {
+      "id": "ideas",
+      "title": "Other ideas",
+      "blurb": "Things that could make the game richer."
+    },
     {
       "id": "built",
       "title": "Already in the game: check",
       "blurb": "Built recently from your notes; confirm or change how they work."
-    },
-    { "id": "work", "title": "How Claude works", "blurb": "Process questions." }
+    }
   ],
   "questions": [
+    {
+      "id": "citizensJobs",
+      "title": "Citizens apart from units: what are they for?",
+      "context": "You wrote citizens should be unrelated to the people you control. Claude's reading: workers and soldiers are trained as today (room from buildings, cost in gold); the town's population is its own number of dwellers that grows with food, houses and happiness, and gives research, hall levels and taxes.\n\nIs that right?",
+      "options": [
+        {
+          "id": "yes",
+          "label": "Yes, fully separate"
+        },
+        {
+          "id": "light",
+          "label": "Separate, but the realm's unit room grows with population",
+          "detail": "e.g. +1 room per 2 citizens: big towns support bigger armies."
+        }
+      ],
+      "recommended": "light",
+      "section": "follow"
+    },
+    {
+      "id": "goldSource",
+      "title": "Where does gold come from over a long game?",
+      "context": "Gold deposits are few and finite. You weren't sure where taxes' money comes from. Options can be combined.",
+      "multi": true,
+      "options": [
+        {
+          "id": "taxes",
+          "label": "Taxes from citizens",
+          "detail": "Each citizen pays a little a minute; happier towns pay more. Abstract: they earn it at their own trades."
+        },
+        {
+          "id": "market",
+          "label": "Markets sell surplus",
+          "detail": "Wood and stone sold for gold at a poor rate."
+        },
+        {
+          "id": "trade",
+          "label": "Trade routes",
+          "detail": "Carts between towns or players earn gold by distance."
+        },
+        {
+          "id": "mines",
+          "label": "Mines only (silver and gold)"
+        }
+      ],
+      "section": "follow"
+    },
+    {
+      "id": "foodAreas",
+      "title": "Where can food be grown?",
+      "context": "You want specific areas where food can be grown, needed for population growth.",
+      "options": [
+        {
+          "id": "fertile",
+          "label": "Only on fertile land",
+          "detail": "Meadows and river valleys shown on the map; farms only there. Land worth fighting for."
+        },
+        {
+          "id": "better",
+          "label": "Anywhere, but fertile land yields much more"
+        },
+        {
+          "id": "mixed",
+          "label": "Farms on fertile land; fishing on water; hunting in forests"
+        }
+      ],
+      "recommended": "mixed",
+      "section": "follow"
+    },
+    {
+      "id": "revolt",
+      "title": "A revolt: the town breaks away",
+      "context": "You wrote: too unhappy for too long, the town revolts and becomes a new, weakened AI player (new leader, some units leave or die, everything slowed) that can grow strong.",
+      "options": [
+        {
+          "id": "hostile",
+          "label": "It's hostile from the start"
+        },
+        {
+          "id": "neutral",
+          "label": "It starts neutral; diplomacy can bring it back"
+        },
+        {
+          "id": "retake",
+          "label": "Neutral, and it can be retaken by force or by making your towns happier"
+        }
+      ],
+      "recommended": "retake",
+      "section": "follow"
+    },
+    {
+      "id": "gatherLimits",
+      "title": "How many can work one resource at once?",
+      "context": "You asked for limits on every resource, not just the mountain rock (8). Suggested numbers:",
+      "options": [
+        {
+          "id": "suggested",
+          "label": "Tree 1, stone deposit 4, gold deposit 3, mountain rock 8, a pile 2"
+        },
+        {
+          "id": "looser",
+          "label": "Tree 2, stone deposit 6, gold deposit 4, mountain rock 10, a pile 3"
+        },
+        {
+          "id": "tighter",
+          "label": "Tree 1, stone deposit 3, gold deposit 2, mountain rock 8, a pile 1"
+        }
+      ],
+      "recommended": "suggested",
+      "section": "follow"
+    },
+    {
+      "id": "safeHouses",
+      "title": "Safe Houses and the hall: how much room?",
+      "context": "You left this to Claude with notes: each has a limit, safe houses can be upgraded and spread out, the hall's room grows with its level. Suggestion:\n- The hall shelters 8 people per hall level (8, 16, 24, 32, 40).\n- One Safe House per hall level in a town.\n- A Safe House holds 12; upgraded (stone) it holds 20 and takes more damage.",
+      "options": [
+        {
+          "id": "suggested",
+          "label": "As suggested"
+        },
+        {
+          "id": "more",
+          "label": "More room everywhere"
+        },
+        {
+          "id": "nolimit",
+          "label": "No limit on how many Safe Houses"
+        }
+      ],
+      "recommended": "suggested",
+      "section": "follow"
+    },
+    {
+      "id": "tacticsLearned",
+      "title": "Which formations need research?",
+      "context": "You wrote most battle depth should be learned as needed. Suggestion: with the War Tent built, Line and Column are there; Loose, Square and Wedge are researched there, as are Stances, Shield Wall and Skirmish. Flanking and Morale are rules of fighting from the start (they work for and against everyone).",
+      "options": [
+        {
+          "id": "suggested",
+          "label": "As suggested"
+        },
+        {
+          "id": "all",
+          "label": "Every formation and rule researched"
+        },
+        {
+          "id": "free",
+          "label": "Formations free; only the extras researched"
+        }
+      ],
+      "recommended": "suggested",
+      "section": "follow"
+    },
+    {
+      "id": "bellStart",
+      "title": "No bell at the start: early danger?",
+      "context": "With the bell and horn locked behind research at the War Tent, a new town has no alarm until then. Raids come at about 40 minutes (or as chosen in the new-game settings).",
+      "options": [
+        {
+          "id": "ok",
+          "label": "Fine: research it in time"
+        },
+        {
+          "id": "cheap",
+          "label": "Make the Alarm research cheap and early (hall level 1)"
+        }
+      ],
+      "recommended": "cheap",
+      "section": "follow"
+    },
+    {
+      "id": "dismount",
+      "title": "A rider whose horse dies",
+      "context": "Your note: if a horse dies, the soldier carries on as a foot soldier (a rider becomes a clubman, a horse spearman a spearman, and so on). How does the fight decide the horse dies?",
+      "options": [
+        {
+          "id": "horseFirst",
+          "label": "Damage hits the horse first",
+          "detail": "When the mounted health runs out the horse falls; the man stands up with his foot health, a bit hurt."
+        },
+        {
+          "id": "split",
+          "label": "Some blows hit the man, some the horse",
+          "detail": "Either can die first; spears aim for horses."
+        },
+        {
+          "id": "chance",
+          "label": "Horse first, but a chance the man falls with it"
+        }
+      ],
+      "recommended": "horseFirst",
+      "section": "follow"
+    },
+    {
+      "id": "spikes",
+      "title": "Caltrops and spike lines",
+      "context": "Your note: lines of wooden spikes (or caltrops) that enemies must break to pass, hurting them a little while they break it, and killing horses at once.",
+      "multi": true,
+      "options": [
+        {
+          "id": "stakes",
+          "label": "Stake lines, drawn like walls",
+          "detail": "Visible, block the way; break them to pass, each blow hurts the breaker."
+        },
+        {
+          "id": "caltrops",
+          "label": "Caltrops: hidden on the ground",
+          "detail": "Enemies don't see them; they slow and hurt walkers, kill horses that run over them; used up after a while."
+        },
+        {
+          "id": "pits",
+          "label": "Spiked pits",
+          "detail": "Hidden traps: the first to step in dies or is hurt badly."
+        },
+        {
+          "id": "rider",
+          "label": "A horse killed by spikes throws its rider (on foot, per the rule above)"
+        }
+      ],
+      "section": "follow"
+    },
+    {
+      "id": "terrain",
+      "title": "Shaping the land: what first?",
+      "context": "Your ideas: bridges to close a town, digging rivers and moats for defence, stairs or ramps to build on hills, ladders soldiers carry to scale walls (and counters to each).",
+      "multi": true,
+      "options": [
+        {
+          "id": "ladders",
+          "label": "Siege ladders (and pushing them off walls)"
+        },
+        {
+          "id": "moats",
+          "label": "Digging moats and channels (water fills them from a river)"
+        },
+        {
+          "id": "bridges",
+          "label": "Bridges (and drawbridges that close)"
+        },
+        {
+          "id": "ramps",
+          "label": "Stairs and ramps on hills, terracing to build on slopes"
+        }
+      ],
+      "section": "follow"
+    },
     {
       "id": "food",
       "section": "people",
@@ -88,7 +353,11 @@
       "title": "What happens when a town is unhappy?",
       "context": "Happiness = what the buildings give minus what the people ask (each citizen a little, each extra town more).",
       "options": [
-        { "id": "slow", "label": "It stops growing and works slower", "detail": "No one leaves; gentle." },
+        {
+          "id": "slow",
+          "label": "It stops growing and works slower",
+          "detail": "No one leaves; gentle."
+        },
         {
           "id": "leave",
           "label": "Also people leave",
@@ -109,12 +378,36 @@
       "context": "Each gives a set amount of happiness to its town; a second of the same kind in one town adds nothing (so towns build a mix). Their looks go through the lab first.",
       "multi": true,
       "options": [
-        { "id": "tavern", "label": "Tavern", "detail": "Ale and talk. Cheap; needs wood upkeep." },
-        { "id": "chapel", "label": "Chapel", "detail": "Faith. Needs gold upkeep." },
-        { "id": "market", "label": "Market", "detail": "Goods to buy; later the place for trade." },
-        { "id": "fair", "label": "Fair ground / jousting field", "detail": "Big happiness, costly." },
-        { "id": "bath", "label": "Bathhouse", "detail": "Health and comfort; wood and stone upkeep." },
-        { "id": "garden", "label": "Gardens / well square", "detail": "Small, no upkeep." }
+        {
+          "id": "tavern",
+          "label": "Tavern",
+          "detail": "Ale and talk. Cheap; needs wood upkeep."
+        },
+        {
+          "id": "chapel",
+          "label": "Chapel",
+          "detail": "Faith. Needs gold upkeep."
+        },
+        {
+          "id": "market",
+          "label": "Market",
+          "detail": "Goods to buy; later the place for trade."
+        },
+        {
+          "id": "fair",
+          "label": "Fair ground / jousting field",
+          "detail": "Big happiness, costly."
+        },
+        {
+          "id": "bath",
+          "label": "Bathhouse",
+          "detail": "Health and comfort; wood and stone upkeep."
+        },
+        {
+          "id": "garden",
+          "label": "Gardens / well square",
+          "detail": "Small, no upkeep."
+        }
       ]
     },
     {
@@ -129,13 +422,21 @@
           "label": "The town's people cap",
           "detail": "Workers and soldiers come from its citizens."
         },
-        { "id": "research", "label": "Advanced research", "detail": "\"Masonry needs a town of 12\"." },
+        {
+          "id": "research",
+          "label": "Advanced research",
+          "detail": "\"Masonry needs a town of 12\"."
+        },
         {
           "id": "hall",
           "label": "Hall levels",
           "detail": "The hall can only rise once the town is big enough."
         },
-        { "id": "taxes", "label": "Gold from taxes", "detail": "Each citizen pays a little gold a minute." }
+        {
+          "id": "taxes",
+          "label": "Gold from taxes",
+          "detail": "Each citizen pays a little gold a minute."
+        }
       ]
     },
     {
@@ -173,8 +474,16 @@
           "label": "Yes, gold per soldier",
           "detail": "Gold matters all game; armies cost to keep."
         },
-        { "id": "food", "label": "Yes, food per soldier (if food comes)", "detail": "Armies eat." },
-        { "id": "no", "label": "No, the cap is enough", "detail": "Soldiers cost only to train." }
+        {
+          "id": "food",
+          "label": "Yes, food per soldier (if food comes)",
+          "detail": "Armies eat."
+        },
+        {
+          "id": "no",
+          "label": "No, the cap is enough",
+          "detail": "Soldiers cost only to train."
+        }
       ],
       "recommended": "gold"
     },
@@ -194,7 +503,11 @@
           "label": "10,000 stone, a third of the speed",
           "detail": "Practically lasts the game; slow to work."
         },
-        { "id": "infinite", "label": "Endless, very slow", "detail": "Never runs out." }
+        {
+          "id": "infinite",
+          "label": "Endless, very slow",
+          "detail": "Never runs out."
+        }
       ],
       "recommended": "20x"
     },
@@ -204,9 +517,18 @@
       "title": "How many miners can work one mountain rock?",
       "context": "Round its sides; more miners, faster stone.",
       "options": [
-        { "id": "8", "label": "Up to 8 at once" },
-        { "id": "12", "label": "Up to 12 at once" },
-        { "id": "any", "label": "No limit" }
+        {
+          "id": "8",
+          "label": "Up to 8 at once"
+        },
+        {
+          "id": "12",
+          "label": "Up to 12 at once"
+        },
+        {
+          "id": "any",
+          "label": "No limit"
+        }
       ],
       "recommended": "8"
     },
@@ -216,13 +538,20 @@
       "title": "How many mountain rocks on a map, and where?",
       "context": "They're worth fighting over.",
       "options": [
-        { "id": "few-high", "label": "2–4, on high ground", "detail": "Hills and mountains; contested." },
+        {
+          "id": "few-high",
+          "label": "2–4, on high ground",
+          "detail": "Hills and mountains; contested."
+        },
         {
           "id": "one-each",
           "label": "One near each start, a few more in between",
           "detail": "Fairer; the extra ones are contested."
         },
-        { "id": "many", "label": "Many, smaller" }
+        {
+          "id": "many",
+          "label": "Many, smaller"
+        }
       ],
       "recommended": "one-each"
     },
@@ -242,7 +571,11 @@
           "label": "Iron, silver and gold",
           "detail": "Silver for coin and trade."
         },
-        { "id": "full", "label": "Iron, copper, tin, silver, gold", "detail": "Richer, more to manage." }
+        {
+          "id": "full",
+          "label": "Iron, copper, tin, silver, gold",
+          "detail": "Richer, more to manage."
+        }
       ],
       "recommended": "iron-gold"
     },
@@ -262,7 +595,10 @@
           "label": "Veins are seen on the map",
           "detail": "Rocky patches with ore colour; just build on them."
         },
-        { "id": "both", "label": "Some visible, richer ones hidden" }
+        {
+          "id": "both",
+          "label": "Some visible, richer ones hidden"
+        }
       ],
       "recommended": "both"
     },
@@ -292,9 +628,21 @@
       "multi": true,
       "context": "A Smelter turns ore into bars; a Smithy turns bars into things.",
       "options": [
-        { "id": "tools", "label": "Better tools", "detail": "Workers and miners work faster." },
-        { "id": "weapons", "label": "Iron weapons", "detail": "Swordsmen, iron spears; stronger soldiers." },
-        { "id": "armour", "label": "Armour", "detail": "Mail and helmets; less damage taken." },
+        {
+          "id": "tools",
+          "label": "Better tools",
+          "detail": "Workers and miners work faster."
+        },
+        {
+          "id": "weapons",
+          "label": "Iron weapons",
+          "detail": "Swordsmen, iron spears; stronger soldiers."
+        },
+        {
+          "id": "armour",
+          "label": "Armour",
+          "detail": "Mail and helmets; less damage taken."
+        },
         {
           "id": "buildings",
           "label": "Iron for advanced buildings",
@@ -313,8 +661,14 @@
           "label": "Charter research (hall level 2, a town of N)",
           "detail": "Then a loaded cart and a few people found an Outpost Hall."
         },
-        { "id": "hall3", "label": "Reaching hall level 3" },
-        { "id": "any", "label": "Anytime, if you can pay" }
+        {
+          "id": "hall3",
+          "label": "Reaching hall level 3"
+        },
+        {
+          "id": "any",
+          "label": "Anytime, if you can pay"
+        }
       ],
       "recommended": "charter"
     },
@@ -324,9 +678,18 @@
       "title": "Where may a new town stand?",
       "context": "Each town claims land round it that grows with its level (drawn as a border on the map); you build only inside your land.",
       "options": [
-        { "id": "gap60", "label": "At least 60 m from any hall, outside others' land, on explored ground" },
-        { "id": "land", "label": "Anywhere outside other players' land" },
-        { "id": "gap100", "label": "At least 100 m from any hall (towns far apart)" }
+        {
+          "id": "gap60",
+          "label": "At least 60 m from any hall, outside others' land, on explored ground"
+        },
+        {
+          "id": "land",
+          "label": "Anywhere outside other players' land"
+        },
+        {
+          "id": "gap100",
+          "label": "At least 100 m from any hall (towns far apart)"
+        }
       ],
       "recommended": "gap60"
     },
@@ -346,7 +709,10 @@
           "label": "Shared, and towns speed up the same topic",
           "detail": "More towns, faster research of one topic at a time."
         },
-        { "id": "own", "label": "Each town researches for itself" }
+        {
+          "id": "own",
+          "label": "Each town researches for itself"
+        }
       ],
       "recommended": "parallel"
     },
@@ -357,13 +723,34 @@
       "context": "So that founding more towns makes sense. Stores, houses, walls and towers stay unlimited.",
       "multi": true,
       "options": [
-        { "id": "hall", "label": "Town Hall" },
-        { "id": "scriptorium", "label": "Scriptorium" },
-        { "id": "training", "label": "Training Yard" },
-        { "id": "range", "label": "Throwing Range" },
-        { "id": "ranch", "label": "Horse Ranch" },
-        { "id": "guild", "label": "Workers' Guild / Builder's Yard / Mining Workshop" },
-        { "id": "happy", "label": "Each happiness building" }
+        {
+          "id": "hall",
+          "label": "Town Hall"
+        },
+        {
+          "id": "scriptorium",
+          "label": "Scriptorium"
+        },
+        {
+          "id": "training",
+          "label": "Training Yard"
+        },
+        {
+          "id": "range",
+          "label": "Throwing Range"
+        },
+        {
+          "id": "ranch",
+          "label": "Horse Ranch"
+        },
+        {
+          "id": "guild",
+          "label": "Workers' Guild / Builder's Yard / Mining Workshop"
+        },
+        {
+          "id": "happy",
+          "label": "Each happiness building"
+        }
       ]
     },
     {
@@ -372,8 +759,14 @@
       "title": "Soldier cap: per town or for the whole realm?",
       "context": "A reason to have many towns.",
       "options": [
-        { "id": "town", "label": "Per town: each town's barracks room counts there" },
-        { "id": "realm", "label": "One realm cap that grows with every town" }
+        {
+          "id": "town",
+          "label": "Per town: each town's barracks room counts there"
+        },
+        {
+          "id": "realm",
+          "label": "One realm cap that grows with every town"
+        }
       ],
       "recommended": "realm"
     },
@@ -388,8 +781,14 @@
           "label": "Its people join you, unhappy for a while",
           "detail": "Buildings become yours, some burn."
         },
-        { "id": "flee", "label": "Its people flee; you get the buildings" },
-        { "id": "raze", "label": "Choose: take it or burn it down" }
+        {
+          "id": "flee",
+          "label": "Its people flee; you get the buildings"
+        },
+        {
+          "id": "raze",
+          "label": "Choose: take it or burn it down"
+        }
       ],
       "recommended": "raze"
     },
@@ -405,9 +804,18 @@
           "label": "A Towns list",
           "detail": "Name, population, happiness, what each builds and researches; click to jump there."
         },
-        { "id": "keys", "label": "Keys to cycle towns" },
-        { "id": "names", "label": "Town names on the map" },
-        { "id": "rally", "label": "Rally points and training per town" },
+        {
+          "id": "keys",
+          "label": "Keys to cycle towns"
+        },
+        {
+          "id": "names",
+          "label": "Town names on the map"
+        },
+        {
+          "id": "rally",
+          "label": "Rally points and training per town"
+        },
         {
           "id": "governor",
           "label": "Governors",
@@ -421,8 +829,14 @@
       "title": "The cart: who pulls it and how much?",
       "context": "Built at the Builder's Yard after Carts research; loaded at any store, sent to a site or another store, unloads by itself; faster on roads.",
       "options": [
-        { "id": "people", "label": "Pulled by people: 200 load; horses after research: 400, twice as fast" },
-        { "id": "ox", "label": "Oxen from the start: 300, slow; horses later" }
+        {
+          "id": "people",
+          "label": "Pulled by people: 200 load; horses after research: 400, twice as fast"
+        },
+        {
+          "id": "ox",
+          "label": "Oxen from the start: 300, slow; horses later"
+        }
       ],
       "recommended": "people"
     },
@@ -437,8 +851,14 @@
           "label": "Yes, and captured with their goods",
           "detail": "Raiders steal the load; guard your carts."
         },
-        { "id": "destroy", "label": "Yes, destroyed (goods spill on the ground)" },
-        { "id": "no", "label": "No, carts are safe" }
+        {
+          "id": "destroy",
+          "label": "Yes, destroyed (goods spill on the ground)"
+        },
+        {
+          "id": "no",
+          "label": "No, carts are safe"
+        }
       ],
       "recommended": "capture"
     },
@@ -448,8 +868,14 @@
       "title": "Supply runs",
       "context": "A cart could go back and forth between two stores (or a store and a site) on its own.",
       "options": [
-        { "id": "yes", "label": "Yes, set a route once" },
-        { "id": "manual", "label": "No, each trip ordered by hand" }
+        {
+          "id": "yes",
+          "label": "Yes, set a route once"
+        },
+        {
+          "id": "manual",
+          "label": "No, each trip ordered by hand"
+        }
       ],
       "recommended": "yes"
     },
@@ -459,9 +885,19 @@
       "title": "Where is Tactics researched?",
       "context": "A Tactics field: the alarm and horn, formations, stances, later drills.",
       "options": [
-        { "id": "tent", "label": "A new building: War Tent", "detail": "Its look goes to the lab first." },
-        { "id": "yard", "label": "A research field at the Training Yard" },
-        { "id": "hall", "label": "At the Town Hall" }
+        {
+          "id": "tent",
+          "label": "A new building: War Tent",
+          "detail": "Its look goes to the lab first."
+        },
+        {
+          "id": "yard",
+          "label": "A research field at the Training Yard"
+        },
+        {
+          "id": "hall",
+          "label": "At the Town Hall"
+        }
       ],
       "recommended": "tent"
     },
@@ -472,8 +908,14 @@
       "context": "Today the bell (villagers run to shelter) and the horn (soldiers ready) are there from the start. You asked for them under tactics.",
       "built": true,
       "options": [
-        { "id": "both", "label": "Lock both until researched" },
-        { "id": "horn", "label": "The bell from the start; the horn researched" },
+        {
+          "id": "both",
+          "label": "Lock both until researched"
+        },
+        {
+          "id": "horn",
+          "label": "The bell from the start; the horn researched"
+        },
         {
           "id": "upgrade",
           "label": "Both from the start, research makes them better",
@@ -489,11 +931,31 @@
       "multi": true,
       "context": "Select several soldiers and choose a formation; it keeps its shape while moving, at its slowest member's pace.",
       "options": [
-        { "id": "line", "label": "Line", "detail": "Melee in front, ranged one row behind." },
-        { "id": "loose", "label": "Loose", "detail": "Spread out against missiles." },
-        { "id": "square", "label": "Square", "detail": "Spearmen round the throwers, against horses." },
-        { "id": "wedge", "label": "Wedge", "detail": "For horsemen charging." },
-        { "id": "column", "label": "Column", "detail": "For marching along roads." }
+        {
+          "id": "line",
+          "label": "Line",
+          "detail": "Melee in front, ranged one row behind."
+        },
+        {
+          "id": "loose",
+          "label": "Loose",
+          "detail": "Spread out against missiles."
+        },
+        {
+          "id": "square",
+          "label": "Square",
+          "detail": "Spearmen round the throwers, against horses."
+        },
+        {
+          "id": "wedge",
+          "label": "Wedge",
+          "detail": "For horsemen charging."
+        },
+        {
+          "id": "column",
+          "label": "Column",
+          "detail": "For marching along roads."
+        }
       ]
     },
     {
@@ -502,9 +964,18 @@
       "title": "Setting where an army stands and faces",
       "context": "Total War: right-drag on the ground draws the front line; its length sets how wide the formation stands, its direction where it faces.",
       "options": [
-        { "id": "drag", "label": "Right-drag draws the line (Total War)" },
-        { "id": "click", "label": "Right-click, then turn with the mouse before releasing" },
-        { "id": "both", "label": "Both: a click keeps the facing, a drag sets it" }
+        {
+          "id": "drag",
+          "label": "Right-drag draws the line (Total War)"
+        },
+        {
+          "id": "click",
+          "label": "Right-click, then turn with the mouse before releasing"
+        },
+        {
+          "id": "both",
+          "label": "Both: a click keeps the facing, a drag sets it"
+        }
       ],
       "recommended": "both"
     },
@@ -520,14 +991,26 @@
           "label": "Stances",
           "detail": "Hold ground, defend (chase a little), aggressive."
         },
-        { "id": "flank", "label": "Flanking", "detail": "Hits from the side or back do more." },
+        {
+          "id": "flank",
+          "label": "Flanking",
+          "detail": "Hits from the side or back do more."
+        },
         {
           "id": "morale",
           "label": "Morale and routing",
           "detail": "Outnumbered or flanked soldiers break and flee."
         },
-        { "id": "shieldwall", "label": "Shield wall", "detail": "Spearmen in line take less from missiles." },
-        { "id": "skirmish", "label": "Skirmish", "detail": "Throwers fall back by themselves." }
+        {
+          "id": "shieldwall",
+          "label": "Shield wall",
+          "detail": "Spearmen in line take less from missiles."
+        },
+        {
+          "id": "skirmish",
+          "label": "Skirmish",
+          "detail": "Throwers fall back by themselves."
+        }
       ]
     },
     {
@@ -571,20 +1054,15 @@
           "label": "Crossbows",
           "detail": "Late, needs the Smithy: shorter range, very strong, quick to train."
         },
-        { "id": "fire", "label": "Fire arrows", "detail": "Burn buildings and siege engines." },
-        { "id": "horsebow", "label": "Horse archers" }
-      ]
-    },
-    {
-      "id": "rangeShown",
-      "section": "bows",
-      "title": "Weapon range: is this enough?",
-      "built": true,
-      "context": "Every weapon already has a range apart from its sight (sling 12 m, javelin 9 m, a hand-to-hand reach for melee). Throwing downhill adds reach, uphill takes some off, and height also adds damage and sight. Soldiers' cards now show Damage, Range and Sight; holding Ctrl draws the throwers' reach on the ground.",
-      "options": [
-        { "id": "ok", "label": "Good as it is" },
-        { "id": "ring", "label": "Also show the reach ring when a thrower is selected (not only with Ctrl)" },
-        { "id": "more", "label": "High ground should matter more" }
+        {
+          "id": "fire",
+          "label": "Fire arrows",
+          "detail": "Burn buildings and siege engines."
+        },
+        {
+          "id": "horsebow",
+          "label": "Horse archers"
+        }
       ]
     },
     {
@@ -594,7 +1072,11 @@
       "multi": true,
       "context": "Ideas Claude thinks fit the game.",
       "options": [
-        { "id": "seasons", "label": "Seasons", "detail": "Winter slows growth and farms, rivers freeze." },
+        {
+          "id": "seasons",
+          "label": "Seasons",
+          "detail": "Winter slows growth and farms, rivers freeze."
+        },
         {
           "id": "trade",
           "label": "Trade",
@@ -625,7 +1107,11 @@
           "label": "Roads matter more",
           "detail": "Carts and soldiers faster on roads; linked towns trade."
         },
-        { "id": "diplomacy", "label": "Diplomacy", "detail": "Peace, alliances, tribute with AI players." }
+        {
+          "id": "diplomacy",
+          "label": "Diplomacy",
+          "detail": "Peace, alliances, tribute with AI players."
+        }
       ]
     },
     {
@@ -634,85 +1120,24 @@
       "title": "What should be built first?",
       "context": "Claude's suggested order: tactics and formations, then mountain stone, the cart, bows, upkeep and happiness, many towns, mining.",
       "options": [
-        { "id": "suggested", "label": "The suggested order" },
-        { "id": "towns", "label": "Many towns first (with carts)" },
-        { "id": "people", "label": "Population and happiness first" },
-        { "id": "army", "label": "Army first (tactics, bows, formations)" }
+        {
+          "id": "suggested",
+          "label": "The suggested order"
+        },
+        {
+          "id": "towns",
+          "label": "Many towns first (with carts)"
+        },
+        {
+          "id": "people",
+          "label": "Population and happiness first"
+        },
+        {
+          "id": "army",
+          "label": "Army first (tactics, bows, formations)"
+        }
       ],
       "recommended": "suggested"
-    },
-    {
-      "id": "flicker",
-      "section": "built",
-      "title": "Town hall front flicker: still there?",
-      "built": true,
-      "context": "You saw something flicker at the front of the hall. It didn't show in stills; the likely cause was people at the door popping between full and far figures, now switched by camera distance for everyone together.",
-      "options": [
-        { "id": "gone", "label": "Gone" },
-        { "id": "still", "label": "Still there (say where and at what zoom in the note)" }
-      ]
-    },
-    {
-      "id": "safeHouse",
-      "section": "built",
-      "title": "Safe House",
-      "built": true,
-      "context": "When the bell rings, villagers run to the nearest Safe House with room (12 each), else to the hall. It has 1,400 health and costs 120 wood. Three looks wait in the lab (Stone Strongroom stands in).",
-      "options": [
-        { "id": "ok", "label": "Good as it is" },
-        { "id": "more", "label": "Hold more people" },
-        { "id": "stone", "label": "Should cost stone too" },
-        { "id": "fight", "label": "People inside should throw stones out" }
-      ]
-    },
-    {
-      "id": "founding",
-      "section": "built",
-      "title": "Choosing where your town stands",
-      "built": true,
-      "context": "A new game starts with one worker and one scout and no hall; you place the hall yourself, at least 40 m from any other town. Until it's built, the Build tab offers only the hall.",
-      "options": [
-        { "id": "ok", "label": "Good as it is" },
-        { "id": "more", "label": "Start with more people" },
-        { "id": "resources", "label": "Show good spots (wood, stone nearby) while placing" }
-      ]
-    },
-    {
-      "id": "materials",
-      "section": "built",
-      "title": "Building waits for every material",
-      "built": true,
-      "context": "A site doesn't start building until all its materials are delivered; then builders put it up.",
-      "options": [
-        { "id": "ok", "label": "Good as it is" },
-        { "id": "stages", "label": "Build in stages as materials arrive (foundation, walls, roof)" }
-      ]
-    },
-    {
-      "id": "felled",
-      "section": "built",
-      "title": "Felled trees with nowhere to take the wood",
-      "built": true,
-      "context": "With no store, workers fell trees and leave them lying (kept about 20 minutes), then cut on; no message. Once a store stands, they collect it.",
-      "options": [
-        { "id": "ok", "label": "Good as it is" },
-        { "id": "forever", "label": "Keep felled trees forever" },
-        { "id": "stop", "label": "Workers should wait instead of felling more" }
-      ]
-    },
-    {
-      "id": "saves",
-      "section": "built",
-      "title": "Saves",
-      "built": true,
-      "context": "Save and Load in the game menu, quick save with F6, autosave every 3 minutes. Saves are kept in this browser only (compressed).",
-      "multi": true,
-      "options": [
-        { "id": "ok", "label": "Good as it is" },
-        { "id": "file", "label": "Also save to / load from a file" },
-        { "id": "often", "label": "Autosave more often" },
-        { "id": "slots", "label": "Keep only the last few autosaves" }
-      ]
     },
     {
       "id": "raidsTime",
@@ -721,47 +1146,23 @@
       "built": true,
       "context": "In a new game the enemy village sends its first band at about 39–45 minutes.",
       "options": [
-        { "id": "ok", "label": "Good" },
-        { "id": "sooner", "label": "Sooner" },
-        { "id": "later", "label": "Later" },
-        { "id": "choose", "label": "Chosen in the new-game settings" }
+        {
+          "id": "ok",
+          "label": "Good"
+        },
+        {
+          "id": "sooner",
+          "label": "Sooner"
+        },
+        {
+          "id": "later",
+          "label": "Later"
+        },
+        {
+          "id": "choose",
+          "label": "Chosen in the new-game settings"
+        }
       ]
-    },
-    {
-      "id": "turning",
-      "section": "built",
-      "title": "Turning buildings",
-      "built": true,
-      "context": "While placing (or moving) a building, Q and E turn it smoothly, at any angle.",
-      "options": [
-        { "id": "ok", "label": "Good" },
-        { "id": "snap", "label": "Hold Shift to snap to 45°" },
-        { "id": "wheel", "label": "Also turn with Ctrl + mouse wheel" }
-      ]
-    },
-    {
-      "id": "fog",
-      "section": "built",
-      "title": "Out of sight",
-      "built": true,
-      "context": "Land you've seen but can't see now is greyed; trees, stones and others' buildings stay as you last saw them; enemy people out of sight are hidden.",
-      "options": [
-        { "id": "ok", "label": "Good" },
-        { "id": "darker", "label": "Darker still" },
-        { "id": "lighter", "label": "Lighter" }
-      ]
-    },
-    {
-      "id": "push",
-      "section": "work",
-      "title": "Pushing to GitHub",
-      "context": "The repository is on github.com/gavriel200/war_game.",
-      "options": [
-        { "id": "every", "label": "Push after every merge" },
-        { "id": "asked", "label": "Only when I ask" },
-        { "id": "end", "label": "At the end of each session" }
-      ],
-      "recommended": "every"
     }
   ]
 }

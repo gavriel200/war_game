@@ -30,6 +30,14 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       and soldier caps, research in parallel, a Towns list to manage them
 - [ ] Gold finite; mining underground (veins, pits), smelting and smithing: to talk through
 - [ ] Other ideas (seasons, trade, morale, siege engines, wonders, events): see the plan
+- [x] Questions page answered (2026-12-27); decisions in [CIV_SCALE.md](CIV_SCALE.md); 11 follow-ups added
+- [x] Links between the game, Design Lab, Questions and Trials (every page to every other)
+- [ ] New-game settings: when the first raid comes
+- [ ] A limit on how many work one resource at once (numbers asked on the Questions page)
+- [ ] Safe Houses: a limit per town, an upgrade, the hall's room by level (numbers asked)
+- [ ] Later: caltrops and stake lines (break to pass, hurt the breakers, kill horses at once)
+- [ ] Later: a rider whose horse dies fights on, on foot
+- [ ] Later: bridges, moats and channels, stairs and ramps on hills, siege ladders (with counters)
 
 ## Done: the user's notes of 2026-12-26, sixth message (in this order)
 
@@ -373,9 +381,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] **Questions page** (`/questions.html`, 44 questions): the civ-scale plan
-      ([CIV_SCALE.md](CIV_SCALE.md)) and checks on built features. The user says when it's answered;
-      then `npm run questions -- answers` and build from them
+- [ ] **Questions page** (`/questions.html`): 11 follow-ups (2026-12-27) on citizens, gold, food
+      areas, revolts, work limits, Safe Houses, which formations need research, the early bell,
+      riders losing horses, spikes, shaping the land
 - [ ] Lab pick: **Safe House** (new: Stone Strongroom, Log Blockhouse, Earth Refuge)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
