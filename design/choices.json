@@ -2097,11 +2097,9 @@
     },
     "safeHouse": {
       "selected": "shelter-tower",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "shelter-tower": "but do improve it just abit more deatail nicer looking\nremove chimny "
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-27T11:59:01.550Z",
@@ -2109,20 +2107,39 @@
           "notes": "add some evolutions to it and make it more desticnt and understandable that its this",
           "variantNotes": {},
           "resolution": "Round 2: three new looks that grow in three stages (I timber, II stone footing, III all stone) to match the new upgrades (room 12, 20, 30), all with one shelter sign over the door (a roof over three people, lanterns) so it reads as the Safe House"
+        },
+        {
+          "at": "2026-12-27T13:43:41.449Z",
+          "selected": "shelter-tower",
+          "notes": "",
+          "variantNotes": {
+            "shelter-tower": "but do improve it just abit more deatail nicer looking\nremove chimny "
+          },
+          "resolution": "Shelter Tower: beacon pole and smoke (the 'chimney') gone; coursed stone blocks, timber hoardings on brackets, iron bands, a stone arch and studded door, arrow slits, a corbelled parapet with a slate turret roof at III, your pennant on top, water barrels, grain sacks and firewood by the door"
         }
       ],
-      "updatedAt": "2026-12-27T13:21:01.335Z"
+      "changeSummary": "Shelter Tower: beacon pole and smoke (the 'chimney') gone; coursed stone blocks, timber hoardings on brackets, iron bands, a stone arch and studded door, arrow slits, a corbelled parapet with a slate turret roof at III, your pennant on top, water barrels, grain sacks and firewood by the door",
+      "updatedAt": "2026-12-27T13:43:41.449Z"
     },
     "warTent": {
       "selected": null,
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "command-pavilion": "needs evolutions make it bigger find the needed elemeent to make its destinket and also add some better details feels like very low effort both here and safe house you are better then this"
-      },
-      "history": [],
-      "updatedAt": "2026-12-27T13:21:43.373Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-27T13:43:42.441Z",
+          "selected": null,
+          "notes": "",
+          "variantNotes": {
+            "command-pavilion": "needs evolutions make it bigger find the needed elemeent to make its destinket and also add some better details feels like very low effort both here and safe house you are better then this"
+          },
+          "resolution": "New option War Camp (round 2, 5 levels, bigger 7x5.8 m plot): bivouac, command tent, war camp, grand pavilion, marshal's court; always marked by the great war standard, the map table with captains, the bell and horn, and a war-horn sign"
+        }
+      ],
+      "updatedAt": "2026-12-27T13:43:42.441Z",
+      "changeSummary": "New option War Camp (round 2, 5 levels, bigger 7x5.8 m plot): bivouac, command tent, war camp, grand pavilion, marshal's court; always marked by the great war standard, the map table with captains, the bell and horn, and a war-horn sign"
     }
   },
-  "updatedAt": "2026-12-27T13:21:44.674Z"
+  "updatedAt": "2026-12-27T13:43:42.442Z"
 }

@@ -801,7 +801,13 @@ export function applyCommand(world: World, command: Command): void {
       if (formed) {
         for (const unit of units) {
           const target = clampToPlayableArea(world.terrain, formed.slots.get(unit.id) ?? command.target);
-          unit.task = { kind: 'move', route: command.route ?? 'fastest', target, pace: formed.pace };
+          unit.task = {
+            kind: 'move',
+            route: command.route ?? 'fastest',
+            target,
+            pace: formed.pace,
+            face: formed.face,
+          };
           unit.path = null;
         }
         return;
@@ -923,8 +929,8 @@ export function applyCommand(world: World, command: Command): void {
           const target = clampToPlayableArea(world.terrain, formed.slots.get(unit.id) ?? command.target);
           unit.task =
             UNIT_DEFS[unit.kind].damage > 0
-              ? { kind: 'attackMove', target, pace: formed.pace }
-              : { kind: 'move', target, route: 'fastest', pace: formed.pace };
+              ? { kind: 'attackMove', target, pace: formed.pace, face: formed.face }
+              : { kind: 'move', target, route: 'fastest', pace: formed.pace, face: formed.face };
           unit.path = null;
         }
         return;

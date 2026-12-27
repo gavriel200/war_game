@@ -205,7 +205,8 @@ export function combatSystem(world: World): void {
       const result = moveAlong(world, unit, unit.task.target, 0.6);
       if (result === 'stuck') breakThrough(world, unit, unit.task.target);
       else if (result === 'arrived') {
-        unit.task = { kind: 'idle' };
+        const face = unit.task.face;
+        unit.task = face ? { kind: 'idle', face } : { kind: 'idle' };
         unit.path = null;
       }
     } else if (unit.task.kind === 'attack') updateAttack(world, unit, unit.task);

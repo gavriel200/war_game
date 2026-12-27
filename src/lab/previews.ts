@@ -924,8 +924,14 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, group, staged ? 8.5 : 6, 0.55);
     }
     case 'warTent': {
+      const tent = resolveVariant(WAR_TENT_VARIANTS, variantId);
+      if (tent.levels)
+        return levelRow(s, 8.2, tent.levels, () => {
+          const m = tent.build(s.teamColor);
+          return { root: m.root, setLevel: (l, up) => m.setLevel?.(l, up) };
+        });
       const group = new Group();
-      group.add(resolveVariant(WAR_TENT_VARIANTS, variantId).build(0x3a6fd8));
+      group.add(tent.build(0x3a6fd8).root);
       return showcase(s, group, 6.5, 0.55);
     }
     case 'barbarianCamp': {

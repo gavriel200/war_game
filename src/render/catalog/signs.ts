@@ -25,7 +25,9 @@ export type Emblem =
   | 'bricks'
   | 'barrel'
   | 'tower'
-  | 'handshake';
+  | 'handshake'
+  /** The War Tent: a curved war horn on a cord in your colour. */
+  | 'horn';
 
 const BOARD = 0xe8d9b0;
 const RED = 0xa8402e;
@@ -109,6 +111,24 @@ export function emblem(k: Kit, kind: Emblem, z: number, team: number, scale: num
       k.box(0.1, 0.16, t + 0.01, 0x3a2d22, 0, -0.23, z);
       k.box(0.05, 0.12, t + 0.01, 0xffa83a, 0, 0.36, z);
       return;
+    case 'horn': {
+      // An ox horn curling up from its mouthpiece (left) to a wide bell (right, opening down),
+      // gold bands round it and a cord in your colour slung beneath.
+      const ivory = 0xe6d6a8;
+      k.add(
+        new TorusGeometry(0.23, 0.055, 6, 12, Math.PI * 0.85),
+        ivory,
+        [0, -0.06, z],
+        [0, 0, Math.PI * 0.08],
+      );
+      k.add(new CylinderGeometry(0.06, 0.15, 0.2, 10), ivory, [0.2, -0.04, z], [0, 0, 0.35]);
+      for (const a of [0.35, 0.65]) {
+        const ang = Math.PI * (0.08 + 0.85 * a);
+        k.box(0.05, 0.14, t + 0.02, GOLD, Math.cos(ang) * 0.23, -0.06 + Math.sin(ang) * 0.23, z, [0, 0, ang]);
+      }
+      k.add(new TorusGeometry(0.2, 0.025, 4, 10, Math.PI), team, [0, -0.1, z], [0, 0, Math.PI]);
+      return;
+    }
     case 'handshake':
       // Two sleeves rising from the lower corners to hands clasped in the middle.
       for (const sd of [-1, 1]) {

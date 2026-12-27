@@ -8,10 +8,18 @@
 import { CylinderGeometry, type Object3D } from 'three';
 import { GOLD, IRON, Kit, STONE_DARK, TIMBER, TIMBER_DARK, TIMBER_FRESH } from './levelKit';
 import type { VariantMeta } from './types';
+import { warCamp, type WarTentModel } from './warCamp';
+
+export type { WarTentModel } from './warCamp';
 
 export interface WarTentVariant extends VariantMeta {
-  build(teamColor: number): Object3D;
+  build(teamColor: number): WarTentModel;
 }
+
+/** Round-1 looks: one model at every level. */
+const still =
+  (fn: (team: number) => Object3D) =>
+  (team: number): WarTentModel => ({ root: fn(team) });
 
 const CANVAS = 0xe8dcc0;
 const CANVAS_DARK = 0xc9b892;
@@ -117,7 +125,7 @@ export const WAR_TENT_VARIANTS: readonly WarTentVariant[] = [
     description:
       'A round tent striped in your colour under a tall pole and pennant, the door flap tied open, a table of battle plans before it, the town bell on its frame and a horn on a post.',
     round: 1,
-    build: commandPavilion,
+    build: still(commandPavilion),
   },
   {
     id: 'campaign-tent',
@@ -125,7 +133,7 @@ export const WAR_TENT_VARIANTS: readonly WarTentVariant[] = [
     description:
       'A long ridge tent with an awning on poles over the plans table, banners at both ends, shields stacked against the wall, the bell and horn behind.',
     round: 1,
-    build: campaignTent,
+    build: still(campaignTent),
   },
   {
     id: 'field-lodge',
@@ -133,6 +141,15 @@ export const WAR_TENT_VARIANTS: readonly WarTentVariant[] = [
     description:
       'A timber frame on stone footings with a canvas roof, open at the front: a sand table with blocks for the companies, your banner on the back wall, a spear rack, the bell and horn out front.',
     round: 1,
-    build: fieldLodge,
+    build: still(fieldLodge),
+  },
+  {
+    id: 'war-camp',
+    name: 'War Camp',
+    description:
+      'Round 2 (your note on Command Pavilion: evolutions, bigger, one thing that makes it distinct, better details). Always marked by the great war standard (a swallow-tailed banner in your colour, taller each level), the map table with the captains over it, the bell and the horn, and a war-horn sign. I a captain’s bivouac: a ridge tent, a campfire, the map on a board over barrels, a bell on a tripod. II a command tent: a striped round pavilion with a dagged valance, the map table under an awning, a bell frame, a weapon rack. III a war camp: a bigger pavilion, an officers’ tent, men sparring, the bell under a roof. IV a grand pavilion in two tiers, the map table on a platform with three commanders, a timber lookout with the bell, banners at the gate, a messenger. V a marshal’s court: the pavilion on a stone plinth, a stone bell tower, captured shields as trophies, an avenue of banners.',
+    round: 2,
+    levels: 5,
+    build: warCamp,
   },
 ];

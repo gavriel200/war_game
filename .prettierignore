@@ -2,3 +2,5 @@ dist
 node_modules
 package-lock.json
 public/trials/
+# Written by the Questions page (/questions.html) as it saves.
+design/answers.json

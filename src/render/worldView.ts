@@ -327,8 +327,13 @@ export class WorldView {
           sheltering = inside;
         });
       }
-      case 'warTent':
-        return new ConstructionView(building, world, this.design.warTent.build(team), team);
+      case 'warTent': {
+        const model = this.design.warTent.build(team);
+        model.setLevel?.(building.level, false);
+        return new ConstructionView(building, world, model.root, team, (b) =>
+          model.setLevel?.(b.level, b.upgrade !== null),
+        );
+      }
       case 'townHall':
         return new TownHallView(
           building,

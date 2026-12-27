@@ -191,6 +191,8 @@ export interface Cargo {
 
 export interface IdleTask {
   kind: 'idle';
+  /** Which way to stand (a formation's facing, kept from the order that brought it here). */
+  face?: Vec2;
 }
 
 export interface MoveTask {
@@ -199,6 +201,8 @@ export interface MoveTask {
   route: RouteMode;
   /** Most m/s: a formation marches at its slowest member's pace (formations.ts). */
   pace?: number;
+  /** A formation's facing, kept when it arrives (IdleTask.face). */
+  face?: Vec2;
 }
 
 /**
@@ -298,6 +302,8 @@ export interface AttackMoveTask {
   target: Vec2;
   /** Most m/s (a formation's pace). */
   pace?: number;
+  /** A formation's facing, kept when it arrives. */
+  face?: Vec2;
 }
 
 /** How a group of soldiers stands (formations.ts). */

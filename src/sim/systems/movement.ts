@@ -217,7 +217,9 @@ export function movementSystem(world: World): void {
     if (unit.task.kind !== 'move') continue;
     const result = moveAlong(world, unit, unit.task.target, ARRIVE_DISTANCE, unit.task.route);
     if (result !== 'moving') {
-      unit.task = { kind: 'idle' };
+      // A formation stands facing the way it was ordered.
+      const face = unit.task.face;
+      unit.task = face ? { kind: 'idle', face } : { kind: 'idle' };
       unit.path = null;
     }
   }

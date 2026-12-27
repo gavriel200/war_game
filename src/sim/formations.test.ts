@@ -8,7 +8,10 @@ import type { UnitKind } from './types';
 function army(kinds: readonly UnitKind[], tent = true) {
   const world = createTestWorld();
   spawnBuilding(world, 'townHall', 0, { x: 0, z: 0 });
-  if (tent) spawnBuilding(world, 'warTent', 0, { x: -14, z: 0 });
+  if (tent) {
+    spawnBuilding(world, 'warTent', 0, { x: -14, z: 0 });
+    world.players[0]!.techs.push('lineFormation');
+  }
   const units = kinds.map((k, i) =>
     spawnUnit(world, k, 0, { x: 10 + (i % 4) * 1.5, z: 4 + Math.floor(i / 4) * 1.5 }),
   );
@@ -52,7 +55,7 @@ describe('formations', () => {
     expect(Math.max(Math.abs(slinger.x), Math.abs(slinger.z))).toBeLessThan(reach);
   });
 
-  it('needs a War Tent; Loose Order is researched there', () => {
+  it('needs a War Tent and its research; Loose Order is a topic there', () => {
     const none = army(['clubman', 'slinger'], false);
     enqueueCommand(none.world, { type: 'setFormation', playerId: 0, unitIds: none.ids, formation: 'line' });
     runTicks(none.world, 2);
@@ -83,5 +86,7 @@ describe('formations', () => {
     const slinger = units.find((u) => u.kind === 'slinger')!;
     for (const club of units.filter((u) => u.kind === 'clubman'))
       expect(ahead(slinger.pos, facing)).toBeLessThan(ahead(club.pos, facing));
+    // Each stands facing the way it was drawn, not the way it walked.
+    for (const u of units) expect(u.task.kind === 'idle' && u.task.face).toEqual(facing);
   });
 });

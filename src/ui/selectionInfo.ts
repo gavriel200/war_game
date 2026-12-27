@@ -272,12 +272,12 @@ const FORMATION_TEXT: Record<FormationKind, { name: string; note: string; needs:
   line: {
     name: 'Line',
     note: 'Fighters in front, throwers behind them, riders on the wings.',
-    needs: 'a War Tent',
+    needs: 'The Line (War Tent)',
   },
   column: {
     name: 'Column',
     note: 'Two abreast, fighters leading: for marching along roads.',
-    needs: 'a War Tent',
+    needs: 'The Column (War Tent)',
   },
   loose: {
     name: 'Loose',
