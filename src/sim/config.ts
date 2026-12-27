@@ -242,6 +242,8 @@ export const COMBAT = {
    * clubman, so one on one the clubman catches it).
    */
   kite: { gap: 3.5, step: 2.5, slower: 0.85 },
+  /** Skirmish researched (user, 2026-12-27: always, at 5 m): from any melee fighter, any speed. */
+  skirmishGap: 5,
   /**
    * High ground (user: "high ground adds range and sight"): a fighter notices enemies further when
    * looking down on them, `perMeter` of its sight for every metre below it (between `min` and `max`).
@@ -1365,7 +1367,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     population: 0,
     hp: 1400,
     buildable: true,
-    cost: { wood: 120 },
+    cost: { wood: 150, stone: 60 },
     buildSeconds: 60,
     trains: [],
     retrains: [],
@@ -1379,15 +1381,21 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
 
 /** How many villagers a Safe House and the town hall shelter (user, 2026-12-27). */
 export const SAFE_HOUSE = {
-  room: 12,
+  room: 6,
   /**
    * Room at each level (user, 2026-12-27: "you can upgrade the safe houses"; lab note: "add some
    * evolutions to it"): I timber, II on a stone footing, III all stone. Health grows with each
    * level as every building's does.
    */
-  roomByLevel: [12, 20, 30],
-  /** The town hall shelters this many per hall level; anyone who finds no room stays out. */
-  hallPerLevel: 8,
+  roomByLevel: [6, 8, 10],
+  /**
+   * The town hall shelters this many; anyone who finds no room stays out. Worked out (user,
+   * 2026-12-27: about all the non-fighters once everything is built, "but it won't be cheap"):
+   * at hall level L a town houses at most about 14, 21, 28, 37, 46 workers, miners and builders
+   * (hall, Mining Workshop, Builder's Yard at level L); the hall's 6 plus L Safe Houses at 10 is
+   * 16, 26, 36, 46, 56; at level I only 12, 18, 24, 30, 36 (so the upgrades are needed).
+   */
+  hallRoom: 6,
 } as const;
 
 /** How many a Safe House at `level` shelters. */

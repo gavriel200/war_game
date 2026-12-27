@@ -1,18 +1,19 @@
 /**
- * Stances (user, 2026-12-27: "stances … learned as needed"; researched at the War Tent): how a
- * soldier standing about meets enemies it sees. Aggressive (the default) chases them; Defensive
+ * Stances: how a soldier standing about meets enemies it sees. Defensive (the default; user,
+ * 2026-12-27: soldiers shouldn't run off after anything they see, "only attack when you tell them")
  * fights what comes near and walks back to its spot once the fight is over or the chase runs past
- * COMBAT.defendLeash; Hold Ground never moves and strikes only what is in reach. Orders given
- * directly (attack this, move there) are obeyed whatever the stance. See systems/combat.ts.
+ * COMBAT.defendLeash. Researched at the War Tent: Aggressive chases what it sees; Hold Ground never
+ * moves and strikes only what is in reach. Orders given directly (attack this, attack an area,
+ * move there) are obeyed whatever the stance. See systems/combat.ts.
  */
 import { UNIT_DEFS } from './config';
 import { isUnlocked } from './tech';
 import type { AttackTask, EntityId, PlayerId, Stance, Unit, UnitTask } from './types';
 import type { World } from './world';
 
-/** Whether `owner` may give `stance` (Aggressive always; the others once Stances is researched). */
+/** Whether `owner` may give `stance` (Defensive always; the others once Stances is researched). */
 export function stanceAllowed(world: World, owner: PlayerId, stance: Stance): boolean {
-  if (stance === 'aggressive' || world.players[owner]?.devUnlockAll) return true;
+  if (stance === DEFAULT_STANCE || world.players[owner]?.devUnlockAll) return true;
   return isUnlocked(world, owner, 'stances');
 }
 
@@ -21,14 +22,17 @@ export function setStance(world: World, owner: PlayerId, units: readonly Unit[],
   if (!stanceAllowed(world, owner, stance)) return;
   for (const u of units) {
     if (UNIT_DEFS[u.kind].damage <= 0) continue;
-    if (stance === 'aggressive') delete u.stance;
+    if (stance === 'defensive') delete u.stance;
     else u.stance = stance;
   }
 }
 
-/** The stance a soldier keeps (unset: aggressive). */
+/** A soldier's stance until told otherwise. */
+export const DEFAULT_STANCE = 'defensive' satisfies Stance;
+
+/** The stance a soldier keeps (unset: the default). */
 export function stanceOf(unit: Unit): Stance {
-  return unit.stance ?? 'aggressive';
+  return unit.stance ?? DEFAULT_STANCE;
 }
 
 /**

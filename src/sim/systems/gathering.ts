@@ -143,9 +143,11 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
             task.nodeId = next.id;
             task.anchor = copyVec2(next.pos);
             task.progress = 0;
-          }
+            delete task.waiting;
+          } else task.waiting = true;
           return;
         }
+        delete task.waiting;
         bump(tally.working, node.id);
         task.phase = 'harvesting';
       } else if (result === 'stuck') {

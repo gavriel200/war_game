@@ -62,7 +62,16 @@ import { buildingName, resourceName, siteName, unitKindName } from './describe';
 import { villagerName } from './names';
 
 export type ActivityKind =
-  'idle' | 'moving' | 'toWork' | 'chopping' | 'mining' | 'carrying' | 'building' | 'training' | 'fighting';
+  | 'idle'
+  | 'waiting'
+  | 'moving'
+  | 'toWork'
+  | 'chopping'
+  | 'mining'
+  | 'carrying'
+  | 'building'
+  | 'training'
+  | 'fighting';
 
 export interface Stat {
   label: string;
@@ -132,7 +141,7 @@ function stanceRow(world: World, units: readonly Unit[]): StanceRow | null {
   const current = soldiers.every((u) => stanceOf(u) === stanceOf(first)) ? stanceOf(first) : null;
   return {
     current,
-    options: (['aggressive', 'defensive', 'hold'] as const).map((stance) => {
+    options: (['defensive', 'aggressive', 'hold'] as const).map((stance) => {
       const allowed = stanceAllowed(world, first.owner, stance);
       const t = STANCE_TEXT[stance];
       return {
@@ -456,6 +465,11 @@ export function activityOf(world: World, unit: Unit): { activity: ActivityKind; 
           : { activity: 'mining', label: `Mining ${r}` };
       }
       if (task.phase === 'toDropoff') return { activity: 'carrying', label: `Carrying ${r} home` };
+      if (task.waiting)
+        return {
+          activity: 'waiting',
+          label: `Waiting for a free ${r === 'wood' ? 'tree' : 'place'} (all taken)`,
+        };
       return { activity: 'toWork', label: `Going to ${verb} ${r}` };
     }
     case 'build': {
@@ -769,7 +783,7 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
   if (building.kind === 'safeHouse')
     stats.push({ label: 'Shelters', value: `${safeHouseRoom(building.level)} people` });
   if (building.kind === 'townHall' && building.complete)
-    stats.push({ label: 'Shelters', value: `${SAFE_HOUSE.hallPerLevel * building.level} people` });
+    stats.push({ label: 'Shelters', value: `${SAFE_HOUSE.hallRoom} people` });
   for (const r of ['wood', 'stone', 'gold'] as const) {
     if (buildingCapacity(world, building, r) > 0 || building.store[r] > 0)
       stats.push({

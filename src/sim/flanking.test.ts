@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from './commands';
 import { COMBAT } from './config';
 import { hitSide } from './flanking';
-import { createTestWorld, runUntil } from './testUtils';
+import { createTestWorld, runTicks, runUntil } from './testUtils';
 import { spawnUnit } from './world';
 
 describe('flanking', () => {
@@ -36,5 +36,25 @@ describe('flanking', () => {
     const back = hitFrom(-1);
     expect(back).toBeGreaterThan(front);
     expect(back / front).toBeCloseTo(COMBAT.flank.back, 1);
+  });
+});
+
+describe('skirmish', () => {
+  it('researched, a slinger steps back from a clubman closing in, however fast it is', () => {
+    const run = (researched: boolean): number => {
+      const world = createTestWorld();
+      if (researched) world.players[0]!.techs.push('skirmish');
+      const slinger = spawnUnit(world, 'slinger', 0, { x: 0, z: 0 });
+      const club = spawnUnit(world, 'clubman', 1, { x: 4.5, z: 0 });
+      enqueueCommand(world, { type: 'attack', playerId: 0, unitIds: [slinger.id], targetId: club.id });
+      // How far it backs off (to -x) over six seconds.
+      let back = 0;
+      for (let i = 0; i < 120; i++) {
+        runTicks(world, 1);
+        back = Math.max(back, -slinger.pos.x);
+      }
+      return back;
+    };
+    expect(run(true)).toBeGreaterThan(run(false));
   });
 });

@@ -34,8 +34,8 @@ describe('the alarm bell', () => {
   });
 
   it('a Safe House holds more at each level', () => {
-    expect([1, 2, 3].map(safeHouseRoom)).toEqual([12, 20, 30]);
-    expect(safeHouseRoom(9)).toBe(30);
+    expect([1, 2, 3].map(safeHouseRoom)).toEqual([6, 8, 10]);
+    expect(safeHouseRoom(9)).toBe(10);
   });
 
   it('villagers run into the nearest Safe House with room; who does not fit goes to the hall', () => {
@@ -53,7 +53,7 @@ describe('the alarm bell', () => {
     expect(sent.filter((id) => id === hall.id)).toHaveLength(1);
   });
 
-  it('the hall shelters 8 a level; who finds no room anywhere stays out', () => {
+  it('the hall shelters 6; who finds no room anywhere stays out', () => {
     const { world, hall, worker } = town();
     const more = Array.from({ length: 10 }, (_, i) =>
       spawnUnit(world, 'worker', 0, { x: 11 + (i % 4), z: 3 + Math.floor(i / 4) }),
@@ -63,7 +63,7 @@ describe('the alarm bell', () => {
     raider.task = { kind: 'idle' };
     runTicks(world, 11);
     const inHall = [worker, ...more].filter((u) => u.task.kind === 'rest' && u.task.buildingId === hall.id);
-    expect(inHall).toHaveLength(SAFE_HOUSE.hallPerLevel * hall.level);
+    expect(inHall).toHaveLength(SAFE_HOUSE.hallRoom);
   });
 
   it('one Safe House per hall level', () => {

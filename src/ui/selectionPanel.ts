@@ -81,6 +81,8 @@ export type PanelAction =
   | { kind: 'toggleStore'; buildingId: EntityId; resource: ResourceType }
   /** Soldiers: set a guard post or a patrol (then click the spot / points). */
   | { kind: 'post'; post: 'guard' | 'patrol'; unitIds: EntityId[] }
+  /** Soldiers: attack an area (then click the spot). */
+  | { kind: 'attackArea'; unitIds: EntityId[] }
   /** Town hall: call the villagers sheltering inside out (and to work). */
   | { kind: 'callOut'; buildingId: EntityId; gather: boolean }
   /** Keep only these of the group selected (a kind chip). */
@@ -216,6 +218,12 @@ export class SelectionPanel {
             });
           break;
         }
+        case 'attackArea':
+          events.onAction({
+            kind: 'attackArea',
+            unitIds: (button.dataset['units'] ?? '').split(',').map(Number),
+          });
+          break;
         case 'post':
           events.onAction({
             kind: 'post',
@@ -454,6 +462,7 @@ function postActions(units: readonly { id: EntityId; kind: UnitKind }[], stop: s
   if (soldiers.length === 0) return `<div class="sel-actions">${stop}</div>`;
   const ids = soldiers.map((u) => u.id).join(',');
   return `<div class="sel-actions">${stop}
+    <button class="sel-action" data-action="attackArea" data-units="${ids}" ${tipAttr({ title: 'Attack area', body: 'Click a spot: they march there in formation and fight every enemy they meet on the way and round it.', hotkey: 'Z' })}>${glyph('⚔')} Attack<kbd>Z</kbd></button>
     <button class="sel-action" data-action="post" data-post="guard" data-units="${ids}" ${tipAttr({ title: 'Guard', body: 'Click a spot: they stand guard there and go for any enemy who comes near, then come back. Listed in the Rules tab.', hotkey: 'K' })}>${glyph('🛡')} Guard<kbd>K</kbd></button>
     <button class="sel-action" data-action="post" data-post="patrol" data-units="${ids}" ${tipAttr({ title: 'Patrol', body: 'Click the points of a round, right-click to finish: they walk it over and over, fighting whoever they meet. Listed in the Rules tab.', hotkey: 'J' })}>${glyph('🔁')} Patrol<kbd>J</kbd></button>
   </div>`;

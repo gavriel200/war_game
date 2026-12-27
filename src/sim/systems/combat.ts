@@ -36,7 +36,7 @@ import { atWar } from '../relations';
 import { rngFloat } from '../core/rng';
 import { dismantleBuilding } from '../dismantle';
 import { footprintDistance } from '../footprint';
-import { unitStat } from '../tech';
+import { isUnlocked, unitStat } from '../tech';
 import { terrainHeight } from '../terrain';
 import { payBounty } from '../barbarians';
 import type {
@@ -283,9 +283,11 @@ function updateAttack(world: World, unit: Unit, task: AttackTask): void {
     UNIT_DEFS[unit.kind].ranged &&
     !UNIT_DEFS[target.kind].ranged &&
     UNIT_DEFS[target.kind].damage > 0 &&
-    d < COMBAT.kite.gap &&
-    unitStat(world, target.owner, target.kind, 'speed') <
-      unitStat(world, unit.owner, unit.kind, 'speed') * COMBAT.kite.slower
+    (isUnlocked(world, unit.owner, 'skirmish')
+      ? d < COMBAT.skirmishGap
+      : d < COMBAT.kite.gap &&
+        unitStat(world, target.owner, target.kind, 'speed') <
+          unitStat(world, unit.owner, unit.kind, 'speed') * COMBAT.kite.slower)
   ) {
     const dx = unit.pos.x - target.pos.x;
     const dz = unit.pos.z - target.pos.z;

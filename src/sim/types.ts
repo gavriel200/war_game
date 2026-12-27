@@ -222,6 +222,8 @@ export interface GatherTask {
   phase: GatherPhase;
   /** Ticks spent on the current harvest cycle. */
   progress: number;
+  /** At its node, every place there taken: waiting for one (shown with an hourglass). */
+  waiting?: true;
 }
 
 /**
@@ -465,8 +467,8 @@ export interface Unit {
   gear: Gear;
   /** The formation it keeps with its group (soldiers; formations.ts); unset: none. */
   formation?: FormationKind;
-  /** Its stance when standing (unset: aggressive, chasing what it sees). */
-  stance?: 'defensive' | 'hold';
+  /** Its stance when standing (unset: defensive, stances.ts DEFAULT_STANCE). */
+  stance?: 'aggressive' | 'hold';
   /** Health left (UnitDef.hp when whole); at 0 it dies. */
   hp: number;
   /** Ticks until it can strike again. */

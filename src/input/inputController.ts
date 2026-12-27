@@ -89,6 +89,8 @@ export class InputController {
   private placingKind: BuildingKind | null = null;
   /** Setting a standing order for soldiers: click the spot (guard) or the points (patrol). */
   private postMode: { kind: 'guard' | 'patrol'; unitIds: EntityId[]; points: Vec2[] } | null = null;
+  /** Soldiers waiting for the spot to attack (Z, or the panel's Attack area): one click sends them. */
+  private attackMode: EntityId[] | null = null;
   private placingStore: ResourceType | null = null;
   /** The level the building is placed at (built straight at a researched level). */
   private placingLevel = 1;
@@ -162,6 +164,7 @@ export class InputController {
   startPost(kind: 'guard' | 'patrol', unitIds: readonly EntityId[]): void {
     if (unitIds.length === 0) return;
     this.exitPlacement();
+    this.attackMode = null;
     this.postMode = { kind, unitIds: [...unitIds], points: [] };
   }
 
@@ -174,8 +177,24 @@ export class InputController {
     return { kind: m.kind, points: m.points, cursor: cursor ? { x: cursor.x, z: cursor.z } : null };
   }
 
-  /** What to do next while setting a post (shown as the hint), or null. */
+  /**
+   * Starts an attack on an area (user, 2026-12-27: "send them to attack an area rather than someone
+   * specific"): the next click on the ground marches the soldiers there in their formation, fighting
+   * every enemy they meet on the way and round the spot.
+   */
+  startAttackArea(unitIds: readonly EntityId[]): void {
+    if (unitIds.length === 0) return;
+    this.exitPlacement();
+    this.postMode = null;
+    this.attackMode = [...unitIds];
+  }
+
+  /** What to do next while setting a post or an attack (shown as the hint), or null. */
   get postHint(): string | null {
+    if (this.attackMode) {
+      const n = this.attackMode.length;
+      return `<b>Attack area</b> · click where ${n} soldier${n === 1 ? '' : 's'} will attack, fighting all they meet · Esc to cancel`;
+    }
     const m = this.postMode;
     if (!m) return null;
     const n = m.unitIds.length;
@@ -377,6 +396,21 @@ export class InputController {
   // ---------------------------------------------------------------- handlers
 
   private onPointerDown(e: PointerEvent): void {
+    if (this.attackMode) {
+      const unitIds = this.attackMode;
+      this.attackMode = null;
+      if (e.button !== 0) return;
+      const p = this.deps.picker.ground(e.clientX, e.clientY);
+      if (!p) return;
+      this.deps.effects.movePing({ x: p.x, z: p.z });
+      this.deps.issue({
+        type: 'attackMove',
+        playerId: this.deps.playerId,
+        unitIds,
+        target: { x: p.x, z: p.z },
+      });
+      return;
+    }
     if (this.postMode) {
       if (e.button === 0) {
         const p = this.deps.picker.ground(e.clientX, e.clientY);
@@ -563,6 +597,10 @@ export class InputController {
   private onKeyDown(e: KeyboardEvent): void {
     const { selection } = this.deps;
     if (this.deps.menuOpen?.()) return;
+    if (this.attackMode) {
+      if (e.code === 'Escape') this.attackMode = null;
+      return;
+    }
     if (this.postMode) {
       if (e.code === 'Escape') this.postMode = null;
       if (e.code === 'Enter' || e.code === 'NumpadEnter') this.finishPost();
@@ -571,6 +609,15 @@ export class InputController {
     // Soldiers selected: V their next formation.
     if (e.code === 'KeyV' && !this.placingKind && !e.ctrlKey && !e.metaKey) {
       this.cycleFormation();
+      return;
+    }
+    // Soldiers selected: Z attack an area.
+    if (e.code === 'KeyZ' && !this.placingKind && !e.ctrlKey && !e.metaKey) {
+      const soldiers = selection.unitIds().filter((id) => {
+        const u = this.deps.world.units.get(id);
+        return u !== undefined && UNIT_DEFS[u.kind].damage > 0;
+      });
+      if (soldiers.length > 0) this.startAttackArea(soldiers);
       return;
     }
     // Soldiers selected: K guard a spot, J patrol.

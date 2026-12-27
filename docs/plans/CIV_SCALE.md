@@ -172,6 +172,58 @@ Read with `npm run questions -- answers`; follow-ups are on the Questions page.
     upriver is slower.
   - Questions on the page.
 
+### Fourth round (answered 2026-12-27, night)
+
+- **Stances, decided (the user left it to Claude):**
+  - Defensive is the default. A soldier fights what comes near, then goes back to its spot, so it
+    never runs off after anything it sees.
+  - Aggressive and Hold Ground are learned with Stances (War Tent II).
+  - Attacking an area is a direct order (Z, or the panel's Attack, then click): the soldiers march
+    there in formation and fight all they meet.
+  - Hold Ground under fire raises an alert. Every fight out of view gets a red minimap mark, an
+    edge arrow, a sound and an "Under attack!" banner.
+  - Workers: the bell decides, as now.
+  - Stances are set per soldier or for a selection. Still to come (follow-up on the page): making
+    a stance easy to see (stance pose, a mark, a "Hu!" sound).
+- **Special orders:** area volley, cavalry charge (stun), and spearmen bracing against riders.
+  More to come. Each is a skill button on the group, with a hotkey.
+- **Skirmish:** 5 m (built). **Shield Wall:** whoever carries a shield, a later item and look.
+- **Heroes:**
+  - One lord per town, trained at the War Tent and costly. Research or events may allow more.
+  - Each has its own special ability and more health, and can be upgraded with more abilities
+    (perhaps needing a building at a certain level).
+  - A fallen hero is gone for good; train a new one.
+  - **Look:** random among many designs, with or without a beard, long hair, different armour; on
+    a horse if you have horses; spear, sword or club. A cape and a special ring mark them out.
+- **Quarry:** a small yard at the rock's foot (crane, sledges, a shed) where miners drop stone.
+  **Cart:** the flow is confirmed.
+- **Safe House room (built):**
+  - The hall shelters 6. A Safe House shelters 6, then 8, then 10 when upgraded, and costs 150
+    wood and 60 stone.
+  - Fully built and upgraded, that is about all the non-fighters at every hall level.
+  - The waiting worker shows an hourglass (built).
+- **Food:**
+  - At or above what the town needs, it grows.
+  - Below, it is unhappy; far below, very unhappy; at the extreme, people die.
+  - Only mercenaries will cost gold, later.
+- **Declared battles:**
+  - Proposed through diplomacy, when declaring war or already at war, for an open field or a
+    siege of a town.
+  - Once accepted, an area and where each side may stand until it starts.
+  - Attacking there or elsewhere while both sides prepare costs credibility and fame with
+    everyone; allies are disappointed.
+  - You can ask allies for help.
+  - At stake: a town, gold and so on.
+  - Afterwards, surrender, a pause in the war, or go on; the loser loses credibility.
+  - Refusing costs some credibility, and disappoints allies at war with them.
+- **Ships:**
+  - Built at a shipyard on the shore.
+  - Levels of ships for transport, war and trade. Fishing is a separate thing.
+  - River current: slower upstream, faster downstream. At sea, the wind decides.
+  - Dug water is still.
+  - After many towns and diplomacy.
+- **Metals:** copper, tin and bronze, iron, steel; silver and gold apart.
+
 ## 1. Town population and happiness (like Civ 5)
 
 **Proposal.** Each town has a **population** (its citizens: the small town of houses that grows

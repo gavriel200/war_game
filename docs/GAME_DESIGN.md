@@ -42,7 +42,10 @@ gathering is automated so the player thinks about empire, not micro.
 | Raids | On in a new game (Rules tab turns them off; `?raids=0`): gentle first, growing with time. The first band (2 clubmen) sets out from the raiders' village at a random moment 38–44 minutes in, a few minutes after the best play (the militia bot) has 3 fighters, so there is slack to choose a build; bands grow 2, 3, 4, 5, 7, 9 … 18 and come every 7–10 minutes at first, 45 s sooner each wave, down to 4–5½; slingers from wave 3, spearmen from 4. They march on the town hall. Burn the village hall to end the raids | `RAIDS`, `systems/raids.ts` |
 | Alarm bell | A rule (Rules tab): Off, Near the town (enemy fighters within 18 m of any of your buildings) or Far out (36 m). When it rings, workers, miners and builders out of doors run into the nearest town hall; 6 s after the last enemy has gone the all-clear sends each back to the job it left. Soldiers and scouts never shelter. On (near) by default, but only once **Alarm Bell** is researched at the War Tent (Warcraft at the hall opens the tent); the horn (C) and the call to arms need **War Horn** there too (user, 2026-12-27) | `ALARM`, `systems/alarm.ts` |
 | Formations | Two or more soldiers take a formation (panel row, or V): **Line** (fighters in front, throwers behind, riders on the wings), **Column** (two abreast), **Loose** (twice as spread), **Square** (hollow, throwers inside) and **Wedge** (riders at the point), each researched at the War Tent. Ordered on, they keep their slots, march at the slowest one's pace and, arrived, turn to face as ordered; a right-click faces the way they march, a right-drag draws the front (where, how wide, which way) | `formations.ts`, `FORMATION_SPACING` |
-| Stances | Soldiers (panel row, after Stances at the War Tent): **Aggressive** (default: chase what they see), **Defensive** (fight what comes near, break off a chase beyond 10 m, walk back to their spot), **Hold Ground** (never move; strike only what is in reach, no stepping back to reload). Direct orders are obeyed whatever the stance | `stances.ts`, `COMBAT.defendLeash` |
+| Stances | Soldiers (panel row): **Defensive** (the default: fight what comes near, break off a chase beyond 10 m, walk back to their spot). After Stances (War Tent II): **Aggressive** (chase what they see) and **Hold Ground** (never move; strike only what is in reach, no stepping back to reload). Direct orders are obeyed whatever the stance | `stances.ts`, `COMBAT.defendLeash` |
+| Attack area | Soldiers selected: **Attack** (Z) then click the ground: they march there in their formation, fighting every enemy they meet on the way and round it | `attackMove` command |
+| Skirmish | Researched (War Tent III): slingers and javelin men step back from any hand-to-hand fighter within 5 m while readying the next throw, however fast it is (before it, only from clearly slower chasers within 3.5 m) | `COMBAT.skirmishGap` |
+| Alerts | A fight, breach or loss out of view: red on the minimap, an arrow at the screen edge (click to go there), and once per spot an "Under attack!" banner with the alert sound | `ui/alerts.ts` |
 | Flanking | Always on: a blow landing on a soldier's side does 25 % more, on its back 50 % more (within 60° of where it faces counts as front). A soldier faces the foe it fights, its formation's facing, or the way it walks; one that is hit turns on its attacker, so flanking pays mostly against a held line or someone busy with another foe | `flanking.ts`, `COMBAT.flank` |
 | Call to arms | The war horn (C or the Horn button): soldiers on posts, on patrol or idle answer, nearest the enemy first and only until they are 1.5x its strength (more if the band grows); with nobody near they gather at the hall. Again, or the all-clear, sends them back to their posts. The Rules tab's call-to-arms setting does the same when the bell rings. Scouts out and about shelter with the villagers |
 | Wall-walk guards | Soldiers right-clicked onto your wall-walk (wall-walk tier and up) climb from their side and stand along it 1.3 m apart: throwers shoot from its 2.2 m height, hand-to-hand guards strike anyone at its foot; a breach under a guard brings it down |
@@ -82,9 +85,10 @@ time ahead of the houses.
   locked until you rebuild it.
 - Out of sight, the map shows what you last saw there (trees cut since still stand in memory).
 - Save game / Load game in the menu, F6 quick save, autosave every 3 minutes.
-- A site is built only once every material is in. A Safe House (120 wood, 1400 health; one per
-  hall level) shelters 12 villagers when the bell rings, 20 and 30 when upgraded; the hall shelters
-  8 per hall level; who finds no room stays out.
+- A site is built only once every material is in. A Safe House (150 wood and 60 stone, 1400 health; one per
+  hall level) shelters 6 villagers when the bell rings, 8 and 10 when upgraded; the hall shelters 6;
+  who finds no room stays out. Fully built and upgraded, that is room for about all of a town's
+  non-fighters at every hall level (soldiers don't shelter).
 
 ## Units and counters
 

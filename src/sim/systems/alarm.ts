@@ -255,13 +255,13 @@ function nearestShelter(world: World, unit: Unit, taken: Map<number, number>): B
   return nearestHall(world, unit, taken);
 }
 
-/** The nearest finished town hall of the unit's owner with room (SAFE_HOUSE.hallPerLevel a level). */
+/** The nearest finished town hall of the unit's owner with room (SAFE_HOUSE.hallRoom). */
 function nearestHall(world: World, unit: Unit, taken: Map<number, number>): Building | undefined {
   let best: Building | undefined;
   let bestSq = Infinity;
   for (const b of world.buildings.values()) {
     if (b.owner !== unit.owner || b.kind !== 'townHall' || !b.complete) continue;
-    if ((taken.get(b.id) ?? 0) >= SAFE_HOUSE.hallPerLevel * b.level) continue;
+    if ((taken.get(b.id) ?? 0) >= SAFE_HOUSE.hallRoom) continue;
     const d = distanceSq(b.pos, unit.pos);
     if (d < bestSq) {
       best = b;

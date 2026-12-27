@@ -24,23 +24,29 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
   them at hall III). Formations done: all five researched at the tent (Line first); V cycles; a
   right-drag draws the front; the group keeps the slowest pace and faces the drawn way on arrival.
   War Tent levels I–V (bigger plot) with the War Camp look in the lab. Stances done (Aggressive,
-  Defensive, Hold Ground). Flanking done (always on: side +25 %, back +50 %). Next (answers of 2026-12-27,
-  evening): skirmish (researched), Shield Wall as a sixth formation, area volley for archers; no
-  morale and no Drilled Ranks for now. War Tent levels each open more topics
-- [~] Mountain Rock: huge, slow stone source on the hills: four looks in the lab (each in four
-  stages as it is mined; Granite Hill, round 2, in eight); in the game once picked (5,000 stone, half speed, 8 miners, 2–4 on
-  high ground)
-- [~] Cart: carries 200 of anything, horse upgrade; settler cart founds towns. Four looks in the lab
-  (Hand Wagon, Tumbrel, Covered Wagon, Rack Wain) and round 2's Freight Wagon (Tumbrel + Covered
-  Wagon, four wheels, a driver's bench with a backrest); built once picked
+  Defensive, Hold Ground). Flanking done (always on: side +25 %, back +50 %). Skirmish done (War Tent III, 5 m).
+  Defensive is now the default stance (Aggressive and Hold Ground researched); attack an area (Z);
+  War Tent levels open topics (II Column, Stances; III Loose, Skirmish; IV Square, Wedge). Next:
+  Shield Wall (a sixth formation, for shield carriers: a later item), special orders as skill
+  buttons with hotkeys (area volley, cavalry charge with stun, spearmen brace), a stance shown at a
+  glance (pose, mark, shout: questions out). No morale and no Drilled Ranks for now
+- [ ] Mountain Rock (Granite Hill picked): into the game with a **Quarry** (a yard at its foot:
+      crane, sledges, a shed; lab looks first), ordinary miners, 5,000 stone, used up = bare ground (5,000 stone, half speed, 8 miners, 2–4 on
+      high ground)
+- [ ] Cart (Freight Wagon picked): into the game: carries 200 of anything, horse upgrade; settler
+      cart founds towns
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first: a tall bow
       and a quiver of white-fletched arrows; arrows never run out; fire arrows = more damage)
 - [ ] Quarry: a building needed before miners work a Mountain Rock (lab looks first)
 - [ ] Cart flow: set what to take, workers bring it to the cart, assign one or two pullers (one is
       slower)
 - [ ] Roads: every unit gets the same speed bonus on them
-- [ ] A worker waiting for a free tree or deposit shows an icon over them
-- [ ] Heroes with abilities that help fighters (horn bonus…), instead of morale (questions out)
+- [x] A worker waiting for a free tree or deposit shows an hourglass over them
+- [x] Safe House room worked out: the hall 6, a Safe House 6 → 8 → 10 (150 wood, 60 stone): all
+      the non-fighters at every hall level once built and upgraded
+- [x] "Under attack!" banner and sound for fights out of view (with the minimap mark and arrow)
+- [ ] Heroes: one lord per town, trained at the War Tent, own ability, more health, upgradable;
+      gone when killed; many random looks (a kit of faces, hair, armour, capes; lab first)
 - [ ] Upkeep: buildings taking wood/stone/gold per minute; net income in the top bar
 - [ ] Town population and happiness (Civ 5 style), happiness buildings
 - [ ] Many towns: charter research, where a town may stand, land borders, conquest, per-town limits
@@ -421,10 +427,8 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Questions page: 27 new questions (stances explained, tactics and special orders, heroes,
-      Quarry and cart, Safe House room, food as a balance, declared battles, ships, metals)
-- [ ] Lab pick: **Mountain Rock** (Granite Hill: eight mining steps, ends as bare ground)
-- [ ] Lab pick: **Cart** (Freight Wagon without the front part; all carts' pulling gear joined)
+- [ ] Questions page: 20 new questions (check what was just built, seeing a stance, more special
+      orders, heroes' abilities and looks, Quarry and cart, food, declared battles, ships)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 
 - [ ] Lab review (thirteenth batch): Place Sounds (fights blow by blow: try Club, Spear, Sling,
