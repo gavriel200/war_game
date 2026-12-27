@@ -16,6 +16,7 @@ import type { Vec2 } from '../core/vec2';
 import { isInside, type World } from '../world';
 import { callOut } from './posts';
 import { atWar } from '../relations';
+import { isUnlocked } from '../tech';
 
 /** The bell listens this often (ticks). */
 const ALARM_CHECK = 10;
@@ -23,7 +24,12 @@ const ALARM_CHECK = 10;
 export function alarmSystem(world: World): void {
   if (world.tick % ALARM_CHECK !== 0) return;
   for (const player of world.players) {
-    if (player.alarm === 'off') {
+    // The bell and the horn are researched at the War Tent (user, 2026-12-27): no bell, no
+    // sheltering; no horn, no call to arms.
+    const hasBell = isUnlocked(world, player.id, 'alarmBell');
+    const hasHorn = isUnlocked(world, player.id, 'warHorn');
+    if (!hasHorn) player.horn = false;
+    if (player.alarm === 'off' || !hasBell) {
       if (player.alarmQuiet >= 0) allClear(world, player);
       // The horn still calls soldiers on the enemy as it grows (no bell, no sheltering).
       if (player.horn) {
@@ -38,7 +44,7 @@ export function alarmSystem(world: World): void {
     if (near) {
       if (!ringing) ring(world, player);
       player.alarmQuiet = 0;
-      if (player.rally !== 'off' || player.horn) callToArms(world, player, near);
+      if ((player.rally !== 'off' && hasHorn) || player.horn) callToArms(world, player, near);
     } else if (ringing) {
       player.alarmQuiet += ALARM_CHECK;
       if (player.alarmQuiet >= secondsToTicks(ALARM.clearSeconds)) allClear(world, player);

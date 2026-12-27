@@ -54,6 +54,10 @@ export type Unlock =
   | 'warehouse'
   | 'packHorses'
   | 'riding'
+  /** Tactics (user, 2026-12-27): the War Tent, then the alarm bell and the war horn learned there. */
+  | 'warTent'
+  | 'alarmBell'
+  | 'warHorn'
   /** Building levels II–V, for every kind of building (Builder's Yard research). */
   | 'levelII'
   | 'levelIII'
@@ -87,7 +91,8 @@ export type TechBranch =
   | 'learning'
   | 'melee'
   | 'ranged'
-  | 'horses';
+  | 'horses'
+  | 'tactics';
 
 export interface TechDef {
   name: string;
@@ -107,6 +112,9 @@ export interface TechDef {
 }
 
 export type TechId =
+  | 'warcraft'
+  | 'alarmBell'
+  | 'warHorn'
   | 'dirtRoads'
   | 'scouting'
   | 'falconry'
@@ -181,6 +189,7 @@ export const BRANCHES: readonly { id: TechBranch; name: string; at: BuildingKind
   { id: 'melee', name: 'Training Yard', at: 'trainingYard' },
   { id: 'ranged', name: 'Throwing Range', at: 'throwingRange' },
   { id: 'horses', name: 'Horse Ranch', at: 'ranch' },
+  { id: 'tactics', name: 'War Tent', at: 'warTent' },
 ];
 
 /** The kind of building where `tech` is studied. */
@@ -320,6 +329,19 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     effects: [{ kind: 'population', building: 'townHall', add: 6 }],
   },
 
+  // Tactics (user, 2026-12-27: "the alarm/horn/ready unit should also be researched under tactics";
+  // a War Tent; the bell and horn locked until researched). Cheap and early, so a town can have its
+  // bell well before the first raid.
+  warcraft: {
+    name: 'Warcraft',
+    description:
+      'Build a War Tent: tactics are learned there, first the alarm bell and the war horn, later formations.',
+    branch: 'civic',
+    cost: { wood: 60 },
+    seconds: 40,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'warTent' }],
+  },
   militia: {
     name: 'Militia',
     description:
@@ -803,6 +825,28 @@ export const TECH_DEFS: Record<TechId, TechDef> = {
     seconds: 150,
     requires: [],
     effects: [{ kind: 'playerStat', stat: 'ranchRoom', add: 4 }],
+  },
+
+  // ---------------------------------------------------------------- tactics (war tent)
+  alarmBell: {
+    name: 'Alarm Bell',
+    description:
+      'The town bell: when enemy fighters come near, it rings and villagers out of doors run to shelter (the Rules tab sets how near).',
+    branch: 'tactics',
+    cost: { wood: 60 },
+    seconds: 45,
+    requires: [],
+    effects: [{ kind: 'unlock', what: 'alarmBell' }],
+  },
+  warHorn: {
+    name: 'War Horn',
+    description:
+      'Blow the horn (C) to send soldiers on posts and idle at the enemy, and the call to arms: the bell sends them on its own.',
+    branch: 'tactics',
+    cost: { wood: 100 },
+    seconds: 60,
+    requires: ['alarmBell'],
+    effects: [{ kind: 'unlock', what: 'warHorn' }],
   },
 
   // ---------------------------------------------------------------- learning (scriptorium): general

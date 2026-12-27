@@ -36,6 +36,7 @@ import { RUIN_STYLES } from '../render/catalog/ruins';
 import { MARKET_VARIANTS } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
+import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
@@ -917,6 +918,11 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         group.add(m.root);
       });
       return showcase(s, group, 6, 0.55);
+    }
+    case 'warTent': {
+      const group = new Group();
+      group.add(resolveVariant(WAR_TENT_VARIANTS, variantId).build(0x3a6fd8));
+      return showcase(s, group, 6.5, 0.55);
     }
     case 'barbarianCamp': {
       // Three camps from poor to rich: the heap grows with what it holds.

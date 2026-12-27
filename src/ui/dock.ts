@@ -173,7 +173,8 @@ export interface DockState {
   /** Standing rules and who they are for (Rules tab). */
   rules: RulesView;
   /** The war horn (call to arms): blown or not, and how many soldiers answered. */
-  horn: { on: boolean; called: number };
+  /** `learned`: War Horn researched at the War Tent (the button is locked before). */
+  horn: { on: boolean; called: number; learned: boolean };
   /**
    * Building kinds with a picture of their picked model ready (render/buildingPictures.ts): the
    * card shows it (CSS class `pic-<kind>`, set by the game) instead of the drawn icon.
@@ -207,6 +208,7 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   watchtower: workshopIcon,
   ranch: workshopIcon,
   safeHouse: workshopIcon,
+  warTent: workshopIcon,
 };
 
 const DEV_GIFTS: readonly { label: string; resources: Cost }[] = [
@@ -310,6 +312,7 @@ export class Dock {
     this.foot = q('.menu-foot');
     this.tabs.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('[data-horn]')) {
+        if (!(this.lastState?.horn.learned ?? false)) return;
         this.events.onHorn(!(this.lastState?.horn.on ?? false));
         return;
       }
@@ -388,6 +391,7 @@ export class Dock {
     const horn = this.tabs.querySelector<HTMLElement>('[data-horn]');
     if (horn) {
       horn.classList.toggle('on', state.horn.on);
+      horn.classList.toggle('locked', !state.horn.learned);
       const text = state.horn.on ? `${state.horn.called} out` : '';
       let badge = horn.querySelector<HTMLElement>('.dock-badge');
       if (!badge) {
@@ -678,12 +682,14 @@ function neighboursHtml(v: RulesView): string {
 function alarmHtml(v: RulesView): string {
   const a = v.alarm;
   const chip = (mode: AlarmMode, label: string): string =>
-    `<button class="menu-level ${a.mode === mode ? 'on' : 'off'}" data-alarm="${mode}">${label}</button>`;
-  const note = a.ringing
-    ? `<b>Ringing now:</b> ${a.sheltered} sent inside; they go back to work at the all-clear.`
-    : a.mode === 'off'
-      ? 'No bell: villagers keep working whatever comes.'
-      : `Rings when enemy fighters come within ${ALARM.radius[a.mode]} m of your buildings. Workers, miners and builders run into the town hall and go back to their jobs ${ALARM.clearSeconds} s after the last enemy has gone.`;
+    `<button class="menu-level ${a.mode === mode ? 'on' : 'off'}" data-alarm="${mode}" ${a.learned ? '' : 'disabled'}>${label}</button>`;
+  const note = !a.learned
+    ? 'Not learned yet: research <b>Warcraft</b> at the town hall, build a <b>War Tent</b> and research <b>Alarm Bell</b> there.'
+    : a.ringing
+      ? `<b>Ringing now:</b> ${a.sheltered} sent inside; they go back to work at the all-clear.`
+      : a.mode === 'off'
+        ? 'No bell: villagers keep working whatever comes.'
+        : `Rings when enemy fighters come within ${ALARM.radius[a.mode]} m of your buildings. Workers, miners and builders run into the town hall and go back to their jobs ${ALARM.clearSeconds} s after the last enemy has gone.`;
   return `<div class="menu-group"><div class="menu-group-title">Alarm bell</div>
     <div class="rule-row"><span class="rule-label">When raiders come near<small>${note}</small></span><span class="rule-buttons">${chip('off', 'Off')}${chip('near', 'Near the town')}${chip('far', 'Far out')}</span></div>
   </div>`;

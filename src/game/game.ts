@@ -76,6 +76,7 @@ import {
   bestBuildingLevel,
   buildableLevel,
   canBuild,
+  isUnlocked,
   researchedAt,
   TECH_DEFS,
   TECH_IDS,
@@ -215,6 +216,7 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
     'Send a worker to wrangle wild horses; two or more horses breed. Horses make pack horses and riders.',
   watchtower: 'Post throwers inside (right-click it with them): they shoot from the top and reach further.',
   safeHouse: 'Your villagers run in here when the bell rings (12 each), safe behind very strong walls.',
+  warTent: 'Tactics are learned here: the alarm bell and the war horn first.',
 };
 
 /** What the Build tab offers, and whether the player can afford each (one card per store kind). */
@@ -940,6 +942,10 @@ export class Game {
 
   /** Entry point for all player/AI actions into the simulation. */
   issue(command: Command): void {
+    if (command.type === 'soundHorn' && command.on && !isUnlocked(this.world, command.playerId, 'warHorn')) {
+      this.hud.notify('No war horn yet: research War Horn at the War Tent', 'info');
+      return;
+    }
     enqueueCommand(this.world, command);
     this.hudModelsAge = Infinity; // show its effect on the next frame
     // An order heard: a click; the war horn its own call.
@@ -1819,6 +1825,7 @@ export class Game {
       horn: {
         on: this.world.players[LOCAL_PLAYER]?.horn ?? false,
         called: this.world.players[LOCAL_PLAYER]?.called.length ?? 0,
+        learned: isUnlocked(this.world, LOCAL_PLAYER, 'warHorn'),
       },
       pictures: this.pictured,
       route: this.route,

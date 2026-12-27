@@ -19,7 +19,9 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Weapon range apart from sight, more from high ground: already in the sim; soldiers' cards now
       show Damage, Range and Sight
 - [x] Repository pushed to GitHub (`origin`, gavriel200/war_game)
-- [ ] Tactics research field (War Tent?) with the Alarm Horn researched there; formations (line with
+- [~] Tactics: War Tent (Warcraft at the hall, 3 looks in the lab), Tactics field with Alarm Bell and
+      War Horn (the bell, the horn and the call to arms locked until researched; the scripted town learns
+      them at hall III). Next: formations; formations (line with
       ranged behind, loose, square, wedge, column), facing by right-drag, stances
 - [ ] Mountain Rock: huge, slow stone source on the hills (lab options first)
 - [ ] Cart: carries 200 of anything, horse upgrade (lab options first); settler cart founds towns
@@ -384,6 +386,7 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 - [ ] **Questions page** (`/questions.html`): 11 follow-ups (2026-12-27) on citizens, gold, food
       areas, revolts, work limits, Safe Houses, which formations need research, the early bell,
       riders losing horses, spikes, shaping the land
+- [ ] Lab pick: **War Tent** (new: Command Pavilion, Campaign Tent, Field Lodge)
 - [ ] Lab pick: **Safe House** (new: Stone Strongroom, Log Blockhouse, Earth Refuge)
 - [ ] Town hall front flicker: still there after the people-switch fix? If so, where exactly
 

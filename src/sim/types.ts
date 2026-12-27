@@ -85,7 +85,9 @@ export type BuildingKind =
   /** A watchtower: throwers posted inside shoot from its height. */
   | 'watchtower'
   /** A Safe House: villagers run inside when the bell rings; very strong (sim/systems/alarm.ts). */
-  | 'safeHouse';
+  | 'safeHouse'
+  /** The War Tent: tactics are researched there (the alarm bell, the war horn, formations). */
+  | 'warTent';
 
 /** A finished line structure that needs drawing as its own shape (fences). */
 /** A finished line structure's segment: fences (drawn as panels) and trenches (their dug shape). */

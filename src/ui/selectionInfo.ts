@@ -603,6 +603,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
     'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
   safeHouse:
     'When the bell rings, villagers run into the nearest Safe House with room (12 each) instead of the hall, and stay there until the all-clear. Very strong walls keep them safe.',
+  warTent:
+    'Tactics are researched here: first the Alarm Bell (villagers run to shelter when enemies come near), then the War Horn (C sends your soldiers at the enemy; the call to arms). Formations come later.',
 };
 
 /**

@@ -9,6 +9,7 @@ import { RUIN_STYLES } from './ruins';
 import { MARKET_VARIANTS } from './markets';
 import { BARBARIAN_CAMP_VARIANTS } from './barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from './safeHouses';
+import { WAR_TENT_VARIANTS } from './warTents';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from './sounds';
 import { FENCE_STYLES } from './fences';
 import { FORESTER_VARIANTS } from './foresters';
@@ -277,6 +278,13 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New (your note: "a place for the people to run when there is an attack, with a lot of health so it guards the people"): when the bell rings, villagers run into the nearest Safe House with room (12 each) and stay until the all-clear. Left: empty; right: people sheltering inside (door barred, slits lit). Until you pick, the first option stands in the game.',
     variants: SAFE_HOUSE_VARIANTS,
+  },
+  {
+    id: 'warTent',
+    label: 'War Tent',
+    description:
+      'New (your answers: tactics are researched at "a new building: War Tent"; the alarm bell and the war horn are learned there first, formations later). Each carries the town’s bell on a frame and a horn on a post. Until you pick, the first option stands in the game.',
+    variants: WAR_TENT_VARIANTS,
   },
   {
     id: 'music',

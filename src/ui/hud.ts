@@ -61,7 +61,7 @@ export interface HudState {
   forestRules: ForestRules;
   rules: RulesView;
   /** The war horn: blown or not, and how many soldiers answered. */
-  horn: { on: boolean; called: number };
+  horn: { on: boolean; called: number; learned: boolean };
   /** Control groups that have units (number and size). */
   groups: readonly { n: number; count: number }[];
 }

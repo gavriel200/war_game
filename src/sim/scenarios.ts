@@ -8,6 +8,7 @@
  *
  * Played in steps (`advance`) so a page can show progress meanwhile.
  */
+import { isUnlocked } from './tech';
 import { createWoodAgeBot, think, type WoodAgeBot } from './ai/woodAgeBot';
 import { enqueueCommand } from './commands';
 import { secondsToTicks, UNIT_DEFS } from './config';
@@ -62,13 +63,14 @@ export const SCENARIOS: readonly ScenarioDef[] = [
     id: 'militia',
     name: 'Militia',
     description:
-      'Town hall III with a Training Yard and a Throwing Range: clubmen, spearmen and slingers ready (try the Dev tab: Raiders).',
+      'Town hall III with a Training Yard, a Throwing Range and a War Tent: clubmen, spearmen and slingers ready, the bell and horn learned (try the Dev tab: Raiders).',
     minutes: 36,
     militia: true,
     done: (bot, world) => {
       if (bot.milestones.hallLevel3 === undefined) return false;
       const soldiers = [...world.units.values()].filter((u) => u.owner === bot.player);
-      return militiaReady(soldiers);
+      // The bell and horn learned at the War Tent (user, 2026-12-27: locked until researched).
+      return militiaReady(soldiers) && isUnlocked(world, bot.player, 'warHorn');
     },
   },
   {
@@ -82,7 +84,8 @@ export const SCENARIOS: readonly ScenarioDef[] = [
     done: (bot, world) => {
       if (bot.milestones.hallLevel3 === undefined) return false;
       const soldiers = [...world.units.values()].filter((u) => u.owner === bot.player);
-      return militiaReady(soldiers);
+      // The bell and horn learned at the War Tent (user, 2026-12-27: locked until researched).
+      return militiaReady(soldiers) && isUnlocked(world, bot.player, 'warHorn');
     },
   },
   {

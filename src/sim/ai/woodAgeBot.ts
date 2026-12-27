@@ -178,7 +178,15 @@ export function createWoodAgeBot(
 }
 
 /** Militia topics, studied first once the hall is at III (militia bots only). */
-const MILITIA_TOPICS: readonly TechId[] = ['militia', 'throwers', 'spears'];
+// The bell and horn come from the War Tent (Warcraft at the hall, then its two topics).
+const MILITIA_TOPICS: readonly TechId[] = [
+  'warcraft',
+  'alarmBell',
+  'militia',
+  'throwers',
+  'spears',
+  'warHorn',
+];
 
 /** Looks at the world and returns this second's orders (call about once a second). */
 export function think(bot: WoodAgeBot, world: World): Command[] {
@@ -261,6 +269,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     else if (hall.level >= 3 && want('forester'))
       place('forester', hall.pos, 2, undefined, lodgeSpot(world, me, hall), true);
     else if (hall.level >= 3 && want('wallwright')) place('wallwright', hall.pos, 2);
+    // The War Tent first: the bell keeps villagers alive while the militia is raised.
+    else if (bot.militia && hall.level >= 3 && want('warTent')) place('warTent', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('trainingYard')) place('trainingYard', hall.pos, 2);
     else if (bot.militia && hall.level >= 3 && want('throwingRange')) place('throwingRange', hall.pos, 2);
     // An attacking town outgrows one yard's room (soldiers live at their halls): up to three.

@@ -321,6 +321,8 @@ export class WorldView {
           sheltering = inside;
         });
       }
+      case 'warTent':
+        return new ConstructionView(building, world, this.design.warTent.build(team), team);
       case 'townHall':
         return new TownHallView(
           building,
