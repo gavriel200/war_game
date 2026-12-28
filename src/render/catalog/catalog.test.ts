@@ -17,6 +17,7 @@ import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
 import { CATALOG } from './index';
 import { QUARRY_VARIANTS } from './quarries';
+import { ARCHER_VARIANTS, BAGPIPER_VARIANTS, BANNER_BEARER_VARIANTS, SHIELD_LOOK_VARIANTS } from './newUnits';
 import { HAWK_VARIANTS } from './hawks';
 import { FAR_FIGURE_STYLES, FAR_ROLES } from './farFigures';
 import { MOUNTAIN_STYLES } from './mountains';
@@ -198,6 +199,19 @@ describe('fallen trees', () => {
 });
 
 describe('catalog', () => {
+  it('builds every new unit look, each standing about a man high and posing', () => {
+    const looks = [
+      ...[...ARCHER_VARIANTS, ...BANNER_BEARER_VARIANTS, ...BAGPIPER_VARIANTS].map((v) => v.build(0x3a6fd8)),
+      ...SHIELD_LOOK_VARIANTS.flatMap((v) => [v.build(0x3a6fd8, 'spearman'), v.build(0x3a6fd8, 'clubman')]),
+    ];
+    for (const look of looks) {
+      look.pose(1.2);
+      const box = new Box3().setFromObject(look.human.root);
+      expect(box.max.y).toBeGreaterThan(1.4);
+      expect(box.max.y).toBeLessThan(4);
+    }
+  });
+
   it('builds every quarry on its plot, its stock growing as it fills', () => {
     for (const v of QUARRY_VARIANTS) {
       const model = v.build(0x3a6fd8);

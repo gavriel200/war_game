@@ -41,8 +41,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       says only "You are under attack!"; the welcome card pauses; Help: links to buildings and
       tabs, a search box; first-time tips; a "Help for new players" setting
 - [ ] Help: short how-to moments (like the lab's) in the Guide (user picked it; later)
-- [ ] Banner bearer (one per War Tent level, +10 % hits round them) and bagpiper (+10 % speed round
-      them): new units, looks in the lab first
+- [~] Banner bearer (one per War Tent level, +10 % hits round them) and bagpiper (+10 % speed round
+  them): new units; looks in the lab (2026-12-29), into the game once picked
 - [ ] Shields: shield-carrying spearmen and clubmen as another choice (dearer, slower to train);
       plain ones walk faster, have less health and cost less (user, 2026-12-28; numbers asked)
 - [ ] Special orders: no hotkeys for now, chosen from a menu for the selected units (user,
@@ -452,6 +452,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
+- [ ] Lab (2026-12-29): pick an **Archer**, a **Banner Bearer**, a **Bagpiper** and a **Shield
+      Carriers** look (new: each card shows them at it: drawing and loosing, the standard swaying,
+      piping, on guard); the units go into the game once picked
 - [ ] Lab (2026-12-29): pick a **Quarry** (new: Jib Crane Yard, Masons' Lodge, Slipway Yard, Stone
       Pound; ▶ In the game opens the quarry scenario); the first lab round made by the rules of
       [LAB_LESSONS.md](../art/LAB_LESSONS.md)
