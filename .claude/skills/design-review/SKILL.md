@@ -32,6 +32,10 @@ git switch -c design/<short-name>
 
 ## 3. Implement, category by category
 
+First read `docs/art/LAB_LESSONS.md`: every note the user has ever written, as rules. Each
+change and each new option must pass it (the element, room, real growth across levels, no reused
+props, no clipping, working people, no flags or numbers…).
+
 Decide per request (see `docs/DESIGN_WORKFLOW.md`):
 
 - **Approved pick + small tweak** ("taller trunk", "more texture", a bug like
@@ -55,6 +59,9 @@ what's off before moving on. Say honestly what you could and couldn't verify
 (animation is best judged live).
 
 ## 5. Clean the slate: archive what you handled
+
+If a note teaches something new (not already a rule in `docs/art/LAB_LESSONS.md`), add it there
+with its category before archiving.
 
 For **every category whose notes you acted on**:
 
