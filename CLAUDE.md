@@ -29,6 +29,10 @@ Read these before changing code:
   Its one-page summary for modelling (prompt, palette, sizes, a signature per building):
   [docs/art/STYLE_PROMPT.md](docs/art/STYLE_PROMPT.md); look at the reference pictures again
   when making a building or a person of that kind.
+- [docs/art/LAB_LESSONS.md](docs/art/LAB_LESSONS.md): **every note the user ever wrote in the lab,
+  as rules** (find the element, bigger, real growth across levels, no reused props, nothing
+  clips, working people not cubes, no flags or numbers, weapons held right, not a web page…).
+  **Check every new option and game design against it before showing it;** add what new notes teach.
 
 ## ⚠ The user chooses every look: options first
 

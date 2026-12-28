@@ -4,7 +4,8 @@ What the game should look like and how to get there. Read this before any visual
 terrain, effects, UI look); the user's reference pictures are in
 [docs/art/references/](art/references/README.md). The style in one pasteable prompt, with the palette,
 sizes and a signature for each building: [docs/art/STYLE_PROMPT.md](art/STYLE_PROMPT.md). Every new look still goes to the Design Lab as
-options first ([DESIGN_WORKFLOW.md](DESIGN_WORKFLOW.md)); this guide says what good options are.
+options first ([DESIGN_WORKFLOW.md](DESIGN_WORKFLOW.md)); this guide says what good options are, and
+[art/LAB_LESSONS.md](art/LAB_LESSONS.md) says what the user's lab notes have asked for again and again.
 
 ## The target in one line
 
