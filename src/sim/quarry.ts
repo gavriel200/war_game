@@ -1,0 +1,211 @@
+/**
+ * Mountain Rocks and Quarries (user, 2026-12-27/28 answers). A Mountain Rock is a hill of stone
+ * (5,000) on high ground, mined at half speed by up to 8 miners, and only once a Quarry stands by
+ * it ("it requires the quarry to be built beforehand"). Its miners leave their stone in the
+ * Quarry's yard, where it stays (no limit) until it is carried to town: by workers sent to the
+ * Quarry at any time, or by the miners themselves once the rock is used up ("by default miners
+ * will keep mining until the quarry is empty; when it is, they start taking it"). A used-up rock
+ * leaves nothing to take.
+ *
+ * The yard's stone is a pile (a resource node with `yardOf`) that never rots and that nobody
+ * takes by themselves unless sent there, so gathering, carrying and the drop-off at the stores
+ * all work as for any pile.
+ */
+import { QUARRY, RESOURCE_NODE_DEFS } from './config';
+import { rngInt, rngRange } from './core/rng';
+import { distanceSq, type Vec2 } from './core/vec2';
+import { turnPoint } from './footprint';
+import { goodGround } from './placement';
+import { terrainHeight, terrainSlope } from './terrain';
+import type { Building, PlayerId, ResourceNode } from './types';
+import { checkPlacement } from './buildingPlacement';
+import { createGatherTask } from './systems/gathering';
+import { removeResourceNode, spawnBuilding, spawnResourceNode, type World } from './world';
+
+export function isMountainRock(node: ResourceNode): boolean {
+  return node.kind === 'mountainRock';
+}
+
+/** A Quarry yard's stone (taken only when sent there). */
+export function isYard(node: ResourceNode): boolean {
+  return node.yardOf !== undefined;
+}
+
+/** `owner`'s finished Quarry working `rock`, if any. */
+export function quarryOf(world: World, owner: PlayerId, rock: ResourceNode): Building | undefined {
+  for (const b of world.buildings.values())
+    if (b.kind === 'quarry' && b.owner === owner && b.complete && b.rockId === rock.id) return b;
+  return undefined;
+}
+
+/** Whether `owner`'s people may mine `node` now (a Mountain Rock needs their Quarry by it). */
+export function minable(world: World, owner: PlayerId, node: ResourceNode): boolean {
+  return !isMountainRock(node) || quarryOf(world, owner, node) !== undefined;
+}
+
+/**
+ * The Mountain Rock a Quarry at `pos` would work: the nearest within QUARRY.reach of its edge that
+ * no other Quarry (anyone's, sites too) works yet.
+ */
+export function rockFor(world: World, pos: Vec2): ResourceNode | undefined {
+  let best: ResourceNode | undefined;
+  let bestSq = Infinity;
+  const taken = new Set<number>();
+  for (const b of world.buildings.values())
+    if (b.kind === 'quarry' && b.rockId !== undefined) taken.add(b.rockId);
+  for (const node of world.nodes.values()) {
+    if (!isMountainRock(node) || taken.has(node.id)) continue;
+    const reach = RESOURCE_NODE_DEFS.mountainRock.radius + QUARRY.reach;
+    const d = distanceSq(node.pos, pos);
+    if (d > reach * reach || d >= bestSq) continue;
+    best = node;
+    bestSq = d;
+  }
+  return best;
+}
+
+/** Where a Quarry's yard stone lies. */
+export function yardSpot(quarry: Building): Vec2 {
+  const o = turnPoint(QUARRY.yardSpot.x, QUARRY.yardSpot.z, quarry.turn);
+  return { x: quarry.pos.x + o.x, z: quarry.pos.z + o.z };
+}
+
+/** A Quarry's yard pile (undefined while the yard is empty). */
+export function yardOf(world: World, quarry: Building): ResourceNode | undefined {
+  for (const node of world.nodes.values()) if (node.yardOf === quarry.id) return node;
+  return undefined;
+}
+
+/** How much stone a Quarry's yard holds. */
+export function yardStone(world: World, quarry: Building): number {
+  return yardOf(world, quarry)?.amount ?? 0;
+}
+
+/** Puts `amount` of stone into a Quarry's yard (starting its pile if empty). */
+export function addToYard(world: World, quarry: Building, amount: number): void {
+  if (amount <= 0) return;
+  const pile = yardOf(world, quarry);
+  if (pile) {
+    pile.amount += amount;
+    return;
+  }
+  const node = spawnResourceNode(world, 'stonePile', yardSpot(quarry), amount);
+  node.yardOf = quarry.id;
+}
+
+/**
+ * The yard of one of `owner`'s Quarries near `from` with stone in it (where miners go on to carry
+ * once their rock is used up).
+ */
+export function yardNear(world: World, owner: PlayerId, from: Vec2, within = 16): ResourceNode | undefined {
+  let best: ResourceNode | undefined;
+  let bestSq = within * within;
+  for (const node of world.nodes.values()) {
+    if (node.yardOf === undefined || node.amount <= 0) continue;
+    const q = world.buildings.get(node.yardOf);
+    if (!q || q.owner !== owner) continue;
+    const d = distanceSq(node.pos, from);
+    if (d < bestSq) {
+      best = node;
+      bestSq = d;
+    }
+  }
+  return best;
+}
+
+/**
+ * Places 2–4 Mountain Rocks on the map's high ground (user: "2–4, on high ground"), away from the
+ * start, from each other, from buildings and from other resources, where the ground is dry and
+ * fairly level across their foot. Uses the world's seeded RNG.
+ */
+export function placeMountainRocks(world: World): void {
+  const t = world.terrain;
+  const half = t.playableHalfSize * 0.86;
+  const r = RESOURCE_NODE_DEFS.mountainRock.radius;
+  const candidates: { p: Vec2; h: number }[] = [];
+  for (let i = 0; i < 260; i++) {
+    const p = { x: rngRange(world.rng, -half, half), z: rngRange(world.rng, -half, half) };
+    if (distanceSq(p, t.baseCenter) < QUARRY.minFromBase * QUARRY.minFromBase) continue;
+    if (!goodGround(world, p) || terrainSlope(t, p.x, p.z) > 0.35) continue;
+    const hs = [
+      terrainHeight(t, p.x, p.z),
+      terrainHeight(t, p.x + r, p.z),
+      terrainHeight(t, p.x - r, p.z),
+      terrainHeight(t, p.x, p.z + r),
+      terrainHeight(t, p.x, p.z - r),
+    ];
+    if (Math.max(...hs) - Math.min(...hs) > QUARRY.maxRise) continue;
+    candidates.push({ p, h: terrainHeight(t, p.x, p.z) });
+  }
+  // Highest first: rocks stand on the hills.
+  candidates.sort((a, b) => b.h - a.h || a.p.x - b.p.x || a.p.z - b.p.z);
+  const want = rngInt(world.rng, QUARRY.rocks[0], QUARRY.rocks[1] + 1);
+  const placed: Vec2[] = [];
+  for (const { p } of candidates) {
+    if (placed.length >= want) break;
+    if (placed.some((q) => distanceSq(p, q) < QUARRY.spacing * QUARRY.spacing)) continue;
+    if (!clearOf(world, p, r + 4)) continue;
+    placed.push(p);
+    spawnResourceNode(world, 'mountainRock', p);
+  }
+}
+
+/** Nothing (a building, a resource) within `clear` m of `p`. */
+export function clearOf(world: World, p: Vec2, clear: number): boolean {
+  for (const b of world.buildings.values()) {
+    const d = clear + (b.line ? 0 : 6);
+    if (distanceSq(b.pos, p) < d * d) return false;
+  }
+  for (const n of world.nodes.values()) {
+    const d = clear + RESOURCE_NODE_DEFS[n.kind].radius;
+    if (distanceSq(n.pos, p) < d * d) return false;
+  }
+  return true;
+}
+
+/** The turn (0–255) that points a Quarry's back (local -z, its crane and shed) along (dx, dz). */
+export function turnToward(dx: number, dz: number): number {
+  let best = 0;
+  let bestDot = -Infinity;
+  for (let t = 0; t < 256; t++) {
+    const back = turnPoint(0, -1, t);
+    const dot = back.x * dx + back.z * dz;
+    if (dot > bestDot) {
+      bestDot = dot;
+      best = t;
+    }
+  }
+  return best;
+}
+
+/**
+ * A Mountain Rock near `owner`'s town with a finished Quarry in front of it (its back to the rock)
+ * and `owner`'s miners sent to it, some stone already in the yard (the `quarry` jump-in scenario;
+ * fixed search order, no randomness). Returns the Quarry, or undefined if no spot was found.
+ */
+export function setUpQuarry(world: World, owner: PlayerId): Building | undefined {
+  const hall = [...world.buildings.values()].find((b) => b.owner === owner && b.kind === 'townHall');
+  if (!hall) return undefined;
+  const r = RESOURCE_NODE_DEFS.mountainRock.radius;
+  for (let d = 28; d <= 70; d += 3)
+    for (let a = 0; a < 24; a++) {
+      const dir = turnPoint(0, 1, Math.round((a / 24) * 256));
+      const rockAt = { x: hall.pos.x + dir.x * d, z: hall.pos.z + dir.z * d };
+      if (!goodGround(world, rockAt) || !clearOf(world, rockAt, r + 1)) continue;
+      const back = r + 4.6;
+      const at = { x: rockAt.x - dir.x * back, z: rockAt.z - dir.z * back };
+      const turn = turnToward(dir.x, dir.z);
+      const rock = spawnResourceNode(world, 'mountainRock', rockAt);
+      if (checkPlacement(world, owner, 'quarry', at, turn) !== 'ok') {
+        removeResourceNode(world, rock);
+        continue;
+      }
+      const quarry = spawnBuilding(world, 'quarry', owner, at, true, null, turn);
+      quarry.rockId = rock.id;
+      addToYard(world, quarry, 160);
+      for (const u of world.units.values())
+        if (u.owner === owner && u.kind === 'miner') u.task = createGatherTask(world, u, rock);
+      return quarry;
+    }
+  return undefined;
+}

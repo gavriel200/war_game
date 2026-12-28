@@ -51,7 +51,7 @@ export function dropGoods(
   const kind = PILE_KIND[resource];
   const merge = LOOSE_GOODS.mergeDistance * LOOSE_GOODS.mergeDistance;
   for (const node of world.nodes.values()) {
-    if (node.kind !== kind || distanceSq(node.pos, at) > merge) continue;
+    if (node.kind !== kind || node.yardOf !== undefined || distanceSq(node.pos, at) > merge) continue;
     node.amount += amount;
     node.idleTicks = 0;
     return node;
@@ -64,7 +64,8 @@ export function looseGoodsSystem(world: World): void {
   const felledLinger = secondsToTicks(LOOSE_GOODS.lingerSeconds.felled);
   const pileLinger = secondsToTicks(LOOSE_GOODS.lingerSeconds.pile);
   for (const node of world.nodes.values()) {
-    if (!isLoose(node)) continue;
+    // A Quarry's yard keeps its stone (it is stored, not lying about).
+    if (!isLoose(node) || node.yardOf !== undefined) continue;
     node.idleTicks += 1;
     const over = node.idleTicks - (node.felled ? felledLinger : pileLinger);
     if (over <= 0 || over % rot !== 0) continue;

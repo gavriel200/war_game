@@ -87,7 +87,9 @@ export type BuildingKind =
   /** A Safe House: villagers run inside when the bell rings; very strong (sim/systems/alarm.ts). */
   | 'safeHouse'
   /** The War Tent: tactics are researched there (the alarm bell, the war horn, formations). */
-  | 'warTent';
+  | 'warTent'
+  /** A yard by a Mountain Rock: its miners leave their stone here (sim/quarry.ts). */
+  | 'quarry';
 
 /** A finished line structure that needs drawing as its own shape (fences). */
 /** A finished line structure's segment: fences (drawn as panels) and trenches (their dug shape). */
@@ -110,7 +112,14 @@ export type RouteMode = 'fastest' | 'direct';
  * ground (a dropped load, a demolished building's materials).
  */
 export type ResourceNodeKind =
-  'tree' | 'stoneDeposit' | 'goldDeposit' | 'woodPile' | 'stonePile' | 'goldPile';
+  | 'tree'
+  | 'stoneDeposit'
+  | 'goldDeposit'
+  /** A whole hill of stone on high ground, mined only once a Quarry stands by it (sim/quarry.ts). */
+  | 'mountainRock'
+  | 'woodPile'
+  | 'stonePile'
+  | 'goldPile';
 
 export interface Player {
   readonly id: PlayerId;
@@ -504,6 +513,11 @@ export interface ResourceNode {
   resting: boolean;
   /** Ticks left of a forester's watering: it grows faster meanwhile (FOREST.wateredGrowth). */
   watered: number;
+  /**
+   * Stone kept at a Quarry's yard (that Quarry's id): a pile that never rots and that gatherers
+   * take only when sent to it, or once their rock is used up (sim/quarry.ts).
+   */
+  yardOf?: EntityId;
 }
 
 export interface Building {
@@ -559,6 +573,8 @@ export interface Building {
   closed: boolean;
   /** The player whose fighter struck it last (bounties: sim/barbarians.ts), or null. */
   hitBy: PlayerId | null;
+  /** A Quarry: the Mountain Rock it works (sim/quarry.ts). */
+  rockId?: EntityId;
 }
 
 /** One topic under research at a building. */
@@ -589,6 +605,8 @@ export type SimEvent =
   | { type: 'resourceHarvested'; unitId: EntityId; nodeId: EntityId; resource: ResourceType }
   | { type: 'nodeDepleted'; nodeId: EntityId; pos: Vec2 }
   | { type: 'treeFelled'; nodeId: EntityId; pos: Vec2 }
+  /** Miners sent to a Mountain Rock with no Quarry of theirs by it. */
+  | { type: 'needsQuarry'; playerId: PlayerId; pos: Vec2 }
   /** A worker stopped gathering because the player's storage is full. */
   | { type: 'storageFull'; playerId: PlayerId; resource: ResourceType; unitId: EntityId }
   | { type: 'buildingComplete'; playerId: PlayerId; buildingId: EntityId }

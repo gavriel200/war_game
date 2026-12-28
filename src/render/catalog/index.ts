@@ -11,6 +11,7 @@ import { BARBARIAN_CAMP_VARIANTS } from './barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from './safeHouses';
 import { WAR_TENT_VARIANTS } from './warTents';
 import { MOUNTAIN_ROCK_VARIANTS } from './mountainRocks';
+import { QUARRY_VARIANTS } from './quarries';
 import { CART_VARIANTS } from './carts';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from './sounds';
 import { FENCE_STYLES } from './fences';
@@ -302,6 +303,14 @@ export const CATALOG: readonly CategoryInfo[] = [
     description:
       'New (your answers: a huge source of stone on the hills, 5,000 stone, mined at half speed by up to 8 miners, 2–4 on a map). Each is shown in four stages left to right as it is mined (whole, three quarters, half, nearly gone), eight miners at the first for scale.',
     variants: MOUNTAIN_ROCK_VARIANTS,
+  },
+  {
+    id: 'quarry',
+    label: 'Quarry',
+    description:
+      'New (your answers: a small yard at the Mountain Rock’s foot with a crane, sledges and a shed; miners drop stone there and it stays until workers or carts take it to town). Each card shows the yard in front of your Granite Hill, from nearly empty to full: the stacks of cut stone grow with what it holds. Made by the rules from all your lab notes: one signature piece each, room to breathe, working people, your colour on cloth, no flags. Until you pick, Jib Crane Yard stands in the game.',
+    variants: QUARRY_VARIANTS,
+    live: '/?scenario=quarry&select=quarry&try=quarry:{id}',
   },
   {
     id: 'cart',

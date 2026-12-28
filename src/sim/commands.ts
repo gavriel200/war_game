@@ -3,6 +3,7 @@
  * player input, AI players, and (later) network peers all produce Commands.
  * They are plain data, queued, and applied at the start of the next tick.
  */
+import { minable, rockFor } from './quarry';
 import { atBuildLimit } from './buildLimits';
 import { setStance } from './stances';
 import { formationOrder, takeFormation } from './formations';
@@ -846,6 +847,11 @@ export function applyCommand(world: World, command: Command): void {
     case 'gather': {
       const node = world.nodes.get(command.nodeId);
       if (!node) return;
+      // A Mountain Rock needs a Quarry of theirs by it first.
+      if (!minable(world, command.playerId, node)) {
+        world.events.push({ type: 'needsQuarry', playerId: command.playerId, pos: { ...node.pos } });
+        return;
+      }
       for (const unit of units) {
         if (!canGather(unit, node)) continue;
         unit.task = createGatherTask(world, unit, node);
@@ -1152,6 +1158,10 @@ function placeBuilding(world: World, c: PlaceBuildingCommand): void {
   const building = spawnBuilding(world, c.building, c.playerId, c.pos, false, null, c.turn ?? 0);
   building.level = level;
   if (Object.keys(extra).length > 0) building.extra = extra;
+  if (c.building === 'quarry') {
+    const rock = rockFor(world, c.pos);
+    if (rock) building.rockId = rock.id;
+  }
   if (c.building === 'storehouse')
     building.accepts = [c.store && BUILDING_DEFS.storehouse.dropOff.includes(c.store) ? c.store : 'wood'];
   assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);

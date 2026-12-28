@@ -283,6 +283,9 @@ export function removeBuilding(world: World, building: Building): void {
     if (!other) player.lost.push(building.kind);
   }
   if (building.kind === 'gate' && building.complete) setGate(world, building, -1);
+  // A Quarry gone: the stone in its yard is left lying as an ordinary pile.
+  if (building.kind === 'quarry')
+    for (const n of world.nodes.values()) if (n.yardOf === building.id) delete n.yardOf;
   if (blocksMovement(building)) markFootprint(world.nav, footprintOf(building), building.pos, -1);
 }
 

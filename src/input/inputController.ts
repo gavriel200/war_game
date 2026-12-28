@@ -4,6 +4,7 @@
  * Also runs building placement: a preview follows the cursor until the
  * player clicks a valid spot (or cancels).
  */
+import { yardOf } from '../sim/quarry';
 import { FORMATIONS, formationAllowed, formationSlots, sharedFormation } from '../sim/formations';
 import { isSite, needsRepair } from '../sim/buildings';
 import type { Effects } from '../render/effects';
@@ -774,6 +775,22 @@ export class InputController {
         if (learners.length > 0) {
           this.deps.issue({ type: 'study', playerId, unitIds: learners, buildingId: building.id });
           effects.gatherPing(building.pos);
+          return;
+        }
+      }
+      // Workers (and miners) sent to a Quarry carry the stone in its yard to town (user,
+      // 2026-12-28: "you could also assign workers to start carrying what is already there").
+      if (building.kind === 'quarry' && building.complete) {
+        const yard = yardOf(world, building);
+        const carriers = yard
+          ? unitIds.filter((id) => {
+              const u = world.units.get(id);
+              return u !== undefined && canGather(u, yard);
+            })
+          : [];
+        if (yard && carriers.length > 0) {
+          this.deps.issue({ type: 'gather', playerId, unitIds: carriers, nodeId: yard.id });
+          effects.gatherPing(yard.pos);
           return;
         }
       }

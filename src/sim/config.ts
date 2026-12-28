@@ -1147,6 +1147,27 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     // Lab note: "needs evolutions"; a camp that grows to a command hall, a second topic at III and V.
     levels: woodFirstLevels(90, RESEARCH_LEVELS),
   },
+  /**
+   * The Quarry (user, 2026-12-28 answers): a yard at a Mountain Rock's foot, one per rock, needed
+   * before anyone mines it. Miners leave the stone in its yard, where it stays (no limit) until
+   * workers or carts take it to town (QUARRY, sim/quarry.ts). Only the yard's back (crane, winch,
+   * shed) is solid; the front, where the stone is stacked, is walked into.
+   */
+  quarry: {
+    radius: 4.4,
+    footprint: [{ shape: 'rect', minX: -3.8, maxX: 3.8, minZ: -3.0, maxZ: -0.9 }],
+    dropOff: [],
+    storage: {},
+    population: 0,
+    hp: 500,
+    buildable: true,
+    cost: { wood: 150 },
+    buildSeconds: 70,
+    trains: [],
+    retrains: [],
+    researches: false,
+    unlock: 'miningWorkshop',
+  },
   /** The building hall: researches levels, fences and roads; trains builders. */
   builderYard: {
     radius: 4.4,
@@ -1584,6 +1605,29 @@ export interface ResourceNodeDef {
   workers: number;
 }
 
+/**
+ * Mountain Rocks and Quarries (user, 2026-12-27/28 answers): 2–4 rocks a map on high ground, each
+ * 5,000 stone mined at half speed by up to 8; a Quarry must stand by one before it is mined.
+ */
+export const QUARRY = {
+  /** How many rocks a map gets, and how far from the start and from each other (m). */
+  rocks: [2, 4] as const,
+  minFromBase: 32,
+  spacing: 40,
+  /** Most the ground may rise across a rock's foot (m). */
+  maxRise: 1.4,
+  /** A Quarry's centre must be within this of its rock's edge (m). */
+  reach: 7,
+  /** Mining a rock takes this many times as long as a deposit. */
+  mineSlowdown: 2,
+  /** Where the yard's stone lies, from the Quarry's centre (m, before turning). */
+  yardSpot: { x: 0, z: 1.6 },
+  /** How many may take stone from a yard at once. */
+  yardWorkers: 6,
+  /** The yard's stacks look full from this much stone (render only). */
+  fullLook: 600,
+} as const;
+
 /** How many may pick up from one pile or felled tree at once (user, 2026-12-27). */
 const PILE_WORKERS = 2;
 
@@ -1612,6 +1656,15 @@ export const RESOURCE_NODE_DEFS: Record<ResourceNodeKind, ResourceNodeDef> = {
     footprint: circleFootprint(0.85),
     blocks: true,
     workers: 3,
+  },
+  /** User, 2026-12-27: "a huge stone thing grown into the mountains… a lot more stone, mined slower". */
+  mountainRock: {
+    resource: 'stone',
+    amount: 5000,
+    radius: 3.6,
+    footprint: circleFootprint(3.0),
+    blocks: true,
+    workers: 8,
   },
   woodPile: pileDef('wood'),
   stonePile: pileDef('stone'),

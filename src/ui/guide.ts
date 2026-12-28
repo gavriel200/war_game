@@ -309,7 +309,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       'Stone, gold and miners',
       (f.units.miner ?? 0) > 0,
       'Retrain a miner at a Mining Workshop (hall II)',
-      'Workers retrain as <b>miners</b> at a Mining Workshop near grey rock. Miners work stone and gold deposits and carry to a Stone or Gold Store. Gold pays for the dearest topics and buildings.',
+      'Workers retrain as <b>miners</b> at a Mining Workshop near grey rock. Miners work stone and gold deposits and carry to a Stone or Gold Store. Gold pays for the dearest topics and buildings. On the hills stand a few <b>Mountain Rocks</b> (5,000 stone each): build a <b>Quarry</b> by one, and its miners leave the stone in the Quarry’s yard; right-click the Quarry with workers to carry it to town.',
       [find('Mining Workshop', 'miningWorkshop'), build],
     ),
     e(

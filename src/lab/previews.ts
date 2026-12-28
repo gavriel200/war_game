@@ -39,6 +39,7 @@ import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
 import { MOUNTAIN_ROCK_VARIANTS } from '../render/catalog/mountainRocks';
+import { QUARRY_VARIANTS } from '../render/catalog/quarries';
 import { STANCE_MARK_VARIANTS } from '../render/catalog/stanceMarks';
 import { ATTACK_MARKER_VARIANTS, type AttackMarkerVariant } from '../render/catalog/attackMarkers';
 import { SelectionRing } from '../render/views/selectionRing';
@@ -1037,6 +1038,25 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         group.add(miner);
       }
       return showcase(s, group, n > 4 ? 28 : 17, 0.5);
+    }
+    case 'quarry': {
+      // Shown in place (lab lessons: "show it in place"): three yards side by side in front of the
+      // picked Mountain Rock, nearly empty, half full and full.
+      const v = resolveVariant(QUARRY_VARIANTS, variantId);
+      const rock = s.design.mountainRock;
+      const group = new Group();
+      [0.15, 0.55, 1].forEach((fill, i) => {
+        const x = (i - 1) * 9;
+        const hill = rock.build(7 + i);
+        hill.setAmount(1 - i * 0.2);
+        hill.root.position.set(x, 0, -6.2);
+        group.add(hill.root);
+        const m = v.build(s.teamColor);
+        m.setStock(fill);
+        m.root.position.x = x;
+        group.add(m.root);
+      });
+      return showcase(s, group, 20, 0.5);
     }
     case 'barbarianCamp': {
       // Three camps from poor to rich: the heap grows with what it holds.
