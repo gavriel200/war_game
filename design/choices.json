@@ -2242,7 +2242,7 @@
     },
     "alertBanner": {
       "selected": "ribbon",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2265,8 +2265,7 @@
           "resolution": "War Ribbon now says only: You are under attack! (no line about the red arrow)"
         }
       ],
-      "updatedAt": "2026-12-28T21:47:50.420Z",
-      "changeSummary": "War Ribbon now says only: You are under attack! (no line about the red arrow)"
+      "updatedAt": "2026-12-28T22:32:01.598Z"
     },
     "waitIcon": {
       "selected": "sleepy-z",
@@ -2285,7 +2284,15 @@
         }
       ],
       "updatedAt": "2026-12-28T21:31:26.267Z"
+    },
+    "quarry": {
+      "selected": null,
+      "status": "open",
+      "notes": "i think it would be nice it it would be built even more into it. and have the animations of people working on it only when there are miner assigned to it - also please when showing the big rocks show how they are intergrated into the the mountins nice and clean and beautiful",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-28T22:31:51.416Z"
     }
   },
-  "updatedAt": "2026-12-28T21:47:50.421Z"
+  "updatedAt": "2026-12-28T22:32:02.101Z"
 }
