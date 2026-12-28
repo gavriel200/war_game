@@ -12,6 +12,7 @@ import { SAFE_HOUSE_VARIANTS } from './safeHouses';
 import { WAR_TENT_VARIANTS } from './warTents';
 import { MOUNTAIN_ROCK_VARIANTS } from './mountainRocks';
 import { QUARRY_VARIANTS } from './quarries';
+import { ARCHER_VARIANTS, BAGPIPER_VARIANTS, BANNER_BEARER_VARIANTS, SHIELD_LOOK_VARIANTS } from './newUnits';
 import { CART_VARIANTS } from './carts';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from './sounds';
 import { FENCE_STYLES } from './fences';
@@ -311,6 +312,38 @@ export const CATALOG: readonly CategoryInfo[] = [
       'Round 1, updated (your note: built more into the rock, people only while miners work, the rocks shown in the mountains): each yard runs into the rock on cut benches; the cards show three yards at a real mountain’s foot, the first idle (no miners, no people). From your answers: a small yard at the Mountain Rock’s foot with a crane, sledges and a shed; miners drop stone there and it stays until workers or carts take it to town). The stacks of cut stone grow with what the yard holds. Made by the rules from all your lab notes: one signature piece each, room to breathe, working people, your colour on cloth, no flags. Until you pick, Jib Crane Yard stands in the game.',
     variants: QUARRY_VARIANTS,
     live: '/?scenario=quarry&select=quarry&try=quarry:{id}',
+  },
+  {
+    id: 'archer',
+    label: 'Archer',
+    media: 'moment',
+    description:
+      'New unit (your answers: retrained from slingers; every look has a tall bow nearly their height and a quiver of white-fletched arrows). Each card: three archers raising the bow, drawing to the cheek and loosing in turn. Not in the game yet: the unit comes once you pick.',
+    variants: ARCHER_VARIANTS,
+  },
+  {
+    id: 'bannerBearer',
+    label: 'Banner Bearer',
+    media: 'moment',
+    description:
+      'New unit (your answers: one per War Tent level, +10 % hits for soldiers round them; Rally brings everyone back to them). Each card: the bearer holding the standard high, lifting it now and then, the cloth swaying, with soldiers round him for scale.',
+    variants: BANNER_BEARER_VARIANTS,
+  },
+  {
+    id: 'bagpiper',
+    label: 'Bagpiper',
+    media: 'moment',
+    description:
+      'New unit (your answers: everyone within about 10 m moves 10 % faster, workers too). Each card: the piper playing, the bag swelling and easing, fingers on the chanter, a sway as he marches.',
+    variants: BAGPIPER_VARIANTS,
+  },
+  {
+    id: 'shieldMen',
+    label: 'Shield Carriers',
+    media: 'moment',
+    description:
+      'Spearmen and clubmen with a shield, another choice next to the plain ones (your answers: dearer and slower to train; plain ones faster with less health). Each card: a shield spearman and a shield clubman on guard, striking over the rim, beside a plain one for comparison.',
+    variants: SHIELD_LOOK_VARIANTS,
   },
   {
     id: 'cart',

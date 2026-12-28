@@ -40,6 +40,13 @@ import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
 import { MOUNTAIN_ROCK_VARIANTS } from '../render/catalog/mountainRocks';
 import { QUARRY_VARIANTS, type QuarryVariant } from '../render/catalog/quarries';
+import {
+  ARCHER_VARIANTS,
+  BAGPIPER_VARIANTS,
+  BANNER_BEARER_VARIANTS,
+  SHIELD_LOOK_VARIANTS,
+  type UnitLookModel,
+} from '../render/catalog/newUnits';
 import { STANCE_MARK_VARIANTS } from '../render/catalog/stanceMarks';
 import { ATTACK_MARKER_VARIANTS, type AttackMarkerVariant } from '../render/catalog/attackMarkers';
 import { SelectionRing } from '../render/views/selectionRing';
@@ -1039,6 +1046,11 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       }
       return showcase(s, group, n > 4 ? 28 : 17, 0.5);
     }
+    case 'archer':
+    case 'bannerBearer':
+    case 'bagpiper':
+    case 'shieldMen':
+      return unitLookScene(category, variantId, s);
     case 'quarry':
       return quarryPatch(resolveVariant(QUARRY_VARIANTS, variantId), s);
     case 'barbarianCamp': {
@@ -2109,6 +2121,65 @@ function groundPatch(style: (typeof GROUND_STYLES)[number], s: PreviewSettings):
 }
 
 /** The nearest mountain massif, whole, in this mountain style. */
+/**
+ * The new units' looks doing their thing (newUnits.ts): archers drawing and loosing in turn, a
+ * banner bearer with soldiers round him, a piper playing, shield men on guard beside a plain one.
+ */
+function unitLookScene(
+  category: 'archer' | 'bannerBearer' | 'bagpiper' | 'shieldMen',
+  variantId: string,
+  s: PreviewSettings,
+): PreviewScene {
+  const group = new Group();
+  const actors: { m: UnitLookModel; offset: number }[] = [];
+  const extras: HumanModel[] = [];
+  const add = (m: UnitLookModel, x: number, z: number, yaw: number, offset: number): void => {
+    m.human.root.position.set(x, 0, z);
+    m.human.root.rotation.y = yaw;
+    group.add(m.human.root);
+    actors.push({ m, offset });
+  };
+  const soldier = (x: number, z: number, kind: 'spearman' | 'clubman'): void => {
+    const m = s.design.militia.build(s.teamColor, kind);
+    m.root.position.set(x, 0, z);
+    group.add(m.root);
+    extras.push(m);
+  };
+  if (category === 'archer') {
+    const v = resolveVariant(ARCHER_VARIANTS, variantId);
+    [-1.1, 0, 1.1].forEach((x, i) => add(v.build(s.teamColor), x, 0, 0, i * 1.0));
+    group.add(strawTarget(0, 3.4));
+  } else if (category === 'bannerBearer') {
+    const v = resolveVariant(BANNER_BEARER_VARIANTS, variantId);
+    add(v.build(s.teamColor), 0, 0, 0, 0);
+    [-1.2, -0.6, 0.6, 1.2].forEach((x, i) => soldier(x, 0.9 + (i % 2) * 0.3, i % 2 ? 'spearman' : 'clubman'));
+  } else if (category === 'bagpiper') {
+    const v = resolveVariant(BAGPIPER_VARIANTS, variantId);
+    add(v.build(s.teamColor), -0.6, 0, 0.3, 0);
+    add(v.build(s.teamColor), 0.6, 0.2, -0.3, 0.6);
+  } else {
+    const v = resolveVariant(SHIELD_LOOK_VARIANTS, variantId);
+    add(v.build(s.teamColor, 'spearman'), -0.6, 0, 0, 0);
+    add(v.build(s.teamColor, 'clubman'), 0.6, 0, 0, 1.2);
+    soldier(1.7, -0.4, 'spearman');
+  }
+  return withUpdate(showcase(s, group, 3.4, 0.45), (_dt, time) => {
+    for (const { m, offset } of actors) {
+      animateHuman(m.human, { action: 'idle', walkPhase: 0, swing: 0, time: time + offset });
+      m.pose(time + offset);
+    }
+    extras.forEach((m, i) =>
+      animateHuman(m, {
+        action: 'walk',
+        walkPhase: time * 1.1 + i * 0.13,
+        swing: 0,
+        time,
+        style: (i * 0.37) % 1,
+      }),
+    );
+  });
+}
+
 /**
  * Three Quarries at the foot of a real mountain from the terrain (lab note, 2026-12-29: "show how
  * [the big rocks] are integrated into the mountains, nice and clean"): each Mountain Rock backs onto
