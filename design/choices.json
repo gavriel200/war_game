@@ -2286,10 +2286,12 @@
       "updatedAt": "2026-12-28T21:31:26.267Z"
     },
     "quarry": {
-      "selected": null,
-      "status": "review",
+      "selected": "masons-lodge",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "masons-lodge": "do like this but there are some flowting parts there which dont look very good"
+      },
       "history": [
         {
           "at": "2026-12-28T22:39:00.094Z",
@@ -2299,9 +2301,44 @@
           "resolution": "All four yards now run into the rock (cut benches, staging, a ladder, cutters on the face); their people work only while miners are on the rock; shown at a real mountain's foot. In the game the rock turns its cut face to its Quarry, and on maps with mountains the rocks stand at their feet"
         }
       ],
-      "updatedAt": "2026-12-28T22:39:00.094Z",
-      "changeSummary": "All four yards now run into the rock (cut benches, staging, a ladder, cutters on the face); their people work only while miners are on the rock; shown at a real mountain's foot. In the game the rock turns its cut face to its Quarry, and on maps with mountains the rocks stand at their feet"
+      "updatedAt": "2026-12-28T23:01:26.087Z"
+    },
+    "archer": {
+      "selected": "green-hood",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "green-hood": "please also show them walking and in other possitions not only shooting - also shooting up for the ability and stuff"
+      },
+      "history": [],
+      "updatedAt": "2026-12-28T22:58:29.078Z"
+    },
+    "bannerBearer": {
+      "selected": "square-banner",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "square-banner": "nice but improve the flag even more make it connect more right and also add needed animations for the bannerman"
+      },
+      "history": [],
+      "updatedAt": "2026-12-28T22:59:08.437Z"
+    },
+    "bagpiper": {
+      "selected": null,
+      "status": "open",
+      "notes": "not good - the bagpipes dont feel connected looks like all are doing 67 with thier hands need to be better all is placed bad please check more - also make them wear scotish skirt",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-28T22:59:53.597Z"
+    },
+    "shieldMen": {
+      "selected": null,
+      "status": "open",
+      "notes": "ok currently only 1 and 2 look ok but the shilds are held bad and abit cliped and they move and have hands throught it - please make shilds configurable and have the are on them simple and random - nice and clean \n",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-28T23:00:41.696Z"
     }
   },
-  "updatedAt": "2026-12-28T22:39:00.095Z"
+  "updatedAt": "2026-12-28T23:01:26.604Z"
 }
