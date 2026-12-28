@@ -4,11 +4,12 @@
  * a miner, the view swaps to the miner model. Units inside a building
  * (retraining) are hidden.
  */
+import type { MarkedStance, StanceMarkVariant } from '../catalog/stanceMarks';
 import type { HorseModel, HorseVariant } from '../catalog/horses';
 import type { MilitiaVariant } from '../catalog/militia';
 import type { SledgeModel, SledgeVariant } from '../catalog/sledges';
 import { footprintOf } from '../../sim/buildings';
-import { Group, Mesh, MeshBasicMaterial, TetrahedronGeometry } from 'three';
+import { Group, Mesh, MeshBasicMaterial, type Object3D, TetrahedronGeometry } from 'three';
 import { HAWK, INTERACTION_MARGIN, secondsToTicks, TICK_SECONDS, UNIT_DEFS, WALLS } from '../../sim/config';
 import { lerp } from '../../sim/core/math';
 import { isLoose } from '../../sim/systems/looseGoods';
@@ -52,6 +53,8 @@ export interface UnitLooks {
   sledge: SledgeVariant;
   militia: MilitiaVariant;
   horse: HorseVariant;
+  /** The mark of a stance other than the default (not drawn when left out). */
+  stanceMark?: StanceMarkVariant;
 }
 
 /** A unit's model in the chosen looks (soldiers all wear the militia pick). */
@@ -129,6 +132,8 @@ export class UnitView {
   private readonly coat: number;
   /** A scout's hawk, circling while it is up (built on first release). */
   private hawk: HawkModel | null = null;
+  /** The stance mark at the feet (user, 2026-12-28: selected, standing still, not the default). */
+  private mark: { stance: MarkedStance; root: Object3D } | null = null;
   /** The same bird on the scout's left fist while it isn't flying (after Falconry). */
   private perched: HawkModel | null = null;
 
@@ -383,6 +388,25 @@ export class UnitView {
     });
 
     this.ring.update(ring, time);
+    this.updateMark(unit, ring);
+  }
+
+  /** Shows the stance mark under a selected soldier standing still in a stance other than the default. */
+  private updateMark(unit: Unit, ring: RingState): void {
+    // Set on the unit = not its side's default; Hold Ground has no mark.
+    const set = ring === 'selected' && unit.task.kind === 'idle' ? unit.stance : undefined;
+    const stance = set === 'hold' ? undefined : set;
+    const look = this.looks.stanceMark;
+    if (!stance || !look) {
+      if (this.mark) this.mark.root.visible = false;
+      return;
+    }
+    if (this.mark?.stance !== stance) {
+      if (this.mark) this.root.remove(this.mark.root);
+      this.mark = { stance, root: look.build(stance, this.teamColor) };
+      this.root.add(this.mark.root);
+    }
+    this.mark.root.visible = true;
   }
 
   /** Builds (or drops) the horse under a rider; a wild horse shows only its horse. */

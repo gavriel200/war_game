@@ -47,7 +47,7 @@ isn't finished.
 | Save / recall a group         | group chips                                                                             | `Ctrl+1`–`9` / `1`–`9`              |
 | Stop · guard · patrol         | selection panel buttons                                                                 | `X` · `K` · `J`                     |
 | Formation (2+ soldiers)       | selection panel row: Line, Column, Loose, Square, Wedge; right-drag the front           | `V` cycles                          |
-| Stance (soldiers)             | selection panel row: Defensive (default), Aggressive, Hold Ground (last two researched) | —                                   |
+| Stance (soldiers)             | selection panel row: Hold Ground (default), Defensive, Aggressive (last two researched) | `O` cycles                          |
 | Attack area (soldiers)        | selection panel **Attack**, then click the ground                                       | `Z`                                 |
 | Call to arms / stand down     | Horn button beside the dock tabs                                                        | `C`                                 |
 | Guards on the wall-walk       | soldiers selected → right-click your wall-walk                                          | –                                   |
@@ -68,7 +68,8 @@ isn't finished.
 - **F6**: quick save (one slot; Load game lists it). The game menu has Save game and Load game;
   an autosave every 3 minutes of play.
 - **Z:** soldiers selected: attack an area (then click the ground).
-- **Free:** `Y I O`, `F2`–`F5` and `F7`–`F9`. A future command-card grid (AoE IV style) needs a
+- **O:** soldiers selected: next stance (Hold Ground → Defensive → Aggressive, as learned).
+- **Free:** `Y I`, `F2`–`F5` and `F7`–`F9`. A future command-card grid (AoE IV style) needs a
   remap of camera rotate/tilt: **ask the user** before moving camera keys.
 - Esc means "back one step": drop a line in progress → leave placing → close a menu → deselect →
   open the game menu. Keep that order (the capture listener in `game.ts` decides "nothing to

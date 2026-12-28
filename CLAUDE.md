@@ -34,7 +34,11 @@ Read these before changing code:
 
 **Before adding any new visual element (building, unit, prop, terrain style…),
 add several options to the model catalog and let the user pick in the Design
-Lab** (`/lab.html`). Never ship a single look on your own. When the user says
+Lab** (`/lab.html`). Never ship a single look on your own. The lab shows every kind of option,
+not only models (user, 2026-12-28): a 3D model, a scripted **moment** with captions, a **2D**
+piece over a mock game screen, a sound, a recorded video, and **▶ In the game** (the real game
+with that option, `?try=<category>:<id>`); checks on built things go there too when they can be
+shown. How: [docs/DESIGN_WORKFLOW.md](docs/DESIGN_WORKFLOW.md) "Adding a new category". When the user says
 they've updated the lab, run the **`/design-review` skill**: it finds new
 notes/picks (`npm run design -- pending`), implements them, and archives the
 handled notes (`npm run design -- resolve …`) so the lab shows a clean slate
@@ -107,7 +111,7 @@ Dev URL options for playtesting/screenshots (see `src/game/devTools.ts`):
 `?scenario=hall2|hall3|militia|siege|assault|woodEnd` (start from a town the scripted player built; `siege` = raids on; `assault` = it marches on the enemy village), `?map=1` (strategic map), `?hud=<theme>`, `?far=<look>`, `?gfx=high|medium|low`, `?fps=1`, `?townSpeed=4` (the small town grows 4× as fast; look only), `?raids=1` (raids from the enemy village, first band at 20 s; a new game has them on, first band at 38–44 min), `?raids=0` (no raids), `?rivals=N` (a new game on the Highlands with N rival towns played by the brain), `?start=settled` (a new game starts with the hall built, a Wood Store and three workers instead of founding the town from one worker), `?daynight=1` (day and night on), `?demo=gather|mine|site|roads|battle`, `?give=300`, `?tab=build|research|dev` (`&sub=<branch>` opens one field of the research tree), `?skip=40` (seconds), `?highlight=1` (Ctrl highlights), `?cam=x,z,zoom`,
 `?select=hall|workshop|tree|worker`, `?menu=1|settings|controls|newgame` (game menu),
 `?debug=1|2` (overlay: fps, draw calls, triangles; 2 adds where the meshes are),
-`?life=<id>`, `?colors=<id>`, `?people=<id>`, `?houses=<id>` (try a World Life, World Colors, People Style or Town Houses option before picking it).
+`?try=<category>:<id>[,…]` (any lab option tried in the game), `?demo=stance`, `?attackDemo=1`, `?alertDemo=1`, `?life=<id>`, `?colors=<id>`, `?people=<id>`, `?houses=<id>` (try a World Life, World Colors, People Style or Town Houses option before picking it).
 In dev, `window.game` exposes the game. Lab deep links: `/lab.html#trees`;
 `/lab.html?spin=0&pose=walk&inspect=<variant id>&zoom=0.6&orbit=-0.8#worker`
 opens the full-screen inspector, closer and turned around the model. Town Houses: `?town=full|hall` shows each hall level's finished town in turn

@@ -430,7 +430,7 @@ function stanceActions(ids: readonly EntityId[], row: StanceRow | null): string 
         )} ${o.allowed ? '' : 'disabled'}>${o.name}</button>`,
     )
     .join('');
-  return `<div class="sel-actions sel-formations"><span class="sel-formations-label">Stance</span>${buttons}</div>`;
+  return `<div class="sel-actions sel-formations"><span class="sel-formations-label">Stance <kbd>O</kbd></span>${buttons}</div>`;
 }
 
 /** The formation buttons (two or more soldiers): the one kept lit; again to drop it; V cycles. */

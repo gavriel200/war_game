@@ -224,6 +224,56 @@ Read with `npm run questions -- answers`; follow-ups are on the Questions page.
   - After many towns and diplomacy.
 - **Metals:** copper, tin and bronze, iron, steel; silver and gold apart.
 
+### Fifth round (answered 2026-12-28)
+
+- **The lab shows more than models (user: "make sure the lab supports all kinds of options, not
+  only 3D models but also videos, 3D models doing scheduled things, in-game moments, 2D things and
+  more"). Built:**
+  - Each category says what its cards show: a 3D model, a moment in 3D (a scripted scene that
+    plays in a loop with captions), 2D on screen (icons and banners over a mock of the game
+    screen), or sound.
+  - Any option can carry a recorded video instead (`video` on the option, a file under `public/`).
+  - A category can have **▶ In the game**: the real game opens inside the lab with that option
+    tried (`?try=<category>:<option>` works for every category).
+  - "Show it in the lab" is now the rule for checks on built things, as well as for looks.
+- **Stances:** Hold Ground is the default for the player (built). Computer sides keep Defensive,
+  so their soldiers still answer an attack. A soldier on Hold Ground that is hit strikes back only
+  within reach. **O** cycles the stance; the panel's stance row stays.
+- **Stance mark:** a small mark at the feet of selected soldiers standing still, only for a stance
+  other than the default (built, four looks in the lab).
+- **Attack an area:** good; the panel button exists (Attack, then click). The mark where the
+  order lands: four looks in the lab, played as a moment.
+- **"Under attack!":** good; five looks in the lab (built, the toast until one is picked).
+- **Waiting sign:** six looks in the lab (built).
+- **Safe House:** the first is wood only (220). The first upgrade wants stone, the second gold
+  (built). Later Safe Houses may cost gold: open question.
+- **Special orders:** Raise shields (shield carriers: hurt very little by missiles, can't attack,
+  slow), Flank march (the group runs fast for 5 s, then is tired), Rally (everyone nearby runs back
+  to the banner bearer). They cost only a cooldown.
+- **New units:** a **banner bearer** (few allowed; a passive bonus to the soldiers round them) and a
+  **bagpiper** (also a bonus to everyone round). Looks in the lab first.
+- **Heroes:**
+  - Abilities: War horn (+20 % hits nearby for 15 s), Standard (nearby take 20 % less while it
+    stands), Cleave (their blows hit everyone round them), Field dressing (heals the wounded
+    nearby), Terror (weak enemies nearby flee for a moment); and from the user: Eagle eye (sight
+    very far for a moment), Volley call (ranged attacks faster), Spurs (horses faster).
+  - On training, the player picks one of three offered.
+  - They gain levels by fighting; at a new level, the player sends them to learn (takes time), then
+    they come back better.
+  - Looks: a lab kit of parts to mix.
+- **Quarry:** its stone stays at the Quarry until carts or workers take it to town. Miners can also
+  carry like workers: they mine for a while, then take stone in.
+- **Carts:** made at the Builder's Yard after a Carts topic.
+- **Food:** farms on fertile land, hunters in forests, fishing on water, a mill (farms give more),
+  herds and pastures. Only citizens eat.
+- **Declared battles:**
+  - About 10 minutes to prepare to start with (time to train or build what it needs; the field may
+    be far away). To be tuned later.
+  - Over when one side's losses are far greater than the other's (by share), when one side is all
+    dead, or when one side surrenders.
+- **Ships:** three levels: a riverboat (a few people, rivers only), a cog (many, sea and big
+  rivers), a war cog with a castle at each end.
+
 ## 1. Town population and happiness (like Civ 5)
 
 **Proposal.** Each town has a **population** (its citizens: the small town of houses that grows

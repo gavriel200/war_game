@@ -1367,13 +1367,18 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     population: 0,
     hp: 1400,
     buildable: true,
-    cost: { wood: 150, stone: 60 },
+    // User, 2026-12-28: "the first one could be made from only wood… later ones may cost gold":
+    // wood to build, stone for the first upgrade, gold for the second.
+    cost: { wood: 220 },
     buildSeconds: 60,
     trains: [],
     retrains: [],
     researches: false,
     // Two upgrades: more room each time (SAFE_HOUSE.roomByLevel).
-    levels: woodFirstLevels(120).slice(0, 2),
+    levels: [
+      { cost: { wood: 160, stone: 80 }, seconds: 75, population: 0, unlock: 'levelII' },
+      { cost: { wood: 140, stone: 120, gold: 40 }, seconds: 135, population: 0, unlock: 'levelIII' },
+    ],
     // User, 2026-12-27: "one Safe House per hall level in a town".
     perHallLevel: 1,
   },

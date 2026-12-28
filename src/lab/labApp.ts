@@ -27,14 +27,14 @@ import { setPeopleShape } from '../render/models/peopleShape';
 import { setMotionSet } from '../render/models/motionClips';
 import { setWindStrength } from '../render/wind';
 import { CATALOG, type CategoryInfo, categoryInfo } from '../render/catalog/index';
-import type { CatalogCategory, VariantMeta } from '../render/catalog/types';
+import type { CatalogCategory, MediaKind, VariantMeta } from '../render/catalog/types';
 import { ChoicesClient, type SaveStatus } from './choicesClient';
 import { MultiViewRenderer, type View } from './multiViewRenderer';
-import { mountHudPreview } from './hudPreview';
-import { HUD_THEMES } from '../render/catalog/hudThemes';
+import { isFlat, mountFlat } from './flatPreviews';
 import {
   buildPreview,
   FLORA_PREVIEW_DENSITY_BOOST,
+  type PreviewScene,
   type PreviewSettings,
   type WorkerPoseMode,
 } from './previews';
@@ -407,9 +407,24 @@ export class LabApp {
     }
   }
 
+  /** Stops the timers of 2D previews (flatPreviews.ts) before their cards go. */
+  private flatCleanups: (() => void)[] = [];
+
+  private clearFlat(): void {
+    for (const stop of this.flatCleanups) stop();
+    this.flatCleanups = [];
+  }
+
+  /** What this category's cards show (catalog MediaKind). */
+  private media(): MediaKind {
+    return categoryInfo(this.category).media ?? 'model';
+  }
+
   private renderCategory(): void {
     for (const view of this.cardViews) this.renderer.remove(view);
     this.cardViews = [];
+    this.clearFlat();
+    this.clearCaptions();
 
     const info = categoryInfo(this.category);
     const c = this.choice();
@@ -421,7 +436,7 @@ export class LabApp {
     this.content.innerHTML = `
       <section class="cat-head">
         <div>
-          <h1>${info.label} ${closed ? '<span class="closed-tag">Closed</span>' : ''}</h1>
+          <h1>${info.label} <span class="media-tag" title="What the cards show">${MEDIA_LABEL[info.media ?? 'model']}</span> ${closed ? '<span class="closed-tag">Closed</span>' : ''}</h1>
           <p>${info.description}</p>
         </div>
         <div class="toolbar">${this.toolbarHtml()}</div>
@@ -549,8 +564,8 @@ export class LabApp {
         `<span class="tool-hint">A real piece of the map, using your current grass and rock picks.</span>`,
       );
     }
-    // Sounds are heard, not turned.
-    if (this.category !== 'music' && this.category !== 'placeSounds')
+    // Sounds are heard and 2D pieces are flat: neither turns.
+    if (this.media() === 'model' || this.media() === 'moment')
       parts.push(
         `<button class="chip ${this.settings.turntable ? 'on' : ''}" data-turntable>⟳ Rotate</button>`,
       );
@@ -558,9 +573,16 @@ export class LabApp {
   }
 
   private cardHtml(v: VariantMeta, index: number, chosen: boolean, inGame: boolean): string {
+    const media = this.media();
+    const live = categoryInfo(this.category).live;
+    const hint = v.video
+      ? 'Click to watch it big'
+      : media === 'flat'
+        ? 'Click to see it big'
+        : 'Click to inspect in 3D';
     return `
       <article class="card ${chosen ? 'chosen' : ''}" data-variant="${v.id}">
-        <div class="card-view" data-view="${v.id}" data-inspect="${v.id}" title="Click to inspect in 3D"></div>
+        <div class="card-view" data-view="${v.id}" data-inspect="${v.id}" title="${hint}"></div>
         <div class="card-body">
           <div class="card-title">
             <span class="card-index">#${index}</span>
@@ -571,7 +593,8 @@ export class LabApp {
           <p>${v.description}</p>
           <div class="card-actions">
             <button class="choose" data-choose="${v.id}">${chosen ? '✓ Chosen' : 'Choose this'}</button>
-            ${this.category === 'music' || this.category === 'placeSounds' ? '' : `<button class="chip" data-inspect="${v.id}">⤢ Inspect</button>`}
+            ${media === 'sound' ? '' : `<button class="chip" data-inspect="${v.id}">⤢ ${media === 'model' ? 'Inspect' : 'Big'}</button>`}
+            ${live ? `<button class="chip live" data-live="${v.id}" title="The real game with this option, here in the lab">▶ In the game</button>` : ''}
 
           </div>
           <textarea data-note="${v.id}" rows="2" placeholder="Notes on this option: what to keep, what to change…"></textarea>
@@ -580,11 +603,18 @@ export class LabApp {
   }
 
   private buildCardViews(): void {
+    const info = categoryInfo(this.category);
     for (const el of this.content.querySelectorAll<HTMLElement>('[data-view]')) {
       const id = el.dataset['view'] ?? '';
-      // HUD themes are HTML, not 3D: a mock of the game's HUD in the theme.
-      if (this.category === 'hudTheme') {
-        mountHudPreview(el, resolveVariant(HUD_THEMES, id), 0.62);
+      // A recorded clip stands in for any preview.
+      const video = info.variants.find((v) => v.id === id)?.video;
+      if (video) {
+        mountVideo(el, video);
+        continue;
+      }
+      // 2D pieces (HUD themes, icons, banners) are HTML over a mock of the game screen.
+      if (isFlat(this.category)) {
+        this.flatCleanups.push(mountFlat(this.category, el, id, this.settings.design.hudTheme, false));
         continue;
       }
       // Music and place sounds are heard, not seen: a sound board on the card.
@@ -594,15 +624,66 @@ export class LabApp {
         mountSoundBoard(el, this.category, id);
         continue;
       }
-      const view: View = { element: el, preview: buildPreview(this.category, id, this.settings) };
-      this.renderer.add(view);
-      this.cardViews.push(view);
+      this.cardViews.push(this.addView(el, buildPreview(this.category, id, this.settings)));
     }
+  }
+
+  /**
+   * Adds a 3D view; a scripted moment's caption is drawn over it and kept current. The shared
+   * WebGL canvas covers the cards, so card captions float in their own layer above it, following
+   * the card; in the inspector the caption goes in the side panel.
+   */
+  private addView(element: HTMLElement, preview: PreviewScene, beforeRender?: () => void): View {
+    let caption: HTMLElement | null = null;
+    let shown = '';
+    const side = element.closest('.inspector')?.querySelector('.inspector-side') ?? null;
+    const view: View = {
+      element,
+      preview,
+      beforeRender: () => {
+        beforeRender?.();
+        const text = preview.caption ?? '';
+        if (text === '' && !caption) return;
+        if (!caption) {
+          caption = document.createElement('div');
+          caption.className = side ? 'card-caption' : 'card-caption floating';
+          (side ?? document.body).appendChild(caption);
+          if (!side) this.captions.push(caption);
+        }
+        if (text !== shown) {
+          shown = text;
+          caption.textContent = text;
+        }
+        if (side) return;
+        // Follow the card; hidden when scrolled out of the grid or under the inspector.
+        const r = element.getBoundingClientRect();
+        const clip = this.content.getBoundingClientRect();
+        const off = text === '' || this.inspector !== null || r.bottom > clip.bottom || r.top < clip.top;
+        caption.hidden = off;
+        if (!off) {
+          caption.style.left = `${r.left + 8}px`;
+          caption.style.width = `${r.width - 16}px`;
+          caption.style.top = `${r.bottom - 8}px`;
+        }
+      },
+    };
+    this.renderer.add(view);
+    return view;
+  }
+
+  /** The floating card captions (removed with their cards). */
+  private captions: HTMLElement[] = [];
+
+  private clearCaptions(): void {
+    for (const c of this.captions) c.remove();
+    this.captions = [];
   }
 
   private rebuildPreviews(): void {
     for (const view of this.cardViews) this.renderer.remove(view);
     this.cardViews = [];
+    this.clearFlat();
+    this.clearCaptions();
     this.buildCardViews();
   }
 
@@ -612,6 +693,9 @@ export class LabApp {
     const t = e.target as HTMLElement;
     const choose = t.closest<HTMLElement>('[data-choose]');
     if (choose) return this.toggleChoose(choose.dataset['choose'] ?? '');
+
+    const live = t.closest<HTMLElement>('[data-live]');
+    if (live) return this.openLive(live.dataset['live'] ?? '');
 
     const inspect = t.closest<HTMLElement>('[data-inspect]');
     if (inspect) return this.openInspector(inspect.dataset['inspect'] ?? '');
@@ -726,15 +810,20 @@ export class LabApp {
 
     const element = root.querySelector<HTMLElement>('[data-ref="view"]');
     if (!element) return;
-    if (this.category === 'hudTheme') {
-      mountHudPreview(element, resolveVariant(HUD_THEMES, id), 1.25);
+    // Not 3D (a clip, a 2D piece): shown big, no orbit.
+    if (variant.video || isFlat(this.category)) {
+      const live = categoryInfo(this.category).live;
       const side = root.querySelector('.inspector-side p.tool-hint');
       if (side)
-        side.innerHTML = `<a class="chip" href="/?hud=${id}&scenario=hall3&select=hall" target="_blank">▶ Try it in the game</a>`;
+        side.innerHTML = `${live ? `<button class="chip live" data-live="${id}">▶ In the game</button> · ` : ''}Esc to close`;
+      if (variant.video) mountVideo(element, variant.video);
+      else this.inspectorStop = mountFlat(this.category, element, id, this.settings.design.hudTheme, true);
       root.addEventListener('click', (e) => {
         const t = e.target as HTMLElement;
         if (t.closest('[data-close]')) this.closeInspector();
         if (t.closest('[data-choose]')) this.toggleChoose(id);
+        const go = t.closest<HTMLElement>('[data-live]');
+        if (go) this.openLive(go.dataset['live'] ?? '');
       });
       this.hudInspector = root;
       return;
@@ -749,8 +838,7 @@ export class LabApp {
     controls.target.copy(preview.target);
     controls.enableDamping = true;
     controls.update();
-    const view: View = { element, preview, beforeRender: () => controls.update() };
-    this.renderer.add(view);
+    const view = this.addView(element, preview, () => controls.update());
     this.renderer.setExclusive(view);
     this.inspector = { view, controls, root };
 
@@ -761,10 +849,46 @@ export class LabApp {
     });
   }
 
-  /** The open HUD theme inspector (HTML, no 3D view). */
+  /** The open inspector of a 2D option or a clip (HTML, no 3D view). */
   private hudInspector: HTMLElement | null = null;
 
+  /**
+   * The real game with option `id` tried (the category's `live` link), inside the lab: a
+   * moment in the game, not a model (user, 2026-12-28: "in game moment").
+   */
+  private openLive(id: string): void {
+    const live = categoryInfo(this.category).live;
+    const variant = categoryInfo(this.category).variants.find((v) => v.id === id);
+    if (!live || !variant) return;
+    this.closeInspector();
+    const url = live.replace('{id}', encodeURIComponent(id));
+    const root = document.createElement('div');
+    root.className = 'inspector';
+    root.innerHTML = `
+      <div class="inspector-view"><iframe class="live-frame" src="${url}" title="The game"></iframe></div>
+      <aside class="inspector-side">
+        <h2>${variant.name}</h2>
+        <p>${variant.description}</p>
+        <p class="tool-hint">The real game with this option. Click in it to play; Esc here (outside it) closes.</p>
+        <button class="choose" data-choose="${id}">${this.choice().selected === id ? '✓ Chosen' : 'Choose this'}</button>
+        <a class="chip" href="${url}" target="_blank">Open in a new tab</a>
+        <button class="chip" data-close>Close</button>
+      </aside>`;
+    document.body.appendChild(root);
+    root.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-close]')) this.closeInspector();
+      if (t.closest('[data-choose]')) this.toggleChoose(id);
+    });
+    this.hudInspector = root;
+  }
+
+  /** Stops the open 2D inspector's timers. */
+  private inspectorStop: (() => void) | null = null;
+
   private closeInspector(): void {
+    this.inspectorStop?.();
+    this.inspectorStop = null;
     this.hudInspector?.remove();
     this.hudInspector = null;
     if (!this.inspector) return;
@@ -788,6 +912,22 @@ function closeLab(): void {
   setTimeout(() => {
     if (!window.closed) window.location.href = '/';
   }, 150);
+}
+
+/** What each kind of card shows, for the category heading. */
+const MEDIA_LABEL: Record<MediaKind, string> = {
+  model: '3D model',
+  moment: 'Moment in 3D',
+  flat: '2D on screen',
+  sound: 'Sound',
+};
+
+/** A recorded clip on a card or in the inspector: plays silently in a loop. */
+function mountVideo(host: HTMLElement, src: string): void {
+  const video = document.createElement('video');
+  Object.assign(video, { src, autoplay: true, loop: true, muted: true, playsInline: true });
+  video.className = 'card-video';
+  host.replaceChildren(video);
 }
 
 function escapeHtml(s: string): string {

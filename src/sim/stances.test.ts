@@ -5,6 +5,7 @@ import { distance } from './core/vec2';
 import { createTestWorld, runTicks, runUntil } from './testUtils';
 import { spawnUnit } from './world';
 import type { Stance } from './types';
+import { nextStance, PLAYER_DEFAULT_STANCE, stanceOf } from './stances';
 
 /** A clubman standing at the origin, an enemy slinger `away` m off, walking further away. */
 function standoff(stance: Stance, away = 6) {
@@ -20,9 +21,10 @@ function standoff(stance: Stance, away = 6) {
 }
 
 describe('stances', () => {
-  it('needs Stances researched (Aggressive always)', () => {
+  it("needs Stances researched (each side's default always)", () => {
     const world = createTestWorld();
     const u = spawnUnit(world, 'clubman', 0, { x: 0, z: 0 });
+    // A computer side keeps Defensive by default: Hold Ground needs the research.
     enqueueCommand(world, { type: 'setStance', playerId: 0, unitIds: [u.id], stance: 'hold' });
     runTicks(world, 2);
     expect(u.stance).toBeUndefined();
@@ -30,6 +32,21 @@ describe('stances', () => {
     enqueueCommand(world, { type: 'setStance', playerId: 0, unitIds: [u.id], stance: 'hold' });
     runTicks(world, 2);
     expect(u.stance).toBe('hold');
+  });
+
+  it("the player's side holds its ground by default; O cycles through what is learned", () => {
+    const world = createTestWorld();
+    world.players[0]!.defaultStance = PLAYER_DEFAULT_STANCE;
+    const u = spawnUnit(world, 'clubman', 0, { x: 0, z: 0 });
+    expect(stanceOf(world, u)).toBe('hold');
+    expect(nextStance(world, 0, 'hold')).toBeNull();
+    world.players[0]!.techs.push('stances');
+    expect(nextStance(world, 0, 'hold')).toBe('defensive');
+    expect(nextStance(world, 0, 'aggressive')).toBe('hold');
+    // An enemy in sight but out of reach: it stays.
+    spawnUnit(world, 'slinger', 1, { x: 6, z: 0 });
+    runTicks(world, 20 * 5);
+    expect(distance(u.pos, { x: 0, z: 0 })).toBeLessThan(0.5);
   });
 
   it('Aggressive chases far; Defensive breaks off and walks back to its spot', () => {

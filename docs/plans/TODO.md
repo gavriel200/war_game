@@ -25,11 +25,21 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
   right-drag draws the front; the group keeps the slowest pace and faces the drawn way on arrival.
   War Tent levels I–V (bigger plot) with the War Camp look in the lab. Stances done (Aggressive,
   Defensive, Hold Ground). Flanking done (always on: side +25 %, back +50 %). Skirmish done (War Tent III, 5 m).
-  Defensive is now the default stance (Aggressive and Hold Ground researched); attack an area (Z);
+  Hold Ground is the player's default stance (Defensive and Aggressive researched; computer sides
+  keep Defensive); O cycles it; a mark at the feet of selected idle soldiers in another stance
+  (lab looks); attack an area (Z, or Attack then click; mark looks in the lab);
   War Tent levels open topics (II Column, Stances; III Loose, Skirmish; IV Square, Wedge). Next:
   Shield Wall (a sixth formation, for shield carriers: a later item), special orders as skill
-  buttons with hotkeys (area volley, cavalry charge with stun, spearmen brace), a stance shown at a
-  glance (pose, mark, shout: questions out). No morale and no Drilled Ranks for now
+  buttons with hotkeys and a cooldown (area volley, cavalry charge with stun, spearmen brace,
+  raise shields, flank march, rally to the banner bearer). No morale and no Drilled Ranks for now
+- [x] Lab: every kind of option (2026-12-28): 3D model, moment in 3D (scripted, captions), 2D on
+      screen (over a mock game screen), sound, a recorded video, and ▶ In the game (`?try=`)
+- [ ] Banner bearer (few allowed, a bonus to soldiers round them) and bagpiper (a bonus to everyone
+      round): new units, looks in the lab first
+- [ ] Heroes: one lord per town at the War Tent; pick one of three abilities (War horn, Standard,
+      Cleave, Field dressing, Terror, Eagle eye, Volley call, Spurs); levels from fighting, then
+      sent to learn; lab kit of looks
+- [ ] Safe House: later ones may cost gold (question out)
 - [ ] Mountain Rock (Granite Hill picked): into the game with a **Quarry** (a yard at its foot:
       crane, sledges, a shed; lab looks first), ordinary miners, 5,000 stone, used up = bare ground (5,000 stone, half speed, 8 miners, 2–4 on
       high ground)
@@ -37,7 +47,9 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       cart founds towns
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first: a tall bow
       and a quiver of white-fletched arrows; arrows never run out; fire arrows = more damage)
-- [ ] Quarry: a building needed before miners work a Mountain Rock (lab looks first)
+- [ ] Quarry: a building needed before miners work a Mountain Rock (lab looks first); its stone
+      stays there until carts or workers take it to town; miners carry too (mine, then take it in)
+- [ ] Carts made at the Builder's Yard after a Carts topic
 - [ ] Cart flow: set what to take, workers bring it to the cart, assign one or two pullers (one is
       slower)
 - [ ] Roads: every unit gets the same speed bonus on them
@@ -426,6 +438,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab (2026-12-28): pick a **Stance Mark**, an **Attack Area Mark**, an **Under Attack Alert**
+      and a **Waiting Sign** (each has ▶ In the game except the Waiting Sign)
 
 - [ ] Questions page: 20 new questions (check what was just built, seeing a stance, more special
       orders, heroes' abilities and looks, Quarry and cart, food, declared battles, ships)

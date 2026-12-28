@@ -5,6 +5,9 @@
  * the bottom, framed toasts, hover cards (tooltip.ts) and floating
  * "+10 wood" popups. Reads state, never mutates the World.
  */
+import type { AlertStyle } from '../render/catalog/alertBanners';
+import type { WaitIconVariant } from '../render/catalog/waitIcons';
+import { alertBannerNode, type AlertSide } from './alertBanner';
 import { glyph } from './glyphs';
 import type { Goal, GoalFocus } from './goals';
 import type { AlarmMode } from '../sim/types';
@@ -553,7 +556,11 @@ export class Hud {
       if (!icon) return;
       if (node.dataset['activity'] !== icon.activity) {
         node.dataset['activity'] = icon.activity;
-        node.innerHTML = activityIcon(icon.activity);
+        const wait = icon.activity === 'waiting' ? this.waitIcon : null;
+        node.innerHTML = wait
+          ? `<svg viewBox="0 0 24 24" aria-hidden="true">${wait.svg}</svg>`
+          : activityIcon(icon.activity);
+        node.className = wait ? `hud-task wait-anim-${wait.anim}` : 'hud-task';
       }
       if (node.title !== icon.label) node.title = icon.label;
       node.style.transform = `translate(${Math.round(icon.x)}px, ${Math.round(icon.y)}px) translate(-50%, -100%)`;
@@ -626,6 +633,34 @@ export class Hud {
     node.style.top = `${y}px`;
     node.addEventListener('animationend', () => node.remove());
     this.floaters.appendChild(node);
+  }
+
+  private alertStyle: AlertStyle = 'toast';
+  private waitIcon: WaitIconVariant | null = null;
+
+  /** The picked look of "Under attack!" (catalog/alertBanners.ts). */
+  setAlertStyle(style: AlertStyle): void {
+    this.alertStyle = style;
+  }
+
+  /** The picked sign over waiting workers (catalog/waitIcons.ts). */
+  setWaitIcon(icon: WaitIconVariant): void {
+    this.waitIcon = icon;
+    for (const node of this.taskEls) delete node.dataset['activity'];
+  }
+
+  /**
+   * Calls out a fight out of view in the picked look, with the warning sound (`side`: where the
+   * fight is, for looks that point to it).
+   */
+  alert(title: string, detail: string, side: AlertSide = 'right'): void {
+    if (this.alertStyle === 'toast') return this.notify(`<b>${title}</b> ${detail}`, 'warn');
+    if (performance.now() - this.lastAlertSound > 1500) {
+      this.lastAlertSound = performance.now();
+      play('alert');
+    }
+    this.root.querySelectorAll('.hud-banner').forEach((n) => n.remove());
+    this.root.appendChild(alertBannerNode(this.alertStyle, title, detail, side));
   }
 
   /** A short framed message under the top bar (below any placing hint) that fades out by itself. */

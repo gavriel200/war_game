@@ -50,7 +50,11 @@ import { STOREHOUSE_LEVEL_STYLES } from './storehouseLevels';
 import { TOWN_HALL_LEVEL_STYLES } from './townHallLevels';
 import { TOWN_HALL_VARIANTS } from './townHalls';
 import { TREE_STYLES } from './trees';
-import type { CatalogCategory, VariantMeta } from './types';
+import type { CatalogCategory, MediaKind, VariantMeta } from './types';
+import { STANCE_MARK_VARIANTS } from './stanceMarks';
+import { WAIT_ICON_VARIANTS } from './waitIcons';
+import { ALERT_BANNER_VARIANTS } from './alertBanners';
+import { ATTACK_MARKER_VARIANTS } from './attackMarkers';
 import { WORKER_VARIANTS } from './workers';
 import { WORKSHOP_VARIANTS } from './workshops';
 
@@ -59,6 +63,10 @@ export interface CategoryInfo {
   readonly label: string;
   readonly description: string;
   readonly variants: readonly VariantMeta[];
+  /** What the cards show (a 3D model when not set); see MediaKind. */
+  readonly media?: MediaKind;
+  /** The real game with an option tried, opened in the lab: `{id}` becomes the option's id. */
+  readonly live?: string;
 }
 
 export const CATALOG: readonly CategoryInfo[] = [
@@ -303,8 +311,43 @@ export const CATALOG: readonly CategoryInfo[] = [
     variants: CART_VARIANTS,
   },
   {
+    id: 'stanceMark',
+    label: 'Stance Mark',
+    description:
+      'New (your answer: "a small mark at their feet when selected… by default nothing, only if they are standing still and have one of the stances on"). Hold Ground is the default and shows nothing; Defensive shows a shield sign, Aggressive a sword. Each card: Hold, Defensive, Aggressive left to right, selected. ▶ In the game shows soldiers in each stance.',
+    variants: STANCE_MARK_VARIANTS,
+    live: '/?start=settled&demo=stance&try=stanceMark:{id}',
+  },
+  {
+    id: 'attackMarker',
+    label: 'Attack Area Mark',
+    description:
+      'New (your note on Attack area: "show examples in the lab"). Each card plays the order as a short moment: the spot is clicked (Z, or Attack in the panel, then a click), the mark appears, the soldiers march there in formation and fight the raiders they meet. The options are the mark left on the ground. ▶ In the game gives the order for real.',
+    variants: ATTACK_MARKER_VARIANTS,
+    media: 'moment',
+    live: '/?start=settled&demo=battle&attackDemo=1&try=attackMarker:{id}',
+  },
+  {
+    id: 'alertBanner',
+    label: 'Under Attack Alert',
+    description:
+      'New (your note: "show examples in the lab"). How a fight out of view is announced, on top of the red edge arrow and the minimap mark. Each card plays it over a mock of the game screen every few seconds. ▶ In the game sounds it for real (with the warning sound).',
+    variants: ALERT_BANNER_VARIANTS,
+    media: 'flat',
+    live: '/?scenario=militia&alertDemo=1&try=alertBanner:{id}',
+  },
+  {
+    id: 'waitIcon',
+    label: 'Waiting Sign',
+    description:
+      'New (your note: "show several options in the lab, I\'ll choose there"). The sign over a worker waiting for a free tree or place, seen even when not selected. Each card shows it big and over a small crowd at a tree, at game size.',
+    variants: WAIT_ICON_VARIANTS,
+    media: 'flat',
+  },
+  {
     id: 'music',
     label: 'Music',
+    media: 'sound',
     description:
       'Your note: "the music is amazing… add event music: on war we switch music". Each card lists every track of its set by mood (Peace: what plays now; War: when fighting comes near your town; Victory; Defeat): press ▶ on any track, click its bar to jump, or ⇄ to hear the change from calm to war as in the game. All CC0 (credits in public/music/CREDITS.md).',
     variants: MUSIC_SETS,
@@ -312,6 +355,7 @@ export const CATALOG: readonly CategoryInfo[] = [
   {
     id: 'placeSounds',
     label: 'Place Sounds',
+    media: 'sound',
     description:
       'Your note: "add ambient sounds when zooming into specific places: town hall, workplaces, work yards, fighting, each its own". Close in on a place in the game and hear it. On each card, click a place to loop it (again to stop); the bar moves while it sounds. Real CC0 recordings (credits in public/sounds/CREDITS.md).',
     variants: PLACE_SOUND_STYLES,
@@ -430,6 +474,8 @@ export const CATALOG: readonly CategoryInfo[] = [
   {
     id: 'hudTheme',
     label: 'HUD Theme',
+    media: 'flat',
+    live: '/?hud={id}&scenario=hall3&select=hall',
     description:
       'New: the colors and panels of the whole game interface (top bar, selection panel, menus, tooltips). The layout and the new selection panel (live portrait, health bar, orders with hotkeys, group chips) are the same in all. Inspect one to try it in the game.',
     variants: HUD_THEMES,

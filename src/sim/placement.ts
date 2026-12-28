@@ -3,6 +3,7 @@
  * stone deposits, each on suitable ground. All randomness comes from the
  * world's seeded RNG.
  */
+import { PLAYER_DEFAULT_STANCE } from './stances';
 import { BUILDING_DEFS, RESOURCE_NODE_DEFS, STONE_AREAS } from './config';
 import { rngInt, rngRange } from './core/rng';
 import { distanceSq, type Vec2 } from './core/vec2';
@@ -30,6 +31,7 @@ export type StartKind = 'founding' | 'settled';
  */
 export function spawnBase(world: World, color = PLAYER_COLOR, start: StartKind = 'settled'): void {
   const player = addPlayer(world, 'Player', color);
+  player.defaultStance = PLAYER_DEFAULT_STANCE;
   const hallPos = world.terrain.baseCenter;
   if (start === 'founding') {
     spawnUnit(world, 'worker', player.id, { x: hallPos.x, z: hallPos.z });

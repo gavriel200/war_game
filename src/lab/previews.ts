@@ -12,6 +12,7 @@ import {
   type BufferGeometry,
   CircleGeometry,
   Color,
+  ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
   Group,
@@ -38,6 +39,9 @@ import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
 import { MOUNTAIN_ROCK_VARIANTS } from '../render/catalog/mountainRocks';
+import { STANCE_MARK_VARIANTS } from '../render/catalog/stanceMarks';
+import { ATTACK_MARKER_VARIANTS, type AttackMarkerVariant } from '../render/catalog/attackMarkers';
+import { SelectionRing } from '../render/views/selectionRing';
 import { CART_VARIANTS } from '../render/catalog/carts';
 import { yardPerson } from '../render/catalog/yardPeople';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
@@ -154,6 +158,8 @@ export interface PreviewScene {
   /** What the camera looks at (for orbit controls). */
   target: Vector3;
   update(dt: number, time: number): void;
+  /** A scripted moment's caption, set by `update` as it plays (the lab draws it over the view). */
+  caption?: string;
 }
 
 /** Flora previews show more plants than the game so each item is visible. */
@@ -731,7 +737,9 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       group.add(full.root);
       return showcase(s, group, 9, 0.75, 1, 0.35);
     }
-    case 'hudTheme': {
+    case 'hudTheme':
+    case 'waitIcon':
+    case 'alertBanner': {
       // HTML, not 3D: the lab shows these with hudPreview.ts. An empty stage keeps the switch whole.
       const scene = new Scene();
       const camera = new PerspectiveCamera(40, 1, 0.1, 10);
@@ -937,6 +945,28 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       group.add(tent.build(0x3a6fd8).root);
       return showcase(s, group, 6.5, 0.55);
     }
+    case 'stanceMark': {
+      // Three selected spearmen standing still: Hold Ground (the default: no mark), Defensive, Aggressive.
+      const v = resolveVariant(STANCE_MARK_VARIANTS, variantId);
+      const group = new Group();
+      const stances = [null, 'defensive', 'aggressive'] as const;
+      stances.forEach((stance, i) => {
+        const holder = new Group();
+        const man = s.design.militia.build(s.teamColor, i === 1 ? 'clubman' : 'spearman');
+        animateHuman(man, { action: 'idle', walkPhase: 0, swing: 0, time: 1 + i });
+        const ring = new SelectionRing(0.55, s.teamColor);
+        ring.update('selected', 0);
+        holder.add(man.root, ring.root);
+        if (stance) holder.add(v.build(stance, s.teamColor));
+        holder.position.x = (i - 1) * 2.2;
+        group.add(holder);
+      });
+      const preview = showcase(s, group, 4.2, 0.62, 0.8, 0);
+      preview.caption = 'Hold Ground (default) · Defensive · Aggressive';
+      return preview;
+    }
+    case 'attackMarker':
+      return attackMoment(s, resolveVariant(ATTACK_MARKER_VARIANTS, variantId));
     case 'cart': {
       // Pulled by two people, empty; by two people with a mixed load; by two horses, full of logs.
       const v = resolveVariant(CART_VARIANTS, variantId);
@@ -1643,6 +1673,95 @@ function lights(scene: Scene, radius: number, light?: Daylight): void {
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
   scene.add(sun);
+}
+
+/**
+ * Attack an area, as a moment (catalog media 'moment'): Z and a click, the mark appears, four
+ * soldiers march there in a block and fight the three raiders they meet; one raider falls. Loops
+ * every 11 s with a caption for each step.
+ */
+function attackMoment(s: PreviewSettings, marker: AttackMarkerVariant): PreviewScene {
+  const LOOP = 11;
+  const CLICK = 0.8;
+  const ARRIVE = 5.2;
+  const START_X = -7.5;
+  const STOP_X = 0.2;
+  const group = new Group();
+  const mark = marker.build(s.teamColor);
+  mark.root.position.set(1.6, 0, 0);
+  group.add(mark.root);
+  const kinds = ['spearman', 'spearman', 'clubman', 'clubman'] as const;
+  const soldiers = kinds.map((k, i) => {
+    const m = s.design.militia.build(s.teamColor, k);
+    m.root.rotation.y = Math.PI / 2;
+    group.add(m.root);
+    return { m, row: (i % 2) * 1.1 - 0.55, col: Math.floor(i / 2) * 1.1, kind: k };
+  });
+  const raiders = [0, 1, 2].map((i) => {
+    const m = s.design.militia.build(0xb2382c, 'clubman');
+    m.root.position.set(2.9 + (i % 2) * 0.6, 0, (i - 1) * 1.15);
+    m.root.rotation.y = -Math.PI / 2;
+    group.add(m.root);
+    return m;
+  });
+  // A cursor arrow over the spot as it is clicked.
+  const cursor = new Mesh(new ConeGeometry(0.22, 0.6, 3), new MeshBasicMaterial({ color: 0xffffff }));
+  cursor.rotation.x = Math.PI;
+  group.add(cursor);
+  // Frame the whole march (models stand at the origin until the first update places them).
+  const span = new Mesh(new BoxGeometry(14.5, 1.6, 4));
+  span.position.set(-2.2, 0.8, 0);
+  group.add(span);
+  const preview = showcase(s, group, 9.5, 0.7, 0.8, 0.25);
+  group.remove(span);
+  const result = withUpdate(preview, (_dt, time) => {
+    const t = time % LOOP;
+    const age = (t - CLICK) / 3.5;
+    mark.root.visible = age >= 0 && age < 1;
+    if (mark.root.visible) mark.setAge(age);
+    cursor.visible = t > CLICK - 0.6 && t < CLICK + 0.4;
+    cursor.position.set(1.6, 0.9 + Math.max(0, CLICK - t) * 1.6, 0);
+    const marching = Math.min(1, Math.max(0, (t - CLICK) / (ARRIVE - CLICK)));
+    const fighting = t >= ARRIVE && t < LOOP - 1.2;
+    soldiers.forEach(({ m, row, col, kind }, i) => {
+      const x = START_X + (STOP_X - START_X) * marching - col;
+      m.root.position.set(x, 0, row);
+      if (t > CLICK && t < ARRIVE)
+        animateHuman(m, { action: 'walk', walkPhase: t * 1.6 + i * 0.25, swing: 0, time: t });
+      else if (fighting && col === 0)
+        animateHuman(m, {
+          action: kind === 'spearman' ? 'thrust' : 'strike',
+          walkPhase: 0,
+          swing: (t * 1.1 + i * 0.3) % 1,
+          blow: Math.floor(t * 1.1),
+          time: t,
+        });
+      else animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: t + i });
+    });
+    raiders.forEach((m, i) => {
+      // The middle raider falls three seconds into the fight; the others keep swinging.
+      const down = i === 1 && t > ARRIVE + 3;
+      m.root.rotation.z = down ? Math.min(Math.PI / 2, (t - ARRIVE - 3) * 4) : 0;
+      if (fighting && !down)
+        animateHuman(m, {
+          action: 'strike',
+          walkPhase: 0,
+          swing: (t * 0.9 + i * 0.45) % 1,
+          blow: Math.floor(t),
+          time: t,
+        });
+      else animateHuman(m, { action: 'idle', walkPhase: 0, swing: 0, time: t + i * 2 });
+    });
+    result.caption =
+      t < CLICK + 0.3
+        ? 'Z (or Attack), then click the ground'
+        : t < ARRIVE
+          ? 'The mark stays; the soldiers march there in formation'
+          : t < LOOP - 1.2
+            ? 'They fight every enemy they meet on the way and there'
+            : 'Done: they hold the area';
+  });
+  return result;
 }
 
 /** Model on a round grass stand, framed by the camera, optionally turning. */

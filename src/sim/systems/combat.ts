@@ -60,7 +60,7 @@ import {
 import { isInside, resumeWork, type World } from '../world';
 import { approach, moveAlong, withinReach } from './movement';
 import { unitSight } from '../hawks';
-import { engage } from '../stances';
+import { engage, stanceOf } from '../stances';
 import { flankFactor } from '../flanking';
 
 /** Soldiers fight; workers, miners and builders don't. */
@@ -185,12 +185,12 @@ export function combatSystem(world: World): void {
       // Holding its ground, it takes on only people it can already reach (no walking to a building).
       const target = foe ? world.units.get(foe.id) : undefined;
       const inReach =
-        unit.stance !== 'hold' ||
+        stanceOf(world, unit) !== 'hold' ||
         task.kind !== 'idle' ||
         (target !== undefined && gap(unit, target) <= reachAgainst(world, unit, target) + COMBAT.meleeSlack);
       if (foe && inReach) {
         // Marching on afterwards; or by its stance (stances.ts): back to its spot, or standing.
-        const e = engage(unit, task, foe.id);
+        const e = engage(world, unit, task, foe.id);
         unit.resume = e.after;
         unit.task = e.attack;
         unit.path = null;
@@ -335,8 +335,19 @@ function strike(world: World, unit: Unit, target: Unit, d: number): void {
     at: hit ? { ...target.pos } : missSpot(world, unit, target),
     flight: thrown ? distance(unit.pos, target.pos) / COMBAT.missileSpeed : 0,
   });
-  // A soldier that's hit (and isn't already fighting) turns on whoever hit it.
-  if (fights(target) && target.task.kind !== 'attack' && !isInside(target)) {
+  // A soldier that's hit (and isn't already fighting) turns on whoever hit it; one holding its
+  // ground strikes back only within reach and never leaves its spot (stances.ts).
+  if (
+    fights(target) &&
+    target.task.kind === 'idle' &&
+    stanceOf(world, target) === 'hold' &&
+    !isInside(target)
+  ) {
+    const e = engage(world, target, target.task, unit.id);
+    target.resume = e.after;
+    target.task = e.attack;
+    target.path = null;
+  } else if (fights(target) && target.task.kind !== 'attack' && !isInside(target)) {
     target.resume = keepsAfterFight(target.task) ? target.task : null;
     target.task = { kind: 'attack', targetId: unit.id };
     target.path = null;
