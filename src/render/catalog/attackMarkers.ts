@@ -90,6 +90,11 @@ export const ATTACK_MARKER_VARIANTS: readonly AttackMarkerVariant[] = [
         sword.position.y = 0.06;
         root.add(sword);
       }
+      // The click: a bright ring bursting out once.
+      const burstMat = glowPaint(0xff7a5c);
+      const burst = new Mesh(new RingGeometry(1.1, 1.3, 40).rotateX(-Math.PI / 2), burstMat);
+      burst.position.y = 0.07;
+      root.add(burst);
       for (let i = 0; i < 12; i++) {
         const dash = new Mesh(
           new RingGeometry(1.25, 1.4, 4, 1, (i / 12) * Math.PI * 2, (Math.PI * 2) / 24).rotateX(-Math.PI / 2),
@@ -101,10 +106,16 @@ export const ATTACK_MARKER_VARIANTS: readonly AttackMarkerVariant[] = [
       return {
         root,
         setAge(t) {
-          const pop = t < 0.08 ? 0.6 + (t / 0.08) * 0.4 : 1;
-          root.scale.setScalar(pop);
-          root.rotation.y = t * 0.6;
+          // User, 2026-12-28: "make it faster… right away this animation like clicked": it snaps
+          // in within a tenth of a second, overshooting a little, with a click ring bursting out.
+          const k = Math.min(1, t / 0.03);
+          root.scale.setScalar(t < 0.03 ? 0.5 + k * 0.75 : t < 0.07 ? 1.25 - ((t - 0.03) / 0.04) * 0.25 : 1);
+          root.rotation.y = t * 1.2;
           fade([mat], life(t) * 0.95);
+          const b = Math.min(1, t / 0.12);
+          burst.visible = b < 1;
+          burst.scale.set(0.6 + b * 1.6, 1, 0.6 + b * 1.6);
+          burstMat.opacity = (1 - b) * 0.9;
         },
       };
     },

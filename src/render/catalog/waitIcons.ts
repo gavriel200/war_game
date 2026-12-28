@@ -46,7 +46,9 @@ export const WAIT_ICON_VARIANTS: readonly WaitIconVariant[] = [
     name: 'Sleepy Z',
     description: 'Small z’s drifting up: the worker is idling about until a place frees up.',
     round: 1,
-    svg: '<path d="M4 15h6l-6 6h6" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8h5l-5 5h5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 2h4l-4 4h4" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    // Each z fades in and out in turn, bottom to top, so the loop has no jump (user, 2026-12-28:
+    // "make the animation loop better").
+    svg: '<path class="wz wz1" d="M4 15h6l-6 6h6" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path class="wz wz2" d="M12 8h5l-5 5h5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path class="wz wz3" d="M17 2h4l-4 4h4" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
     anim: 'drift',
   },
   {
