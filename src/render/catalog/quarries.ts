@@ -87,7 +87,8 @@ function rockFace(k: Kit, team: number, seed: number, width = 6.4): void {
     { z: -5.35, h: 2.25, w: width * 0.6 },
   ];
   for (const st of steps) {
-    k.box(st.w, st.h, 0.95, CUT, 0, st.h / 2, st.z);
+    // Down past the ground, so a bench on a slope never shows a gap under it.
+    k.box(st.w, st.h + 1, 0.95, CUT, 0, (st.h - 1) / 2, st.z);
     k.box(st.w + 0.02, 0.05, 0.06, CUT_EDGE, 0, st.h - 0.03, st.z + 0.46);
     for (let i = 0; i < Math.floor(st.w / 0.55); i++)
       k.box(0.03, st.h * 0.7, 0.02, CUT_EDGE, -st.w / 2 + 0.3 + i * 0.55, st.h * 0.45, st.z + 0.48);
@@ -105,7 +106,9 @@ function rockFace(k: Kit, team: number, seed: number, width = 6.4): void {
     for (const x of [-0.18, 0.18]) g.beam([x, 0, 0.35], [x, 1.55, -0.15], 0.05, TIMBER);
     for (let i = 1; i < 6; i++) g.box(0.4, 0.04, 0.04, TIMBER_DARK, 0, i * 0.26, 0.35 - i * 0.1);
   });
-  k.beam([-2.3, 0.05, -2.2], [-2.3, 0.76, -3.2], 0.9, PLANK);
+  // A plank ramp up to the first bench (a thin board, not a block).
+  k.box(0.9, 0.06, 1.24, PLANK, -2.3, 0.42, -2.68, [0.62, 0, 0]);
+  for (const x of [-2.65, -1.95]) k.box(0.07, 0.07, 1.24, TIMBER_DARK, x, 0.38, -2.68, [0.62, 0, 0]);
   litter(k, 0, -2.9, 2.2, CHIPS, 12, seed);
   // A cutter on the first bench working the second's face, one on the top splitting a block.
   person(k, team, 'mine', 0.7, -3.75, Math.PI, seed + 100).position.y = 0.75;
@@ -225,7 +228,9 @@ function banker(k: Kit, x: number, z: number, yaw: number): void {
 
 /** Bare worked ground for the yard, with darker wheel/sledge ruts to the front. */
 function yardGround(k: Kit, w: number, d: number): void {
-  k.box(w, 0.03, d, DIRT, 0, 0.015, 0);
+  // A trodden floor with a deep earth skirt, so on sloping ground it sits in the slope instead of
+  // floating over it (lab note on Masons' Lodge: "some floating parts").
+  k.box(w, 0.9, d, DIRT, 0, -0.435, 0);
   k.box(w * 0.92, 0.031, d * 0.86, DIRT_DARK, 0, 0.016, -0.1);
   for (const x of [-0.45, 0.45]) k.box(0.18, 0.033, d * 0.6, 0x75674f, x + 0.4, 0.017, d * 0.18);
   litter(k, -w * 0.3, -d * 0.2, 1.2, CHIPS, 10, 3);

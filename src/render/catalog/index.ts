@@ -318,7 +318,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Archer',
     media: 'moment',
     description:
-      'New unit (your answers: retrained from slingers; every look has a tall bow nearly their height and a quiver of white-fletched arrows). Each card: three archers raising the bow, drawing to the cheek and loosing in turn. Not in the game yet: the unit comes once you pick.',
+      'New unit (your answers: retrained from slingers; every look has a tall bow nearly their height and a quiver of white-fletched arrows). Each card: shooting, the high area volley, walking and at ease, side by side and labelled. Not in the game yet: the unit comes once you pick.',
     variants: ARCHER_VARIANTS,
   },
   {
@@ -326,7 +326,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Banner Bearer',
     media: 'moment',
     description:
-      'New unit (your answers: one per War Tent level, +10 % hits for soldiers round them; Rally brings everyone back to them). Each card: the bearer holding the standard high, lifting it now and then, the cloth swaying, with soldiers round him for scale.',
+      'New unit (your answers: one per War Tent level, +10 % hits for soldiers round them; Rally brings everyone back to them). Each card: holding it planted, walking with it, waving it to rally, raising and planting it; the cloth ripples.',
     variants: BANNER_BEARER_VARIANTS,
   },
   {
@@ -334,7 +334,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     label: 'Bagpiper',
     media: 'moment',
     description:
-      'New unit (your answers: everyone within about 10 m moves 10 % faster, workers too). Each card: the piper playing, the bag swelling and easing, fingers on the chanter, a sway as he marches.',
+      'New unit (your answers: everyone within about 10 m moves 10 % faster, workers too). Round 2: pipers in kilts, the pipes joined, hands still on the chanter; playing and marching.',
     variants: BAGPIPER_VARIANTS,
   },
   {

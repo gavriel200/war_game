@@ -205,7 +205,7 @@ describe('catalog', () => {
       ...SHIELD_LOOK_VARIANTS.flatMap((v) => [v.build(0x3a6fd8, 'spearman'), v.build(0x3a6fd8, 'clubman')]),
     ];
     for (const look of looks) {
-      look.pose(1.2);
+      for (const a of look.actions) look.pose(1.2, a.id);
       const box = new Box3().setFromObject(look.human.root);
       expect(box.max.y).toBeGreaterThan(1.4);
       expect(box.max.y).toBeLessThan(4);

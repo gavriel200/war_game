@@ -2131,52 +2131,40 @@ function unitLookScene(
   s: PreviewSettings,
 ): PreviewScene {
   const group = new Group();
-  const actors: { m: UnitLookModel; offset: number }[] = [];
-  const extras: HumanModel[] = [];
-  const add = (m: UnitLookModel, x: number, z: number, yaw: number, offset: number): void => {
-    m.human.root.position.set(x, 0, z);
-    m.human.root.rotation.y = yaw;
-    group.add(m.human.root);
-    actors.push({ m, offset });
-  };
-  const soldier = (x: number, z: number, kind: 'spearman' | 'clubman'): void => {
-    const m = s.design.militia.build(s.teamColor, kind);
-    m.root.position.set(x, 0, z);
-    group.add(m.root);
-    extras.push(m);
+  const actors: { m: UnitLookModel; action: string; offset: number }[] = [];
+  // Every action side by side, each labelled (lab note on Woodland Hood: "show them walking and in
+  // other positions, not only shooting").
+  const row = (build: (i: number) => UnitLookModel, z: number, gap: number): void => {
+    const first = build(0);
+    first.actions.forEach((act, i) => {
+      const m = i === 0 ? first : build(i);
+      const x = (i - (first.actions.length - 1) / 2) * gap;
+      m.human.root.position.set(x, 0, z);
+      group.add(m.human.root);
+      actors.push({ m, action: act.id, offset: i * 0.7 });
+      const label = textSprite(act.label, '');
+      label.position.set(x, 0.05, z + 0.75);
+      label.scale.setScalar(0.55);
+      group.add(label);
+    });
   };
   if (category === 'archer') {
     const v = resolveVariant(ARCHER_VARIANTS, variantId);
-    [-1.1, 0, 1.1].forEach((x, i) => add(v.build(s.teamColor), x, 0, 0, i * 1.0));
-    group.add(strawTarget(0, 3.4));
+    row(() => v.build(s.teamColor), 0, 1.5);
   } else if (category === 'bannerBearer') {
     const v = resolveVariant(BANNER_BEARER_VARIANTS, variantId);
-    add(v.build(s.teamColor), 0, 0, 0, 0);
-    [-1.2, -0.6, 0.6, 1.2].forEach((x, i) => soldier(x, 0.9 + (i % 2) * 0.3, i % 2 ? 'spearman' : 'clubman'));
+    row(() => v.build(s.teamColor), 0, 1.6);
   } else if (category === 'bagpiper') {
     const v = resolveVariant(BAGPIPER_VARIANTS, variantId);
-    add(v.build(s.teamColor), -0.6, 0, 0.3, 0);
-    add(v.build(s.teamColor), 0.6, 0.2, -0.3, 0.6);
+    row(() => v.build(s.teamColor), 0, 1.4);
   } else {
+    // Spearmen in front, clubmen behind, each shield with its own random design.
     const v = resolveVariant(SHIELD_LOOK_VARIANTS, variantId);
-    add(v.build(s.teamColor, 'spearman'), -0.6, 0, 0, 0);
-    add(v.build(s.teamColor, 'clubman'), 0.6, 0, 0, 1.2);
-    soldier(1.7, -0.4, 'spearman');
+    row((i) => v.build(s.teamColor, 'spearman', 11 + i), 0.9, 1.3);
+    row((i) => v.build(s.teamColor, 'clubman', 23 + i), -1.1, 1.3);
   }
-  return withUpdate(showcase(s, group, 3.4, 0.45), (_dt, time) => {
-    for (const { m, offset } of actors) {
-      animateHuman(m.human, { action: 'idle', walkPhase: 0, swing: 0, time: time + offset });
-      m.pose(time + offset);
-    }
-    extras.forEach((m, i) =>
-      animateHuman(m, {
-        action: 'walk',
-        walkPhase: time * 1.1 + i * 0.13,
-        swing: 0,
-        time,
-        style: (i * 0.37) % 1,
-      }),
-    );
+  return withUpdate(showcase(s, group, 3.8, 0.45), (_dt, time) => {
+    for (const { m, action, offset } of actors) m.pose(time + offset, action);
   });
 }
 

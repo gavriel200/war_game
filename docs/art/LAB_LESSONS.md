@@ -80,12 +80,19 @@ time is the point of this page.
 4. **Moves that live:** not stiff, not jumpy; two or three attack variants per fighter; every
    unit's every animation shown in the lab, each explained. Loops must not jump. _(motion,
    militia, waitIcon)_
-5. **Far figures match the close ones** in colours, armour and horses, just with fewer
+5. **Hands on what they hold:** hands grip the pole, the chanter, the string, the shield's grip
+   (placed by reach, not guessed); what is held hangs steady from the body, never swings through
+   it; no fidgeting gestures (the piper "doing 67 with their hands"). _(bagpiper, shieldMen,
+   bannerBearer)_
+6. **Show every action:** walking, at ease and each of its moves (an archer's high volley too),
+   side by side and labelled, not one pose. _(archer, bannerBearer)_
+7. **Dress the part:** a piper wears a kilt; one look tells the job. _(bagpiper)_
+8. **Far figures match the close ones** in colours, armour and horses, just with fewer
    polygons. _(farFigures)_
-6. **Horses:** rounded, not square; several coats; riders seated with legs; a good neck; not too
+9. **Horses:** rounded, not square; several coats; riders seated with legs; a good neck; not too
    big. _(horse, farFigures)_
-7. **Animals and birds** get proper models (the hawk "looks like shit now"); each a different
-   colour; resting on the arm when not flying. _(hawk, scout)_
+10. **Animals and birds** get proper models (the hawk "looks like shit now"); each a different
+    colour; resting on the arm when not flying. _(hawk, scout)_
 
 ## Land, water and nature
 
@@ -128,14 +135,16 @@ time is the point of this page.
 
 1. **Many options.** "Generate a lot more options for me to choose from"; when the user likes two,
    **combine** them next round. _(hudTheme, cart, watchtower, storehouse)_
-2. **Show it in place:** around other buildings, along roads, over time, in a group, depleting;
+2. **Configurable where the player owns it:** heraldry (flags, shield designs) comes from simple
+   patterns, varied at random and nice and clean, and may be set by the player. _(shieldMen)_
+3. **Show it in place:** around other buildings, along roads, over time, in a group, depleting;
    several scenarios. Give a dev control for speed where growth is slow. _(cottages,
    mountainRock, stanceMark)_
-3. **Look things up:** references online, real-life examples, other games; ask a second opinion
+4. **Look things up:** references online, real-life examples, other games; ask a second opinion
    when stuck. _(hudTheme, townHallLevels, mountains, peopleStyle)_
-4. **Look at it before showing it:** screenshot every level and animation (frame strips) and fix
+5. **Look at it before showing it:** screenshot every level and animation (frame strips) and fix
    clipping, cramping and reused props first.
-5. **Keep later systems in mind** without wasting the look on them now (mining and smithing will
+6. **Keep later systems in mind** without wasting the look on them now (mining and smithing will
    come; units will get armour). _(workshop, militia)_
 
 ## Game design learned from the lab
