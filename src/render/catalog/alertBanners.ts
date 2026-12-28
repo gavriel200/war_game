@@ -24,7 +24,7 @@ export const ALERT_BANNER_VARIANTS: readonly AlertBannerVariant[] = [
     id: 'ribbon',
     name: 'War Ribbon',
     description:
-      'A wide red cloth ribbon drops in at the top centre with crossed swords at both ends, stays three seconds and rolls up again. Hard to miss, still out of the way of the map.',
+      'A red cloth ribbon drops in at the top centre: gold-trimmed, folded tails, a gold fringe, a shield badge and crossed swords; the screen edges glow red on the side of the fight (from Red Edges, your note). Stays three seconds and rolls up again.',
     round: 1,
     style: 'ribbon',
   },

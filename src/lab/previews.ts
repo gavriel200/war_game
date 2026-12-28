@@ -949,20 +949,29 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       // Three selected spearmen standing still: Hold Ground (the default: no mark), Defensive, Aggressive.
       const v = resolveVariant(STANCE_MARK_VARIANTS, variantId);
       const group = new Group();
-      const stances = [null, 'defensive', 'aggressive'] as const;
-      stances.forEach((stance, i) => {
+      const soldier = (stance: 'defensive' | 'aggressive' | null, x: number, z: number, k: number): void => {
         const holder = new Group();
-        const man = s.design.militia.build(s.teamColor, i === 1 ? 'clubman' : 'spearman');
-        animateHuman(man, { action: 'idle', walkPhase: 0, swing: 0, time: 1 + i });
+        const man = s.design.militia.build(s.teamColor, k % 2 === 1 ? 'clubman' : 'spearman');
+        animateHuman(man, { action: 'idle', walkPhase: 0, swing: 0, time: 1 + k });
         const ring = new SelectionRing(0.55, s.teamColor);
         ring.update('selected', 0);
         holder.add(man.root, ring.root);
         if (stance) holder.add(v.build(stance, s.teamColor));
-        holder.position.x = (i - 1) * 2.2;
+        holder.position.set(x, 0, z);
         group.add(holder);
-      });
-      const preview = showcase(s, group, 4.2, 0.62, 0.8, 0);
-      preview.caption = 'Hold Ground (default) · Defensive · Aggressive';
+      };
+      // Front: one in each stance. Behind (user, 2026-12-28: "think also of a group of soldiers
+      // near each other"): six Defensive and six Aggressive standing close, as in a formation.
+      const stances = [null, 'defensive', 'aggressive'] as const;
+      stances.forEach((stance, i) => soldier(stance, (i - 1) * 2.2, 2.2, i));
+      for (const [g, stance] of [
+        [-1, 'defensive'],
+        [1, 'aggressive'],
+      ] as const)
+        for (let k = 0; k < 6; k++)
+          soldier(stance, g * 2.6 + ((k % 3) - 1) * 0.95, -1.2 + Math.floor(k / 3) * 0.95, k);
+      const preview = showcase(s, group, 5.6, 0.75, 0.78, 0);
+      preview.caption = 'Front: Hold Ground (default) · Defensive · Aggressive. Behind: groups of six';
       return preview;
     }
     case 'attackMarker':
@@ -1705,7 +1714,7 @@ function attackMoment(s: PreviewSettings, marker: AttackMarkerVariant): PreviewS
     return m;
   });
   // A cursor arrow over the spot as it is clicked.
-  const cursor = new Mesh(new ConeGeometry(0.22, 0.6, 3), new MeshBasicMaterial({ color: 0xffffff }));
+  const cursor = new Mesh(new ConeGeometry(0.22, 0.6, 3), new MeshBasicMaterial({ color: 0xd8452f }));
   cursor.rotation.x = Math.PI;
   group.add(cursor);
   // Frame the whole march (models stand at the origin until the first update places them).
@@ -1719,8 +1728,11 @@ function attackMoment(s: PreviewSettings, marker: AttackMarkerVariant): PreviewS
     const age = (t - CLICK) / 3.5;
     mark.root.visible = age >= 0 && age < 1;
     if (mark.root.visible) mark.setAge(age);
-    cursor.visible = t > CLICK - 0.6 && t < CLICK + 0.4;
-    cursor.position.set(1.6, 0.9 + Math.max(0, CLICK - t) * 1.6, 0);
+    // A red arrow comes down fast and presses (squashes) on the click.
+    cursor.visible = t > CLICK - 0.35 && t < CLICK + 0.35;
+    cursor.position.set(1.6, 0.75 + Math.max(0, CLICK - t) * 4, 0);
+    const press = Math.abs(t - CLICK) < 0.08 ? 0.6 : 1;
+    cursor.scale.set(1 / Math.sqrt(press), press, 1 / Math.sqrt(press));
     const marching = Math.min(1, Math.max(0, (t - CLICK) / (ARRIVE - CLICK)));
     const fighting = t >= ARRIVE && t < LOOP - 1.2;
     soldiers.forEach(({ m, row, col, kind }, i) => {

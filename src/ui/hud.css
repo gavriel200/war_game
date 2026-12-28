@@ -3690,24 +3690,73 @@ body.no-tips .tip {
 }
 
 .banner-ribbon {
-  top: 56px;
+  inset: 0;
+  animation: banner-fade 3.8s linear both;
+}
+
+.banner-flag {
+  position: absolute;
+  top: 58px;
   left: 50%;
   display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 8px 34px;
-  background: linear-gradient(#b8382a, #8e2419);
-  color: #fff4dc;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
-  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
-  text-align: center;
+  align-items: stretch;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 50%));
   animation: banner-drop 3.8s ease both;
 }
 
-.banner-ribbon .banner-text,
-.banner-sheet .banner-text,
-.banner-bubble {
-  white-space: nowrap;
+.banner-cloth {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 34px 12px;
+  border-top: 3px double #e8c46a;
+  border-bottom: 3px double #e8c46a;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 4%) 0 2px, transparent 2px 6px),
+    linear-gradient(#c13d2d, #8e2419);
+  color: #fff4dc;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 50%);
+}
+
+/* A gold fringe along the bottom edge. */
+.banner-cloth::after {
+  position: absolute;
+  right: 6px;
+  bottom: -9px;
+  left: 6px;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, #d9b25a 0 2px, transparent 2px 5px);
+  content: '';
+}
+
+.banner-tail {
+  width: 34px;
+  margin-top: 12px;
+  margin-bottom: -12px;
+  background: linear-gradient(#8e2419, #651810);
+}
+
+.banner-tail.left {
+  margin-right: -6px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%);
+}
+
+.banner-tail.right {
+  margin-left: -6px;
+  clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%);
+}
+
+.banner-emblem {
+  position: absolute;
+  z-index: 2;
+  top: -16px;
+  left: 50%;
+  width: 26px;
+  height: 30px;
+  transform: translateX(-50%);
 }
 
 .banner-ribbon b {
@@ -3719,19 +3768,20 @@ body.no-tips .tip {
 .banner-swords {
   width: 26px;
   height: 26px;
+  color: #e8c46a;
   font-size: 22px;
 }
 
 @keyframes banner-drop {
   0% {
-    transform: translate(-50%, -140%) scaleY(0.4);
+    transform: translate(-50%, -160%) scaleY(0.4);
   }
   10%,
   86% {
     transform: translate(-50%, 0) scaleY(1);
   }
   100% {
-    transform: translate(-50%, -140%) scaleY(0.4);
+    transform: translate(-50%, -160%) scaleY(0.4);
   }
 }
 
@@ -3799,19 +3849,19 @@ body.no-tips .tip {
   animation: banner-glow 0.85s ease-in-out 2 alternate both;
 }
 
-.banner-edge[data-side='right'] .banner-glow {
+.hud-banner[data-side='right'] .banner-glow {
   box-shadow:
     inset -150px 0 120px -40px rgb(230 50 30 / 80%),
     inset 0 0 60px rgb(220 50 30 / 45%);
 }
 
-.banner-edge[data-side='left'] .banner-glow {
+.hud-banner[data-side='left'] .banner-glow {
   box-shadow:
     inset 150px 0 120px -40px rgb(230 50 30 / 80%),
     inset 0 0 60px rgb(220 50 30 / 45%);
 }
 
-.banner-edge[data-side='top'] .banner-glow {
+.hud-banner[data-side='top'] .banner-glow {
   box-shadow:
     inset 0 150px 120px -40px rgb(230 50 30 / 80%),
     inset 0 0 60px rgb(220 50 30 / 45%);
@@ -3945,21 +3995,34 @@ body.no-tips .tip {
   }
 }
 
-.wait-anim-drift svg {
-  animation: wait-drift 2.2s ease-in-out infinite;
+.wait-anim-drift .wz {
+  opacity: 0;
+  animation: wait-z 2.4s ease-in-out infinite;
 }
 
-@keyframes wait-drift {
+.wait-anim-drift .wz2 {
+  animation-delay: 0.6s;
+}
+
+.wait-anim-drift .wz3 {
+  animation-delay: 1.2s;
+}
+
+/* Fades in rising a little, holds, fades out: starts and ends unseen, so the loop never jumps. */
+@keyframes wait-z {
   0% {
-    transform: translate(0, 2px);
-    opacity: 0.6;
+    opacity: 0;
+    transform: translateY(1.5px);
   }
-  50% {
+  20%,
+  45% {
     opacity: 1;
+    transform: translateY(0);
   }
+  70%,
   100% {
-    transform: translate(1px, -2px);
-    opacity: 0.6;
+    opacity: 0;
+    transform: translateY(-1.5px);
   }
 }
 

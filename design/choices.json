@@ -2208,42 +2208,78 @@
     },
     "stanceMark": {
       "selected": null,
-      "status": "open",
-      "notes": "think also if there is a group of solders near each other how would it look",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-28T18:37:21.853Z"
+      "history": [
+        {
+          "at": "2026-12-28T19:51:14.166Z",
+          "selected": null,
+          "notes": "think also if there is a group of solders near each other how would it look",
+          "variantNotes": {},
+          "resolution": "Every card now also shows two groups of six standing close; new Ring Tint (round 2): the selection ring itself turns blue or red, clean in groups"
+        }
+      ],
+      "updatedAt": "2026-12-28T19:51:14.166Z",
+      "changeSummary": "Every card now also shows two groups of six standing close; new Ring Tint (round 2): the selection ring itself turns blue or red, clean in groups"
     },
     "attackMarker": {
       "selected": "crossed-swords",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "crossed-swords": "but make it faster - make the arrow down red and right away should have this animation like clicked and it should be faster"
-      },
-      "history": [],
-      "updatedAt": "2026-12-28T18:37:02.845Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-28T19:51:09.624Z",
+          "selected": "crossed-swords",
+          "notes": "",
+          "variantNotes": {
+            "crossed-swords": "but make it faster - make the arrow down red and right away should have this animation like clicked and it should be faster"
+          },
+          "resolution": "Crossed Swords snaps in within a tenth of a second with a click ring bursting out; in the moment a red arrow comes down fast and presses on the click"
+        }
+      ],
+      "changeSummary": "Crossed Swords snaps in within a tenth of a second with a click ring bursting out; in the moment a red arrow comes down fast and presses on the click",
+      "updatedAt": "2026-12-28T19:51:09.624Z"
     },
     "alertBanner": {
       "selected": "ribbon",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "ribbon": "but add abit more details there to make it nicer - also i do love the red edges on the #4"
-      },
-      "history": [],
-      "updatedAt": "2026-12-28T18:35:32.226Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-28T19:51:10.508Z",
+          "selected": "ribbon",
+          "notes": "",
+          "variantNotes": {
+            "ribbon": "but add abit more details there to make it nicer - also i do love the red edges on the #4"
+          },
+          "resolution": "War Ribbon: gold-trimmed cloth, folded tails, a fringe and a shield badge, over the red screen edges of Red Edges"
+        }
+      ],
+      "changeSummary": "War Ribbon: gold-trimmed cloth, folded tails, a fringe and a shield badge, over the red screen edges of Red Edges",
+      "updatedAt": "2026-12-28T19:51:10.508Z"
     },
     "waitIcon": {
       "selected": "sleepy-z",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "sleepy-z": "but make the animation there loop better"
-      },
-      "history": [],
-      "updatedAt": "2026-12-28T18:36:10.620Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-28T19:51:13.337Z",
+          "selected": "sleepy-z",
+          "notes": "",
+          "variantNotes": {
+            "sleepy-z": "but make the animation there loop better"
+          },
+          "resolution": "Sleepy Z: each z fades in and out in turn, so the loop never jumps"
+        }
+      ],
+      "changeSummary": "Sleepy Z: each z fades in and out in turn, so the loop never jumps",
+      "updatedAt": "2026-12-28T19:51:13.337Z"
     }
   },
-  "updatedAt": "2026-12-28T18:37:22.364Z"
+  "updatedAt": "2026-12-28T19:51:14.167Z"
 }

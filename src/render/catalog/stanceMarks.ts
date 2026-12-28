@@ -105,6 +105,18 @@ const SPOT = { x: 0.48, z: 0.62 };
 
 export const STANCE_MARK_VARIANTS: readonly StanceMarkVariant[] = [
   {
+    id: 'ring-tint',
+    name: 'Ring Tint',
+    description:
+      'Made for groups (your note: "a group of soldiers near each other"): no extra object at all, the selection ring itself turns blue for Defensive and red for Aggressive, a little bolder. A tight group stays clean; Hold Ground keeps the usual ring.',
+    round: 2,
+    build(stance) {
+      const g = new Group();
+      g.add(laid(new Mesh(new RingGeometry(0.42, 0.6, 40), paint(tint(stance), 0.95)), 0, 0, 0.035));
+      return g;
+    },
+  },
+  {
     id: 'painted-sign',
     name: 'Painted Sign',
     description:
