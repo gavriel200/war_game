@@ -313,6 +313,7 @@ export class WorldView {
         const model = this.design.quarry.build(team);
         let checked = -1;
         let fill = -1;
+        let working: boolean | null = null;
         model.setStock(0);
         return new ConstructionView(building, world, model.root, team, (b, w, time) => {
           if (time - checked < 0.5) return;
@@ -320,6 +321,15 @@ export class WorldView {
           const now = Math.min(1, yardStone(w, b) / QUARRY.fullLook);
           if (now !== fill) model.setStock(now);
           fill = now;
+          // Its people are at work only while miners are on its rock (lab note, 2026-12-29).
+          let mining = false;
+          for (const u of w.units.values())
+            if (u.owner === b.owner && u.task.kind === 'gather' && u.task.nodeId === b.rockId) {
+              mining = true;
+              break;
+            }
+          if (mining !== working) model.setWorking(mining);
+          working = mining;
         });
       }
       case 'safeHouse': {

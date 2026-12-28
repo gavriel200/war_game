@@ -24,8 +24,13 @@ export class MountainRockView implements NodeView {
   );
   private readonly bar = new AmountBar(2.4, 0.2);
   private shown = -1;
+  private readonly world: World;
+  /** The Quarry it turned to face (its cut side toward the yard), once one stands by it. */
+  private facing: number | null = null;
+  private lastFaceCheck = -1;
 
   constructor(node: ResourceNode, world: World, look: MountainRockVariant) {
+    this.world = world;
     this.model = look.build(node.id);
     this.pickTarget = new Group();
     this.pickTarget.add(this.model.root);
@@ -46,8 +51,22 @@ export class MountainRockView implements NodeView {
       this.shown = step;
       this.model.setAmount(left);
     }
+    if (time - this.lastFaceCheck > 1) {
+      this.lastFaceCheck = time;
+      this.faceQuarry(node);
+    }
     this.ring.update(ring, time);
     this.bar.update(left, ring === 'none' ? 0 : 1, cameraQuat);
+  }
+
+  /** Turns the cut face (+z) toward the Quarry working it, so yard and rock read as one. */
+  private faceQuarry(node: ResourceNode): void {
+    for (const b of this.world.buildings.values()) {
+      if (b.kind !== 'quarry' || b.rockId !== node.id || b.id === this.facing) continue;
+      this.facing = b.id;
+      this.pickTarget.rotation.y = Math.atan2(b.pos.x - node.pos.x, b.pos.z - node.pos.z);
+      return;
+    }
   }
 
   createRemains(): null {

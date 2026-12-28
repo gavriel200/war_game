@@ -2287,12 +2287,21 @@
     },
     "quarry": {
       "selected": null,
-      "status": "open",
-      "notes": "i think it would be nice it it would be built even more into it. and have the animations of people working on it only when there are miner assigned to it - also please when showing the big rocks show how they are intergrated into the the mountins nice and clean and beautiful",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-28T22:31:51.416Z"
+      "history": [
+        {
+          "at": "2026-12-28T22:39:00.094Z",
+          "selected": null,
+          "notes": "i think it would be nice it it would be built even more into it. and have the animations of people working on it only when there are miner assigned to it - also please when showing the big rocks show how they are intergrated into the the mountins nice and clean and beautiful",
+          "variantNotes": {},
+          "resolution": "All four yards now run into the rock (cut benches, staging, a ladder, cutters on the face); their people work only while miners are on the rock; shown at a real mountain's foot. In the game the rock turns its cut face to its Quarry, and on maps with mountains the rocks stand at their feet"
+        }
+      ],
+      "updatedAt": "2026-12-28T22:39:00.094Z",
+      "changeSummary": "All four yards now run into the rock (cut benches, staging, a ladder, cutters on the face); their people work only while miners are on the rock; shown at a real mountain's foot. In the game the rock turns its cut face to its Quarry, and on maps with mountains the rocks stand at their feet"
     }
   },
-  "updatedAt": "2026-12-28T22:32:02.101Z"
+  "updatedAt": "2026-12-28T22:39:00.095Z"
 }

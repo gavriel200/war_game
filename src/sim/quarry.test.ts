@@ -97,6 +97,16 @@ describe('Mountain Rock and Quarry', () => {
     expect(miner.task.kind).toBe('gather');
   });
 
+  it('on a map with mountains, the rocks stand at their feet', () => {
+    const world = createScenario('highlands', 2);
+    const rocks = [...world.nodes.values()].filter((n) => n.kind === 'mountainRock');
+    expect(rocks.length).toBeGreaterThanOrEqual(2);
+    const atFoot = rocks.filter((r) =>
+      world.terrain.massifs.some((m) => Math.hypot(r.pos.x - m.x, r.pos.z - m.z) < m.radius * 2.4),
+    );
+    expect(atFoot.length).toBeGreaterThanOrEqual(2);
+  });
+
   it('a map gets 2 to 4 Mountain Rocks, away from the start', () => {
     const world = createScenario('starter', 3);
     const rocks = [...world.nodes.values()].filter((n) => n.kind === 'mountainRock');

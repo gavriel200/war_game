@@ -59,7 +59,12 @@ time is the point of this page.
    for the number it holds (a watchtower's 1 → 2 → 3), walls walkable from level 3 with gaps to
    shoot from, gates that grow with their walls, a signal fire on the side of a tower, not on top.
    _(watchtower, walls, gate)_
-10. **Ruins and rubble are made of what stood there** (wood → planks, stone → blocks), and what
+10. **Built into its place:** a building that works something (a rock, a forest, a river) runs into
+    it: benches cut into the rock, staging against its face, not a yard set down beside it.
+    _(quarry)_
+11. **People only when there is work:** a yard's working people show only while its real workers
+    are at it (miners on the rock); idle, it is quiet. _(quarry)_
+12. **Ruins and rubble are made of what stood there** (wood → planks, stone → blocks), and what
     falls can be picked up and used elsewhere. _(ruins)_
 
 ## People, horses and animals
@@ -99,6 +104,8 @@ time is the point of this page.
    oddly; cliffs like the rock shelf; clean blocky terrain that shows where one can walk;
    resources visibly run down and leave nothing to take when gone. _(rocks, stone, mountains,
    mountainRock)_
+8. **Big resources belong to the land:** a Mountain Rock stands at a mountain's foot, backing onto
+   its slope, and the lab shows it there on real terrain, clean and beautiful. _(quarry)_
 
 ## The interface (2D)
 

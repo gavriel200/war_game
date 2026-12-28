@@ -139,15 +139,51 @@ export function placeMountainRocks(world: World): void {
   }
   // Highest first: rocks stand on the hills.
   candidates.sort((a, b) => b.h - a.h || a.p.x - b.p.x || a.p.z - b.p.z);
+  // On a map with mountains, their feet come first (lab note, 2026-12-29: the big rocks
+  // "integrated into the mountains, nice and clean"): each backs onto the slope, facing the plain.
+  const feet = mountainFeet(world);
   const want = rngInt(world.rng, QUARRY.rocks[0], QUARRY.rocks[1] + 1);
   const placed: Vec2[] = [];
-  for (const { p } of candidates) {
+  for (const { p } of [...feet.map((p) => ({ p })), ...candidates]) {
     if (placed.length >= want) break;
     if (placed.some((q) => distanceSq(p, q) < QUARRY.spacing * QUARRY.spacing)) continue;
     if (!clearOf(world, p, r + 4)) continue;
     placed.push(p);
     spawnResourceNode(world, 'mountainRock', p);
   }
+}
+
+/**
+ * Spots just out from the foot of each mountain, on the side facing the middle of the map, where
+ * the slope starts: walking in from the plain, the first spot 1.5 m above it (a fixed order).
+ */
+function mountainFeet(world: World): Vec2[] {
+  const t = world.terrain;
+  const out: Vec2[] = [];
+  for (const m of t.massifs) {
+    const len = Math.sqrt(m.x * m.x + m.z * m.z) || 1;
+    for (const turn of [0, 0.35, -0.35]) {
+      // The direction toward the middle, turned a little either side (no trigonometry in the sim).
+      const ix = -m.x / len;
+      const iz = -m.z / len;
+      const dx = ix - iz * turn;
+      const dz = iz + ix * turn;
+      const dl = Math.sqrt(dx * dx + dz * dz);
+      const at = (d: number): Vec2 => ({ x: m.x + (dx / dl) * d, z: m.z + (dz / dl) * d });
+      const far = at(m.radius * 2.4);
+      const base = terrainHeight(t, far.x, far.z);
+      for (let d = m.radius * 2.4; d > m.radius * 0.4; d -= 0.5) {
+        const p = at(d);
+        if (terrainHeight(t, p.x, p.z) - base > 1.5) {
+          const spot = at(d + 1);
+          if (Math.abs(spot.x) < t.playableHalfSize - 8 && Math.abs(spot.z) < t.playableHalfSize - 8)
+            out.push(spot);
+          break;
+        }
+      }
+    }
+  }
+  return out;
 }
 
 /** Nothing (a building, a resource) within `clear` m of `p`. */

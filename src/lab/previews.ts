@@ -39,7 +39,7 @@ import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
 import { MOUNTAIN_ROCK_VARIANTS } from '../render/catalog/mountainRocks';
-import { QUARRY_VARIANTS } from '../render/catalog/quarries';
+import { QUARRY_VARIANTS, type QuarryVariant } from '../render/catalog/quarries';
 import { STANCE_MARK_VARIANTS } from '../render/catalog/stanceMarks';
 import { ATTACK_MARKER_VARIANTS, type AttackMarkerVariant } from '../render/catalog/attackMarkers';
 import { SelectionRing } from '../render/views/selectionRing';
@@ -1039,25 +1039,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       }
       return showcase(s, group, n > 4 ? 28 : 17, 0.5);
     }
-    case 'quarry': {
-      // Shown in place (lab lessons: "show it in place"): three yards side by side in front of the
-      // picked Mountain Rock, nearly empty, half full and full.
-      const v = resolveVariant(QUARRY_VARIANTS, variantId);
-      const rock = s.design.mountainRock;
-      const group = new Group();
-      [0.15, 0.55, 1].forEach((fill, i) => {
-        const x = (i - 1) * 9;
-        const hill = rock.build(7 + i);
-        hill.setAmount(1 - i * 0.2);
-        hill.root.position.set(x, 0, -6.2);
-        group.add(hill.root);
-        const m = v.build(s.teamColor);
-        m.setStock(fill);
-        m.root.position.x = x;
-        group.add(m.root);
-      });
-      return showcase(s, group, 20, 0.5);
-    }
+    case 'quarry':
+      return quarryPatch(resolveVariant(QUARRY_VARIANTS, variantId), s);
     case 'barbarianCamp': {
       // Three camps from poor to rich: the heap grows with what it holds.
       const v = resolveVariant(BARBARIAN_CAMP_VARIANTS, variantId);
@@ -2126,6 +2109,57 @@ function groundPatch(style: (typeof GROUND_STYLES)[number], s: PreviewSettings):
 }
 
 /** The nearest mountain massif, whole, in this mountain style. */
+/**
+ * Three Quarries at the foot of a real mountain from the terrain (lab note, 2026-12-29: "show how
+ * [the big rocks] are integrated into the mountains, nice and clean"): each Mountain Rock backs onto
+ * the slope with its cut face out, the yard in front of it, nearly empty and idle (no miners: no
+ * people), half full and full with its people at work.
+ */
+function quarryPatch(v: QuarryVariant, s: PreviewSettings): PreviewScene {
+  const spec = createTerrainSpec(1, 'frontier');
+  const m = spec.massifs[0] ?? { x: 50, z: 30, radius: 18, height: 20 };
+  // The side facing the middle of the map (the plain where the towns are), seen from there.
+  const look = Math.atan2(-m.x, -m.z);
+  const foot = (a: number, d: number): Vec2 => ({ x: m.x + Math.sin(a) * d, z: m.z + Math.cos(a) * d });
+  // Where the slope starts: walking in from the plain, the first spot 1.5 m above it.
+  const footAt = (a: number): number => {
+    const far = foot(a, m.radius * 2.4);
+    const base = terrainHeight(spec, far.x, far.z);
+    for (let d = m.radius * 2.4; d > m.radius * 0.4; d -= 0.5) {
+      const p = foot(a, d);
+      if (terrainHeight(spec, p.x, p.z) - base > 1.5) return d;
+    }
+    return m.radius;
+  };
+  const center = foot(look, footAt(look) + 6);
+  return mapPatch(s, {
+    design: s.design,
+    center,
+    size: 54,
+    camera: [Math.sin(look + 0.5) * 40, 26, Math.cos(look + 0.5) * 40],
+    extra: (_terrain, turntable) => {
+      [-0.5, 0, 0.5].forEach((da, i) => {
+        const a = look + da;
+        const d = footAt(a);
+        const rockAt = foot(a, d + 1);
+        const rock = s.design.mountainRock.build(11 + i);
+        rock.setAmount(1 - i * 0.25);
+        rock.root.position.set(rockAt.x, terrainHeight(spec, rockAt.x, rockAt.z) - 0.3, rockAt.z);
+        rock.root.rotation.y = a;
+        turntable.add(rock.root);
+        const at = foot(a, d + 1 + 8.4);
+        const q = v.build(s.teamColor);
+        q.setStock([0.15, 0.55, 1][i] ?? 1);
+        q.setWorking(i > 0);
+        q.root.position.set(at.x, terrainHeight(spec, at.x, at.z), at.z);
+        q.root.rotation.y = a;
+        turntable.add(q.root);
+      });
+      return undefined;
+    },
+  });
+}
+
 function mountainPatch(style: MountainStyle, s: PreviewSettings): PreviewScene {
   const spec = createTerrainSpec(1, 'frontier');
   const m = spec.massifs[0] ?? { x: 50, z: 30, radius: 18 };
