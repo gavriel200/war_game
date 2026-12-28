@@ -38,7 +38,10 @@
  *   ?map=frontier  play the big map (mountains, river) instead of the starter map
  *                  (read by main.ts, since the map is chosen before the game exists)
  */
-import type { ActiveDesign } from '../design/design';
+import { type ActiveDesign, designFromChoices } from '../design/design';
+import { type DesignChoices, emptyChoice } from '../design/choices';
+import { CATALOG } from '../render/catalog';
+import { setStance } from '../sim/stances';
 import { COTTAGE_STYLES } from '../render/catalog/cottages';
 import { PEOPLE_STYLES } from '../render/catalog/peopleStyles';
 import { MOTION_STYLES } from '../render/catalog/motionSets';
@@ -152,6 +155,26 @@ function battleDemo(world: World): void {
   stepUntil(world, () => false, 2);
 }
 
+/**
+ * Dev (lab ▶ In the game for Stance Mark): three pairs of soldiers by the hall standing still in
+ * Hold Ground (no mark), Defensive and Aggressive, all selected.
+ */
+function stanceDemo(game: Game): void {
+  const { world } = game;
+  world.players[LOCAL_PLAYER]?.techs.push('stances');
+  const stances = ['hold', 'defensive', 'aggressive'] as const;
+  const ids: number[] = [];
+  stances.forEach((stance, i) => {
+    const pair = [0, 1].map((j) =>
+      spawnUnit(world, j === 0 ? 'spearman' : 'clubman', LOCAL_PLAYER, { x: 6 + i * 2.6, z: 9 + j * 1.4 }),
+    );
+    setStance(world, LOCAL_PLAYER, pair, stance);
+    ids.push(...pair.map((u) => u.id));
+  });
+  game.selection.selectUnits(ids);
+  game.camera.jumpTo({ x: 8.6, z: 9.7 }, 14);
+}
+
 /** Dev: a bent trench in front of the hall; one worker walks along inside it, one crosses it. */
 function trenchDemo(world: World): void {
   const points = [
@@ -222,6 +245,10 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (params.get('demo') === 'forest') forestDemo(world);
   if (params.get('demo') === 'trench') trenchDemo(world);
   if (params.get('demo') === 'battle') battleDemo(world);
+  if (params.get('demo') === 'stance') stanceDemo(game);
+  // Lab ▶ In the game: the picked alert sounds every few seconds; soldiers sent to attack an area.
+  if (params.get('alertDemo') === '1') game.demoAlerts();
+  if (params.get('attackDemo') === '1') setTimeout(() => game.demoAttackArea(), 1500);
   if (params.get('raids') === '1') {
     setRaids(world, LOCAL_PLAYER, true);
     world.raids.next = world.tick + secondsToTicks(20);
@@ -314,8 +341,20 @@ export function designWithTrials(design: ActiveDesign, search: string): ActiveDe
   const people = PEOPLE_STYLES.find((v) => v.id === params.get('people'));
   const motion = MOTION_STYLES.find((v) => v.id === params.get('motion'));
   const houses = COTTAGE_STYLES.find((v) => v.id === params.get('houses'));
+  // ?try=<category>:<option id>[,…]: any lab option tried in the game (the lab's ▶ In the game).
+  const categories: DesignChoices['categories'] = {};
+  for (const pair of params.getAll('try').flatMap((v) => v.split(','))) {
+    const [cat, id] = pair.split(':');
+    const info = CATALOG.find((c) => c.id === cat);
+    if (info && id) categories[info.id] = { ...emptyChoice(), selected: id };
+  }
+  const tried = designFromChoices({ version: 1, categories });
+  const overrides: Partial<ActiveDesign> = {};
+  for (const key of Object.keys(categories))
+    if (key in tried) Object.assign(overrides, { [key]: tried[key as keyof ActiveDesign] });
   return {
     ...design,
+    ...overrides,
     ...(life ? { worldLife: life } : {}),
     ...(colors ? { worldColors: colors } : {}),
     ...(people ? { peopleStyle: people } : {}),

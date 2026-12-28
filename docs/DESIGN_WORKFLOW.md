@@ -60,8 +60,20 @@ in `history` with Claude's `resolution`.
 1. `src/render/catalog/<thing>.ts` with a `Variant extends VariantMeta` type and list.
 2. Register it in `catalog/index.ts`, `CatalogCategory` in `catalog/types.ts`,
    and `ActiveDesign` in `src/design/design.ts`.
-3. Add a preview builder case in `src/lab/previews.ts`.
+3. Pick what its cards show (`media` on the category, user 2026-12-28: "not only 3D models"):
+   - `model` (default): a 3D model on a stand. Preview case in `src/lab/previews.ts`.
+   - `moment`: a scripted 3D scene that loops; set `preview.caption` from `update` to say what
+     is happening (see `attackMoment` in previews.ts).
+   - `flat`: a 2D piece of the HUD over a mock game screen, drawn with the real hud.css
+     (`src/lab/flatPreviews.ts`; add the category to `isFlat` and `mountFlat`).
+   - `sound`: a sound board (`src/lab/soundBoard.ts`).
+   - Any option may also carry `video: '/lab-media/<file>.webm'` (a recorded clip, shown instead).
+   - `live: '/?…&try=<category>:{id}'` adds **▶ In the game**: the real game inside the lab with
+     that option. `?try=` works for every category; add a `demo=`/dev option when the moment
+     needs setting up (devTools.ts).
 4. Use `design.<thing>` wherever the game renders it.
+5. Checks on things already built ("does this look right?") also go in the lab when they can be
+   shown: a moment or ▶ In the game, not only a question.
 
 ## Questions page
 

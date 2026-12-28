@@ -2,7 +2,7 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
-import { stanceAllowed, stanceOf } from '../sim/stances';
+import { STANCE_ORDER, stanceAllowed, stanceOf } from '../sim/stances';
 import { FORMATIONS, formationAllowed, sharedFormation } from '../sim/formations';
 import { hawkBlocker } from '../sim/hawks';
 import { hasTech } from '../sim/tech';
@@ -138,10 +138,12 @@ function stanceRow(world: World, units: readonly Unit[]): StanceRow | null {
   const soldiers = units.filter((u) => UNIT_DEFS[u.kind].damage > 0);
   const first = soldiers[0];
   if (!first) return null;
-  const current = soldiers.every((u) => stanceOf(u) === stanceOf(first)) ? stanceOf(first) : null;
+  const current = soldiers.every((u) => stanceOf(world, u) === stanceOf(world, first))
+    ? stanceOf(world, first)
+    : null;
   return {
     current,
-    options: (['defensive', 'aggressive', 'hold'] as const).map((stance) => {
+    options: STANCE_ORDER.map((stance) => {
       const allowed = stanceAllowed(world, first.owner, stance);
       const t = STANCE_TEXT[stance];
       return {

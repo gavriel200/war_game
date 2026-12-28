@@ -3432,3 +3432,350 @@ body.no-tips .tip {
   border-radius: 50%;
   vertical-align: -1px;
 }
+
+/* ---- "Under attack!" looks (catalog/alertBanners.ts, ui/alertBanner.ts) ---- */
+.hud-banner {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  color: var(--text);
+}
+
+.hud-banner b {
+  color: inherit;
+}
+
+.hud-banner small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.hud-banner svg {
+  width: 100%;
+  height: 100%;
+}
+
+.banner-toast {
+  top: 92px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--bad);
+  border-radius: calc(16px * var(--round));
+  background: var(--frame-bg);
+  font-size: 12.5px;
+  animation: banner-toast 4s ease both;
+}
+
+.banner-toast .banner-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+@keyframes banner-toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  8%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+.banner-ribbon {
+  top: 56px;
+  left: 50%;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 34px;
+  background: linear-gradient(#b8382a, #8e2419);
+  color: #fff4dc;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  text-align: center;
+  animation: banner-drop 3.8s ease both;
+}
+
+.banner-ribbon .banner-text,
+.banner-sheet .banner-text,
+.banner-bubble {
+  white-space: nowrap;
+}
+
+.banner-ribbon b {
+  font-family: var(--font-title, serif);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+
+.banner-swords {
+  width: 26px;
+  height: 26px;
+  font-size: 22px;
+}
+
+@keyframes banner-drop {
+  0% {
+    transform: translate(-50%, -140%) scaleY(0.4);
+  }
+  10%,
+  86% {
+    transform: translate(-50%, 0) scaleY(1);
+  }
+  100% {
+    transform: translate(-50%, -140%) scaleY(0.4);
+  }
+}
+
+.banner-scroll {
+  top: 48px;
+  left: 50%;
+  display: flex;
+  align-items: stretch;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 40%));
+  transform-origin: top center;
+  animation: banner-unroll 4.2s ease both;
+}
+
+.banner-roll {
+  width: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #8a6a3e, #d8b47a, #8a6a3e);
+}
+
+.banner-sheet {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 20px;
+  background: linear-gradient(#f1e2bd, #e0c991);
+  color: #7a1d12;
+}
+
+.banner-sheet b {
+  font-family: var(--font-title, serif);
+  font-size: 20px;
+}
+
+.banner-horn {
+  width: 30px;
+  height: 30px;
+  color: #6b4a22;
+}
+
+@keyframes banner-unroll {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.05);
+  }
+  12%,
+  86% {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.05);
+  }
+}
+
+.banner-edge {
+  inset: 0;
+  animation: banner-fade 3.4s linear both;
+}
+
+.banner-glow {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 90px 10px rgb(220 50 30 / 70%);
+  animation: banner-glow 0.85s ease-in-out 2 alternate both;
+}
+
+.banner-edge[data-side='right'] .banner-glow {
+  box-shadow:
+    inset -150px 0 120px -40px rgb(230 50 30 / 80%),
+    inset 0 0 60px rgb(220 50 30 / 45%);
+}
+
+.banner-edge[data-side='left'] .banner-glow {
+  box-shadow:
+    inset 150px 0 120px -40px rgb(230 50 30 / 80%),
+    inset 0 0 60px rgb(220 50 30 / 45%);
+}
+
+.banner-edge[data-side='top'] .banner-glow {
+  box-shadow:
+    inset 0 150px 120px -40px rgb(230 50 30 / 80%),
+    inset 0 0 60px rgb(220 50 30 / 45%);
+}
+
+.banner-line {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 15px;
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+}
+
+.banner-line b {
+  color: #ff9a85;
+}
+
+@keyframes banner-glow {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes banner-fade {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.banner-herald {
+  left: 16px;
+  bottom: 150px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  animation: banner-slide 4.2s ease both;
+}
+
+.banner-face {
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--brass);
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.banner-bubble {
+  position: relative;
+  padding: 8px 14px;
+  border: 1px solid var(--bad);
+  border-radius: calc(12px * var(--round));
+  background: var(--frame-bg);
+}
+
+.banner-bubble b {
+  color: #ff9a85;
+  font-size: 16px;
+}
+
+@keyframes banner-slide {
+  0% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+  10%,
+  86% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+}
+
+/* ---- Waiting sign looks (catalog/waitIcons.ts) ---- */
+.wait-anim-flip svg {
+  animation: wait-flip 2s ease-in-out infinite;
+}
+
+@keyframes wait-flip {
+  0%,
+  70% {
+    transform: rotate(0);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+.wait-anim-bob svg {
+  animation: wait-bob 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes wait-bob {
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+.wait-anim-pulse .wd {
+  animation: wait-dot 1.2s infinite;
+}
+
+.wait-anim-pulse .wd2 {
+  animation-delay: 0.2s;
+}
+
+.wait-anim-pulse .wd3 {
+  animation-delay: 0.4s;
+}
+
+@keyframes wait-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.wait-anim-drift svg {
+  animation: wait-drift 2.2s ease-in-out infinite;
+}
+
+@keyframes wait-drift {
+  0% {
+    transform: translate(0, 2px);
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(1px, -2px);
+    opacity: 0.6;
+  }
+}
+
+.hud-task .wait-hand {
+  transform-origin: 12px 12px;
+  animation: wait-hand 3s linear infinite;
+}
+
+@keyframes wait-hand {
+  to {
+    transform: rotate(360deg);
+  }
+}

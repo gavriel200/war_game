@@ -13,6 +13,7 @@ import { checkLinePlacement, checkPlacement, type PlacementResult } from '../sim
 import { lineCost, roadUpgradeShare } from '../sim/buildings';
 import type { Command } from '../sim/commands';
 import { POSTS, BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
+import { nextStance, stanceOf } from '../sim/stances';
 import type { Vec2 } from '../sim/core/vec2';
 import { TURN_STEPS } from '../sim/footprint';
 import { wallWalkNear } from '../sim/walls';
@@ -69,6 +70,8 @@ export interface InputDeps {
   onPlacementExit?: () => void;
   /** A full-screen menu is open: game keys are the menu's. */
   menuOpen?: () => boolean;
+  /** Shows the mark where soldiers were sent to attack an area (the plain move ping when not given). */
+  attackMarker?: (pos: Vec2) => void;
 }
 
 export class InputController {
@@ -402,7 +405,8 @@ export class InputController {
       if (e.button !== 0) return;
       const p = this.deps.picker.ground(e.clientX, e.clientY);
       if (!p) return;
-      this.deps.effects.movePing({ x: p.x, z: p.z });
+      if (this.deps.attackMarker) this.deps.attackMarker({ x: p.x, z: p.z });
+      else this.deps.effects.movePing({ x: p.x, z: p.z });
       this.deps.issue({
         type: 'attackMove',
         playerId: this.deps.playerId,
@@ -618,6 +622,24 @@ export class InputController {
         return u !== undefined && UNIT_DEFS[u.kind].damage > 0;
       });
       if (soldiers.length > 0) this.startAttackArea(soldiers);
+      return;
+    }
+    // Soldiers selected: O cycles their stance (Hold Ground → Defensive → Aggressive).
+    if (e.code === 'KeyO' && !this.placingKind && !e.ctrlKey && !e.metaKey) {
+      const soldiers = selection
+        .unitIds()
+        .map((id) => this.deps.world.units.get(id))
+        .filter((u): u is Unit => u !== undefined && UNIT_DEFS[u.kind].damage > 0);
+      const first = soldiers[0];
+      if (!first) return;
+      const next = nextStance(this.deps.world, this.deps.playerId, stanceOf(this.deps.world, first));
+      if (next)
+        this.deps.issue({
+          type: 'setStance',
+          playerId: this.deps.playerId,
+          unitIds: soldiers.map((u) => u.id),
+          stance: next,
+        });
       return;
     }
     // Soldiers selected: K guard a spot, J patrol.

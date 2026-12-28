@@ -154,6 +154,12 @@ export interface Player {
   horn: boolean;
   /** Towns offering this player peace, waiting for an answer (sim/relations.ts). */
   offers: PlayerId[];
+  /**
+   * The stance its soldiers keep until told otherwise (stances.ts). Unset: Defensive (computer
+   * sides, so their soldiers answer an attack); the player's own side is Hold Ground (user,
+   * 2026-12-28), set when their town is made (placement.ts spawnBase).
+   */
+  defaultStance?: Stance;
 }
 
 /** The call to arms: none, everyone goes for the enemy, or everyone gathers on the threatened side of the town. */
@@ -296,7 +302,7 @@ export interface AttackTask {
   hold?: true;
 }
 
-/** How a soldier meets enemies it sees (stances.ts); unset on the unit: aggressive. */
+/** How a soldier meets enemies it sees (stances.ts); unset on the unit: Hold Ground. */
 export type Stance = 'aggressive' | 'defensive' | 'hold';
 
 /** Knock a hole in an enemy wall at `at` (a point on it): strike it until it gives way. */
@@ -467,8 +473,8 @@ export interface Unit {
   gear: Gear;
   /** The formation it keeps with its group (soldiers; formations.ts); unset: none. */
   formation?: FormationKind;
-  /** Its stance when standing (unset: defensive, stances.ts DEFAULT_STANCE). */
-  stance?: 'aggressive' | 'hold';
+  /** Its stance when standing (unset: its side's default, stances.ts defaultStance). */
+  stance?: Stance;
   /** Health left (UnitDef.hp when whole); at 0 it dies. */
   hp: number;
   /** Ticks until it can strike again. */

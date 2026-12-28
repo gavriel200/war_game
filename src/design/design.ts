@@ -55,6 +55,10 @@ import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { FAR_FIGURE_STYLES, type FarFigureStyle } from '../render/catalog/farFigures';
 import { MAP_STYLES, type MapStyle } from '../render/catalog/mapStyles';
 import { HUD_THEMES, type HudTheme } from '../render/catalog/hudThemes';
+import { STANCE_MARK_VARIANTS, type StanceMarkVariant } from '../render/catalog/stanceMarks';
+import { WAIT_ICON_VARIANTS, type WaitIconVariant } from '../render/catalog/waitIcons';
+import { ALERT_BANNER_VARIANTS, type AlertBannerVariant } from '../render/catalog/alertBanners';
+import { ATTACK_MARKER_VARIANTS, type AttackMarkerVariant } from '../render/catalog/attackMarkers';
 import { WORLD_COLORS, type WorldColors } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES, type PeopleStyle } from '../render/catalog/peopleStyles';
 import { MOTION_STYLES, type MotionStyle } from '../render/catalog/motionSets';
@@ -146,6 +150,14 @@ export interface ActiveDesign {
   worldLife: WorldLife;
   /** The ordinary houses that grow up around towns (catalog/cottages.ts). */
   cottages: CottageStyle;
+  /** The mark at a selected, idle soldier's feet showing a stance other than the default. */
+  stanceMark: StanceMarkVariant;
+  /** The sign over workers waiting for a free place. */
+  waitIcon: WaitIconVariant;
+  /** How a fight out of view is announced. */
+  alertBanner: AlertBannerVariant;
+  /** The mark where soldiers were sent to attack an area. */
+  attackMarker: AttackMarkerVariant;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -209,5 +221,9 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     motion: resolveVariant(MOTION_STYLES, pick('motion')),
     worldLife: resolveVariant(WORLD_LIFE, pick('worldLife')),
     cottages: resolveVariant(COTTAGE_STYLES, pick('cottages')),
+    stanceMark: resolveVariant(STANCE_MARK_VARIANTS, pick('stanceMark')),
+    waitIcon: resolveVariant(WAIT_ICON_VARIANTS, pick('waitIcon')),
+    alertBanner: resolveVariant(ALERT_BANNER_VARIANTS, pick('alertBanner')),
+    attackMarker: resolveVariant(ATTACK_MARKER_VARIANTS, pick('attackMarker')),
   };
 }

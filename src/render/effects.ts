@@ -1,4 +1,5 @@
 /** Short-lived visual feedback in the world (command pings, missiles in flight, hit puffs). */
+import type { AttackMarkerModel, AttackMarkerVariant } from './catalog/attackMarkers';
 import {
   BoxGeometry,
   CylinderGeometry,
@@ -110,6 +111,9 @@ interface PendingBurst {
 const SPARK_GEO = new BoxGeometry(0.16, 0.16, 0.16);
 const MAX_SPARKS = 260;
 
+/** How long an attack-area mark stays on the ground. */
+const ATTACK_MARKER_SECONDS = 3.5;
+
 interface Ping {
   mesh: Mesh;
   material: MeshBasicMaterial;
@@ -126,6 +130,8 @@ export class Effects {
   private readonly sparks: Spark[] = [];
   private readonly bursts: PendingBurst[] = [];
   private clock = 0;
+  /** The attack-area mark (one at a time, built once per look and reused). */
+  private marker: { variant: AttackMarkerVariant; model: AttackMarkerModel; age: number } | null = null;
 
   constructor(
     private readonly scene: Scene,
@@ -147,6 +153,19 @@ export class Effects {
       ring.visible = p !== undefined;
       if (p) ring.position.set(p.x, terrainHeight(this.terrain, p.x, p.z) + 0.06, p.z);
     });
+  }
+
+  /** The picked mark where soldiers were sent to attack an area (catalog/attackMarkers.ts). */
+  attackMarker(pos: Vec2, variant: AttackMarkerVariant, teamColor: number): void {
+    if (this.marker?.variant !== variant) {
+      if (this.marker) this.scene.remove(this.marker.model.root);
+      this.marker = { variant, model: variant.build(teamColor), age: 0 };
+      this.scene.add(this.marker.model.root);
+    }
+    this.marker.age = 0;
+    this.marker.model.root.visible = true;
+    this.marker.model.root.position.set(pos.x, terrainHeight(this.terrain, pos.x, pos.z), pos.z);
+    this.marker.model.setAge(0);
   }
 
   /** Ring that pulses where a move order was given. */
@@ -298,6 +317,12 @@ export class Effects {
   }
 
   update(dt: number): void {
+    if (this.marker?.model.root.visible) {
+      this.marker.age += dt;
+      const t = this.marker.age / ATTACK_MARKER_SECONDS;
+      if (t >= 1) this.marker.model.root.visible = false;
+      else this.marker.model.setAge(t);
+    }
     this.updateMissiles(dt);
     this.updateSparks(dt);
     let alive = 0;

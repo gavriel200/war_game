@@ -4279,6 +4279,660 @@
         "delegate": false
       },
       "handledAt": "2026-12-27T21:53:21.126Z"
+    },
+    {
+      "question": {
+        "id": "defaultOk",
+        "section": "built",
+        "title": "Defensive by default: right?",
+        "context": "You left stances to me. New soldiers now stand **Defensive**: they fight what comes near (and help a friend being hit close by), never chase further than 10 m, and walk back to their spot. **Aggressive** and **Hold Ground** come with the Stances topic (War Tent II). I didn’t make Hold Ground the default, because a soldier on Hold Ground just stands while a slinger hits it from a few steps away, which felt bad.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "hold",
+            "label": "No: Hold Ground by default"
+          },
+          {
+            "id": "aggr",
+            "label": "No: Aggressive by default"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [
+          "hold"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "attackAreaOk",
+        "section": "built",
+        "title": "Attack area (Z)",
+        "context": "Select soldiers, press **Z** (or **Attack** in the panel), click the ground: they march there in their formation, fighting every enemy they meet on the way and round the spot.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "rightclick",
+            "label": "Also: right-click on the ground with Ctrl held"
+          },
+          {
+            "id": "key",
+            "label": "Another key"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [
+          "ok"
+        ],
+        "note": "also have it option on selcelted units like click on it then click where\nplease show examples in the lab",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "alertOk",
+        "section": "built",
+        "title": "\"Under attack!\" banner",
+        "context": "A fight out of view now also brings a banner (\"Under attack!\", \"Your wall is breached!\", \"Under attack: losses!\") with the alert sound, once per place, as well as the red minimap mark and the edge arrow you can click.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "less",
+            "label": "Too much: only the first one in a minute"
+          },
+          {
+            "id": "voice",
+            "label": "Also a spoken line, later, with unit replies"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [
+          "ok"
+        ],
+        "note": "pleas show examples in the lab",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "shelterOk2",
+        "section": "built",
+        "title": "Safe House room",
+        "context": "Worked out: the hall shelters **6**; a Safe House **6**, then **8** and **10** when upgraded, and now costs 150 wood and 60 stone. At each hall level, everything built and upgraded shelters about all your workers, miners and builders (16 room for about 14 people at level I; 56 for about 46 at level V). Without upgrades, about 80 %.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "cheaper",
+            "label": "Cheaper"
+          },
+          {
+            "id": "more",
+            "label": "More room"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [],
+        "note": "the first one could be made from only wood no? and upgrades and stuff might\nand later ones may cost gold tobuild/upgrade",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "waitingOk",
+        "section": "built",
+        "title": "The hourglass",
+        "context": "A worker waiting for a free tree or deposit now shows an hourglass over its head, even when not selected.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "selected",
+            "label": "Only when selected"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [
+          "ok"
+        ],
+        "note": "show several options in lab ill choose there",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "stanceMark",
+        "section": "stanceLook",
+        "title": "How should a stance show?",
+        "context": "You asked that it be easy to see. These can go together.",
+        "options": [
+          {
+            "id": "pose",
+            "label": "A different standing pose: Hold Ground with weapon raised and feet set, Aggressive leaning forward, Defensive at ease"
+          },
+          {
+            "id": "ring",
+            "label": "A small mark at their feet when selected (shield, sword, flag)"
+          },
+          {
+            "id": "panel",
+            "label": "The portrait in the panel gets a corner badge"
+          },
+          {
+            "id": "sound",
+            "label": "A shout when you set it: \"Hu!\" for Hold, \"Hah!\" for Aggressive, \"Aye\" for Defensive"
+          }
+        ],
+        "multi": true,
+        "recommended": "pose"
+      },
+      "answer": {
+        "picks": [
+          "ring"
+        ],
+        "note": "lets start with that - by deafult nothing only if they are standing still and they have one of the stances on",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "stanceKey",
+        "section": "stanceLook",
+        "title": "A key for stances?",
+        "context": "Free keys left: Y, I, O.",
+        "options": [
+          {
+            "id": "cycle",
+            "label": "O cycles the stance"
+          },
+          {
+            "id": "none",
+            "label": "Panel only"
+          }
+        ],
+        "recommended": "cycle"
+      },
+      "answer": {
+        "picks": [
+          "cycle"
+        ],
+        "note": "both shortcut and an option on selected units",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "moreSkills",
+        "section": "skills",
+        "title": "More special orders: pick the ones you like",
+        "context": "You picked the area volley, the cavalry charge and spearmen bracing. More ideas, each a topic and a skill button with a hotkey and a cooldown:",
+        "options": [
+          {
+            "id": "testudo",
+            "label": "Raise shields (shield carriers): very little hurt from missiles, can’t attack, slow"
+          },
+          {
+            "id": "flank",
+            "label": "Flank march: the group runs fast for 5 s, then is tired"
+          },
+          {
+            "id": "feint",
+            "label": "Feigned retreat (riders): pull back fast; enemies who chase are split from their group"
+          },
+          {
+            "id": "ambush",
+            "label": "Hide in woods: soldiers in a forest are unseen until they attack"
+          },
+          {
+            "id": "fire",
+            "label": "Torches: workers or soldiers set a building alight"
+          },
+          {
+            "id": "wedgeCharge",
+            "label": "Wedge charge (foot, in Wedge): the first blow on contact does double"
+          },
+          {
+            "id": "rallyHorn",
+            "label": "Rally: everyone nearby runs back to the banner bearer"
+          }
+        ],
+        "multi": true,
+        "recommended": "ambush"
+      },
+      "answer": {
+        "picks": [
+          "testudo",
+          "flank",
+          "rallyHorn"
+        ],
+        "note": "add unit that is with banner - limit them and they give passive to units around - also unit with bagpipes that also give bonus to everyone around",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "skillCost",
+        "section": "skills",
+        "title": "What do skills cost to use?",
+        "context": "Pick one, or write your own.",
+        "options": [
+          {
+            "id": "cooldown",
+            "label": "Only a cooldown (wait before the next)"
+          },
+          {
+            "id": "stamina",
+            "label": "A stamina bar that empties and refills"
+          },
+          {
+            "id": "gold",
+            "label": "A little gold or wood per use"
+          }
+        ],
+        "recommended": "cooldown"
+      },
+      "answer": {
+        "picks": [
+          "cooldown"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "heroAbilitiesList",
+        "section": "heroes",
+        "title": "Which abilities can heroes have?",
+        "context": "Each hero gets one at random when trained (or picked from three), and more with upgrades.",
+        "options": [
+          {
+            "id": "horn",
+            "label": "War horn: nearby fighters hit 20 % harder for 15 s"
+          },
+          {
+            "id": "banner",
+            "label": "Standard: nearby fighters take 20 % less while it stands"
+          },
+          {
+            "id": "cleave",
+            "label": "Cleave: their own blows hit everyone round them"
+          },
+          {
+            "id": "heal",
+            "label": "Field dressing: heals the wounded nearby"
+          },
+          {
+            "id": "builder",
+            "label": "Master builder: builders nearby work faster"
+          },
+          {
+            "id": "scout",
+            "label": "Pathfinder: sees far, and the group moves faster off roads"
+          },
+          {
+            "id": "fear",
+            "label": "Terror: weak enemies nearby flee for a moment"
+          }
+        ],
+        "multi": true,
+        "recommended": "horn"
+      },
+      "answer": {
+        "picks": [
+          "horn",
+          "banner",
+          "cleave",
+          "heal",
+          "fear"
+        ],
+        "note": "maybe one that makes the heros range of vission really far for a moment \none that makes ranged attack faster\none that makes horseses faster",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "heroPick",
+        "section": "heroes",
+        "title": "When trained, how is the ability chosen?",
+        "context": "Pick one, or write your own.",
+        "options": [
+          {
+            "id": "random",
+            "label": "At random (each hero different)"
+          },
+          {
+            "id": "three",
+            "label": "Pick one of three offered"
+          },
+          {
+            "id": "kind",
+            "label": "By their kind: a mounted hero gets riding skills, a spearman defensive ones"
+          }
+        ],
+        "recommended": "three"
+      },
+      "answer": {
+        "picks": [
+          "three"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "heroUpgrade",
+        "section": "heroes",
+        "title": "Where are heroes upgraded?",
+        "context": "You said maybe a building at some level.",
+        "options": [
+          {
+            "id": "tent",
+            "label": "At the War Tent, once it is at level IV and V"
+          },
+          {
+            "id": "hall",
+            "label": "At a new Lord’s Hall (a keep) built next to the town hall"
+          },
+          {
+            "id": "xp",
+            "label": "They earn it by fighting (levels), then you pick"
+          }
+        ],
+        "recommended": "xp"
+      },
+      "answer": {
+        "picks": [
+          "xp"
+        ],
+        "note": "have level to them maybe and once level is hit you can send them to upgrade they take time to learn and then ready better",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "heroLookLab",
+        "section": "heroes",
+        "title": "Hero looks for the lab",
+        "context": "You asked for many designs so random ones look good. I’d build a kit to mix: faces (beards or not, long hair or short, ages), armour sets (padded, mail, plate later), capes in your colour, helmets (none, open, crested), weapons and horses, with a gold ring at their feet. Then you pick which parts are allowed.",
+        "options": [
+          {
+            "id": "kit",
+            "label": "Yes, a kit of parts to mix, as described"
+          },
+          {
+            "id": "fixed",
+            "label": "Rather a fixed set of 8–10 hand-made heroes"
+          }
+        ],
+        "recommended": "kit"
+      },
+      "answer": {
+        "picks": [
+          "kit"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "quarryRules",
+        "section": "quarry",
+        "title": "The Quarry",
+        "context": "Built next to a Mountain Rock (one per rock), by builders, from wood. Miners then work the rock and drop stone at the Quarry instead of walking home.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Yes"
+          },
+          {
+            "id": "store",
+            "label": "Its stone stays there until carts or workers take it to town"
+          },
+          {
+            "id": "levels",
+            "label": "It has levels: more miners at once"
+          }
+        ],
+        "multi": true,
+        "recommended": "store"
+      },
+      "answer": {
+        "picks": [
+          "store"
+        ],
+        "note": "important - miners also can carry stuff like normal workers so they could work for a time then chose to start taking the stone",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "cartBuild",
+        "section": "quarry",
+        "title": "Where are carts made?",
+        "context": "Pick one, or write your own.",
+        "options": [
+          {
+            "id": "yard",
+            "label": "At the Builder’s Yard (after a Carts topic)"
+          },
+          {
+            "id": "guild",
+            "label": "At the Workers’ Guild"
+          },
+          {
+            "id": "cartwright",
+            "label": "At a new Cartwright building"
+          }
+        ],
+        "recommended": "yard"
+      },
+      "answer": {
+        "picks": [
+          "yard"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "foodSources",
+        "section": "food",
+        "title": "What makes food?",
+        "context": "Food is a balance: what you make against what the town needs.",
+        "options": [
+          {
+            "id": "farms",
+            "label": "Farms on fertile land"
+          },
+          {
+            "id": "herds",
+            "label": "Herds and pastures"
+          },
+          {
+            "id": "hunters",
+            "label": "Hunters in forests"
+          },
+          {
+            "id": "fishing",
+            "label": "Fishing (on water)"
+          },
+          {
+            "id": "mills",
+            "label": "A mill makes farms give more"
+          }
+        ],
+        "multi": true,
+        "recommended": "farms"
+      },
+      "answer": {
+        "picks": [
+          "farms",
+          "hunters",
+          "fishing",
+          "mills",
+          "herds"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "foodWho",
+        "section": "food",
+        "title": "Who eats?",
+        "context": "Pick one, or write your own.",
+        "options": [
+          {
+            "id": "citizens",
+            "label": "Citizens only"
+          },
+          {
+            "id": "all",
+            "label": "Citizens and soldiers (big armies need more farms)"
+          }
+        ],
+        "recommended": "all"
+      },
+      "answer": {
+        "picks": [
+          "citizens"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "battleTime",
+        "section": "battle",
+        "title": "How long to prepare?",
+        "context": "Between accepting and the start.",
+        "options": [
+          {
+            "id": "3",
+            "label": "3 minutes"
+          },
+          {
+            "id": "5",
+            "label": "5 minutes"
+          },
+          {
+            "id": "choose",
+            "label": "Agreed in the talk (1–10 minutes)"
+          }
+        ],
+        "recommended": "choose"
+      },
+      "answer": {
+        "picks": [],
+        "note": "i think it could be much longer - like if you need to train or build specific wepons for that lets start with 10 min and see later - battel may also be very far so it could also effect",
+        "delegate": true
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "battleEnd",
+        "section": "battle",
+        "title": "When is a declared battle over?",
+        "context": "Pick one, or write your own.",
+        "options": [
+          {
+            "id": "wipe",
+            "label": "When one side has no soldiers left in the area"
+          },
+          {
+            "id": "flee",
+            "label": "When one side leaves the area or gives up"
+          },
+          {
+            "id": "time",
+            "label": "At a time limit, whoever holds the ground wins"
+          }
+        ],
+        "multi": true,
+        "recommended": "flee"
+      },
+      "answer": {
+        "picks": [],
+        "note": "either to big of a diff like you lost alot more % then the other \nor total kill\nor surrender\n",
+        "delegate": true
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "shipLevels",
+        "section": "ships",
+        "title": "Levels of ships",
+        "context": "For transport, war and trade (fishing apart).",
+        "options": [
+          {
+            "id": "three",
+            "label": "Three: a riverboat (carries a few, rivers only), a cog (carries many, sea and big rivers), a war cog with a castle at each end"
+          },
+          {
+            "id": "more",
+            "label": "More: also a longship (fast raider) and a galley (rowed, war)"
+          }
+        ],
+        "recommended": "three"
+      },
+      "answer": {
+        "picks": [
+          "three"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T18:20:57.469Z"
     }
   ]
 }

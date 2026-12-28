@@ -2,6 +2,7 @@
  * Composition root: creates the World and wires simulation, rendering,
  * input and UI together. Owns the per-frame orchestration.
  */
+import type { AttackMarkerVariant } from '../render/catalog/attackMarkers';
 import { buildLimit, ownedCount } from '../sim/buildLimits';
 import { ReachRings } from '../render/reachRings';
 import { workforceView, type WorkforceView } from '../ui/workforce';
@@ -832,7 +833,11 @@ export class Game {
       // Placing ends (right-click / Esc): back to the Build menu, where Esc returns to the game.
       onPlacementExit: () => this.hud.dock.show('build'),
       menuOpen: () => this.hud.dock.open !== null || this.hud.gameMenu.isOpen,
+      attackMarker: (p) => this.showAttackMarker(p),
     });
+    this.attackMarkerLook = design.attackMarker;
+    this.hud.setAlertStyle(design.alertBanner.style);
+    this.hud.setWaitIcon(design.waitIcon);
     this.groundOverlay = new GroundOverlay(this.ctx.scene, this.world, design.roads, design.trenches);
     this.fog = new FogOfWar(this.world.terrain.playableHalfSize, LOCAL_PLAYER);
     this.fog.update(this.world, 0, true);
@@ -2090,6 +2095,53 @@ export class Game {
   }
 
   /** Edge arrows for alerts outside the view (pooled in the HUD). */
+  private attackMarkerLook!: AttackMarkerVariant;
+
+  /** The picked mark where soldiers were sent to attack an area. */
+  private showAttackMarker(p: Vec2): void {
+    this.effects.attackMarker(p, this.attackMarkerLook, getPlayer(this.world, LOCAL_PLAYER).color);
+  }
+
+  /** Dev (lab ▶ In the game, Under Attack Alert): the alert called out every six seconds. */
+  demoAlerts(): void {
+    const sides = ['right', 'left', 'top'] as const;
+    let n = 0;
+    const fire = (): void => {
+      const what = ['Under attack!', 'Your wall is breached!', 'Under attack: losses!'][n % 3] ?? '';
+      this.hud.alert(what, 'Follow the red arrow, or click it to go there', sides[n % 3]);
+      n++;
+    };
+    setTimeout(fire, 1200);
+    setInterval(fire, 6000);
+  }
+
+  /**
+   * Dev (lab ▶ In the game, Attack Area Mark): every soldier of yours is sent to attack the area
+   * where the nearest enemy is, as Z and a click would.
+   */
+  demoAttackArea(): void {
+    const mine = [...this.world.units.values()].filter(
+      (u) => u.owner === LOCAL_PLAYER && UNIT_DEFS[u.kind].damage > 0,
+    );
+    const first = mine[0];
+    if (!first) return;
+    let best: Vec2 | null = null;
+    let bestD = Infinity;
+    for (const u of this.world.units.values()) {
+      if (u.owner === LOCAL_PLAYER || UNIT_DEFS[u.kind].damage <= 0) continue;
+      const d = (u.pos.x - first.pos.x) ** 2 + (u.pos.z - first.pos.z) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = { x: (u.pos.x + first.pos.x) / 2, z: (u.pos.z + first.pos.z) / 2 };
+      }
+    }
+    const target = best ?? { x: first.pos.x + 12, z: first.pos.z };
+    this.selection.selectUnits(mine.map((u) => u.id));
+    this.showAttackMarker(target);
+    this.camera.jumpTo(target, 26);
+    this.issue({ type: 'attackMove', playerId: LOCAL_PLAYER, unitIds: mine.map((u) => u.id), target });
+  }
+
   private updateAlertArrows(): void {
     this.alerts.update(this.world.tick * TICK_SECONDS);
     if (this.announcedAlerts.size > 32) {
@@ -2123,7 +2175,8 @@ export class Game {
             : a.kind === 'lost'
               ? 'Under attack: losses!'
               : 'Under attack!';
-        this.hud.notify(`<b>${what}</b> Follow the red arrow, or click it to go there`, 'warn');
+        const side = Math.abs(sx) > Math.abs(sy) ? (sx < 0 ? 'left' : 'right') : sy > 0 ? 'top' : 'bottom';
+        this.hud.alert(what, 'Follow the red arrow, or click it to go there', side);
       }
       const d = Math.round(Math.hypot(a.pos.x - focus.x, a.pos.z - focus.z));
       arrows.push({
