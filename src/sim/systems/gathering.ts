@@ -14,6 +14,7 @@ import { footprintOf, isSite, siteCost } from '../buildings';
 import {
   BUILDING_DEFS,
   FOREST_RULES,
+  QUARRY,
   LOOSE_GOODS,
   INTERACTION_MARGIN,
   RESOURCE_NODE_DEFS,
@@ -23,6 +24,7 @@ import {
 } from '../config';
 import { areaOf, resourceArea } from '../areas';
 import { copyVec2, distanceSq, type Vec2 } from '../core/vec2';
+import { addToYard, isMountainRock, isYard, minable, quarryOf, yardNear } from '../quarry';
 import { findDropoff, storageFree, storeInto } from '../storage';
 import { gearDef, unitStat } from '../tech';
 import type { Building, ForestRules, GatherTask, PlayerId, ResourceNode, ResourceType, Unit } from '../types';
@@ -41,8 +43,19 @@ export function carryCapacity(world: World, unit: Unit): number {
   return Math.floor(unitStat(world, unit.owner, unit.kind, 'carryCapacity') * gearDef(world, unit).carry);
 }
 
+/**
+ * Whether `unit` may take from `node`: what its trade gathers, or goods already on the ground
+ * (piles, felled trees, a Quarry's yard) of any kind, for anyone who gathers at all (user,
+ * 2026-12-28: workers can be sent to carry a Quarry's stone).
+ */
 export function canGather(unit: Unit, node: ResourceNode): boolean {
-  return UNIT_DEFS[unit.kind].gathers.includes(RESOURCE_NODE_DEFS[node.kind].resource);
+  const gathers = UNIT_DEFS[unit.kind].gathers;
+  return gathers.includes(RESOURCE_NODE_DEFS[node.kind].resource) || (isLoose(node) && gathers.length > 0);
+}
+
+/** Only carries `resource` (goods on the ground), never cuts or mines it. */
+function carriesOnly(unit: Unit, resource: ResourceType): boolean {
+  return !UNIT_DEFS[unit.kind].gathers.includes(resource);
 }
 
 /** Builds the task for ordering `unit` to gather from `node`. */
@@ -61,6 +74,7 @@ export function createGatherTask(world: World, unit: Unit, node: ResourceNode): 
 
 /** How many may work `node` at once (RESOURCE_NODE_DEFS.workers; goods on the ground: a pile's). */
 export function workerLimit(node: ResourceNode): number {
+  if (isYard(node)) return QUARRY.yardWorkers;
   return isLoose(node) ? LOOSE_GOODS.workers : RESOURCE_NODE_DEFS[node.kind].workers;
 }
 
@@ -111,9 +125,10 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
       }
       // Nowhere to take goods: those on the ground stay there; cut or mine fresh instead.
       if (isLoose(node) && nowhereFor(world, unit.owner, task.resource)) {
-        const next =
-          pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, true, { tally }) ??
-          pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, true);
+        const next = carriesOnly(unit, task.resource)
+          ? undefined
+          : (pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, true, { tally }) ??
+            pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, true));
         if (!next) {
           unit.task = { kind: 'idle' };
           return;
@@ -121,6 +136,12 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
         task.nodeId = next.id;
         task.anchor = copyVec2(next.pos);
         task.progress = 0;
+        return;
+      }
+      // A Mountain Rock is mined only with a Quarry of theirs by it (its Quarry may have fallen).
+      if (!minable(world, unit.owner, node)) {
+        world.events.push({ type: 'needsQuarry', playerId: unit.owner, pos: copyVec2(node.pos) });
+        unit.task = { kind: 'idle' };
         return;
       }
       // Felling takes both hands: bring home what's carried first, then come back.
@@ -133,10 +154,16 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
       if (result === 'arrived') {
         // Every place at it taken: the nearest free one in the area, else wait here for a place.
         if ((tally.working.get(node.id) ?? 0) >= workerLimit(node)) {
-          const next = pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, false, {
-            tally,
-            avoid: node.id,
-          });
+          const next = pickGatherTarget(
+            world,
+            task.resource,
+            task.anchor,
+            unit.pos,
+            unit.owner,
+            false,
+            { tally, avoid: node.id },
+            carriesOnly(unit, task.resource),
+          );
           if (next) {
             bump(tally.claimed, node.id, -1);
             bump(tally.claimed, next.id);
@@ -188,6 +215,20 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
     }
 
     case 'toDropoff': {
+      // Stone from a Mountain Rock goes to its Quarry's yard, not to town.
+      const node = task.nodeId === null ? undefined : world.nodes.get(task.nodeId);
+      const quarry = node && isMountainRock(node) ? quarryOf(world, unit.owner, node) : undefined;
+      if (quarry) {
+        const result = approach(world, unit, footprintOf(quarry), quarry.pos, INTERACTION_MARGIN);
+        if (result === 'arrived') {
+          if (unit.cargo) {
+            addToYard(world, quarry, unit.cargo.amount);
+            unit.cargo = null;
+          }
+          task.phase = 'toNode';
+        } else if (result === 'stuck') unit.task = { kind: 'idle' };
+        return;
+      }
       const dropoff = findDropoff(world, unit.owner, task.resource, unit.pos);
       if (!dropoff) {
         deliverToSite(world, unit, task);
@@ -312,6 +353,7 @@ function stopForFullStorage(world: World, unit: Unit, task: GatherTask): void {
 /** Seconds for one harvest step at `node`: a chop, a unit mined, or (goods on the ground) a pick-up. */
 export function harvestSeconds(world: World, unit: Unit, node: ResourceNode): number {
   const seconds = unitStat(world, unit.owner, unit.kind, 'gatherSeconds');
+  if (isMountainRock(node)) return seconds * QUARRY.mineSlowdown;
   if (!isLoose(node)) return seconds;
   // Picking up goes as fast as research made the unit's work (gatherSeconds against its base).
   const def = UNIT_DEFS[unit.kind];
@@ -420,6 +462,8 @@ export function pickGatherTarget(
   standingOnly = false,
   /** Skip nodes whose places are all claimed this tick (and `avoid`, the one just found full). */
   room?: { tally: Tally; avoid?: number },
+  /** Only goods on the ground (a worker carrying stone it cannot mine). */
+  looseOnly = false,
 ): ResourceNode | undefined {
   const area = resourceArea(world, resource, anchor);
   const resting = area.some((n) => n.resting);
@@ -431,8 +475,11 @@ export function pickGatherTarget(
   let bestLoose = false;
   let bestSq = Infinity;
   for (const node of area) {
+    // A Quarry's yard only when sent there; a Mountain Rock only with a Quarry by it.
+    if (isYard(node) || !minable(world, owner, node)) continue;
     const loose = isLoose(node);
     if (loose && standingOnly) continue;
+    if (!loose && looseOnly) continue;
     if (!loose && !choppableByChoice(node, spareTrees)) continue;
     if (room && (node.id === room.avoid || (room.tally.claimed.get(node.id) ?? 0) >= workerLimit(node)))
       continue;
@@ -478,15 +525,27 @@ function preferLoose(world: World, unit: Unit, task: GatherTask, tally: Tally): 
  */
 function retarget(world: World, unit: Unit, task: GatherTask, tally: Tally): void {
   const nowhere = nowhereFor(world, unit.owner, task.resource);
+  const only = carriesOnly(unit, task.resource);
   // A free one if there is; else the nearest, to wait there for a place.
   const next =
-    pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, nowhere, { tally }) ??
-    pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, nowhere);
+    pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, nowhere, { tally }, only) ??
+    pickGatherTarget(world, task.resource, task.anchor, unit.pos, unit.owner, nowhere, undefined, only);
   if (next) {
     bump(tally.claimed, next.id);
     task.nodeId = next.id;
     task.anchor = copyVec2(next.pos);
     task.phase = 'toNode';
+    task.progress = 0;
+    return;
+  }
+  // A used-up Mountain Rock: its miners go on to carry the stone left in the Quarry's yard (user,
+  // 2026-12-28: "miners keep mining until [the rock] is empty; when it is, they start taking it").
+  const yard = nowhere ? undefined : yardNear(world, unit.owner, task.anchor);
+  if (yard) {
+    bump(tally.claimed, yard.id);
+    task.nodeId = yard.id;
+    task.anchor = copyVec2(yard.pos);
+    task.phase = unit.cargo && unit.cargo.amount >= carryCapacity(world, unit) ? 'toDropoff' : 'toNode';
     task.progress = 0;
     return;
   }

@@ -9,6 +9,12 @@
       "blurb": "You asked to think it through together: my view is in each card."
     },
     {
+      "id": "quarry",
+      "title": "Mountain Rock and Quarry (just built)",
+      "stage": "built",
+      "blurb": "Try it: Design Lab → Quarry → ▶ In the game, or ?scenario=quarry."
+    },
+    {
       "id": "built",
       "title": "Just built: check",
       "stage": "built",
@@ -262,6 +268,70 @@
         }
       ],
       "recommended": "ok"
+    },
+    {
+      "id": "quarryRulesOk",
+      "section": "quarry",
+      "built": true,
+      "title": "The Quarry as built",
+      "context": "2–4 Mountain Rocks on each map's high ground (5,000 stone). A Quarry (150 wood, after Mining) must stand within about 7 m of one; one per rock. Miners mine at half speed and leave the stone in the Quarry's yard; it never rots and has no limit. Right-click the Quarry with workers to carry it to town; once the rock is used up, the miners carry by themselves. To make that work, every gatherer can now carry loose goods of any kind (a worker can pick up a stone pile), but only miners mine.",
+      "options": [
+        {
+          "id": "ok",
+          "label": "Good"
+        },
+        {
+          "id": "cost",
+          "label": "The Quarry should cost stone or more wood"
+        },
+        {
+          "id": "carryOnly",
+          "label": "Only miners and workers sent on purpose should carry stone"
+        }
+      ],
+      "recommended": "ok"
+    },
+    {
+      "id": "quarryFull",
+      "section": "quarry",
+      "title": "When the yard holds a lot",
+      "context": "Today the yard keeps everything. Should a full-looking yard (600+) slow the miners down, to make carrying matter?",
+      "options": [
+        {
+          "id": "no",
+          "label": "No: keep everything, no slow-down"
+        },
+        {
+          "id": "slow",
+          "label": "Above 600, miners work at half speed"
+        },
+        {
+          "id": "stop",
+          "label": "Above 1,000, miners stop and start carrying"
+        }
+      ],
+      "recommended": "no"
+    },
+    {
+      "id": "rockFace",
+      "section": "quarry",
+      "title": "Which side of the rock is cut",
+      "context": "The rock is cut from one side (its benches and hoist). Today that side faces a random way, so it may not face your Quarry.",
+      "options": [
+        {
+          "id": "quarry",
+          "label": "Turn the cut side toward the Quarry once one is built"
+        },
+        {
+          "id": "miners",
+          "label": "Cut where the miners stand"
+        },
+        {
+          "id": "leave",
+          "label": "Leave it: it doesn't matter"
+        }
+      ],
+      "recommended": "quarry"
     }
   ]
 }

@@ -211,6 +211,7 @@ const ICONS: Record<BuildingKind, (team: string) => string> = {
   ranch: workshopIcon,
   safeHouse: workshopIcon,
   warTent: workshopIcon,
+  quarry: workshopIcon,
 };
 
 const DEV_GIFTS: readonly { label: string; resources: Cost }[] = [

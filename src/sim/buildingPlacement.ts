@@ -3,6 +3,7 @@
  * enforces it) and the UI (which tints the placement preview), so the
  * preview never promises a spot the sim would refuse.
  */
+import { rockFor } from './quarry';
 import { BUILDING_DEFS, NAV, NAV_PLACEMENT, SURFACES, type Surface, WALL_TIERS } from './config';
 import type { Vec2 } from './core/vec2';
 import { farFromTowns } from './founding';
@@ -12,7 +13,15 @@ import { forEachFootprintCell } from './nav/navGrid';
 import type { BuildingKind, PlayerId } from './types';
 import type { World } from './world';
 
-export type PlacementResult = 'ok' | 'blocked' | 'outOfBounds' | 'tooShort' | 'tooLong' | 'tooClose';
+export type PlacementResult =
+  | 'ok'
+  | 'blocked'
+  | 'outOfBounds'
+  | 'tooShort'
+  | 'tooLong'
+  | 'tooClose'
+  /** A Quarry needs a Mountain Rock close by that no Quarry works yet. */
+  | 'noRock';
 
 /** A line (road, fence) is between these lengths in total (m). */
 export const LINE_LENGTH = { min: 1, max: 120 } as const;
@@ -83,5 +92,6 @@ export function checkPlacement(
   });
   // A town hall keeps away from other towns (sim/founding.ts).
   if (result === 'ok' && kind === 'townHall' && !farFromTowns(world, _playerId, pos)) return 'tooClose';
+  if (result === 'ok' && kind === 'quarry' && !rockFor(world, pos)) return 'noRock';
   return result;
 }

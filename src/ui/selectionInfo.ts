@@ -2,6 +2,7 @@
  * Builds the selection panel's view model from the World. Pure function, no
  * DOM, so it's unit-testable; the HUD renders whatever this returns.
  */
+import { quarryOf, yardStone } from '../sim/quarry';
 import { STANCE_ORDER, stanceAllowed, stanceOf } from '../sim/stances';
 import { FORMATIONS, formationAllowed, sharedFormation } from '../sim/formations';
 import { hawkBlocker } from '../sim/hawks';
@@ -726,6 +727,8 @@ const BUILDING_DESCRIPTIONS: Record<BuildingKind, string> = {
     'Throwers posted inside shoot from the top: the height adds reach, as throwing downhill does. Right-click it with slingers or javelineers; each level is taller and holds one more.',
   safeHouse:
     'When the bell rings, villagers run into the nearest Safe House with room instead of the hall, and stay there until the all-clear. Very strong walls keep them safe. Upgrade it for more room: 12, then 20 at level II, 30 at III.',
+  quarry:
+    'Its Mountain Rock is mined only while it stands. Miners leave the stone in its yard, where it stays until carried to town: right-click the Quarry with workers to send them carrying; the miners start carrying by themselves once the rock is used up.',
   warTent:
     'Tactics are researched here: first the Alarm Bell (villagers run to shelter when enemies come near), then the War Horn (C sends your soldiers at the enemy; the call to arms). Formations come later.',
 };
@@ -934,6 +937,11 @@ function buildingDetail(world: World, building: Building): BuildingDetail {
         ),
       }
     : null;
+  if (building.kind === 'quarry') {
+    const rock = building.rockId === undefined ? undefined : world.nodes.get(building.rockId);
+    stats.push({ label: 'Stone in the yard', value: `${yardStone(world, building)}` });
+    stats.push({ label: 'Its rock', value: rock ? `${rock.amount} stone left` : 'used up' });
+  }
   if (building.kind === 'ranch') {
     const wranglers = units.filter(
       (u) => u.task.kind === 'wrangle' && u.task.buildingId === building.id,
@@ -1065,7 +1073,11 @@ function nodeDetail(world: World, node: ResourceNode, ctx: InfoContext): NodeDet
       return rest.resting && rules ? { mature: rest.mature, of: rules.resumeAt } : null;
     })(),
     resource,
-    gatheredBy: kinds.map((k) => unitKindName(k, 2)).join(' and ') || 'Nobody',
+    gatheredBy:
+      (kinds.map((k) => unitKindName(k, 2)).join(' and ') || 'Nobody') +
+      (node.kind === 'mountainRock' && !quarryOf(world, ctx.player ?? 0, node)
+        ? ', once a Quarry stands by it'
+        : ''),
     amount: node.amount,
     max: tree ? FOREST.yield[node.stage] : loose ? node.amount : RESOURCE_NODE_DEFS[node.kind].amount,
     gatherers,

@@ -6,7 +6,7 @@ import { createFrontierScenario } from './frontierScenario';
 import { createScenario, createStartingScenario } from './scenario';
 import { terrainHeight } from './terrain';
 import { freeSpot, runTicks, stockpile } from './testUtils';
-import { spawnBuilding, spawnUnit, type World } from './world';
+import { spawnBuilding, spawnResourceNode, spawnUnit, type World } from './world';
 
 /** A scripted playthrough: same seed + same commands at the same ticks. */
 function playScript(seed: number): World {
@@ -110,6 +110,23 @@ function playScript(seed: number): World {
   // Demolishing: the workshop comes down; what it held goes to storage or the ground.
   enqueueCommand(world, { type: 'demolish', playerId: 0, buildingId: workshop.id });
   runTicks(world, 200);
+  // Quarry: a Mountain Rock, a Quarry placed by it, the miner mines into its yard, a worker
+  // carries the yard to town.
+  const rock = spawnResourceNode(world, 'mountainRock', { x: 30, z: -18 });
+  stock.wood += 150;
+  enqueueCommand(world, {
+    type: 'placeBuilding',
+    playerId: 0,
+    building: 'quarry',
+    pos: freeSpot(world, 'quarry', { x: 23, z: -18 }),
+    unitIds: [workers[2]!],
+  });
+  runTicks(world, 1800);
+  enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [workers[1]!], nodeId: rock.id });
+  runTicks(world, 1200);
+  const yard = [...world.nodes.values()].find((n) => n.yardOf !== undefined);
+  if (yard) enqueueCommand(world, { type: 'gather', playerId: 0, unitIds: [workers[2]!], nodeId: yard.id });
+  runTicks(world, 600);
   return world;
 }
 

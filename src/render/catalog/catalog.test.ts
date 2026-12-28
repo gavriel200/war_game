@@ -16,6 +16,7 @@ import { createMountainRock } from '../mountainRock';
 import { FLORA_STYLES } from './flora';
 import { GROUND_STYLES } from './grounds';
 import { CATALOG } from './index';
+import { QUARRY_VARIANTS } from './quarries';
 import { HAWK_VARIANTS } from './hawks';
 import { FAR_FIGURE_STYLES, FAR_ROLES } from './farFigures';
 import { MOUNTAIN_STYLES } from './mountains';
@@ -197,6 +198,24 @@ describe('fallen trees', () => {
 });
 
 describe('catalog', () => {
+  it('builds every quarry on its plot, its stock growing as it fills', () => {
+    for (const v of QUARRY_VARIANTS) {
+      const model = v.build(0x3a6fd8);
+      const count = (): number => {
+        let n = 0;
+        model.root.traverseVisible(() => n++);
+        return n;
+      };
+      model.setStock(0.1);
+      const few = count();
+      model.setStock(1);
+      expect(count(), v.id).toBeGreaterThan(few);
+      const box = new Box3().setFromObject(model.root);
+      expect(Math.max(-box.min.x, box.max.x), v.id).toBeLessThan(4.2);
+      expect(Math.max(-box.min.z, box.max.z), v.id).toBeLessThan(3.6);
+    }
+  });
+
   it('has unique variant ids per category and at least 3 options each', () => {
     for (const cat of CATALOG) {
       const ids = cat.variants.map((v) => v.id);

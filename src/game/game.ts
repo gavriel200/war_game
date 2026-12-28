@@ -223,6 +223,8 @@ const BUILDING_BLURBS: Record<BuildingKind, string> = {
   safeHouse:
     'Your villagers run in here when the bell rings (12; upgrade for 20, then 30), safe behind very strong walls.',
   warTent: 'Tactics are learned here: the alarm bell and the war horn first.',
+  quarry:
+    'Place it by a Mountain Rock (one per rock): then miners can work the rock. Its stone stays in the yard until carried to town.',
 };
 
 /** What the Build tab offers, and whether the player can afford each (one card per store kind). */
@@ -949,6 +951,7 @@ export class Game {
       tooShort: 'Too short',
       tooLong: 'Too long (max 120 m in one go)',
       tooClose: 'Too close to another town',
+      noRock: 'Place it by a Mountain Rock no Quarry works yet',
     };
     if (def.line) {
       if (!p.started)
@@ -1719,6 +1722,10 @@ export class Game {
         // Not over the map: it would float where the 3D view had the spot.
         if (screen && !this.map.open)
           this.hud.resourcePopup(screen.x, screen.y, event.resource, event.amount);
+      }
+      if (event.type === 'needsQuarry' && event.playerId === LOCAL_PLAYER) {
+        this.hud.notify('A Mountain Rock is mined only with a <b>Quarry</b> by it: build one first');
+        continue;
       }
       if (event.type === 'storageFull' && event.playerId === LOCAL_PLAYER) {
         // Several gatherers stop at once; one notice is enough.

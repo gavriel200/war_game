@@ -4,6 +4,8 @@
  * Each frame it reconciles: creates views for new entities, updates existing
  * ones, removes views whose entity is gone. Views never mutate the World.
  */
+import { MountainRockView, YardStoneView } from './views/mountainRockView';
+import { yardStone } from '../sim/quarry';
 import { ForestBatch } from './forestBatch';
 import { memoryMaterial, setMemoryLook } from './memoryLook';
 import { footprintOf } from '../sim/buildings';
@@ -39,7 +41,7 @@ import type { NodeView } from './views/nodeView';
 import { PileView } from './views/pileView';
 import { RangeRing } from './views/rangeRing';
 import { buildFoundation } from './views/foundation';
-import { BUILDING_DEFS, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../sim/config';
+import { BUILDING_DEFS, QUARRY, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../sim/config';
 import { terrainHeight } from '../sim/terrain';
 
 /** The Forester's Lodge's range on the ground: a leafy green. */
@@ -198,10 +200,12 @@ export class WorldView {
         return new StoneView(node, world, this.design.stone);
       case 'goldDeposit':
         return new GoldView(node, world, this.design.gold);
+      case 'mountainRock':
+        return new MountainRockView(node, world, this.design.mountainRock);
       case 'woodPile':
       case 'stonePile':
       case 'goldPile':
-        return new PileView(node, world);
+        return node.yardOf !== undefined ? new YardStoneView() : new PileView(node, world);
     }
   }
 
@@ -302,6 +306,20 @@ export class WorldView {
           const now = crew > 0 && towerSeesEnemy(w, b);
           if (now !== lit) model.setSignal?.(now);
           lit = now;
+        });
+      }
+      case 'quarry': {
+        // The stacks of cut stone grow with what its yard holds (checked twice a second).
+        const model = this.design.quarry.build(team);
+        let checked = -1;
+        let fill = -1;
+        model.setStock(0);
+        return new ConstructionView(building, world, model.root, team, (b, w, time) => {
+          if (time - checked < 0.5) return;
+          checked = time;
+          const now = Math.min(1, yardStone(w, b) / QUARRY.fullLook);
+          if (now !== fill) model.setStock(now);
+          fill = now;
         });
       }
       case 'safeHouse': {

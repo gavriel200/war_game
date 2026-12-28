@@ -8,6 +8,7 @@
  *
  * Played in steps (`advance`) so a page can show progress meanwhile.
  */
+import { setUpQuarry } from './quarry';
 import { isUnlocked } from './tech';
 import { createWoodAgeBot, think, type WoodAgeBot } from './ai/woodAgeBot';
 import { enqueueCommand } from './commands';
@@ -18,7 +19,7 @@ import { stepWorld } from './simulation';
 import type { Unit } from './types';
 import type { World } from './world';
 
-export type ScenarioId = 'start' | 'hall2' | 'hall3' | 'militia' | 'siege' | 'assault' | 'woodEnd';
+export type ScenarioId = 'start' | 'hall2' | 'hall3' | 'quarry' | 'militia' | 'siege' | 'assault' | 'woodEnd';
 
 export interface ScenarioDef {
   id: ScenarioId;
@@ -33,6 +34,8 @@ export interface ScenarioDef {
   /** The bot also attacks the enemy village once clearly stronger (and the raids are on meanwhile). */
   offense?: boolean;
   done(bot: WoodAgeBot, world: World): boolean;
+  /** Set up once it is reached, before you take over (a Quarry at work…). */
+  after?(world: World): void;
 }
 
 export const SCENARIOS: readonly ScenarioDef[] = [
@@ -58,6 +61,17 @@ export const SCENARIOS: readonly ScenarioDef[] = [
       'About 28 minutes in: Quarrying done, a mining workshop with miners, builders, ~20 people, the hall at level III.',
     minutes: 28,
     done: (bot) => bot.milestones.hallLevel3 !== undefined,
+  },
+  {
+    id: 'quarry',
+    name: 'Quarry',
+    description:
+      'The Town hall III town with a Mountain Rock nearby and a finished Quarry in front of it: the miners at work, some stone already in the yard (right-click the Quarry with workers to carry it).',
+    minutes: 28,
+    done: (bot) => bot.milestones.hallLevel3 !== undefined,
+    after: (world) => {
+      setUpQuarry(world, 0);
+    },
   },
   {
     id: 'militia',
@@ -200,6 +214,7 @@ export function createScenarioPlayer(def: ScenarioDef, seed = 1): ScenarioPlayer
         for (let t = 0; t < perSecond; t++) stepWorld(world);
         seconds++;
         finished = def.done(bot, world) || seconds >= MAX_MINUTES * 60;
+        if (finished) def.after?.(world);
         if (finished && def.raids) {
           setRaids(world, 0, true);
           world.raids.next = world.tick + secondsToTicks(90);

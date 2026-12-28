@@ -1,0 +1,539 @@
+/**
+ * The Quarry (user, 2026-12-28 answers: "a small yard at its foot: crane, sledges, a shed; miners
+ * drop stone there"; Mountain Rock is mined only once a Quarry stands by it; its stone stays there
+ * until carts or workers take it to town). Options for the Design Lab, each a yard about 7.6 × 6 m
+ * whose back (-z) faces the rock, made by the rules of docs/art/LAB_LESSONS.md:
+ * - one signature piece each, seen from far off and used by no other building (a slewing jib
+ *   crane, a masons' lodge with sheerlegs, a slipway with its windlass, a dry-stone pound);
+ * - room between the stations; real people at work (masons dressing blocks, men at the winch,
+ *   a man hauling a sledge), never cubes;
+ * - the player's colour on cloth (awnings, sledge blankets, shutters), no flag, no numbers;
+ * - the stone the yard holds shows: dressed blocks stack up in steps as it fills (setStock).
+ */
+import { CylinderGeometry, type Object3D, TorusGeometry } from 'three';
+import {
+  IRON,
+  Kit,
+  SHINGLE,
+  STONE,
+  STONE_DARK,
+  STONE_LIGHT,
+  TIMBER,
+  TIMBER_DARK,
+  TIMBER_FRESH,
+} from './levelKit';
+import type { VariantMeta } from './types';
+import { hoist, litter } from './yardKit';
+import { type YardJob, type YardLook, yardPerson } from './yardPeople';
+
+export interface QuarryModel {
+  root: Object3D;
+  /** How full the yard is (0 empty … 1 the most it shows): the stacks of cut stone grow. */
+  setStock(fill: number): void;
+}
+
+export interface QuarryVariant extends VariantMeta {
+  build(teamColor: number): QuarryModel;
+}
+
+/** Fresh-cut stone, as on the Mountain Rock's faces, so the yard reads as its stone. */
+const CUT = 0xd2cdc0;
+const CUT_EDGE = 0xb9b3a5;
+const CHIPS = 0xe0dccf;
+const ROPE = 0xc9b48a;
+const DIRT = 0x9a8a70;
+const DIRT_DARK = 0x82735c;
+const PLANK = 0xb08a58;
+
+/** How many steps the stock shows in. */
+const STOCK_STEPS = 5;
+
+// ---------------------------------------------------------------- shared pieces
+
+function person(
+  k: Kit,
+  team: number,
+  job: YardJob,
+  x: number,
+  z: number,
+  yaw: number,
+  seed: number,
+  look: YardLook = 'labourer',
+  path?: readonly (readonly [number, number])[],
+): void {
+  k.attach(yardPerson({ job, look, x, z, yaw, seed, team, ...(path ? { path } : {}) }));
+}
+
+/** A dressed block `w × h × d` standing on y, with chiselled edge lines. */
+function block(k: Kit, w: number, h: number, d: number, x: number, y: number, z: number, yaw = 0): void {
+  k.group(x, z, yaw, (g) => {
+    g.box(w, h, d, CUT, 0, y + h / 2, 0);
+    g.box(w + 0.01, 0.025, d + 0.01, CUT_EDGE, 0, y + h - 0.02, 0);
+    g.box(w * 0.7, 0.012, 0.012, CUT_EDGE, 0, y + h * 0.5, d / 2 + 0.006);
+  });
+}
+
+/** Two timber bearers the stacks stand on, `len` long along x. */
+function bearers(k: Kit, x: number, z: number, len: number, depth: number): void {
+  for (const dz of [-depth / 2 + 0.12, depth / 2 - 0.12]) k.box(len, 0.1, 0.12, TIMBER_DARK, x, 0.05, z + dz);
+}
+
+/**
+ * The stock as `STOCK_STEPS` stepped stacks of blocks on bearers at (x, z), each one a separate
+ * mesh so setStock can show as many as the yard holds.
+ */
+function stockSteps(
+  x: number,
+  z: number,
+  cols: number,
+  depth: number,
+  layout: 'row' | 'pyramid' | 'heap',
+  seed: number,
+): Object3D[] {
+  const out: Object3D[] = [];
+  const bw = 0.62;
+  const bh = 0.36;
+  for (let s = 0; s < STOCK_STEPS; s++) {
+    const k = new Kit();
+    if (layout === 'heap') {
+      // Rough blocks tumbled together, growing outward and upward.
+      for (let i = 0; i < 5; i++) {
+        const a = (i * 2.4 + s * 1.3 + seed) % (Math.PI * 2);
+        const r = 0.25 + s * 0.22;
+        const y = Math.max(0, 0.32 * (STOCK_STEPS - s) * 0.35 - 0.1) * (i % 2);
+        block(
+          k,
+          0.5 + (i % 3) * 0.08,
+          0.32,
+          0.42,
+          x + Math.cos(a) * r,
+          y,
+          z + Math.sin(a) * r * 0.7,
+          a * 0.7,
+        );
+      }
+    } else {
+      // A row (or a pyramid course) of blocks, one more course per step.
+      const course = layout === 'pyramid' ? s : s % 3;
+      const n = layout === 'pyramid' ? Math.max(1, cols - s) : cols;
+      const along = layout === 'row' ? Math.floor(s / 3) : 0;
+      const y = 0.1 + course * bh;
+      for (let i = 0; i < n; i++) {
+        const xi = x + (i - (n - 1) / 2) * (bw + 0.04) + (s % 2) * 0.03;
+        for (let d = 0; d < depth; d++)
+          block(
+            k,
+            bw,
+            bh,
+            0.5,
+            xi,
+            y,
+            z + (d - (depth - 1) / 2) * 0.54 + along * 1.2,
+            ((i + d + s) % 3) * 0.02,
+          );
+      }
+    }
+    out.push(k.mesh());
+  }
+  return out;
+}
+
+/**
+ * A stone sledge: two runners turned up at the front (+z), cross-boards, a rope bridle, and a
+ * team-coloured blanket over its load when `loaded`.
+ */
+function sledge(k: Kit, x: number, z: number, yaw: number, loaded: boolean, team: number): void {
+  k.group(x, z, yaw, (g) => {
+    for (const s of [-1, 1]) {
+      g.box(0.1, 0.1, 1.5, TIMBER_DARK, s * 0.34, 0.06, 0);
+      g.box(0.1, 0.1, 0.3, TIMBER_DARK, s * 0.34, 0.14, 0.82, [-0.55, 0, 0]);
+    }
+    for (let i = 0; i < 5; i++) g.box(0.86, 0.05, 0.16, PLANK, 0, 0.14, -0.6 + i * 0.3);
+    g.beam([-0.34, 0.2, 0.92], [0, 0.18, 1.35], 0.025, ROPE);
+    g.beam([0.34, 0.2, 0.92], [0, 0.18, 1.35], 0.025, ROPE);
+    if (loaded) {
+      block(g, 0.7, 0.42, 0.9, 0, 0.17, -0.05);
+      // A blanket thrown over the block's back half, in the player's colour.
+      g.box(0.74, 0.03, 0.5, team, 0, 0.61, -0.25);
+      g.box(0.03, 0.3, 0.5, team, -0.37, 0.46, -0.25);
+      g.box(0.03, 0.3, 0.5, team, 0.37, 0.46, -0.25);
+      g.beam([-0.38, 0.2, 0.2], [0.38, 0.2, 0.2], 0.02, ROPE);
+    }
+  });
+}
+
+/** A mason's banker: a stone bench with a block on it, chips round its foot. */
+function banker(k: Kit, x: number, z: number, yaw: number): void {
+  k.group(x, z, yaw, (g) => {
+    g.box(0.9, 0.55, 0.55, STONE_DARK, 0, 0.275, 0);
+    g.box(1.0, 0.08, 0.62, STONE, 0, 0.59, 0);
+    block(g, 0.5, 0.3, 0.36, 0.05, 0.63, 0);
+    // Mallet and chisel laid on the bench.
+    g.cyl(0.05, 0.14, TIMBER, -0.36, 0.69, 0.12, [0, 0, Math.PI / 2], 6);
+    g.box(0.02, 0.02, 0.18, IRON, -0.3, 0.65, -0.12);
+  });
+  litter(k, x, z + 0.35, 0.6, CHIPS, 8, x * 3 + z);
+}
+
+/** Bare worked ground for the yard, with darker wheel/sledge ruts to the front. */
+function yardGround(k: Kit, w: number, d: number): void {
+  k.box(w, 0.03, d, DIRT, 0, 0.015, 0);
+  k.box(w * 0.92, 0.031, d * 0.86, DIRT_DARK, 0, 0.016, -0.1);
+  for (const x of [-0.45, 0.45]) k.box(0.18, 0.033, d * 0.6, 0x75674f, x + 0.4, 0.017, d * 0.18);
+  litter(k, -w * 0.3, -d * 0.2, 1.2, CHIPS, 10, 3);
+  litter(k, w * 0.25, d * 0.1, 1.0, CHIPS, 8, 7);
+}
+
+/** An open shed: four posts, a shingled lean-to roof falling to the front, a team awning. */
+function openShed(k: Kit, x: number, z: number, w: number, d: number, team: number): void {
+  k.group(x, z, 0, (g) => {
+    const back = 2.3;
+    const front = 1.75;
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) {
+        const h = sz < 0 ? back : front;
+        g.cyl(0.07, h, TIMBER_DARK, (sx * w) / 2, h / 2, (sz * d) / 2, undefined, 6);
+      }
+    const rise = back - front;
+    const len = Math.hypot(d, rise) + 0.3;
+    const tilt = Math.atan2(rise, d);
+    g.box(w + 0.4, 0.08, len, SHINGLE, 0, (back + front) / 2 + 0.06, 0, [tilt, 0, 0]);
+    for (let i = 0; i < 3; i++)
+      g.box(w + 0.42, 0.03, 0.04, 0x3a2d22, 0, back - 0.1 - i * (rise / 3), -d / 2 + 0.1 + i * (d / 3), [
+        tilt,
+        0,
+        0,
+      ]);
+    // A striped awning valance in the player's colour along the front.
+    for (let i = 0; i < 6; i++)
+      g.box(
+        w / 6 - 0.02,
+        0.26,
+        0.03,
+        i % 2 ? team : 0xefe4c6,
+        -w / 2 + (i + 0.5) * (w / 6),
+        front - 0.08,
+        d / 2 + 0.18,
+      );
+    // Tools hung on the back wall and a closed back of boards.
+    g.box(w, back - 0.2, 0.05, TIMBER, 0, (back - 0.2) / 2, -d / 2);
+    for (let i = 0; i < 3; i++) {
+      g.cyl(0.02, 0.8, TIMBER_FRESH, -w / 2 + 0.5 + i * 0.35, 1.2, -d / 2 + 0.06, [0, 0, 0.15], 5);
+      g.box(0.18, 0.06, 0.03, IRON, -w / 2 + 0.5 + i * 0.35 + 0.06, 1.6, -d / 2 + 0.06);
+    }
+  });
+}
+
+/** A hand winch: a drum on two trestles, crank handles either end; the drum turns. */
+function winch(k: Kit, x: number, z: number, yaw: number, team: number, seed: number): void {
+  k.group(x, z, yaw, (g) => {
+    for (const s of [-1, 1]) {
+      g.beam([s * 0.55, 0, -0.25], [s * 0.55, 0.85, 0], 0.07, TIMBER_DARK);
+      g.beam([s * 0.55, 0, 0.25], [s * 0.55, 0.85, 0], 0.07, TIMBER_DARK);
+    }
+    g.moving(0, 0.85, 0, { kind: 'spin', axis: 'x', speed: 1.1 }, (d) => {
+      d.cyl(0.16, 1.0, TIMBER, 0, 0, 0, [0, 0, Math.PI / 2], 8);
+      d.add(new TorusGeometry(0.16, 0.025, 4, 10), ROPE, [0.15, 0, 0], [0, Math.PI / 2, 0]);
+      for (const s of [-1, 1]) {
+        d.box(0.04, 0.4, 0.04, IRON, s * 0.62, 0.18, 0);
+        d.box(0.18, 0.04, 0.04, IRON, s * 0.7, 0.38, 0);
+      }
+    });
+  });
+  // Two men at the cranks.
+  const c = Math.cos(yaw);
+  const sn = Math.sin(yaw);
+  for (const s of [-1, 1]) {
+    const lx = s * 0.95;
+    person(k, team, 'saw', x + lx * c, z - lx * sn, yaw + Math.PI, seed + s);
+  }
+}
+
+// ---------------------------------------------------------------- 1 · Jib Crane Yard
+
+/**
+ * A tall jib crane at the back corner, by the rock, slowly slewing a block on its hook: the yard's
+ * sign from across the map. Men at its winch, a mason dressing a block under a striped awning, two
+ * sledges (one loaded), the dressed blocks in rows on bearers.
+ */
+function jibCraneYard(team: number): QuarryModel {
+  const k = new Kit();
+  yardGround(k, 7.6, 6);
+  // The crane: a braced mast on a timber cross, a jib that turns round it.
+  k.group(-2.4, -1.9, 0, (g) => {
+    g.box(1.8, 0.16, 0.24, TIMBER_DARK, 0, 0.08, 0);
+    g.box(0.24, 0.16, 1.8, TIMBER_DARK, 0, 0.08, 0);
+    for (const [dx, dz] of [
+      [0.85, 0],
+      [-0.85, 0],
+      [0, 0.85],
+      [0, -0.85],
+    ] as const)
+      g.beam([dx, 0.12, dz], [0, 2.2, 0], 0.08, TIMBER);
+    g.cyl(0.14, 4.6, TIMBER_DARK, 0, 2.3, 0, undefined, 8);
+    g.cyl(0.2, 0.2, IRON, 0, 4.4, 0, undefined, 8);
+    g.moving(0, 3.0, 0, { kind: 'swing', axis: 'y', amp: 0.75, period: 14, base: 2.35 }, (j) => {
+      // Swings between the rock's face (behind) and the yard: the block never leaves the plot.
+      // Jib from the mast up and out, a stay back to the mast's top, the hook rope and a block.
+      j.beam([0, 0, 0.1], [0, 1.9, 3.0], 0.12, TIMBER);
+      j.beam([0, 1.5, 0], [0, 1.9, 3.0], 0.04, ROPE);
+      j.beam([0, 0.1, 0.12], [0, 0.4, 1.0], 0.07, TIMBER_DARK);
+      j.cyl(0.07, 0.12, IRON, 0, 1.85, 3.0, [0, 0, Math.PI / 2], 6);
+      j.moving(0, 1.8, 3.0, { kind: 'swing', axis: 'x', amp: 0.06, period: 2.6 }, (r) => {
+        r.cyl(0.012, 2.6, ROPE, 0, -1.3, 0, undefined, 4);
+        r.beam([-0.25, -2.62, 0], [0, -2.5, 0], 0.015, ROPE);
+        r.beam([0.25, -2.62, 0], [0, -2.5, 0], 0.015, ROPE);
+        block(r, 0.62, 0.4, 0.5, 0, -3.02, 0);
+      });
+    });
+  });
+  winch(k, -0.6, -1.9, 0, team, 11);
+  openShed(k, 2.05, -1.6, 2.8, 1.9, team);
+  banker(k, 1.6, -1.4, 0);
+  person(k, team, 'pound', 1.6, -0.85, Math.PI, 21);
+  banker(k, 2.7, -1.5, 0.15);
+  person(k, team, 'hammer', 2.7, -0.95, Math.PI + 0.2, 22);
+  sledge(k, -2.4, 1.6, 0.25, true, team);
+  sledge(k, -1.0, 2.1, -0.15, false, team);
+  person(k, team, 'pickup', -0.7, 1.2, 0.4, 23, 'carter');
+  bearers(k, 1.9, 1.35, 3.1, 1.2);
+  const stock = stockSteps(1.9, 1.35, 4, 2, 'row', 1);
+  const root = k.mesh();
+  for (const s of stock) root.add(s);
+  return stocked(root, stock);
+}
+
+// ---------------------------------------------------------------- 2 · Masons' Lodge
+
+/**
+ * A long half-open masons' lodge (stone footing, timber frame, shingled roof) with masons at their
+ * bankers inside, sheerlegs at the rock lifting a block onto a sledge, a log roller track to the
+ * front with a man hauling the sledge along it, the stock as a stepped pyramid.
+ */
+function masonsLodge(team: number): QuarryModel {
+  const k = new Kit();
+  yardGround(k, 7.6, 6);
+  // The lodge along the left side, open toward the yard (+x) and the play camera, so the masons
+  // inside are seen at work.
+  k.group(-2.55, -0.2, 0, (g) => {
+    g.box(2.0, 0.4, 4.6, STONE_DARK, 0, 0.2, 0);
+    for (const z of [-2.1, -0.7, 0.7, 2.1]) {
+      g.cyl(0.08, 2.1, TIMBER_DARK, -0.85, 1.45, z, undefined, 6);
+      g.cyl(0.08, 2.1, TIMBER_DARK, 0.85, 1.45, z, undefined, 6);
+    }
+    g.box(0.08, 1.9, 4.4, TIMBER, -0.9, 1.35, 0);
+    g.box(1.8, 0.1, 4.5, TIMBER_DARK, 0, 2.5, 0);
+    g.gable(2.4, 5.0, 2.5, 1.1, SHINGLE, 0, 0, 'z');
+    // Barge boards in the player's colour on both gable ends, and a cloth over the open side's
+    // beam (no flag).
+    for (const z of [-2.52, 2.52]) {
+      g.beam([-1.2, 2.5, z], [0, 3.6, z], 0.1, team);
+      g.beam([1.2, 2.5, z], [0, 3.6, z], 0.1, team);
+    }
+    for (let i = 0; i < 7; i++) g.box(0.03, 0.24, 0.6, i % 2 ? team : 0xefe4c6, 0.9, 2.3, -1.95 + i * 0.65);
+    // Templates (wooden profiles) on the back wall, the masons' mark, and tools.
+    g.box(0.04, 0.06, 0.5, TIMBER_FRESH, -0.84, 1.9, -1.4);
+    g.box(0.04, 0.4, 0.06, TIMBER_FRESH, -0.84, 1.7, -1.6);
+    for (let i = 0; i < 3; i++) g.cyl(0.02, 0.8, TIMBER_FRESH, -0.82, 1.2, 0.9 + i * 0.3, [0.15, 0, 0], 5);
+  });
+  banker(k, -2.45, -1.3, -Math.PI / 2);
+  person(k, team, 'pound', -1.85, -1.3, Math.PI / 2, 31, 'smith');
+  banker(k, -2.45, 0.3, -Math.PI / 2);
+  person(k, team, 'hammer', -1.85, 0.3, Math.PI / 2, 32);
+  // Sheerlegs at the back, by the rock, a block on the rope over a waiting sledge.
+  hoist(k, 1.4, -2.1, 3.0, (g, y) => block(g, 0.6, 0.4, 0.5, 0, y - 0.4, 0));
+  sledge(k, 1.4, -1.45, 0, false, team);
+  person(k, team, 'tend', 0.5, -1.7, 1.2, 33);
+  // The roller track: logs across the way out, a loaded sledge being hauled along it.
+  for (let i = 0; i < 6; i++) k.log('x', 2.1, 2.9, 0.07, -0.4 + i * 0.55, 0.07, TIMBER);
+  sledge(k, 2.5, 1.2, 0, true, team);
+  person(k, team, 'shuttle', 2.5, 2.3, 0, 34, 'carter', [
+    [2.5, 2.4],
+    [2.5, 2.9],
+  ]);
+  bearers(k, 0.1, 1.5, 2.8, 1.4);
+  const stock = stockSteps(0.1, 1.5, 4, 2, 'pyramid', 2);
+  const root = k.mesh();
+  for (const s of stock) root.add(s);
+  return stocked(root, stock);
+}
+
+// ---------------------------------------------------------------- 3 · Slipway Yard
+
+/**
+ * A timber slipway runs down from the rock's foot into the yard, a loaded sledge on it held by a
+ * rope from the windlass at its top (two men turning it). A small tool hut with a team door, a
+ * rough heap of blocks on log skids that grows outward.
+ */
+function slipwayYard(team: number): QuarryModel {
+  const k = new Kit();
+  yardGround(k, 7.6, 6);
+  // The slipway: two long rails on trestles, falling from the back (high) to the front.
+  const top = 1.3;
+  k.group(-1.4, 0, 0, (g) => {
+    for (const s of [-1, 1]) g.beam([s * 0.45, top, -2.8], [s * 0.45, 0.12, 1.4], 0.14, TIMBER);
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      const y = top + (0.12 - top) * t;
+      const z = -2.8 + 4.2 * t;
+      g.box(1.2, 0.06, 0.14, TIMBER_DARK, 0, y + 0.08, z);
+      if (y > 0.3) for (const s of [-1, 1]) g.cyl(0.05, y, TIMBER_DARK, s * 0.5, y / 2, z, undefined, 5);
+    }
+    // Grease-dark streaks on the rails.
+    for (const s of [-1, 1]) g.beam([s * 0.45, top + 0.08, -2.7], [s * 0.45, 0.2, 1.3], 0.05, 0x5a4a38);
+    // A loaded sledge come down to the slipway's foot, where the slope has flattened out.
+    g.raised(0.2, (r) => sledge(r, 0, 1.05, 0, true, team));
+  });
+  // The windlass at the top, over the rock's foot.
+  winch(k, -1.4, -2.75, 0, team, 41);
+  // The tool hut on the right: stone base, plank walls, a team door, a shingled roof.
+  k.group(2.3, -1.5, 0, (g) => {
+    g.box(2.0, 0.3, 1.6, STONE_DARK, 0, 0.15, 0);
+    g.box(1.9, 1.5, 1.5, TIMBER, 0, 1.05, 0);
+    for (let i = 0; i < 4; i++) g.box(1.92, 0.03, 0.03, TIMBER_DARK, 0, 0.45 + i * 0.38, 0.76);
+    g.box(0.6, 1.1, 0.05, team, -0.35, 0.85, 0.77);
+    g.box(0.62, 0.06, 0.06, TIMBER_DARK, -0.35, 1.42, 0.78);
+    g.gable(2.2, 1.9, 1.8, 0.8, SHINGLE, 0, 0, 'x');
+    // Picks and wedges by the door; a grindstone.
+    g.cyl(0.02, 1.0, TIMBER_FRESH, 0.35, 0.5, 0.85, [0.2, 0, 0.1], 5);
+    g.box(0.3, 0.05, 0.05, IRON, 0.37, 0.98, 0.95);
+    g.cyl(0.28, 0.1, STONE_LIGHT, 0.75, 0.55, 1.15, [Math.PI / 2, 0, 0], 12);
+    g.box(0.1, 0.45, 0.1, TIMBER_DARK, 0.75, 0.22, 1.15);
+  });
+  person(k, team, 'pound', 1.4, -0.4, -0.6, 42, 'smith');
+  banker(k, 0.9, -0.85, 0.5);
+  // Skids for the heap, and a man walking blocks to it from the slipway's foot.
+  for (let i = 0; i < 4; i++) k.log('x', 0.6, 3.2, 0.06, 0.8 + i * 0.55, 0.06, TIMBER_DARK);
+  person(k, team, 'shuttle', -0.6, 1.6, 0, 43, 'carter', [
+    [-0.7, 1.7],
+    [0.6, 1.5],
+  ]);
+  const stock = stockSteps(1.9, 1.6, 3, 2, 'heap', 3);
+  const root = k.mesh();
+  for (const s of stock) root.add(s);
+  return stocked(root, stock);
+}
+
+// ---------------------------------------------------------------- 4 · Stone Pound
+
+/**
+ * A dry-stone walled pound with a gap to the front: the stone is kept inside its walls (so it
+ * reads as stone kept here, not a store in town). A three-legged hoist in the middle, a tally hut
+ * with a team-painted tally board of notches, a mason splitting a block with wedges, sledges
+ * parked by the gate.
+ */
+function stonePound(team: number): QuarryModel {
+  const k = new Kit();
+  yardGround(k, 7.6, 6);
+  // The walls: rough courses of fieldstones round three sides and either side of the gap.
+  const wall = (x0: number, z0: number, x1: number, z1: number, seed: number): void => {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const n = Math.round(len / 0.36);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const x = x0 + (x1 - x0) * t;
+      const z = z0 + (z1 - z0) * t;
+      for (let c = 0; c < 3; c++) {
+        const j = ((i * 7 + c * 3 + seed) % 5) * 0.012;
+        k.stone(
+          0.2 - c * 0.02 + j,
+          x + (c % 2) * 0.08,
+          0.16 + c * 0.24,
+          z,
+          c === 2 ? STONE_LIGHT : c ? STONE : STONE_DARK,
+        );
+      }
+    }
+  };
+  wall(-3.4, -2.6, 3.4, -2.6, 1);
+  wall(-3.4, -2.6, -3.4, 2.6, 2);
+  wall(3.4, -2.6, 3.4, 2.6, 3);
+  wall(-3.4, 2.6, -1.0, 2.6, 4);
+  wall(1.0, 2.6, 3.4, 2.6, 5);
+  // Gate stones: two tall uprights.
+  for (const x of [-1.0, 1.0]) k.box(0.36, 1.25, 0.36, STONE_LIGHT, x, 0.62, 2.6);
+  // The tripod hoist in the middle with a block on its chain.
+  k.group(-0.4, -0.6, 0, (g) => {
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.3;
+      g.beam([Math.cos(a) * 1.1, 0, Math.sin(a) * 1.1], [0, 3.1, 0], 0.08, TIMBER);
+    }
+    g.cyl(0.12, 0.2, IRON, 0, 3.05, 0, undefined, 6);
+    g.moving(0, 3.0, 0, { kind: 'swing', axis: 'z', amp: 0.07, period: 3.0 }, (r) => {
+      for (let i = 0; i < 8; i++)
+        r.add(new TorusGeometry(0.045, 0.012, 4, 6), IRON, [0, -0.18 - i * 0.16, 0], [0, i * 1.57, 0]);
+      block(r, 0.66, 0.42, 0.52, 0, -1.9, 0);
+    });
+  });
+  person(k, team, 'tend', 0.5, -0.4, -1.6, 51);
+  // The tally hut in the back-right corner: wattle walls, thatched roof, the tally board outside.
+  k.group(2.3, -1.6, 0, (g) => {
+    g.cyl(0.85, 1.4, 0xb89a6a, 0, 0.7, 0, undefined, 9);
+    g.add(new CylinderGeometry(0.12, 1.15, 1.0, 9), 0xc8a85a, [0, 1.9, 0]);
+    g.box(0.5, 0.9, 0.05, 0x2e231a, 0, 0.5, 0.84);
+    // The tally board: a team-painted board with notched sticks, one more for each load.
+    g.box(0.08, 1.4, 0.08, TIMBER_DARK, -0.85, 0.7, 0.95);
+    g.box(0.7, 0.5, 0.05, team, -0.6, 1.2, 0.98);
+    for (let i = 0; i < 6; i++) g.box(0.03, 0.34, 0.02, 0xefe4c6, -0.85 + i * 0.1, 1.2, 1.01);
+    g.box(0.5, 0.02, 0.02, 0xefe4c6, -0.6, 1.2, 1.02, [0, 0, 0.4]);
+  });
+  person(k, team, 'idle', 1.6, -0.75, 0.4, 52, 'scholar');
+  // A mason splitting a block with wedges.
+  block(k, 0.9, 0.5, 0.6, -2.3, 0, -1.7, 0.2);
+  for (let i = 0; i < 3; i++) k.box(0.04, 0.12, 0.08, IRON, -2.55 + i * 0.25, 0.54, -1.68);
+  person(k, team, 'pound', -2.3, -1.05, Math.PI, 53, 'smith');
+  // Sledges parked by the gate.
+  sledge(k, -2.4, 1.6, 0.1, false, team);
+  sledge(k, 2.4, 1.6, -0.1, true, team);
+  bearers(k, 0.3, 1.0, 2.6, 1.2);
+  const stock = stockSteps(0.3, 1.0, 4, 2, 'row', 4);
+  const root = k.mesh();
+  for (const s of stock) root.add(s);
+  return stocked(root, stock);
+}
+
+/** A quarry model whose stock meshes show as the yard fills. */
+function stocked(root: Object3D, stock: readonly Object3D[]): QuarryModel {
+  const set = (fill: number): void => {
+    const f = Math.max(0, Math.min(1, fill));
+    const shown = f <= 0 ? 0 : Math.max(1, Math.ceil(f * stock.length));
+    stock.forEach((s, i) => (s.visible = i < shown));
+  };
+  set(0.4);
+  return { root, setStock: set };
+}
+
+export const QUARRY_VARIANTS: readonly QuarryVariant[] = [
+  {
+    id: 'jib-crane-yard',
+    name: 'Jib Crane Yard',
+    description:
+      'A tall jib crane by the rock slowly turns a block on its hook: the yard’s sign from across the map. Two men at its winch, masons dressing blocks under a striped awning, two sledges (one loaded, a blanket in your colour), the dressed blocks in rows that grow as the yard fills.',
+    round: 1,
+    build: jibCraneYard,
+  },
+  {
+    id: 'masons-lodge',
+    name: 'Masons’ Lodge',
+    description:
+      'A long masons’ lodge open to the yard (stone footing, timber frame, barge boards and a valance in your colour) with masons at their benches inside. Sheerlegs at the rock lower a block to a sledge; a log roller track leads out, a man hauling a loaded sledge along it. The stock is a stepped pyramid.',
+    round: 1,
+    build: masonsLodge,
+  },
+  {
+    id: 'slipway-yard',
+    name: 'Slipway Yard',
+    description:
+      'A greased timber slipway runs down from the rock into the yard, a loaded sledge on it held by the windlass at the top (two men turning it). A small tool hut with a door in your colour and a grindstone; a man walks blocks to a rough heap on log skids that grows outward.',
+    round: 1,
+    build: slipwayYard,
+  },
+  {
+    id: 'stone-pound',
+    name: 'Stone Pound',
+    description:
+      'A dry-stone walled pound with a gateway: the stone is kept inside its walls. A three-legged hoist in the middle with a block on its chain, a round tally hut with a tally board in your colour, a mason splitting a block with wedges, sledges by the gate.',
+    round: 1,
+    build: stonePound,
+  },
+];

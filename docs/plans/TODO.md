@@ -51,16 +51,16 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       Cleave, Field dressing, Terror, Eagle eye, Volley call, Spurs); levels from fighting, then
       sent to learn; lab kit of looks
 - [x] Safe House: each after the first adds 30 gold (built)
-- [ ] Mountain Rock (Granite Hill picked): into the game with a **Quarry** (a yard at its foot:
-      crane, sledges, a shed; lab looks first), ordinary miners, 5,000 stone, used up = bare ground (5,000 stone, half speed, 8 miners, 2–4 on
-      high ground)
+- [x] Mountain Rock (Granite Hill) in the game with the **Quarry** (2026-12-29): 2–4 on a map's
+      high ground, 5,000 stone, half speed, 8 miners; a Quarry by it first (one per rock, wood 150,
+      after Mining); miners leave the stone in its yard (kept, no limit) and carry it once the rock
+      is used up; workers right-click the Quarry to carry (any gatherer now carries loose goods);
+      `?scenario=quarry`. Four Quarry looks in the lab (Jib Crane Yard stands in until picked)
 - [ ] Cart (Freight Wagon picked): into the game: carries 200 of anything, horse upgrade; settler
       cart founds towns
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first: a tall bow
       and a quiver of white-fletched arrows; arrows never run out; fire arrows = more damage)
-- [ ] Quarry: a building needed before miners work a Mountain Rock (lab looks first); its stone
-      stays there until carts or workers take it to town; miners mine until the rock is used up,
-      then carry; workers can be sent to carry at any time; no yard limit (holds the 5,000)
+- [ ] Quarry: carts take its stone (with the Cart); the computer towns use quarries too
 - [ ] Carts made at the Builder's Yard after a Carts topic
 - [ ] Cart flow: set what to take, workers bring it to the cart, assign one or two pullers (one is
       slower)
@@ -451,6 +451,13 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
        siege survival) (moved from GAMEPLAY_PARKED)
 
 ## Waiting on the user
+
+- [ ] Lab (2026-12-29): pick a **Quarry** (new: Jib Crane Yard, Masons' Lodge, Slipway Yard, Stone
+      Pound; ▶ In the game opens the quarry scenario); the first lab round made by the rules of
+      [LAB_LESSONS.md](../art/LAB_LESSONS.md)
+- [ ] Questions page (2026-12-29): pausing in a big real-time game (4), Hold Ground now does
+      nothing, Help for new players, Help links, special-order menu, plain soldier numbers, the
+      lab lessons, the Quarry rules
 
 - [ ] Lab (2026-12-28): pick a **Stance Mark**, an **Attack Area Mark**, an **Under Attack Alert**
       and a **Waiting Sign** (each has ▶ In the game except the Waiting Sign)

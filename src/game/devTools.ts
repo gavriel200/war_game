@@ -33,7 +33,7 @@
  *   ?give=300      add 300 of every resource (dev cheat, applied first)
  *   ?skip=40       fast-forward 40 seconds of game time before showing
  *   ?cam=-20,12,14 point the camera at x=-20, z=12 from 14 m away
- *   ?select=hall | workshop | forester | tree | worker   select something (tree = the one being gathered)
+ *   ?select=hall | workshop | forester | quarry | tree | worker   select something (tree = the one being gathered)
  *   ?nav=1         show the walkability overlay (same as N)
  *   ?map=frontier  play the big map (mountains, river) instead of the starter map
  *                  (read by main.ts, since the map is chosen before the game exists)
@@ -308,6 +308,12 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   } else if (select === 'workshop') {
     const workshop = [...world.buildings.values()].find((b) => b.kind === 'miningWorkshop');
     if (workshop) game.selection.selectBuilding(workshop.id);
+  } else if (select === 'quarry') {
+    const quarry = [...world.buildings.values()].find((b) => b.kind === 'quarry' && b.owner === LOCAL_PLAYER);
+    if (quarry) {
+      game.selection.selectBuilding(quarry.id);
+      game.camera.jumpTo(quarry.pos, 26);
+    }
   } else if (select === 'worker') {
     const unit = [...world.units.values()].find((u) => u.owner === LOCAL_PLAYER);
     if (unit) game.selection.selectUnits([unit.id]);
