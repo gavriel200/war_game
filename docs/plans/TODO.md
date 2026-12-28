@@ -452,9 +452,11 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
-- [ ] Lab (2026-12-29): pick an **Archer**, a **Banner Bearer**, a **Bagpiper** and a **Shield
-      Carriers** look (new: each card shows them at it: drawing and loosing, the standard swaying,
-      piping, on guard); the units go into the game once picked
+- [ ] Lab (2026-12-29, round 2): review **Archer** (Woodland Hood), **Banner Bearer** (Square
+      Banner), a **Bagpiper** (new kilted round) and a **Shield Carriers** look; **Quarry** (Masons'
+      Lodge) fixed. Next: Archer and Banner Bearer into the game (picked)
+- [ ] Questions (2026-12-29): shield designs, the volley's aim, the fallen banner, where pipers
+      train, how shield men are made
 - [ ] Lab (2026-12-29): pick a **Quarry** (new: Jib Crane Yard, Masons' Lodge, Slipway Yard, Stone
       Pound; ▶ In the game opens the quarry scenario); the first lab round made by the rules of
       [LAB_LESSONS.md](../art/LAB_LESSONS.md)
