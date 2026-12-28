@@ -452,6 +452,9 @@ people joints and split skirts, HUD round 4, base flag default. See [DONE.md](DO
 
 ## Waiting on the user
 
+- [ ] Model audit (2026-12-29, overnight): read [MODEL_AUDIT_2026-12-29.md](../reviews/MODEL_AUDIT_2026-12-29.md):
+      six fixes (forester roof moss, perched hawk, cart pullers, sledge haulers in game, palisade
+      lashing, quarry floating parts); three small things left for you to decide
 - [ ] Lab (2026-12-29, round 2): review **Archer** (Woodland Hood), **Banner Bearer** (Square
       Banner), a **Bagpiper** (new kilted round) and a **Shield Carriers** look; **Quarry** (Masons'
       Lodge) fixed. Next: Archer and Banner Bearer into the game (picked)

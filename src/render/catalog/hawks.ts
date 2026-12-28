@@ -125,20 +125,33 @@ function bird(look: HawkLook, team = 0x3b6fd0): HawkModel {
  * Perched: the body tips up (head high), the wings sweep back along it and
  * the legs come down; flying: level, wings out, legs tucked.
  */
-function perchPose(body: Group, wings: [Group, Group], on: boolean, legs: Group | null): void {
+function perchPose(
+  body: Group,
+  wings: [Group, Group],
+  on: boolean,
+  legs: Group | null,
+  head: Group | null = null,
+): void {
   body.rotation.x = on ? -0.85 : 0;
+  // Sitting upright, the head stays level and looks ahead, the talons grip straight down
+  // (audit 2026-12-29: tipped back with the body, the head looked up like an owl's).
+  if (head) head.rotation.x = on ? 0.7 : 0;
   wings.forEach((w, i) => {
     if (on) {
       // Folded: the wing's length runs back along the body, its upper side
       // turned out, laid flat against the flank, and about half as long.
       w.quaternion.copy(i === 0 ? FOLD_LEFT : FOLD_RIGHT);
-      w.scale.set(0.55, 1, 1);
+      // Long enough to wrap the flank and reach the tail, as a perched hawk's wings do.
+      w.scale.set(0.7, 1, 1);
     } else {
       w.rotation.set(0, 0, 0);
       w.scale.set(1, 1, 1);
     }
   });
-  if (legs) legs.visible = on;
+  if (legs) {
+    legs.visible = on;
+    legs.rotation.x = on ? 0.85 : 0;
+  }
 }
 
 /** Folded wing orientations: length (x) → back (-z), upper side (y) → outward, chord (z) → down. */
@@ -195,7 +208,8 @@ function raptor(look: RaptorLook, coatIndex: number, team = 0x3b6fd0): HawkModel
   const s = look.span / 1.2;
   // Body: back, a fuller pale chest with bars.
   part(SPHERE, coat.back, 0, 0.005 * s, 0, body, { scale: [0.085 * s, 0.075 * s, 0.2 * s] });
-  part(SPHERE, coat.belly, 0, -0.02 * s, 0.045 * s, body, { scale: [0.078 * s, 0.07 * s, 0.13 * s] });
+  // The pale chest a little inside the back's outline (it read as a big pale ball when perched).
+  part(SPHERE, coat.belly, 0, -0.018 * s, 0.05 * s, body, { scale: [0.066 * s, 0.062 * s, 0.12 * s] });
   for (let i = 0; i < 3; i++)
     part(SLAB, coat.bars, 0, -0.07 * s, (0.09 - i * 0.045) * s, body, {
       scale: [0.07 * s, 0.006, 0.012 * s],
@@ -205,8 +219,8 @@ function raptor(look: RaptorLook, coatIndex: number, team = 0x3b6fd0): HawkModel
   part(SPHERE, coat.head, 0, 0, 0, head, { scale: [0.058 * s, 0.056 * s, 0.065 * s] });
   for (const side of [-1, 1]) {
     // The moustache stripe below the eye, set into the cheek (not stuck on it).
-    part(SPHERE, coat.face, side * 0.036 * s, -0.022 * s, 0.03 * s, head, {
-      scale: [0.03 * s, 0.026 * s, 0.03 * s],
+    part(SPHERE, coat.face, side * 0.032 * s, -0.02 * s, 0.03 * s, head, {
+      scale: [0.02 * s, 0.018 * s, 0.024 * s],
     });
     part(SPHERE, EYE, side * 0.044 * s, 0.008 * s, 0.032 * s, head, {
       scale: [0.014 * s, 0.014 * s, 0.014 * s],
@@ -272,13 +286,13 @@ function raptor(look: RaptorLook, coatIndex: number, team = 0x3b6fd0): HawkModel
   });
   const [l, r] = wings;
   const pair: [Group, Group] = [l ?? new Group(), r ?? new Group()];
-  perchPose(body, pair, false, legs);
+  perchPose(body, pair, false, legs, head);
   return {
     root: outer,
     wings: pair,
     beat: look.beat,
     feet: 0.11 * s,
-    perch: (on) => perchPose(body, pair, on, legs),
+    perch: (on) => perchPose(body, pair, on, legs, head),
   };
 }
 

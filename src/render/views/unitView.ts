@@ -4,6 +4,7 @@
  * a miner, the view swaps to the miner model. Units inside a building
  * (retraining) are hidden.
  */
+import { haulPose } from '../catalog/newUnits';
 import type { MarkedStance, StanceMarkVariant } from '../catalog/stanceMarks';
 import type { HorseModel, HorseVariant } from '../catalog/horses';
 import type { MilitiaVariant } from '../catalog/militia';
@@ -386,6 +387,9 @@ export class UnitView {
       mounted: this.horse !== null,
       falconer: this.perched?.root.visible === true,
     });
+    // Walking with a sledge or handcart: the tool on the belt, both hands on the rope or crossbar
+    // behind (audit 2026-12-29: they walked axe in hand, the rope ending at nothing).
+    if (unit.gear === 'sledge' && action === 'walk') haulPose(this.model);
 
     this.ring.update(ring, time);
     this.updateMark(unit, ring);

@@ -128,8 +128,19 @@ export const FENCE_STYLES: readonly FenceStyle[] = [
           painted(new ConeGeometry(0.09, 0.22, 6), WOOD_PALE, { at: [0, h + 0.11, z], seed: seed + i }),
         );
       }
+      // Bound together (audit 2026-12-29, lab rule "more detail"): two rails behind and a rope
+      // lashing wound round the stakes near the top, as palisades were tied.
       parts.push(
         painted(new BoxGeometry(0.06, 0.08, length), WOOD_DARK, { at: [0.1, 0.55, length / 2], seed }),
+        painted(new BoxGeometry(0.06, 0.07, length), WOOD_DARK, {
+          at: [0.1, 0.98, length / 2],
+          seed: seed + 1,
+        }),
+        painted(new BoxGeometry(0.19, 0.025, length), 0xc9b48a, { at: [0, 0.9, length / 2], seed: seed + 2 }),
+        painted(new BoxGeometry(0.19, 0.025, length), 0xb8a276, {
+          at: [0, 0.95, length / 2],
+          seed: seed + 3,
+        }),
       );
       return finish(parts);
     },

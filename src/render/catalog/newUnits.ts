@@ -152,6 +152,19 @@ export function orient(m: HumanModel, side: 'l' | 'r', along: V3, up: V3): void 
   if (side === 'r') m.handTool.rotation.set(0, 0, 0);
 }
 
+/**
+ * Hauling a sledge or handcart (audit 2026-12-29: haulers walked axe raised, the rope and the
+ * cart's crossbar ending behind them, the hands elsewhere): the tool goes to the belt and both
+ * hands hold the rope or crossbar just behind the hips. Call after the walk is posed.
+ */
+export function haulPose(m: HumanModel): void {
+  m.handTool.visible = false;
+  m.beltTool.visible = true;
+  // Arms hanging back, nearly straight, the elbows behind (not out like hands on hips).
+  reach(m, 'l', [-0.2, -0.3, -0.2], [-0.3, -0.2, -1]);
+  reach(m, 'r', [0.2, -0.3, -0.2], [0.3, -0.2, -1]);
+}
+
 // ---------------------------------------------------------------- archer
 
 /**
