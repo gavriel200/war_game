@@ -1,5 +1,70 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T19:34:42.019Z",
-  "answers": {}
+  "updatedAt": "2026-12-28T21:38:13.469Z",
+  "answers": {
+    "nextPanel": {
+      "picks": [
+        "ok"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "welcomePause": {
+      "picks": [
+        "pause"
+      ],
+      "note": "need to think in general where what menus pause the game - paseing the game should be part of the mechanics? what do you think? or does it take too much away from it being RTS real time? lets think together where what is right.\ni think the main problem is that at one moment it will all become way to big like you could have several battels diff towns etc and it might get too much - at the size that i do want the game to be. lets think about it. ",
+      "delegate": false
+    },
+    "helpMore": {
+      "picks": [
+        "links",
+        "moments",
+        "search"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "firstTimeTips": {
+      "picks": [
+        "toast"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "notesScope": {
+      "picks": [],
+      "note": "have option in the settings to have it or not if you played already then no need probably",
+      "delegate": false
+    },
+    "hitBackOk": {
+      "picks": [],
+      "note": "i said the oposite hold ground does absolutly nothing",
+      "delegate": false
+    },
+    "safeGoldOk": {
+      "picks": [
+        "ok"
+      ],
+      "note": "",
+      "delegate": false
+    },
+    "orderKeys": {
+      "picks": [],
+      "note": "we could start for now with no hot keys and only select from menu for selected units",
+      "delegate": true
+    },
+    "plainVsShield": {
+      "picks": [],
+      "note": "maybe walk faster and less health without shield? also less resources",
+      "delegate": false
+    },
+    "battleWhere": {
+      "picks": [
+        "open"
+      ],
+      "note": "",
+      "delegate": false
+    }
+  }
 }

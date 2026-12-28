@@ -2207,8 +2207,8 @@
       "updatedAt": "2026-12-27T21:08:44.246Z"
     },
     "stanceMark": {
-      "selected": null,
-      "status": "review",
+      "selected": "ring-tint",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2220,12 +2220,11 @@
           "resolution": "Every card now also shows two groups of six standing close; new Ring Tint (round 2): the selection ring itself turns blue or red, clean in groups"
         }
       ],
-      "updatedAt": "2026-12-28T19:51:14.166Z",
-      "changeSummary": "Every card now also shows two groups of six standing close; new Ring Tint (round 2): the selection ring itself turns blue or red, clean in groups"
+      "updatedAt": "2026-12-28T21:31:41.272Z"
     },
     "attackMarker": {
       "selected": "crossed-swords",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2239,14 +2238,15 @@
           "resolution": "Crossed Swords snaps in within a tenth of a second with a click ring bursting out; in the moment a red arrow comes down fast and presses on the click"
         }
       ],
-      "changeSummary": "Crossed Swords snaps in within a tenth of a second with a click ring bursting out; in the moment a red arrow comes down fast and presses on the click",
-      "updatedAt": "2026-12-28T19:51:09.624Z"
+      "updatedAt": "2026-12-28T21:30:42.846Z"
     },
     "alertBanner": {
       "selected": "ribbon",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "ribbon": "remove the follow the red arrow thing just have you are under attack"
+      },
       "history": [
         {
           "at": "2026-12-28T19:51:10.508Z",
@@ -2258,12 +2258,11 @@
           "resolution": "War Ribbon: gold-trimmed cloth, folded tails, a fringe and a shield badge, over the red screen edges of Red Edges"
         }
       ],
-      "changeSummary": "War Ribbon: gold-trimmed cloth, folded tails, a fringe and a shield badge, over the red screen edges of Red Edges",
-      "updatedAt": "2026-12-28T19:51:10.508Z"
+      "updatedAt": "2026-12-28T21:31:07.990Z"
     },
     "waitIcon": {
       "selected": "sleepy-z",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2277,9 +2276,8 @@
           "resolution": "Sleepy Z: each z fades in and out in turn, so the loop never jumps"
         }
       ],
-      "changeSummary": "Sleepy Z: each z fades in and out in turn, so the loop never jumps",
-      "updatedAt": "2026-12-28T19:51:13.337Z"
+      "updatedAt": "2026-12-28T21:31:26.267Z"
     }
   },
-  "updatedAt": "2026-12-28T19:51:14.167Z"
+  "updatedAt": "2026-12-28T21:31:41.772Z"
 }
