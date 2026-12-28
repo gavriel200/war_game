@@ -89,7 +89,7 @@ import {
   topicBuildingLevel,
 } from '../sim/tech';
 import { addCosts } from '../sim/cost';
-import { researchSlots, siteCost } from '../sim/buildings';
+import { placementCost, researchSlots, siteCost } from '../sim/buildings';
 import { buildingName, costParts, resourceName, siteName, unitKindName } from '../ui/describe';
 import { RESOURCE_ICONS } from '../ui/icons';
 import { type AlertArrow, Hud, type MarkerLabel, type ResourceReading } from '../ui/hud';
@@ -115,6 +115,9 @@ import { AmbientLife } from '../render/ambientLife';
 import { DayNight } from '../render/dayNight';
 import { PostRoutes } from '../render/postRoutes';
 import { firstSteps, type GoalFocus } from '../ui/goals';
+import { guideEntries, guideFacts, guideQuestions, suggestions } from '../ui/guide';
+import { suggestTownSite } from '../ui/townSite';
+import type { HelpTab } from '../ui/helpPanel';
 import { saveWorld } from '../sim/save';
 import { deleteSave, listSaves, loadOnReload, type SaveKind, writeSave } from './saves';
 import { hoverName } from '../ui/hoverName';
@@ -263,8 +266,8 @@ function buildOffers(world: World): BuildOffer[] {
           : kind.startsWith('road')
             ? 'Roads'
             : 'Defenses',
-        cost: line ? line.costPerMeter : BUILDING_DEFS[kind].cost,
-        affordable: canAfford(world, LOCAL_PLAYER, BUILDING_DEFS[kind].cost),
+        cost: line ? line.costPerMeter : placementCost(world, LOCAL_PLAYER, kind),
+        affordable: canAfford(world, LOCAL_PLAYER, placementCost(world, LOCAL_PLAYER, kind)),
         lockedBy: canBuild(world, LOCAL_PLAYER, kind) ? null : tech ? TECH_DEFS[tech].name : 'research',
         lockedTech:
           !canBuild(world, LOCAL_PLAYER, kind) && tech ? { id: tech, branch: TECH_DEFS[tech].branch } : null,
@@ -835,6 +838,18 @@ export class Game {
       menuOpen: () => this.hud.dock.open !== null || this.hud.gameMenu.isOpen,
       attackMarker: (p) => this.showAttackMarker(p),
     });
+    // A new town to found: suggest a spot and say how to begin (user, 2026-12-28).
+    const founding = ![...this.world.buildings.values()].some(
+      (b) => b.owner === LOCAL_PLAYER && b.kind === 'townHall',
+    );
+    if (founding) {
+      const first = [...this.world.units.values()].find((u) => u.owner === LOCAL_PLAYER);
+      this.townSite = first ? suggestTownSite(this.world, LOCAL_PLAYER, first.pos) : null;
+      // Not on the very first launch: the New game page (your arms) comes first, and Begin starts
+      // the game afresh, welcome card and all.
+      if (this.world.tick < secondsToTicks(5) && loadArms() !== null)
+        this.hud.showWelcome(this.townSite ? () => this.showGoal({ kind: 'site' }) : null);
+    }
     this.attackMarkerLook = design.attackMarker;
     this.hud.setAlertStyle(design.alertBanner.style);
     this.hud.setWaitIcon(design.waitIcon);
@@ -1016,8 +1031,20 @@ export class Game {
     }
     if (this.goalsClock >= 1) {
       this.goalsClock = 0;
-      this.hud.setGoals(firstSteps(this.world, LOCAL_PLAYER));
+      // First steps, then what to do next (ui/guide.ts): the tutorial goes on all game.
+      const steps = firstSteps(this.world, LOCAL_PLAYER);
+      const facts = guideFacts(this.world, LOCAL_PLAYER);
+      const next = suggestions(facts);
+      const step = steps.find((g) => !g.done);
+      if (step) this.hud.setGoals(steps);
+      else this.hud.setGoals(next.slice(0, 3), 'next');
+      this.hud.help.update({
+        next: step ? [step, ...next] : next,
+        entries: guideEntries(facts),
+        questions: guideQuestions(facts),
+      });
     }
+    this.updateSiteMarker();
     advanceWind(dt);
     this.life.update(dt, this.camera.focus);
     this.townLife.update(this.world, this.fog.enabled ? this.fog : null);
@@ -2102,6 +2129,12 @@ export class Game {
     this.effects.attackMarker(p, this.attackMarkerLook, getPlayer(this.world, LOCAL_PLAYER).color);
   }
 
+  /** Opens the Help panel on `tab` (dev: ?help=). */
+  openHelp(tab: HelpTab): void {
+    this.goalsClock = 1;
+    this.hud.help.toggle(tab);
+  }
+
   /** Dev (lab ▶ In the game, Under Attack Alert): the alert called out every six seconds. */
   demoAlerts(): void {
     const sides = ['right', 'left', 'top'] as const;
@@ -2243,7 +2276,55 @@ export class Game {
       case 'build':
         this.hud.dock.show('build');
         return;
+      case 'idle':
+        this.selectNextIdle();
+        return;
+      case 'tab':
+        this.hud.dock.show(focus.tab);
+        return;
+      case 'site':
+        if (!this.townSite) {
+          this.hud.dock.show('build');
+          return;
+        }
+        this.camera.flyTo(this.townSite);
+        this.effects.gatherPing(this.townSite);
+        return;
     }
+  }
+
+  /** Next idle villager: select it and look at it (classic RTS, the full stop key). */
+  private selectNextIdle(): void {
+    const idle = [...this.world.units.values()].filter(
+      (u) =>
+        u.owner === LOCAL_PLAYER && u.task.kind === 'idle' && UNIT_DEFS[u.kind].damage === 0 && !isInside(u),
+    );
+    if (idle.length === 0) return;
+    this.idleCursor = (this.idleCursor + 1) % idle.length;
+    const u = idle[this.idleCursor];
+    if (!u) return;
+    this.selection.selectUnits([u.id]);
+    if (this.map.open) this.closeMap(u.pos);
+    else this.camera.flyTo(u.pos);
+  }
+
+  /** A good spot for the town while founding (ui/townSite.ts), found once at the start. */
+  private townSite: Vec2 | null = null;
+
+  /** Pins the suggested town spot while no hall is placed (once placed, it is gone for good). */
+  private updateSiteMarker(): void {
+    const site = this.townSite;
+    if (!site) return;
+    const placed = [...this.world.buildings.values()].some(
+      (b) => b.owner === LOCAL_PLAYER && b.kind === 'townHall',
+    );
+    if (placed) {
+      this.townSite = null;
+      this.hud.setSiteMarker(null);
+      return;
+    }
+    const y = terrainHeight(this.world.terrain, site.x, site.z) + 4;
+    this.hud.setSiteMarker(this.picker.worldToScreen(this.tmp.set(site.x, y, site.z)));
   }
 
   private homePosition(): { x: number; z: number } {
@@ -2415,24 +2496,9 @@ export class Game {
       return;
     }
     switch (e.code) {
-      case 'Period': {
-        // Next idle villager: select it and look at it (classic RTS).
-        const idle = [...this.world.units.values()].filter(
-          (u) =>
-            u.owner === LOCAL_PLAYER &&
-            u.task.kind === 'idle' &&
-            UNIT_DEFS[u.kind].damage === 0 &&
-            !isInside(u),
-        );
-        if (idle.length === 0) break;
-        this.idleCursor = (this.idleCursor + 1) % idle.length;
-        const u = idle[this.idleCursor];
-        if (!u) break;
-        this.selection.selectUnits([u.id]);
-        if (this.map.open) this.closeMap(u.pos);
-        else this.camera.flyTo(u.pos);
+      case 'Period':
+        this.selectNextIdle();
         break;
-      }
       case 'Tab':
         e.preventDefault();
         if (this.map.open) this.closeMap();

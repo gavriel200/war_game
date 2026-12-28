@@ -18,7 +18,13 @@ export type GoalFocus =
   | { kind: 'worker' }
   | { kind: 'tree' }
   | { kind: 'hall' }
-  | { kind: 'build'; building: BuildingKind; store?: ResourceType };
+  | { kind: 'build'; building: BuildingKind; store?: ResourceType }
+  /** The next idle villager (as the full stop key). */
+  | { kind: 'idle' }
+  /** A dock tab. */
+  | { kind: 'tab'; tab: 'build' | 'research' | 'people' | 'rules' }
+  /** The suggested spot for the town (ui/townSite.ts). */
+  | { kind: 'site' };
 
 export interface Goal {
   text: string;
@@ -48,9 +54,9 @@ export function firstSteps(world: World, me: PlayerId): Goal[] {
   return [
     {
       text: 'Choose where your town will stand: Build tab (B), Town Hall, then click a spot',
-      why: 'Send your scout ahead first (select it, right-click far away) to see the land. Pick open, flat ground near trees (wood) and grey stone; you found only one town.',
+      why: 'A good spot is marked on the land (open, flat, near trees and grey stone). Send your scout ahead (select it, right-click far away) to see more. You found only one town.',
       done: placed,
-      show: { kind: 'spot' },
+      show: { kind: 'site' },
     },
     {
       text: 'Chop wood: select your worker (click it), then right-click a tree',

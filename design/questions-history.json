@@ -4933,6 +4933,627 @@
         "delegate": false
       },
       "handledAt": "2026-12-28T18:20:57.469Z"
+    },
+    {
+      "question": {
+        "id": "holdForYou",
+        "section": "built",
+        "title": "Hold Ground for you, Defensive for computer towns",
+        "context": "Your soldiers now start on **Hold Ground**. I kept **Defensive** as the default for computer towns and barbarians, otherwise their soldiers would stand still while you attack them. Press **O** (or the stance row) to change it.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "all",
+            "label": "Everyone on Hold Ground, computers too"
+          },
+          {
+            "id": "setting",
+            "label": "Let me choose my default in Rules"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [
+          "ok"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "holdHit",
+        "section": "built",
+        "title": "Hit while on Hold Ground",
+        "context": "A soldier on Hold Ground who is hit now strikes back only if the enemy is within reach; it never leaves its spot. So a slinger a few steps away can wear it down until you give an order.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Fine: I give the orders"
+          },
+          {
+            "id": "step",
+            "label": "Let it step out up to 3 m to strike, then go back"
+          },
+          {
+            "id": "alert",
+            "label": "Fine, but warn me: \"Your soldiers are under fire\""
+          }
+        ],
+        "recommended": "alert"
+      },
+      "answer": {
+        "picks": [],
+        "note": "do attack but do show you are being attacked - again the hold ground is very starting stage of having solders - later pretty fast you should learn other stances - and just have patrolls and such",
+        "delegate": true
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "safeGold",
+        "section": "built",
+        "title": "Do later Safe Houses cost gold?",
+        "context": "The first Safe House is now wood only (220). Its first upgrade wants stone, the second gold. You said later ones may cost gold.",
+        "options": [
+          {
+            "id": "each",
+            "label": "Each one after the first costs more, with gold from the second"
+          },
+          {
+            "id": "third",
+            "label": "Gold from the third one on"
+          },
+          {
+            "id": "upgrades",
+            "label": "Only the upgrades cost gold (as now)"
+          }
+        ],
+        "recommended": "each"
+      },
+      "answer": {
+        "picks": [],
+        "note": "calculate it based on gold we have - prices of other buildings and resurch",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "labKinds",
+        "section": "lab",
+        "title": "The lab's new kinds of option",
+        "context": "Each category now says what its cards show: **3D model**, **Moment in 3D** (a short scene that plays with captions, like the attack order), **2D on screen** (over a mock of the game screen), or **Sound**. Any option can be a recorded **video** instead, and many have **▶ In the game**: the real game opens inside the lab with that option. Anything missing?",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good as it is"
+          },
+          {
+            "id": "compare",
+            "label": "Also put two options side by side, big"
+          },
+          {
+            "id": "record",
+            "label": "Also record clips from the game for the cards"
+          }
+        ],
+        "multi": true,
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [
+          "ok"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "labChecks",
+        "section": "lab",
+        "title": "Checks on built things: lab or here?",
+        "context": "When I build something, I can ask \"is it right?\" here, or put a moment / ▶ In the game in the lab, where you also leave notes.",
+        "options": [
+          {
+            "id": "lab",
+            "label": "In the lab when it can be shown, here otherwise"
+          },
+          {
+            "id": "both",
+            "label": "Both"
+          },
+          {
+            "id": "here",
+            "label": "Here"
+          }
+        ],
+        "recommended": "lab"
+      },
+      "answer": {
+        "picks": [
+          "lab"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "skillKeys",
+        "section": "skills",
+        "title": "Keys for special orders",
+        "context": "Free keys are few (**Y**, **I**, and **F2–F5**, **F7–F9**). Special orders will be buttons on the group with a cooldown.",
+        "options": [
+          {
+            "id": "ctrl",
+            "label": "Ctrl + 1, 2, 3… (in the panel's order)"
+          },
+          {
+            "id": "free",
+            "label": "Y, I, then F keys"
+          },
+          {
+            "id": "grid",
+            "label": "Rework the keys into a command grid, as in Age of Empires IV (moves camera keys)"
+          }
+        ],
+        "recommended": "ctrl"
+      },
+      "answer": {
+        "picks": [],
+        "note": "i think ctrl with numbers is how you create groups - need to think better about all of it",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "tired",
+        "section": "skills",
+        "title": "Flank march: what does \"tired\" do?",
+        "context": "The group runs fast for 5 seconds, then is tired.",
+        "options": [
+          {
+            "id": "slow",
+            "label": "Slower for 10 s"
+          },
+          {
+            "id": "weak",
+            "label": "Slower and hits 20 % weaker for 10 s"
+          },
+          {
+            "id": "none",
+            "label": "Nothing more: only the cooldown"
+          }
+        ],
+        "recommended": "slow"
+      },
+      "answer": {
+        "picks": [
+          "slow"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "shields",
+        "section": "skills",
+        "title": "Who carries shields (Raise shields, Shield Wall)?",
+        "context": "Nobody carries a shield yet.",
+        "options": [
+          {
+            "id": "unit",
+            "label": "A new Shieldman (shield and short spear)"
+          },
+          {
+            "id": "spear",
+            "label": "Spearmen, after a Shields topic"
+          },
+          {
+            "id": "club",
+            "label": "Clubmen, after a Shields topic"
+          }
+        ],
+        "recommended": "unit"
+      },
+      "answer": {
+        "picks": [],
+        "note": "have also simple spearmen - maybe abit more attack or abit less health without shilds same with club ones and have shilds be another option more resources to train maybe abit slower too",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "bannerRule",
+        "section": "skills",
+        "title": "The banner bearer",
+        "context": "Few allowed; a bonus to the soldiers round them; Rally brings everyone back to them.",
+        "options": [
+          {
+            "id": "limit1",
+            "label": "One per War Tent level"
+          },
+          {
+            "id": "limit10",
+            "label": "One per 10 soldiers"
+          },
+          {
+            "id": "limit3",
+            "label": "Three per town"
+          }
+        ],
+        "recommended": "limit1"
+      },
+      "answer": {
+        "picks": [
+          "limit1"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "bannerBonus",
+        "section": "skills",
+        "title": "What the banner gives",
+        "context": "A passive bonus to soldiers within about 8 m.",
+        "options": [
+          {
+            "id": "dmg",
+            "label": "Hit 10 % harder"
+          },
+          {
+            "id": "armor",
+            "label": "Take 10 % less"
+          },
+          {
+            "id": "hold",
+            "label": "They never flee (later, with morale)"
+          },
+          {
+            "id": "speed",
+            "label": "Move 10 % faster"
+          }
+        ],
+        "multi": true,
+        "recommended": "armor"
+      },
+      "answer": {
+        "picks": [
+          "dmg"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "piperBonus",
+        "section": "skills",
+        "title": "What the bagpiper gives",
+        "context": "A passive bonus to everyone within about 10 m, workers too.",
+        "options": [
+          {
+            "id": "march",
+            "label": "Everyone moves 10 % faster"
+          },
+          {
+            "id": "work",
+            "label": "Workers work 10 % faster"
+          },
+          {
+            "id": "rest",
+            "label": "Tiredness wears off twice as fast"
+          },
+          {
+            "id": "fear",
+            "label": "Enemies nearby hit 10 % weaker"
+          }
+        ],
+        "multi": true,
+        "recommended": "march"
+      },
+      "answer": {
+        "picks": [
+          "march"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "heroLevels",
+        "section": "heroes",
+        "title": "Hero levels",
+        "context": "They gain levels by fighting; at a new level you send them to learn, and they come back better.",
+        "options": [
+          {
+            "id": "three",
+            "label": "3 levels: each lets them learn one more ability (pick of three)"
+          },
+          {
+            "id": "five",
+            "label": "5 levels: health at even levels, an ability at odd ones"
+          },
+          {
+            "id": "ten",
+            "label": "Up to 10, small gains each"
+          }
+        ],
+        "recommended": "three"
+      },
+      "answer": {
+        "picks": [
+          "three"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "heroSchool",
+        "section": "heroes",
+        "title": "Where heroes go to learn",
+        "context": "While learning they are away from the field.",
+        "options": [
+          {
+            "id": "tent",
+            "label": "The War Tent"
+          },
+          {
+            "id": "hall",
+            "label": "The Town Hall"
+          },
+          {
+            "id": "new",
+            "label": "A new building: the Hall of Heroes"
+          }
+        ],
+        "recommended": "tent"
+      },
+      "answer": {
+        "picks": [
+          "tent"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "minerCarry",
+        "section": "quarry",
+        "title": "When do miners take stone to town?",
+        "context": "Stone stays at the Quarry until carts or workers take it. You said miners can carry too.",
+        "options": [
+          {
+            "id": "toggle",
+            "label": "I choose per miner: mine, or carry to town"
+          },
+          {
+            "id": "full",
+            "label": "By themselves when the Quarry yard is full"
+          },
+          {
+            "id": "both",
+            "label": "Both: a toggle, and by themselves when it's full"
+          }
+        ],
+        "recommended": "both"
+      },
+      "answer": {
+        "picks": [],
+        "note": "by deafult miners will keep mining untill the quarry is empty when it is they will start taking it - but you could also assign workers to start carrying what already is there",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "quarryHold",
+        "section": "quarry",
+        "title": "How much stone the Quarry yard holds",
+        "context": "",
+        "options": [
+          {
+            "id": "400",
+            "label": "400"
+          },
+          {
+            "id": "1000",
+            "label": "1,000"
+          },
+          {
+            "id": "lvl",
+            "label": "400, more with upgrades"
+          }
+        ],
+        "recommended": "lvl"
+      },
+      "answer": {
+        "picks": [],
+        "note": "we talked about it no ? how much is in a big stone so that",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "cartsTopic",
+        "section": "quarry",
+        "title": "The Carts topic",
+        "context": "Carts are made at the Builder's Yard after a **Carts** topic.",
+        "options": [
+          {
+            "id": "yard2",
+            "label": "Learned at the Builder's Yard, level II"
+          },
+          {
+            "id": "hall2",
+            "label": "Learned at the hall, level II"
+          },
+          {
+            "id": "free",
+            "label": "No topic: carts from the start"
+          }
+        ],
+        "recommended": "yard2"
+      },
+      "answer": {
+        "picks": [
+          "yard2"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "foodFirst",
+        "section": "food",
+        "title": "Which food comes first?",
+        "context": "All five are coming: farms, hunters, fishing, the mill, herds.",
+        "options": [
+          {
+            "id": "farms",
+            "label": "Farms on fertile land"
+          },
+          {
+            "id": "hunt",
+            "label": "Hunters in forests"
+          },
+          {
+            "id": "fish",
+            "label": "Fishing"
+          },
+          {
+            "id": "herds",
+            "label": "Herds and pastures"
+          }
+        ],
+        "recommended": "farms"
+      },
+      "answer": {
+        "picks": [
+          "farms"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "citizens",
+        "section": "food",
+        "title": "Who are the \"citizens\" who eat?",
+        "context": "Only citizens eat.",
+        "options": [
+          {
+            "id": "houses",
+            "label": "The people of the houses round the hall (the town), not workers or soldiers"
+          },
+          {
+            "id": "workers",
+            "label": "The town and the workers, not soldiers"
+          },
+          {
+            "id": "all",
+            "label": "Everyone but soldiers away on a campaign"
+          }
+        ],
+        "recommended": "houses"
+      },
+      "answer": {
+        "picks": [
+          "houses"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "battleFar",
+        "section": "battle",
+        "title": "A battle far away",
+        "context": "You said a battle may be far away, which affects preparing.",
+        "options": [
+          {
+            "id": "longer",
+            "label": "Preparing time grows with the distance to the field"
+          },
+          {
+            "id": "same",
+            "label": "Same 10 minutes; far is your problem"
+          },
+          {
+            "id": "choose",
+            "label": "The one who proposes sets the time"
+          }
+        ],
+        "recommended": "longer"
+      },
+      "answer": {
+        "picks": [],
+        "note": "maybe just have it 10 min - need to think of where battels can be held like amount of open space needed - or by what town",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "shipFirst",
+        "section": "ships",
+        "title": "Which ship first?",
+        "context": "Three levels: riverboat, cog, war cog.",
+        "options": [
+          {
+            "id": "ferry",
+            "label": "A riverboat to cross and travel rivers"
+          },
+          {
+            "id": "fish",
+            "label": "Fishing boats first (food)"
+          },
+          {
+            "id": "cog",
+            "label": "The cog for trade"
+          }
+        ],
+        "recommended": "ferry"
+      },
+      "answer": {
+        "picks": [
+          "ferry"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T19:34:42.019Z"
     }
   ]
 }

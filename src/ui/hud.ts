@@ -9,6 +9,7 @@ import type { AlertStyle } from '../render/catalog/alertBanners';
 import type { WaitIconVariant } from '../render/catalog/waitIcons';
 import { alertBannerNode, type AlertSide } from './alertBanner';
 import { glyph } from './glyphs';
+import { CONTROLS_HTML, HelpPanel } from './helpPanel';
 import type { Goal, GoalFocus } from './goals';
 import type { AlarmMode } from '../sim/types';
 import type { WorkforceView } from './workforce';
@@ -151,40 +152,6 @@ const SPEED_BUTTONS = SPEEDS_SHOWN.map(
     )}>${v === 0 ? '❚❚' : `×${v}`}</button>`,
 ).join('');
 
-const HELP_HTML = `
-  <div class="panel-title"><h3>Controls</h3><span class="muted">F1 to close</span></div>
-  <dl>
-    <dt>Left click · drag</dt><dd>Select · box-select</dd>
-    <dt>Double-click</dt><dd>Select all of that kind on screen</dd>
-    <dt>Right click</dt><dd>Gather, build, train at a workshop, or move</dd>
-    <dt><kbd>B</kbd> Build</dt><dd>A palette at the side: click a card or press its number (<kbd>1</kbd>–<kbd>9</kbd>), keep placing it; <kbd>Q</kbd> / <kbd>E</kbd> turn it (hold); right-click / <kbd>Esc</kbd> back to the palette</dd>
-    <dt>Roads · fences</dt><dd>Click each corner, right-click or <kbd>Enter</kbd> to lay the whole line · a better road over an old one costs half</dd>
-    <dt>Trees</dt><dd>Felled first, then carried off · woodcutters leave seed trees and young trees standing</dd>
-    <dt>Demolish</dt><dd>In a building's panel: half its cost comes back</dd>
-    <dt><kbd>M</kbd> Move</dt><dd>Move the selected building: click its new spot · builders bring a quarter of its cost and rebuild it there; it keeps its level and stock</dd>
-    <dt><kbd>T</kbd> Research</dt><dd>Start a topic, then send learners in (right-click the building with workers, or + Learner): nobody goes by themselves; more learners go faster</dd>
-    <dt>Upgrades</dt><dd>Order it in the building's panel, then send builders: they bring the materials and build it · researched levels can be built straight away (Build menu)</dd>
-    <dt><kbd>G</kbd> Route</dt><dd>Fastest (roads) or direct (straight line) for move orders</dd>
-    <dt><kbd>WASD</kbd> · edges</dt><dd>Pan the camera</dd>
-    <dt>Wheel · middle drag</dt><dd>Zoom · rotate and tilt (also <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd><kbd>F</kbd>)</dd>
-    <dt><kbd>Tab</kbd> · zoom all the way out</dt><dd>Strategic map: the whole land flat from above, the fastest view. Select, box-select and give orders as usual · wheel zooms, middle-drag or <kbd>WASD</kbd> pans · zoom in past its closest to go back to 3D there (or <kbd>Tab</kbd>)</dd>
-    <dt><kbd>H</kbd> · <kbd>Backspace</kbd></dt><dd>Back to the town hall · jump to the latest attack (red on the minimap, arrows at the screen edge)</dd>
-    <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show your buildings and what each is doing, idle units, blueprints without builders, resource areas, and every thrower's reach (longer downhill)</dd>
-    <dt>Soldiers</dt><dd>Right-click an enemy to fight · idle soldiers fight what comes near · right-click their hall to drill · Dev tab: Raiders to test</dd>
-    <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
-    <dt><kbd>.</kbd> Idle</dt><dd>Select the next idle villager and look at it</dd>
-    <dt><kbd>X</kbd> · <kbd>Esc</kbd></dt><dd>Stop · one step back: leave placing / close a menu / deselect, then the game menu</dd>
-    <dt><kbd>F10</kbd> · ☰</dt><dd>Game menu: pause, save and load games, settings (graphics, panel size, camera), controls, new game (your color, banner, symbol)</dd>
-    <dt><kbd>F6</kbd></dt><dd>Quick save (Load game in the menu lists it; the game also autosaves every 3 minutes)</dd>
-    <dt><kbd>K</kbd> · <kbd>J</kbd></dt><dd>Soldiers: guard a spot · patrol (click points, right-click to finish); see them in Rules</dd>
-    <dt>Right-click a wall-walk</dt><dd>With soldiers selected: they go up and stand guard on it (throwers reach further from the height)</dd>
-    <dt><kbd>V</kbd></dt><dd>Soldiers selected: their next formation (Line, Column… after a War Tent); right-drag the ground to draw where the front stands and which way it faces</dd>
-    <dt><kbd>C</kbd></dt><dd>War horn: call soldiers to arms (only as many as the enemy near needs); again to send them back to their posts</dd>
-    <dt><kbd>L</kbd></dt><dd>Scouts (after Falconry): release the hawk: the scout stands still and sees much further for a while</dd>
-    <dt><kbd>Space</kbd> · <kbd>+</kbd><kbd>−</kbd></dt><dd>Pause · game speed ×½ to ×16 (or the buttons top right)</dd>
-    <dt><kbd>\`</kbd> · <kbd>N</kbd></dt><dd>Debug readout · walkability map</dd>
-  </dl>`;
-
 export class Hud {
   private readonly root: HTMLElement;
   private readonly resourceEls = new Map<
@@ -197,7 +164,8 @@ export class Hud {
   private readonly toasts: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly speedLabel: HTMLElement;
-  private readonly help: HTMLElement;
+  /** The Help panel (ui/helpPanel.ts): what next, guide, questions, notes, controls. */
+  readonly help: HelpPanel;
   private readonly debug: HTMLElement;
   private readonly fps: HTMLElement;
   private readonly legend: HTMLElement;
@@ -265,11 +233,10 @@ export class Hud {
           <div class="hud-clock" data-ref="clock">0:00</div>
           <a class="hud-btn round" href="/lab.html" target="_blank" ${tipAttr({ title: 'Design Lab', body: 'Pick the looks of buildings, people and the land' })}>${glyph('✎')}</a>
           <a class="hud-btn round" href="/questions.html" target="_blank" ${tipAttr({ title: 'Questions', body: "Claude's open questions for you (the game menu also links the Defense Trials)" })}>${glyph('📜')}</a>
-          <button class="hud-btn round" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'Controls and shortcuts', hotkey: 'F1' })}>?</button>
+          <button class="hud-btn round hud-help-btn" data-ref="helpBtn" ${tipAttr({ title: 'Help', body: 'What to do next, a guide that grows with your town, questions, your notes, controls', hotkey: 'F1' })}>?</button>
           <button class="hud-btn round hud-menu-btn" data-ref="menuBtn" ${tipAttr({ title: 'Game menu', body: 'Pause, settings, controls, new game', hotkey: 'Esc · F10' })}>${glyph('☰')}</button>
         </div>
       </div>
-      <div class="hud-help frame hidden" data-ref="help">${HELP_HTML}</div>
       <div class="hud-hint hidden" data-ref="hint"></div>
       <div class="hud-hovername hidden" data-ref="hoverName"></div>
       <div class="hud-goals frame hidden" data-ref="goals"></div>
@@ -304,7 +271,7 @@ export class Hud {
       },
       devTools,
     );
-    this.gameMenu = new GameMenu(events.menu, HELP_HTML);
+    this.gameMenu = new GameMenu(events.menu, CONTROLS_HTML);
     this.root.append(this.selectionPanel.root, this.dock.root, this.gameMenu.root);
     container.appendChild(this.root);
     installTooltips(container);
@@ -323,7 +290,13 @@ export class Hud {
     this.toasts = this.ref('toasts');
     this.clock = this.ref('clock');
     this.speedLabel = this.ref('speed');
-    this.help = this.ref('help');
+    const helpBtn = this.ref('helpBtn');
+    this.help = new HelpPanel(
+      (focus) => events.onGoalShow(focus),
+      (on) => helpBtn.classList.toggle('has-news', on),
+      (title) => this.notify(`New in the Guide: <b>${title}</b> (F1)`),
+    );
+    this.root.appendChild(this.help.root);
     this.debug = this.ref('debug');
     this.fps = this.ref('fps');
     this.legend = this.ref('legend');
@@ -370,7 +343,7 @@ export class Hud {
    * First steps for a new player (ui/goals.ts): the next three goals not yet done, the one before
    * them ticked; hidden once all are done or when closed (remembered in this browser).
    */
-  setGoals(goals: readonly Goal[]): void {
+  setGoals(goals: readonly Goal[], mode: 'steps' | 'next' = 'steps'): void {
     const next = goals.findIndex((g) => !g.done);
     if (this.goalsClosed || next < 0) {
       this.goalsEl.classList.add('hidden');
@@ -390,7 +363,12 @@ export class Hud {
         : '';
       return `<div class="hud-goal now"><div>› ${g.text}</div>${g.why ? `<div class="hud-goal-why">${g.why}</div>` : ''}${show}</div>`;
     };
-    const html = `<div class="hud-goals-head"><b>First steps</b><span class="hud-goals-count">${next + 1} / ${goals.length}</span><button data-close-goals ${tipAttr({ title: 'Hide the first steps' })}>${glyph('✕')}</button></div>${shown.map(row).join('')}`;
+    // After First steps the panel goes on with what to do next (ui/guide.ts suggestions).
+    const head =
+      mode === 'steps'
+        ? `<b>First steps</b><span class="hud-goals-count">${next + 1} / ${goals.length}</span>`
+        : `<b>Next</b><span class="hud-goals-count">${goals.length} to do · more in Help (F1)</span>`;
+    const html = `<div class="hud-goals-head">${head}<button data-close-goals ${tipAttr({ title: 'Hide this panel', body: 'Help (F1) keeps What next' })}>${glyph('✕')}</button></div>${shown.map(row).join('')}`;
     if (html !== this.goalsHtml) {
       // A step just done: a short flash on the panel.
       if (next > this.goalsDone && this.goalsDone >= 0) {
@@ -404,6 +382,61 @@ export class Hud {
       this.goalsHtml = html;
     }
     this.goalsEl.classList.remove('hidden');
+  }
+
+  private siteEl: HTMLElement | null = null;
+
+  /** The pin over the suggested town spot (screen px; null hides it). */
+  setSiteMarker(at: { x: number; y: number } | null): void {
+    if (!at) {
+      this.siteEl?.classList.add('hidden');
+      return;
+    }
+    if (!this.siteEl) {
+      this.siteEl = el('div', 'hud-site');
+      this.siteEl.innerHTML = `<span>A good spot for your town</span><i></i>`;
+      this.markers.appendChild(this.siteEl);
+    }
+    this.siteEl.classList.remove('hidden');
+    this.siteEl.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`;
+  }
+
+  /**
+   * The welcome card of a new game (user, 2026-12-28: "the start of the game suggesting"): the aim,
+   * how to begin, and where help is. `onSpot` shows the suggested spot (null: none found).
+   */
+  showWelcome(onSpot: (() => void) | null): void {
+    if (readFlag('welcomeOff')) return;
+    const card = el('div', 'hud-welcome frame');
+    card.innerHTML = `<h3>Found your town</h3>
+      <p>Grow a town from one worker into a realm, and hold it against raiders and rival towns. You lose if your town hall falls; you win when no rival hall stands.</p>
+      <ol>
+        <li><b>Look around:</b> send your scout ahead (select it, right-click far away).</li>
+        <li><b>Choose the spot:</b> open, flat ground near trees and grey stone${onSpot ? ': one is marked on the land' : ''}. Build tab (B), Town Hall, click.</li>
+        <li><b>Bring wood:</b> your worker chops and carries it to the site, then builds the hall.</li>
+      </ol>
+      <p class="muted">First steps (left) guide you on; <b>Help</b> (F1) has what to do next, a guide that grows with your town, questions and your notes.</p>
+      <div class="hud-welcome-actions">
+        ${onSpot ? '<button class="gm-btn" data-spot>Show me a good spot</button>' : ''}
+        <button class="gm-btn" data-help>Open Help</button>
+        <button class="gm-btn" data-go>Start</button>
+        <label class="muted"><input type="checkbox" data-off> Don’t show this again</label>
+      </div>`;
+    card.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const close = (): void => {
+        if (card.querySelector<HTMLInputElement>('[data-off]')?.checked) writeFlag('welcomeOff');
+        card.remove();
+      };
+      if (t.closest('[data-spot]')) {
+        close();
+        onSpot?.();
+      } else if (t.closest('[data-help]')) {
+        close();
+        this.help.toggle('guide');
+      } else if (t.closest('[data-go]')) close();
+    });
+    this.root.appendChild(card);
   }
 
   /** The end of the game: a banner with Keep playing and New game. */
@@ -689,7 +722,7 @@ export class Hud {
   }
 
   toggleHelp(): void {
-    this.help.classList.toggle('hidden');
+    this.help.toggle();
   }
 
   toggleDebug(): void {

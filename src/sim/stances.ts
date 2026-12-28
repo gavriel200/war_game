@@ -65,8 +65,8 @@ export function engage(
   unit: Unit,
   task: UnitTask,
   foeId: EntityId,
+  stance: Stance = stanceOf(world, unit),
 ): { attack: AttackTask; after: UnitTask | null } {
-  const stance = stanceOf(world, unit);
   const face = task.kind === 'idle' ? task.face : undefined;
   if (task.kind === 'attackMove') return { attack: { kind: 'attack', targetId: foeId }, after: task };
   if (stance === 'hold')

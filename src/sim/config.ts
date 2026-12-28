@@ -650,6 +650,8 @@ export interface BuildingDef {
   radius: number;
   /** At most this many per town hall level (sites count; sim/buildLimits.ts). */
   perHallLevel?: number;
+  /** Added to the cost once for each one of this kind the town already has (sites count). */
+  costEach?: Cost;
   /** Solid ground area units walk around; matches the chosen model's walls and props. */
   footprint: Footprint;
   /** Resources workers can deposit here. */
@@ -1381,6 +1383,11 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
     ],
     // User, 2026-12-27: "one Safe House per hall level in a town".
     perHallLevel: 1,
+    // User, 2026-12-28: later ones cost gold, "based on the gold we have, prices of other buildings
+    // and research". Gold comes slowly from deposits; a topic costs about 40–100 gold and the hall's
+    // level V 200. So each Safe House after the first adds 30 gold more: the 2nd 30, the 3rd 60, the
+    // 4th 90, the 5th 120 (as dear as a topic).
+    costEach: { gold: 30 },
   },
 };
 
