@@ -2205,7 +2205,45 @@
         }
       ],
       "updatedAt": "2026-12-27T21:08:44.246Z"
+    },
+    "stanceMark": {
+      "selected": null,
+      "status": "open",
+      "notes": "think also if there is a group of solders near each other how would it look",
+      "variantNotes": {},
+      "history": [],
+      "updatedAt": "2026-12-28T18:37:21.853Z"
+    },
+    "attackMarker": {
+      "selected": "crossed-swords",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "crossed-swords": "but make it faster - make the arrow down red and right away should have this animation like clicked and it should be faster"
+      },
+      "history": [],
+      "updatedAt": "2026-12-28T18:37:02.845Z"
+    },
+    "alertBanner": {
+      "selected": "ribbon",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "ribbon": "but add abit more details there to make it nicer - also i do love the red edges on the #4"
+      },
+      "history": [],
+      "updatedAt": "2026-12-28T18:35:32.226Z"
+    },
+    "waitIcon": {
+      "selected": "sleepy-z",
+      "status": "open",
+      "notes": "",
+      "variantNotes": {
+        "sleepy-z": "but make the animation there loop better"
+      },
+      "history": [],
+      "updatedAt": "2026-12-28T18:36:10.620Z"
     }
   },
-  "updatedAt": "2026-12-27T21:08:52.412Z"
+  "updatedAt": "2026-12-28T18:37:22.364Z"
 }
