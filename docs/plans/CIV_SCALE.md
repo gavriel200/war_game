@@ -274,6 +274,35 @@ Read with `npm run questions -- answers`; follow-ups are on the Questions page.
 - **Ships:** three levels: a riverboat (a few people, rivers only), a cog (many, sea and big
   rivers), a war cog with a castle at each end.
 
+### Sixth round (answered 2026-12-28, later)
+
+- **Hold Ground, hit (built):** it fights back, then walks back to its spot (as Defensive), and the
+  alerts show the fight. Hold Ground is only the first stance; others come fast.
+- **Safe House gold (built):** each one after the first adds 30 gold (2nd 30, 3rd 60…), weighed
+  against topics (40–100 gold) and the hall's level V (200 gold).
+- **The lab:** good as it is; checks on built things go there when they can be shown.
+- **Special-order keys:** Ctrl + numbers already makes groups; to be thought through as a whole
+  (no keys chosen yet).
+- **Flank march:** tired = slower for 10 s.
+- **Shields:** plain spearmen and clubmen stay (a little more attack or a little less health);
+  shield-carrying versions are another choice: dearer and a little slower to train.
+- **Banner bearer:** one per War Tent level; soldiers round them hit 10 % harder.
+  **Bagpiper:** everyone round moves 10 % faster.
+- **Heroes:** 3 levels, each lets them learn one more ability (a pick of three); they learn at the
+  War Tent.
+- **Quarry:** miners keep mining until the rock is used up, then start carrying the stone to town;
+  workers can be sent to carry what is already there at any time. The yard holds all the rock gives
+  (5,000), no separate limit.
+- **Carts:** a Carts topic at the Builder's Yard, level II.
+- **Food:** farms on fertile land first. Only the people of the houses round the hall eat (not
+  workers or soldiers).
+- **Declared battles:** 10 minutes; where battles can be held (open space needed, by which town)
+  still to think about.
+- **Ships:** the riverboat first.
+- **Tutorial and help (built):** First steps go on as **Next** (what to do now, from the town's
+  state); a welcome card and a suggested town spot when founding; **Help** (F1) with What next, a
+  Guide that fills in as the town grows, Questions answered from your town, your Notes, Controls.
+
 ## 1. Town population and happiness (like Civ 5)
 
 **Proposal.** Each town has a **population** (its citizens: the small town of houses that grows

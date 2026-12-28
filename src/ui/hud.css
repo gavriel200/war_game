@@ -2078,10 +2078,204 @@ h3 {
   position: absolute;
   right: 10px;
   top: 44px;
-  width: 380px;
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  max-height: calc(100vh - 230px);
   padding: 9px 12px 10px;
   pointer-events: auto;
   animation: panel-in 0.14s ease-out;
+}
+
+.hud-help.hidden {
+  display: none;
+}
+
+.hud-help .panel-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.hud-help .help-close {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.help-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 8px;
+  border-bottom: 1px solid var(--brass);
+}
+
+.help-tab {
+  position: relative;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: calc(6px * var(--round)) calc(6px * var(--round)) 0 0;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.hud-help .help-tab.on {
+  background: var(--brass);
+  color: #1e1710;
+  opacity: 1;
+}
+
+.help-dot,
+.hud-help-btn.has-news::after {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+.hud-help-btn {
+  position: relative;
+}
+
+.hud-help-btn.has-news::after {
+  content: '';
+}
+
+.help-body {
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.help-body p {
+  margin: 4px 0 8px;
+}
+
+.help-next {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.help-next li {
+  margin-bottom: 10px;
+}
+
+.help-next .hud-goal-show {
+  margin-top: 4px;
+}
+
+.help-entry {
+  margin-bottom: 6px;
+  padding: 5px 8px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: calc(6px * var(--round));
+}
+
+.help-entry summary {
+  color: var(--brass-hi);
+  cursor: pointer;
+}
+
+.help-entry.locked {
+  opacity: 0.6;
+}
+
+.help-new {
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 10px;
+}
+
+.help-now {
+  color: var(--brass-hi);
+}
+
+.help-notes {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--brass);
+  border-radius: calc(6px * var(--round));
+  background: rgb(0 0 0 / 25%);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+/* The suggested town spot while founding (ui/townSite.ts). */
+.hud-site {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  animation: wait-bob 1.2s ease-in-out infinite alternate;
+}
+
+.hud-site span {
+  padding: 3px 8px;
+  border: 1px solid var(--brass);
+  border-radius: calc(8px * var(--round));
+  background: var(--frame-bg);
+  color: var(--brass-hi);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.hud-site i {
+  width: 0;
+  height: 0;
+  border-top: 12px solid var(--brass);
+  border-right: 8px solid transparent;
+  border-left: 8px solid transparent;
+}
+
+.hud-site.hidden {
+  display: none;
+}
+
+/* The welcome card of a new game. */
+.hud-welcome {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(460px, calc(100vw - 32px));
+  padding: 14px 18px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  font-size: 13px;
+  line-height: 1.45;
+  animation: panel-in 0.2s ease-out;
+}
+
+.hud-welcome h3 {
+  margin: 0 0 6px;
+  color: var(--brass-hi);
+}
+
+.hud-welcome ol {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.hud-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
 }
 
 .hud-help dl {

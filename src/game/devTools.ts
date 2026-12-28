@@ -320,6 +320,10 @@ function applyUrlOptions(game: Game, params: URLSearchParams): void {
   if (tab === 'research' && sub) game.openResearch(sub);
   else if (tab === 'build' || tab === 'research' || tab === 'people' || tab === 'rules' || tab === 'dev')
     game.openDockTab(tab);
+  // ?help=next|guide|questions|notes|controls opens the Help panel on that tab (screenshots).
+  const help = params.get('help');
+  if (help === 'next' || help === 'guide' || help === 'questions' || help === 'notes' || help === 'controls')
+    game.openHelp(help);
   const menu = params.get('menu');
   if (menu) game.openGameMenu(menu === '1' ? undefined : menu);
 

@@ -25,7 +25,7 @@ import {
 import { cellCenter, isWalkable } from './nav/navGrid';
 import { nearestWalkableCell } from './nav/pathfinding';
 import { addCosts } from './cost';
-import type { Building, Cost, UnitKind } from './types';
+import type { Building, BuildingKind, Cost, PlayerId, UnitKind } from './types';
 import type { World } from './world';
 
 /** The ground a building or site occupies: its kind's footprint, or its line's shape. */
@@ -78,7 +78,23 @@ export function buildCost(building: Building, level = building.level): Cost {
   const def = BUILDING_DEFS[building.kind];
   if (def.line && building.line) return lineCost(def.line, building.line.length, building.line.upgradeShare);
   const levels = def.levels?.slice(0, level - 1) ?? [];
-  return addCosts(def.cost, ...levels.map((l) => l.cost));
+  return addCosts(def.cost, building.extra ?? {}, ...levels.map((l) => l.cost));
+}
+
+/** What a new `kind` costs `owner` on top of its kind's cost (BuildingDef.costEach × how many stand). */
+export function extraCost(world: World, owner: PlayerId, kind: BuildingKind): Cost {
+  const each = BUILDING_DEFS[kind].costEach;
+  if (!each) return {};
+  let n = 0;
+  for (const b of world.buildings.values()) if (b.owner === owner && b.kind === kind) n++;
+  const out: Cost = {};
+  for (const [r, v] of Object.entries(each) as [keyof Cost, number][]) if (n > 0) out[r] = v * n;
+  return out;
+}
+
+/** What placing a new `kind` costs `owner` (its cost, plus any extra for the ones already standing). */
+export function placementCost(world: World, owner: PlayerId, kind: BuildingKind): Cost {
+  return addCosts(BUILDING_DEFS[kind].cost, extraCost(world, owner, kind));
 }
 
 /** What the site needs brought: the building (up to its level), or the next level when upgrading. */

@@ -335,15 +335,17 @@ function strike(world: World, unit: Unit, target: Unit, d: number): void {
     at: hit ? { ...target.pos } : missSpot(world, unit, target),
     flight: thrown ? distance(unit.pos, target.pos) / COMBAT.missileSpeed : 0,
   });
-  // A soldier that's hit (and isn't already fighting) turns on whoever hit it; one holding its
-  // ground strikes back only within reach and never leaves its spot (stances.ts).
+  // A soldier that's hit (and isn't already fighting) turns on whoever hit it. One holding its
+  // ground answers as a Defensive one would (user, 2026-12-28: "do attack, but show you are being
+  // attacked"; Hold Ground is only the first stance): it fights back, breaks off a long chase and
+  // walks back to its spot. The alerts show the fight (ui/alerts.ts).
   if (
     fights(target) &&
     target.task.kind === 'idle' &&
     stanceOf(world, target) === 'hold' &&
     !isInside(target)
   ) {
-    const e = engage(world, target, target.task, unit.id);
+    const e = engage(world, target, target.task, unit.id, 'defensive');
     target.resume = e.after;
     target.task = e.attack;
     target.path = null;

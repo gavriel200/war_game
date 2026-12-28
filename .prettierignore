@@ -6,3 +6,5 @@ public/trials/
 design/answers.json
 # Written by `npm run questions -- done`.
 design/questions-history.json
+# Other checkouts (git worktrees of parallel sessions): each is checked in its own tree.
+.claude/worktrees/

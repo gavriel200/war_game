@@ -43,10 +43,21 @@ describe('stances', () => {
     world.players[0]!.techs.push('stances');
     expect(nextStance(world, 0, 'hold')).toBe('defensive');
     expect(nextStance(world, 0, 'aggressive')).toBe('hold');
-    // An enemy in sight but out of reach: it stays.
-    spawnUnit(world, 'slinger', 1, { x: 6, z: 0 });
+    // An enemy in sight but out of reach that leaves it alone: it stays.
+    const foe = spawnUnit(world, 'clubman', 1, { x: 7, z: 0 });
+    enqueueCommand(world, { type: 'move', playerId: 1, unitIds: [foe.id], target: { x: 12, z: 0 } });
     runTicks(world, 20 * 5);
     expect(distance(u.pos, { x: 0, z: 0 })).toBeLessThan(0.5);
+  });
+
+  it('on Hold Ground, a soldier that is hit fights back, then walks back to its spot', () => {
+    const world = createTestWorld();
+    world.players[0]!.defaultStance = PLAYER_DEFAULT_STANCE;
+    const u = spawnUnit(world, 'clubman', 0, { x: 0, z: 0 });
+    const foe = spawnUnit(world, 'slinger', 1, { x: 6, z: 0 });
+    enqueueCommand(world, { type: 'attack', playerId: 1, unitIds: [foe.id], targetId: u.id });
+    runUntil(world, () => u.task.kind === 'attack', 20 * 10);
+    expect(u.task.kind).toBe('attack');
   });
 
   it('Aggressive chases far; Defensive breaks off and walks back to its spot', () => {

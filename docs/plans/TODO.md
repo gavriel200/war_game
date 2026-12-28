@@ -34,12 +34,18 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
   raise shields, flank march, rally to the banner bearer). No morale and no Drilled Ranks for now
 - [x] Lab: every kind of option (2026-12-28): 3D model, moment in 3D (scripted, captions), 2D on
       screen (over a mock game screen), sound, a recorded video, and ▶ In the game (`?try=`)
-- [ ] Banner bearer (few allowed, a bonus to soldiers round them) and bagpiper (a bonus to everyone
-      round): new units, looks in the lab first
+- [x] Tutorial and help (2026-12-28): First steps go on as Next (suggestions from the town's
+      state), welcome card and suggested town spot when founding, Help (F1): What next, Guide
+      (learned as the town grows, "New" marks), Questions answered from your town, Notes, Controls
+- [ ] Banner bearer (one per War Tent level, +10 % hits round them) and bagpiper (+10 % speed round
+      them): new units, looks in the lab first
+- [ ] Shields: shield-carrying spearmen and clubmen as another choice (dearer, slower to train);
+      plain ones keep a little more attack or a little less health
+- [ ] Special-order keys: think through with groups (Ctrl + numbers is taken)
 - [ ] Heroes: one lord per town at the War Tent; pick one of three abilities (War horn, Standard,
       Cleave, Field dressing, Terror, Eagle eye, Volley call, Spurs); levels from fighting, then
       sent to learn; lab kit of looks
-- [ ] Safe House: later ones may cost gold (question out)
+- [x] Safe House: each after the first adds 30 gold (built)
 - [ ] Mountain Rock (Granite Hill picked): into the game with a **Quarry** (a yard at its foot:
       crane, sledges, a shed; lab looks first), ordinary miners, 5,000 stone, used up = bare ground (5,000 stone, half speed, 8 miners, 2–4 on
       high ground)
@@ -48,7 +54,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [ ] Bows: Archery (archers), Longbows, later crossbows (archer look in the lab first: a tall bow
       and a quiver of white-fletched arrows; arrows never run out; fire arrows = more damage)
 - [ ] Quarry: a building needed before miners work a Mountain Rock (lab looks first); its stone
-      stays there until carts or workers take it to town; miners carry too (mine, then take it in)
+      stays there until carts or workers take it to town; miners mine until the rock is used up,
+      then carry; workers can be sent to carry at any time; no yard limit (holds the 5,000)
 - [ ] Carts made at the Builder's Yard after a Carts topic
 - [ ] Cart flow: set what to take, workers bring it to the cart, assign one or two pullers (one is
       slower)

@@ -508,6 +508,8 @@ export interface ResourceNode {
 
 export interface Building {
   readonly id: EntityId;
+  /** What it cost on top of its kind's cost when placed (BuildingDef.costEach; unset: nothing). */
+  extra?: Cost;
   readonly kind: BuildingKind;
   readonly owner: PlayerId;
   readonly pos: Vec2;

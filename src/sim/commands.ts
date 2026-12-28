@@ -7,7 +7,7 @@ import { atBuildLimit } from './buildLimits';
 import { setStance } from './stances';
 import { formationOrder, takeFormation } from './formations';
 import { checkLinePlacement, checkPlacement } from './buildingPlacement';
-import { lineCenter, lineFootprint, roadUpgradeShare } from './buildings';
+import { extraCost, lineCenter, lineFootprint, roadUpgradeShare } from './buildings';
 import { polylineLength } from './ground';
 import {
   BUILDING_DEFS,
@@ -1148,8 +1148,10 @@ function placeBuilding(world: World, c: PlaceBuildingCommand): void {
     return;
   const level = c.level ?? 1;
   if (level !== 1 && level > buildableLevel(world, c.playerId, c.building)) return;
+  const extra = extraCost(world, c.playerId, c.building);
   const building = spawnBuilding(world, c.building, c.playerId, c.pos, false, null, c.turn ?? 0);
   building.level = level;
+  if (Object.keys(extra).length > 0) building.extra = extra;
   if (c.building === 'storehouse')
     building.accepts = [c.store && BUILDING_DEFS.storehouse.dropOff.includes(c.store) ? c.store : 'wood'];
   assignBuilders(ownedUnits(world, c.playerId, c.unitIds), building.id);

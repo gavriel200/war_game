@@ -3,489 +3,245 @@
   "intro": "Questions from Claude about what is being built now, what is planned, later ideas, and things already in the game that could still change. Each card says where its subject stands: **In the game**, **Being built**, **Planned** or **Later idea** (filter by it at the top). Each question has a **Suggested** option; pick whichever you like (or several where it says **Pick any**), write your own answer in the note box, or press **You decide** to leave it to Claude.\n\nSkip anything you don’t care about. New questions keep coming here as work goes on. When you’ve answered what you want, tell Claude.",
   "sections": [
     {
+      "id": "tutorial",
+      "title": "Tutorial & Help (just built)",
+      "stage": "built",
+      "blurb": "Start a new game (game menu → New game) and press F1 to try them."
+    },
+    {
       "id": "built",
       "title": "Just built: check",
       "stage": "built",
-      "blurb": "Built from your last answers. Try them; the looks are in the lab (Stance Mark, Attack Area Mark, Under Attack Alert, Waiting Sign), most with ▶ In the game."
-    },
-    {
-      "id": "lab",
-      "title": "The lab",
-      "stage": "built",
-      "blurb": "The lab now shows more than models."
+      "blurb": "From your last answers."
     },
     {
       "id": "skills",
-      "title": "Special orders & new units",
+      "title": "Special orders & units",
       "stage": "planned",
-      "blurb": "Raise shields, flank march, rally; the banner bearer and the bagpiper."
-    },
-    {
-      "id": "heroes",
-      "title": "Heroes",
-      "stage": "planned",
-      "blurb": "Levels and learning."
-    },
-    {
-      "id": "quarry",
-      "title": "Quarry & Cart",
-      "stage": "working",
-      "blurb": "Next to build."
-    },
-    {
-      "id": "food",
-      "title": "Food",
-      "stage": "planned",
-      "blurb": "Where to start."
+      "blurb": "Keys and shields."
     },
     {
       "id": "battle",
       "title": "Declared battles",
       "stage": "later",
-      "blurb": "Distance."
-    },
-    {
-      "id": "ships",
-      "title": "Ships",
-      "stage": "later",
-      "blurb": "Where to start."
+      "blurb": "Where they can be held."
     }
   ],
   "questions": [
     {
-      "id": "holdForYou",
-      "section": "built",
-      "title": "Hold Ground for you, Defensive for computer towns",
-      "context": "Your soldiers now start on **Hold Ground**. I kept **Defensive** as the default for computer towns and barbarians, otherwise their soldiers would stand still while you attack them. Press **O** (or the stance row) to change it.",
+      "id": "nextPanel",
+      "section": "tutorial",
+      "title": "First steps, then \"Next\"",
+      "context": "After the 13 First steps, the panel at the top left goes on as **Next**: the three most useful things to do now, picked from your town (idle people, full stores, topics with no learner, no stone yet, raids coming, a Safe House, roads, the next hall level…), each with **Show me**.",
       "options": [
         {
           "id": "ok",
           "label": "Good"
         },
         {
-          "id": "all",
-          "label": "Everyone on Hold Ground, computers too"
+          "id": "fewer",
+          "label": "Show only one at a time"
         },
         {
-          "id": "setting",
-          "label": "Let me choose my default in Rules"
+          "id": "off",
+          "label": "Stop after First steps; keep it in Help only"
         }
       ],
       "recommended": "ok"
     },
     {
-      "id": "holdHit",
-      "section": "built",
-      "title": "Hit while on Hold Ground",
-      "context": "A soldier on Hold Ground who is hit now strikes back only if the enemy is within reach; it never leaves its spot. So a slinger a few steps away can wear it down until you give an order.",
-      "options": [
-        {
-          "id": "ok",
-          "label": "Fine: I give the orders"
-        },
-        {
-          "id": "step",
-          "label": "Let it step out up to 3 m to strike, then go back"
-        },
-        {
-          "id": "alert",
-          "label": "Fine, but warn me: \"Your soldiers are under fire\""
-        }
-      ],
-      "recommended": "alert"
-    },
-    {
-      "id": "safeGold",
-      "section": "built",
-      "title": "Do later Safe Houses cost gold?",
-      "context": "The first Safe House is now wood only (220). Its first upgrade wants stone, the second gold. You said later ones may cost gold.",
-      "options": [
-        {
-          "id": "each",
-          "label": "Each one after the first costs more, with gold from the second"
-        },
-        {
-          "id": "third",
-          "label": "Gold from the third one on"
-        },
-        {
-          "id": "upgrades",
-          "label": "Only the upgrades cost gold (as now)"
-        }
-      ],
-      "recommended": "each"
-    },
-    {
-      "id": "labKinds",
-      "section": "lab",
-      "title": "The lab's new kinds of option",
-      "context": "Each category now says what its cards show: **3D model**, **Moment in 3D** (a short scene that plays with captions, like the attack order), **2D on screen** (over a mock of the game screen), or **Sound**. Any option can be a recorded **video** instead, and many have **▶ In the game**: the real game opens inside the lab with that option. Anything missing?",
+      "id": "welcomePause",
+      "section": "tutorial",
+      "title": "The welcome card",
+      "context": "A new game (founding) opens with a short card: the aim, three steps to begin, and where Help is, with **Show me a good spot**: a pin marks a spot near trees and stone where the hall fits. The game runs behind it.",
       "options": [
         {
           "id": "ok",
           "label": "Good as it is"
         },
         {
-          "id": "compare",
-          "label": "Also put two options side by side, big"
+          "id": "pause",
+          "label": "Pause the game while it's open"
         },
         {
-          "id": "record",
-          "label": "Also record clips from the game for the cards"
+          "id": "nospot",
+          "label": "No suggested spot: let players find their own"
         }
       ],
-      "recommended": "ok",
+      "recommended": "pause"
+    },
+    {
+      "id": "helpMore",
+      "section": "tutorial",
+      "title": "Anything more for Help?",
+      "context": "Help (F1) has **What next**, **Guide** (13 entries, learned as your town grows, marked New until read; a red dot on ? and a short notice when one is learned), **Questions** (answered from your town: \"In your town now: 2 topics waiting for a learner\"), **Notes** and **Controls**.",
+      "options": [
+        {
+          "id": "search",
+          "label": "A search box"
+        },
+        {
+          "id": "moments",
+          "label": "Short moments showing how (like the lab's)"
+        },
+        {
+          "id": "links",
+          "label": "Guide entries link to their research and buildings"
+        },
+        {
+          "id": "ok",
+          "label": "Nothing more for now"
+        }
+      ],
+      "recommended": "links",
       "multi": true
     },
     {
-      "id": "labChecks",
-      "section": "lab",
-      "title": "Checks on built things: lab or here?",
-      "context": "When I build something, I can ask \"is it right?\" here, or put a moment / ▶ In the game in the lab, where you also leave notes.",
+      "id": "firstTimeTips",
+      "section": "tutorial",
+      "title": "Tips the first time something happens",
+      "context": "E.g. the first full store, the first raid, the first soldier, the first time a worker waits for a tree: a short tip pops up once.",
       "options": [
         {
-          "id": "lab",
-          "label": "In the lab when it can be shown, here otherwise"
+          "id": "toast",
+          "label": "Yes, a short notice once"
+        },
+        {
+          "id": "guide",
+          "label": "No: they stay in the Guide (as now: \"New in the Guide\")"
         },
         {
           "id": "both",
           "label": "Both"
-        },
-        {
-          "id": "here",
-          "label": "Here"
         }
       ],
-      "recommended": "lab"
+      "recommended": "toast"
     },
     {
-      "id": "skillKeys",
-      "section": "skills",
-      "title": "Keys for special orders",
-      "context": "Free keys are few (**Y**, **I**, and **F2–F5**, **F7–F9**). Special orders will be buttons on the group with a cooldown.",
+      "id": "notesScope",
+      "section": "tutorial",
+      "title": "Your notes: one for all games, or per game?",
+      "context": "Notes are kept in this browser, one page for every game.",
       "options": [
         {
-          "id": "ctrl",
-          "label": "Ctrl + 1, 2, 3… (in the panel's order)"
+          "id": "all",
+          "label": "One page for all games (as now)"
         },
         {
-          "id": "free",
-          "label": "Y, I, then F keys"
-        },
-        {
-          "id": "grid",
-          "label": "Rework the keys into a command grid, as in Age of Empires IV (moves camera keys)"
-        }
-      ],
-      "recommended": "ctrl"
-    },
-    {
-      "id": "tired",
-      "section": "skills",
-      "title": "Flank march: what does \"tired\" do?",
-      "context": "The group runs fast for 5 seconds, then is tired.",
-      "options": [
-        {
-          "id": "slow",
-          "label": "Slower for 10 s"
-        },
-        {
-          "id": "weak",
-          "label": "Slower and hits 20 % weaker for 10 s"
-        },
-        {
-          "id": "none",
-          "label": "Nothing more: only the cooldown"
-        }
-      ],
-      "recommended": "slow"
-    },
-    {
-      "id": "shields",
-      "section": "skills",
-      "title": "Who carries shields (Raise shields, Shield Wall)?",
-      "context": "Nobody carries a shield yet.",
-      "options": [
-        {
-          "id": "unit",
-          "label": "A new Shieldman (shield and short spear)"
-        },
-        {
-          "id": "spear",
-          "label": "Spearmen, after a Shields topic"
-        },
-        {
-          "id": "club",
-          "label": "Clubmen, after a Shields topic"
-        }
-      ],
-      "recommended": "unit"
-    },
-    {
-      "id": "bannerRule",
-      "section": "skills",
-      "title": "The banner bearer",
-      "context": "Few allowed; a bonus to the soldiers round them; Rally brings everyone back to them.",
-      "options": [
-        {
-          "id": "limit1",
-          "label": "One per War Tent level"
-        },
-        {
-          "id": "limit10",
-          "label": "One per 10 soldiers"
-        },
-        {
-          "id": "limit3",
-          "label": "Three per town"
-        }
-      ],
-      "recommended": "limit1"
-    },
-    {
-      "id": "bannerBonus",
-      "section": "skills",
-      "title": "What the banner gives",
-      "context": "A passive bonus to soldiers within about 8 m.",
-      "options": [
-        {
-          "id": "dmg",
-          "label": "Hit 10 % harder"
-        },
-        {
-          "id": "armor",
-          "label": "Take 10 % less"
-        },
-        {
-          "id": "hold",
-          "label": "They never flee (later, with morale)"
-        },
-        {
-          "id": "speed",
-          "label": "Move 10 % faster"
-        }
-      ],
-      "recommended": "armor",
-      "multi": true
-    },
-    {
-      "id": "piperBonus",
-      "section": "skills",
-      "title": "What the bagpiper gives",
-      "context": "A passive bonus to everyone within about 10 m, workers too.",
-      "options": [
-        {
-          "id": "march",
-          "label": "Everyone moves 10 % faster"
-        },
-        {
-          "id": "work",
-          "label": "Workers work 10 % faster"
-        },
-        {
-          "id": "rest",
-          "label": "Tiredness wears off twice as fast"
-        },
-        {
-          "id": "fear",
-          "label": "Enemies nearby hit 10 % weaker"
-        }
-      ],
-      "recommended": "march",
-      "multi": true
-    },
-    {
-      "id": "heroLevels",
-      "section": "heroes",
-      "title": "Hero levels",
-      "context": "They gain levels by fighting; at a new level you send them to learn, and they come back better.",
-      "options": [
-        {
-          "id": "three",
-          "label": "3 levels: each lets them learn one more ability (pick of three)"
-        },
-        {
-          "id": "five",
-          "label": "5 levels: health at even levels, an ability at odd ones"
-        },
-        {
-          "id": "ten",
-          "label": "Up to 10, small gains each"
-        }
-      ],
-      "recommended": "three"
-    },
-    {
-      "id": "heroSchool",
-      "section": "heroes",
-      "title": "Where heroes go to learn",
-      "context": "While learning they are away from the field.",
-      "options": [
-        {
-          "id": "tent",
-          "label": "The War Tent"
-        },
-        {
-          "id": "hall",
-          "label": "The Town Hall"
-        },
-        {
-          "id": "new",
-          "label": "A new building: the Hall of Heroes"
-        }
-      ],
-      "recommended": "tent"
-    },
-    {
-      "id": "minerCarry",
-      "section": "quarry",
-      "title": "When do miners take stone to town?",
-      "context": "Stone stays at the Quarry until carts or workers take it. You said miners can carry too.",
-      "options": [
-        {
-          "id": "toggle",
-          "label": "I choose per miner: mine, or carry to town"
-        },
-        {
-          "id": "full",
-          "label": "By themselves when the Quarry yard is full"
+          "id": "save",
+          "label": "One per saved game"
         },
         {
           "id": "both",
-          "label": "Both: a toggle, and by themselves when it's full"
+          "label": "Both: a general page and one per game"
         }
       ],
       "recommended": "both"
     },
     {
-      "id": "quarryHold",
-      "section": "quarry",
-      "title": "How much stone the Quarry yard holds",
-      "context": "",
+      "id": "hitBackOk",
+      "section": "built",
+      "title": "Hold Ground, hit: fights back and returns",
+      "context": "A soldier on Hold Ground who is hit now fights back as a Defensive one would (chases at most 10 m), then walks back to its spot. The alerts show the fight when it's out of view.",
       "options": [
         {
-          "id": "400",
-          "label": "400"
+          "id": "ok",
+          "label": "Good"
         },
         {
-          "id": "1000",
-          "label": "1,000"
-        },
-        {
-          "id": "lvl",
-          "label": "400, more with upgrades"
+          "id": "short",
+          "label": "Chase less: 4 m at most"
         }
       ],
-      "recommended": "lvl"
+      "recommended": "ok"
     },
     {
-      "id": "cartsTopic",
-      "section": "quarry",
-      "title": "The Carts topic",
-      "context": "Carts are made at the Builder's Yard after a **Carts** topic.",
+      "id": "safeGoldOk",
+      "section": "built",
+      "title": "Safe House gold",
+      "context": "The first Safe House is 220 wood; each one after adds 30 gold (2nd 30, 3rd 60, 4th 90, 5th 120: about one topic's price). The Build card shows the price of the next one.",
       "options": [
         {
-          "id": "yard2",
-          "label": "Learned at the Builder's Yard, level II"
+          "id": "ok",
+          "label": "Good"
         },
         {
-          "id": "hall2",
-          "label": "Learned at the hall, level II"
+          "id": "more",
+          "label": "Dearer"
         },
         {
-          "id": "free",
-          "label": "No topic: carts from the start"
+          "id": "less",
+          "label": "Cheaper"
         }
       ],
-      "recommended": "yard2"
+      "recommended": "ok"
     },
     {
-      "id": "foodFirst",
-      "section": "food",
-      "title": "Which food comes first?",
-      "context": "All five are coming: farms, hunters, fishing, the mill, herds.",
+      "id": "orderKeys",
+      "section": "skills",
+      "title": "Keys for special orders: a way to think about it",
+      "context": "Ctrl + numbers make groups, and few keys are free (Y, I, F2–F5, F7–F9). Ideas:",
       "options": [
         {
-          "id": "farms",
-          "label": "Farms on fertile land"
+          "id": "grid",
+          "label": "A command grid when soldiers are selected (Age of Empires IV): the bottom-left keys act on the buttons; camera rotate/tilt move to arrows/mouse"
         },
         {
-          "id": "hunt",
-          "label": "Hunters in forests"
+          "id": "alt",
+          "label": "Alt + 1, 2, 3… for orders (groups keep Ctrl)"
         },
         {
-          "id": "fish",
-          "label": "Fishing"
+          "id": "fkeys",
+          "label": "F2–F5 for the group's orders"
         },
         {
-          "id": "herds",
-          "label": "Herds and pastures"
+          "id": "mouse",
+          "label": "Buttons only for now; decide later"
         }
       ],
-      "recommended": "farms"
+      "recommended": "grid"
     },
     {
-      "id": "citizens",
-      "section": "food",
-      "title": "Who are the \"citizens\" who eat?",
-      "context": "Only citizens eat.",
+      "id": "plainVsShield",
+      "section": "skills",
+      "title": "Plain soldiers without a shield",
+      "context": "You said plain spearmen and clubmen stay, with a shield-carrying version as another choice (dearer, slower to train).",
       "options": [
         {
-          "id": "houses",
-          "label": "The people of the houses round the hall (the town), not workers or soldiers"
+          "id": "attack",
+          "label": "Plain ones hit a little harder (+10 %)"
         },
         {
-          "id": "workers",
-          "label": "The town and the workers, not soldiers"
+          "id": "health",
+          "label": "Plain ones have a little less health, shield ones more"
         },
         {
-          "id": "all",
-          "label": "Everyone but soldiers away on a campaign"
+          "id": "both",
+          "label": "Plain: +10 % attack; shield: +25 % health and Raise shields"
         }
       ],
-      "recommended": "houses"
+      "recommended": "both"
     },
     {
-      "id": "battleFar",
+      "id": "battleWhere",
       "section": "battle",
-      "title": "A battle far away",
-      "context": "You said a battle may be far away, which affects preparing.",
+      "title": "Where a declared battle can be held",
+      "context": "You said: it needs open space, or depends on the town.",
       "options": [
         {
-          "id": "longer",
-          "label": "Preparing time grows with the distance to the field"
+          "id": "open",
+          "label": "Any open field big enough (the one who proposes picks it)"
         },
         {
-          "id": "same",
-          "label": "Same 10 minutes; far is your problem"
+          "id": "between",
+          "label": "Halfway between the two towns, on the nearest open field"
         },
         {
-          "id": "choose",
-          "label": "The one who proposes sets the time"
+          "id": "town",
+          "label": "At a town (a siege) or an open field near the defender's town"
         }
       ],
-      "recommended": "longer"
-    },
-    {
-      "id": "shipFirst",
-      "section": "ships",
-      "title": "Which ship first?",
-      "context": "Three levels: riverboat, cog, war cog.",
-      "options": [
-        {
-          "id": "ferry",
-          "label": "A riverboat to cross and travel rivers"
-        },
-        {
-          "id": "fish",
-          "label": "Fishing boats first (food)"
-        },
-        {
-          "id": "cog",
-          "label": "The cog for trade"
-        }
-      ],
-      "recommended": "ferry"
+      "recommended": "open"
     }
   ]
 }
