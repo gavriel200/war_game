@@ -3,245 +3,265 @@
   "intro": "Questions from Claude about what is being built now, what is planned, later ideas, and things already in the game that could still change. Each card says where its subject stands: **In the game**, **Being built**, **Planned** or **Later idea** (filter by it at the top). Each question has a **Suggested** option; pick whichever you like (or several where it says **Pick any**), write your own answer in the note box, or press **You decide** to leave it to Claude.\n\nSkip anything you don’t care about. New questions keep coming here as work goes on. When you’ve answered what you want, tell Claude.",
   "sections": [
     {
-      "id": "tutorial",
-      "title": "Tutorial & Help (just built)",
-      "stage": "built",
-      "blurb": "Start a new game (game menu → New game) and press F1 to try them."
+      "id": "pause",
+      "title": "Pausing in a big real-time game",
+      "stage": "planned",
+      "blurb": "You asked to think it through together: my view is in each card."
     },
     {
       "id": "built",
       "title": "Just built: check",
       "stage": "built",
-      "blurb": "From your last answers."
+      "blurb": "From your last answers. Start a new game to try the welcome card and tips."
     },
     {
       "id": "skills",
-      "title": "Special orders & units",
+      "title": "Special orders & shields",
       "stage": "planned",
-      "blurb": "Keys and shields."
+      "blurb": "From your answers on keys and plain soldiers."
     },
     {
-      "id": "battle",
-      "title": "Declared battles",
-      "stage": "later",
-      "blurb": "Where they can be held."
+      "id": "lab",
+      "title": "Lab lessons",
+      "stage": "working",
+      "blurb": "Every note you wrote in the lab, turned into rules."
     }
   ],
   "questions": [
     {
-      "id": "nextPanel",
-      "section": "tutorial",
-      "title": "First steps, then \"Next\"",
-      "context": "After the 13 First steps, the panel at the top left goes on as **Next**: the three most useful things to do now, picked from your town (idle people, full stores, topics with no learner, no stone yet, raids coming, a Safe House, roads, the next hall level…), each with **Show me**.",
+      "id": "pauseModel",
+      "section": "pause",
+      "title": "How pausing should work",
+      "context": "My view: the game is meant to be huge (several towns, several fights at once), and playing it alone a pause that lets you give orders is what keeps it fair to a player with one mouse. Total War and Paradox games do this; StarCraft-style games don't, because they are played against people. Today Space (or ‖ in the top bar) already stops the game and you can still give orders; time speeds go up to ×16. If one day there is play against other people, pausing would be off there.",
+      "options": [
+        {
+          "id": "active",
+          "label": "Pause any time and give orders while paused (as today)",
+          "detail": "Keeps the speed of real time, with a breather when it gets busy"
+        },
+        {
+          "id": "slow",
+          "label": "No pause; a slow speed (×0.5) instead",
+          "detail": "Never fully stops: more pressure, more RTS"
+        },
+        {
+          "id": "limited",
+          "label": "Pause, but no orders while paused",
+          "detail": "Only to look around and think"
+        }
+      ],
+      "recommended": "active"
+    },
+    {
+      "id": "autoPause",
+      "section": "pause",
+      "title": "Should the game pause by itself at big moments?",
+      "context": "With many towns and fights, the game could stop itself (or slow to ×0.5) at moments you choose in Rules, so nothing important happens unseen. Pick which moments should do it by default; each would be a switch in Rules.",
+      "options": [
+        {
+          "id": "attack",
+          "label": "When you are attacked out of view"
+        },
+        {
+          "id": "hall",
+          "label": "When a town hall is under attack"
+        },
+        {
+          "id": "research",
+          "label": "When a research topic is learned"
+        },
+        {
+          "id": "war",
+          "label": "When someone declares war on you (later: diplomacy)"
+        },
+        {
+          "id": "never",
+          "label": "Never by itself: alerts are enough"
+        }
+      ],
+      "multi": true
+    },
+    {
+      "id": "pauseMenus",
+      "section": "pause",
+      "title": "Which panels stop the game while open?",
+      "context": "Today: the game menu and now the welcome card. Pick any others that should.",
+      "options": [
+        {
+          "id": "help",
+          "label": "Help (F1)"
+        },
+        {
+          "id": "map",
+          "label": "The strategic map"
+        },
+        {
+          "id": "research",
+          "label": "The research tree"
+        },
+        {
+          "id": "none",
+          "label": "None more: the world keeps going"
+        }
+      ],
+      "recommended": "none",
+      "multi": true
+    },
+    {
+      "id": "bigScale",
+      "section": "pause",
+      "title": "When it gets too big to handle by hand",
+      "context": "You said several battles and towns at once may become too much. Besides pausing, a big game can hand some work over. Which of these would you want (all are later work)?",
+      "options": [
+        {
+          "id": "governor",
+          "label": "Town governors",
+          "detail": "A town you don't watch keeps building and training by rules you set"
+        },
+        {
+          "id": "captain",
+          "label": "Army captains",
+          "detail": "A group fights by itself with a goal you give: hold this hill, take that town"
+        },
+        {
+          "id": "inbox",
+          "label": "An events list",
+          "detail": "Everything that happened, newest first, each with a \"go there\" button"
+        },
+        {
+          "id": "queue",
+          "label": "Long build orders",
+          "detail": "Give a town a list (two stores, a yard, then upgrade the hall) and it works through it"
+        }
+      ],
+      "multi": true
+    },
+    {
+      "id": "holdNothing",
+      "section": "built",
+      "title": "Hold Ground now does nothing by itself",
+      "context": "Sorry, I had it the wrong way round. Now a soldier on Hold Ground never moves and never fights by itself, not even when hit or with an enemy right next to it. The \"You are under attack!\" banner and the red arrow tell you. Direct orders (attack, attack an area, move) work as always.",
       "options": [
         {
           "id": "ok",
           "label": "Good"
         },
         {
-          "id": "fewer",
-          "label": "Show only one at a time"
+          "id": "towers",
+          "label": "Good, but throwers in towers and on walls should still throw"
         },
         {
-          "id": "off",
-          "label": "Stop after First steps; keep it in Help only"
+          "id": "reach",
+          "label": "It should at least strike what is within reach"
         }
       ],
-      "recommended": "ok"
+      "recommended": "ok",
+      "built": true
     },
     {
-      "id": "welcomePause",
-      "section": "tutorial",
-      "title": "The welcome card",
-      "context": "A new game (founding) opens with a short card: the aim, three steps to begin, and where Help is, with **Show me a good spot**: a pin marks a spot near trees and stone where the hall fits. The game runs behind it.",
+      "id": "newHelpOk",
+      "section": "built",
+      "title": "\"Help for new players\" switch",
+      "context": "Game menu → Settings → Help for new players (on by default). Off: no welcome card, no First steps or Next panel, no tips. Tips come once each in this browser (idle people, a full store, a topic with no learner, your first research, raiders coming, first attack, first soldier, Town Hall II). The welcome card now stops the game until you close it. Notes are one notebook for all games.",
       "options": [
         {
           "id": "ok",
-          "label": "Good as it is"
+          "label": "Good"
         },
         {
-          "id": "pause",
-          "label": "Pause the game while it's open"
+          "id": "askOnce",
+          "label": "Ask on the very first game whether I have played before"
         },
         {
-          "id": "nospot",
-          "label": "No suggested spot: let players find their own"
+          "id": "morePages",
+          "label": "Tips for more moments (tell me which in the note)"
         }
       ],
-      "recommended": "pause"
+      "recommended": "ok",
+      "built": true
     },
     {
-      "id": "helpMore",
-      "section": "tutorial",
-      "title": "Anything more for Help?",
-      "context": "Help (F1) has **What next**, **Guide** (13 entries, learned as your town grows, marked New until read; a red dot on ? and a short notice when one is learned), **Questions** (answered from your town: \"In your town now: 2 topics waiting for a learner\"), **Notes** and **Controls**.",
+      "id": "helpLinksOk",
+      "section": "built",
+      "title": "Help: links and search",
+      "context": "Each Guide entry now has buttons to its buildings and tabs (Town Hall, A store, Research tab…): they select your building and fly to it, or open the Build tab if you have none. A search box looks through the Guide and the Questions at once. Short how-to moments (like the lab's) are on the list for later.",
       "options": [
-        {
-          "id": "search",
-          "label": "A search box"
-        },
-        {
-          "id": "moments",
-          "label": "Short moments showing how (like the lab's)"
-        },
-        {
-          "id": "links",
-          "label": "Guide entries link to their research and buildings"
-        },
         {
           "id": "ok",
-          "label": "Nothing more for now"
-        }
-      ],
-      "recommended": "links",
-      "multi": true
-    },
-    {
-      "id": "firstTimeTips",
-      "section": "tutorial",
-      "title": "Tips the first time something happens",
-      "context": "E.g. the first full store, the first raid, the first soldier, the first time a worker waits for a tree: a short tip pops up once.",
-      "options": [
-        {
-          "id": "toast",
-          "label": "Yes, a short notice once"
+          "label": "Good"
         },
         {
-          "id": "guide",
-          "label": "No: they stay in the Guide (as now: \"New in the Guide\")"
+          "id": "momentsFirst",
+          "label": "Do the how-to moments soon"
+        },
+        {
+          "id": "restyle",
+          "label": "The buttons look too plain"
+        }
+      ],
+      "recommended": "ok",
+      "built": true
+    },
+    {
+      "id": "specialOrdersUi",
+      "section": "skills",
+      "title": "Special orders without keys",
+      "context": "You said: no hotkeys for now, chosen from a menu for the selected units. Where should that menu be?",
+      "options": [
+        {
+          "id": "panel",
+          "label": "A row of order buttons in the selection panel",
+          "detail": "Like the stance row: each with its cooldown shown on the button"
+        },
+        {
+          "id": "radial",
+          "label": "A round menu at the cursor (hold right-click)",
+          "detail": "Quick, close to the units, no need to look down"
         },
         {
           "id": "both",
           "label": "Both"
         }
       ],
-      "recommended": "toast"
+      "recommended": "panel"
     },
     {
-      "id": "notesScope",
-      "section": "tutorial",
-      "title": "Your notes: one for all games, or per game?",
-      "context": "Notes are kept in this browser, one page for every game.",
+      "id": "plainNumbers",
+      "section": "skills",
+      "title": "Plain soldiers: how much faster and cheaper?",
+      "context": "You said plain soldiers (no shield) could walk faster, have less health and cost less. A first set of numbers, against the shield-carrying version:",
       "options": [
         {
-          "id": "all",
-          "label": "One page for all games (as now)"
+          "id": "small",
+          "label": "Plain: 10 % faster, 15 % less health, 20 % cheaper"
         },
         {
-          "id": "save",
-          "label": "One per saved game"
+          "id": "big",
+          "label": "Plain: 20 % faster, 30 % less health, 35 % cheaper"
         },
         {
-          "id": "both",
-          "label": "Both: a general page and one per game"
+          "id": "only",
+          "label": "Plain: faster and cheaper only; same health"
         }
       ],
-      "recommended": "both"
+      "recommended": "small"
     },
     {
-      "id": "hitBackOk",
-      "section": "built",
-      "title": "Hold Ground, hit: fights back and returns",
-      "context": "A soldier on Hold Ground who is hit now fights back as a Defensive one would (chases at most 10 m), then walks back to its spot. The alerts show the fight when it's out of view.",
+      "id": "labLessons",
+      "section": "lab",
+      "title": "The rules from your lab notes",
+      "context": "I went through all 192 notes you wrote in the lab since November and wrote them down as rules every new look must pass before it reaches you: one signature piece per building, room to breathe, real growth across levels, no reused props, nothing clipping, working people instead of blocks, player colour without flags, no numbers or labels, more detail and texture, readable people with weapons held right, interfaces that don't look like a web page… (docs/art/LAB_LESSONS.md). Is anything wrong or missing?",
       "options": [
         {
           "id": "ok",
-          "label": "Good"
-        },
-        {
-          "id": "short",
-          "label": "Chase less: 4 m at most"
-        }
-      ],
-      "recommended": "ok"
-    },
-    {
-      "id": "safeGoldOk",
-      "section": "built",
-      "title": "Safe House gold",
-      "context": "The first Safe House is 220 wood; each one after adds 30 gold (2nd 30, 3rd 60, 4th 90, 5th 120: about one topic's price). The Build card shows the price of the next one.",
-      "options": [
-        {
-          "id": "ok",
-          "label": "Good"
+          "label": "Good: use them"
         },
         {
           "id": "more",
-          "label": "Dearer"
-        },
-        {
-          "id": "less",
-          "label": "Cheaper"
+          "label": "Something to add (in the note)"
         }
       ],
       "recommended": "ok"
-    },
-    {
-      "id": "orderKeys",
-      "section": "skills",
-      "title": "Keys for special orders: a way to think about it",
-      "context": "Ctrl + numbers make groups, and few keys are free (Y, I, F2–F5, F7–F9). Ideas:",
-      "options": [
-        {
-          "id": "grid",
-          "label": "A command grid when soldiers are selected (Age of Empires IV): the bottom-left keys act on the buttons; camera rotate/tilt move to arrows/mouse"
-        },
-        {
-          "id": "alt",
-          "label": "Alt + 1, 2, 3… for orders (groups keep Ctrl)"
-        },
-        {
-          "id": "fkeys",
-          "label": "F2–F5 for the group's orders"
-        },
-        {
-          "id": "mouse",
-          "label": "Buttons only for now; decide later"
-        }
-      ],
-      "recommended": "grid"
-    },
-    {
-      "id": "plainVsShield",
-      "section": "skills",
-      "title": "Plain soldiers without a shield",
-      "context": "You said plain spearmen and clubmen stay, with a shield-carrying version as another choice (dearer, slower to train).",
-      "options": [
-        {
-          "id": "attack",
-          "label": "Plain ones hit a little harder (+10 %)"
-        },
-        {
-          "id": "health",
-          "label": "Plain ones have a little less health, shield ones more"
-        },
-        {
-          "id": "both",
-          "label": "Plain: +10 % attack; shield: +25 % health and Raise shields"
-        }
-      ],
-      "recommended": "both"
-    },
-    {
-      "id": "battleWhere",
-      "section": "battle",
-      "title": "Where a declared battle can be held",
-      "context": "You said: it needs open space, or depends on the town.",
-      "options": [
-        {
-          "id": "open",
-          "label": "Any open field big enough (the one who proposes picks it)"
-        },
-        {
-          "id": "between",
-          "label": "Halfway between the two towns, on the nearest open field"
-        },
-        {
-          "id": "town",
-          "label": "At a town (a siege) or an open field near the defender's town"
-        }
-      ],
-      "recommended": "open"
     }
   ]
 }

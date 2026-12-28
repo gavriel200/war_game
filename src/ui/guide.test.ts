@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createStartingScenario } from '../sim/scenario';
 import { checkPlacement } from '../sim/buildingPlacement';
 import { spawnUnit } from '../sim/world';
-import { guideEntries, guideFacts, guideQuestions, suggestions } from './guide';
+import { firstTimeTips, guideEntries, guideFacts, guideQuestions, suggestions } from './guide';
 import { suggestTownSite } from './townSite';
 
 describe('the guide', () => {
@@ -19,6 +19,21 @@ describe('the guide', () => {
     expect(entries.find((e) => e.id === 'soldiers')?.learned).toBe(false);
     // The question about wood answers from the town: people are idle.
     expect(guideQuestions(f)[0]?.now).toMatch(/3 idle/);
+    // Every learned entry links somewhere; the wood one to a store.
+    expect(entries.find((e) => e.id === 'wood')?.links[0]?.focus).toEqual({
+      kind: 'find',
+      building: 'storehouse',
+    });
+  });
+
+  it('first-time tips come when their moment does', () => {
+    const world = createStartingScenario(1);
+    const f = guideFacts(world, 0);
+    const ids = (facts: typeof f): string[] => firstTimeTips(facts).map((t) => t.id);
+    expect(ids({ ...f, minutes: 0 })).not.toContain('idle');
+    expect(ids({ ...f, minutes: 2 })).toContain('idle');
+    expect(ids({ ...f, attacked: true })).toContain('attacked');
+    expect(ids({ ...f, soldiers: 0 })).not.toContain('soldier');
   });
 
   it('soldiers unlock their entries; enemies close with no soldiers come first', () => {

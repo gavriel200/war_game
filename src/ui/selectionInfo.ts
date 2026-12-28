@@ -130,7 +130,7 @@ const STANCE_TEXT: Record<Stance, { name: string; note: string }> = {
     name: 'Defensive',
     note: 'Fight what comes near, then go back to their spot; no long chases.',
   },
-  hold: { name: 'Hold Ground', note: 'Never move: strike only what is in reach.' },
+  hold: { name: 'Hold Ground', note: 'Do nothing until ordered, even when hit.' },
 };
 
 /** The stance row for the soldiers among `units`, or null with none. */

@@ -9,6 +9,7 @@ import type { AlertStyle } from '../render/catalog/alertBanners';
 import type { WaitIconVariant } from '../render/catalog/waitIcons';
 import { alertBannerNode, type AlertSide } from './alertBanner';
 import { glyph } from './glyphs';
+import type { FirstTip } from './guide';
 import { CONTROLS_HTML, HelpPanel } from './helpPanel';
 import type { Goal, GoalFocus } from './goals';
 import type { AlarmMode } from '../sim/types';
@@ -178,6 +179,7 @@ export class Hud {
   private goalNow: Goal | null = null;
   private goalsDone = -1;
   private goalsClosed = readFlag('goalsClosed');
+  private newPlayerHelp = true;
   private hoverNameHtml = '';
   private readonly selectBox: HTMLElement;
   private readonly floaters: HTMLElement;
@@ -345,7 +347,7 @@ export class Hud {
    */
   setGoals(goals: readonly Goal[], mode: 'steps' | 'next' = 'steps'): void {
     const next = goals.findIndex((g) => !g.done);
-    if (this.goalsClosed || next < 0) {
+    if (this.goalsClosed || !this.newPlayerHelp || next < 0) {
       this.goalsEl.classList.add('hidden');
       return;
     }
@@ -405,8 +407,8 @@ export class Hud {
    * The welcome card of a new game (user, 2026-12-28: "the start of the game suggesting"): the aim,
    * how to begin, and where help is. `onSpot` shows the suggested spot (null: none found).
    */
-  showWelcome(onSpot: (() => void) | null): void {
-    if (readFlag('welcomeOff')) return;
+  showWelcome(onSpot: (() => void) | null, onClose: () => void): boolean {
+    if (readFlag('welcomeOff') || !this.newPlayerHelp) return false;
     const card = el('div', 'hud-welcome frame');
     card.innerHTML = `<h3>Found your town</h3>
       <p>Grow a town from one worker into a realm, and hold it against raiders and rival towns. You lose if your town hall falls; you win when no rival hall stands.</p>
@@ -427,6 +429,7 @@ export class Hud {
       const close = (): void => {
         if (card.querySelector<HTMLInputElement>('[data-off]')?.checked) writeFlag('welcomeOff');
         card.remove();
+        onClose();
       };
       if (t.closest('[data-spot]')) {
         close();
@@ -437,6 +440,19 @@ export class Hud {
       } else if (t.closest('[data-go]')) close();
     });
     this.root.appendChild(card);
+    return true;
+  }
+
+  /**
+   * Shows the first of `tips` not shown before in this browser, as a short notice (one a call, so
+   * they never pile up); nothing while Help for new players is off.
+   */
+  showFirstTips(tips: readonly FirstTip[]): void {
+    if (!this.newPlayerHelp) return;
+    const tip = tips.find((t) => !readFlag(`tip.${t.id}`));
+    if (!tip) return;
+    writeFlag(`tip.${tip.id}`);
+    this.notify(`${glyph('📜')} <b>Tip:</b> ${tip.text}`);
   }
 
   /** The end of the game: a banner with Keep playing and New game. */
@@ -717,6 +733,8 @@ export class Hud {
 
   /** Applies interface settings: panel size and hover cards. */
   applySettings(s: PlayerSettings): void {
+    this.newPlayerHelp = s.newPlayerHelp;
+    if (!s.newPlayerHelp) this.goalsEl.classList.add('hidden');
     this.root.style.setProperty('--ui-scale', String(s.uiScale));
     document.body.classList.toggle('no-tips', !s.tooltips);
   }

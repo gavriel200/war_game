@@ -20,6 +20,9 @@ export interface PlayerSettings {
   readonly music: number;
   /** The light goes round a day and a night (render only). */
   readonly dayNight: boolean;
+  /** The welcome card, First steps and Next, and first-time tips (user, 2026-12-28: an option
+   * "to have it or not; if you played already then no need"). */
+  readonly newPlayerHelp: boolean;
 }
 
 export const UI_SCALES: readonly number[] = [0.85, 1, 1.15, 1.3];
@@ -35,6 +38,7 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   volume: 0.5,
   music: 0.5,
   dayNight: false,
+  newPlayerHelp: true,
 };
 
 const KEY = 'war-game.settings';
@@ -58,6 +62,8 @@ export function parseSettings(raw: string | null): PlayerSettings {
     panSpeed,
     tooltips: typeof d['tooltips'] === 'boolean' ? d['tooltips'] : DEFAULT_SETTINGS.tooltips,
     dayNight: typeof d['dayNight'] === 'boolean' ? d['dayNight'] : DEFAULT_SETTINGS.dayNight,
+    newPlayerHelp:
+      typeof d['newPlayerHelp'] === 'boolean' ? d['newPlayerHelp'] : DEFAULT_SETTINGS.newPlayerHelp,
     volume:
       typeof d['volume'] === 'number' && VOLUMES.includes(d['volume'])
         ? d['volume']

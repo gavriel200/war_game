@@ -5554,6 +5554,315 @@
         "delegate": false
       },
       "handledAt": "2026-12-28T19:34:42.019Z"
+    },
+    {
+      "question": {
+        "id": "nextPanel",
+        "section": "tutorial",
+        "title": "First steps, then \"Next\"",
+        "context": "After the 13 First steps, the panel at the top left goes on as **Next**: the three most useful things to do now, picked from your town (idle people, full stores, topics with no learner, no stone yet, raids coming, a Safe House, roads, the next hall level…), each with **Show me**.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "fewer",
+            "label": "Show only one at a time"
+          },
+          {
+            "id": "off",
+            "label": "Stop after First steps; keep it in Help only"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [
+          "ok"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "welcomePause",
+        "section": "tutorial",
+        "title": "The welcome card",
+        "context": "A new game (founding) opens with a short card: the aim, three steps to begin, and where Help is, with **Show me a good spot**: a pin marks a spot near trees and stone where the hall fits. The game runs behind it.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good as it is"
+          },
+          {
+            "id": "pause",
+            "label": "Pause the game while it's open"
+          },
+          {
+            "id": "nospot",
+            "label": "No suggested spot: let players find their own"
+          }
+        ],
+        "recommended": "pause"
+      },
+      "answer": {
+        "picks": [
+          "pause"
+        ],
+        "note": "need to think in general where what menus pause the game - paseing the game should be part of the mechanics? what do you think? or does it take too much away from it being RTS real time? lets think together where what is right.\ni think the main problem is that at one moment it will all become way to big like you could have several battels diff towns etc and it might get too much - at the size that i do want the game to be. lets think about it. ",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "helpMore",
+        "section": "tutorial",
+        "title": "Anything more for Help?",
+        "context": "Help (F1) has **What next**, **Guide** (13 entries, learned as your town grows, marked New until read; a red dot on ? and a short notice when one is learned), **Questions** (answered from your town: \"In your town now: 2 topics waiting for a learner\"), **Notes** and **Controls**.",
+        "options": [
+          {
+            "id": "search",
+            "label": "A search box"
+          },
+          {
+            "id": "moments",
+            "label": "Short moments showing how (like the lab's)"
+          },
+          {
+            "id": "links",
+            "label": "Guide entries link to their research and buildings"
+          },
+          {
+            "id": "ok",
+            "label": "Nothing more for now"
+          }
+        ],
+        "multi": true,
+        "recommended": "links"
+      },
+      "answer": {
+        "picks": [
+          "links",
+          "moments",
+          "search"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "firstTimeTips",
+        "section": "tutorial",
+        "title": "Tips the first time something happens",
+        "context": "E.g. the first full store, the first raid, the first soldier, the first time a worker waits for a tree: a short tip pops up once.",
+        "options": [
+          {
+            "id": "toast",
+            "label": "Yes, a short notice once"
+          },
+          {
+            "id": "guide",
+            "label": "No: they stay in the Guide (as now: \"New in the Guide\")"
+          },
+          {
+            "id": "both",
+            "label": "Both"
+          }
+        ],
+        "recommended": "toast"
+      },
+      "answer": {
+        "picks": [
+          "toast"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "notesScope",
+        "section": "tutorial",
+        "title": "Your notes: one for all games, or per game?",
+        "context": "Notes are kept in this browser, one page for every game.",
+        "options": [
+          {
+            "id": "all",
+            "label": "One page for all games (as now)"
+          },
+          {
+            "id": "save",
+            "label": "One per saved game"
+          },
+          {
+            "id": "both",
+            "label": "Both: a general page and one per game"
+          }
+        ],
+        "recommended": "both"
+      },
+      "answer": {
+        "picks": [],
+        "note": "have option in the settings to have it or not if you played already then no need probably",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "hitBackOk",
+        "section": "built",
+        "title": "Hold Ground, hit: fights back and returns",
+        "context": "A soldier on Hold Ground who is hit now fights back as a Defensive one would (chases at most 10 m), then walks back to its spot. The alerts show the fight when it's out of view.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "short",
+            "label": "Chase less: 4 m at most"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [],
+        "note": "i said the oposite hold ground does absolutly nothing",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "safeGoldOk",
+        "section": "built",
+        "title": "Safe House gold",
+        "context": "The first Safe House is 220 wood; each one after adds 30 gold (2nd 30, 3rd 60, 4th 90, 5th 120: about one topic's price). The Build card shows the price of the next one.",
+        "options": [
+          {
+            "id": "ok",
+            "label": "Good"
+          },
+          {
+            "id": "more",
+            "label": "Dearer"
+          },
+          {
+            "id": "less",
+            "label": "Cheaper"
+          }
+        ],
+        "recommended": "ok"
+      },
+      "answer": {
+        "picks": [
+          "ok"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "orderKeys",
+        "section": "skills",
+        "title": "Keys for special orders: a way to think about it",
+        "context": "Ctrl + numbers make groups, and few keys are free (Y, I, F2–F5, F7–F9). Ideas:",
+        "options": [
+          {
+            "id": "grid",
+            "label": "A command grid when soldiers are selected (Age of Empires IV): the bottom-left keys act on the buttons; camera rotate/tilt move to arrows/mouse"
+          },
+          {
+            "id": "alt",
+            "label": "Alt + 1, 2, 3… for orders (groups keep Ctrl)"
+          },
+          {
+            "id": "fkeys",
+            "label": "F2–F5 for the group's orders"
+          },
+          {
+            "id": "mouse",
+            "label": "Buttons only for now; decide later"
+          }
+        ],
+        "recommended": "grid"
+      },
+      "answer": {
+        "picks": [],
+        "note": "we could start for now with no hot keys and only select from menu for selected units",
+        "delegate": true
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "plainVsShield",
+        "section": "skills",
+        "title": "Plain soldiers without a shield",
+        "context": "You said plain spearmen and clubmen stay, with a shield-carrying version as another choice (dearer, slower to train).",
+        "options": [
+          {
+            "id": "attack",
+            "label": "Plain ones hit a little harder (+10 %)"
+          },
+          {
+            "id": "health",
+            "label": "Plain ones have a little less health, shield ones more"
+          },
+          {
+            "id": "both",
+            "label": "Plain: +10 % attack; shield: +25 % health and Raise shields"
+          }
+        ],
+        "recommended": "both"
+      },
+      "answer": {
+        "picks": [],
+        "note": "maybe walk faster and less health without shield? also less resources",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
+    },
+    {
+      "question": {
+        "id": "battleWhere",
+        "section": "battle",
+        "title": "Where a declared battle can be held",
+        "context": "You said: it needs open space, or depends on the town.",
+        "options": [
+          {
+            "id": "open",
+            "label": "Any open field big enough (the one who proposes picks it)"
+          },
+          {
+            "id": "between",
+            "label": "Halfway between the two towns, on the nearest open field"
+          },
+          {
+            "id": "town",
+            "label": "At a town (a siege) or an open field near the defender's town"
+          }
+        ],
+        "recommended": "open"
+      },
+      "answer": {
+        "picks": [
+          "open"
+        ],
+        "note": "",
+        "delegate": false
+      },
+      "handledAt": "2026-12-28T21:46:59.896Z"
     }
   ]
 }

@@ -200,6 +200,9 @@ export class GameMenu {
       case 'tips':
         this.setSettings({ ...s.settings, tooltips: value === '1' });
         break;
+      case 'newhelp':
+        this.setSettings({ ...s.settings, newPlayerHelp: value === '1' });
+        break;
       case 'daynight':
         this.setSettings({ ...s.settings, dayNight: value === '1' });
         break;
@@ -380,6 +383,7 @@ function settingsHtml(s: GameMenuState): string {
         UI_SCALES.map((v) => ({ gm: `scale:${v}`, text: `${Math.round(v * 100)}%`, on: set.uiScale === v })),
       )}
       ${onOff('Hover cards', 'tips', set.tooltips)}
+      ${onOff('Help for new players', 'newhelp', set.newPlayerHelp)}
       ${choice(
         'Sounds',
         VOLUMES.map((v) => ({

@@ -20,6 +20,7 @@ describe('parseSettings', () => {
       volume: 0.5,
       music: 0.5,
       dayNight: false,
+      newPlayerHelp: true,
     });
   });
 

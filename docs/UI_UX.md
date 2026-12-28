@@ -21,11 +21,16 @@ with full rules text).
 - **Top-left ribbon:** the economy at a glance. Never add buttons here; it is read-only status.
 - **Under the ribbon:** First steps (a new player's next goals, ui/goals.ts), then **Next**: the
   top three suggestions for the town now (ui/guide.ts); closes with its ✕ (Help keeps What next).
-- **Founding:** a welcome card (aim, how to begin, Help) and a pin on a suggested town spot
-  (ui/townSite.ts) until the hall is placed.
+- **Founding:** a welcome card (aim, how to begin, Help; the game waits while it is open) and a
+  pin on a suggested town spot (ui/townSite.ts) until the hall is placed.
+- **Help for new players** (Settings, on by default): the welcome card, First steps / Next and
+  first-time tips (a "Tip:" notice once per browser for each moment, ui/guide.ts `firstTimeTips`).
+  Off for players who know the game.
 - **Help (F1, ?):** a panel with tabs: What next (Show me on each), Guide (entries learned as the
   town grows; "New" until seen; a red dot on ? meanwhile; a notice when one is learned), Questions
-  (answered from your town), Notes (kept in the browser), Controls (ui/helpPanel.ts).
+  (answered from your town), Notes (kept in the browser, one notebook for all games), Controls
+  (ui/helpPanel.ts). Guide entries have buttons to their buildings and tabs; a search box looks
+  through the Guide and Questions together.
 - **Hover names:** a small label by the cursor after a short rest on a unit, building or resource.
 - **Top-right cluster:** time and meta controls (route mode, speed, clock, lab, help, game menu).
 - **Bottom-left dock tabs:** every "manage the realm" screen. Badges show live state (research %,

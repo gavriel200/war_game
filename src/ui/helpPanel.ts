@@ -49,7 +49,7 @@ export const CONTROLS_HTML = `
     <dt><kbd>Tab</kbd> · zoom all the way out</dt><dd>Strategic map: the whole land flat from above, the fastest view. Select, box-select and give orders as usual · zoom in past its closest to go back to 3D there (or <kbd>Tab</kbd>)</dd>
     <dt><kbd>H</kbd> · <kbd>Backspace</kbd></dt><dd>Back to the town hall · jump to the latest attack (red on the minimap, arrows at the screen edge)</dd>
     <dt>Hold <kbd>Ctrl</kbd></dt><dd>Show your buildings and what each is doing, idle units, blueprints without builders, resource areas, and every thrower's reach</dd>
-    <dt>Soldiers</dt><dd>Right-click an enemy to fight · they start on Hold Ground (strike what comes into reach, fight back when hit) · right-click their hall to drill</dd>
+    <dt>Soldiers</dt><dd>Right-click an enemy to fight · they start on Hold Ground (do nothing until ordered, even when hit) · right-click their hall to drill</dd>
     <dt><kbd>Z</kbd></dt><dd>Soldiers: attack an area (then click the ground), or Attack in the panel</dd>
     <dt><kbd>O</kbd></dt><dd>Soldiers: next stance (Hold Ground, Defensive, Aggressive, as learned)</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dt><dd>Save the selection as a group (<kbd>Alt</kbd> works too) · <kbd>1</kbd>–<kbd>9</kbd> select it, twice to go there</dd>
@@ -90,6 +90,11 @@ export class HelpPanel {
   private model: HelpModel = { next: [], entries: [], questions: [] };
   private readonly seen = readSeen();
   private lastHtml = '';
+  /** The search box's words (user, 2026-12-28: "a search box"), lower case. */
+  private query = '';
+  private readonly tabsEl: HTMLElement;
+  private readonly bodyEl: HTMLElement;
+  private readonly searchEl: HTMLInputElement;
   /** Called when a guide entry is learned for the first time in this browser (not on the first look). */
   private known: Set<string> | null = null;
 
@@ -102,9 +107,23 @@ export class HelpPanel {
   ) {
     this.root = document.createElement('div');
     this.root.className = 'hud-help frame hidden';
+    // Drawn once: the search box keeps its focus and words while the tabs and body redraw.
+    this.root.innerHTML = `<div class="panel-title"><h3>Help</h3><span class="muted">F1 to close</span><button class="help-close" data-help-close>${glyph('✕')}</button></div>
+      <div class="help-tabs"></div><input class="help-search" type="search" placeholder="Search the guide and questions" data-help-search><div class="help-body"></div>`;
+    this.tabsEl = this.root.querySelector<HTMLElement>('.help-tabs') ?? this.root;
+    this.bodyEl = this.root.querySelector<HTMLElement>('.help-body') ?? this.root;
+    this.searchEl =
+      this.root.querySelector<HTMLInputElement>('[data-help-search]') ?? document.createElement('input');
     this.root.addEventListener('click', (e) => this.onClick(e));
     this.root.addEventListener('input', (e) => {
       const t = e.target as HTMLElement;
+      if (t === this.searchEl) {
+        this.query = this.searchEl.value.trim().toLowerCase();
+        // Searching looks through the Guide and Questions together.
+        if (this.query && this.tab !== 'guide' && this.tab !== 'questions') this.tab = 'guide';
+        this.render();
+        return;
+      }
       if (t instanceof HTMLTextAreaElement && t.dataset['notes'] !== undefined) {
         try {
           store()?.setItem(NOTES_KEY, t.value);
@@ -115,7 +134,11 @@ export class HelpPanel {
     });
     // Typing notes must not reach the game's keys.
     this.root.addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLTextAreaElement && e.key !== 'Escape' && e.key !== 'F1')
+      if (
+        (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) &&
+        e.key !== 'Escape' &&
+        e.key !== 'F1'
+      )
         e.stopPropagation();
     });
   }
@@ -171,26 +194,54 @@ export class HelpPanel {
       const fresh = t.id === 'guide' && this.model.entries.some((e) => e.learned && !this.seen.has(e.id));
       return `<button class="help-tab ${t.id === this.tab ? 'on' : ''}" data-help-tab="${t.id}">${t.label}${fresh ? '<i class="help-dot"></i>' : ''}</button>`;
     }).join('');
-    const body =
-      this.tab === 'next'
+    const body = this.query
+      ? this.searchHtml()
+      : this.tab === 'next'
         ? this.nextHtml()
         : this.tab === 'guide'
           ? this.guideHtml()
           : this.tab === 'questions'
             ? this.questionsHtml()
             : this.tab === 'notes'
-              ? `<p class="muted">Your own notes: plans, reminders, what you learned. Kept in this browser.</p><textarea class="help-notes" data-notes rows="12" placeholder="e.g. Stone is north of the river · train 4 clubmen before minute 35"></textarea>`
+              ? `<p class="muted">Your own notes: plans, reminders, what you learned. Kept in this browser, for all your games.</p><textarea class="help-notes" data-notes rows="12" placeholder="e.g. Stone is north of the river · train 4 clubmen before minute 35"></textarea>`
               : CONTROLS_HTML;
-    const html = `<div class="panel-title"><h3>Help</h3><span class="muted">F1 to close</span><button class="help-close" data-help-close>${glyph('✕')}</button></div>
-      <div class="help-tabs">${tabs}</div><div class="help-body">${body}</div>`;
+    const html = tabs + body;
     if (html === this.lastHtml) return;
     // Keep the notes as typed: they are filled after drawing, never part of the compared HTML.
     const typing = this.root.querySelector('[data-notes]') === document.activeElement;
     if (typing && this.tab === 'notes') return;
     this.lastHtml = html;
-    this.root.innerHTML = html;
+    this.tabsEl.innerHTML = tabs;
+    this.bodyEl.innerHTML = body;
     const notes = this.root.querySelector<HTMLTextAreaElement>('[data-notes]');
     if (notes) notes.value = store()?.getItem(NOTES_KEY) ?? '';
+  }
+
+  /** What the search words find in the Guide (learned entries) and the Questions. */
+  private searchHtml(): string {
+    const words = this.query.split(/\s+/);
+    const hit = (text: string): boolean => {
+      const t = text.replace(/<[^>]+>/g, '').toLowerCase();
+      return words.every((w) => t.includes(w));
+    };
+    const entries = this.model.entries
+      .map((e, i) => ({ e, i }))
+      .filter(({ e }) => e.learned && hit(`${e.title} ${e.body}`));
+    const questions = this.model.questions.filter((q) => hit(`${q.q} ${q.a}`));
+    if (entries.length + questions.length === 0)
+      return '<p class="muted">Nothing found. Entries still locked open as your town grows.</p>';
+    return `${entries.map(({ e, i }) => this.entryHtml(e, i, true)).join('')}${questions
+      .map((q) => `<details class="help-entry" open><summary>${q.q}</summary><p>${q.a}</p></details>`)
+      .join('')}`;
+  }
+
+  /** A learned Guide entry, with buttons to the buildings and tabs it is about. */
+  private entryHtml(e: GuideEntry, i: number, open: boolean): string {
+    const links = e.links
+      .map((l, k) => `<button class="hud-goal-show" data-help-link="${i}:${k}">${l.label}</button>`)
+      .join('');
+    const fresh = !this.seen.has(e.id);
+    return `<details class="help-entry" ${open || fresh ? 'open' : ''}><summary>${e.title}${fresh ? ' <span class="help-new">New</span>' : ''}</summary><p>${e.body}</p>${links ? `<div class="help-links">${links}</div>` : ''}</details>`;
   }
 
   private nextHtml(): string {
@@ -207,9 +258,9 @@ export class HelpPanel {
   private guideHtml(): string {
     const learned = this.model.entries.filter((e) => e.learned).length;
     return `<p class="muted">${learned} of ${this.model.entries.length} learned · more open as your town grows.</p>${this.model.entries
-      .map((e) =>
+      .map((e, i) =>
         e.learned
-          ? `<details class="help-entry" ${this.seen.has(e.id) ? '' : 'open'}><summary>${e.title}${this.seen.has(e.id) ? '' : ' <span class="help-new">New</span>'}</summary><p>${e.body}</p></details>`
+          ? this.entryHtml(e, i, false)
           : `<div class="help-entry locked">${glyph('🔒')} <span>${e.title}</span> <small class="muted">${e.hint}</small></div>`,
       )
       .join('')}`;
@@ -235,7 +286,16 @@ export class HelpPanel {
     if (tab) {
       if (this.tab === 'guide' && tab !== 'guide') this.markSeen();
       this.tab = tab as HelpTab;
+      this.query = '';
+      this.searchEl.value = '';
       this.render();
+      return;
+    }
+    const link = t.closest<HTMLElement>('[data-help-link]')?.dataset['helpLink'];
+    if (link) {
+      const [i, k] = link.split(':').map(Number);
+      const focus = this.model.entries[i ?? -1]?.links[k ?? -1]?.focus;
+      if (focus) this.onShow(focus);
       return;
     }
     const show = t.closest<HTMLElement>('[data-help-show]')?.dataset['helpShow'];
