@@ -2287,11 +2287,9 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "masons-lodge": "do like this but there are some flowting parts there which dont look very good"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-28T22:39:00.094Z",
@@ -2299,46 +2297,92 @@
           "notes": "i think it would be nice it it would be built even more into it. and have the animations of people working on it only when there are miner assigned to it - also please when showing the big rocks show how they are intergrated into the the mountins nice and clean and beautiful",
           "variantNotes": {},
           "resolution": "All four yards now run into the rock (cut benches, staging, a ladder, cutters on the face); their people work only while miners are on the rock; shown at a real mountain's foot. In the game the rock turns its cut face to its Quarry, and on maps with mountains the rocks stand at their feet"
+        },
+        {
+          "at": "2026-12-28T23:09:32.543Z",
+          "selected": "masons-lodge",
+          "notes": "",
+          "variantNotes": {
+            "masons-lodge": "do like this but there are some flowting parts there which dont look very good"
+          },
+          "resolution": "Masons' Lodge (and all yards): no more floating parts: the floor has an earth skirt and the benches go into the ground on slopes; the sledge ramp is a thin plank"
         }
       ],
-      "updatedAt": "2026-12-28T23:01:26.087Z"
+      "changeSummary": "Masons' Lodge (and all yards): no more floating parts: the floor has an earth skirt and the benches go into the ground on slopes; the sledge ramp is a thin plank",
+      "updatedAt": "2026-12-28T23:09:32.543Z"
     },
     "archer": {
       "selected": "green-hood",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "green-hood": "please also show them walking and in other possitions not only shooting - also shooting up for the ability and stuff"
-      },
-      "history": [],
-      "updatedAt": "2026-12-28T22:58:29.078Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-28T23:09:33.160Z",
+          "selected": "green-hood",
+          "notes": "",
+          "variantNotes": {
+            "green-hood": "please also show them walking and in other possitions not only shooting - also shooting up for the ability and stuff"
+          },
+          "resolution": "Every look now shows shooting, the high area volley, walking and at ease, side by side and labelled; the bow is carried upright at the side"
+        }
+      ],
+      "changeSummary": "Every look now shows shooting, the high area volley, walking and at ease, side by side and labelled; the bow is carried upright at the side",
+      "updatedAt": "2026-12-28T23:09:33.160Z"
     },
     "bannerBearer": {
       "selected": "square-banner",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "square-banner": "nice but improve the flag even more make it connect more right and also add needed animations for the bannerman"
-      },
-      "history": [],
-      "updatedAt": "2026-12-28T22:59:08.437Z"
+      "variantNotes": {},
+      "history": [
+        {
+          "at": "2026-12-28T23:09:33.771Z",
+          "selected": "square-banner",
+          "notes": "",
+          "variantNotes": {
+            "square-banner": "nice but improve the flag even more make it connect more right and also add needed animations for the bannerman"
+          },
+          "resolution": "The cloth hangs on rings straight from the crossbar and ripples strip by strip; the bearer holds it planted, walks with it, waves it to rally and raises and plants it, both hands on the pole"
+        }
+      ],
+      "changeSummary": "The cloth hangs on rings straight from the crossbar and ripples strip by strip; the bearer holds it planted, walks with it, waves it to rally and raises and plants it, both hands on the pole",
+      "updatedAt": "2026-12-28T23:09:33.771Z"
     },
     "bagpiper": {
       "selected": null,
-      "status": "open",
-      "notes": "not good - the bagpipes dont feel connected looks like all are doing 67 with thier hands need to be better all is placed bad please check more - also make them wear scotish skirt",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-28T22:59:53.597Z"
+      "history": [
+        {
+          "at": "2026-12-28T23:09:34.379Z",
+          "selected": null,
+          "notes": "not good - the bagpipes dont feel connected looks like all are doing 67 with thier hands need to be better all is placed bad please check more - also make them wear scotish skirt",
+          "variantNotes": {},
+          "resolution": "Round 2, three new pipers in kilts (tartan in your colour, plaid, sporran, hose): the pipes all joined (bag under the arm, blowpipe at the lips, chanter held still in both hands, drones over the shoulder tied with a cord); playing and marching"
+        }
+      ],
+      "changeSummary": "Round 2, three new pipers in kilts (tartan in your colour, plaid, sporran, hose): the pipes all joined (bag under the arm, blowpipe at the lips, chanter held still in both hands, drones over the shoulder tied with a cord); playing and marching",
+      "updatedAt": "2026-12-28T23:09:34.379Z"
     },
     "shieldMen": {
       "selected": null,
-      "status": "open",
-      "notes": "ok currently only 1 and 2 look ok but the shilds are held bad and abit cliped and they move and have hands throught it - please make shilds configurable and have the are on them simple and random - nice and clean \n",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-28T23:00:41.696Z"
+      "history": [
+        {
+          "at": "2026-12-28T23:09:35.035Z",
+          "selected": null,
+          "notes": "ok currently only 1 and 2 look ok but the shilds are held bad and abit cliped and they move and have hands throught it - please make shilds configurable and have the are on them simple and random - nice and clean \n",
+          "variantNotes": {},
+          "resolution": "Shields hang steady before the body with the hand on the grip behind the boss (no clipping, no hands through); weapons over the rim; each soldier's shield gets one of eight simple designs at random; the Tall Board option is gone; guard, strike and walk shown"
+        }
+      ],
+      "updatedAt": "2026-12-28T23:09:35.035Z",
+      "changeSummary": "Shields hang steady before the body with the hand on the grip behind the boss (no clipping, no hands through); weapons over the rim; each soldier's shield gets one of eight simple designs at random; the Tall Board option is gone; guard, strike and walk shown"
     }
   },
-  "updatedAt": "2026-12-28T23:01:26.604Z"
+  "updatedAt": "2026-12-28T23:09:35.035Z"
 }

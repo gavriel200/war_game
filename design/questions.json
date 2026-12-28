@@ -31,6 +31,12 @@
       "title": "Lab lessons",
       "stage": "working",
       "blurb": "Every note you wrote in the lab, turned into rules."
+    },
+    {
+      "id": "units",
+      "title": "New units: archer, banner bearer, piper, shields",
+      "stage": "working",
+      "blurb": "Their looks are in the lab; these are about how they work once in the game."
     }
   ],
   "questions": [
@@ -332,6 +338,111 @@
         }
       ],
       "recommended": "quarry"
+    },
+    {
+      "id": "shieldArt",
+      "section": "units",
+      "title": "Who sets the shield designs?",
+      "context": "In the lab each shield gets one of eight simple designs (plain, halves, quarters, band, cross, saltire, ring, stripe) in your colour and cream, at random.",
+      "options": [
+        {
+          "id": "random",
+          "label": "Random per soldier from all eight"
+        },
+        {
+          "id": "pick",
+          "label": "I tick which designs my army uses (Your arms page)"
+        },
+        {
+          "id": "one",
+          "label": "One design for my whole army, chosen with the flag"
+        }
+      ],
+      "recommended": "pick"
+    },
+    {
+      "id": "volleyAim",
+      "section": "units",
+      "title": "The archers' area volley",
+      "context": "You asked for shooting up for the ability. How should it be aimed?",
+      "options": [
+        {
+          "id": "area",
+          "label": "Click a spot: they shoot high at it, less accurate, longer reach"
+        },
+        {
+          "id": "circle",
+          "label": "Drag a circle: the arrows fall spread over it"
+        },
+        {
+          "id": "both",
+          "label": "Click for a spot, drag for a wider area"
+        }
+      ],
+      "recommended": "area"
+    },
+    {
+      "id": "bannerDies",
+      "section": "units",
+      "title": "When the banner bearer falls",
+      "context": "He gives +10 % hits to soldiers round him, one per War Tent level.",
+      "options": [
+        {
+          "id": "drop",
+          "label": "The banner drops: anyone nearby can pick it up and carry on"
+        },
+        {
+          "id": "gone",
+          "label": "It is lost until you train another"
+        },
+        {
+          "id": "morale",
+          "label": "Lost, and soldiers round him fight worse for a while"
+        }
+      ],
+      "recommended": "drop"
+    },
+    {
+      "id": "piperWho",
+      "section": "units",
+      "title": "Where the bagpiper comes from",
+      "options": [
+        {
+          "id": "warTent",
+          "label": "Trained at the War Tent, one per level (like the banner bearer)"
+        },
+        {
+          "id": "hall",
+          "label": "Trained at the town hall, any number"
+        },
+        {
+          "id": "guild",
+          "label": "The Workers' Guild, since workers go faster too"
+        }
+      ],
+      "recommended": "warTent",
+      "context": "Everyone within about 10 m moves 10 % faster, workers too."
+    },
+    {
+      "id": "shieldsGame",
+      "section": "units",
+      "title": "Shield carriers in the game",
+      "context": "You said plain soldiers walk faster, have less health and cost less, and shield ones are dearer and slower to train.",
+      "options": [
+        {
+          "id": "retrain",
+          "label": "Train shield men at the Training Yard as their own kind"
+        },
+        {
+          "id": "upgrade",
+          "label": "An upgrade: pay per soldier to give him a shield"
+        },
+        {
+          "id": "research",
+          "label": "Research Shields once; then choose plain or shield each time you train"
+        }
+      ],
+      "recommended": "research"
     }
   ]
 }
