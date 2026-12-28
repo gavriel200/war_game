@@ -308,7 +308,7 @@ export const CATALOG: readonly CategoryInfo[] = [
     id: 'quarry',
     label: 'Quarry',
     description:
-      'New (your answers: a small yard at the Mountain Rock’s foot with a crane, sledges and a shed; miners drop stone there and it stays until workers or carts take it to town). Each card shows the yard in front of your Granite Hill, from nearly empty to full: the stacks of cut stone grow with what it holds. Made by the rules from all your lab notes: one signature piece each, room to breathe, working people, your colour on cloth, no flags. Until you pick, Jib Crane Yard stands in the game.',
+      'Round 1, updated (your note: built more into the rock, people only while miners work, the rocks shown in the mountains): each yard runs into the rock on cut benches; the cards show three yards at a real mountain’s foot, the first idle (no miners, no people). From your answers: a small yard at the Mountain Rock’s foot with a crane, sledges and a shed; miners drop stone there and it stays until workers or carts take it to town). The stacks of cut stone grow with what the yard holds. Made by the rules from all your lab notes: one signature piece each, room to breathe, working people, your colour on cloth, no flags. Until you pick, Jib Crane Yard stands in the game.',
     variants: QUARRY_VARIANTS,
     live: '/?scenario=quarry&select=quarry&try=quarry:{id}',
   },

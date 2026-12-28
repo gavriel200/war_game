@@ -30,6 +30,12 @@ export interface QuarryModel {
   root: Object3D;
   /** How full the yard is (0 empty … 1 the most it shows): the stacks of cut stone grow. */
   setStock(fill: number): void;
+  /**
+   * Whether miners work its rock: the yard's people (masons, winch men, cutters on the face) are
+   * there only then (lab note, 2026-12-29: "animations of people working on it only when there are
+   * miners assigned to it").
+   */
+  setWorking(on: boolean): void;
 }
 
 export interface QuarryVariant extends VariantMeta {
@@ -60,8 +66,50 @@ function person(
   seed: number,
   look: YardLook = 'labourer',
   path?: readonly (readonly [number, number])[],
-): void {
-  k.attach(yardPerson({ job, look, x, z, yaw, seed, team, ...(path ? { path } : {}) }));
+): Object3D {
+  const who = yardPerson({ job, look, x, z, yaw, seed, team, ...(path ? { path } : {}) });
+  who.userData['crew'] = true;
+  k.attach(who);
+  return who;
+}
+
+/**
+ * The yard's back cut into the rock (lab note, 2026-12-29: "built even more into it"): three
+ * benches of fresh-cut stone stepping up toward the rock behind the yard (z < -3), tool marks
+ * along their edges, timber staging with a ladder on the lowest, a plank ramp up to it, chips at
+ * its foot, a cutter with a pick on the second bench and one splitting with wedges on the top.
+ * They stand where the Mountain Rock's foot is, so the yard runs into it.
+ */
+function rockFace(k: Kit, team: number, seed: number, width = 6.4): void {
+  const steps = [
+    { z: -3.55, h: 0.75, w: width },
+    { z: -4.45, h: 1.5, w: width * 0.82 },
+    { z: -5.35, h: 2.25, w: width * 0.6 },
+  ];
+  for (const st of steps) {
+    k.box(st.w, st.h, 0.95, CUT, 0, st.h / 2, st.z);
+    k.box(st.w + 0.02, 0.05, 0.06, CUT_EDGE, 0, st.h - 0.03, st.z + 0.46);
+    for (let i = 0; i < Math.floor(st.w / 0.55); i++)
+      k.box(0.03, st.h * 0.7, 0.02, CUT_EDGE, -st.w / 2 + 0.3 + i * 0.55, st.h * 0.45, st.z + 0.48);
+    // A split block left on each bench.
+    block(k, 0.55, 0.3, 0.4, ((seed * 7 + st.h * 10) % 3) - 1.4, st.h, st.z + 0.1, 0.2);
+  }
+  // Staging on the first bench's face, a ladder up to it, a plank ramp for the sledges.
+  k.group(1.9, -3.05, 0, (g) => {
+    for (const x of [-0.8, 0.8]) g.cyl(0.05, 1.1, TIMBER_DARK, x, 0.55, 0, undefined, 5);
+    g.box(1.8, 0.06, 0.5, PLANK, 0, 1.1, -0.15);
+    g.box(1.8, 0.05, 0.05, TIMBER_DARK, 0, 1.45, 0.08);
+    for (const x of [-0.8, 0.8]) g.cyl(0.03, 0.4, TIMBER_DARK, x, 1.28, 0.08, undefined, 4);
+  });
+  k.group(-0.6, -3.0, 0, (g) => {
+    for (const x of [-0.18, 0.18]) g.beam([x, 0, 0.35], [x, 1.55, -0.15], 0.05, TIMBER);
+    for (let i = 1; i < 6; i++) g.box(0.4, 0.04, 0.04, TIMBER_DARK, 0, i * 0.26, 0.35 - i * 0.1);
+  });
+  k.beam([-2.3, 0.05, -2.2], [-2.3, 0.76, -3.2], 0.9, PLANK);
+  litter(k, 0, -2.9, 2.2, CHIPS, 12, seed);
+  // A cutter on the first bench working the second's face, one on the top splitting a block.
+  person(k, team, 'mine', 0.7, -3.75, Math.PI, seed + 100).position.y = 0.75;
+  person(k, team, 'pound', -0.9, -5.05, Math.PI, seed + 101, 'smith').position.y = 2.25;
 }
 
 /** A dressed block `w × h × d` standing on y, with chiselled edge lines. */
@@ -259,6 +307,7 @@ function winch(k: Kit, x: number, z: number, yaw: number, team: number, seed: nu
 function jibCraneYard(team: number): QuarryModel {
   const k = new Kit();
   yardGround(k, 7.6, 6);
+  rockFace(k, team, 1);
   // The crane: a braced mast on a timber cross, a jib that turns round it.
   k.group(-2.4, -1.9, 0, (g) => {
     g.box(1.8, 0.16, 0.24, TIMBER_DARK, 0, 0.08, 0);
@@ -313,6 +362,7 @@ function jibCraneYard(team: number): QuarryModel {
 function masonsLodge(team: number): QuarryModel {
   const k = new Kit();
   yardGround(k, 7.6, 6);
+  rockFace(k, team, 2);
   // The lodge along the left side, open toward the yard (+x) and the play camera, so the masons
   // inside are seen at work.
   k.group(-2.55, -0.2, 0, (g) => {
@@ -368,6 +418,7 @@ function masonsLodge(team: number): QuarryModel {
 function slipwayYard(team: number): QuarryModel {
   const k = new Kit();
   yardGround(k, 7.6, 6);
+  rockFace(k, team, 3);
   // The slipway: two long rails on trestles, falling from the back (high) to the front.
   const top = 1.3;
   k.group(-1.4, 0, 0, (g) => {
@@ -425,6 +476,7 @@ function slipwayYard(team: number): QuarryModel {
 function stonePound(team: number): QuarryModel {
   const k = new Kit();
   yardGround(k, 7.6, 6);
+  rockFace(k, team, 4);
   // The walls: rough courses of fieldstones round three sides and either side of the gap.
   const wall = (x0: number, z0: number, x1: number, z1: number, seed: number): void => {
     const len = Math.hypot(x1 - x0, z1 - z0);
@@ -494,13 +546,23 @@ function stonePound(team: number): QuarryModel {
 
 /** A quarry model whose stock meshes show as the yard fills. */
 function stocked(root: Object3D, stock: readonly Object3D[]): QuarryModel {
+  const crew: Object3D[] = [];
+  root.traverse((o) => {
+    if (o.userData['crew']) crew.push(o);
+  });
   const set = (fill: number): void => {
     const f = Math.max(0, Math.min(1, fill));
     const shown = f <= 0 ? 0 : Math.max(1, Math.ceil(f * stock.length));
     stock.forEach((s, i) => (s.visible = i < shown));
   };
   set(0.4);
-  return { root, setStock: set };
+  return {
+    root,
+    setStock: set,
+    setWorking: (on) => {
+      for (const c of crew) c.visible = on;
+    },
+  };
 }
 
 export const QUARRY_VARIANTS: readonly QuarryVariant[] = [

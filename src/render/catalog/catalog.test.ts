@@ -212,7 +212,9 @@ describe('catalog', () => {
       expect(count(), v.id).toBeGreaterThan(few);
       const box = new Box3().setFromObject(model.root);
       expect(Math.max(-box.min.x, box.max.x), v.id).toBeLessThan(4.2);
-      expect(Math.max(-box.min.z, box.max.z), v.id).toBeLessThan(3.6);
+      expect(box.max.z, v.id).toBeLessThan(3.6);
+      // The back runs into the rock's foot (benches), never further.
+      expect(-box.min.z, v.id).toBeLessThan(6.2);
     }
   });
 
