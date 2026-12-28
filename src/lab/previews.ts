@@ -45,6 +45,8 @@ import {
   BAGPIPER_VARIANTS,
   BANNER_BEARER_VARIANTS,
   SHIELD_LOOK_VARIANTS,
+  haulPose,
+  reach,
   type UnitLookModel,
 } from '../render/catalog/newUnits';
 import { STANCE_MARK_VARIANTS } from '../render/catalog/stanceMarks';
@@ -493,6 +495,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
           sledge.setLoad('wood');
           const worker = s.design.worker.build(s.teamColor);
           animateHuman(worker, { action: 'walk', walkPhase: 0.3, swing: 0, time: 1 });
+          haulPose(worker);
           holder.add(sledge.root, worker.root);
           return { root: holder, setLevel: (l) => sledge.setTier?.(l) };
         });
@@ -507,6 +510,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         if (i === 1) {
           const worker = s.design.worker.build(s.teamColor);
           animateHuman(worker, { action: 'walk', walkPhase: 0.3, swing: 0, time: 1 });
+          haulPose(worker);
           holder.add(worker.root);
         }
         holder.position.set((i - 1.5) * 1.6, 0, 0);
@@ -1008,9 +1012,16 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
             horse.root.position.set(side * 0.5, 0, cart.hitch + 0.45);
             holder.add(horse.root);
           } else {
+            // Inside the T, the crossbar across the waist in front, both hands on it, leaning into
+            // the pull, the axe put away (audit 2026-12-29: the bar ran through them and they
+            // walked axe in hand).
             const worker = s.design.worker.build(s.teamColor);
             animateHuman(worker, { action: 'walk', walkPhase: 0.3 + side * 0.25, swing: 0, time: 1 });
-            worker.root.position.set(side * 0.35, 0, cart.hitch);
+            worker.handTool.visible = false;
+            worker.joints.torso.rotation.x = 0.15;
+            reach(worker, 'l', [-0.16, -0.1, 0.3], [-1, -0.6, -0.2]);
+            reach(worker, 'r', [0.16, -0.1, 0.3], [1, -0.6, -0.2]);
+            worker.root.position.set(side * 0.38, 0, cart.hitch - 0.5);
             holder.add(worker.root);
           }
         }

@@ -87,11 +87,13 @@ function shelterLook(k: Kit, team: number): void {
   ] as const)
     k.cyl(0.07, h, LOGS[2], x, h / 2, z, undefined, 6);
   k.box(2.3, 0.07, 1.4, BARK, -0.4, 1.72, -0.8, [0.27, 0, 0]);
-  for (const [x, z] of [
-    [-1.0, -1.1],
-    [0.2, -0.6],
+  // Moss patches lying on the bark, following its slope (audit 2026-12-29: the lumps floated).
+  for (const [x, z, w] of [
+    [-1.0, -1.1, 0.5],
+    [0.15, -0.55, 0.4],
+    [-0.5, -0.35, 0.3],
   ] as const)
-    k.add(new SphereGeometry(0.18, 5, 3), MOSS, [x, 1.78, z], [0, 0, 0], 0.08);
+    k.box(w, 0.03, w * 0.7, MOSS, x, 1.72 - (z + 0.8) * Math.tan(0.27) + 0.05, z, [0.27, 0, 0]);
   k.box(1.6, 0.06, 0.45, PLANK, -0.4, 0.75, -1.0);
   for (const x of [-1.15, 0.35]) k.box(0.06, 0.75, 0.4, TIMBER_DARK, x, 0.37, -1.0);
   for (let i = 0; i < 6; i++) {
