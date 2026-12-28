@@ -1,8 +1,8 @@
 /**
  * Stances: how a soldier standing about meets enemies it sees. Hold Ground is the player's default
  * (user, 2026-12-28, after Defensive was tried as the default: "No: Hold Ground by default";
- * soldiers shouldn't run off after anything, "only attack when you tell them"): it never moves and
- * strikes only what is in reach. Computer sides keep Defensive, so their soldiers still answer an
+ * soldiers shouldn't run off after anything, "only attack when you tell them"; "hold ground does
+ * absolutely nothing"): it never moves and never fights by itself, even when hit. Computer sides keep Defensive, so their soldiers still answer an
  * attack. Researched at the War Tent: Defensive fights what comes near and walks
  * back to its spot once the fight is over or the chase runs past COMBAT.defendLeash; Aggressive
  * chases what it sees. Orders given directly (attack this, attack an area,

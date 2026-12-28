@@ -24,7 +24,9 @@ export type GoalFocus =
   /** A dock tab. */
   | { kind: 'tab'; tab: 'build' | 'research' | 'people' | 'rules' }
   /** The suggested spot for the town (ui/townSite.ts). */
-  | { kind: 'site' };
+  | { kind: 'site' }
+  /** Your building of this kind (selected, camera on it); the Build tab while there is none. */
+  | { kind: 'find'; building: BuildingKind };
 
 export interface Goal {
   text: string;

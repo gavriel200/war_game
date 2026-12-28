@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand } from './commands';
-import { COMBAT } from './config';
+import { COMBAT, UNIT_DEFS } from './config';
 import { distance } from './core/vec2';
 import { createTestWorld, runTicks, runUntil } from './testUtils';
 import { spawnUnit } from './world';
@@ -50,14 +50,16 @@ describe('stances', () => {
     expect(distance(u.pos, { x: 0, z: 0 })).toBeLessThan(0.5);
   });
 
-  it('on Hold Ground, a soldier that is hit fights back, then walks back to its spot', () => {
+  it('on Hold Ground, a soldier that is hit or has a foe in reach does nothing by itself', () => {
     const world = createTestWorld();
     world.players[0]!.defaultStance = PLAYER_DEFAULT_STANCE;
     const u = spawnUnit(world, 'clubman', 0, { x: 0, z: 0 });
-    const foe = spawnUnit(world, 'slinger', 1, { x: 6, z: 0 });
+    const foe = spawnUnit(world, 'clubman', 1, { x: 1.2, z: 0 });
     enqueueCommand(world, { type: 'attack', playerId: 1, unitIds: [foe.id], targetId: u.id });
-    runUntil(world, () => u.task.kind === 'attack', 20 * 10);
-    expect(u.task.kind).toBe('attack');
+    runUntil(world, () => u.hp < UNIT_DEFS.clubman.hp, 20 * 6);
+    runTicks(world, 20);
+    expect(u.task.kind).not.toBe('attack');
+    expect(distance(u.pos, { x: 0, z: 0 })).toBeLessThan(0.5);
   });
 
   it('Aggressive chases far; Defensive breaks off and walks back to its spot', () => {

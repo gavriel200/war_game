@@ -115,7 +115,7 @@ import { AmbientLife } from '../render/ambientLife';
 import { DayNight } from '../render/dayNight';
 import { PostRoutes } from '../render/postRoutes';
 import { firstSteps, type GoalFocus } from '../ui/goals';
-import { guideEntries, guideFacts, guideQuestions, suggestions } from '../ui/guide';
+import { firstTimeTips, guideEntries, guideFacts, guideQuestions, suggestions } from '../ui/guide';
 import { suggestTownSite } from '../ui/townSite';
 import type { HelpTab } from '../ui/helpPanel';
 import { saveWorld } from '../sim/save';
@@ -518,6 +518,8 @@ export class Game {
   private graphics: GraphicsQuality = 'high';
   private settings: PlayerSettings = loadSettings();
   private pausedBeforeMenu = false;
+  /** The welcome card is open: the game waits until it is closed. */
+  private welcomePause = false;
   private escFree = false;
   private frameStats = new FrameStats();
   /** Where the local player is under attack (minimap pulses, edge arrows). */
@@ -847,8 +849,16 @@ export class Game {
       this.townSite = first ? suggestTownSite(this.world, LOCAL_PLAYER, first.pos) : null;
       // Not on the very first launch: the New game page (your arms) comes first, and Begin starts
       // the game afresh, welcome card and all.
-      if (this.world.tick < secondsToTicks(5) && loadArms() !== null)
-        this.hud.showWelcome(this.townSite ? () => this.showGoal({ kind: 'site' }) : null);
+      if (this.world.tick < secondsToTicks(5) && loadArms() !== null) {
+        // The game waits while the welcome card is read (user, 2026-12-28).
+        const shown = this.hud.showWelcome(
+          this.townSite ? () => this.showGoal({ kind: 'site' }) : null,
+          () => {
+            this.loop.paused = false;
+          },
+        );
+        this.welcomePause = shown;
+      }
     }
     this.attackMarkerLook = design.attackMarker;
     this.hud.setAlertStyle(design.alertBanner.style);
@@ -889,6 +899,7 @@ export class Game {
       () => this.tick(),
       (alpha, dt) => this.frame(alpha, dt),
     );
+    if (this.welcomePause) this.loop.paused = true;
   }
 
   start(): void {
@@ -1043,6 +1054,7 @@ export class Game {
         entries: guideEntries(facts),
         questions: guideQuestions(facts),
       });
+      this.hud.showFirstTips(firstTimeTips(facts));
     }
     this.updateSiteMarker();
     advanceWind(dt);
@@ -2140,7 +2152,7 @@ export class Game {
     const sides = ['right', 'left', 'top'] as const;
     let n = 0;
     const fire = (): void => {
-      const what = ['Under attack!', 'Your wall is breached!', 'Under attack: losses!'][n % 3] ?? '';
+      const what = ['You are under attack!', 'Your wall is breached!', 'Under attack: losses!'][n % 3] ?? '';
       this.hud.alert(what, 'Follow the red arrow, or click it to go there', sides[n % 3]);
       n++;
     };
@@ -2207,7 +2219,7 @@ export class Game {
             ? 'Your wall is breached!'
             : a.kind === 'lost'
               ? 'Under attack: losses!'
-              : 'Under attack!';
+              : 'You are under attack!';
         const side = Math.abs(sx) > Math.abs(sy) ? (sx < 0 ? 'left' : 'right') : sy > 0 ? 'top' : 'bottom';
         this.hud.alert(what, 'Follow the red arrow, or click it to go there', side);
       }
@@ -2276,6 +2288,18 @@ export class Game {
       case 'build':
         this.hud.dock.show('build');
         return;
+      case 'find': {
+        const b = [...this.world.buildings.values()].find(
+          (x) => x.owner === LOCAL_PLAYER && x.kind === focus.building,
+        );
+        if (!b) {
+          this.hud.dock.show('build');
+          return;
+        }
+        this.selection.selectBuilding(b.id);
+        this.camera.flyTo(b.pos);
+        return;
+      }
       case 'idle':
         this.selectNextIdle();
         return;

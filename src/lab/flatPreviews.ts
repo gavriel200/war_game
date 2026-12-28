@@ -75,7 +75,7 @@ function mountWaitIcon(host: HTMLElement, id: string, theme: HudTheme): () => vo
 }
 
 const ALERT_LINES: readonly { title: string; side: AlertSide }[] = [
-  { title: 'Under attack!', side: 'right' },
+  { title: 'You are under attack!', side: 'right' },
   { title: 'Your wall is breached!', side: 'right' },
   { title: 'Under attack: losses!', side: 'right' },
 ];

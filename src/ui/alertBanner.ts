@@ -32,7 +32,9 @@ export function alertBannerNode(
     case 'ribbon':
       // User, 2026-12-28: "add a bit more details to make it nicer; I love the red edges of #4":
       // gold-trimmed cloth with folded tails, a fringe and a shield badge, over the red edge glow.
-      node.innerHTML = `<span class="banner-glow"></span><span class="banner-flag"><span class="banner-tail left"></span><span class="banner-cloth">${swords}<span class="banner-text"><b>${title}</b><small>${detail}</small></span>${swords}</span><span class="banner-tail right"></span><span class="banner-emblem">${SHIELD}</span></span>`;
+      // Only the call itself (user, 2026-12-28: "remove the follow the red arrow thing, just have
+      // you are under attack").
+      node.innerHTML = `<span class="banner-glow"></span><span class="banner-flag"><span class="banner-tail left"></span><span class="banner-cloth">${swords}<span class="banner-text"><b>${title}</b></span>${swords}</span><span class="banner-tail right"></span><span class="banner-emblem">${SHIELD}</span></span>`;
       break;
     case 'scroll':
       node.innerHTML = `<span class="banner-roll"></span><span class="banner-sheet"><span class="banner-horn">${HORN}</span><span class="banner-text"><b>${title}</b><small>${detail}</small></span></span><span class="banner-roll"></span>`;

@@ -15,7 +15,7 @@ import { storageCapacity, storedTotal } from '../sim/storage';
 import { isUnlocked } from '../sim/tech';
 import type { BuildingKind, PlayerId, ResourceType, UnitKind } from '../sim/types';
 import { hallLevel, type World } from '../sim/world';
-import type { Goal } from './goals';
+import type { Goal, GoalFocus } from './goals';
 
 /** What the town has and does, gathered once for every rule below. */
 export interface GuideFacts {
@@ -237,17 +237,32 @@ export interface GuideEntry {
   learned: boolean;
   /** How to reach it, while not learned. */
   hint: string;
+  /** Where it is done: the buildings and tabs it is about (user, 2026-12-28: "guide entries link
+   * to their research and buildings"). */
+  links: GuideLink[];
+}
+
+export interface GuideLink {
+  label: string;
+  focus: GoalFocus;
 }
 
 /** The Guide's entries, in the order a game meets them. */
 export function guideEntries(f: GuideFacts): GuideEntry[] {
-  const e = (id: string, title: string, learned: boolean, hint: string, body: string): GuideEntry => ({
-    id,
-    title,
-    body,
-    learned,
-    hint,
+  const e = (
+    id: string,
+    title: string,
+    learned: boolean,
+    hint: string,
+    body: string,
+    links: GuideLink[] = [],
+  ): GuideEntry => ({ id, title, body, learned, hint, links });
+  const find = (label: string, building: BuildingKind): GuideLink => ({
+    label,
+    focus: { kind: 'find', building },
   });
+  const research: GuideLink = { label: 'Research tab', focus: { kind: 'tab', tab: 'research' } };
+  const build: GuideLink = { label: 'Build tab', focus: { kind: 'tab', tab: 'build' } };
   return [
     e(
       'founding',
@@ -255,6 +270,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       true,
       '',
       'You start with one worker and a scout. Pick open, flat ground near trees and grey stone, place the <b>Town Hall</b> (Build tab, B), and bring it its wood. You found only one town, so choose well. If the hall falls, you lose.',
+      [find('Town Hall', 'townHall'), build],
     ),
     e(
       'wood',
@@ -262,6 +278,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       f.hall >= 1,
       'Found your town',
       'Wood builds almost everything at first. Workers carry it to a <b>store</b>; the hall keeps nothing. Put stores close to the work: shorter walks, more wood. A full store means wood is left lying on the ground.',
+      [find('A store', 'storehouse'), build],
     ),
     e(
       'people',
@@ -269,6 +286,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       (f.units.worker ?? 0) >= 3,
       'Train two more workers',
       'The hall trains workers. Press <kbd>.</kbd> to find someone idle, <kbd>P</kbd> for everyone by job. Hold <kbd>Ctrl</kbd> to see who is idle and what each building is doing.',
+      [{ label: 'Next idle person', focus: { kind: 'idle' } }, find('Town Hall', 'townHall')],
     ),
     e(
       'research',
@@ -276,6 +294,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       f.techs > 0 || f.studying + f.stalled > 0,
       'Start your first topic',
       'Each field is studied at its own building (the hall, the Woodcutters’ Hall, the Workers’ Guild…). Pay for a topic, then send <b>learners</b> inside: nobody goes by themselves, and more learners study faster.',
+      [research, find('Town Hall', 'townHall')],
     ),
     e(
       'builders',
@@ -283,6 +302,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       (f.units.builder ?? 0) > 0,
       "Build a Builder's Yard",
       'Builders bring the materials and raise sites and upgrades much faster than workers. Order an upgrade in a building’s panel, then send builders.',
+      [find("Builder's Yard", 'builderYard'), build],
     ),
     e(
       'stone',
@@ -290,6 +310,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       (f.units.miner ?? 0) > 0,
       'Retrain a miner at a Mining Workshop (hall II)',
       'Workers retrain as <b>miners</b> at a Mining Workshop near grey rock. Miners work stone and gold deposits and carry to a Stone or Gold Store. Gold pays for the dearest topics and buildings.',
+      [find('Mining Workshop', 'miningWorkshop'), build],
     ),
     e(
       'soldiers',
@@ -297,13 +318,15 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       f.soldiers > 0,
       'Train a soldier at a Training Yard',
       'Clubmen and spearmen come from the Training Yard; slingers and javelin men from the Throwing Range. Right-click an enemy to fight, <kbd>Z</kbd> to attack an area, <kbd>K</kbd>/<kbd>J</kbd> to guard or patrol. Hits from the side do 25 % more, from behind 50 %.',
+      [find('Training Yard', 'trainingYard'), find('Throwing Range', 'throwingRange')],
     ),
     e(
       'stances',
       'Stances',
       f.soldiers > 0,
       'Train a soldier',
-      'Your soldiers start on <b>Hold Ground</b>: they stay where they are and strike what comes into reach; if hit, they fight back and return. Stances (War Tent) adds <b>Defensive</b> (fight what comes near, come back) and <b>Aggressive</b> (chase what they see). <kbd>O</kbd> cycles; a mark at their feet shows a stance other than Hold Ground.',
+      'Your soldiers start on <b>Hold Ground</b>: they stay where they are and do nothing by themselves, even when hit, until you give an order. Stances (War Tent) adds <b>Defensive</b> (fight what comes near, come back) and <b>Aggressive</b> (chase what they see). <kbd>O</kbd> cycles; a mark at their feet shows a stance other than Hold Ground.',
+      [find('War Tent', 'warTent'), research],
     ),
     e(
       'raids',
@@ -311,6 +334,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       f.attacked || has(f, 'safeHouse') || f.minutes >= 30,
       'Play on: raids come later in the game',
       'Raiders come from the enemy village. A fight out of view raises an alert, a red mark on the minimap and an arrow at the screen edge (<kbd>Backspace</kbd> jumps there). The <b>bell</b> sends villagers to the hall and Safe Houses; the <b>war horn</b> (<kbd>C</kbd>) calls soldiers to arms.',
+      [find('Safe House', 'safeHouse'), find('Town Hall', 'townHall')],
     ),
     e(
       'tactics',
@@ -318,6 +342,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       has(f, 'warTent', false),
       'Build a War Tent',
       'Formations (<kbd>V</kbd> cycles, right-drag draws the front): Line first, then Column, Loose, Square and Wedge with War Tent levels. Skirmish lets throwers step back from melee.',
+      [find('War Tent', 'warTent'), research],
     ),
     e(
       'roads',
@@ -325,6 +350,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       f.roads > 0,
       'Lay a road',
       'Click each corner, right-click to lay the line. Dirt, then plank and paved roads after research. A better road over an old one costs half. <kbd>G</kbd> switches move orders between the fastest way (roads) and straight lines.',
+      [build, research],
     ),
     e(
       'walls',
@@ -332,6 +358,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       has(f, 'wallwright') || has(f, 'fence') || has(f, 'palisade'),
       "Build a Wallwright's Yard",
       'Fences, then palisades, wall-walks and stone walls, upgraded along their length; gates let your people through. Soldiers on a wall-walk or in a watchtower throw further from the height.',
+      [find("Wallwright's Yard", 'wallwright'), build],
     ),
     e(
       'horses',
@@ -339,6 +366,7 @@ export function guideEntries(f: GuideFacts): GuideEntry[] {
       has(f, 'ranch', false),
       'Build a Ranch',
       'A wrangler catches wild horses; they breed at the ranch. Soldiers and scouts ride out faster on them, and pack horses carry more.',
+      [find('Ranch', 'ranch'), research],
     ),
   ];
 }
@@ -383,7 +411,7 @@ export function guideQuestions(f: GuideFacts): GuideQuestion[] {
     },
     {
       q: 'My soldiers don’t fight back by themselves?',
-      a: 'They start on Hold Ground: they strike only what comes into reach (and fight back when hit). Research Stances at the War Tent for Defensive and Aggressive, then press O.',
+      a: 'They start on Hold Ground: they do nothing by themselves, even when hit, until you order them. Research Stances at the War Tent for Defensive and Aggressive, then press O.',
       now: f.soldiers > 0 && !f.stances ? 'Stances not researched yet' : null,
     },
     {
@@ -402,4 +430,39 @@ export function guideQuestions(f: GuideFacts): GuideQuestion[] {
       now: null,
     },
   ];
+}
+
+/** A tip shown once, the first time its moment comes (ui/helpPanel.ts keeps which were shown). */
+export interface FirstTip {
+  id: string;
+  text: string;
+}
+
+/**
+ * The first-time tips whose moment is now (user, 2026-12-28: tips the first time something
+ * happens, "a short notice once"). Each is shown once per browser, while Help for new players is on.
+ */
+export function firstTimeTips(f: GuideFacts): FirstTip[] {
+  const out: FirstTip[] = [];
+  const tip = (on: boolean, id: string, text: string): void => {
+    if (on) out.push({ id, text });
+  };
+  const full = (Object.keys(f.cap) as ResourceType[]).some((r) => f.cap[r] > 0 && f.stored[r] >= f.cap[r]);
+  tip(f.idle > 0 && f.minutes >= 1, 'idle', 'Someone is idle: press <kbd>.</kbd> to find them');
+  tip(full, 'full', 'A store is full: build another store or spend it');
+  tip(f.stalled > 0, 'learners', 'A topic is paid for but nobody studies it: send learners inside');
+  tip(f.techs > 0, 'firstTopic', 'Your first topic is learned: the Research tab shows what it opened');
+  tip(
+    f.raidIn !== null && f.raidIn <= 2,
+    'raid',
+    'Raiders are coming: train soldiers, ring the bell when they arrive',
+  );
+  tip(f.attacked, 'attacked', 'You are under attack: <kbd>Backspace</kbd> jumps to the fight');
+  tip(
+    f.soldiers > 0,
+    'soldier',
+    'Your first soldier: right-click an enemy to fight; it holds its ground until told',
+  );
+  tip(f.hall >= 2, 'hall2', 'Town Hall II: new buildings and topics are open in the Build and Research tabs');
+  return out;
 }

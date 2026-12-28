@@ -182,12 +182,9 @@ export function combatSystem(world: World): void {
       const foe =
         nearestEnemy(world, unit, sight) ??
         (task.kind === 'breach' ? undefined : nearestEnemyBuilding(world, unit, sight));
-      // Holding its ground, it takes on only people it can already reach (no walking to a building).
-      const target = foe ? world.units.get(foe.id) : undefined;
-      const inReach =
-        stanceOf(world, unit) !== 'hold' ||
-        task.kind !== 'idle' ||
-        (target !== undefined && gap(unit, target) <= reachAgainst(world, unit, target) + COMBAT.meleeSlack);
+      // Holding its ground, it does nothing by itself (user, 2026-12-28: "hold ground does
+      // absolutely nothing"): it fights only when told to.
+      const inReach = stanceOf(world, unit) !== 'hold' || task.kind !== 'idle';
       if (foe && inReach) {
         // Marching on afterwards; or by its stance (stances.ts): back to its spot, or standing.
         const e = engage(world, unit, task, foe.id);
@@ -335,21 +332,11 @@ function strike(world: World, unit: Unit, target: Unit, d: number): void {
     at: hit ? { ...target.pos } : missSpot(world, unit, target),
     flight: thrown ? distance(unit.pos, target.pos) / COMBAT.missileSpeed : 0,
   });
-  // A soldier that's hit (and isn't already fighting) turns on whoever hit it. One holding its
-  // ground answers as a Defensive one would (user, 2026-12-28: "do attack, but show you are being
-  // attacked"; Hold Ground is only the first stance): it fights back, breaks off a long chase and
-  // walks back to its spot. The alerts show the fight (ui/alerts.ts).
-  if (
-    fights(target) &&
-    target.task.kind === 'idle' &&
-    stanceOf(world, target) === 'hold' &&
-    !isInside(target)
-  ) {
-    const e = engage(world, target, target.task, unit.id, 'defensive');
-    target.resume = e.after;
-    target.task = e.attack;
-    target.path = null;
-  } else if (fights(target) && target.task.kind !== 'attack' && !isInside(target)) {
+  // A soldier that's hit (and isn't already fighting) turns on whoever hit it, unless it is
+  // holding its ground: then it stands and takes it until told otherwise (user, 2026-12-28: "hold
+  // ground does absolutely nothing"); the alerts tell the player it is under attack (ui/alerts.ts).
+  const holds = stanceOf(world, target) === 'hold' && target.task.kind !== 'attackMove';
+  if (!holds && fights(target) && target.task.kind !== 'attack' && !isInside(target)) {
     target.resume = keepsAfterFight(target.task) ? target.task : null;
     target.task = { kind: 'attack', targetId: unit.id };
     target.path = null;

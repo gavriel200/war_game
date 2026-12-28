@@ -37,11 +37,16 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Tutorial and help (2026-12-28): First steps go on as Next (suggestions from the town's
       state), welcome card and suggested town spot when founding, Help (F1): What next, Guide
       (learned as the town grows, "New" marks), Questions answered from your town, Notes, Controls
+- [x] Answers of 2026-12-28 (second): Hold Ground does nothing by itself, even when hit; the ribbon
+      says only "You are under attack!"; the welcome card pauses; Help: links to buildings and
+      tabs, a search box; first-time tips; a "Help for new players" setting
+- [ ] Help: short how-to moments (like the lab's) in the Guide (user picked it; later)
 - [ ] Banner bearer (one per War Tent level, +10 % hits round them) and bagpiper (+10 % speed round
       them): new units, looks in the lab first
 - [ ] Shields: shield-carrying spearmen and clubmen as another choice (dearer, slower to train);
-      plain ones keep a little more attack or a little less health
-- [ ] Special-order keys: think through with groups (Ctrl + numbers is taken)
+      plain ones walk faster, have less health and cost less (user, 2026-12-28; numbers asked)
+- [ ] Special orders: no hotkeys for now, chosen from a menu for the selected units (user,
+      2026-12-28; where the menu goes is asked)
 - [ ] Heroes: one lord per town at the War Tent; pick one of three abilities (War horn, Standard,
       Cleave, Field dressing, Terror, Eagle eye, Volley call, Spurs); levels from fighting, then
       sent to learn; lab kit of looks
@@ -97,7 +102,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       declaring war, sad, happy, thinking, yes, no (try both 3D and SVG in the lab and let the user pick)
 - [ ] Later: ships (user, 2026-12-27): built on land and dragged to water, or at a shipyard on the
       water; rivers have a current (rowing upriver slower), also for dug rivers (questions out)
-- [ ] Later: declared battles (a place and time agreed through diplomacy; questions out)
+- [ ] Later: declared battles (a place and time agreed through diplomacy; any open field big
+      enough, the one who proposes picks it)
 - [ ] Later: seasons (look first), events (merchants, refugees, harvests, plague: all wanted)
 - [ ] Later: unit replies: a demo of each kind (text, browser voice, mumble, recorded) where you
       order a unit and hear it, to choose from; funny lines at random; each unit kind its own

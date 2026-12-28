@@ -2242,11 +2242,9 @@
     },
     "alertBanner": {
       "selected": "ribbon",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "ribbon": "remove the follow the red arrow thing just have you are under attack"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-28T19:51:10.508Z",
@@ -2256,9 +2254,19 @@
             "ribbon": "but add abit more details there to make it nicer - also i do love the red edges on the #4"
           },
           "resolution": "War Ribbon: gold-trimmed cloth, folded tails, a fringe and a shield badge, over the red screen edges of Red Edges"
+        },
+        {
+          "at": "2026-12-28T21:47:50.420Z",
+          "selected": "ribbon",
+          "notes": "",
+          "variantNotes": {
+            "ribbon": "remove the follow the red arrow thing just have you are under attack"
+          },
+          "resolution": "War Ribbon now says only: You are under attack! (no line about the red arrow)"
         }
       ],
-      "updatedAt": "2026-12-28T21:31:07.990Z"
+      "updatedAt": "2026-12-28T21:47:50.420Z",
+      "changeSummary": "War Ribbon now says only: You are under attack! (no line about the red arrow)"
     },
     "waitIcon": {
       "selected": "sleepy-z",
@@ -2279,5 +2287,5 @@
       "updatedAt": "2026-12-28T21:31:26.267Z"
     }
   },
-  "updatedAt": "2026-12-28T21:31:41.772Z"
+  "updatedAt": "2026-12-28T21:47:50.421Z"
 }
