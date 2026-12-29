@@ -294,11 +294,20 @@
     },
     "fences": {
       "selected": "stake-palisade",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-11-16T21:46:31.793Z"
+      "history": [
+        {
+          "at": "2026-12-29T07:21:37.036Z",
+          "selected": "stake-palisade",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Model audit: the stake palisade gets a second binding rail and a rope lashing round the stakes near the top"
+        }
+      ],
+      "updatedAt": "2026-12-29T07:21:37.036Z",
+      "changeSummary": "Model audit: the stake palisade gets a second binding rail and a rope lashing round the stakes near the top"
     },
     "workshop": {
       "selected": "prospectors-camp",
@@ -561,7 +570,7 @@
     },
     "forester": {
       "selected": "nursery-grove-roomy",
-      "status": "final",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -612,9 +621,17 @@
             "nursery-grove": "to crapped make it abit bigger"
           },
           "resolution": "Nursery Grove bigger: Roomy (everything 1.5x, people their size) and Garden Rows (the pick's stations on a bigger yard with seedling rows along the sides)"
+        },
+        {
+          "at": "2026-12-29T07:21:34.260Z",
+          "selected": "nursery-grove-roomy",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Model audit: the moss lumps floated above the slanted bark roof; now flat moss patches lying on the roof"
         }
       ],
-      "updatedAt": "2026-12-26T09:06:17.394Z"
+      "changeSummary": "Model audit: the moss lumps floated above the slanted bark roof; now flat moss patches lying on the roof",
+      "updatedAt": "2026-12-29T07:21:34.260Z"
     },
     "trenches": {
       "selected": "wattle-soft",
@@ -975,7 +992,7 @@
     },
     "sledge": {
       "selected": "sledges-to-handcart",
-      "status": "closed",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -985,9 +1002,17 @@
           "notes": "ok the sledg should have evolutoin as well with reasurch starting with #2 and then #3 and then one with weeles",
           "variantNotes": {},
           "resolution": "Sledges now improve with research: Sledges (I, the travois #2), Box Sledges (II, the box sledge #3, carries 17), Wheeled Carts (III, carries 20). Three new options for the wheeled cart: a handcart, a plank-wheel cart, a spoked cart. Pick one."
+        },
+        {
+          "at": "2026-12-29T07:21:36.386Z",
+          "selected": "sledges-to-handcart",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Model audit: haulers no longer walk axe raised - the tool hangs on the belt and both hands hold the rope / crossbar behind (lab and in the game)"
         }
       ],
-      "updatedAt": "2026-11-22T11:06:18.156Z"
+      "changeSummary": "Model audit: haulers no longer walk axe raised - the tool hangs on the belt and both hands hold the rope / crossbar behind (lab and in the game)",
+      "updatedAt": "2026-12-29T07:21:36.386Z"
     },
     "horse": {
       "selected": "rounded-cob",
@@ -1498,7 +1523,7 @@
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
-      "status": "final",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1508,9 +1533,17 @@
           "notes": "each one would have diff color but and while it doesnt fly it sits on the arm but also improve the model of the bird it looks like shit now",
           "variantNotes": {},
           "resolution": "Round 2: 4 new detailed birds (Falcon, Harris's Hawk, Gyrfalcon, Red-tailed Buzzard): hooked beak, eyes, feathered wings and tail, legs with talons and a team jess. Each scout's hawk wears its own plumage (3-4 coats per look), and after Falconry it sits on the scout's left fist when not flying"
+        },
+        {
+          "at": "2026-12-29T07:21:35.044Z",
+          "selected": "red-tailed-buzzard",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Model audit: perched pose fixed - head level looking ahead (not tipped back like an owl), talons straight down, wings folded down the flank to the tail, slimmer chest, smaller face marks"
         }
       ],
-      "updatedAt": "2026-12-21T20:53:03.106Z"
+      "changeSummary": "Model audit: perched pose fixed - head level looking ahead (not tipped back like an owl), talons straight down, wings folded down the flank to the tail, slimmer chest, smaller face marks",
+      "updatedAt": "2026-12-29T07:21:35.044Z"
     },
     "wallwright": {
       "selected": "proving-ground",
@@ -2185,7 +2218,7 @@
     },
     "cart": {
       "selected": "freight-wagon",
-      "status": "final",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2202,9 +2235,17 @@
           "notes": "dont like the front part also make sure the pull stuff is connected to the cart",
           "variantNotes": {},
           "resolution": "Freight Wagon: the front bench and canopy removed; every cart's pole or shafts now bolted under the bed's front with an iron plate so it joins the cart"
+        },
+        {
+          "at": "2026-12-29T07:21:35.753Z",
+          "selected": "freight-wagon",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Model audit: the pullers now stand at the crossbar with both hands on it, leaning into the pull, axes put away (your note: make sure the pull stuff is connected)"
         }
       ],
-      "updatedAt": "2026-12-27T21:08:44.246Z"
+      "changeSummary": "Model audit: the pullers now stand at the crossbar with both hands on it, leaning into the pull, axes put away (your note: make sure the pull stuff is connected)",
+      "updatedAt": "2026-12-29T07:21:35.753Z"
     },
     "stanceMark": {
       "selected": "ring-tint",
@@ -2380,9 +2421,9 @@
           "resolution": "Shields hang steady before the body with the hand on the grip behind the boss (no clipping, no hands through); weapons over the rim; each soldier's shield gets one of eight simple designs at random; the Tall Board option is gone; guard, strike and walk shown"
         }
       ],
-      "updatedAt": "2026-12-28T23:09:35.035Z",
-      "changeSummary": "Shields hang steady before the body with the hand on the grip behind the boss (no clipping, no hands through); weapons over the rim; each soldier's shield gets one of eight simple designs at random; the Tall Board option is gone; guard, strike and walk shown"
+      "changeSummary": "Shields hang steady before the body with the hand on the grip behind the boss (no clipping, no hands through); weapons over the rim; each soldier's shield gets one of eight simple designs at random; the Tall Board option is gone; guard, strike and walk shown",
+      "updatedAt": "2026-12-28T23:09:35.035Z"
     }
   },
-  "updatedAt": "2026-12-28T23:09:35.035Z"
+  "updatedAt": "2026-12-29T07:21:37.037Z"
 }
