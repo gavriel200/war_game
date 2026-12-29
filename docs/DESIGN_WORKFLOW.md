@@ -41,6 +41,8 @@ in `history` with Claude's `resolution`.
 - **Before an option reaches the lab, check it against [art/LAB_LESSONS.md](art/LAB_LESSONS.md)**
   (every note the user has written, as rules). When `/design-review` archives notes that teach
   something new, add it there.
+- **Any change to an existing look goes back to the lab for review** (user, 2026-12-29), even an
+  unasked fix: `npm run design -- resolve <category> "<what changed>"` marks it "Needs your review".
 - `id` is stable forever (it's stored in choices.json). Never rename or reuse.
 - When the user approved a pick but asks for changes ("more detail"), add
   refined versions as the next round and leave their choices.json alone; the

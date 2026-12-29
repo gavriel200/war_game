@@ -21,6 +21,9 @@ the user approved were kept as they are.
 | Palisade (Stake Palisade)                            | Bare stakes, nothing binding them (lab rule: more detail)                                                                       | A second binding rail behind and a rope lashing round the stakes near the top                                                           |
 | Quarry (Masons' Lodge, all yards)                    | Floating floor edges and benches on slopes; a sledge ramp 0.9 m thick (lab note)                                                | Earth skirt under the floor, benches into the ground, a thin plank ramp (done earlier the same night)                                   |
 
+Each changed model is marked **Needs your review** in the lab (Forester, Hawk, Cart, Sledges,
+Fences; the Quarry already was).
+
 ## Checked and fine
 
 Town hall and its levels, storehouse and its levels, mining workshop, scriptorium, watchtower,
