@@ -43,17 +43,17 @@ Research (plan, questions and lab icons first):
 
 Lab notes:
 
-- [ ] Fences: show the levels clearly (levels, not options)
-- [ ] Sledges, Cart, Hawk: show them moving (hauling; the hawk taking off, landing, carried
+- [x] Fences: show the levels clearly (levels, not options)
+- [x] Sledges, Cart, Hawk: show them moving (hauling; the hawk taking off, landing, carried
       while walking); the hawk sits further out to the side of the hand
-- [ ] Quarry: parts still float; set it deeper into the mountain and make it longer if needed
-- [ ] Archer: take an arrow from the quiver before shooting; a bowstring that moves (or none);
+- [x] Quarry: parts still float; set it deeper into the mountain and make it longer if needed
+- [x] Archer: take an arrow from the quiver before shooting; a bowstring that moves (or none);
       smooth changes between actions
-- [ ] Banner Bearer: only stand and walk
-- [ ] Bagpiper (Clan Piper): legs clip through the kilt; a little more color; the plaid goes
+- [x] Banner Bearer: only stand and walk
+- [x] Bagpiper (Clan Piper): legs clip through the kilt; a little more color; the plaid goes
       over the shoulder and round the back; paint colors on the body instead of extra blocks;
       check clothes from several angles (all people)
-- [ ] Shield Carriers: more shield shapes (ellipse, square, tall rectangle); livelier
+- [x] Shield Carriers: more shield shapes (ellipse, square, tall rectangle); livelier
       actions, a better strike; nothing clips
 
 ## Now: the user's notes of 2026-12-26, seventh message (big systems: plan in [CIV_SCALE.md](CIV_SCALE.md))

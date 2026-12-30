@@ -15,17 +15,23 @@
  */
 import {
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
   CylinderGeometry,
+  Float32BufferAttribute,
   Group,
   Matrix4,
   Mesh,
   type Object3D,
+  PlaneGeometry,
   Quaternion,
   SphereGeometry,
   TorusGeometry,
   Vector3,
 } from 'three';
 import { flatMaterial, part } from '../models/modelKit';
+import { PAINTED_FLAT } from '../models/geometryKit';
 import { animateHuman } from '../models/humanAnimation';
 import { DEFAULT_PROPORTIONS, type HumanModel, type HumanTool } from '../models/humanRig';
 import type { Outfit } from '../models/humanBody';
@@ -727,53 +733,156 @@ export const BANNER_BEARER_VARIANTS: readonly UnitLookVariant[] = [
 
 // ---------------------------------------------------------------- bagpiper
 
-/** A pleated kilt on the hips in a tartan (`base` with `lines` crossing it), a sporran in front. */
-function kilt(m: HumanModel, base: number, lines: number, accent: number): void {
-  const g = new Group();
-  g.position.y = -0.04;
-  // Snug at the waist, flaring a little to just above the knee.
-  part(new CylinderGeometry(0.15, 0.185, 0.36, 16, 1, true), base, 0, -0.15, 0, g);
-  part(new CylinderGeometry(0.15, 0.15, 0.04, 16), base, 0, 0.02, 0, g);
-  // Tartan: thin bands round it and a few fine lines down the pleats.
-  for (const [y, c] of [
-    [-0.04, lines],
-    [-0.16, accent],
-    [-0.26, lines],
-  ] as const) {
-    const r = 0.152 + ((0.03 - y) / 0.36) * 0.033;
-    part(new CylinderGeometry(r, r + 0.002, 0.014, 16, 1, true), c, 0, y, 0, g);
-  }
-  for (let i = 0; i < 16; i += 2) {
-    const a = (i / 16) * Math.PI * 2;
-    part(
-      new BoxGeometry(0.006, 0.34, 0.004),
-      i % 4 === 0 ? accent : lines,
-      Math.sin(a) * 0.17,
-      -0.15,
-      Math.cos(a) * 0.17,
-      g,
-      {
-        rotation: [0.09 * Math.cos(a), a, -0.09 * Math.sin(a)],
-      },
-    );
-  }
-  // The sporran: a pouch on a chain in front.
-  part(new BoxGeometry(0.13, 0.15, 0.04), LEATHER_DARK, 0, -0.1, 0.2, g);
-  part(new SphereGeometry(0.02, 6, 4), STEEL, 0, -0.05, 0.225, g);
-  for (const x of [-0.04, 0, 0.04])
-    part(new CylinderGeometry(0.008, 0.008, 0.08, 4), CLOTH_LIGHT, x, -0.2, 0.22, g);
-  m.joints.hips.add(g);
+/** A tartan: `base` cloth, thin dark `lines` and wider `accent` stripes (often the team's). */
+interface Tartan {
+  readonly base: number;
+  readonly lines: number;
+  readonly accent: number;
 }
 
-/** A plaid over the left shoulder and across the chest to the right hip, in the kilt's tartan. */
-function plaid(m: HumanModel, base: number, lines: number): void {
+const tartanColor = new Color();
+
+/**
+ * The tartan painted onto a flat panel `w` × `h` (u across, v down, in metres along the cloth),
+ * face by face, so the stripes are part of the cloth instead of extra blocks laid on it (lab note,
+ * 2026-12-30: "you could also just paint parts of the figure instead of creating every colour as
+ * another block").
+ */
+function tartanPanel(w: number, h: number, t: Tartan, u0 = 0): BufferGeometry {
+  const g = new BoxGeometry(w, h, 0.012, 6, 16, 1).toNonIndexed();
+  const pos = g.getAttribute('position');
+  const colors = new Float32Array(pos.count * 3);
+  for (let f = 0; f < pos.count; f += 3) {
+    let x = 0;
+    let y = 0;
+    for (let k = 0; k < 3; k++) {
+      x += pos.getX(f + k) / 3;
+      y += pos.getY(f + k) / 3;
+    }
+    const u = (u0 + x + w / 2) % 0.12;
+    const v = (h / 2 - y) % 0.12;
+    // Mostly the base cloth (lab note: "show colour a bit more, not too much"): a thin accent
+    // stripe each way and dark lines.
+    const c =
+      (u > 0.03 && u < 0.042) || (v > 0.03 && v < 0.042)
+        ? t.accent
+        : u < 0.01 || v < 0.01 || (u > 0.075 && u < 0.085) || (v > 0.075 && v < 0.085)
+          ? t.lines
+          : t.base;
+    tartanColor.setHex(c);
+    for (let k = 0; k < 3; k++) colors.set([tartanColor.r, tartanColor.g, tartanColor.b], (f + k) * 3);
+  }
+  g.setAttribute('color', new BufferAttribute(colors, 3));
+  return g;
+}
+
+/** A kilt's pleats: each hangs from the waist and swings with the thigh on its side. */
+interface Kilt {
+  readonly pleats: readonly { pivot: Group; side: number }[];
+}
+
+const PLEATS = 14;
+
+/**
+ * A pleated kilt in a tartan, a sporran in front. Its pleats hang from the waist on their own
+ * pivots and each frame swing with the thigh on their side (`swingKilt`), so the legs never pass
+ * through it (lab note, 2026-12-30: "the legs clip through the dress").
+ */
+function kilt(m: HumanModel, t: Tartan): Kilt {
   const g = new Group();
-  part(new BoxGeometry(0.13, 0.62, 0.03), base, 0.0, 0.0, 0.135, g, { rotation: [0, 0, -0.62] });
-  part(new BoxGeometry(0.02, 0.62, 0.032), lines, 0.0, 0.0, 0.137, g, { rotation: [0, 0, -0.62] });
-  // Over the left shoulder, lying on it (not standing up beside the head).
-  part(new BoxGeometry(0.12, 0.04, 0.2), base, -0.15, 0.2, 0.0, g, { rotation: [0, 0, 0.35] });
-  part(new SphereGeometry(0.028, 6, 4), GOLD, -0.11, 0.17, 0.12, g);
+  g.position.y = -0.04;
+  part(new CylinderGeometry(0.15, 0.15, 0.04, 16), t.base, 0, 0.02, 0, g);
+  const pleats: { pivot: Group; side: number }[] = [];
+  const width = ((2 * Math.PI * 0.18) / PLEATS) * 1.1;
+  for (let i = 0; i < PLEATS; i++) {
+    const a = ((i + 0.5) / PLEATS) * Math.PI * 2;
+    // Swung about the waist's own side-to-side axis, like the thigh it follows.
+    const swing = new Group();
+    const pv = new Group();
+    pv.position.set(Math.sin(a) * 0.155, 0, Math.cos(a) * 0.155);
+    pv.rotation.y = a;
+    const cloth = new Mesh(tartanPanel(width, 0.38, t, i * width), PAINTED_FLAT);
+    // Hanging from the waist, flared a little outward.
+    cloth.position.set(0, -0.19, 0.022);
+    cloth.rotation.x = 0.17;
+    cloth.castShadow = true;
+    pv.add(cloth);
+    swing.add(pv);
+    g.add(swing);
+    // Left of the body is -x (the left hip).
+    pleats.push({ pivot: swing, side: Math.sin(a) });
+  }
+  // The sporran: a pouch on a chain in front, over the pleats.
+  part(new BoxGeometry(0.13, 0.15, 0.04), LEATHER_DARK, 0, -0.1, 0.205, g);
+  part(new SphereGeometry(0.02, 6, 4), STEEL, 0, -0.05, 0.23, g);
+  for (const x of [-0.04, 0, 0.04])
+    part(new CylinderGeometry(0.008, 0.008, 0.08, 4), CLOTH_LIGHT, x, -0.2, 0.225, g);
+  m.joints.hips.add(g);
+  return { pleats };
+}
+
+/** Swings each pleat with its side's thigh (the middle ones with both), after the legs are posed. */
+function swingKilt(m: HumanModel, k: Kilt): void {
+  const l = m.joints.lHip.rotation.x;
+  const r = m.joints.rHip.rotation.x;
+  for (const p of k.pleats) {
+    const w = Math.max(-1, Math.min(1, p.side * 2.2));
+    // The side's thigh, blended to both in the middle.
+    p.pivot.rotation.x = (((l + r) / 2) * (1 - Math.abs(w)) + (w < 0 ? l : r) * Math.abs(w)) * 0.95;
+  }
+}
+
+const tmpA = new Vector3();
+const tmpB = new Vector3();
+const tmpN = new Vector3();
+const tmpX = new Vector3();
+const basis = new Matrix4();
+
+/**
+ * The plaid: a band of the kilt's tartan over the left shoulder, down across the chest to the
+ * right hip, and the same way round the back (lab note, 2026-12-30: "the shirt [plaid] should go
+ * around the shoulder and back"), pinned with a gold brooch at the shoulder.
+ */
+function plaid(m: HumanModel, t: Tartan): void {
+  const g = new Group();
+  const over: V3 = [-0.12, 0.235, 0];
+  const front: V3[] = [over, [-0.06, 0.13, 0.13], [0.04, -0.03, 0.145], [0.13, -0.24, 0.12]];
+  const back: V3[] = [over, [-0.06, 0.13, -0.125], [0.04, -0.03, -0.14], [0.13, -0.24, -0.115]];
+  let u = 0;
+  for (const path of [front, back])
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1];
+      const b = path[i];
+      if (!a || !b) continue;
+      tmpA.set(...a);
+      tmpB.set(...b);
+      const len = tmpA.distanceTo(tmpB);
+      const along = tmpB.clone().sub(tmpA).normalize();
+      // Lying on the body: the band's face points out from the chest's middle line.
+      tmpN.set((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2).normalize();
+      tmpX.crossVectors(along, tmpN).normalize();
+      tmpN.crossVectors(tmpX, along).normalize();
+      basis.makeBasis(tmpX, along, tmpN);
+      const seg = new Mesh(tartanPanel(0.13, len + 0.03, t, u), PAINTED_FLAT);
+      seg.quaternion.setFromRotationMatrix(basis);
+      seg.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+      seg.castShadow = true;
+      g.add(seg);
+      u += 0.05;
+    }
+  // Over the shoulder itself, lying on it.
+  part(new BoxGeometry(0.13, 0.035, 0.27), t.base, over[0] - 0.01, over[1] - 0.005, 0, g, {
+    rotation: [0, 0, 0.3],
+  });
+  part(new SphereGeometry(0.028, 6, 4), GOLD, -0.09, 0.16, 0.135, g);
   m.joints.chest.add(g);
+}
+
+/** Garter flashes in the team's colour at the top of each hose (a touch more colour). */
+function flashes(m: HumanModel, color: number): void {
+  for (const knee of [m.joints.lKnee, m.joints.rKnee])
+    for (const x of [-0.03, 0.03])
+      part(new BoxGeometry(0.025, 0.07, 0.01), color, x, -0.08, 0.065, knee, { rotation: [0, 0, x * 4] });
 }
 
 interface Pipes {
@@ -851,8 +960,9 @@ const PIPER_ACTIONS = [
  * Playing: both hands on the chanter, still (lab note: not "doing 67 with their hands"), only the
  * fingers' small work and the bag swelling with each breath as the arm squeezes it.
  */
-function piperPose(m: HumanModel, p: Pipes, time: number, action: string): void {
+function piperPose(m: HumanModel, p: Pipes, k: Kilt, time: number, action: string): void {
   stand(m, time, action === 'march', 0.2);
+  swingKilt(m, k);
   const breath = (time * 0.55) % 1;
   const s = breath < 0.35 ? 1 + breath * 0.18 : 1.063 - (breath - 0.35) * 0.097;
   p.bag.scale.setScalar(s);
@@ -882,10 +992,11 @@ function piper(
   return (team: number): UnitLookModel => {
     const m = dressed(outfit(team));
     const t = tartan(team);
-    kilt(m, t.base, t.lines, t.accent);
-    if (sash) plaid(m, t.base, t.lines);
+    const k = kilt(m, t);
+    if (sash) plaid(m, t);
+    flashes(m, team);
     const p = pipes(m, bag(team), t.accent, drones);
-    return { human: m, actions: PIPER_ACTIONS, pose: (time, action) => piperPose(m, p, time, action) };
+    return { human: m, actions: PIPER_ACTIONS, pose: (time, action) => piperPose(m, p, k, time, action) };
   };
 }
 
@@ -971,7 +1082,21 @@ export const BAGPIPER_VARIANTS: readonly UnitLookVariant[] = [
 
 // ---------------------------------------------------------------- shield carriers
 
-type ShieldShape = 'bigRound' | 'oval' | 'heater';
+/**
+ * The shield's outline (lab note, 2026-12-30: "more variants of shield shape, not only the prints:
+ * longer circle like an ellipse, square, and long square").
+ */
+type ShieldShape = 'bigRound' | 'oval' | 'heater' | 'ellipse' | 'square' | 'tower';
+
+/** Half width and half height of each shape's face (m). */
+const SHIELD_SIZE: Record<ShieldShape, { rx: number; ry: number }> = {
+  bigRound: { rx: 0.3, ry: 0.3 },
+  oval: { rx: 0.24, ry: 0.36 },
+  heater: { rx: 0.24, ry: 0.3 },
+  ellipse: { rx: 0.2, ry: 0.42 },
+  square: { rx: 0.27, ry: 0.27 },
+  tower: { rx: 0.2, ry: 0.44 },
+};
 
 /** The simple painted designs a shield can have (picked at random per soldier). */
 export const SHIELD_DESIGNS = [
@@ -992,143 +1117,257 @@ export function shieldDesign(seed: number): ShieldDesign {
   return SHIELD_DESIGNS[i] ?? 'plain';
 }
 
-/** Paints `design` on a round face of radius `r` (in the face's x–z plane, just over y = 0). */
-function paintRound(g: Group, r: number, design: ShieldDesign, team: number, light: number): void {
-  const y = 0.018;
-  const disc = (color: number, start: number, len: number, lift: number): void => {
-    part(new CylinderGeometry(r * 0.97, r * 0.97, 0.004, 18, 1, false, start, len), color, 0, y + lift, 0, g);
-  };
-  const band = (w: number, rot: number, color: number): void => {
-    part(new BoxGeometry(w, 0.004, r * 1.9), color, 0, y + 0.004, 0, g, { rotation: [0, rot, 0] });
-  };
+/** Whether (u, v), each -1..1 across the face, is inside the shape's outline. */
+function insideShield(shape: ShieldShape, u: number, v: number): boolean {
+  switch (shape) {
+    case 'bigRound':
+    case 'oval':
+    case 'ellipse':
+      return u * u + v * v <= 1;
+    case 'heater':
+      // A square top and a pointed foot: below the middle the sides curve in to the point.
+      return v >= -0.1
+        ? Math.abs(u) <= 1
+        : Math.abs(u) <= Math.sqrt(Math.max(0, 1 - ((-0.1 - v) / 0.9) ** 2));
+    case 'square':
+    case 'tower':
+      return Math.abs(u) <= 1 && Math.abs(v) <= 1;
+  }
+}
+
+/** The outline as points (u, v, -1..1) going round, for the rim. */
+function shieldOutline(shape: ShieldShape): [number, number][] {
+  const out: [number, number][] = [];
+  if (shape === 'square' || shape === 'tower') {
+    for (const [u, v] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const)
+      out.push([u, v]);
+    return out;
+  }
+  const n = 28;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    let u = Math.cos(a);
+    let v = Math.sin(a);
+    if (shape === 'heater') {
+      if (v >= -0.1) {
+        // The top half: straight sides and top.
+        const k = Math.max(Math.abs(u), Math.abs(v));
+        u /= k;
+        v /= k;
+      } else {
+        u =
+          Math.sign(u) * Math.sqrt(Math.max(0, 1 - ((-0.1 - v) / 0.9) ** 2)) * Math.min(1, Math.abs(u) * 1.6);
+      }
+    }
+    out.push([u, v]);
+  }
+  return out;
+}
+
+/** The design's colour at (u, v) on the face: `light` (cream) or the team's. */
+function designAt(design: ShieldDesign, u: number, v: number): boolean {
   switch (design) {
     case 'plain':
-      break;
+      return false;
     case 'halves':
-      disc(light, 0, Math.PI, 0.002);
-      break;
+      return u > 0;
     case 'quarters':
-      disc(light, 0, Math.PI / 2, 0.002);
-      disc(light, Math.PI, Math.PI / 2, 0.002);
-      break;
+      return u > 0 === v > 0;
     case 'band':
-      band(r * 0.45, Math.PI / 2, light);
-      break;
+      return Math.abs(v) < 0.22;
     case 'cross':
-      band(r * 0.32, 0, light);
-      band(r * 0.32, Math.PI / 2, light);
-      break;
+      return Math.abs(u) < 0.15 || Math.abs(v - 0.1) < 0.13;
     case 'saltire':
-      band(r * 0.28, Math.PI / 4, light);
-      band(r * 0.28, -Math.PI / 4, light);
-      break;
-    case 'ring':
-      part(new TorusGeometry(r * 0.6, r * 0.08, 4, 20), light, 0, y + 0.004, 0, g, {
-        rotation: [Math.PI / 2, 0, 0],
-      });
-      break;
+      return Math.abs(u - v) < 0.22 || Math.abs(u + v) < 0.22;
+    case 'ring': {
+      const r = Math.sqrt(u * u + v * v);
+      return r > 0.5 && r < 0.68;
+    }
     case 'pale':
-      band(r * 0.4, 0, light);
-      break;
+      return Math.abs(u) < 0.2;
   }
-  void team;
+}
+
+const faceColor = new Color();
+
+/**
+ * The shield's face painted with its design (one flat grid, coloured face by face, cut to the
+ * outline; lab note: "paint parts instead of creating every colour as another block"), in the
+ * x–y plane facing +z.
+ */
+function paintedFace(shape: ShieldShape, design: ShieldDesign, field: number, light: number): BufferGeometry {
+  const { rx, ry } = SHIELD_SIZE[shape];
+  const n = 30;
+  const g = new PlaneGeometry(rx * 2, ry * 2, n, Math.round(n * (ry / rx))).toNonIndexed();
+  const pos = g.getAttribute('position');
+  const keep: number[] = [];
+  const colors: number[] = [];
+  for (let f = 0; f < pos.count; f += 3) {
+    let x = 0;
+    let y = 0;
+    for (let k = 0; k < 3; k++) {
+      x += pos.getX(f + k) / 3;
+      y += pos.getY(f + k) / 3;
+    }
+    const u = x / rx;
+    const v = y / ry;
+    if (!insideShield(shape, u, v)) continue;
+    faceColor.setHex(designAt(design, u, v) ? light : field);
+    for (let k = 0; k < 3; k++) {
+      keep.push(pos.getX(f + k), pos.getY(f + k), 0);
+      colors.push(faceColor.r, faceColor.g, faceColor.b);
+    }
+  }
+  const out = new BufferGeometry();
+  out.setAttribute('position', new Float32BufferAttribute(keep, 3));
+  out.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  out.computeVertexNormals();
+  return out;
+}
+
+/** A shield's look: its face colour (`hide`: hide-covered, painted in the team colour), rim, boss. */
+interface ShieldLook {
+  readonly shape: ShieldShape;
+  readonly rim: number;
+  readonly boss: number | null;
+  readonly back: number;
 }
 
 /**
  * A shield hung before the body from the chest (steady: lab note "they move"), its face to the
- * front; the left hand grips it from behind (reach). Rim and boss over the painted design.
+ * front; the left hand grips it from behind (reach). The painted face, a wooden back, a rim along
+ * the whole outline and a boss.
  */
-function shield(m: HumanModel, shape: ShieldShape, team: number, design: ShieldDesign): Group {
+function shield(m: HumanModel, look: ShieldLook, team: number, design: ShieldDesign): Group {
   const g = new Group();
-  const face = new Group();
-  face.rotation.set(Math.PI / 2, 0, 0);
-  g.add(face);
-  const light = CLOTH_LIGHT;
-  if (shape === 'bigRound' || shape === 'oval') {
-    const r = shape === 'bigRound' ? 0.3 : 0.24;
-    const art = new Group();
-    if (shape === 'oval') art.scale.set(1, 1, 1.5);
-    face.add(art);
-    part(new CylinderGeometry(r, r, 0.03, 20), shape === 'oval' ? HIDE : team, 0, 0, 0, art);
-    if (shape === 'oval') part(new CylinderGeometry(r * 0.94, r * 0.94, 0.004, 20), team, 0, 0.017, 0, art);
-    paintRound(art, r, design, team, light);
-    part(new TorusGeometry(r - 0.004, 0.014, 4, 24), shape === 'oval' ? WOOD_DARK : IRON, 0, 0.012, 0, art, {
-      rotation: [Math.PI / 2, 0, 0],
-    });
-    part(new SphereGeometry(0.06, 10, 6), shape === 'oval' ? WOOD_DARK : IRON, 0, 0.022, 0, art, {
-      scale: [1, 0.5, 1],
-    });
-  } else {
-    // A heater: a shield-shaped board (square top, pointed foot) and a straight stripe or band.
-    part(new BoxGeometry(0.46, 0.03, 0.32), team, 0, 0, -0.08, face);
-    part(
-      new CylinderGeometry(0.33, 0.33, 0.03, 3, 1, false, Math.PI / 2 - Math.PI / 3, (Math.PI * 2) / 3),
-      team,
-      0,
-      0,
-      0.0,
-      face,
-      {
-        scale: [0.7, 1, 0.9],
-      },
-    );
-    if (design === 'pale' || design === 'cross' || design === 'halves')
-      part(
-        new BoxGeometry(design === 'halves' ? 0.23 : 0.1, 0.004, 0.5),
-        light,
-        design === 'halves' ? 0.115 : 0,
-        0.018,
-        0.0,
-        face,
-      );
-    if (design === 'band' || design === 'cross' || design === 'quarters')
-      part(new BoxGeometry(0.46, 0.004, 0.1), light, 0, 0.02, -0.1, face);
-    part(new BoxGeometry(0.47, 0.01, 0.03), GOLD, 0, 0.022, -0.24, face);
+  const { rx, ry } = SHIELD_SIZE[look.shape];
+  const front = new Mesh(paintedFace(look.shape, design, team, CLOTH_LIGHT), PAINTED_FLAT);
+  front.position.z = 0.016;
+  front.castShadow = true;
+  g.add(front);
+  const back = new Mesh(paintedFace(look.shape, 'plain', look.back, look.back), PAINTED_FLAT);
+  back.rotation.y = Math.PI;
+  back.position.z = -0.012;
+  g.add(back);
+  // The rim: a tube round the outline, closing the board's edge.
+  const outline = shieldOutline(look.shape);
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i];
+    const b = outline[(i + 1) % outline.length];
+    if (!a || !b) continue;
+    tube(g, [a[0] * rx, a[1] * ry, 0.002], [b[0] * rx, b[1] * ry, 0.002], 0.016, look.rim);
   }
+  if (look.boss !== null)
+    part(new SphereGeometry(0.06, 10, 6), look.boss, 0, look.shape === 'heater' ? 0.04 : 0, 0.02, g, {
+      scale: [1, 1, 0.5],
+    });
   m.joints.chest.add(g);
   return g;
 }
 
+/**
+ * Lab note, 2026-12-30: "needs better, more live animations; the attack animations look bad;
+ * they clip through stuff". On guard he breathes, shifts his weight and watches; the spear lunges
+ * (a step in, the shield pushed forward, a fast thrust over the rim and a slow recover); the club
+ * winds up high behind the head and comes down over the rim with the body behind it; the shove
+ * drives the shield forward with a step. The weapon always passes above the rim.
+ */
 const SHIELD_ACTIONS = [
   { id: 'guard', label: 'On guard' },
   { id: 'strike', label: 'Strike over the rim' },
+  { id: 'shove', label: 'Shield shove' },
   { id: 'walk', label: 'Walk' },
 ] as const;
 
-/** Where the shield's grip is held (chest frame) on guard, and while walking. */
-const GUARD_AT: V3 = [-0.1, -0.12, 0.36];
-const WALK_AT: V3 = [-0.24, -0.2, 0.22];
+/** One strike: 0 → 1 → 0 over a cycle: wind-up (a little back), the blow (fast), the recover (slow). */
+function strikeCurve(t: number): { wind: number; hit: number } {
+  if (t < 0.7) return { wind: ease(t / 0.7), hit: 0 };
+  if (t < 0.95) return { wind: 1 - ease((t - 0.7) / 0.25), hit: ease((t - 0.7) / 0.25) };
+  if (t < 1.25) return { wind: 0, hit: 1 };
+  if (t < 2.2) return { wind: 0, hit: 1 - ease((t - 1.25) / 0.95) };
+  return { wind: 0, hit: 0 };
+}
 
-function shieldPose(m: HumanModel, kind: ShieldKind, s: Group, time: number, action: string): void {
-  stand(m, time, action === 'walk', 0.4);
-  const at = action === 'walk' ? WALK_AT : GUARD_AT;
-  s.position.set(at[0], at[1], at[2]);
-  s.rotation.set(0, action === 'walk' ? -0.5 : -0.1, 0);
+function shieldPose(
+  m: HumanModel,
+  kind: ShieldKind,
+  s: Group,
+  shape: ShieldShape,
+  time: number,
+  action: string,
+): void {
+  const j = m.joints;
+  const walking = action === 'walk';
+  stand(m, time, walking, 0.4);
+  const { ry } = SHIELD_SIZE[shape];
+  // Held so its top stays under the weapon's line (tall shields lower).
+  const top = 0.16;
+  // Tall shields stand a little further out, clear of the stepping knee.
+  const tall = Math.max(0, ry - 0.3);
+  const guard: V3 = [-0.12, Math.min(-0.1, top - ry), 0.36 + tall * 0.6];
+  const walkAt: V3 = [-0.3 - tall * 0.2, -0.18 - ry * 0.4, 0.2];
+  const t = time % 2.6;
+  const { wind, hit } = action === 'strike' ? strikeCurve(t) : { wind: 0, hit: 0 };
+  const shove = action === 'shove' ? strikeCurve(t).hit : 0;
+  // Breathing and a slow weight shift on guard.
+  const breath = walking ? 0 : Math.sin(time * 2.1) * 0.012;
+  const sway = walking ? 0 : Math.sin(time * 0.9) * 0.05;
+  // The body behind the blow: a step in (the torso leans, the hips come forward).
+  const lunge = Math.max(hit, shove);
+  if (!walking) {
+    j.hips.rotation.y = sway - 0.25 * lunge + 0.15 * wind;
+    j.torso.rotation.x = 0.06 + 0.22 * lunge - 0.08 * wind;
+    j.neck.rotation.set(-0.1 * lunge, Math.sin(time * 0.6) * 0.25 * (1 - lunge), 0);
+    // A shorter step behind a tall shield, so the knee stays behind it.
+    const step = tall > 0 ? 0.14 : 0.35;
+    j.lHip.rotation.x -= step * lunge;
+    j.lKnee.rotation.x += step * 0.85 * lunge;
+    j.rHip.rotation.x += 0.15 * lunge;
+  }
+  const at = walking ? walkAt : guard;
+  const push = 0.14 * shove + 0.05 * hit;
+  s.position.set(at[0], at[1] + breath, at[2] + push);
+  // Upright whatever the body's lean (hips, waist and chest bent forward), so its foot never swings
+  // back into the legs.
+  const lean = j.hips.rotation.x + j.torso.rotation.x + j.chest.rotation.x;
+  s.rotation.set(-lean, walking ? -0.6 + Math.sin(time * 2.2) * 0.05 : -0.1 - 0.1 * shove, 0);
   // The left hand on the grip behind the boss.
-  reach(m, 'l', [at[0] + 0.02, at[1], at[2] - 0.07], [-1, -0.7, -0.3]);
+  reach(m, 'l', [at[0] + 0.02, at[1] + breath, at[2] + push - 0.07], [-1, -0.7, -0.3]);
   m.rHand.quaternion.identity();
-  if (action === 'walk') return;
-  const t = time % 2.4;
-  const hit = action === 'strike' && t > 1.4 && t < 2.0 ? Math.sin(((t - 1.4) / 0.6) * Math.PI) : 0;
+  if (walking) return;
+  const over = top + 0.06;
   if (kind === 'spearman') {
-    // Spear couched over the shield's top, pointing ahead; thrust forward.
-    reach(m, 'r', [0.2, 0.2, 0.06 + hit * 0.32], [1, -0.4, -0.6]);
-    orient(m, 'r', [-0.06, 0.3 - hit * 0.2, 1], [0, 1, 0]);
+    // Couched over the rim pointing ahead: drawn back a little, then a full thrust and back.
+    reach(m, 'r', [0.2, over + 0.02 * wind, 0.02 - 0.12 * wind + 0.4 * hit], [1, -0.4, -0.6]);
+    // Raised against the body's lean, so the point stays level over the rim, never through it.
+    orient(m, 'r', [-0.08, 0.12 + 0.12 * hit + 0.08 * wind, 1], [0, 1, 0]);
   } else {
-    // Club raised by the shoulder, brought down over the rim.
-    reach(m, 'r', [0.22, 0.4 - hit * 0.28, 0.02 + hit * 0.34], [1, -0.2, -0.8]);
-    orient(m, 'r', [0, 1 - hit * 1.6, -0.3 + hit * 1.3], [0, 0, 1]);
+    // Wound up high behind the head, brought down over the rim with the body behind it.
+    const up = wind;
+    reach(
+      m,
+      'r',
+      [0.22 - 0.06 * hit, over + 0.3 + 0.18 * up - 0.3 * hit, 0.0 - 0.18 * up + 0.42 * hit],
+      [1, -0.2, -0.8],
+    );
+    orient(m, 'r', [0, 1 - 0.4 * up - 1.6 * hit, -0.3 - 0.5 * up + 1.4 * hit], [0, 0, 1]);
+    j.chest.rotation.y = 0.3 * up - 0.25 * hit;
   }
 }
 
-function shieldMan(shape: ShieldShape, outfit: (team: number, kind: ShieldKind) => Outfit) {
+function shieldMan(look: ShieldLook, outfit: (team: number, kind: ShieldKind) => Outfit) {
   return (team: number, kind: ShieldKind, seed = 1): UnitLookModel => {
     const m = dressed(outfit(team, kind), kind === 'spearman' ? 'spear' : 'club');
-    const s = shield(m, shape, team, shieldDesign(seed));
+    const s = shield(m, look, team, shieldDesign(seed));
     return {
       human: m,
       actions: SHIELD_ACTIONS,
-      pose: (time, action) => shieldPose(m, kind, s, time, action),
+      pose: (time, action) => shieldPose(m, kind, s, look.shape, time, action),
     };
   };
 }
@@ -1157,7 +1396,7 @@ export const SHIELD_LOOK_VARIANTS: readonly ShieldLookVariant[] = [
     description:
       'A broad round board shield with an iron rim and boss. Round 2 (your note: shields held badly, clipping, moving, hands through them; simple random art): held steady before the body, the hand on the grip behind the boss, the weapon over the rim; each soldier’s shield painted with one of eight simple designs in your colour and cream, at random.',
     round: 1,
-    build: shieldMan('bigRound', warbandOutfit),
+    build: shieldMan({ shape: 'bigRound', rim: IRON, boss: IRON, back: WOOD_DARK }, warbandOutfit),
   },
   {
     id: 'hide-oval',
@@ -1165,7 +1404,7 @@ export const SHIELD_LOOK_VARIANTS: readonly ShieldLookVariant[] = [
     description:
       'A tall oval of stretched hide over a frame, the painted face in your colour with a simple random design, a wooden rim and boss: light, Wood Age, the cheapest to make. Held steady as the Big Round one.',
     round: 1,
-    build: shieldMan('oval', warbandOutfit),
+    build: shieldMan({ shape: 'oval', rim: WOOD_DARK, boss: WOOD_DARK, back: HIDE }, warbandOutfit),
   },
   {
     id: 'heater',
@@ -1173,7 +1412,7 @@ export const SHIELD_LOOK_VARIANTS: readonly ShieldLookVariant[] = [
     description:
       'A pointed heater shield in your colour with a gold top band and a simple random stripe or band, the knightly shape to come. Held steady before the body.',
     round: 1,
-    build: shieldMan('heater', (team, kind) => {
+    build: shieldMan({ shape: 'heater', rim: GOLD, boss: null, back: WOOD_DARK }, (team, kind) => {
       const outfit: Outfit = {
         ...warbandOutfit(team, kind),
         quilted: true,
@@ -1182,5 +1421,30 @@ export const SHIELD_LOOK_VARIANTS: readonly ShieldLookVariant[] = [
       delete outfit.apron;
       return outfit;
     }),
+  },
+  // Round 3 (lab note, 2026-12-30: more shapes: a longer ellipse, a square, a long square).
+  {
+    id: 'long-ellipse',
+    name: 'Long Ellipse',
+    description:
+      'A tall narrow ellipse of boards, covering from the chin to the knee, an iron rim and boss, painted with a simple random design in your colour. Held lower than the round one so the weapon passes over its top.',
+    round: 3,
+    build: shieldMan({ shape: 'ellipse', rim: IRON, boss: IRON, back: WOOD_DARK }, warbandOutfit),
+  },
+  {
+    id: 'square-board',
+    name: 'Square Board',
+    description:
+      'A square board shield with a wooden rim and an iron boss, painted with a simple random design: plain, easy to make, easy to read.',
+    round: 3,
+    build: shieldMan({ shape: 'square', rim: WOOD_DARK, boss: IRON, back: WOOD_DARK }, warbandOutfit),
+  },
+  {
+    id: 'tall-board',
+    name: 'Tall Board',
+    description:
+      'A tall rectangle of boards (a long square), shoulder to shin, an iron rim and boss: a wall to stand behind. Held low so the spear goes over its top.',
+    round: 3,
+    build: shieldMan({ shape: 'tower', rim: IRON, boss: IRON, back: WOOD_DARK }, warbandOutfit),
   },
 ];
