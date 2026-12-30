@@ -294,8 +294,8 @@
     },
     "fences": {
       "selected": "stake-palisade",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "are this levels of fences or options please show the levels better in general ",
       "variantNotes": {},
       "history": [
         {
@@ -306,8 +306,7 @@
           "resolution": "Model audit: the stake palisade gets a second binding rail and a rope lashing round the stakes near the top"
         }
       ],
-      "updatedAt": "2026-12-29T07:21:37.036Z",
-      "changeSummary": "Model audit: the stake palisade gets a second binding rail and a rope lashing round the stakes near the top"
+      "updatedAt": "2026-12-30T21:02:10.662Z"
     },
     "workshop": {
       "selected": "prospectors-camp",
@@ -570,7 +569,7 @@
     },
     "forester": {
       "selected": "nursery-grove-roomy",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -630,8 +629,7 @@
           "resolution": "Model audit: the moss lumps floated above the slanted bark roof; now flat moss patches lying on the roof"
         }
       ],
-      "changeSummary": "Model audit: the moss lumps floated above the slanted bark roof; now flat moss patches lying on the roof",
-      "updatedAt": "2026-12-29T07:21:34.260Z"
+      "updatedAt": "2026-12-30T20:53:58.045Z"
     },
     "trenches": {
       "selected": "wattle-soft",
@@ -992,9 +990,11 @@
     },
     "sledge": {
       "selected": "sledges-to-handcart",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "sledges-to-handcart": "looks ok but for stuff like this should show relevant animations showing it"
+      },
       "history": [
         {
           "at": "2026-11-22T09:36:07.129Z",
@@ -1011,8 +1011,7 @@
           "resolution": "Model audit: haulers no longer walk axe raised - the tool hangs on the belt and both hands hold the rope / crossbar behind (lab and in the game)"
         }
       ],
-      "changeSummary": "Model audit: haulers no longer walk axe raised - the tool hangs on the belt and both hands hold the rope / crossbar behind (lab and in the game)",
-      "updatedAt": "2026-12-29T07:21:36.386Z"
+      "updatedAt": "2026-12-30T20:54:28.953Z"
     },
     "horse": {
       "selected": "rounded-cob",
@@ -1523,9 +1522,11 @@
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
-      "status": "review",
-      "notes": "",
-      "variantNotes": {},
+      "status": "open",
+      "notes": "also agian needs more animations of all not just the flying bird also letting it and walking with it",
+      "variantNotes": {
+        "red-tailed-buzzard": "when sitting on hand maybe should sit more on the side - now all the feathers are going into the person"
+      },
       "history": [
         {
           "at": "2026-11-24T21:10:24.829Z",
@@ -1542,8 +1543,7 @@
           "resolution": "Model audit: perched pose fixed - head level looking ahead (not tipped back like an owl), talons straight down, wings folded down the flank to the tail, slimmer chest, smaller face marks"
         }
       ],
-      "changeSummary": "Model audit: perched pose fixed - head level looking ahead (not tipped back like an owl), talons straight down, wings folded down the flank to the tail, slimmer chest, smaller face marks",
-      "updatedAt": "2026-12-29T07:21:35.044Z"
+      "updatedAt": "2026-12-30T20:55:21.904Z"
     },
     "wallwright": {
       "selected": "proving-ground",
@@ -2218,8 +2218,8 @@
     },
     "cart": {
       "selected": "freight-wagon",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "looking ok show in animation please",
       "variantNotes": {},
       "history": [
         {
@@ -2244,8 +2244,7 @@
           "resolution": "Model audit: the pullers now stand at the crossbar with both hands on it, leaning into the pull, axes put away (your note: make sure the pull stuff is connected)"
         }
       ],
-      "changeSummary": "Model audit: the pullers now stand at the crossbar with both hands on it, leaning into the pull, axes put away (your note: make sure the pull stuff is connected)",
-      "updatedAt": "2026-12-29T07:21:35.753Z"
+      "updatedAt": "2026-12-30T21:02:21.876Z"
     },
     "stanceMark": {
       "selected": "ring-tint",
@@ -2328,8 +2327,8 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "still some part appear flowing in the air please think of better use - if needed make the whole think be more into the mountain and longer to cover needed space to look better",
       "variantNotes": {},
       "history": [
         {
@@ -2349,13 +2348,12 @@
           "resolution": "Masons' Lodge (and all yards): no more floating parts: the floor has an earth skirt and the benches go into the ground on slopes; the sledge ramp is a thin plank"
         }
       ],
-      "changeSummary": "Masons' Lodge (and all yards): no more floating parts: the floor has an earth skirt and the benches go into the ground on slopes; the sledge ramp is a thin plank",
-      "updatedAt": "2026-12-28T23:09:32.543Z"
+      "updatedAt": "2026-12-30T20:56:18.653Z"
     },
     "archer": {
       "selected": "green-hood",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "should have some animation of taking arrow from the back before shooting also if bow strging not moving maybe dont even show it or try to show it also some of the animations jump after animation to some other place see that its all smoothed betwen animations",
       "variantNotes": {},
       "history": [
         {
@@ -2368,14 +2366,15 @@
           "resolution": "Every look now shows shooting, the high area volley, walking and at ease, side by side and labelled; the bow is carried upright at the side"
         }
       ],
-      "changeSummary": "Every look now shows shooting, the high area volley, walking and at ease, side by side and labelled; the bow is carried upright at the side",
-      "updatedAt": "2026-12-28T23:09:33.160Z"
+      "updatedAt": "2026-12-30T20:57:47.656Z"
     },
     "bannerBearer": {
       "selected": "square-banner",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "square-banner": "dont think there is need for rais and plant currently also waive no need just stand and walk"
+      },
       "history": [
         {
           "at": "2026-12-28T23:09:33.771Z",
@@ -2387,14 +2386,15 @@
           "resolution": "The cloth hangs on rings straight from the crossbar and ripples strip by strip; the bearer holds it planted, walks with it, waves it to rally and raises and plants it, both hands on the pole"
         }
       ],
-      "changeSummary": "The cloth hangs on rings straight from the crossbar and ripples strip by strip; the bearer holds it planted, walks with it, waves it to rally and raises and plants it, both hands on the pole",
-      "updatedAt": "2026-12-28T23:09:33.771Z"
+      "updatedAt": "2026-12-30T20:58:41.292Z"
     },
     "bagpiper": {
-      "selected": null,
-      "status": "review",
+      "selected": "clan-piper",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "clan-piper": "like this one but it needs sill improving the leggst clip thought the dress also needs to show color abit more not too much love the green but something also the sirt should go around the sholder and back the green part please improve clothing on people in general do more checks using photos from relevant angels see that all looks good starting and in animations if needed you could also just paint parts of the figure instead of creating evry diff color as another block think abit more"
+      },
       "history": [
         {
           "at": "2026-12-28T23:09:34.379Z",
@@ -2404,14 +2404,15 @@
           "resolution": "Round 2, three new pipers in kilts (tartan in your colour, plaid, sporran, hose): the pipes all joined (bag under the arm, blowpipe at the lips, chanter held still in both hands, drones over the shoulder tied with a cord); playing and marching"
         }
       ],
-      "changeSummary": "Round 2, three new pipers in kilts (tartan in your colour, plaid, sporran, hose): the pipes all joined (bag under the arm, blowpipe at the lips, chanter held still in both hands, drones over the shoulder tied with a cord); playing and marching",
-      "updatedAt": "2026-12-28T23:09:34.379Z"
+      "updatedAt": "2026-12-30T21:00:41.625Z"
     },
     "shieldMen": {
       "selected": null,
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "big-round": "needs better more live animations and also more variants of shilds shape not only the prints on there - tho they look good - shapes like longer cycrcle like elips and square and long square - animaitons of attack look shit please improce more live ones and usual they cclip thought stuff so fix"
+      },
       "history": [
         {
           "at": "2026-12-28T23:09:35.035Z",
@@ -2421,9 +2422,8 @@
           "resolution": "Shields hang steady before the body with the hand on the grip behind the boss (no clipping, no hands through); weapons over the rim; each soldier's shield gets one of eight simple designs at random; the Tall Board option is gone; guard, strike and walk shown"
         }
       ],
-      "changeSummary": "Shields hang steady before the body with the hand on the grip behind the boss (no clipping, no hands through); weapons over the rim; each soldier's shield gets one of eight simple designs at random; the Tall Board option is gone; guard, strike and walk shown",
-      "updatedAt": "2026-12-28T23:09:35.035Z"
+      "updatedAt": "2026-12-30T21:01:54.391Z"
     }
   },
-  "updatedAt": "2026-12-29T07:21:37.037Z"
+  "updatedAt": "2026-12-30T21:02:22.392Z"
 }
