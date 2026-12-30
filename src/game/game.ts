@@ -1503,6 +1503,14 @@ export class Game {
           this.issue({ type: 'study', playerId: LOCAL_PLAYER, unitIds: [scholar], buildingId: hall.id });
         return;
       }
+      case 'leaveStudy':
+        this.issue({
+          type: 'leaveStudy',
+          playerId: LOCAL_PLAYER,
+          buildingId: action.buildingId,
+          all: action.all,
+        });
+        return;
       case 'autoBuild':
         this.issue({ type: 'setAutoBuild', playerId: LOCAL_PLAYER, unitIds: [action.unitId], on: action.on });
         return;

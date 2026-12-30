@@ -751,6 +751,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     }
     case 'hudTheme':
     case 'waitIcon':
+    case 'topicIcon':
+    case 'studyDisplay':
     case 'alertBanner': {
       // HTML, not 3D: the lab shows these with hudPreview.ts. An empty stage keeps the switch whole.
       const scene = new Scene();

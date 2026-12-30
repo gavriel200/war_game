@@ -214,3 +214,6 @@ in the game menu (Esc), each in a new tab so the game keeps running.
 - Placing a limited building (a second Town Hall, a Safe House past its limit) shows the ghost red
   with the reason; placing stops at the limit. Cancel a site to place it elsewhere.
 - Up to four people selected: each one's activity icon also says it in words.
+- A research building's panel: **+ Learner** sends one in; **− Learner** takes the last one out,
+  **All out** takes everyone out. The topic keeps its progress and waits (paused) until learners
+  come back.

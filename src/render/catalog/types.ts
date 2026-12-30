@@ -70,7 +70,9 @@ export type CatalogCategory =
   | 'stanceMark'
   | 'waitIcon'
   | 'alertBanner'
-  | 'attackMarker';
+  | 'attackMarker'
+  | 'topicIcon'
+  | 'studyDisplay';
 
 /**
  * What a lab card shows for a category's options (the lab can show more than models, user,

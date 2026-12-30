@@ -13,6 +13,10 @@ import { resolveVariant } from '../design/choices';
 import type { CatalogCategory } from '../render/catalog/types';
 import { mountHudPreview } from './hudPreview';
 import { TREE_ICON } from '../ui/icons';
+import { TOPIC_ICON_VARIANTS, topicIconSvg, type TopicState } from '../render/catalog/topicIcons';
+import { STUDY_DISPLAY_VARIANTS } from '../render/catalog/studyDisplays';
+import { BRANCHES, TECH_DEFS, type TechId } from '../sim/tech';
+import { type StudyItem, studyLedgerHtml, studyMarkHtml, studyStripHtml } from '../ui/studyDisplay';
 
 /** hud.css's variables live on :root; inside a shadow root they go on the host. */
 const SHADOW_CSS = hudCss.replace(/:root\b/g, ':host');
@@ -36,6 +40,16 @@ const STAGE_CSS = `
 .person { position: relative; width: 26px; height: 46px; }
 .person svg.body { width: 26px; height: 46px; }
 .person .hud-task { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); }
+.topics { position: absolute; inset: 0; padding: 10px; overflow: auto; background: #1d1610; }
+.topics h4 { margin: 8px 0 3px; color: var(--brass-hi); font: 700 11px var(--serif); letter-spacing: 1px; text-transform: uppercase; }
+.topics .row { display: flex; flex-wrap: wrap; gap: 4px; }
+.topics .ti { width: var(--ti, 34px); height: var(--ti, 34px); }
+.topics .states { display: flex; gap: 14px; margin-bottom: 6px; }
+.topics .states figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text); font: 11px var(--serif); }
+.topics .states .big { width: 64px; height: 64px; }
+.mock-b { position: absolute; width: 13%; height: 15%; background: #8a6a48; clip-path: polygon(0 40%, 50% 0, 100% 40%, 100% 100%, 0 100%); }
+.mock-name { position: absolute; transform: translateX(-50%); color: #fff; font: 12px var(--serif); white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.mock-goals { position: absolute; left: 14px; top: 40px; width: 250px; height: 70px; background: var(--frame-bg); opacity: .75; }
 .caption { position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: #fff; text-shadow: 0 1px 2px #000; }
 `;
 
@@ -115,7 +129,127 @@ function mountAlertBanner(host: HTMLElement, id: string, theme: HudTheme, scale:
 
 /** Whether `category` is shown by mountFlat. */
 export function isFlat(category: CatalogCategory): boolean {
-  return category === 'hudTheme' || category === 'waitIcon' || category === 'alertBanner';
+  return (
+    category === 'hudTheme' ||
+    category === 'waitIcon' ||
+    category === 'alertBanner' ||
+    category === 'topicIcon' ||
+    category === 'studyDisplay'
+  );
+}
+
+const STATES: readonly { state: TopicState; label: string; progress: number }[] = [
+  { state: 'open', label: 'Open', progress: 0 },
+  { state: 'studying', label: 'Studying', progress: 0.62 },
+  { state: 'paused', label: 'Paused', progress: 0.35 },
+  { state: 'done', label: 'Done', progress: 1 },
+  { state: 'locked', label: 'Locked', progress: 0 },
+];
+
+/** Every topic in the look, by field, and its five states big (the studying one filling). */
+function mountTopicIcons(host: HTMLElement, id: string, theme: HudTheme, big: boolean): () => void {
+  const look = resolveVariant(TOPIC_ICON_VARIANTS, id);
+  const techs = Object.keys(TECH_DEFS) as TechId[];
+  const fields = BRANCHES.map((b) => {
+    const icons = techs
+      .filter((t) => TECH_DEFS[t].branch === b.id)
+      .map(
+        (t) => `<span class="ti" title="${TECH_DEFS[t].name}">${topicIconSvg(look, t, b.id, 'open')}</span>`,
+      )
+      .join('');
+    return icons ? `<h4>${b.name.replace(' (all)', '')}</h4><div class="row">${icons}</div>` : '';
+  }).join('');
+  const states = (p: number): string =>
+    STATES.map(
+      (s) =>
+        `<figure><span class="big">${topicIconSvg(look, 'sharpAxes', 'woodcraft', s.state, s.state === 'studying' ? p : s.progress)}</span>${s.label}</figure>`,
+    ).join('');
+  const screen = stage(
+    host,
+    theme,
+    `<div class="topics" style="--ti:${big ? 44 : 30}px"><div class="states"></div>${fields}</div>`,
+  );
+  const row = screen?.querySelector<HTMLElement>('.states');
+  if (!row) return () => undefined;
+  let p = 0;
+  const tick = (): void => {
+    p = (p + 0.04) % 1;
+    row.innerHTML = states(p);
+  };
+  tick();
+  const timer = setInterval(tick, 250);
+  return () => clearInterval(timer);
+}
+
+const MOCK_STUDIES: readonly (StudyItem & { at: readonly [number, number] })[] = [
+  {
+    tech: 'sharpAxes',
+    branch: 'woodcraft',
+    name: 'Sharp Axes',
+    where: "Woodcutters' Hall",
+    progress: 0.45,
+    secondsLeft: 84,
+    learners: 2,
+    at: [18, 52],
+  },
+  {
+    tech: 'hallCellar',
+    branch: 'civic',
+    name: 'Store Cellars',
+    where: 'Town Hall',
+    progress: 0.3,
+    secondsLeft: null,
+    learners: 0,
+    at: [44, 40],
+  },
+  {
+    tech: 'militia',
+    branch: 'melee',
+    name: 'Militia',
+    where: 'Training Yard',
+    progress: 0.8,
+    secondsLeft: 25,
+    learners: 3,
+    at: [70, 56],
+  },
+];
+
+/** A mock game screen with three studies going (one paused), shown the option's way. */
+function mountStudyDisplay(host: HTMLElement, id: string, theme: HudTheme, scale: number): () => void {
+  const show = resolveVariant(STUDY_DISPLAY_VARIANTS, id);
+  const look = TOPIC_ICON_VARIANTS[0];
+  const screen = stage(host, theme, '', scale);
+  if (!screen || !look) return () => undefined;
+  let t = 0;
+  const draw = (): void => {
+    const items = MOCK_STUDIES.map((m) =>
+      m.secondsLeft === null
+        ? m
+        : { ...m, progress: Math.min(1, m.progress + t * 0.01), secondsLeft: Math.max(0, m.secondsLeft - t) },
+    );
+    const buildings = items
+      .map(
+        (m) =>
+          `<div class="mock-b" style="left:${m.at[0]}%;top:${m.at[1]}%"></div><span class="mock-name" style="left:${m.at[0] + 6.5}%;top:${m.at[1] + 16}%">${m.where}</span>${
+            show.marks
+              ? `<div style="position:absolute;left:${m.at[0] + 6.5}%;top:${m.at[1] - 13}%;transform:translateX(-50%)">${studyMarkHtml(look, m)}</div>`
+              : ''
+          }`,
+      )
+      .join('');
+    screen.innerHTML = `<div class="mock-bar"></div><div class="mock-goals"></div>${buildings}${
+      show.strip
+        ? studyStripHtml(look, items).replace('class="study-strip"', 'class="study-strip" style="top:34px"')
+        : ''
+    }${show.ledger ? studyLedgerHtml(look, items).replace('class="study-ledger frame"', 'class="study-ledger frame" style="top:120px"') : ''}
+      <span class="caption">Three studies: Sharp Axes and Militia going, Store Cellars paused (no learners)</span>`;
+  };
+  draw();
+  const timer = setInterval(() => {
+    t = (t + 1) % 25;
+    draw();
+  }, 1000);
+  return () => clearInterval(timer);
 }
 
 /**
@@ -135,6 +269,10 @@ export function mountFlat(
       return () => undefined;
     case 'waitIcon':
       return mountWaitIcon(host, id, theme);
+    case 'topicIcon':
+      return mountTopicIcons(host, id, theme, big);
+    case 'studyDisplay':
+      return mountStudyDisplay(host, id, theme, big ? 1 : 0.5);
     case 'alertBanner':
       // Drawn at a game screen's size and shrunk to the card, so the banner sits as it would.
       return mountAlertBanner(host, id, theme, big ? 1 : 0.5);

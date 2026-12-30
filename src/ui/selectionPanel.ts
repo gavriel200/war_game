@@ -51,6 +51,7 @@ export type PanelAction =
   | { kind: 'cancelUpgrade'; buildingId: EntityId }
   /** Research building: send a worker in to study. */
   | { kind: 'sendScholar'; buildingId: EntityId }
+  | { kind: 'leaveStudy'; buildingId: EntityId; all: boolean }
   /** Opens the Research tab at this building's topics. */
   | { kind: 'openResearch'; buildingId: EntityId }
   /** Builders: build by themselves, or wait to be sent. */
@@ -162,6 +163,9 @@ export class SelectionPanel {
           break;
         case 'sendScholar':
           events.onAction({ kind: 'sendScholar', buildingId });
+          break;
+        case 'leaveStudy':
+          events.onAction({ kind: 'leaveStudy', buildingId, all: button.dataset['all'] === '1' });
           break;
         case 'openResearch':
           events.onAction({ kind: 'openResearch', buildingId });
@@ -662,6 +666,15 @@ function studyRow(b: BuildingDetail): string {
     s.scholars.length < s.topics.length * RESEARCH.maxPerTopic
       ? `<button class="sel-action" data-action="sendScholar" data-building="${b.id}" ${s.canSend ? '' : 'disabled'} ${tipAttr({ title: 'Send a learner', body: `Research only moves while learners study inside, and nobody goes by themselves. More learners go faster (2 learners: 1.7×, 3: 2.2×, 4: 2.5× per topic); practice makes each one faster. They go back to their work when it is done.` })}>${glyph('📜')} + Learner</button>`
       : '';
+  // Learners can be taken out (playtest, 2026-12-30): the topic stays where it got to.
+  const out =
+    s.scholars.length > 0
+      ? `<button class="sel-action" data-action="leaveStudy" data-building="${b.id}" data-all="0" ${tipAttr({ title: 'Take a learner out', body: 'The last one sent comes out and goes back to work. The study stays where it got to.' })}>− Learner</button>${
+          s.scholars.length > 1
+            ? `<button class="sel-action" data-action="leaveStudy" data-building="${b.id}" data-all="1" ${tipAttr({ title: 'Take all learners out', body: 'Everyone comes out and goes back to work. The study pauses where it got to and goes on when learners come back.' })}>All out</button>`
+            : ''
+        }`
+      : '';
   // Every research building opens its own tree (user: "the buildings that allow upgrades should
   // have the button on them to go to the relevant research tree").
   const tree = `<button class="sel-action" data-action="openResearch" data-building="${b.id}" ${tipAttr({ title: 'Research tree', body: 'Opens the topics studied here: what each one does, what it costs and what it needs first.', hotkey: 'T' })}>${glyph('✎')} Research tree<kbd>T</kbd></button>`;
@@ -677,7 +690,7 @@ function studyRow(b: BuildingDetail): string {
       : '';
   return `
     ${bars}
-    <div class="sel-actions">${note}${waiting}${send}${tree}</div>`;
+    <div class="sel-actions">${note}${waiting}${send}${out}${tree}</div>`;
 }
 
 function filterRow(b: BuildingDetail): string {

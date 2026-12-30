@@ -4101,3 +4101,135 @@ body.no-tips .tip {
     transform: rotate(360deg);
   }
 }
+
+/* ---------------------------------------------------------------- research: topic icons and
+   what is being studied (ui/studyDisplay.ts; playtest, 2026-12-30). */
+.topic-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.study-strip {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.study-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 3px;
+  border: 1px solid var(--brass-dim);
+  border-radius: calc(16px * var(--round));
+  background: var(--frame-bg);
+  color: var(--text);
+  font: 12px var(--serif);
+  cursor: pointer;
+}
+
+.study-chip .topic-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.study-chip span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.study-chip small,
+.study-row small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.study-chip.paused small,
+.study-row.paused em {
+  color: #e39a4c;
+}
+
+.study-ledger {
+  position: absolute;
+  left: 14px;
+  width: 250px;
+  padding: 6px 8px 8px;
+  pointer-events: auto;
+}
+
+.study-ledger-head {
+  margin-bottom: 4px;
+  color: var(--brass-hi);
+  font: 700 12px var(--serif);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.study-row {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 3px 2px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: none;
+  color: var(--text);
+  font: 12.5px var(--serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+.study-row .topic-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.study-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.study-row em {
+  color: var(--brass-hi);
+  font-style: normal;
+  font-size: 12px;
+}
+
+.study-mark {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.study-mark .topic-icon {
+  width: 38px;
+  height: 38px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+
+.study-mark span {
+  padding: 0 6px;
+  border-radius: calc(6px * var(--round));
+  background: rgba(20, 14, 8, 0.8);
+  color: var(--text);
+  font: 600 11px var(--serif);
+}
+
+.study-mark.paused span {
+  color: #e39a4c;
+}

@@ -60,6 +60,8 @@ import { STANCE_MARK_VARIANTS, type StanceMarkVariant } from '../render/catalog/
 import { WAIT_ICON_VARIANTS, type WaitIconVariant } from '../render/catalog/waitIcons';
 import { ALERT_BANNER_VARIANTS, type AlertBannerVariant } from '../render/catalog/alertBanners';
 import { ATTACK_MARKER_VARIANTS, type AttackMarkerVariant } from '../render/catalog/attackMarkers';
+import { TOPIC_ICON_VARIANTS, type TopicIconVariant } from '../render/catalog/topicIcons';
+import { STUDY_DISPLAY_VARIANTS, type StudyDisplayVariant } from '../render/catalog/studyDisplays';
 import { WORLD_COLORS, type WorldColors } from '../render/catalog/worldColors';
 import { PEOPLE_STYLES, type PeopleStyle } from '../render/catalog/peopleStyles';
 import { MOTION_STYLES, type MotionStyle } from '../render/catalog/motionSets';
@@ -160,6 +162,10 @@ export interface ActiveDesign {
   alertBanner: AlertBannerVariant;
   /** The mark where soldiers were sent to attack an area. */
   attackMarker: AttackMarkerVariant;
+  /** How research topics' icons look. */
+  topicIcon: TopicIconVariant;
+  /** Where what is being studied shows. */
+  studyDisplay: StudyDisplayVariant;
 }
 
 export function designFromChoices(choices: DesignChoices): ActiveDesign {
@@ -228,5 +234,7 @@ export function designFromChoices(choices: DesignChoices): ActiveDesign {
     waitIcon: resolveVariant(WAIT_ICON_VARIANTS, pick('waitIcon')),
     alertBanner: resolveVariant(ALERT_BANNER_VARIANTS, pick('alertBanner')),
     attackMarker: resolveVariant(ATTACK_MARKER_VARIANTS, pick('attackMarker')),
+    topicIcon: resolveVariant(TOPIC_ICON_VARIANTS, pick('topicIcon')),
+    studyDisplay: resolveVariant(STUDY_DISPLAY_VARIANTS, pick('studyDisplay')),
   };
 }

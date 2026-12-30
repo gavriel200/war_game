@@ -55,6 +55,7 @@ import { canDemolish, doorSpot, isSite, needsRepair, researchSlots } from './bui
 import { emptyStockpile } from './storage';
 import { dismantleBuilding } from './dismantle';
 import { hornCall, standDown } from './systems/alarm';
+import { sendOutLearner } from './systems/research';
 import { garrisonOf, garrisonRoom } from './systems/combat';
 import { refreshTrenchCosts } from './trenches';
 import {
@@ -185,6 +186,18 @@ export interface StudyCommand {
   playerId: PlayerId;
   unitIds: readonly EntityId[];
   buildingId: EntityId;
+}
+
+/**
+ * Takes learners out of a building's study (playtest, 2026-12-30: "need to be able to take
+ * workers out from the research"): the last one sent first, or all. They go back to what they
+ * were doing; the topics stay where they got to (paused while no one studies them).
+ */
+export interface LeaveStudyCommand {
+  type: 'leaveStudy';
+  playerId: PlayerId;
+  buildingId: EntityId;
+  all: boolean;
 }
 
 /**
@@ -502,6 +515,7 @@ export type Command =
   | ResearchCommand
   | CancelResearchCommand
   | StudyCommand
+  | LeaveStudyCommand
   | UpgradeCommand
   | CancelUpgradeCommand
   | PlaceLineCommand;
@@ -752,6 +766,15 @@ export function applyCommand(world: World, command: Command): void {
       const keep = RESOURCE_TYPES.filter((r) => command.accepts.includes(r));
       if (keep.length !== 1) return;
       b.accepts = keep;
+      return;
+    }
+    case 'leaveStudy': {
+      const building = world.buildings.get(command.buildingId);
+      if (!building || building.owner !== command.playerId) return;
+      const learners = [...world.units.values()].filter(
+        (u) => u.owner === command.playerId && u.task.kind === 'study' && u.task.buildingId === building.id,
+      );
+      for (const u of command.all ? learners : learners.slice(-1)) sendOutLearner(world, u, building);
       return;
     }
   }

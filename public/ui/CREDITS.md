@@ -14,6 +14,10 @@
 
 ## Icons
 
+- Research topic pictures (`src/render/catalog/topicGlyphs.ts`) from
+  [game-icons.net](https://game-icons.net) by **Lorc**, **Delapouite** and **Willdabeast** (round
+  shield), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); the five formations drawn for
+  this game.
 - HUD icons (resources, dock, rules, orders and symbols; `src/ui/gameIcons.ts`) from
   [game-icons.net](https://game-icons.net) by **Lorc** and **Delapouite**, licensed under
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Paths used as published, drawn in the
