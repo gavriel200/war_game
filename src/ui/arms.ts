@@ -14,7 +14,30 @@ export interface PlayerArms {
   readonly color: number;
   /** A flag symbol id ('own' = the banner's own). */
   readonly symbol: string;
+  /** The symbol's tincture, 0xRRGGBB, or null = gold (dark on light cloth). */
+  readonly symbolTint: number | null;
+  /** Where the symbol sits (a place id, 'own' = where the banner puts it). */
+  readonly symbolPlace: string;
+  /** The symbol's size, 1 = the banner's own. */
+  readonly symbolSize: number;
 }
+
+/** Tinctures for the symbol (playtest, 2026-12-30: "color of symbol"); null = gold, or dark on light cloth. */
+export const SYMBOL_TINTS: readonly { value: number | null; name: string }[] = [
+  { value: null, name: 'Gold' },
+  { value: 0xf1ece0, name: 'White' },
+  { value: 0xc3c7cf, name: 'Silver' },
+  { value: 0x2a221c, name: 'Black' },
+  { value: 0xb3261e, name: 'Red' },
+  { value: 0x2f8a46, name: 'Green' },
+  { value: 0x2c4f9e, name: 'Blue' },
+];
+
+export const SYMBOL_SIZES: readonly { value: number; name: string }[] = [
+  { value: 0.7, name: 'Small' },
+  { value: 1, name: 'Normal' },
+  { value: 1.3, name: 'Large' },
+];
 
 /**
  * Colors a player can take. Crimson is left out: it is the raiders'. Each
@@ -31,7 +54,14 @@ export const TEAM_COLORS: readonly { value: number; name: string }[] = [
   { value: 0x2b2b30, name: 'Black' },
 ];
 
-export const DEFAULT_ARMS: PlayerArms = { flag: '', color: 0x3a6fd8, symbol: 'own' };
+export const DEFAULT_ARMS: PlayerArms = {
+  flag: '',
+  color: 0x3a6fd8,
+  symbol: 'own',
+  symbolTint: null,
+  symbolPlace: 'own',
+  symbolSize: 1,
+};
 
 const KEY = 'war-game.arms';
 /** Where the banner alone was kept before arms (the hall panel's switch). */
@@ -53,6 +83,9 @@ export function parseArms(raw: string | null, oldBanner: string | null = null): 
     flag: typeof d['flag'] === 'string' ? d['flag'] : DEFAULT_ARMS.flag,
     color,
     symbol: typeof d['symbol'] === 'string' ? d['symbol'] : DEFAULT_ARMS.symbol,
+    symbolTint: SYMBOL_TINTS.find((t) => t.value === d['symbolTint'])?.value ?? DEFAULT_ARMS.symbolTint,
+    symbolPlace: typeof d['symbolPlace'] === 'string' ? d['symbolPlace'] : DEFAULT_ARMS.symbolPlace,
+    symbolSize: SYMBOL_SIZES.find((z) => z.value === d['symbolSize'])?.value ?? DEFAULT_ARMS.symbolSize,
   };
 }
 

@@ -239,6 +239,11 @@ export interface GatherTask {
   progress: number;
   /** At its node, every place there taken: waiting for one (shown with an hourglass). */
   waiting?: true;
+  /**
+   * Gathering for this site (a worker sent to build it with none of what it needs in store):
+   * each load goes straight there, and once it has everything the gatherer builds it.
+   */
+  forSite?: EntityId;
 }
 
 /**

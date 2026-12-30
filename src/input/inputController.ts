@@ -11,6 +11,7 @@ import type { Effects } from '../render/effects';
 import type { PlacementGhost } from '../render/placementGhost';
 import type { Hover } from '../render/worldView';
 import { checkLinePlacement, checkPlacement, type PlacementResult } from '../sim/buildingPlacement';
+import { buildLimit, mayStartAnother, ownedCount } from '../sim/buildLimits';
 import { lineCost, roadUpgradeShare } from '../sim/buildings';
 import type { Command } from '../sim/commands';
 import { POSTS, BUILDING_DEFS, UNIT_DEFS } from '../sim/config';
@@ -325,7 +326,7 @@ export class InputController {
       this.setCursor(ok ? 'crosshair' : 'not-allowed');
       return;
     }
-    const result = checkPlacement(this.deps.world, this.deps.playerId, kind, spot, this.placingTurnNow);
+    const result = this.placementResult(kind, spot);
     const ok = result === 'ok';
     this.preview = { result, length: null, started: false, cost: null, upgradeShare: 0 };
     this.deps.ghost.show(kind, spot, ok, this.placingStore, this.placingTurn);
@@ -375,7 +376,7 @@ export class InputController {
       this.exitPlacement();
       return true;
     }
-    if (!spot || checkPlacement(world, playerId, kind, spot, this.placingTurnNow) !== 'ok') return false;
+    if (!spot || this.placementResult(kind, spot) !== 'ok') return false;
     // A blueprint: the player sends builders to it (right-click it, or + on its panel).
     this.deps.issue({
       type: 'placeBuilding',
@@ -388,9 +389,18 @@ export class InputController {
       ...(this.placingTurnNow ? { turn: this.placingTurnNow } : {}),
     });
     this.deps.effects.movePing(spot);
-    // A town is founded once: no second hall to place.
-    if (kind === 'townHall') this.exitPlacement();
+    // A town is founded once, and a limited building stops at its limit: nothing more to place.
+    const max = buildLimit(world, playerId, kind);
+    if (kind === 'townHall' || (max !== null && ownedCount(world, playerId, kind) + 1 >= max))
+      this.exitPlacement();
     return true;
+  }
+
+  /** The spot's placement check, after the player's limit for `kind` (a moved building has none). */
+  private placementResult(kind: BuildingKind, spot: Vec2): PlacementResult {
+    const { world, playerId } = this.deps;
+    if (this.movingId === null && !mayStartAnother(world, playerId, kind)) return 'atLimit';
+    return checkPlacement(world, playerId, kind, spot, this.placingTurnNow);
   }
 
   dispose(): void {

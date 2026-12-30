@@ -1591,10 +1591,13 @@ h3 {
   pointer-events: auto;
 }
 
-/* With one building's research open on the right, the panel centers in the space left of it. */
+/* With a side menu open on the right (Build, one building's research), the panel centers in the
+   space left of it and rises above the dock: centred there it ran over the dock's buttons
+   (playtest, 2026-12-30: "they push all to the left and it's going on one another"). */
 .hud:has(.menu.side:not(.hidden)) .sel {
   left: calc((100vw - var(--side-w) - 24px) / 2);
-  max-width: min(540px, calc(100vw - var(--side-w) - 220px));
+  bottom: 92px;
+  max-width: min(540px, calc(100vw - var(--side-w) - 48px));
 }
 
 .sel h3 {
@@ -2239,6 +2242,12 @@ h3 {
   flex-direction: column;
   align-items: center;
   pointer-events: none;
+}
+
+/* The bob is on the pin's parts: on the pin itself its transform replaced the inline one that
+   places it, so it swung to the screen's corner and back (playtest, 2026-12-30: "weird arrow
+   that flies at start of game"). */
+.hud-site > * {
   animation: wait-bob 1.2s ease-in-out infinite alternate;
 }
 
@@ -3051,8 +3060,9 @@ body.no-tips .tip {
   padding-bottom: 3px;
   border-bottom: 1px solid var(--brass-dim);
   color: var(--brass-hi);
-  font: 700 11.5px var(--display);
-  letter-spacing: 1px;
+  /* A plain serif, not the theme's blackletter: it must read at a glance (playtest, 2026-12-30). */
+  font: 700 13px var(--serif);
+  letter-spacing: 1.2px;
   text-transform: uppercase;
 }
 
@@ -3119,7 +3129,19 @@ body.no-tips .tip {
 /* ---------------------------------------------------------------- new game: your arms */
 
 .game-menu-window:has(.gm-arms) {
-  width: min(600px, calc(100vw - 32px));
+  width: min(680px, calc(100vw - 32px));
+}
+/* The New game page reads larger than the other menus: it is the first thing a player sees. */
+.game-menu-window:has(.gm-arms) .gm-head h2 {
+  font-family: var(--serif);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.game-menu-window:has(.gm-arms) .gm-setting {
+  font-size: 14px;
+}
+.game-menu-window:has(.gm-arms) .gm-seg button {
+  font-size: 13.5px;
 }
 .gm-arms {
   display: grid;
@@ -3147,11 +3169,11 @@ body.no-tips .tip {
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6));
 }
 .gm-arms-flag span {
-  color: var(--muted);
-  font: italic 12px var(--serif);
+  color: var(--text);
+  font: italic 14px var(--serif);
 }
 .gm-arms-pick {
-  max-height: 340px;
+  max-height: min(560px, calc(100vh - 290px));
 }
 .gm-swatches,
 .gm-symbols,
@@ -3178,8 +3200,8 @@ body.no-tips .tip {
   border: 1px solid var(--brass-dim);
   border-radius: calc(4px * var(--round));
   background: rgba(0, 0, 0, 0.3);
-  color: var(--muted);
-  font: 600 12px var(--serif);
+  color: var(--text);
+  font: 600 14px var(--serif);
   cursor: pointer;
 }
 .gm-chips button:hover,
@@ -3212,7 +3234,7 @@ body.no-tips .tip {
 }
 .gm-note {
   margin: 14px 0 12px;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .gm-one {
   grid-template-columns: 1fr;
@@ -3312,6 +3334,13 @@ body.no-tips .tip {
   padding: 12px 16px 12px;
   border-bottom: 0;
   border-radius: calc(10px * var(--round)) calc(10px * var(--round)) 0 0;
+}
+
+/* A side menu open: the panel stands on the band instead of in it (the dock keeps the band). */
+[data-layout='bar'] .hud:has(.menu.side:not(.hidden)) .sel {
+  bottom: calc(var(--bar-h, 104px) + 6px);
+  border-bottom: 1px solid var(--brass-dim);
+  border-radius: calc(10px * var(--round));
 }
 
 [data-layout='bar'] .sel-big-portrait svg {
@@ -3625,6 +3654,24 @@ body.no-tips .tip {
   background: rgba(24, 18, 12, 0.82);
   color: var(--brass-hi);
   pointer-events: none;
+}
+
+.hud-task-text {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 4px);
+  padding: 1px 6px;
+  border: 1px solid var(--brass-dim);
+  border-radius: calc(6px * var(--round));
+  background: rgba(24, 18, 12, 0.82);
+  color: var(--text);
+  font: 600 11.5px var(--serif);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.hud-task-text.hidden {
+  display: none;
 }
 
 .hud-task svg {

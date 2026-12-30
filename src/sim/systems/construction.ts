@@ -34,6 +34,7 @@ import {
   INTERACTION_MARGIN,
   RESOURCE_TYPES,
   secondsToTicks,
+  TICK_RATE,
   TICK_SECONDS,
   UNIT_DEFS,
   WALL_TIERS,
@@ -49,6 +50,7 @@ import { emptyStockpile, findDropoff, findSource, storeInto, takeFrom } from '..
 import { unitStat } from '../tech';
 import type { Building, BuildTask, ResourceNode, ResourceType, Unit } from '../types';
 import { removeBuilding, removeResourceNode, resumeWork, type World } from '../world';
+import { gatherForSite } from './gathering';
 import { approach, moveAlong } from './movement';
 
 /** Delivering only needs to get near the site, not touch the wall (others may be working there). */
@@ -137,6 +139,16 @@ function updateBuilder(world: World, unit: Unit, task: BuildTask): void {
   }
   const footprint = footprintOf(site);
   if (task.phase !== 'fetch' && task.phase !== 'unload') task.phase = choosePhase(world, unit, site);
+  // Nothing in store to bring and nothing to build yet: cut or dig it and carry it here.
+  // (Looked for once a second per builder, spread over the ticks: it scans the map's resources.)
+  if (
+    task.phase === 'wait' &&
+    (world.tick + unit.id) % TICK_RATE === 0 &&
+    siteProgress(site) >= workAllowed(site)
+  ) {
+    const needs = RESOURCE_TYPES.filter((r) => stillNeeded(world, site, r, unit) > 0);
+    if (needs.length > 0 && gatherForSite(world, unit, site, needs)) return;
+  }
 
   switch (task.phase) {
     case 'deliver': {

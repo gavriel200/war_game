@@ -171,7 +171,8 @@ theme:
 - Command-card grid hotkeys for selection actions (needs the camera-key remap; ask first).
 - An icon set as lab options; UI sounds (clicks, alerts) with a volume setting.
 - Main/start menu (scenarios, maps) once there is more than one way to start; the game menu's
-  New game page (your arms: color, banner, symbol) is the start of it and greets a first launch.
+  New game page (your arms: color, banner, symbol, and the symbol's color, place and size) is the
+  start of it and greets a first launch. Its headings use the plain serif, never the blackletter.
 
 ## Research tree (2026-12-26)
 
@@ -203,3 +204,13 @@ Game, Design Lab, Questions and Defense Trials link to each other (`ui/pageLinks
 pages share one strip of links in their header (the page you're on marked; the game opens in a
 new tab). From the game: the top bar's ✎ (Design Lab) and 📜 (Questions) buttons, and all three
 in the game menu (Esc), each in a new tab so the game keeps running.
+
+## Panels and placement (playtest fixes, 2026-12-30)
+
+- With a side menu open (Build, a building's research), the selection panel stands above the dock
+  in the space left of the menu; it never covers the dock's buttons.
+- The selection panel patches changing numbers (training, building, study bars) in place; it is
+  rebuilt only when its content changes shape, so a click is never lost to a rebuild.
+- Placing a limited building (a second Town Hall, a Safe House past its limit) shows the ghost red
+  with the reason; placing stops at the limit. Cancel a site to place it elsewhere.
+- Up to four people selected: each one's activity icon also says it in words.

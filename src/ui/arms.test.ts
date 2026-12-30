@@ -11,8 +11,20 @@ describe('player arms', () => {
   });
 
   it('read back what was saved', () => {
-    const arms = { flag: 'tower-gonfalon', color: 0x2f8a46, symbol: 'pine' };
+    const arms = {
+      flag: 'tower-gonfalon',
+      color: 0x2f8a46,
+      symbol: 'pine',
+      symbolTint: 0xb3261e,
+      symbolPlace: 'pole',
+      symbolSize: 1.3,
+    };
     expect(parseArms(JSON.stringify(arms))).toEqual(arms);
+    // Arms saved before the symbol's style existed keep the defaults for it.
+    const old = parseArms(JSON.stringify({ flag: 'x', color: 0x2f8a46, symbol: 'pine' }));
+    expect(old?.symbolTint).toBeNull();
+    expect(old?.symbolPlace).toBe('own');
+    expect(old?.symbolSize).toBe(1);
   });
 
   it('fall back to the default color for one not offered (e.g. the raiders’ crimson)', () => {
