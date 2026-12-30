@@ -109,6 +109,7 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
   // at all, gathering goes on and the loads are left on the ground (deliverToSite).
   if (
     task.phase !== 'toDropoff' &&
+    task.forSite === undefined &&
     roomFor(world, unit.owner, task.resource) <= 0 &&
     hasStoreFor(world, unit.owner, task.resource)
   ) {
@@ -229,6 +230,15 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
         } else if (result === 'stuck') unit.task = { kind: 'idle' };
         return;
       }
+      if (task.forSite !== undefined) {
+        const site = world.buildings.get(task.forSite);
+        if (site && site.owner === unit.owner && isSite(site)) {
+          deliverToSite(world, unit, task, site);
+          return;
+        }
+        // The site is gone (finished, cancelled): an ordinary gatherer from here on.
+        delete task.forSite;
+      }
       const dropoff = findDropoff(world, unit.owner, task.resource, unit.pos);
       if (!dropoff) {
         deliverToSite(world, unit, task);
@@ -261,8 +271,8 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
  * it straight to the base building"): the load goes to the nearest of the player's sites that
  * still needs it; once that site has everything, the gatherer builds it, then goes back to work.
  */
-function deliverToSite(world: World, unit: Unit, task: GatherTask): void {
-  const site = siteNeeding(world, unit, task.resource);
+function deliverToSite(world: World, unit: Unit, task: GatherTask, to?: Building): void {
+  const site = to ?? siteNeeding(world, unit, task.resource);
   if (!site) {
     // Nowhere to take it (user, 2026-12-26: "you should be able to chop wood and just leave it
     // there as is"): the load stays on the ground where it was gathered, kept from rotting a long
@@ -296,8 +306,16 @@ function deliverToSite(world: World, unit: Unit, task: GatherTask): void {
   }
   const cost = siteCost(site);
   const supplied = RESOURCE_TYPES.every((r) => site.delivered[r] >= (cost[r] ?? 0));
+  // Gathering for this site and it has all of this resource (still short of another): build
+  // what it allows; the builder's own rules fetch or gather the rest.
+  if (!supplied && to && site.delivered[task.resource] >= (cost[task.resource] ?? 0)) {
+    unit.task = { kind: 'build', buildingId: site.id, phase: 'wait', sourceId: null };
+    unit.path = null;
+    return;
+  }
   if (supplied && UNIT_DEFS[unit.kind].builds) {
-    unit.resume = task;
+    // Sent to build it: back to what it did before (kept in `resume`); founding: back to gathering.
+    if (task.forSite === undefined) unit.resume = task;
     task.phase = 'toNode';
     unit.task = { kind: 'build', buildingId: site.id, phase: 'wait', sourceId: null };
     unit.path = null;
@@ -556,4 +574,42 @@ function retarget(world: World, unit: Unit, task: GatherTask, tally: Tally): voi
   } else {
     unit.task = { kind: 'idle' };
   }
+}
+
+/**
+ * A builder at `site` with nothing to fetch for it (no store or pile has what it still needs) and
+ * nothing in hand: if it can gather a missing resource, it goes to cut or dig it and carries each
+ * load straight to the site (playtest, 2026-12-30: "workers should bring wood if there is, or
+ * chop if there isn't"). Returns whether it went.
+ */
+export function gatherForSite(
+  world: World,
+  unit: Unit,
+  site: Building,
+  needs: readonly ResourceType[],
+): boolean {
+  if (unit.cargo) return false;
+  for (const resource of needs) {
+    if (!UNIT_DEFS[unit.kind].gathers.includes(resource)) continue;
+    // The nearest forest (or field) to the site, then a fair pick in it (seed trees kept).
+    let near: ResourceNode | undefined;
+    let nearSq = Infinity;
+    for (const n of world.nodes.values()) {
+      if (RESOURCE_NODE_DEFS[n.kind].resource !== resource || isYard(n) || !minable(world, unit.owner, n))
+        continue;
+      const d = distanceSq(n.pos, site.pos);
+      if (d < nearSq) {
+        near = n;
+        nearSq = d;
+      }
+    }
+    const node = near && pickGatherTarget(world, resource, near.pos, site.pos, unit.owner);
+    if (!node) continue;
+    const task = createGatherTask(world, unit, node);
+    task.forSite = site.id;
+    unit.task = task;
+    unit.path = null;
+    return true;
+  }
+  return false;
 }

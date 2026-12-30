@@ -21,7 +21,9 @@ export type PlacementResult =
   | 'tooLong'
   | 'tooClose'
   /** A Quarry needs a Mountain Rock close by that no Quarry works yet. */
-  | 'noRock';
+  | 'noRock'
+  /** The player has as many as they may, sites included (sim/buildLimits.ts, sim/founding.ts). */
+  | 'atLimit';
 
 /** A line (road, fence) is between these lengths in total (m). */
 export const LINE_LENGTH = { min: 1, max: 120 } as const;

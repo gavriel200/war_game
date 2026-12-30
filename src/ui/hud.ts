@@ -593,7 +593,9 @@ export class Hud {
    * What each selected person is doing, as a small icon over their head (user: "a unit's current
    * task easy to see"). Pooled elements; the icon only re-renders when the activity changes.
    */
-  setTaskIcons(icons: readonly { x: number; y: number; activity: string; label: string }[]): void {
+  setTaskIcons(
+    icons: readonly { x: number; y: number; activity: string; label: string; text: boolean }[],
+  ): void {
     while (this.taskEls.length < icons.length) {
       const node = el('div', 'hud-task');
       this.markers.appendChild(node);
@@ -610,8 +612,17 @@ export class Hud {
           ? `<svg viewBox="0 0 24 24" aria-hidden="true">${wait.svg}</svg>`
           : activityIcon(icon.activity);
         node.className = wait ? `hud-task wait-anim-${wait.anim}` : 'hud-task';
+        node.appendChild(el('span', 'hud-task-text'));
       }
       if (node.title !== icon.label) node.title = icon.label;
+      // A few people selected: what each is doing in words beside the icon (playtest, 2026-12-30:
+      // "need to be easier to understand what a worker is doing").
+      const text = node.lastElementChild;
+      const words = icon.text ? icon.label : '';
+      if (text instanceof HTMLElement && text.textContent !== words) {
+        text.textContent = words;
+        text.classList.toggle('hidden', !words);
+      }
       node.style.transform = `translate(${Math.round(icon.x)}px, ${Math.round(icon.y)}px) translate(-50%, -100%)`;
     });
   }

@@ -31,8 +31,11 @@ export interface FlagModel {
 }
 
 export interface FlagVariant extends VariantMeta {
-  /** `symbol` replaces a cloth banner's own symbol (the player's arms). */
-  build(teamColor: number, symbol?: FlagSymbol): FlagModel;
+  /**
+   * `symbol` replaces a banner's own symbol (the player's arms); `style` sets its color, place and
+   * size (playtest, 2026-12-30: "more configuration in flag: move symbol, color of symbol").
+   */
+  build(teamColor: number, symbol?: FlagSymbol, style?: ChargeStyle): FlagModel;
 }
 
 const PALE = 0xf1ece0;
@@ -159,6 +162,47 @@ export const FLAG_SYMBOLS: readonly { id: FlagSymbol; name: string }[] = [
   { id: 'none', name: 'No symbol' },
 ];
 
+/** Where the symbol sits on the cloth ('own' = where the banner puts it). */
+export type SymbolPlace = 'own' | 'middle' | 'high' | 'low' | 'pole' | 'fly';
+
+export const SYMBOL_PLACES: readonly { id: SymbolPlace; name: string }[] = [
+  { id: 'own', name: "Banner's own" },
+  { id: 'middle', name: 'Middle' },
+  { id: 'high', name: 'High' },
+  { id: 'low', name: 'Low' },
+  { id: 'pole', name: 'By the pole' },
+  { id: 'fly', name: 'Far end' },
+];
+
+/** The player's choices for the symbol: its tincture (undefined = gold, or dark on light cloth), place and size. */
+export interface ChargeStyle {
+  readonly tint?: number | undefined;
+  readonly place?: SymbolPlace | undefined;
+  /** 1 = the banner's own size. */
+  readonly scale?: number | undefined;
+}
+
+const PLACE_AT: Record<Exclude<SymbolPlace, 'own'>, readonly [number, number]> = {
+  middle: [0.5, 0.5],
+  high: [0.5, 0.3],
+  low: [0.5, 0.7],
+  pole: [0.28, 0.3],
+  fly: [0.72, 0.5],
+};
+
+/** `arms` with the player's symbol and style; `vSpan` = the share of the cloth's height the field fills. */
+function charged(arms: Arms, symbol: FlagSymbol, style: ChargeStyle | undefined, vSpan = 1): Arms {
+  const place = style?.place ?? 'own';
+  const at = place === 'own' ? arms.at : ([PLACE_AT[place][0], PLACE_AT[place][1] * vSpan] as const);
+  return {
+    ...arms,
+    ...(symbol === 'own' ? {} : { symbol }),
+    at,
+    size: arms.size * (style?.scale ?? 1),
+    ...(style?.tint === undefined ? {} : { tint: style.tint }),
+  };
+}
+
 const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 /** The dark tincture that replaces gold and pale on light cloth (saffron, linen). */
 const SABLE = 0x3b2a1c;
@@ -188,6 +232,8 @@ interface Arms {
   /** Symbol centre (u, v) and size (fraction of the cloth's shorter side). */
   at: readonly [number, number];
   size: number;
+  /** The symbol's tincture (the player's pick); else gold, or dark on light cloth. */
+  tint?: number;
 }
 
 /** Draws on a cloth's texture in cloth units: u from the pole (0) to the free end (1), v from the top. */
@@ -400,7 +446,7 @@ function paintCloth(
   for (let y = 3; y < H; y += 6) g.fillRect(0, y, W, 1);
   if (arms.trim !== undefined) p.rect(0, 0, 1, 0.05, arms.trim);
   const r = (Math.min(W, H) * arms.size) / 2;
-  paintSymbol(g, arms.symbol, p.x(arms.at[0]), p.y(arms.at[1]), r, symbolColor(team), team);
+  paintSymbol(g, arms.symbol, p.x(arms.at[0]), p.y(arms.at[1]), r, arms.tint ?? symbolColor(team), team);
   // Cut the shape into the alpha.
   const img = g.getImageData(0, 0, W, H);
   for (let y = 0; y < H; y++)
@@ -448,6 +494,7 @@ function pole(h: number, finial: number): Group {
 function clothFlag(
   team: number,
   symbol: FlagSymbol,
+  style: ChargeStyle | undefined,
   o: {
     height: number;
     w: number;
@@ -465,7 +512,7 @@ function clothFlag(
   root.add(mast);
   mast.add(pole(o.height, GOLD));
   const shape = o.shape ?? ((): boolean => true);
-  const arms: Arms = symbol === 'own' ? o.arms : { ...o.arms, symbol };
+  const arms = charged(o.arms, symbol, style);
   const picture = paintCloth(o.w, o.h, team, arms, shape);
   const painted = clothMaterial(picture);
   const material =
@@ -499,9 +546,14 @@ function clothFlag(
   };
 }
 
-/** The banner laid flat as an image (data URL), for the New game page; '' for a board standard. */
-export function bannerPicture(flag: FlagVariant, team: number, symbol: FlagSymbol): string {
-  const model = flag.build(team, symbol);
+/** The banner laid flat as an image (data URL), for the New game page. */
+export function bannerPicture(
+  flag: FlagVariant,
+  team: number,
+  symbol: FlagSymbol,
+  style?: ChargeStyle,
+): string {
+  const model = flag.build(team, symbol, style);
   const url = model.picture?.toDataURL() ?? '';
   model.root.traverse((o) => {
     if (o instanceof Mesh) {
@@ -515,7 +567,7 @@ export function bannerPicture(flag: FlagVariant, team: number, symbol: FlagSymbo
 }
 
 /** A symbol on a square of team cloth (data URL), for the symbol buttons; '' for no symbol. */
-export function symbolPicture(symbol: Exclude<FlagSymbol, 'own'>, team: number): string {
+export function symbolPicture(symbol: Exclude<FlagSymbol, 'own'>, team: number, tint?: number): string {
   if (symbol === 'none' || typeof document === 'undefined') return '';
   const size = 60;
   const canvas = document.createElement('canvas');
@@ -525,13 +577,13 @@ export function symbolPicture(symbol: Exclude<FlagSymbol, 'own'>, team: number):
   if (!g) return '';
   g.fillStyle = css(team);
   g.fillRect(0, 0, size, size);
-  paintSymbol(g, symbol, size / 2, size / 2, size * 0.4, symbolColor(team), team);
+  paintSymbol(g, symbol, size / 2, size / 2, size * 0.4, tint ?? symbolColor(team), team);
   return canvas.toDataURL();
 }
 
-/** A banner with the player's own symbol in place of its own (the hall builds it with this). */
-export function withSymbol(flag: FlagVariant, symbol: FlagSymbol): FlagVariant {
-  return symbol === 'own' ? flag : { ...flag, build: (team) => flag.build(team, symbol) };
+/** A banner with the player's symbol and its style (the hall builds it with this). */
+export function withSymbol(flag: FlagVariant, symbol: FlagSymbol, style?: ChargeStyle): FlagVariant {
+  return { ...flag, build: (team) => flag.build(team, symbol, style) };
 }
 
 export const FLAG_VARIANTS: readonly FlagVariant[] = [
@@ -541,18 +593,35 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'The standard the hall had: a stiff team board with a pale border, a swallow tail and a gold crown.',
     round: 1,
-    build: (team) => {
+    build: (team, symbol = 'own', style) => {
       const root = new Group();
+      // The board is painted (border, field, crown or the player's symbol, swallow tail), so the
+      // New game page has its picture and the player's symbol shows on it (playtest, 2026-12-30:
+      // "the standard flag is not showing"). Without a canvas (tests) it stays plain blocks.
+      const arms = charged(STANDARD_ARMS, symbol, style, STANDARD_BOARD / STANDARD_H);
+      const picture = paintCloth(STANDARD_W, STANDARD_H, team, arms, standardShape);
+      const painted = clothMaterial(picture);
       const kits = [1, 2, 3, 4, 5].map((lv) => {
         const k = new Kit();
-        classicStandard(k, team, lv);
+        classicStandard(k, team, lv, painted === null);
         const m = k.mesh();
         root.add(m);
         return m;
       });
+      const board = painted ? new Mesh(new PlaneGeometry(STANDARD_W, STANDARD_H), painted) : null;
+      if (board) {
+        board.castShadow = true;
+        board.position.set(STANDARD_X, standardTop(1) - STANDARD_H / 2, 0);
+        root.add(board);
+      }
       return {
         root,
-        setLevel: (level) => kits.forEach((m, i) => (m.visible = i + 1 === Math.min(5, Math.max(1, level)))),
+        picture,
+        setLevel: (level) => {
+          const lv = Math.min(5, Math.max(1, level));
+          kits.forEach((m, i) => (m.visible = i + 1 === lv));
+          board?.position.set(STANDARD_X, standardTop(lv) - STANDARD_H / 2, 0);
+        },
         animate: () => undefined,
       };
     },
@@ -563,8 +632,8 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'A tall pole with a team cloth flying from its side, rippling in the wind; one bold gold star, a pale hem.',
     round: 4,
-    build: (team, symbol = 'own') =>
-      clothFlag(team, symbol, {
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
         height: 7.2,
         w: 1.6,
         h: 1.0,
@@ -578,8 +647,8 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'A long tapering team pennon with a deep swallow tail, streaming high above the roof; a gold disc near the pole.',
     round: 4,
-    build: (team, symbol = 'own') =>
-      clothFlag(team, symbol, {
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
         height: 7.8,
         w: 2.4,
         h: 0.8,
@@ -599,8 +668,8 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       "A banner hung from a cross bar, ending in three tails, with a gold tower: the town's arms, swaying gently.",
     round: 4,
-    build: (team, symbol = 'own') =>
-      clothFlag(team, symbol, {
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
         height: 7.0,
         w: 1.2,
         h: 1.7,
@@ -617,8 +686,8 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'A square banner quartered in team and pale cloth, a gold star in the middle; bold and readable from afar.',
     round: 4,
-    build: (team, symbol = 'own') =>
-      clothFlag(team, symbol, {
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
         height: 7.2,
         w: 1.3,
         h: 1.3,
@@ -642,8 +711,8 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     name: 'Chevron Banner',
     description: 'A team banner with a broad pale chevron and a gold roundel above it: simple, strong arms.',
     round: 5,
-    build: (team, symbol = 'own') =>
-      clothFlag(team, symbol, {
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
         height: 7.2,
         w: 1.4,
         h: 1.2,
@@ -674,8 +743,8 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'A team cloth with a pale cross running edge to edge: reads at any distance, flies long and wide.',
     round: 5,
-    build: (team, symbol = 'own') =>
-      clothFlag(team, symbol, {
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
         height: 7.4,
         w: 1.8,
         h: 1.1,
@@ -697,8 +766,8 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
     description:
       'A long gonfalon from a cross bar with a gold crown and a pointed foot, a pale hem along the top. Its crown is painted on the cloth and waves with it.',
     round: 5,
-    build: (team, symbol = 'own') =>
-      clothFlag(team, symbol, {
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
         height: 7.0,
         w: 1.1,
         h: 1.8,
@@ -709,13 +778,210 @@ export const FLAG_VARIANTS: readonly FlagVariant[] = [
         arms: { trim: PALE, symbol: 'crown', at: [0.5, 0.36], size: 0.7 },
       }),
   },
+  // Round 6 (playtest, 2026-12-30: "needs more flag options"): six more arms, each a different
+  // heraldic division or cut, so two players' banners never read alike.
+  {
+    id: 'bend-banner',
+    name: 'Bend Banner',
+    description: 'A pale band runs corner to corner across the team cloth, a gold star in the upper corner.',
+    round: 6,
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
+        height: 7.2,
+        w: 1.5,
+        h: 1.2,
+        amp: 0.11,
+        arms: {
+          trim: GOLD,
+          pattern: (p) =>
+            p.poly(
+              [
+                [0, 0],
+                [0.24, 0],
+                [1, 0.76],
+                [1, 1],
+                [0.76, 1],
+                [0, 0.24],
+              ],
+              PALE,
+            ),
+          symbol: 'star',
+          at: [0.74, 0.3],
+          size: 0.34,
+        },
+      }),
+  },
+  {
+    id: 'per-pale-banner',
+    name: 'Halved Banner',
+    description:
+      'Halved down the middle, team by the pole and pale at the far end, a gold sun on the team half.',
+    round: 6,
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
+        height: 7.2,
+        w: 1.5,
+        h: 1.15,
+        amp: 0.11,
+        arms: {
+          pattern: (p) => p.rect(0.5, 0, 1, 1, PALE),
+          symbol: 'sun',
+          at: [0.26, 0.5],
+          size: 0.5,
+        },
+      }),
+  },
+  {
+    id: 'saltire-banner',
+    name: 'Saltire Banner',
+    description: 'A pale X from corner to corner, a gold roundel where the arms cross.',
+    round: 6,
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
+        height: 7.3,
+        w: 1.5,
+        h: 1.15,
+        amp: 0.12,
+        arms: {
+          pattern: (p) => {
+            p.poly(
+              [
+                [0, 0],
+                [0.13, 0],
+                [1, 0.87],
+                [1, 1],
+                [0.87, 1],
+                [0, 0.13],
+              ],
+              PALE,
+            );
+            p.poly(
+              [
+                [1, 0],
+                [1, 0.13],
+                [0.13, 1],
+                [0, 1],
+                [0, 0.87],
+                [0.87, 0],
+              ],
+              PALE,
+            );
+          },
+          symbol: 'roundel',
+          at: [0.5, 0.5],
+          size: 0.3,
+        },
+      }),
+  },
+  {
+    id: 'bordered-banner',
+    name: 'Bordered Banner',
+    description: 'A broad pale border all round the team cloth, a big gold tower in the middle.',
+    round: 6,
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
+        height: 7.2,
+        w: 1.3,
+        h: 1.4,
+        amp: 0.1,
+        arms: {
+          pattern: (p) => {
+            p.rect(0, 0, 1, 0.1, PALE);
+            p.rect(0, 0.9, 1, 1, PALE);
+            p.rect(0, 0, 0.1, 1, PALE);
+            p.rect(0.9, 0, 1, 1, PALE);
+          },
+          symbol: 'tower',
+          at: [0.5, 0.5],
+          size: 0.56,
+        },
+      }),
+  },
+  {
+    id: 'war-streamer',
+    name: 'War Streamer',
+    description:
+      'A long narrow streamer tapering to a point, a pale cross by the pole: it streams far in the wind.',
+    round: 6,
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
+        height: 7.6,
+        w: 2.6,
+        h: 0.8,
+        amp: 0.2,
+        shape: (u, v) => Math.abs(v - 0.5) < 0.5 - u * 0.44,
+        arms: {
+          pattern: (p) => {
+            p.rect(0, 0.4, 0.34, 0.6, PALE);
+            p.rect(0.12, 0, 0.2, 1, PALE);
+          },
+          symbol: 'none',
+          at: [0.55, 0.5],
+          size: 0.55,
+        },
+      }),
+  },
+  {
+    id: 'fess-gonfalon',
+    name: 'Banded Gonfalon',
+    description:
+      'A gonfalon from a cross bar, a broad pale band across its middle, a gold moon above and two tails below.',
+    round: 6,
+    build: (team, symbol = 'own', style) =>
+      clothFlag(team, symbol, style, {
+        height: 7.0,
+        w: 1.2,
+        h: 1.7,
+        amp: 0.07,
+        bar: true,
+        shape: (u, v) => v < 0.82 || Math.abs(((u * 2) % 1) - 0.5) < (1 - v) * 2.8,
+        arms: {
+          trim: GOLD,
+          pattern: (p) => p.rect(0, 0.5, 1, 0.64, PALE),
+          symbol: 'moon',
+          at: [0.5, 0.27],
+          size: 0.5,
+        },
+      }),
+  },
 ];
 
+/** The Classic Standard's board: its size, where it hangs (left of the pole), and its arms. */
+const STANDARD_W = 1.0;
+const STANDARD_BOARD = 1.5;
+const STANDARD_H = 1.9;
+const STANDARD_X = -STANDARD_W / 2 - 0.05;
+const STANDARD_ARMS: Arms = {
+  trim: PALE,
+  pattern: (p) => {
+    p.rect(0, 0, 0.06, STANDARD_BOARD / STANDARD_H, PALE);
+    p.rect(0.94, 0, 1, STANDARD_BOARD / STANDARD_H, PALE);
+  },
+  symbol: 'crown',
+  at: [0.5, 0.42],
+  size: 0.62,
+};
+
+/** The board with a two-pointed swallow tail below it (u across, v down). */
+function standardShape(u: number, v: number): boolean {
+  const body = STANDARD_BOARD / STANDARD_H;
+  if (v <= body) return true;
+  const t = (v - body) / (1 - body);
+  const c = u < 0.5 ? 0.25 : 0.75;
+  return Math.abs(u - c) < 0.25 * (1 - t);
+}
+
+/** Height of the board's top edge at a hall level. */
+function standardTop(level: number): number {
+  const base = level >= 5 ? 0.5 : level >= 3 ? 0.22 : 0;
+  return base + 4.6 + Math.min(level, 5) * 0.25 - 0.25;
+}
+
 /**
- * The old base standard (manor halls, before the flag became its own pick),
- * at the pole's foot: plinth, pole, a board banner with a crown, a finial.
+ * The old base standard (manor halls, before the flag became its own pick): plinth, pole, the
+ * board's bar and a finial; the board itself is painted (or plain blocks when `blocks`).
  */
-function classicStandard(k: Kit, team: number, level: number): void {
+function classicStandard(k: Kit, team: number, level: number, blocks: boolean): void {
   const h = 4.6 + Math.min(level, 5) * 0.25;
   const stone = level >= 3;
   if (level >= 5) {
@@ -725,11 +991,13 @@ function classicStandard(k: Kit, team: number, level: number): void {
   else for (let a = 0; a < 5; a++) k.stone(0.13, Math.cos(a * 1.26) * 0.22, 0.06, Math.sin(a * 1.26) * 0.22);
   const base = level >= 5 ? 0.5 : stone ? 0.22 : 0;
   k.cyl(0.06, h, level >= 3 ? TIMBER_DARK : LOGS[1], 0, base + h / 2, 0, undefined, 6);
-  const top = base + h - 0.25;
-  const bw = 1.0;
-  const bh = 1.5;
-  const bx = -bw / 2 - 0.05;
+  const top = standardTop(level);
+  const bw = STANDARD_W;
+  const bh = STANDARD_BOARD;
+  const bx = STANDARD_X;
   k.cyl(0.025, bw + 0.2, TIMBER_DARK, bx, top, 0, [0, 0, Math.PI / 2], 5);
+  k.cone(0.07, 0.3, level >= 5 ? GOLD : IRON, 0, base + h + 0.15, 0, 6);
+  if (!blocks) return;
   k.box(bw, bh, 0.03, team, bx, top - bh / 2, 0);
   k.box(bw + 0.04, 0.06, 0.04, PALE, bx, top - 0.06, 0);
   for (const s of [-1, 1]) k.box(0.05, bh, 0.04, PALE, bx + (s * bw) / 2, top - bh / 2, 0);
@@ -740,20 +1008,4 @@ function classicStandard(k: Kit, team: number, level: number): void {
       [bx + (s * bw) / 4, top - bh - 0.18, 0],
       [0, 0, Math.PI],
     );
-  const cy = top - bh * 0.48;
-  for (const face of [1, -1]) {
-    const fz = face * 0.035;
-    k.box(0.56, 0.14, 0.02, GOLD, bx, cy - 0.12, fz);
-    for (let i = 0; i < 5; i++) {
-      const px = bx - 0.24 + i * 0.12;
-      const tall = i % 2 === 0 ? 0.3 : 0.2;
-      k.add(
-        new CylinderGeometry(0, 0.06, tall, 3),
-        GOLD,
-        [px, cy - 0.05 + tall / 2, fz],
-        [Math.PI / 2, 0, 0],
-      );
-    }
-  }
-  k.cone(0.07, 0.3, level >= 5 ? GOLD : IRON, 0, base + h + 0.15, 0, 6);
 }

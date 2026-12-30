@@ -127,6 +127,8 @@ import type { Vec2 } from '../sim/core/vec2';
 import { activityOf, type BannerChoice, buildSelectionInfo, type SelectionInfo } from '../ui/selectionInfo';
 import {
   bannerPicture,
+  type ChargeStyle,
+  SYMBOL_PLACES,
   FLAG_SYMBOLS,
   FLAG_VARIANTS,
   type FlagSymbol,
@@ -952,6 +954,12 @@ export class Game {
       tooLong: 'Too long (max 120 m in one go)',
       tooClose: 'Too close to another town',
       noRock: 'Place it by a Mountain Rock no Quarry works yet',
+      atLimit:
+        kind === 'townHall'
+          ? 'Your town is already founded'
+          : `You have all you may (${ownedCount(this.world, LOCAL_PLAYER, kind)} of ${
+              buildLimit(this.world, LOCAL_PLAYER, kind) ?? 0
+            }): cancel one to place it elsewhere`,
     };
     if (def.line) {
       if (!p.started)
@@ -1114,12 +1122,14 @@ export class Game {
    * nothing 3D is posed or drawn (the map covers it), the cheapest view.
    */
   private readonly taskScratch = new Vector3();
-  private readonly taskIcons: { x: number; y: number; activity: string; label: string }[] = [];
+  private readonly taskIcons: { x: number; y: number; activity: string; label: string; text: boolean }[] = [];
 
   /** A small icon over each selected person (up to 12) saying what they are doing. */
   private updateTaskIcons(): void {
     const list = this.taskIcons;
     list.length = 0;
+    // Up to four people selected: their icons say it in words too.
+    const words = this.selection.units.size <= 4;
     for (const id of this.selection.unitIds()) {
       if (list.length >= 12) break;
       const u = this.world.units.get(id);
@@ -1130,7 +1140,7 @@ export class Game {
       const at = this.picker.worldToScreen(anchor);
       if (!at) continue;
       const { activity, label } = activityOf(this.world, u);
-      list.push({ x: at.x, y: at.y, activity, label });
+      list.push({ x: at.x, y: at.y, activity, label, text: words });
     }
     // Workers waiting for a free tree or deposit show their hourglass even unselected (user,
     // 2026-12-27), so a crowded grove is seen at a glance.
@@ -1144,7 +1154,7 @@ export class Game {
       const at = this.picker.worldToScreen(anchor);
       if (!at) continue;
       const { activity, label } = activityOf(this.world, u);
-      list.push({ x: at.x, y: at.y, activity, label });
+      list.push({ x: at.x, y: at.y, activity, label, text: false });
     }
     this.hud.setTaskIcons(list);
   }
@@ -1991,7 +2001,7 @@ export class Game {
     this.world.players.forEach((p, i) => {
       const flag =
         p.id === LOCAL_PLAYER
-          ? withSymbol(mine, this.symbol(this.arms.symbol))
+          ? withSymbol(mine, this.symbol(this.arms.symbol), this.chargeStyle(this.arms))
           : others[i % Math.max(1, others.length)];
       if (flag) this.view.setFlag(this.world, p.id, flag);
     });
@@ -2004,7 +2014,9 @@ export class Game {
     const root = document.documentElement.style;
     root.setProperty('--team', `#${team.toString(16).padStart(6, '0')}`);
     const flag = FLAG_VARIANTS.find((f) => f.id === this.arms.flag);
-    const picture = flag ? bannerPicture(flag, team, this.symbol(this.arms.symbol)) : '';
+    const picture = flag
+      ? bannerPicture(flag, team, this.symbol(this.arms.symbol), this.chargeStyle(this.arms))
+      : '';
     if (picture) root.setProperty('--crest', `url(${picture})`);
   }
 
@@ -2012,12 +2024,25 @@ export class Game {
     return FLAG_SYMBOLS.find((s) => s.id === id)?.id ?? 'own';
   }
 
+  /** The symbol's color, place and size from `arms`. */
+  private chargeStyle(arms: PlayerArms): ChargeStyle {
+    return {
+      tint: arms.symbolTint ?? undefined,
+      place: SYMBOL_PLACES.find((p) => p.id === arms.symbolPlace)?.id ?? 'own',
+      scale: arms.symbolSize,
+    };
+  }
+
   /** The hall panel's banner switch: changes it now and remembers it for the next game. */
   private setBanner(id: string): void {
     const flag = FLAG_VARIANTS.find((f) => f.id === id);
     if (!flag) return;
     this.arms = { ...this.arms, flag: id };
-    this.view.setFlag(this.world, LOCAL_PLAYER, withSymbol(flag, this.symbol(this.arms.symbol)));
+    this.view.setFlag(
+      this.world,
+      LOCAL_PLAYER,
+      withSymbol(flag, this.symbol(this.arms.symbol), this.chargeStyle(this.arms)),
+    );
     saveArms(this.arms);
     this.showArmsInHud();
     this.hudModels = null;
@@ -2037,11 +2062,12 @@ export class Game {
         icon:
           s.id === 'own'
             ? flag
-              ? bannerPicture(flag, arms.color, 'own')
+              ? bannerPicture(flag, arms.color, 'own', { tint: arms.symbolTint ?? undefined })
               : ''
-            : symbolPicture(s.id, arms.color),
+            : symbolPicture(s.id, arms.color, arms.symbolTint ?? undefined),
       })),
-      preview: flag ? bannerPicture(flag, arms.color, symbol) : '',
+      places: SYMBOL_PLACES,
+      preview: flag ? bannerPicture(flag, arms.color, symbol, this.chargeStyle(arms)) : '',
     };
   }
 

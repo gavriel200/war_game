@@ -253,9 +253,36 @@ export class SelectionPanel {
     if (info.kind !== 'building' || info.building.id !== this.armed) this.armed = null;
     const html = renderInfo(info, this.armed);
     if (html === this.lastHtml) return;
+    // Only numbers changed (a training, building or study bar moving on): patch them into the
+    // elements in place. Rebuilding the panel every few frames made it flicker and swallowed
+    // clicks pressed while it rebuilt (playtest, 2026-12-30: "train worker: the UI glitches").
+    const sameShape = html.replace(DIGITS, '#') === this.lastHtml.replace(DIGITS, '#');
     this.lastHtml = html;
-    this.root.innerHTML = html;
+    if (sameShape) {
+      const fresh = document.createElement('template');
+      fresh.innerHTML = html;
+      patchNumbers(this.root, fresh.content);
+    } else this.root.innerHTML = html;
     this.root.classList.toggle('hidden', html === '');
+  }
+}
+
+const DIGITS = /\d+/g;
+
+/** Copies changed text and attributes from `from` onto `to`, two trees of the same shape. */
+function patchNumbers(to: Node, from: Node): void {
+  if (to instanceof Element && from instanceof Element) {
+    for (const a of Array.from(from.attributes))
+      if (to.getAttribute(a.name) !== a.value) to.setAttribute(a.name, a.value);
+  } else if (to.nodeType === Node.TEXT_NODE && to.nodeValue !== from.nodeValue) {
+    to.nodeValue = from.nodeValue;
+  }
+  const a = to.childNodes;
+  const b = from.childNodes;
+  for (let i = 0; i < a.length && i < b.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if (x && y) patchNumbers(x, y);
   }
 }
 

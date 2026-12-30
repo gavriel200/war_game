@@ -462,6 +462,18 @@ export function activityOf(world: World, unit: Unit): { activity: ActivityKind; 
     case 'gather': {
       const r = task.resource;
       const verb = r === 'wood' ? 'chop' : 'mine';
+      // Gathering for a site (sent to build it with none in store): say which.
+      const site = task.forSite === undefined ? undefined : world.buildings.get(task.forSite);
+      if (site) {
+        const what = buildingName(site.kind);
+        if (task.phase === 'harvesting')
+          return r === 'wood'
+            ? { activity: 'chopping', label: `Chopping wood for the ${what}` }
+            : { activity: 'mining', label: `Mining ${r} for the ${what}` };
+        if (task.phase === 'toDropoff')
+          return { activity: 'carrying', label: `Bringing ${r} to the ${what}` };
+        return { activity: 'toWork', label: `Going to ${verb} ${r} for the ${what}` };
+      }
       if (task.phase === 'harvesting') {
         return r === 'wood'
           ? { activity: 'chopping', label: 'Chopping wood' }

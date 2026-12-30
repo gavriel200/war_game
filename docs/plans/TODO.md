@@ -13,6 +13,46 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's playtest and lab notes of 2026-12-30 (in this order)
+
+Play fixes:
+
+- [x] New Game screen: a more readable font
+- [x] The base flag (standard) does not show in the game
+- [x] Flag options: more designs and more settings (symbol, where it sits, its color)
+- [x] A strange arrow flies at the start of a game (probably a guide arrow): remove it
+- [x] Limits apply when placing: no second Town Hall (or anything at its limit) while one is
+      being built; cancel the first to place it elsewhere
+- [x] Selecting a site and right-clicking: workers bring wood if there is some, else chop it
+- [x] Make it easier to see what a worker is doing
+- [x] Train Worker: the Town Hall panel glitches when the queue fills
+- [x] Build menu plus a selection panel push each other left and overlap: fix the layout
+- [ ] Show population (people) next to the other resources in the top bar
+
+Research (plan, questions and lab icons first):
+
+- [ ] Who studies: only one study at a time per place; workers, miners or a special scholar
+      (faster); maybe some topics need a worker and others a miner
+- [ ] Show what is being studied, where, and how long is left
+- [ ] An icon for every topic, plus a "being studied" mark: options in the lab
+- [ ] Scholars study inside; they can be taken out, the study pauses where it is, with a
+      "paused" icon
+
+Lab notes:
+
+- [ ] Fences: show the levels clearly (levels, not options)
+- [ ] Sledges, Cart, Hawk: show them moving (hauling; the hawk taking off, landing, carried
+      while walking); the hawk sits further out to the side of the hand
+- [ ] Quarry: parts still float; set it deeper into the mountain and make it longer if needed
+- [ ] Archer: take an arrow from the quiver before shooting; a bowstring that moves (or none);
+      smooth changes between actions
+- [ ] Banner Bearer: only stand and walk
+- [ ] Bagpiper (Clan Piper): legs clip through the kilt; a little more color; the plaid goes
+      over the shoulder and round the back; paint colors on the body instead of extra blocks;
+      check clothes from several angles (all people)
+- [ ] Shield Carriers: more shield shapes (ellipse, square, tall rectangle); livelier
+      actions, a better strike; nothing clips
+
 ## Now: the user's notes of 2026-12-26, seventh message (big systems: plan in [CIV_SCALE.md](CIV_SCALE.md))
 
 - [x] Map (top-down view): the selected units' panel no longer hides part of it (the map fits above)

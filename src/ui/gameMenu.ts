@@ -5,7 +5,7 @@
  * (choose your arms: color, banner, symbol; the old Restart).
  * The game pauses while it is open. Reads and reports; the game applies.
  */
-import { type PlayerArms, TEAM_COLORS } from './arms';
+import { type PlayerArms, SYMBOL_SIZES, SYMBOL_TINTS, TEAM_COLORS } from './arms';
 import { isRaidChoice, RAID_CHOICES, type RaidChoice } from './raidChoice';
 import { PAN_SPEEDS, type PanSpeed, type PlayerSettings, UI_SCALES, VOLUMES } from './settings';
 
@@ -53,6 +53,8 @@ export interface ArmsMenu {
   readonly flags: readonly { id: string; name: string }[];
   /** Symbols with an icon (data URL) on the chosen color. */
   readonly symbols: readonly { id: string; name: string; icon: string }[];
+  /** Where the symbol can sit on the banner. */
+  readonly places: readonly { id: string; name: string }[];
   /** The chosen banner laid flat (data URL; '' if it has no cloth). */
   readonly preview: string;
   /** First launch: no game to lose yet, so no warning and no "Keep playing". */
@@ -179,6 +181,18 @@ export class GameMenu {
         break;
       case 'armssym':
         s.arms = this.events.armsMenu({ ...s.arms.arms, symbol: value ?? 'own' });
+        break;
+      case 'armstint':
+        s.arms = this.events.armsMenu({
+          ...s.arms.arms,
+          symbolTint: value === 'auto' || value === undefined ? null : Number(value),
+        });
+        break;
+      case 'armsplace':
+        s.arms = this.events.armsMenu({ ...s.arms.arms, symbolPlace: value ?? 'own' });
+        break;
+      case 'armssize':
+        s.arms = this.events.armsMenu({ ...s.arms.arms, symbolSize: Number(value) || 1 });
         break;
       case 'gfx':
         s.graphics = value ?? s.graphics;
@@ -316,6 +330,22 @@ function newGameHtml(m: ArmsMenu, raids: RaidChoice): string {
         }</button>`,
     )
     .join('');
+  const tints = SYMBOL_TINTS.map(
+    (t) =>
+      `<button class="gm-swatch gm-tint ${t.value === a.symbolTint ? 'on' : ''}" data-gm="armstint:${
+        t.value === null ? 'auto' : t.value
+      }" title="${t.name}" style="--c:${t.value === null ? '#e0b445' : hex(t.value)}"></button>`,
+  ).join('');
+  const places = m.places
+    .map(
+      (p) =>
+        `<button class="${p.id === a.symbolPlace ? 'on' : ''}" data-gm="armsplace:${p.id}">${p.name}</button>`,
+    )
+    .join('');
+  const sizes = SYMBOL_SIZES.map(
+    (z) =>
+      `<button class="${z.value === a.symbolSize ? 'on' : ''}" data-gm="armssize:${z.value}">${z.name}</button>`,
+  ).join('');
   return `${headHtml(m.first ? 'Your Arms' : 'New Game')}
     <div class="gm-arms">
       <div class="gm-arms-flag">${m.preview ? `<img src="${m.preview}" alt="Your banner">` : ''}<span>${colorName}</span></div>
@@ -326,6 +356,12 @@ function newGameHtml(m: ArmsMenu, raids: RaidChoice): string {
         <div class="gm-chips">${flags}</div>
         <div class="gm-section">Symbol</div>
         <div class="gm-symbols">${symbols}</div>
+        <div class="gm-section">Symbol color</div>
+        <div class="gm-swatches">${tints}</div>
+        <div class="gm-section">Symbol place</div>
+        <div class="gm-chips">${places}</div>
+        <div class="gm-section">Symbol size</div>
+        <div class="gm-chips">${sizes}</div>
       </div>
     </div>
     ${choice(
