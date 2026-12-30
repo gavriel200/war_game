@@ -6,7 +6,16 @@
  * Seen from below and far away, so the shapes are bold and the colors
  * contrast between back, belly and wing tips.
  */
-import { BoxGeometry, ConeGeometry, Group, Matrix4, Quaternion, SphereGeometry, Vector3 } from 'three';
+import {
+  BoxGeometry,
+  ConeGeometry,
+  Group,
+  Matrix4,
+  type Object3D,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+} from 'three';
 import { part, pivot } from '../models/modelKit';
 import type { VariantMeta } from './types';
 
@@ -562,6 +571,23 @@ export const HAWK_VARIANTS: readonly HawkVariant[] = [
  * Poses a hawk in flight: mostly gliding with wings slightly raised, now
  * and then a few beats (from `time`, offset by `seed` so hawks differ).
  */
+/**
+ * Seats a perched hawk on a falconer's left fist, out to the side and upright, so its tail and
+ * folded wings clear the falconer's chest (lab note, 2026-12-30: "should sit more on the side; now all
+ * the feathers are going into the person"). The lab and the game both seat it here.
+ */
+export function seatOnFist(bird: HawkModel, hand: Object3D): void {
+  // (The fist's x runs out from the body, its z forward: leaning the seat back about x stands
+  // the bird upright, its tail hanging down instead of back into the chest.)
+  const seat = new Group();
+  seat.position.set(-0.07, 0, 0);
+  seat.rotation.x = -0.5;
+  bird.root.rotation.x = Math.PI / 2;
+  bird.root.position.set(0, -0.04, bird.feet + 0.02);
+  seat.add(bird.root);
+  hand.add(seat);
+}
+
 export function animateHawk(m: HawkModel, time: number, seed: number): void {
   const cycle = (time + seed * 1.7) % 6;
   const flapping = cycle < 1.6;

@@ -100,7 +100,7 @@ import { WOODCUTTERS_VARIANTS } from '../render/catalog/woodcutters';
 import { MapPainter } from '../ui/mapPainter';
 import { addHerds, createStartingScenario } from '../sim/scenario';
 import { addEnemyVillage } from '../sim/systems/raids';
-import { animateHawk, HAWK_VARIANTS } from '../render/catalog/hawks';
+import { animateHawk, HAWK_VARIANTS, seatOnFist } from '../render/catalog/hawks';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
 import { WaterView } from '../render/waterView';
@@ -307,24 +307,11 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, model.root, 5.2);
     }
     case 'walls': {
-      // A stretch of each tier (II–V) side by side, with your fence (I) first.
+      // A stretch of each tier (II–V) side by side, with your fence (I) first, each named.
       const style = resolveVariant(WALL_STYLES, variantId);
-      const group = new Group();
-      for (let tier = 1; tier <= 5; tier++) {
-        const holder = new Group();
-        const len = 3;
-        if (tier === 1) holder.add(new Mesh(s.design.fences.build(len, 7), PAINTED_FLAT));
-        else
-          // Panels a meter long as in the game; the first one carries the way up (seed % 4 === 0).
-          for (let i = 0; i < len; i++) {
-            const panel = new Mesh(style.build(1, tier * 40 + i, tier), PAINTED_FLAT);
-            panel.position.z = i;
-            holder.add(panel);
-          }
-        holder.position.set((tier - 3) * 2.2, 0, -len / 2);
-        group.add(holder);
-      }
-      return showcase(s, group, 6.2);
+      return wallLadder(s, 0, (len, seed, tier) =>
+        tier === 1 ? s.design.fences.build(len, seed) : style.build(len, seed, tier),
+      );
     }
     case 'gate': {
       // Each level in the wall tier it matches (I in your fence, II–V in that wall).
@@ -852,9 +839,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const scout = s.design.scout.build(s.teamColor);
       const onFist = hawk.build(0);
       onFist.perch(true);
-      onFist.root.rotation.x = Math.PI / 2;
-      onFist.root.position.set(0, -0.04, onFist.feet + 0.02);
-      scout.lHand.add(onFist.root);
+      seatOnFist(onFist, scout.lHand);
       animateHuman(scout, { action: 'idle', walkPhase: 0, swing: 0, time: 0, falconer: true });
       group.add(scout.root);
       const flier = hawk.build(1);
@@ -1162,30 +1147,13 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'ground':
       return groundPatch(resolveVariant(GROUND_STYLES, variantId), s);
     case 'fences': {
-      // A fence along x with a corner, and a worker for scale.
+      // These options are looks for level I, the plain fence (lab note, 2026-12-30: "are these
+      // levels or options? show the levels better"): it stands first in the row of all five wall
+      // levels, the rest in the picked Walls look, each named, this one marked.
       const style = resolveVariant(FENCE_STYLES, variantId);
-      const group = new Group();
-      const runs: [number, number, number, number][] = [
-        [-3, 0, 3, 0],
-        [3, 0, 3, -3],
-      ];
-      runs.forEach(([x0, z0, x1, z1], r) => {
-        const len = Math.hypot(x1 - x0, z1 - z0);
-        const panels = Math.max(1, Math.round(len / style.panel));
-        for (let i = 0; i <= panels; i++) {
-          const t = i / panels;
-          const mesh = new Mesh(style.build(i < panels ? len / panels : 0.001, r * 31 + i), PAINTED_FLAT);
-          mesh.position.set(x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t);
-          mesh.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-          mesh.castShadow = true;
-          group.add(mesh);
-        }
-      });
-      const scale = s.design.worker.build(s.teamColor);
-      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
-      scale.root.position.set(0, 0, 1.2);
-      group.add(scale.root);
-      return showcase(s, group, 4.6, 0.45);
+      return wallLadder(s, 1, (len, seed, tier) =>
+        tier === 1 ? style.build(len, seed) : s.design.walls.build(len, seed, tier),
+      );
     }
     case 'roads': {
       // The real ground overlay (shader and all) on a small flat world:
@@ -1665,6 +1633,47 @@ function levelRow(s: PreviewSettings, spacing: number, count: number, make: () =
   }
   const preview = showcase(s, group, spacing * (0.6 * count - 0.05), 0.42, 0.72, azimuth);
   return withUpdate(preview, (_dt, time) => copies[0]?.setLevel(1, time % 8 > 4));
+}
+
+const WALL_LEVEL_NAMES = ['Fence', 'Palisade', 'Wall-walk', 'Stone foot', 'Stone wall'];
+
+/**
+ * The five wall levels side by side (I the fence, II–V walls), each a 3 m stretch of 1 m panels as
+ * in the game, its numeral in stones and its name on the ground; `mark` (1–5, 0 none) is labelled
+ * as this card's option.
+ */
+function wallLadder(
+  s: PreviewSettings,
+  mark: number,
+  build: (len: number, seed: number, tier: number) => BufferGeometry,
+): PreviewScene {
+  const group = new Group();
+  for (let tier = 1; tier <= 5; tier++) {
+    const holder = new Group();
+    const len = 3;
+    // Panels a meter long as in the game; the first one carries the way up (seed % 4 === 0).
+    for (let i = 0; i < len; i++) {
+      const panel = new Mesh(build(1, tier * 40 + i, tier), PAINTED_FLAT);
+      panel.castShadow = true;
+      panel.position.z = i;
+      holder.add(panel);
+    }
+    const x = (tier - 3) * 3.1;
+    holder.position.set(x, 0, -len / 2);
+    group.add(holder);
+    const num = numeral(tier);
+    num.scale.setScalar(0.7);
+    num.position.set(x, 0.02, 2.1);
+    group.add(num);
+    const label = textSprite(
+      WALL_LEVEL_NAMES[tier - 1] ?? '',
+      tier === mark ? 'this option' : `level ${tier}`,
+    );
+    label.scale.setScalar(2.1);
+    label.position.set(x, 0.05, 3.1);
+    group.add(label);
+  }
+  return showcase(s, group, 8.2);
 }
 
 /** The level as a Roman numeral (I–V) laid in pale stones on the ground, reading along x. */
@@ -2415,7 +2424,7 @@ function textSprite(title: string, sub: string): Mesh {
     ctx.font = 'bold 46px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText(title, 256, 56);
-    ctx.fillStyle = sub === 'ours' ? '#ffd27a' : '#9fd4ff';
+    ctx.fillStyle = sub === 'ours' || sub === 'this option' ? '#ffd27a' : '#9fd4ff';
     ctx.font = '34px Georgia, serif';
     ctx.fillText(sub, 256, 104);
   }

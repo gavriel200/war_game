@@ -35,6 +35,13 @@ import { COTTAGE_STYLES } from '../render/catalog/cottages';
 import type { MilitiaKind } from '../render/catalog/militia';
 import { MILITIA_VARIANTS } from '../render/catalog/militia';
 import { MOTION_STYLES } from '../render/catalog/motionSets';
+import {
+  ARCHER_VARIANTS,
+  BAGPIPER_VARIANTS,
+  BANNER_BEARER_VARIANTS,
+  SHIELD_LOOK_VARIANTS,
+  type UnitLookModel,
+} from '../render/catalog/newUnits';
 
 import { setColorSwap } from '../render/models/geometryKit';
 import { animateHuman, BLOW_TURN, type HumanAction } from '../render/models/humanAnimation';
@@ -106,7 +113,12 @@ async function main(): Promise<void> {
 
   const town = params.get('town');
   const houses = params.get('houses');
-  if (houses) {
+  const look = params.get('look');
+  if (look) {
+    const v = params.get('view') ?? 'side';
+    view = v === 'front' ? new Vector3(0, 0.15, 1) : v === 'three' ? new Vector3(-0.8, 0.35, 0.7) : view;
+    lookStrip(content, labels, look);
+  } else if (houses) {
     view = new Vector3(-0.45, 0.55, 1);
     houseGrid(content, labels, houses);
   } else if (town) {
@@ -180,6 +192,33 @@ async function main(): Promise<void> {
     document.body.appendChild(div);
   }
   document.title = 'strip ready';
+}
+
+/**
+ * A new unit look (lab units: archer, banner bearer, piper, shield carriers) doing `action` at the
+ * given `times` (s), side by side: `?look=<variant id>[:spearman|clubman]&action=shoot&times=0,0.5,1`.
+ */
+function lookStrip(root: Group, labels: Label[], spec: string): void {
+  const [id, kind] = spec.split(':');
+  const action = params.get('action') ?? 'walk';
+  const times = (params.get('times') ?? '0,0.5,1,1.5,2,2.5,3,3.5').split(',').map(Number);
+  const build = (): UnitLookModel | null => {
+    const shield = SHIELD_LOOK_VARIANTS.find((v) => v.id === id);
+    if (shield) return shield.build(TEAM, kind === 'clubman' ? 'clubman' : 'spearman', 3);
+    const v = [...ARCHER_VARIANTS, ...BANNER_BEARER_VARIANTS, ...BAGPIPER_VARIANTS].find((x) => x.id === id);
+    return v ? v.build(TEAM, 3) : null;
+  };
+  times.forEach((t, i) => {
+    const m = build();
+    if (!m) return;
+    m.pose(t, action);
+    // Side by side across the view: along z seen from the side, along x seen from the front.
+    const front = params.get('view') === 'front';
+    const at = new Vector3(front ? i * 1.3 : 0, 0, front ? 0 : i * 1.1);
+    m.human.root.position.copy(at);
+    root.add(m.human.root);
+    labels.push({ text: `${t}s`, at: at.clone().setY(2.15), big: false });
+  });
 }
 
 /** Rows of a unit doing an action: each row one blow in turn, columns the moments of the swing. */

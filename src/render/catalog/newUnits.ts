@@ -18,13 +18,14 @@ import {
   CylinderGeometry,
   Group,
   Matrix4,
+  Mesh,
   type Object3D,
   Quaternion,
   SphereGeometry,
   TorusGeometry,
   Vector3,
 } from 'three';
-import { part } from '../models/modelKit';
+import { flatMaterial, part } from '../models/modelKit';
 import { animateHuman } from '../models/humanAnimation';
 import { DEFAULT_PROPORTIONS, type HumanModel, type HumanTool } from '../models/humanRig';
 import type { Outfit } from '../models/humanBody';
@@ -167,11 +168,35 @@ export function haulPose(m: HumanModel): void {
 
 // ---------------------------------------------------------------- archer
 
+/** A bow's moving parts: its string (two halves meeting at the nock) and the arrows. */
+interface Bow {
+  readonly bow: Group;
+  /** The arrow on the string (bow frame). */
+  readonly arrow: Object3D;
+  /** The arrow in the draw hand, taken from the quiver. */
+  readonly inHand: Object3D;
+  readonly top: Mesh;
+  readonly bottom: Mesh;
+  /** The string's ends at the bow's tips, and where it rests (bow frame). */
+  readonly tips: readonly [Vector3, Vector3];
+  readonly rest: Vector3;
+}
+
+function arrowParts(): Group {
+  const arrow = new Group();
+  part(new CylinderGeometry(0.007, 0.007, 0.74, 4), 0xc8a874, 0, 0.3, 0, arrow);
+  part(new CylinderGeometry(0, 0.014, 0.06, 4), STEEL, 0, -0.08, 0, arrow, { rotation: [Math.PI, 0, 0] });
+  part(new BoxGeometry(0.004, 0.09, 0.03), FLETCH, 0, 0.62, 0, arrow);
+  return arrow;
+}
+
 /**
  * A tall bow (about 1.6 m) in the left hand, its stave along the hand's z (upright once the arm is
- * raised), the string on the archer's side; a nocked arrow shows while drawing.
+ * raised), the string on the archer's side. The string is two halves that meet at the nock, so it
+ * pulls back with the draw hand (lab note, 2026-12-30: "if the bow string is not moving, maybe
+ * don't show it, or show it").
  */
-function bow(m: HumanModel, stave: number, grip: number): { bow: Group; arrow: Object3D } {
+function bow(m: HumanModel, stave: number, grip: number): Bow {
   const g = new Group();
   const r = 0.86;
   const arc = 1.95;
@@ -180,17 +205,50 @@ function bow(m: HumanModel, stave: number, grip: number): { bow: Group; arrow: O
   part(new CylinderGeometry(0.026, 0.026, 0.14, 6), grip, 0, -0.02, 0, g, { rotation: [Math.PI / 2, 0, 0] });
   const tip = r * Math.sin(arc / 2);
   const back = r - r * Math.cos(arc / 2) - 0.02;
-  part(new CylinderGeometry(0.004, 0.004, tip * 2, 3), 0xe8e0c8, 0, back, 0, g, {
-    rotation: [Math.PI / 2, 0, 0],
-  });
-  const arrow = new Group();
-  part(new CylinderGeometry(0.007, 0.007, 0.74, 4), 0xc8a874, 0, 0.3, 0, arrow);
-  part(new CylinderGeometry(0, 0.014, 0.06, 4), STEEL, 0, -0.08, 0, arrow, { rotation: [Math.PI, 0, 0] });
-  part(new BoxGeometry(0.004, 0.09, 0.03), FLETCH, 0, 0.62, 0, arrow);
+  // Unit-long halves along y, stretched and turned between a tip and the nock each frame.
+  const half = (): Mesh => {
+    const mesh = new Mesh(
+      new CylinderGeometry(0.004, 0.004, 1, 3).translate(0, 0.5, 0),
+      flatMaterial(0xe8e0c8),
+    );
+    g.add(mesh);
+    return mesh;
+  };
+  const arrow = arrowParts();
   arrow.visible = false;
   g.add(arrow);
+  const inHand = arrowParts();
+  inHand.visible = false;
+  m.rHand.add(inHand);
   m.lHand.add(g);
-  return { bow: g, arrow };
+  const b: Bow = {
+    bow: g,
+    arrow,
+    inHand,
+    top: half(),
+    bottom: half(),
+    tips: [new Vector3(0, back, tip), new Vector3(0, back, -tip)],
+    rest: new Vector3(0, back, 0),
+  };
+  setString(b, b.rest);
+  return b;
+}
+
+const UP_Y = new Vector3(0, 1, 0);
+const tmpDir = new Vector3();
+
+/** The string's halves from each tip to `nock` (bow frame). */
+function setString(b: Bow, nock: Vector3): void {
+  for (const [mesh, tip] of [
+    [b.top, b.tips[0]],
+    [b.bottom, b.tips[1]],
+  ] as const) {
+    tmpDir.subVectors(nock, tip);
+    const len = tmpDir.length();
+    mesh.position.copy(tip);
+    mesh.scale.set(1, len, 1);
+    mesh.quaternion.setFromUnitVectors(UP_Y, tmpDir.normalize());
+  }
 }
 
 /** A quiver on the back (`hip`: at the right hip) with white-fletched arrows standing out of it. */
@@ -223,54 +281,126 @@ const ARCHER_ACTIONS = [
   { id: 'rest', label: 'At ease' },
 ] as const;
 
+/** Eases 0→1 (no jump at either end). */
+const ease = (x: number): number => {
+  const t = Math.max(0, Math.min(1, x));
+  return t * t * (3 - 2 * t);
+};
+
+/** Where `keys` ([time, value]) put `t`, eased between keys. */
+function along(keys: readonly (readonly [number, V3])[], t: number): V3 {
+  for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1];
+    const b = keys[i];
+    if (!a || !b || t > b[0]) continue;
+    const k = ease((t - a[0]) / Math.max(1e-6, b[0] - a[0]));
+    return [
+      a[1][0] + (b[1][0] - a[1][0]) * k,
+      a[1][1] + (b[1][1] - a[1][1]) * k,
+      a[1][2] + (b[1][2] - a[1][2]) * k,
+    ];
+  }
+  return keys[keys.length - 1]?.[1] ?? [0, 0, 0];
+}
+
+const SHOT = 4;
+const qRestShoulder = new Quaternion();
+const qRestElbow = new Quaternion();
+const qRestHand = new Quaternion();
+const qAim = new Quaternion();
+const nockAt = new Vector3();
+
 /**
- * The shot, every 3 s: raise the bow, draw to the cheek, hold, loose. `up` aims high for the area
- * volley (lab note on Woodland Hood: "shooting up for the ability"). At ease and walking, the bow
- * hangs along the arm.
+ * The shot, every 4 s, one smooth cycle (lab note, 2026-12-30: "taking an arrow from the back
+ * before shooting… some animations jump; smooth between them"): the right hand reaches to the
+ * quiver and draws an arrow, the bow comes up as it is nocked, the string comes back with the hand
+ * to the cheek, holds, looses, and both arms ease back to rest. `up` aims high for the area volley.
+ * At ease and walking, the bow hangs along the arm.
  */
-function archerPose(m: HumanModel, b: { bow: Group; arrow: Object3D }, time: number, action: string): void {
+function archerPose(m: HumanModel, b: Bow, time: number, action: string, hip: boolean): void {
   const j = m.joints;
   j.lShoulder.rotation.order = 'XYZ';
   m.lHand.quaternion.identity();
+  const restLeft = (walk: boolean): void => {
+    reach(m, 'l', [-0.26, -0.3, walk ? 0.12 : 0.06], [-1, 0.3, -0.3]);
+    orient(m, 'l', [0, 0, 1], [0, 1, 0.15]);
+  };
   if (action === 'walk' || action === 'rest') {
     stand(m, time, action === 'walk');
-    // The bow carried upright at his side, held at the grip.
-    reach(m, 'l', [-0.26, -0.3, action === 'walk' ? 0.12 : 0.06], [-1, 0.3, -0.3]);
-    orient(m, 'l', [0, 0, 1], [0, 1, 0.15]);
+    restLeft(action === 'walk');
     b.bow.rotation.x = 0;
     b.arrow.visible = false;
+    b.inHand.visible = false;
+    setString(b, b.rest);
     return;
   }
   stand(m, time * 0.3, false, 0.1);
   const high = action === 'volley';
-  const t = time % 3;
-  const up = t < 0.5 ? t / 0.5 : t < 2.4 ? 1 : t < 2.8 ? 1 - (t - 2.4) / 0.4 : 0;
-  const draw = t < 0.5 ? 0 : t < 1.3 ? (t - 0.5) / 0.8 : t < 2.0 ? 1 : 0;
+  const t = time % SHOT;
+  // The bow arm: up from 0.9 s, held, down after the loose.
+  const up = t < 0.9 ? 0 : t < 1.4 ? ease((t - 0.9) / 0.5) : t < 2.9 ? 1 : ease(1 - (t - 2.9) / 0.6);
   j.hips.rotation.y = 0.35 * up;
   j.chest.rotation.y = 0.45 * up;
   // Leaning back to send it high.
   j.torso.rotation.x = high ? -0.22 * up : 0;
   j.neck.rotation.set(high ? -0.35 * up : 0, -0.7 * up, 0);
+  // Rest and aim are blended, so the arm never jumps between them.
+  restLeft(false);
+  qRestShoulder.copy(j.lShoulder.quaternion);
+  qRestElbow.copy(j.lElbow.quaternion);
+  qRestHand.copy(m.lHand.quaternion);
   j.lShoulder.rotation.order = 'YXZ';
-  j.lShoulder.rotation.set((high ? -2.25 : -1.5) * up, -0.8 * up, -0.1 * up);
-  j.lElbow.rotation.set(-0.05 * up, 0, 0);
-  // The draw hand comes back along the arrow to the cheek.
-  const cheek: V3 = high ? [0.05, 0.3, 0.05] : [0.06, 0.26, 0.12];
-  const out: V3 = [0.24, 0.2, 0.25];
-  const k = up * (0.35 + 0.65 * draw);
-  reach(
-    m,
-    'r',
-    [out[0] + (cheek[0] - out[0]) * k, out[1] + (cheek[1] - out[1]) * k, out[2] + (cheek[2] - out[2]) * k],
-    [1, 0.2, -0.6],
-  );
-  b.bow.rotation.x = 0;
-  if (up < 0.05) {
-    stand(m, time * 0.3, false, 0.1);
-    reach(m, 'l', [-0.26, -0.3, 0.06], [-1, 0.3, -0.3]);
-    orient(m, 'l', [0, 0, 1], [0, 1, 0.15]);
+  j.lShoulder.rotation.set(high ? -2.25 : -1.5, -0.8, -0.1);
+  j.lElbow.rotation.set(-0.05, 0, 0);
+  m.lHand.quaternion.identity();
+  for (const [q, from] of [
+    [j.lShoulder.quaternion, qRestShoulder],
+    [j.lElbow.quaternion, qRestElbow],
+    [m.lHand.quaternion, qRestHand],
+  ] as const) {
+    qAim.copy(q);
+    q.copy(from).slerp(qAim, up);
   }
-  b.arrow.visible = up > 0.9 && draw > 0.05;
+  // The draw hand: to the quiver, the arrow out, to the string, back to the cheek, loose, rest.
+  const rest: V3 = [0.24, -0.3, 0.06];
+  const quiverTop: V3 = hip ? [0.24, -0.3, -0.06] : [0.13, 0.42, -0.16];
+  const pulled: V3 = hip ? [0.28, -0.08, 0.04] : [0.18, 0.58, -0.08];
+  const nock: V3 = [0.24, 0.2, 0.25];
+  const cheek: V3 = high ? [0.05, 0.3, 0.05] : [0.06, 0.26, 0.12];
+  const after: V3 = [cheek[0] + 0.08, cheek[1] + 0.02, cheek[2] - 0.08];
+  const hand = along(
+    [
+      [0, rest],
+      [0.45, quiverTop],
+      [0.75, pulled],
+      [1.4, nock],
+      [2.2, cheek],
+      [2.75, cheek],
+      [2.85, after],
+      [3.5, rest],
+      [SHOT, rest],
+    ],
+    t,
+  );
+  reach(m, 'r', hand, [1, 0.2, -0.6]);
+  b.bow.rotation.x = 0;
+  b.inHand.visible = t > 0.55 && t < 1.4;
+  b.inHand.rotation.set(0.4, 0, 0.3);
+  b.inHand.position.set(0, -0.05, 0.04);
+  // On the string from the nock until the loose; the string follows the hand while it draws.
+  const drawing = t >= 1.4 && t < 2.8;
+  b.arrow.visible = drawing;
+  if (drawing) {
+    m.root.updateMatrixWorld(true);
+    m.rHand.getWorldPosition(nockAt);
+    b.bow.worldToLocal(nockAt);
+    // The nock stays on the bow's middle line (the string only bends back).
+    nockAt.set(0, Math.max(b.rest.y, Math.min(b.rest.y + 0.75, nockAt.y)), 0);
+    setString(b, nockAt);
+    // The arrow from the nock forward past the grip.
+    b.arrow.quaternion.identity();
+    b.arrow.position.set(0, nockAt.y - 0.67, 0);
+  } else setString(b, b.rest);
 }
 
 function archer(
@@ -284,7 +414,11 @@ function archer(
     const m = dressed(outfit(team));
     const b = bow(m, stave, grip);
     quiver(m, quiverColor, team, quiverAt === 'hip');
-    return { human: m, actions: ARCHER_ACTIONS, pose: (time, action) => archerPose(m, b, time, action) };
+    return {
+      human: m,
+      actions: ARCHER_ACTIONS,
+      pose: (time, action) => archerPose(m, b, time, action, quiverAt === 'hip'),
+    };
   };
 }
 
@@ -415,26 +549,21 @@ function standard(
   return { pole, strips };
 }
 
+// Only standing and walking (lab note, 2026-12-30: "no need for raise and plant, also wave; just
+// stand and walk").
 const BEARER_ACTIONS = [
-  { id: 'hold', label: 'Holding it planted' },
+  { id: 'hold', label: 'Stand' },
   { id: 'walk', label: 'Walk' },
-  { id: 'wave', label: 'Wave (rally)' },
-  { id: 'raise', label: 'Raise and plant' },
 ] as const;
 
 /**
  * Both hands on the pole: the right high, the left lower (reach). Walking it is carried a little
- * off the ground; waving swings it from side to side; raising lifts it high and plants it.
+ * off the ground.
  */
 function bearerPose(m: HumanModel, s: Standard, time: number, action: string): void {
   stand(m, time, action === 'walk');
-  let lift = action === 'walk' ? 0.25 : 0;
-  let lean = 0;
-  if (action === 'wave') lean = Math.sin(time * 2.2) * 0.32;
-  if (action === 'raise') {
-    const t = time % 4;
-    lift = t < 1 ? t * 0.6 : t < 2.6 ? 0.6 : t < 3 ? 0.6 - ((t - 2.6) / 0.4) * 0.6 : 0;
-  }
+  const lift = action === 'walk' ? 0.25 : 0;
+  const lean = 0;
   // Swinging from the hands' height, so the hands stay on it.
   const pivotY = 0.12;
   const arm = pivotY - POLE_FOOT - lift;
@@ -536,7 +665,7 @@ export const BANNER_BEARER_VARIANTS: readonly UnitLookVariant[] = [
     id: 'square-banner',
     name: 'Square Banner',
     description:
-      'A square banner in your colour with gold borders and a white cross, hung on gilt rings from its crossbar under an iron spear point: a captain’s banner. Round 2 (your note: connect the flag better, and the bearer’s animations): the cloth hangs straight from the rings and ripples; he holds it planted, walks with it, waves it to rally and raises and plants it.',
+      'A square banner in your colour with gold borders and a white cross, hung on gilt rings from its crossbar under an iron spear point: a captain’s banner. Round 2 (your note: connect the flag better, and the bearer’s animations): the cloth hangs straight from the rings and ripples; he holds it planted and walks with it.',
     round: 1,
     build: bearer(
       bearerOutfit,
