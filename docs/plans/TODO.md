@@ -27,16 +27,19 @@ Play fixes:
 - [x] Make it easier to see what a worker is doing
 - [x] Train Worker: the Town Hall panel glitches when the queue fills
 - [x] Build menu plus a selection panel push each other left and overlap: fix the layout
-- [ ] Show population (people) next to the other resources in the top bar
+- [~] Show population (people) next to the other resources in the top bar: question popShow,
+  then lab options
 
 Research (plan, questions and lab icons first):
 
-- [ ] Who studies: only one study at a time per place; workers, miners or a special scholar
-      (faster); maybe some topics need a worker and others a miner
-- [ ] Show what is being studied, where, and how long is left
-- [ ] An icon for every topic, plus a "being studied" mark: options in the lab
-- [ ] Scholars study inside; they can be taken out, the study pauses where it is, with a
-      "paused" icon
+- [~] Who studies: only one study at a time per place; workers, miners or a special scholar
+  (faster); maybe some topics need a worker and others a miner. Questions page
+  (studyOnePlace, whoStudies, topicLearners, scholarFrom, studyQueue): build after answers
+- [~] Show what is being studied, where, and how long is left: lab Study Display (4 options)
+- [~] An icon for every topic, plus a "being studied" mark: lab Topic Icons (4 looks, all 67
+  topics, five states); into the research panel and the game once picked
+- [~] Scholars study inside; they can be taken out (− Learner / All out, done), the study pauses
+  where it is (done); the "paused" icon comes with the Topic Icons pick
 
 Lab notes:
 

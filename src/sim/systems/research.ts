@@ -92,6 +92,11 @@ function updateScholar(world: World, unit: Unit, task: StudyTask): void {
   if (building.research.length === 0) leave(world, unit, building);
 }
 
+/** A learner out of `building` by its door, back to its work (the study stays where it got to). */
+export function sendOutLearner(world: World, unit: Unit, building: Building): void {
+  leave(world, unit, building);
+}
+
 function leave(world: World, unit: Unit, building: Building | undefined): void {
   const wasInside = unit.task.kind === 'study' && unit.task.phase === 'studying';
   resumeWork(unit);

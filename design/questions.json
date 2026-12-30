@@ -37,6 +37,18 @@
       "title": "New units: archer, banner bearer, piper, shields",
       "stage": "working",
       "blurb": "Their looks are in the lab; these are about how they work once in the game."
+    },
+    {
+      "id": "research",
+      "title": "Research: who studies, where, and what you see",
+      "stage": "working",
+      "blurb": "From your playtest notes. Already in the game: learners study inside, the topic keeps its progress when they leave (paused), and now you can take learners out (− Learner, All out). The icons and how studies are shown are in the lab (Topic Icons, Study Display)."
+    },
+    {
+      "id": "hud",
+      "title": "Top bar",
+      "stage": "built",
+      "blurb": "From your playtest note: \"show people as resources, the population near other resources\"."
     }
   ],
   "questions": [
@@ -443,6 +455,128 @@
         }
       ],
       "recommended": "research"
+    },
+    {
+      "id": "studyOnePlace",
+      "section": "research",
+      "title": "How many topics can one building study at once?",
+      "context": "You wrote: \"only one can study something somewhere\". Today a building studies 1 topic, and 2 or 3 at higher levels.",
+      "options": [
+        {
+          "id": "one",
+          "label": "One topic per building, always; a higher level lets more learners in (faster), not more topics"
+        },
+        {
+          "id": "levels",
+          "label": "Keep it: more topics at once at higher levels"
+        },
+        {
+          "id": "oneKind",
+          "label": "One topic per kind of building in the whole town"
+        }
+      ],
+      "recommended": "one"
+    },
+    {
+      "id": "whoStudies",
+      "section": "research",
+      "title": "Who can study?",
+      "context": "Today only workers study. You wrote: \"only workers/miners or the special study unit that studies faster\".",
+      "options": [
+        {
+          "id": "workersMinersScholar",
+          "label": "Workers and miners, plus a Scholar who studies twice as fast"
+        },
+        {
+          "id": "scholarOnly",
+          "label": "Only Scholars"
+        },
+        {
+          "id": "anyone",
+          "label": "Anyone who is not a soldier"
+        }
+      ],
+      "recommended": "workersMinersScholar"
+    },
+    {
+      "id": "topicLearners",
+      "section": "research",
+      "title": "Should some topics need a certain kind of learner?",
+      "context": "You wrote: \"maybe specific stuff needs worker and other miner\".",
+      "options": [
+        {
+          "id": "byField",
+          "label": "Yes, by field: mining needs miners, woodcraft and the guild need workers, building needs builders; a Scholar can study any"
+        },
+        {
+          "id": "some",
+          "label": "Only a few topics (the mining ones need miners); the rest anyone"
+        },
+        {
+          "id": "no",
+          "label": "No: any learner, any topic"
+        }
+      ],
+      "recommended": "byField"
+    },
+    {
+      "id": "scholarFrom",
+      "section": "research",
+      "title": "Where does the Scholar come from?",
+      "context": "If there is a Scholar (the faster learner).",
+      "options": [
+        {
+          "id": "scriptorium",
+          "label": "Trained at the Scriptorium from a worker, costs a little gold"
+        },
+        {
+          "id": "hall",
+          "label": "Trained at the Town Hall like workers"
+        },
+        {
+          "id": "none",
+          "label": "No Scholar: practice already makes learners faster"
+        }
+      ],
+      "recommended": "scriptorium"
+    },
+    {
+      "id": "studyQueue",
+      "section": "research",
+      "title": "Queue topics at a building?",
+      "context": "With one topic at a time, the next one could wait in a queue and start by itself when the first is done (learners stay inside).",
+      "options": [
+        {
+          "id": "queue",
+          "label": "Yes: a short queue (up to 3); learners go straight on to the next"
+        },
+        {
+          "id": "noQueue",
+          "label": "No: start each topic yourself"
+        }
+      ],
+      "recommended": "queue"
+    },
+    {
+      "id": "popShow",
+      "section": "hud",
+      "title": "How should population show in the top bar?",
+      "context": "Today: one count, people / room (the small two-figures icon after gold). I will make lab options for your pick.",
+      "options": [
+        {
+          "id": "perKind",
+          "label": "Each kind of people its own counter, like resources: workers 8/12, miners 2/4, builders 1/2, soldiers 6/10"
+        },
+        {
+          "id": "totalClear",
+          "label": "One total with a clear people icon and the word People; hover lists each kind"
+        },
+        {
+          "id": "both",
+          "label": "The total, and the kinds as small counters next to it"
+        }
+      ],
+      "recommended": "perKind"
     }
   ]
 }

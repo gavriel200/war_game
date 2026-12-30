@@ -233,6 +233,24 @@ describe('learners', () => {
     expect(isInside(scholar)).toBe(false);
   });
 
+  it('learners can be taken out: the study stays where it got to and goes on when one comes back', () => {
+    const { world, hall, scholar } = setup();
+    enqueueCommand(world, { type: 'research', playerId: 0, buildingId: hall.id, tech: 'hallCellar' });
+    enqueueCommand(world, { type: 'study', playerId: 0, unitIds: [scholar.id], buildingId: hall.id });
+    runUntil(world, () => isInside(scholar));
+    runTicks(world, 100);
+    enqueueCommand(world, { type: 'leaveStudy', playerId: 0, buildingId: hall.id, all: true });
+    runTicks(world, 2);
+    expect(isInside(scholar)).toBe(false);
+    expect(scholar.task.kind).not.toBe('study');
+    const kept = hall.research[0]?.progress ?? 0;
+    expect(kept).toBeGreaterThan(0);
+    runTicks(world, 100);
+    expect(hall.research[0]?.progress).toBe(kept);
+    enqueueCommand(world, { type: 'study', playerId: 0, unitIds: [scholar.id], buildingId: hall.id });
+    runUntil(world, () => (hall.research[0]?.progress ?? 0) > kept);
+  });
+
   it('miners and builders cannot study', () => {
     const { world, hall } = setup();
     const miner = spawnUnit(world, 'miner', 0, { x: 2, z: 5 });

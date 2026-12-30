@@ -55,6 +55,8 @@ import { TREE_STYLES } from './trees';
 import type { CatalogCategory, MediaKind, VariantMeta } from './types';
 import { STANCE_MARK_VARIANTS } from './stanceMarks';
 import { WAIT_ICON_VARIANTS } from './waitIcons';
+import { TOPIC_ICON_VARIANTS } from './topicIcons';
+import { STUDY_DISPLAY_VARIANTS } from './studyDisplays';
 import { ALERT_BANNER_VARIANTS } from './alertBanners';
 import { ATTACK_MARKER_VARIANTS } from './attackMarkers';
 import { WORKER_VARIANTS } from './workers';
@@ -377,6 +379,22 @@ export const CATALOG: readonly CategoryInfo[] = [
     variants: ALERT_BANNER_VARIANTS,
     media: 'flat',
     live: '/?scenario=militia&alertDemo=1&try=alertBanner:{id}',
+  },
+  {
+    id: 'topicIcon',
+    label: 'Topic Icons',
+    description:
+      'New (your playtest note: "add icon to everything that can be researched and then its icon when researching it"). Every research topic gets a picture, framed in its field’s color. Each card shows all 67 topics in that look and, big, the states: open, being studied (filling), paused (no one studying it: a pause badge, it stays where it stopped), done, locked.',
+    variants: TOPIC_ICON_VARIANTS,
+    media: 'flat',
+  },
+  {
+    id: 'studyDisplay',
+    label: 'Study Display',
+    description:
+      'New (your playtest note: "it should be visible if there is something being studied, what, and how long it will take"). Where the game shows each topic being studied, where, how far along and how long is left (or paused). Each card is a mock of the game screen with three studies going: one paused.',
+    variants: STUDY_DISPLAY_VARIANTS,
+    media: 'flat',
   },
   {
     id: 'waitIcon',
