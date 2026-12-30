@@ -22,7 +22,7 @@ import { isInside, type World } from '../../sim/world';
 import { hasTech, playerStat } from '../../sim/tech';
 import type { BuilderVariant } from '../catalog/builders';
 import type { ScoutVariant } from '../catalog/scouts';
-import { animateHawk, type HawkModel, type HawkVariant } from '../catalog/hawks';
+import { animateHawk, type HawkModel, type HawkVariant, seatOnFist } from '../catalog/hawks';
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
 import { workBlows } from '../workBlows';
@@ -197,10 +197,7 @@ export class UnitView {
     if (show && !this.perched) {
       const bird = this.looks.hawk.build(this.coat);
       bird.perch(true);
-      // The fist's frame with the forearm held forward: its +z is up, -y is ahead.
-      bird.root.rotation.x = Math.PI / 2;
-      bird.root.position.set(0, -0.04, bird.feet + 0.02);
-      this.model.lHand.add(bird.root);
+      seatOnFist(bird, this.model.lHand);
       this.perched = bird;
     }
     if (this.perched) this.perched.root.visible = show;

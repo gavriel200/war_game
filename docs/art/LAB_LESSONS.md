@@ -85,14 +85,25 @@ time is the point of this page.
    it; no fidgeting gestures (the piper "doing 67 with their hands"). _(bagpiper, shieldMen,
    bannerBearer)_
 6. **Show every action:** walking, at ease and each of its moves (an archer's high volley too),
-   side by side and labelled, not one pose. _(archer, bannerBearer)_
-7. **Dress the part:** a piper wears a kilt; one look tells the job. _(bagpiper)_
+   side by side and labelled, not one pose; but **only the actions the unit needs** (the banner
+   bearer: stand and walk). Each move **flows into the next with no jump**, and the whole motion
+   is shown (an archer takes the arrow from the quiver, nocks it, the string comes back with the
+   hand). _(archer, bannerBearer)_
+7. **Dress the part:** a piper wears a kilt; one look tells the job. Clothes **move with the
+   body** (legs never through a kilt), go **round the body** (a plaid over the shoulder and round
+   the back), carry a **little** team colour, and patterns are **painted onto the cloth**, not
+   built from extra blocks. Check clothes from the front, side, back and three-quarters, still
+   and moving. _(bagpiper)_
 8. **Far figures match the close ones** in colours, armour and horses, just with fewer
    polygons. _(farFigures)_
 9. **Horses:** rounded, not square; several coats; riders seated with legs; a good neck; not too
    big. _(horse, farFigures)_
 10. **Animals and birds** get proper models (the hawk "looks like shit now"); each a different
-    colour; resting on the arm when not flying. _(hawk, scout)_
+    colour; resting on the arm when not flying, **out to the side of the fist**, feathers clear of
+    the person; shown being carried, let go and coming back, not only flying. _(hawk, scout)_
+11. **Shields:** several outlines (round, oval, long ellipse, heater, square, tall board), not only
+    the paint; held upright whatever the body does; the weapon always passes over or beside the
+    rim; lively guard and strikes with the body behind the blow. _(shieldMen)_
 
 ## Land, water and nature
 
@@ -139,7 +150,9 @@ time is the point of this page.
    patterns, varied at random and nice and clean, and may be set by the player. _(shieldMen)_
 3. **Show it in place:** around other buildings, along roads, over time, in a group, depleting;
    several scenarios. Give a dev control for speed where growth is slow. _(cottages,
-   mountainRock, stanceMark)_
+   mountainRock, stanceMark)_ **Show things that move, moving** (sledges and carts hauled along,
+   the hawk let go and back). _(sledge, cart, hawk)_ **Say whether a row is levels or options**,
+   and name each level. _(fences)_
 4. **Look things up:** references online, real-life examples, other games; ask a second opinion
    when stuck. _(hudTheme, townHallLevels, mountains, peopleStyle)_
 5. **Look at it before showing it:** screenshot every level and animation (frame strips) and fix
@@ -161,3 +174,5 @@ time is the point of this page.
   _(cottages)_
 - A resource that is used up leaves nothing to take. _(mountainRock)_
 - The flag and colour are chosen at the start of a game. _(baseFlag)_
+- Buildings on slopes sit in the ground like terraces (earth banks, benches running into the
+  rock), never floating. _(quarry)_

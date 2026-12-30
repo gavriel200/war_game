@@ -100,7 +100,7 @@ import { WOODCUTTERS_VARIANTS } from '../render/catalog/woodcutters';
 import { MapPainter } from '../ui/mapPainter';
 import { addHerds, createStartingScenario } from '../sim/scenario';
 import { addEnemyVillage } from '../sim/systems/raids';
-import { animateHawk, HAWK_VARIANTS } from '../render/catalog/hawks';
+import { animateHawk, HAWK_VARIANTS, seatOnFist } from '../render/catalog/hawks';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
 import { WaterView } from '../render/waterView';
@@ -307,24 +307,11 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return showcase(s, model.root, 5.2);
     }
     case 'walls': {
-      // A stretch of each tier (II–V) side by side, with your fence (I) first.
+      // A stretch of each tier (II–V) side by side, with your fence (I) first, each named.
       const style = resolveVariant(WALL_STYLES, variantId);
-      const group = new Group();
-      for (let tier = 1; tier <= 5; tier++) {
-        const holder = new Group();
-        const len = 3;
-        if (tier === 1) holder.add(new Mesh(s.design.fences.build(len, 7), PAINTED_FLAT));
-        else
-          // Panels a meter long as in the game; the first one carries the way up (seed % 4 === 0).
-          for (let i = 0; i < len; i++) {
-            const panel = new Mesh(style.build(1, tier * 40 + i, tier), PAINTED_FLAT);
-            panel.position.z = i;
-            holder.add(panel);
-          }
-        holder.position.set((tier - 3) * 2.2, 0, -len / 2);
-        group.add(holder);
-      }
-      return showcase(s, group, 6.2);
+      return wallLadder(s, 0, (len, seed, tier) =>
+        tier === 1 ? s.design.fences.build(len, seed) : style.build(len, seed, tier),
+      );
     }
     case 'gate': {
       // Each level in the wall tier it matches (I in your fence, II–V in that wall).
@@ -488,8 +475,12 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'sledge': {
       const variant = resolveVariant(SLEDGE_VARIANTS, variantId);
       // Sledges that improve: tier I–III in a row, each pulled by a worker with a load of logs.
-      if (variant.levels)
-        return levelRow(s, 2.6, variant.levels, () => {
+      // Shown moving (lab note, 2026-12-30: "should show relevant animations"): each hauler walks,
+      // pulling his load along a short track that loops.
+      const haulers: { holder: Group; worker: HumanModel }[] = [];
+      if (variant.levels) {
+        const row = levelRow(s, 2.6, variant.levels, () => {
+          const root = new Group();
           const holder = new Group();
           const sledge = variant.build(s.teamColor);
           sledge.setLoad('wood');
@@ -497,8 +488,18 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
           animateHuman(worker, { action: 'walk', walkPhase: 0.3, swing: 0, time: 1 });
           haulPose(worker);
           holder.add(sledge.root, worker.root);
-          return { root: holder, setLevel: (l) => sledge.setTier?.(l) };
+          root.add(holder);
+          haulers.push({ holder, worker });
+          return { root, setLevel: (l) => sledge.setTier?.(l) };
         });
+        return withUpdate(row, (_dt, time) => {
+          haulers.forEach(({ holder, worker }, i) => {
+            holder.position.z = ((time * 0.8 + i * 0.7) % 2.4) - 1.2;
+            animateHuman(worker, { action: 'walk', walkPhase: time * 1.2 + i, swing: 0, time });
+            haulPose(worker);
+          });
+        });
+      }
       // A worker pulling it, then the sledge with each load, side by side.
       const group = new Group();
       const loads = [null, 'wood', 'stone', 'gold'] as const;
@@ -844,19 +845,29 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       };
     }
     case 'hawk': {
-      // The hawk on a scout's fist (Falconry, not flying), the same look
-      // circling low overhead in another plumage, and a row of perched birds
-      // showing the coats each scout's hawk can wear.
+      // Lab note, 2026-12-30: "more animations of all, not just the flying bird: letting it go and
+      // walking with it". A falconer walking with the hawk on his fist; one who lets it fly every
+      // 8 s (the fist raised, the bird up and round in a loop and back down onto the fist); the
+      // same look circling overhead in another plumage; a row of perched coats.
       const hawk = resolveVariant(HAWK_VARIANTS, variantId);
       const group = new Group();
-      const scout = s.design.scout.build(s.teamColor);
+      // Walking with it.
+      const walker = s.design.scout.build(s.teamColor);
+      const walkBird = hawk.build(0);
+      walkBird.perch(true);
+      seatOnFist(walkBird, walker.lHand);
+      walker.root.position.set(1.6, 0, 0.2);
+      group.add(walker.root);
+      // Letting it fly.
+      const falconer = s.design.scout.build(s.teamColor);
       const onFist = hawk.build(0);
       onFist.perch(true);
-      onFist.root.rotation.x = Math.PI / 2;
-      onFist.root.position.set(0, -0.04, onFist.feet + 0.02);
-      scout.lHand.add(onFist.root);
-      animateHuman(scout, { action: 'idle', walkPhase: 0, swing: 0, time: 0, falconer: true });
-      group.add(scout.root);
+      seatOnFist(onFist, falconer.lHand);
+      group.add(falconer.root);
+      const loose = hawk.build(0);
+      loose.perch(false);
+      loose.root.visible = false;
+      group.add(loose.root);
       const flier = hawk.build(1);
       group.add(flier.root);
       for (let coat = 0; coat < 4; coat++) {
@@ -866,15 +877,52 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
           new CylinderGeometry(0.04, 0.05, 1.1, 6),
           new MeshStandardMaterial({ color: 0x6a4a30 }),
         );
-        post.position.set(-0.9 + coat * 0.6, 0.55, 1.2);
-        bird.root.position.set(-0.9 + coat * 0.6, 1.1 + bird.feet, 1.2);
+        // Behind the falconers.
+        post.position.set(-1.6 + coat * 0.6, 0.55, -1.4);
+        bird.root.position.set(-1.6 + coat * 0.6, 1.1 + bird.feet, -1.4);
         bird.root.rotation.y = 0.4;
         group.add(post, bird.root);
       }
-      const preview = showcase(s, group, 2.6, 0.3, 1.5, 0.25);
+      for (const [text, x, z] of [
+        ['Walks with it', 1.6, 1.0],
+        ['Lets it fly', 0, 0.6],
+      ] as const) {
+        const label = textSprite(text, '');
+        label.scale.setScalar(0.55);
+        label.position.set(x, 0.02, z);
+        group.add(label);
+      }
+      const fist = new Vector3();
+      const preview = showcase(s, group, 2.8, 0.3, 1.5, 0.25);
       return withUpdate(preview, (_dt, time) => {
+        animateHuman(walker, { action: 'walk', walkPhase: time * 1.2, swing: 0, time, falconer: true });
+        // The release: on the fist, the fist up, off and round (2.4–6.4 s), back down onto it.
+        const t = time % 8;
+        animateHuman(falconer, { action: 'idle', walkPhase: 0, swing: 0, time, falconer: true });
+        const raise = t < 2 ? 0 : t < 2.4 ? (t - 2) / 0.4 : t < 6.4 ? 1 : t < 7 ? 1 - (t - 6.4) / 0.6 : 0;
+        if (raise > 0)
+          reach(falconer, 'l', [-0.22, -0.05 + raise * 0.42, 0.3 + raise * 0.05], [-1, -0.4, -0.3]);
+        falconer.root.updateMatrixWorld(true);
+        onFist.root.getWorldPosition(fist);
+        group.worldToLocal(fist);
+        const flying = t >= 2.4 && t < 6.4;
+        onFist.root.visible = !flying;
+        loose.root.visible = flying;
+        if (flying) {
+          const u = (t - 2.4) / 4;
+          const a = u * Math.PI * 2;
+          loose.root.position.set(
+            fist.x + Math.sin(a) * 1.6,
+            fist.y + Math.sin(u * Math.PI) * 1.4,
+            fist.z - (1 - Math.cos(a)) * 1.1,
+          );
+          // Facing along its way round.
+          loose.root.rotation.set(0, Math.atan2(Math.cos(a) * 1.6, -Math.sin(a) * 1.1), 0);
+          loose.root.rotateZ(-0.3 * Math.cos(a));
+          animateHawk(loose, time * 1.6, 0);
+        }
         const angle = time * 0.7;
-        flier.root.position.set(Math.cos(angle) * 1.8, 2.3 + Math.sin(time) * 0.2, Math.sin(angle) * 1.8);
+        flier.root.position.set(Math.cos(angle) * 1.8, 2.5 + Math.sin(time) * 0.2, Math.sin(angle) * 1.8);
         flier.root.rotation.set(0, -angle, 0);
         flier.root.rotateZ(0.35);
         animateHawk(flier, time, 1);
@@ -992,8 +1040,15 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       return attackMoment(s, resolveVariant(ATTACK_MARKER_VARIANTS, variantId));
     case 'cart': {
       // Pulled by two people, empty; by two people with a mixed load; by two horses, full of logs.
+      // Shown moving (lab note, 2026-12-30: "show in animation please"): each one pulled along a
+      // short track that loops, the people and horses walking.
       const v = resolveVariant(CART_VARIANTS, variantId);
       const group = new Group();
+      const pullers: {
+        holder: Group;
+        people: { m: HumanModel; side: number }[];
+        horses: { animate(p: number, m: boolean): void; side: number }[];
+      }[] = [];
       const shown = [
         { load: {}, horses: false },
         { load: { wood: 0.4, stone: 0.35, gold: 0.25 }, horses: false },
@@ -1005,6 +1060,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         cart.setLoad(load);
         cart.setDraught(horses);
         holder.add(cart.root);
+        const mover: (typeof pullers)[number] = { holder, people: [], horses: [] };
+        pullers.push(mover);
         for (const side of [-1, 1]) {
           if (horses) {
             const horse = s.design.horse.build(s.teamColor);
@@ -1013,6 +1070,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
             horse.root.scale.setScalar(0.8);
             horse.root.position.set(side * 0.5, 0, cart.hitch + 0.45);
             holder.add(horse.root);
+            mover.horses.push({ animate: (p, m) => horse.animate(p, m), side });
           } else {
             // Inside the T, the crossbar across the waist in front, both hands on it, leaning into
             // the pull, the axe put away (audit 2026-12-29: the bar ran through them and they
@@ -1025,12 +1083,26 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
             reach(worker, 'r', [0.16, -0.1, 0.3], [1, -0.6, -0.2]);
             worker.root.position.set(side * 0.38, 0, cart.hitch - 0.5);
             holder.add(worker.root);
+            mover.people.push({ m: worker, side });
           }
         }
         holder.position.x = (i - 1) * 3.6;
         group.add(holder);
       });
-      return showcase(s, group, 6.5, 0.5);
+      return withUpdate(showcase(s, group, 6.5, 0.5), (_dt, time) => {
+        pullers.forEach((p, i) => {
+          // Along +z (the way they face), round again every few metres.
+          p.holder.position.z = ((time * 0.9 + i * 1.3) % 5) - 2.5;
+          for (const { m, side } of p.people) {
+            animateHuman(m, { action: 'walk', walkPhase: time * 1.3 + side * 0.25, swing: 0, time });
+            m.handTool.visible = false;
+            m.joints.torso.rotation.x = 0.15;
+            reach(m, 'l', [-0.16, -0.1, 0.3], [-1, -0.6, -0.2]);
+            reach(m, 'r', [0.16, -0.1, 0.3], [1, -0.6, -0.2]);
+          }
+          for (const h of p.horses) h.animate(time * 1.2 + h.side * 0.2, true);
+        });
+      });
     }
     case 'mountainRock': {
       // Each stage as it is mined, left to right; eight miners at the whole one for scale.
@@ -1162,30 +1234,13 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
     case 'ground':
       return groundPatch(resolveVariant(GROUND_STYLES, variantId), s);
     case 'fences': {
-      // A fence along x with a corner, and a worker for scale.
+      // These options are looks for level I, the plain fence (lab note, 2026-12-30: "are these
+      // levels or options? show the levels better"): it stands first in the row of all five wall
+      // levels, the rest in the picked Walls look, each named, this one marked.
       const style = resolveVariant(FENCE_STYLES, variantId);
-      const group = new Group();
-      const runs: [number, number, number, number][] = [
-        [-3, 0, 3, 0],
-        [3, 0, 3, -3],
-      ];
-      runs.forEach(([x0, z0, x1, z1], r) => {
-        const len = Math.hypot(x1 - x0, z1 - z0);
-        const panels = Math.max(1, Math.round(len / style.panel));
-        for (let i = 0; i <= panels; i++) {
-          const t = i / panels;
-          const mesh = new Mesh(style.build(i < panels ? len / panels : 0.001, r * 31 + i), PAINTED_FLAT);
-          mesh.position.set(x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t);
-          mesh.rotation.y = Math.atan2(x1 - x0, z1 - z0);
-          mesh.castShadow = true;
-          group.add(mesh);
-        }
-      });
-      const scale = s.design.worker.build(s.teamColor);
-      animateHuman(scale, { action: 'idle', walkPhase: 0, swing: 0, time: 1 });
-      scale.root.position.set(0, 0, 1.2);
-      group.add(scale.root);
-      return showcase(s, group, 4.6, 0.45);
+      return wallLadder(s, 1, (len, seed, tier) =>
+        tier === 1 ? style.build(len, seed) : s.design.walls.build(len, seed, tier),
+      );
     }
     case 'roads': {
       // The real ground overlay (shader and all) on a small flat world:
@@ -1665,6 +1720,47 @@ function levelRow(s: PreviewSettings, spacing: number, count: number, make: () =
   }
   const preview = showcase(s, group, spacing * (0.6 * count - 0.05), 0.42, 0.72, azimuth);
   return withUpdate(preview, (_dt, time) => copies[0]?.setLevel(1, time % 8 > 4));
+}
+
+const WALL_LEVEL_NAMES = ['Fence', 'Palisade', 'Wall-walk', 'Stone foot', 'Stone wall'];
+
+/**
+ * The five wall levels side by side (I the fence, II–V walls), each a 3 m stretch of 1 m panels as
+ * in the game, its numeral in stones and its name on the ground; `mark` (1–5, 0 none) is labelled
+ * as this card's option.
+ */
+function wallLadder(
+  s: PreviewSettings,
+  mark: number,
+  build: (len: number, seed: number, tier: number) => BufferGeometry,
+): PreviewScene {
+  const group = new Group();
+  for (let tier = 1; tier <= 5; tier++) {
+    const holder = new Group();
+    const len = 3;
+    // Panels a meter long as in the game; the first one carries the way up (seed % 4 === 0).
+    for (let i = 0; i < len; i++) {
+      const panel = new Mesh(build(1, tier * 40 + i, tier), PAINTED_FLAT);
+      panel.castShadow = true;
+      panel.position.z = i;
+      holder.add(panel);
+    }
+    const x = (tier - 3) * 3.1;
+    holder.position.set(x, 0, -len / 2);
+    group.add(holder);
+    const num = numeral(tier);
+    num.scale.setScalar(0.7);
+    num.position.set(x, 0.02, 2.1);
+    group.add(num);
+    const label = textSprite(
+      WALL_LEVEL_NAMES[tier - 1] ?? '',
+      tier === mark ? 'this option' : `level ${tier}`,
+    );
+    label.scale.setScalar(2.1);
+    label.position.set(x, 0.05, 3.1);
+    group.add(label);
+  }
+  return showcase(s, group, 8.2);
 }
 
 /** The level as a Roman numeral (I–V) laid in pale stones on the ground, reading along x. */
@@ -2415,7 +2511,7 @@ function textSprite(title: string, sub: string): Mesh {
     ctx.font = 'bold 46px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText(title, 256, 56);
-    ctx.fillStyle = sub === 'ours' ? '#ffd27a' : '#9fd4ff';
+    ctx.fillStyle = sub === 'ours' || sub === 'this option' ? '#ffd27a' : '#9fd4ff';
     ctx.font = '34px Georgia, serif';
     ctx.fillText(sub, 256, 104);
   }

@@ -10,7 +10,7 @@
  * - the player's colour on cloth (awnings, sledge blankets, shutters), no flag, no numbers;
  * - the stone the yard holds shows: dressed blocks stack up in steps as it fills (setStock).
  */
-import { CylinderGeometry, type Object3D, TorusGeometry } from 'three';
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, type Object3D, TorusGeometry } from 'three';
 import {
   IRON,
   Kit,
@@ -81,14 +81,17 @@ function person(
  * They stand where the Mountain Rock's foot is, so the yard runs into it.
  */
 function rockFace(k: Kit, team: number, seed: number, width = 6.4): void {
+  // A fourth bench reaches on into the mountain (lab note, 2026-12-30: "more into the mountain
+  // and longer").
   const steps = [
     { z: -3.55, h: 0.75, w: width },
     { z: -4.45, h: 1.5, w: width * 0.82 },
-    { z: -5.35, h: 2.25, w: width * 0.6 },
+    { z: -5.35, h: 2.25, w: width * 0.64 },
+    { z: -6.25, h: 3.0, w: width * 0.46 },
   ];
   for (const st of steps) {
-    // Down past the ground, so a bench on a slope never shows a gap under it.
-    k.box(st.w, st.h + 1, 0.95, CUT, 0, (st.h - 1) / 2, st.z);
+    // Deep past the ground, so a bench on a slope or by a lower rock never shows a gap under it.
+    k.box(st.w, st.h + 3, 0.95, CUT, 0, (st.h - 3) / 2, st.z);
     k.box(st.w + 0.02, 0.05, 0.06, CUT_EDGE, 0, st.h - 0.03, st.z + 0.46);
     for (let i = 0; i < Math.floor(st.w / 0.55); i++)
       k.box(0.03, st.h * 0.7, 0.02, CUT_EDGE, -st.w / 2 + 0.3 + i * 0.55, st.h * 0.45, st.z + 0.48);
@@ -227,10 +230,27 @@ function banker(k: Kit, x: number, z: number, yaw: number): void {
 }
 
 /** Bare worked ground for the yard, with darker wheel/sledge ruts to the front. */
+/**
+ * An earth bank under a floor `w` × `d`: as deep as `depth`, spreading `spread` m out at its foot,
+ * so on sloping ground the yard reads as a terrace cut into the hill, its downhill side a slope of
+ * earth, not a block standing off the ground (lab note, 2026-12-30: "some parts still appear
+ * floating"). On level ground it is all underground.
+ */
+function bank(w: number, d: number, depth: number, spread: number): BufferGeometry {
+  const g = new BoxGeometry(w, depth, d).translate(0, -depth / 2, 0);
+  const pos = g.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) > -depth + 0.01) continue;
+    pos.setX(i, pos.getX(i) + Math.sign(pos.getX(i)) * spread);
+    pos.setZ(i, pos.getZ(i) + Math.sign(pos.getZ(i)) * spread);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 function yardGround(k: Kit, w: number, d: number): void {
-  // A trodden floor with a deep earth skirt, so on sloping ground it sits in the slope instead of
-  // floating over it (lab note on Masons' Lodge: "some floating parts").
-  k.box(w, 0.9, d, DIRT, 0, -0.435, 0);
+  // A trodden floor on an earth bank, so on sloping ground it sits in the slope.
+  k.add(bank(w, d, 2.6, 1.2), DIRT, [0, 0.01, 0], undefined, 0);
   k.box(w * 0.92, 0.031, d * 0.86, DIRT_DARK, 0, 0.016, -0.1);
   for (const x of [-0.45, 0.45]) k.box(0.18, 0.033, d * 0.6, 0x75674f, x + 0.4, 0.017, d * 0.18);
   litter(k, -w * 0.3, -d * 0.2, 1.2, CHIPS, 10, 3);
