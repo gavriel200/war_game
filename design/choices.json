@@ -294,7 +294,7 @@
     },
     "fences": {
       "selected": "wattle",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -320,8 +320,7 @@
           "resolution": "Wattle is your pick for the player; Stake Palisade (no. 4) is kept for the barbarians and noted for their camps."
         }
       ],
-      "changeSummary": "Wattle is your pick for the player; Stake Palisade (no. 4) is kept for the barbarians and noted for their camps.",
-      "updatedAt": "2027-01-01T13:01:37.812Z"
+      "updatedAt": "2027-01-01T13:28:13.054Z"
     },
     "workshop": {
       "selected": "prospectors-camp",
@@ -1005,7 +1004,7 @@
     },
     "sledge": {
       "selected": "sledges-to-handcart",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1042,8 +1041,7 @@
           "resolution": "The handcart (level III) wheels now turn as it is pulled, in the lab and the game."
         }
       ],
-      "changeSummary": "The handcart (level III) wheels now turn as it is pulled, in the lab and the game.",
-      "updatedAt": "2027-01-01T13:01:38.470Z"
+      "updatedAt": "2027-01-01T13:22:16.955Z"
     },
     "horse": {
       "selected": "rounded-cob",
@@ -1183,7 +1181,7 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1256,8 +1254,7 @@
           "resolution": "The club is now held the right way round (heavy head up, the handle in the fist): the shared club model had it upside down for every clubman."
         }
       ],
-      "changeSummary": "The club is now held the right way round (heavy head up, the handle in the fist): the shared club model had it upside down for every clubman.",
-      "updatedAt": "2027-01-01T13:01:50.898Z"
+      "updatedAt": "2027-01-01T13:22:41.637Z"
     },
     "trainingYard": {
       "selected": "training-camp-open",
@@ -1512,8 +1509,8 @@
     },
     "baseFlag": {
       "selected": "chevron-banner",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "all looking great add more symbols please",
       "variantNotes": {},
       "history": [
         {
@@ -1579,14 +1576,15 @@
           "resolution": "Now right in this category above the cards (no page to open): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is a choice of its own on the New Game page, on any shape."
         }
       ],
-      "changeSummary": "Now right in this category above the cards (no page to open): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is a choice of its own on the New Game page, on any shape.",
-      "updatedAt": "2027-01-01T13:10:36.905Z"
+      "updatedAt": "2027-01-01T13:28:43.099Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "red-tailed-buzzard": "the legs of the hawk should be lading on the arm of the person facing the side like inwards if he is holding the arm stirght"
+      },
       "history": [
         {
           "at": "2026-11-24T21:10:24.829Z",
@@ -1621,8 +1619,7 @@
           "resolution": "On the fist the hawk stands upright and faces out to the side, whatever the arm does (kept upright every frame)."
         }
       ],
-      "changeSummary": "On the fist the hawk stands upright and faces out to the side, whatever the arm does (kept upright every frame).",
-      "updatedAt": "2027-01-01T13:01:39.772Z"
+      "updatedAt": "2027-01-01T13:23:38.258Z"
     },
     "wallwright": {
       "selected": "proving-ground",
@@ -2297,7 +2294,7 @@
     },
     "cart": {
       "selected": "freight-wagon",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2339,8 +2336,7 @@
           "resolution": "The wheels turn with the distance the cart moves."
         }
       ],
-      "changeSummary": "The wheels turn with the distance the cart moves.",
-      "updatedAt": "2027-01-01T13:01:39.109Z"
+      "updatedAt": "2027-01-01T13:26:46.394Z"
     },
     "stanceMark": {
       "selected": "ring-tint",
@@ -2423,8 +2419,8 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "nope still not looking good - need to think of some more logic on how and in the mountain the stone needs to be then the quarry based on that - make sure when editing you create screen shots from all sides checking all - there are still many flowting parts there looking out of place",
       "variantNotes": {},
       "history": [
         {
@@ -2460,13 +2456,12 @@
           "resolution": "Masons Lodge reworked: the rock behind is the mountains own granite, cut into up to four low steps as it is worked (untouched at first, rough rock framing every cut). It shows its own building (staked site, footing, frame in scaffolding, roof, then gear) and one more person at work per miner. The lab shows six stages along the mountain; the game drives all three."
         }
       ],
-      "changeSummary": "Masons Lodge reworked: the rock behind is the mountains own granite, cut into up to four low steps as it is worked (untouched at first, rough rock framing every cut). It shows its own building (staked site, footing, frame in scaffolding, roof, then gear) and one more person at work per miner. The lab shows six stages along the mountain; the game drives all three.",
-      "updatedAt": "2027-01-01T13:01:43.416Z"
+      "updatedAt": "2027-01-01T13:25:03.166Z"
     },
     "archer": {
       "selected": "green-hood",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "hand that pulls the arrow is going behind the back and cliping through the person not good",
       "variantNotes": {},
       "history": [
         {
@@ -2495,12 +2490,11 @@
           "resolution": "Reworked and checked in strips from every side: at ease the bow is held upright by the grip (forearm forward, no bent wrist); the shot: the arrow comes out of the hip quiver head down, turns point-forward on the way to the bow, is nocked, drawn straight back to the jaw with the elbow back, the body side-on and the bow arm along the arrow; the free arm swings when walking."
         }
       ],
-      "changeSummary": "Reworked and checked in strips from every side: at ease the bow is held upright by the grip (forearm forward, no bent wrist); the shot: the arrow comes out of the hip quiver head down, turns point-forward on the way to the bow, is nocked, drawn straight back to the jaw with the elbow back, the body side-on and the bow arm along the arrow; the free arm swings when walking.",
-      "updatedAt": "2027-01-01T13:01:40.455Z"
+      "updatedAt": "2027-01-01T13:25:35.633Z"
     },
     "bannerBearer": {
       "selected": "square-banner",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2532,12 +2526,11 @@
           "resolution": "The pole is held before the right side, both hands round it, the upper at the shoulder, elbows down (it used to stand before the shoulder, so the arm folded out). Three levels for the Square Banner, shown as rows: I Banner; II Fringed Banner (gold border and fringe, cords with tassels, a gilt ball, a belt cup the pole rests in on the march); III Great Banner (bigger, a gold lozenge, a long streamer, a winged gilt head)."
         }
       ],
-      "changeSummary": "The pole is held before the right side, both hands round it, the upper at the shoulder, elbows down (it used to stand before the shoulder, so the arm folded out). Three levels for the Square Banner, shown as rows: I Banner; II Fringed Banner (gold border and fringe, cords with tassels, a gilt ball, a belt cup the pole rests in on the march); III Great Banner (bigger, a gold lozenge, a long streamer, a winged gilt head).",
-      "updatedAt": "2027-01-01T13:01:41.207Z"
+      "updatedAt": "2027-01-01T13:26:05.000Z"
     },
     "bagpiper": {
       "selected": "clan-piper",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2567,12 +2560,11 @@
           "resolution": "A real kilt: one wrapped skirt sized to the body, a flat apron in front and knife pleats behind, swung as one cloth by the leading and trailing leg (no more trousers look); dark under it so nothing bare shows; kilt hose, bare knees, brogues. The plaid is one smooth band over the shoulder and round the back. Checked front, back, side and close-up: blowpipe at the mouth, drones from the bag over the shoulder, both hands on the chanter."
         }
       ],
-      "changeSummary": "A real kilt: one wrapped skirt sized to the body, a flat apron in front and knife pleats behind, swung as one cloth by the leading and trailing leg (no more trousers look); dark under it so nothing bare shows; kilt hose, bare knees, brogues. The plaid is one smooth band over the shoulder and round the back. Checked front, back, side and close-up: blowpipe at the mouth, drones from the bag over the shoulder, both hands on the chanter.",
-      "updatedAt": "2027-01-01T13:01:42.000Z"
+      "updatedAt": "2027-01-01T13:26:18.282Z"
     },
     "shieldMen": {
-      "selected": null,
-      "status": "review",
+      "selected": "mixed-shields",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2600,14 +2592,28 @@
           "resolution": "New option Every Man His Own Shield: each soldier gets a random shape (round, ellipse or square), rim and design when made. The club was held with its heavy end in the fist (the shared model, so every club in the game): flipped."
         }
       ],
-      "changeSummary": "New option Every Man His Own Shield: each soldier gets a random shape (round, ellipse or square), rim and design when made. The club was held with its heavy end in the fist (the shared model, so every club in the game): flipped.",
-      "updatedAt": "2027-01-01T13:01:42.721Z"
+      "updatedAt": "2027-01-01T13:26:38.914Z"
     },
     "topicIcon": {
       "selected": null,
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "topic:wrangling": "maybe horse sho instead",
+        "topic:throwers": "maybe a target",
+        "topic:militia": "sword and shild",
+        "topic:quarrying": "just pickaxe notthing else ",
+        "topic:workersGuild": "needs something else - this icon will be needed for when we add metals",
+        "topic:buildersGuild": "needs to be more building hammer - looks to war hammer",
+        "topic:sharpAxes": "make it less war axe and more axe for wood",
+        "topic:swiftFeet": "boot",
+        "topic:sledges": "do a sledge",
+        "topic:boxSledges": "why just box icon not good just do sledge with II",
+        "topic:wheeledCarts": "more simple icon for it",
+        "topic:stoutBoots": "mybe boot with II if related to the one above",
+        "topic:plankRoads": "do a snake shaped road like going side to side with angels  and have just same icons for other roads with its level with relevant I II III IV etc - in general dont be afraid to reuse icon and just add its improve",
+        "topic:dirtRoads": "said on roads in gneral"
+      },
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2625,13 +2631,29 @@
         }
       ],
       "changeSummary": "Now right in this category (no page to open), in two parts: Loading, one choice for how a topic being studied shows its progress (ring round it, bar under it, fills from the bottom, clock sweep, share written on it); then Icons, every topic in the four looks, click one per topic or All per field, a note per topic.",
-      "updatedAt": "2027-01-01T13:10:36.265Z"
+      "updatedAt": "2027-01-01T13:33:50.555Z",
+      "itemPicks": {
+        "topic:scouting": "brass-medallion",
+        "topic:falconry": "brass-medallion",
+        "topic:buildersGuild": "brass-medallion",
+        "topic:workersGuild": "brass-medallion",
+        "topic:wallwrights": "brass-medallion",
+        "topic:hallCellar": "brass-medallion",
+        "topic:quarrying": "brass-medallion",
+        "topic:scriptorium": "brass-medallion",
+        "topic:warcraft": "brass-medallion",
+        "topic:militia": "brass-medallion",
+        "topic:throwers": "brass-medallion",
+        "topic:wrangling": "brass-medallion"
+      }
     },
     "studyDisplay": {
-      "selected": null,
-      "status": "review",
+      "selected": "marks-and-button",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "marks-and-button": "and think of a way to tell that something is ready and or trained and waiting command or building finished and also workers now waiting command"
+      },
       "history": [
         {
           "at": "2027-01-01T13:01:45.541Z",
@@ -2641,9 +2663,8 @@
           "resolution": "Four new options (round 2): the mark over the building with a progress line, plus one place listing everything going on (studies, buildings going up, training): an At Work ledger, a top-bar button, markers at the screen edge for work out of view, or a tray over the dock."
         }
       ],
-      "changeSummary": "Four new options (round 2): the mark over the building with a progress line, plus one place listing everything going on (studies, buildings going up, training): an At Work ledger, a top-bar button, markers at the screen edge for work out of view, or a tray over the dock.",
-      "updatedAt": "2027-01-01T13:01:45.541Z"
+      "updatedAt": "2027-01-01T13:27:59.330Z"
     }
   },
-  "updatedAt": "2027-01-01T13:10:36.906Z"
+  "updatedAt": "2027-01-01T13:33:51.074Z"
 }
