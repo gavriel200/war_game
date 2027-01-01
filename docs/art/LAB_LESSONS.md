@@ -210,6 +210,10 @@ time is the point of this page.
 - A Mountain Rock stands only where the rules allow (in a mountain, a real one, the slope between
   flat and cliff, a flat yard in front, facing into the map); show such things on the real terrain,
   several sides, with their numbers. _(mountainRock, quarry)_
+- **Cut into the land, don't pile on it:** a resource that is part of the mountain is drawn as the
+  mountain's own stone (the mountain leaves that patch open for it), worked into terraces in the
+  same surface, never a model set on top. _(mountainRock)_
+- A topic that raises building levels reads as a level (badge, star), not as one material. _(topicIcon)_
 - When a picture is chosen per item, offer several pictures for each to choose from, not one
   per item with notes to write. _(topicIcon)_
 - Check a motion frame by frame from above and behind, not only the key poses: where a line

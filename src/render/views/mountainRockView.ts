@@ -12,6 +12,8 @@ import { AmountBar } from './amountBar';
 import type { NodeView } from './nodeView';
 import { RESOURCE_RING_COLOR, type RingState, SelectionRing } from './selectionRing';
 import { rockFront } from '../../sim/quarry';
+import type { MountainStyle } from '../catalog/mountains';
+import { rockSurfaceHeight } from '../mountainRock';
 
 export class MountainRockView implements NodeView {
   readonly root = new Group();
@@ -29,7 +31,7 @@ export class MountainRockView implements NodeView {
   private facing: number | null = null;
   private lastFaceCheck = -1;
 
-  constructor(node: ResourceNode, world: World, look: MountainRockVariant) {
+  constructor(node: ResourceNode, world: World, look: MountainRockVariant, mountains?: MountainStyle) {
     this.world = world;
     this.model = look.build(node.id);
     this.pickTarget = new Group();
@@ -48,6 +50,31 @@ export class MountainRockView implements NodeView {
       terrainHeight(world.terrain, node.pos.x + front.x * 2.8, node.pos.z + front.z * 2.8),
     );
     this.root.position.set(node.pos.x, base - 0.2, node.pos.z);
+    // A look cut into the mountain follows the stone the player sees.
+    const yaw = this.pickTarget.rotation.y;
+    const c = Math.cos(yaw);
+    const sn = Math.sin(yaw);
+    const rootY = base - 0.2;
+    const at = (x: number, z: number): [number, number] => [
+      node.pos.x + x * c + z * sn,
+      node.pos.z - x * sn + z * c,
+    ];
+    this.model.fit?.({
+      top: (x, z) => {
+        const [wx, wz] = at(x, z);
+        return (
+          (mountains
+            ? rockSurfaceHeight(world.terrain, mountains, wx, wz)
+            : terrainHeight(world.terrain, wx, wz)) - rootY
+        );
+      },
+      bare: (x, z) => {
+        const [wx, wz] = at(x, z);
+        return terrainHeight(world.terrain, wx, wz) - rootY;
+      },
+      rock: mountains?.rock ?? 0x8f8a80,
+      rockDark: mountains?.rockDark ?? 0x6f6a62,
+    });
   }
 
   update(node: ResourceNode, _dt: number, time: number, ring: RingState, cameraQuat: Quaternion): void {
