@@ -2272,8 +2272,8 @@
     },
     "mountainRock": {
       "selected": "granite-hill",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "im not sure - we already had good looking mountains - the big stone was suppose to be done into the mountain\ni do like the side muntain not the big pile but to the side where you have nice stone texture",
       "variantNotes": {},
       "history": [
         {
@@ -2318,8 +2318,7 @@
           "resolution": "Rules for where a rock may stand (sim, used when the map is made, tested): in a mountain (ground 2.5 m higher 8 m behind), a real mountain (5 m higher 18 m behind), its foot between flat and a cliff, a flat yard in front for the Quarry, facing into the map. The lab shows rocks round a real mountain on several sides, each at a spot passing the rules, its numbers written by it, at different stages with Quarries in front (orbit to go round)."
         }
       ],
-      "changeSummary": "Rules for where a rock may stand (sim, used when the map is made, tested): in a mountain (ground 2.5 m higher 8 m behind), a real mountain (5 m higher 18 m behind), its foot between flat and a cliff, a flat yard in front for the Quarry, facing into the map. The lab shows rocks round a real mountain on several sides, each at a spot passing the rules, its numbers written by it, at different stages with Quarries in front (orbit to go round).",
-      "updatedAt": "2027-01-01T15:09:18.097Z"
+      "updatedAt": "2027-01-01T15:17:56.421Z"
     },
     "cart": {
       "selected": "freight-wagon",
@@ -2448,8 +2447,8 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "take notes from the mountain big rock and leter we will go back to it",
       "variantNotes": {},
       "history": [
         {
@@ -2499,12 +2498,11 @@
           "resolution": "Same mountain scene with the Quarrys own stages, the yard now 8 m out (so it can be placed), with a trodden way up to the face where the cutter and splitter work. Orbit for more angles."
         }
       ],
-      "updatedAt": "2027-01-01T15:09:18.759Z",
-      "changeSummary": "Same mountain scene with the Quarrys own stages, the yard now 8 m out (so it can be placed), with a trodden way up to the face where the cutter and splitter work. Orbit for more angles."
+      "updatedAt": "2027-01-01T15:18:11.472Z"
     },
     "archer": {
       "selected": "green-hood",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2548,8 +2546,7 @@
           "resolution": "Checked frame by frame from above and behind: the arrow line slanted back so the draw hand ended behind the neck. Now he turns fully side-on and the bow arm is a little forward, so the arrow and the hand at the jaw are in front of the neck and chest; the draw elbow points straight back."
         }
       ],
-      "changeSummary": "Checked frame by frame from above and behind: the arrow line slanted back so the draw hand ended behind the neck. Now he turns fully side-on and the bow arm is a little forward, so the arrow and the hand at the jaw are in front of the neck and chest; the draw elbow points straight back.",
-      "updatedAt": "2027-01-01T15:09:16.845Z"
+      "updatedAt": "2027-01-01T15:18:31.343Z"
     },
     "bannerBearer": {
       "selected": "square-banner",
@@ -2655,9 +2652,30 @@
     },
     "topicIcon": {
       "selected": "brass-medallion",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "glyph:hallCellar": "maybe have cube stacked ",
+        "glyph:militia": "like the battel gear options from warcraft here",
+        "glyph:longhouse": "other options please",
+        "glyph:greatLonghouse": "needs be other option nd long ouse II",
+        "glyph:joinery": "maybe stuff like this that allows all buildings to go to level 2 needs something else maybe star or something please think of options",
+        "glyph:carpentry": "same as above",
+        "glyph:masonry": "same",
+        "glyph:stonecraft": "same",
+        "glyph:scaffolding": "other options ",
+        "glyph:masterBuilders": "other options",
+        "glyph:timberLofts": "and more options please",
+        "glyph:generalStores": "cubes stacked something related more options",
+        "glyph:fences": "other options",
+        "glyph:palisades": "other option spike stuff",
+        "glyph:wallWalks": "other icons options",
+        "glyph:gates": "other icons",
+        "glyph:trenches": "other options",
+        "glyph:stakedTrenches": "try to show it on the side better maybe",
+        "glyph:stances": "other options",
+        "glyph:skirmish": "other otions"
+      },
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2706,7 +2724,7 @@
         }
       ],
       "changeSummary": "Recorded: the medallion with the ring. Now each topic offers 4 to 6 pictures to click (Now is todays), with its level, building and effect beside them; notes only if you want. Builders Yard has hammers, bricks and a crane to choose from.",
-      "updatedAt": "2027-01-01T15:09:17.479Z",
+      "updatedAt": "2027-01-01T15:30:49.188Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2720,7 +2738,29 @@
         "topic:militia": "brass-medallion",
         "topic:throwers": "brass-medallion",
         "topic:wrangling": "brass-medallion",
-        "loading": "ring"
+        "loading": "ring",
+        "glyph:falconry": "delapouite/falcon-moon",
+        "glyph:buildersGuild": "lorc/hammer-nails",
+        "glyph:workersGuild": "delapouite/toolbox",
+        "glyph:wallwrights": "delapouite/brick-wall",
+        "glyph:wrangling": "lorc/horse-head",
+        "glyph:sharpAxes": "lorc/hatchets",
+        "glyph:fellingSaws": "lorc/axe-in-stump",
+        "glyph:sawpits": "delapouite/axe-in-log",
+        "glyph:sledges": "delapouite/packed-planks",
+        "glyph:boxSledges": "delapouite/packed-planks",
+        "glyph:carryingFrames": "lorc/knapsack",
+        "glyph:hardyFolk": "lorc/strong",
+        "glyph:timberLofts": "delapouite/warehouse",
+        "glyph:oreBaskets": "delapouite/mine-wagon",
+        "glyph:sureFooting": "skoll/footsteps",
+        "glyph:herbLore": "lorc/falling-leaf",
+        "glyph:almanacs": "lorc/sun",
+        "glyph:studyHabits": "lorc/candle-holder",
+        "glyph:lecterns": "lorc/tied-scroll",
+        "glyph:shields": "delapouite/viking-shield",
+        "glyph:slingCraft": "lorc/rock",
+        "glyph:packHorses": "delapouite/saddle"
       }
     },
     "studyDisplay": {
@@ -2749,5 +2789,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T15:09:18.760Z"
+  "updatedAt": "2027-01-01T15:30:49.709Z"
 }
