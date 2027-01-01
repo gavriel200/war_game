@@ -180,7 +180,139 @@ export interface ChargeStyle {
   readonly place?: SymbolPlace | undefined;
   /** 1 = the banner's own size. */
   readonly scale?: number | undefined;
+  /** The field's pattern (a FLAG_PATTERNS id; undefined or 'own' = the banner's own). */
+  readonly pattern?: string | undefined;
 }
+
+/**
+ * The field's pattern, a choice of its own (lab note, 2026-12-31: "all of this should be options
+ * the player can choose from: what is on it, the type and shape"): any pattern on any banner shape,
+ * in cloth units (u from the pole, v down), pale on the team cloth.
+ */
+export const FLAG_PATTERNS: readonly {
+  id: string;
+  name: string;
+  trim?: number;
+  paint?: (p: Painter) => void;
+}[] = [
+  { id: 'plain', name: 'Plain' },
+  { id: 'hemmed', name: 'Gold hem', trim: GOLD },
+  { id: 'per-pale', name: 'Halved', paint: (p) => p.rect(0.5, 0, 1, 1, PALE) },
+  { id: 'per-fess', name: 'Halved across', paint: (p) => p.rect(0, 0.5, 1, 1, PALE) },
+  {
+    id: 'quarters',
+    name: 'Quartered',
+    paint: (p) => {
+      p.rect(0, 0, 0.5, 0.5, PALE);
+      p.rect(0.5, 0.5, 1, 1, PALE);
+    },
+  },
+  {
+    id: 'cross',
+    name: 'Cross',
+    paint: (p) => {
+      p.rect(0, 0.4, 1, 0.6, PALE);
+      p.rect(0.42, 0, 0.58, 1, PALE);
+    },
+  },
+  {
+    id: 'nordic-cross',
+    name: 'Northern cross',
+    paint: (p) => {
+      p.rect(0, 0.4, 1, 0.6, PALE);
+      p.rect(0.28, 0, 0.4, 1, PALE);
+    },
+  },
+  {
+    id: 'saltire',
+    name: 'Saltire',
+    paint: (p) => {
+      p.poly(
+        [
+          [0, 0],
+          [0.12, 0],
+          [1, 0.88],
+          [1, 1],
+          [0.88, 1],
+          [0, 0.12],
+        ],
+        PALE,
+      );
+      p.poly(
+        [
+          [1, 0],
+          [1, 0.12],
+          [0.12, 1],
+          [0, 1],
+          [0, 0.88],
+          [0.88, 0],
+        ],
+        PALE,
+      );
+    },
+  },
+  {
+    id: 'bend',
+    name: 'Bend',
+    paint: (p) =>
+      p.poly(
+        [
+          [0, 0],
+          [0.2, 0],
+          [1, 0.8],
+          [1, 1],
+          [0.8, 1],
+          [0, 0.2],
+        ],
+        PALE,
+      ),
+  },
+  {
+    id: 'chevron',
+    name: 'Chevron',
+    trim: GOLD,
+    paint: (p) =>
+      p.poly(
+        [
+          [0, 1],
+          [0.5, 0.42],
+          [1, 1],
+          [1, 0.78],
+          [0.5, 0.2],
+          [0, 0.78],
+        ],
+        PALE,
+      ),
+  },
+  { id: 'fess', name: 'Band across', paint: (p) => p.rect(0, 0.38, 1, 0.62, PALE) },
+  { id: 'pale', name: 'Band down', paint: (p) => p.rect(0.38, 0, 0.62, 1, PALE) },
+  { id: 'chief', name: 'Top band', paint: (p) => p.rect(0, 0, 1, 0.28, PALE) },
+  {
+    id: 'bordure',
+    name: 'Border',
+    paint: (p) => {
+      p.rect(0, 0, 1, 0.1, PALE);
+      p.rect(0, 0.9, 1, 1, PALE);
+      p.rect(0, 0, 0.1, 1, PALE);
+      p.rect(0.9, 0, 1, 1, PALE);
+    },
+  },
+  {
+    id: 'stripes',
+    name: 'Stripes',
+    paint: (p) => {
+      for (const v of [0.2, 0.6]) p.rect(0, v, 1, v + 0.2, PALE);
+    },
+  },
+  {
+    id: 'checky',
+    name: 'Checks',
+    paint: (p) => {
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++) if ((i + j) % 2) p.rect(i / 4, j / 4, (i + 1) / 4, (j + 1) / 4, PALE);
+    },
+  },
+];
 
 const PLACE_AT: Record<Exclude<SymbolPlace, 'own'>, readonly [number, number]> = {
   middle: [0.5, 0.5],
@@ -194,8 +326,24 @@ const PLACE_AT: Record<Exclude<SymbolPlace, 'own'>, readonly [number, number]> =
 function charged(arms: Arms, symbol: FlagSymbol, style: ChargeStyle | undefined, vSpan = 1): Arms {
   const place = style?.place ?? 'own';
   const at = place === 'own' ? arms.at : ([PLACE_AT[place][0], PLACE_AT[place][1] * vSpan] as const);
+  const pattern =
+    style?.pattern === undefined || style.pattern === 'own'
+      ? undefined
+      : FLAG_PATTERNS.find((f) => f.id === style.pattern);
+  const field: Partial<Arms> = pattern
+    ? {
+        ...(pattern.paint ? { pattern: pattern.paint } : {}),
+        ...(pattern.trim === undefined ? {} : { trim: pattern.trim }),
+      }
+    : {};
+  const base: Arms = { ...arms };
+  if (pattern) {
+    delete base.pattern;
+    delete base.trim;
+  }
   return {
-    ...arms,
+    ...base,
+    ...field,
     ...(symbol === 'own' ? {} : { symbol }),
     at,
     size: arms.size * (style?.scale ?? 1),

@@ -22,6 +22,7 @@ export default defineConfig({
         lab: resolve(import.meta.dirname, 'lab.html'),
         trials: resolve(import.meta.dirname, 'trials.html'),
         questions: resolve(import.meta.dirname, 'questions.html'),
+        picks: resolve(import.meta.dirname, 'picks.html'),
       },
     },
   },

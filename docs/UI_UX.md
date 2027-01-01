@@ -171,7 +171,7 @@ theme:
 - Command-card grid hotkeys for selection actions (needs the camera-key remap; ask first).
 - An icon set as lab options; UI sounds (clicks, alerts) with a volume setting.
 - Main/start menu (scenarios, maps) once there is more than one way to start; the game menu's
-  New game page (your arms: color, banner, symbol, and the symbol's color, place and size) is the
+  New game page (your arms: color, flag shape, pattern, symbol or none, and the symbol's color, place and size) is the
   start of it and greets a first launch. Its headings use the plain serif, never the blackletter.
 
 ## Research tree (2026-12-26)

@@ -56,11 +56,15 @@ function pending(): void {
     const prev = before.categories[cat as keyof typeof before.categories];
     const pickChanged = (prev?.selected ?? null) !== c.selected;
     const statusChanged = (prev?.status ?? 'open') !== c.status;
-    if (!hasPendingNotes(c) && !pickChanged && !statusChanged) continue;
+    // Item picks made on a picks page (picks.html) since the last commit.
+    const itemChanges = Object.entries(c.itemPicks ?? {}).filter(([k, v]) => prev?.itemPicks?.[k] !== v);
+    if (!hasPendingNotes(c) && !pickChanged && !statusChanged && itemChanges.length === 0) continue;
     any = true;
     out(`■ ${cat}  [${c.status}]  selected: ${c.selected ?? '(none)'}`);
     if (pickChanged) out(`    pick changed: ${prev?.selected ?? '(none)'} → ${c.selected ?? '(none)'}`);
     if (statusChanged) out(`    status changed: ${prev?.status ?? 'open'} → ${c.status}`);
+    if (itemChanges.length > 0)
+      out(`    item picks (${itemChanges.length}): ${itemChanges.map(([k, v]) => `${k}=${v}`).join(', ')}`);
     if (c.notes.trim()) out(`    notes: ${c.notes.trim()}`);
     for (const [variant, note] of Object.entries(c.variantNotes)) {
       if (note.trim()) out(`    on ${variant}: ${note.trim().replace(/\n/g, ' / ')}`);

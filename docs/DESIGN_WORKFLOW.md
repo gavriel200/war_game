@@ -80,6 +80,16 @@ in `history` with Claude's `resolution`.
 5. Checks on things already built ("does this look right?") also go in the lab when they can be
    shown: a moment or ▶ In the game, not only a question.
 
+## Picks pages (choosing item by item)
+
+When one look applies to many items (an icon per research topic; a flag's shapes, patterns and
+symbols), the lab category links to a picks page, `/picks.html?set=<category>` (`src/lab/picksMain.ts`):
+every item with every option, the user clicking one per item and writing a note per item. Picks
+save to the category's `itemPicks` (item key → option id, e.g. `topic:sharpAxes` → `wax-seal`,
+`symbol:moon` → `no`) and notes to its `variantNotes` under the same keys; `npm run design --
+pending` lists both. Add a set to `SETS` in `picksMain.ts` and the category to `PICK_PAGES` in
+`labApp.ts`.
+
 ## Questions page
 
 Not every choice is a look. Questions about how something should work (and checks on features

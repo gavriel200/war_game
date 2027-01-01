@@ -16,6 +16,8 @@ export interface SledgeModel {
   setLoad(load: ResourceType | null): void;
   /** Sledges that improve with research: tier I–III (player stat `sledgeTier`). */
   setTier?(tier: number): void;
+  /** Turns any wheels for `meters` travelled in all (lab note, 2026-12-31: the cart's wheel turns). */
+  roll?(meters: number): void;
 }
 
 export interface SledgeVariant extends VariantMeta {
@@ -147,8 +149,22 @@ function boxSledge(team: number): SledgeModel {
 
 type Wheels = 'handcart' | 'solid' | 'spoked';
 
-/** A wheel standing in the y/z plane at (x, y, z): a rim, a hub and spokes (or a plank disc). */
-function wheel(k: Kit, x: number, y: number, z: number, r: number, kind: Wheels): void {
+/** A wheel standing in the y/z plane at (x, y, z), its own part so it can turn. */
+function wheel(k: Kit, x: number, y: number, z: number, r: number, kind: Wheels): Group {
+  const w = new Kit();
+  wheelParts(w, r, kind);
+  const obj = new Group();
+  obj.add(w.mesh());
+  obj.position.set(x, y, z);
+  k.attach(obj);
+  return obj;
+}
+
+/** A wheel's parts about the origin: a rim, a hub and spokes (or a plank disc). */
+function wheelParts(k: Kit, r: number, kind: Wheels): void {
+  const x = 0;
+  const y = 0;
+  const z = 0;
   if (kind === 'solid') {
     k.add(new CylinderGeometry(r, r, 0.06, 12), TIMBER, [x, y, z], [0, 0, Math.PI / 2]);
     for (const dz of [-r * 0.45, 0, r * 0.45]) k.box(0.065, r * 1.7, 0.02, TIMBER_DARK, x, y, z + dz);
@@ -171,7 +187,7 @@ function cart(team: number, kind: Wheels): SledgeModel {
   const r = kind === 'handcart' ? 0.24 : 0.28;
   const axleY = r;
   const bedY = axleY + 0.1;
-  for (const x of [-0.36, 0.36]) wheel(k, x, axleY, -0.6, r, kind);
+  const wheels = [-0.36, 0.36].map((x) => wheel(k, x, axleY, -0.6, r, kind));
   k.box(0.78, 0.04, 0.05, IRON, 0, axleY, -0.6);
   // The bed: planks on two beams, low sides with stakes.
   for (const x of [-0.22, 0.22]) k.box(0.06, 0.06, 1.0, TIMBER_DARK, x, bedY - 0.04, -0.6);
@@ -205,6 +221,9 @@ function cart(team: number, kind: Wheels): SledgeModel {
     setLoad(load) {
       for (const [res, o] of Object.entries(byLoad)) o.visible = res === load;
     },
+    roll(meters) {
+      for (const w of wheels) w.rotation.x = meters / r;
+    },
   };
 }
 
@@ -231,6 +250,9 @@ function sledgeLine(team: number, kind: Wheels): SledgeModel {
     setTier(t) {
       tier = Math.min(3, Math.max(1, Math.round(t)));
       show();
+    },
+    roll(meters) {
+      for (const t of tiers) t.roll?.(meters);
     },
   };
 }

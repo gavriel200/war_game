@@ -13,6 +13,35 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's lab notes of 2026-12-31 (in this order)
+
+- [x] Fences: Wattle picked for the player; Stake Palisade (option 4) kept for the barbarians
+      (barbarian camps get it when they get fences; noted in LAB_LESSONS)
+- [x] Sledges → Handcart: the wheel turns on level 3
+- [x] Cart (Freight Wagon): the wheels turn
+- [x] Hawk: faces to the side when held on the fist
+- [x] Archer: a natural bow hold; better moves; the arrow is taken from the quiver the right way
+      and points the right way (check every pose in strips)
+- [x] Banner Bearer: the upper hand holds the pole at the right place; three levels, the flag
+      gaining parts (from real carried banners)
+- [x] Bagpiper: a real kilt (not baggy trousers), a better plaid, nothing showing through; check
+      face, drones joined, hands on the chanter
+- [x] Shield Carriers: each one gets a random shield when made (shape and design mixed); the
+      club held the right way round (the shared club model: every club in the game)
+- [x] All people: validate every lab note on people (clipping, clothes, hands, faces, moves)
+      before showing; strips from several angles
+- [x] Quarry (Mason's Lodge): deeper in the rock, stone lower, steps cut as it is worked; nothing
+      unnatural; show it before building, being built, and its levels; animations that change
+      with the number of workers (wired in the game: miners count, rock worked, building stages)
+- [x] Base Flag: a lab page of every option by part (flag shape, pattern, symbol, none) for the
+      user to choose which the player may use; "no symbol" allowed. Pattern is a new player
+      choice on the New Game page
+- [x] Topic Icons: one lab page showing every topic in every look, pick or note per topic
+- [x] Study Display: the mark over the building with a progress line; plus a place that lists
+      everything going on (studies, builds, training): 4 options
+- [ ] After picks: offer only the flag shapes, patterns and symbols the user keeps; topic icons
+      per topic into the research panel; the study display and work list into the game
+
 ## Now: the user's playtest and lab notes of 2026-12-30 (in this order)
 
 Play fixes:

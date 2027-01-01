@@ -294,8 +294,8 @@
     },
     "fences": {
       "selected": "wattle",
-      "status": "open",
-      "notes": "i love the number 2 but i do want to have number 4 for the barbarieans so please note that",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -311,9 +311,17 @@
           "notes": "are this levels of fences or options please show the levels better in general ",
           "variantNotes": {},
           "resolution": "The Fences card now shows all five wall levels in a row, named (I Fence = these options, II Palisade, III Wall-walk, IV Stone foot, V Stone wall); these options are looks for level I. Walls names its levels too."
+        },
+        {
+          "at": "2027-01-01T13:01:37.812Z",
+          "selected": "wattle",
+          "notes": "i love the number 2 but i do want to have number 4 for the barbarieans so please note that",
+          "variantNotes": {},
+          "resolution": "Wattle is your pick for the player; Stake Palisade (no. 4) is kept for the barbarians and noted for their camps."
         }
       ],
-      "updatedAt": "2026-12-30T22:55:21.680Z"
+      "changeSummary": "Wattle is your pick for the player; Stake Palisade (no. 4) is kept for the barbarians and noted for their camps.",
+      "updatedAt": "2027-01-01T13:01:37.812Z"
     },
     "workshop": {
       "selected": "prospectors-camp",
@@ -997,11 +1005,9 @@
     },
     "sledge": {
       "selected": "sledges-to-handcart",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "sledges-to-handcart": "the wheele shold turn on 3"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-22T09:36:07.129Z",
@@ -1025,9 +1031,19 @@
             "sledges-to-handcart": "looks ok but for stuff like this should show relevant animations showing it"
           },
           "resolution": "Shown moving: each hauler walks pulling his sledge along a short track that loops (lab), axe on the belt, hands on the rope."
+        },
+        {
+          "at": "2027-01-01T13:01:38.470Z",
+          "selected": "sledges-to-handcart",
+          "notes": "",
+          "variantNotes": {
+            "sledges-to-handcart": "the wheele shold turn on 3"
+          },
+          "resolution": "The handcart (level III) wheels now turn as it is pulled, in the lab and the game."
         }
       ],
-      "updatedAt": "2026-12-30T22:44:14.015Z"
+      "changeSummary": "The handcart (level III) wheels now turn as it is pulled, in the lab and the game.",
+      "updatedAt": "2027-01-01T13:01:38.470Z"
     },
     "horse": {
       "selected": "rounded-cob",
@@ -1167,7 +1183,7 @@
     },
     "militia": {
       "selected": "hide-warband",
-      "status": "final",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1231,9 +1247,17 @@
             "hide-warband": "armor and cloths are clipping throught the people please note that and fix it "
           },
           "resolution": "Clipping fixed: hair no longer pokes through helms and caps, the vest front is flat lacing instead of a strip standing proud, shin wraps clear the calf."
+        },
+        {
+          "at": "2027-01-01T13:01:50.898Z",
+          "selected": "hide-warband",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "The club is now held the right way round (heavy head up, the handle in the fist): the shared club model had it upside down for every clubman."
         }
       ],
-      "updatedAt": "2026-12-24T17:29:21.690Z"
+      "updatedAt": "2027-01-01T13:01:50.898Z",
+      "changeSummary": "The club is now held the right way round (heavy head up, the handle in the fist): the shared club model had it upside down for every clubman."
     },
     "trainingYard": {
       "selected": "training-camp-open",
@@ -1488,8 +1512,8 @@
     },
     "baseFlag": {
       "selected": "chevron-banner",
-      "status": "open",
-      "notes": "all of this should be options and configurations tha tthe player can choose from what is on it to the type and shape - instead of showing it like that maybe do show me all the options that you suggest both in symbol/patern/flag type and ill choose - and also allow to just not have a symbol so do that to show it best",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -1539,17 +1563,23 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Playtest notes: six more banners (Bend, Halved, Saltire, Bordered, War Streamer, Banded Gonfalon); the Classic Standard is painted now so it shows on the New game page and takes your symbol; the symbol's color, place and size can be chosen there"
+        },
+        {
+          "at": "2027-01-01T13:01:44.131Z",
+          "selected": "chevron-banner",
+          "notes": "all of this should be options and configurations tha tthe player can choose from what is on it to the type and shape - instead of showing it like that maybe do show me all the options that you suggest both in symbol/patern/flag type and ill choose - and also allow to just not have a symbol so do that to show it best",
+          "variantNotes": {},
+          "resolution": "A picks page (link at the top of Base Flag): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is now a choice of its own on the New Game page, on any shape."
         }
       ],
-      "updatedAt": "2026-12-30T22:54:17.615Z"
+      "changeSummary": "A picks page (link at the top of Base Flag): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is now a choice of its own on the New Game page, on any shape.",
+      "updatedAt": "2027-01-01T13:01:44.131Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "red-tailed-buzzard": "hawk should face to the side when held in hand"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-24T21:10:24.829Z",
@@ -1573,9 +1603,19 @@
             "red-tailed-buzzard": "when sitting on hand maybe should sit more on the side - now all the feathers are going into the person"
           },
           "resolution": "On the fist it sits upright and out to the side, tail hanging clear of the chest (lab and game). The card now shows a falconer walking with it, one letting it fly (it loops and lands back on the fist every 8 s), one circling, and the coats."
+        },
+        {
+          "at": "2027-01-01T13:01:39.772Z",
+          "selected": "red-tailed-buzzard",
+          "notes": "",
+          "variantNotes": {
+            "red-tailed-buzzard": "hawk should face to the side when held in hand"
+          },
+          "resolution": "On the fist the hawk stands upright and faces out to the side, whatever the arm does (kept upright every frame)."
         }
       ],
-      "updatedAt": "2026-12-30T22:44:44.917Z"
+      "changeSummary": "On the fist the hawk stands upright and faces out to the side, whatever the arm does (kept upright every frame).",
+      "updatedAt": "2027-01-01T13:01:39.772Z"
     },
     "wallwright": {
       "selected": "proving-ground",
@@ -2250,11 +2290,9 @@
     },
     "cart": {
       "selected": "freight-wagon",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "freight-wagon": "wheels need to turn"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-27T16:36:31.568Z",
@@ -2283,9 +2321,19 @@
           "notes": "looking ok show in animation please",
           "variantNotes": {},
           "resolution": "Shown moving: the wagons are pulled along a short looping track, the pullers walking with both hands on the crossbar, the horses walking."
+        },
+        {
+          "at": "2027-01-01T13:01:39.109Z",
+          "selected": "freight-wagon",
+          "notes": "",
+          "variantNotes": {
+            "freight-wagon": "wheels need to turn"
+          },
+          "resolution": "The wheels turn with the distance the cart moves."
         }
       ],
-      "updatedAt": "2026-12-30T22:52:59.610Z"
+      "changeSummary": "The wheels turn with the distance the cart moves.",
+      "updatedAt": "2027-01-01T13:01:39.109Z"
     },
     "stanceMark": {
       "selected": "ring-tint",
@@ -2368,11 +2416,9 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "masons-lodge": "should be even more into the wall - maybe thestone itself should be abit lower and then when its beng broken there should be the created steps of stone and stuff please improve on it even more see that there are no unatrual parts and its looks all connected to the mountian nice and built into it cool - need to work on parts of it show it before it seven build then build and its worked levels and all nice - and also add animations - note animations should change based on number of workers in there - and all should look great"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-28T22:39:00.094Z",
@@ -2396,17 +2442,25 @@
           "notes": "still some part appear flowing in the air please think of better use - if needed make the whole think be more into the mountain and longer to cover needed space to look better",
           "variantNotes": {},
           "resolution": "No more floating: the yard sits on a sloping earth bank (a terrace cut into the hill), the benches reach deep into the ground, and a fourth bench runs on into the mountain."
+        },
+        {
+          "at": "2027-01-01T13:01:43.416Z",
+          "selected": "masons-lodge",
+          "notes": "",
+          "variantNotes": {
+            "masons-lodge": "should be even more into the wall - maybe thestone itself should be abit lower and then when its beng broken there should be the created steps of stone and stuff please improve on it even more see that there are no unatrual parts and its looks all connected to the mountian nice and built into it cool - need to work on parts of it show it before it seven build then build and its worked levels and all nice - and also add animations - note animations should change based on number of workers in there - and all should look great"
+          },
+          "resolution": "Masons Lodge reworked: the rock behind is the mountains own granite, cut into up to four low steps as it is worked (untouched at first, rough rock framing every cut). It shows its own building (staked site, footing, frame in scaffolding, roof, then gear) and one more person at work per miner. The lab shows six stages along the mountain; the game drives all three."
         }
       ],
-      "updatedAt": "2026-12-30T22:46:46.218Z"
+      "changeSummary": "Masons Lodge reworked: the rock behind is the mountains own granite, cut into up to four low steps as it is worked (untouched at first, rough rock framing every cut). It shows its own building (staked site, footing, frame in scaffolding, roof, then gear) and one more person at work per miner. The lab shows six stages along the mountain; the game drives all three.",
+      "updatedAt": "2027-01-01T13:01:43.416Z"
     },
     "archer": {
       "selected": "green-hood",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "green-hood": "holding of the bow is wierd and doesnt seem natural - and animations are not great\ntaking the arrow doesnt seem right and is not facing right place please work on it more go over screen shots of positions placements and such"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-28T23:09:33.160Z",
@@ -2423,17 +2477,25 @@
           "notes": "should have some animation of taking arrow from the back before shooting also if bow strging not moving maybe dont even show it or try to show it also some of the animations jump after animation to some other place see that its all smoothed betwen animations",
           "variantNotes": {},
           "resolution": "One smooth 4 s shot: the arrow drawn from the quiver, nocked as the bow comes up, the string pulled back with the hand to the cheek and snapping back on the loose; the bow arm eases between rest and aim, nothing jumps."
+        },
+        {
+          "at": "2027-01-01T13:01:40.455Z",
+          "selected": "green-hood",
+          "notes": "",
+          "variantNotes": {
+            "green-hood": "holding of the bow is wierd and doesnt seem natural - and animations are not great\ntaking the arrow doesnt seem right and is not facing right place please work on it more go over screen shots of positions placements and such"
+          },
+          "resolution": "Reworked and checked in strips from every side: at ease the bow is held upright by the grip (forearm forward, no bent wrist); the shot: the arrow comes out of the hip quiver head down, turns point-forward on the way to the bow, is nocked, drawn straight back to the jaw with the elbow back, the body side-on and the bow arm along the arrow; the free arm swings when walking."
         }
       ],
-      "updatedAt": "2026-12-30T22:47:52.955Z"
+      "changeSummary": "Reworked and checked in strips from every side: at ease the bow is held upright by the grip (forearm forward, no bent wrist); the shot: the arrow comes out of the hip quiver head down, turns point-forward on the way to the bow, is nocked, drawn straight back to the jaw with the elbow back, the body side-on and the bow arm along the arrow; the free arm swings when walking.",
+      "updatedAt": "2027-01-01T13:01:40.455Z"
     },
     "bannerBearer": {
       "selected": "square-banner",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "square-banner": "upper hand doesnt hold the flag at the right place\nalso i do like more levels to it maybe imrpove the flag over time add more elemts to it please checkout real world examples of held flags see where and how we can improve - have 3 levels i think"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-28T23:09:33.771Z",
@@ -2452,17 +2514,25 @@
             "square-banner": "dont think there is need for rais and plant currently also waive no need just stand and walk"
           },
           "resolution": "Only Stand and Walk now (raise, plant and wave removed)."
+        },
+        {
+          "at": "2027-01-01T13:01:41.207Z",
+          "selected": "square-banner",
+          "notes": "",
+          "variantNotes": {
+            "square-banner": "upper hand doesnt hold the flag at the right place\nalso i do like more levels to it maybe imrpove the flag over time add more elemts to it please checkout real world examples of held flags see where and how we can improve - have 3 levels i think"
+          },
+          "resolution": "The pole is held before the right side, both hands round it, the upper at the shoulder, elbows down (it used to stand before the shoulder, so the arm folded out). Three levels for the Square Banner, shown as rows: I Banner; II Fringed Banner (gold border and fringe, cords with tassels, a gilt ball, a belt cup the pole rests in on the march); III Great Banner (bigger, a gold lozenge, a long streamer, a winged gilt head)."
         }
       ],
-      "updatedAt": "2026-12-30T22:49:02.474Z"
+      "changeSummary": "The pole is held before the right side, both hands round it, the upper at the shoulder, elbows down (it used to stand before the shoulder, so the arm folded out). Three levels for the Square Banner, shown as rows: I Banner; II Fringed Banner (gold border and fringe, cords with tassels, a gilt ball, a belt cup the pole rests in on the march); III Great Banner (bigger, a gold lozenge, a long streamer, a winged gilt head).",
+      "updatedAt": "2027-01-01T13:01:41.207Z"
     },
     "bagpiper": {
       "selected": "clan-piper",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "clan-piper": "damn that looks like shit now it looks like baggy pants and not like a scotish scurt and also the thing around doesnt look good also you could see his ass and legs please do more tests before showing ready results please do more thinking more validations more checks - also including face - pipe lines connected hands placements holding and more for all people you need to do more validation take into notes every single thing i talked about with people checking clipping parts and cloths good animations natural placements - good faces and cloths relevant parts animations and all"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-28T23:09:34.379Z",
@@ -2479,14 +2549,24 @@
             "clan-piper": "like this one but it needs sill improving the leggst clip thought the dress also needs to show color abit more not too much love the green but something also the sirt should go around the sholder and back the green part please improve clothing on people in general do more checks using photos from relevant angels see that all looks good starting and in animations if needed you could also just paint parts of the figure instead of creating evry diff color as another block think abit more"
           },
           "resolution": "Clan Piper: the kilt is pleats that swing with each thigh (no legs through it); the tartan is painted on the cloth; the plaid goes over the left shoulder, across the chest and round the back; thinner team stripes and team garter flashes for a little more colour. All three pipers get the new kilt."
+        },
+        {
+          "at": "2027-01-01T13:01:42.000Z",
+          "selected": "clan-piper",
+          "notes": "",
+          "variantNotes": {
+            "clan-piper": "damn that looks like shit now it looks like baggy pants and not like a scotish scurt and also the thing around doesnt look good also you could see his ass and legs please do more tests before showing ready results please do more thinking more validations more checks - also including face - pipe lines connected hands placements holding and more for all people you need to do more validation take into notes every single thing i talked about with people checking clipping parts and cloths good animations natural placements - good faces and cloths relevant parts animations and all"
+          },
+          "resolution": "A real kilt: one wrapped skirt sized to the body, a flat apron in front and knife pleats behind, swung as one cloth by the leading and trailing leg (no more trousers look); dark under it so nothing bare shows; kilt hose, bare knees, brogues. The plaid is one smooth band over the shoulder and round the back. Checked front, back, side and close-up: blowpipe at the mouth, drones from the bag over the shoulder, both hands on the chanter."
         }
       ],
-      "updatedAt": "2026-12-30T22:51:21.562Z"
+      "changeSummary": "A real kilt: one wrapped skirt sized to the body, a flat apron in front and knife pleats behind, swung as one cloth by the leading and trailing leg (no more trousers look); dark under it so nothing bare shows; kilt hose, bare knees, brogues. The plaid is one smooth band over the shoulder and round the back. Checked front, back, side and close-up: blowpipe at the mouth, drones from the bag over the shoulder, both hands on the chanter.",
+      "updatedAt": "2027-01-01T13:01:42.000Z"
     },
     "shieldMen": {
       "selected": null,
-      "status": "open",
-      "notes": "what i ment is that they should have when created random shilds that could be either square elips and circle and the paternt random so combine all - also the club i think is held the wrong way - and again take all the notes about people and validate",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -2504,26 +2584,52 @@
             "big-round": "needs better more live animations and also more variants of shilds shape not only the prints on there - tho they look good - shapes like longer cycrcle like elips and square and long square - animaitons of attack look shit please improce more live ones and usual they cclip thought stuff so fix"
           },
           "resolution": "Three more shapes (Long Ellipse, Square Board, Tall Board) beside the round, oval and heater; designs painted onto the face; held upright whatever the body does and low enough that the weapon passes over the rim; livelier: breathing guard, a spear lunge with a step, a club wound up high and brought down with the body, and a shield shove."
+        },
+        {
+          "at": "2027-01-01T13:01:42.721Z",
+          "selected": null,
+          "notes": "what i ment is that they should have when created random shilds that could be either square elips and circle and the paternt random so combine all - also the club i think is held the wrong way - and again take all the notes about people and validate",
+          "variantNotes": {},
+          "resolution": "New option Every Man His Own Shield: each soldier gets a random shape (round, ellipse or square), rim and design when made. The club was held with its heavy end in the fist (the shared model, so every club in the game): flipped."
         }
       ],
-      "updatedAt": "2026-12-30T22:52:47.662Z"
+      "changeSummary": "New option Every Man His Own Shield: each soldier gets a random shape (round, ellipse or square), rim and design when made. The club was held with its heavy end in the fist (the shared model, so every club in the game): flipped.",
+      "updatedAt": "2027-01-01T13:01:42.721Z"
     },
     "topicIcon": {
       "selected": null,
-      "status": "open",
-      "notes": "find a better way to show it in lab maybe have a page where you show all of icons options for each thing and then i choose for each thing/or note on it instead of 4 options here just a whole page in the lab for this ",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-30T22:57:30.691Z"
+      "history": [
+        {
+          "at": "2027-01-01T13:01:44.807Z",
+          "selected": null,
+          "notes": "find a better way to show it in lab maybe have a page where you show all of icons options for each thing and then i choose for each thing/or note on it instead of 4 options here just a whole page in the lab for this ",
+          "variantNotes": {},
+          "resolution": "A picks page (link at the top of Topic Icons): every topic in all four looks, click one per topic or set all at once, a note per topic."
+        }
+      ],
+      "changeSummary": "A picks page (link at the top of Topic Icons): every topic in all four looks, click one per topic or set all at once, a note per topic.",
+      "updatedAt": "2027-01-01T13:01:44.807Z"
     },
     "studyDisplay": {
       "selected": null,
-      "status": "open",
-      "notes": "ok so it should have it above the building like 2 maybe have also like a loading line but when out of view there should be a place where you could see all the current studying maybe also see all the current builds and recrutes that are going on",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
-      "history": [],
-      "updatedAt": "2026-12-30T22:56:30.065Z"
+      "history": [
+        {
+          "at": "2027-01-01T13:01:45.541Z",
+          "selected": null,
+          "notes": "ok so it should have it above the building like 2 maybe have also like a loading line but when out of view there should be a place where you could see all the current studying maybe also see all the current builds and recrutes that are going on",
+          "variantNotes": {},
+          "resolution": "Four new options (round 2): the mark over the building with a progress line, plus one place listing everything going on (studies, buildings going up, training): an At Work ledger, a top-bar button, markers at the screen edge for work out of view, or a tray over the dock."
+        }
+      ],
+      "changeSummary": "Four new options (round 2): the mark over the building with a progress line, plus one place listing everything going on (studies, buildings going up, training): an At Work ledger, a top-bar button, markers at the screen edge for work out of view, or a tray over the dock.",
+      "updatedAt": "2027-01-01T13:01:45.541Z"
     }
   },
-  "updatedAt": "2026-12-30T22:57:31.380Z"
+  "updatedAt": "2027-01-01T13:01:50.900Z"
 }

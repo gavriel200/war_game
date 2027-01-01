@@ -103,7 +103,24 @@ time is the point of this page.
     the person; shown being carried, let go and coming back, not only flying. _(hawk, scout)_
 11. **Shields:** several outlines (round, oval, long ellipse, heater, square, tall board), not only
     the paint; held upright whatever the body does; the weapon always passes over or beside the
-    rim; lively guard and strikes with the body behind the blow. _(shieldMen)_
+    rim; lively guard and strikes with the body behind the blow. _(shieldMen)_ **Mix them per
+    soldier** when asked: each one gets his own shape and design when made. _(shieldMen)_
+12. **Validate every person before showing it** (user, 2026-12-31: "do more tests before showing
+    ready results… more validations, more checks"): frame strips from the front, back, both sides
+    and above, and close-ups of the upper body; check the face, hands on what they hold, pipes and
+    tubes joined, clothes in one piece, nothing bare or clipping, every action. _(bagpiper, all)_
+13. **Clothes move as one cloth:** a kilt or skirt is one wrapped piece that swings with the
+    leading and trailing leg, never split per leg ("looks like baggy pants"); dark under it, so no
+    gap shows skin; real kilt hose and shoes. Sashes are one smooth band fitted to the body.
+    _(bagpiper)_
+14. **Hold things the way people do:** a bow upright by the grip with the forearm forward (no bent
+    wrist); at full draw, side-on, the bow arm along the arrow, the string to the jaw, the elbow
+    back; an arrow comes out of the quiver head down and is turned point-forward on the way to the
+    bow. A pole is held before the body's side, elbows down, not before the face. A club's heavy
+    end is away from the fist. A hawk sits upright on the fist, facing out to the side. _(archer,
+    bannerBearer, shieldMen, hawk)_
+15. **Carried things improve with levels** when the user asks (a banner: plain → fringed with
+    tassels and a belt cup → a great banner with a streamer), from real examples. _(bannerBearer)_
 
 ## Land, water and nature
 
@@ -135,6 +152,12 @@ time is the point of this page.
 4. **Snappy feedback:** a click mark appears at once and fast. _(attackMarker)_
 5. **Show it in a group too,** not only one unit: marks must stay clean on many soldiers.
    _(stanceMark)_
+6. **Many items, one choice each:** when a look applies to many things (an icon per research
+   topic, a flag's shapes, patterns and symbols), give a picks page where the user chooses item by
+   item, with a note per item, instead of four look-alike cards. _(topicIcon, baseFlag)_
+7. **Show what's going on where it happens, and all of it in one place:** a mark with a progress
+   line over the building, plus a list of every study, build and training for when it's out of
+   view. _(studyDisplay)_
 
 ## Sounds
 
@@ -176,3 +199,10 @@ time is the point of this page.
 - The flag and colour are chosen at the start of a game. _(baseFlag)_
 - Buildings on slopes sit in the ground like terraces (earth banks, benches running into the
   rock), never floating. _(quarry)_
+- A quarry is cut into the mountain's own rock: untouched at first, one more low step as it is
+  worked, rough rock framing every cut; it shows its building stages (staked site, footing,
+  frame, roof) and one more person at work per miner. _(quarry)_
+- Wheels turn with the distance moved. _(cart, sledge)_
+- A player's banner is built from choices: shape, pattern, symbol (or none), symbol colour, place
+  and size. _(baseFlag)_
+- Barbarians get the Stake Palisade fence; the player's is Wattle. _(fences)_

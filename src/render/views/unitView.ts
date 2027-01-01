@@ -22,7 +22,7 @@ import { isInside, type World } from '../../sim/world';
 import { hasTech, playerStat } from '../../sim/tech';
 import type { BuilderVariant } from '../catalog/builders';
 import type { ScoutVariant } from '../catalog/scouts';
-import { animateHawk, type HawkModel, type HawkVariant, seatOnFist } from '../catalog/hawks';
+import { animateHawk, type HawkModel, type HawkVariant, keepOnFist, seatOnFist } from '../catalog/hawks';
 import { groundDip } from '../groundDip';
 import type { MinerVariant } from '../catalog/miners';
 import { workBlows } from '../workBlows';
@@ -387,6 +387,7 @@ export class UnitView {
     // Walking with a sledge or handcart: the tool on the belt, both hands on the rope or crossbar
     // behind (audit 2026-12-29: they walked axe in hand, the rope ending at nothing).
     if (unit.gear === 'sledge' && action === 'walk') haulPose(this.model);
+    if (this.perched?.root.visible) keepOnFist(this.perched, this.model.root);
 
     this.ring.update(ring, time);
     this.updateMark(unit, ring);
@@ -462,6 +463,7 @@ export class UnitView {
       this.horseSledge.root.visible = tier > 0;
       this.horseSledge.setTier?.(tier);
       this.horseSledge.setLoad(carrying ? (unit.cargo?.resource ?? null) : null);
+      this.horseSledge.roll?.(this.walkPhase * STRIDE);
     }
   }
 
@@ -480,6 +482,7 @@ export class UnitView {
     this.sledge.setTier?.(playerStat(world, unit.owner, 'sledgeTier'));
     this.sledgeHolder.rotation.y = this.yaw;
     this.sledge.setLoad(carrying ? (unit.cargo?.resource ?? null) : null);
+    this.sledge.roll?.(this.walkPhase * STRIDE);
   }
 
   private swapModel(kind: UnitKind): void {

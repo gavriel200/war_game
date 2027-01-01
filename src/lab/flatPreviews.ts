@@ -16,7 +16,16 @@ import { TREE_ICON } from '../ui/icons';
 import { TOPIC_ICON_VARIANTS, topicIconSvg, type TopicState } from '../render/catalog/topicIcons';
 import { STUDY_DISPLAY_VARIANTS } from '../render/catalog/studyDisplays';
 import { BRANCHES, TECH_DEFS, type TechId } from '../sim/tech';
-import { type StudyItem, studyLedgerHtml, studyMarkHtml, studyStripHtml } from '../ui/studyDisplay';
+import {
+  type StudyItem,
+  studyLedgerHtml,
+  studyMarkHtml,
+  studyStripHtml,
+  workButtonHtml,
+  workEdgeHtml,
+  workLedgerHtml,
+  workTrayHtml,
+} from '../ui/studyDisplay';
 
 /** hud.css's variables live on :root; inside a shadow root they go on the host. */
 const SHADOW_CSS = hudCss.replace(/:root\b/g, ':host');
@@ -50,6 +59,7 @@ const STAGE_CSS = `
 .mock-b { position: absolute; width: 13%; height: 15%; background: #8a6a48; clip-path: polygon(0 40%, 50% 0, 100% 40%, 100% 100%, 0 100%); }
 .mock-name { position: absolute; transform: translateX(-50%); color: #fff; font: 12px var(--serif); white-space: nowrap; text-shadow: 0 1px 2px #000; }
 .mock-goals { position: absolute; left: 14px; top: 40px; width: 250px; height: 70px; background: var(--frame-bg); opacity: .75; }
+.mock-dock { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: var(--frame-bg); border-top: 1px solid var(--brass); opacity: .9; }
 .caption { position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: #fff; text-shadow: 0 1px 2px #000; }
 `;
 
@@ -214,7 +224,49 @@ const MOCK_STUDIES: readonly (StudyItem & { at: readonly [number, number] })[] =
   },
 ];
 
-/** A mock game screen with three studies going (one paused), shown the option's way. */
+/** More going on for round 2's lists: a building going up and people in training, and two out of view. */
+const MOCK_WORK: readonly (StudyItem & {
+  at: readonly [number, number] | null;
+  edge?: readonly [number, number, number];
+})[] = [
+  {
+    kind: 'build',
+    tech: 'sharpAxes',
+    branch: 'building',
+    name: 'Stone Store',
+    where: 'by the quarry',
+    progress: 0.62,
+    secondsLeft: 48,
+    learners: 3,
+    at: null,
+    edge: [96, 46, 0],
+  },
+  {
+    kind: 'train',
+    tech: 'militia',
+    branch: 'melee',
+    name: 'Spearmen ×2',
+    where: 'Hiring Hall',
+    progress: 0.35,
+    secondsLeft: 31,
+    learners: 2,
+    at: [76, 24],
+  },
+  {
+    kind: 'study',
+    tech: 'quarrying',
+    branch: 'mining',
+    name: 'Quarrying',
+    where: "Miners' Lodge",
+    progress: 0.2,
+    secondsLeft: 140,
+    learners: 1,
+    at: null,
+    edge: [40, 88, Math.PI / 2],
+  },
+];
+
+/** A mock game screen with studies (one paused), and in round 2 builds and training too, shown the option's way. */
 function mountStudyDisplay(host: HTMLElement, id: string, theme: HudTheme, scale: number): () => void {
   const show = resolveVariant(STUDY_DISPLAY_VARIANTS, id);
   const look = TOPIC_ICON_VARIANTS[0];
@@ -222,27 +274,51 @@ function mountStudyDisplay(host: HTMLElement, id: string, theme: HudTheme, scale
   if (!screen || !look) return () => undefined;
   let t = 0;
   const draw = (): void => {
-    const items = MOCK_STUDIES.map((m) =>
+    const all = [
+      ...MOCK_STUDIES.map((m) => ({ ...m, at: m.at as readonly [number, number] | null })),
+      ...(show.list ? MOCK_WORK : []),
+    ];
+    const items = all.map((m) =>
       m.secondsLeft === null
         ? m
         : { ...m, progress: Math.min(1, m.progress + t * 0.01), secondsLeft: Math.max(0, m.secondsLeft - t) },
     );
     const buildings = items
-      .map(
-        (m) =>
-          `<div class="mock-b" style="left:${m.at[0]}%;top:${m.at[1]}%"></div><span class="mock-name" style="left:${m.at[0] + 6.5}%;top:${m.at[1] + 16}%">${m.where}</span>${
-            show.marks
-              ? `<div style="position:absolute;left:${m.at[0] + 6.5}%;top:${m.at[1] - 13}%;transform:translateX(-50%)">${studyMarkHtml(look, m)}</div>`
-              : ''
-          }`,
-      )
+      .map((m) => {
+        if (!m.at) return '';
+        return `<div class="mock-b" style="left:${m.at[0]}%;top:${m.at[1]}%"></div><span class="mock-name" style="left:${m.at[0] + 6.5}%;top:${m.at[1] + 16}%">${m.where}</span>${
+          show.marks
+            ? `<div style="position:absolute;left:${m.at[0] + 6.5}%;top:${m.at[1] - 11}%;transform:translateX(-50%)">${studyMarkHtml(look, m, show.list !== undefined)}</div>`
+            : ''
+        }`;
+      })
       .join('');
-    screen.innerHTML = `<div class="mock-bar"></div><div class="mock-goals"></div>${buildings}${
+    const list =
+      show.list === 'ledger'
+        ? workLedgerHtml(look, items).replace(
+            'class="study-ledger work-ledger frame"',
+            'class="study-ledger work-ledger frame" style="top:120px"',
+          )
+        : show.list === 'button'
+          ? workButtonHtml(look, items, true)
+          : show.list === 'tray'
+            ? workTrayHtml(look, items)
+            : show.list === 'edges'
+              ? items
+                  .map((m) =>
+                    'edge' in m && m.edge ? workEdgeHtml(look, m, m.edge[0], m.edge[1], m.edge[2]) : '',
+                  )
+                  .join('')
+              : '';
+    const caption = show.list
+      ? 'Three studies (Store Cellars paused), a Stone Store going up, two Spearmen in training; two of them out of view'
+      : 'Three studies: Sharp Axes and Militia going, Store Cellars paused (no learners)';
+    screen.innerHTML = `<div class="mock-bar"></div><div class="mock-goals"></div>${show.list === 'tray' ? '<div class="mock-dock"></div>' : ''}${buildings}${
       show.strip
         ? studyStripHtml(look, items).replace('class="study-strip"', 'class="study-strip" style="top:34px"')
         : ''
-    }${show.ledger ? studyLedgerHtml(look, items).replace('class="study-ledger frame"', 'class="study-ledger frame" style="top:120px"') : ''}
-      <span class="caption">Three studies: Sharp Axes and Militia going, Store Cellars paused (no learners)</span>`;
+    }${show.ledger ? studyLedgerHtml(look, items).replace('class="study-ledger frame"', 'class="study-ledger frame" style="top:120px"') : ''}${list}
+      <span class="caption">${caption}</span>`;
   };
   draw();
   const timer = setInterval(() => {

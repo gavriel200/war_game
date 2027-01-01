@@ -577,15 +577,37 @@ export const HAWK_VARIANTS: readonly HawkVariant[] = [
  * the feathers are going into the person"). The lab and the game both seat it here.
  */
 export function seatOnFist(bird: HawkModel, hand: Object3D): void {
-  // (The fist's x runs out from the body, its z forward: leaning the seat back about x stands
-  // the bird upright, its tail hanging down instead of back into the chest.)
+  // The seat only places the bird on the fist; `keepOnFist` turns it upright each frame.
   const seat = new Group();
   seat.position.set(-0.07, 0, 0);
-  seat.rotation.x = -0.5;
-  bird.root.rotation.x = Math.PI / 2;
-  bird.root.position.set(0, -0.04, bird.feet + 0.02);
+  bird.root.rotation.set(0, 0, 0);
+  bird.root.position.set(0, bird.feet + 0.05, 0);
   seat.add(bird.root);
   hand.add(seat);
+}
+
+const FIST_UP = new Vector3(0, 1, 0);
+const fistAt = new Vector3();
+const bodyAt = new Vector3();
+const facing = new Quaternion();
+const handTurn = new Quaternion();
+
+/**
+ * Stands a seated bird upright in the world, facing out to the side, away from the body (lab
+ * note, 2026-12-31: "the hawk should face to the side when held in hand"): the arm swings and
+ * tilts the fist, so the seat undoes the hand's turn every frame.
+ */
+export function keepOnFist(bird: HawkModel, body: Object3D): void {
+  const seat = bird.root.parent;
+  const hand = seat?.parent;
+  if (!seat || !hand) return;
+  hand.updateWorldMatrix(true, false);
+  hand.getWorldPosition(fistAt);
+  body.getWorldPosition(bodyAt);
+  // The model faces +z: turn it toward the fist's side of the body.
+  facing.setFromAxisAngle(FIST_UP, Math.atan2(fistAt.x - bodyAt.x, fistAt.z - bodyAt.z));
+  hand.getWorldQuaternion(handTurn);
+  seat.quaternion.copy(handTurn.invert().multiply(facing));
 }
 
 export function animateHawk(m: HawkModel, time: number, seed: number): void {

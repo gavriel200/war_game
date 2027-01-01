@@ -98,7 +98,9 @@ const PICK_COLLAR = new BoxGeometry(0.06, 0.07, 0.07);
 const ORE = new DodecahedronGeometry(0.09, 0);
 const HAMMER_HANDLE = new CylinderGeometry(0.015, 0.018, 0.42, 6);
 const HAMMER_HEAD = new BoxGeometry(0.06, 0.06, 0.16);
-const CLUB = new CylinderGeometry(0.06, 0.022, 0.56, 7);
+// Thin at the grip (+y, in the fist), thick at the striking end (lab note, 2026-12-31: "the club
+// is held the wrong way": its head was in the hand).
+const CLUB = new CylinderGeometry(0.022, 0.06, 0.56, 7);
 const SPEAR_SHAFT = new CylinderGeometry(0.016, 0.018, 1.7, 6);
 const SPEAR_POINT = new CylinderGeometry(0, 0.022, 0.16, 6);
 const JAVELIN_SHAFT = new CylinderGeometry(0.013, 0.014, 1.1, 6);

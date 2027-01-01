@@ -20,6 +20,8 @@ export interface CartModel {
   setDraught(horses: boolean): void;
   /** How far forward (z) the people pulling it stand; horses go a little further on. */
   hitch: number;
+  /** Turns the wheels for `meters` travelled in all (lab note, 2026-12-31: "wheels need to turn"). */
+  roll(meters: number): void;
 }
 
 export interface CartVariant extends VariantMeta {
@@ -35,15 +37,24 @@ const ORE = 0xd9b04a;
 /** Fill steps a heap is drawn in. */
 const STEPS = 4;
 
-/** A spoked wheel of radius r, its axle along x, at (x, y, z). */
+/** Wheels made so far for the cart being built; `assemble` takes them over. */
+let building: { obj: Group; r: number }[] = [];
+
+/** A spoked wheel of radius r, its axle along x, at (x, y, z): its own part, so it can turn. */
 function wheel(k: Kit, r: number, x: number, z: number, spokes = 8): void {
-  k.add(new TorusGeometry(r, r * 0.1, 5, 16), TIMBER_DARK, [x, r, z], [0, Math.PI / 2, 0]);
-  k.add(new TorusGeometry(r * 1.02, r * 0.04, 4, 16), IRON, [x, r, z], [0, Math.PI / 2, 0]);
-  k.cyl(r * 0.18, 0.2, TIMBER, x, r, z, [0, 0, Math.PI / 2], 8);
+  const w = new Kit();
+  w.add(new TorusGeometry(r, r * 0.1, 5, 16), TIMBER_DARK, [0, 0, 0], [0, Math.PI / 2, 0], 0);
+  w.add(new TorusGeometry(r * 1.02, r * 0.04, 4, 16), IRON, [0, 0, 0], [0, Math.PI / 2, 0], 0);
+  w.cyl(r * 0.18, 0.2, TIMBER, 0, 0, 0, [0, 0, Math.PI / 2], 8);
   for (let i = 0; i < spokes; i++) {
     const a = (i / spokes) * Math.PI;
-    k.box(0.04, r * 1.9, 0.04, TIMBER, x, r, z, [a, 0, 0]);
+    w.box(0.04, r * 1.9, 0.04, TIMBER, 0, 0, 0, [a, 0, 0]);
   }
+  const obj = new Group();
+  obj.add(w.mesh());
+  obj.position.set(x, r, z);
+  k.attach(obj);
+  building.push({ obj, r });
 }
 
 /**
@@ -103,6 +114,8 @@ function assemble(
   extra?: (load: Partial<Record<ResourceType, number>>) => void,
 ): CartModel {
   const root = new Group();
+  const wheels = building;
+  building = [];
   root.add(body.mesh());
   const byPeople = people.mesh();
   const byHorses = horses.mesh();
@@ -124,7 +137,11 @@ function assemble(
   };
   setLoad({});
   setDraught(false);
-  return { root, setLoad, setDraught, hitch: bed.hitch ?? 2.55 };
+  // Rolling forward (+z) turns the top of each wheel forward: a turn about +x of distance / radius.
+  const roll = (meters: number): void => {
+    for (const w of wheels) w.obj.rotation.x = meters / w.r;
+  };
+  return { root, setLoad, setDraught, hitch: bed.hitch ?? 2.55, roll };
 }
 
 /** Shafts reaching forward for a pair of horses side by side, a crossbar and traces. */

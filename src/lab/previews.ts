@@ -52,13 +52,13 @@ import {
 import { STANCE_MARK_VARIANTS } from '../render/catalog/stanceMarks';
 import { ATTACK_MARKER_VARIANTS, type AttackMarkerVariant } from '../render/catalog/attackMarkers';
 import { SelectionRing } from '../render/views/selectionRing';
-import { CART_VARIANTS } from '../render/catalog/carts';
+import { CART_VARIANTS, type CartModel } from '../render/catalog/carts';
 import { yardPerson } from '../render/catalog/yardPeople';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
 import { BUILDER_YARD_VARIANTS } from '../render/catalog/builderYards';
-import { SLEDGE_VARIANTS } from '../render/catalog/sledges';
+import { SLEDGE_VARIANTS, type SledgeModel } from '../render/catalog/sledges';
 import { FOUNDATION_STYLES } from '../render/catalog/foundations';
 import { SCRIPTORIUM_VARIANTS } from '../render/catalog/scriptoria';
 import { footprintBox } from '../render/views/foundation';
@@ -100,7 +100,7 @@ import { WOODCUTTERS_VARIANTS } from '../render/catalog/woodcutters';
 import { MapPainter } from '../ui/mapPainter';
 import { addHerds, createStartingScenario } from '../sim/scenario';
 import { addEnemyVillage } from '../sim/systems/raids';
-import { animateHawk, HAWK_VARIANTS, seatOnFist } from '../render/catalog/hawks';
+import { animateHawk, HAWK_VARIANTS, keepOnFist, seatOnFist } from '../render/catalog/hawks';
 import { FOG_STYLES, type FogStyle } from '../render/catalog/fog';
 import { createFogVeil, FogOfWar, updateFogVeil } from '../render/fogOfWar';
 import { WaterView } from '../render/waterView';
@@ -477,7 +477,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       // Sledges that improve: tier I–III in a row, each pulled by a worker with a load of logs.
       // Shown moving (lab note, 2026-12-30: "should show relevant animations"): each hauler walks,
       // pulling his load along a short track that loops.
-      const haulers: { holder: Group; worker: HumanModel }[] = [];
+      const haulers: { holder: Group; worker: HumanModel; sledge: SledgeModel }[] = [];
       if (variant.levels) {
         const row = levelRow(s, 2.6, variant.levels, () => {
           const root = new Group();
@@ -489,12 +489,13 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
           haulPose(worker);
           holder.add(sledge.root, worker.root);
           root.add(holder);
-          haulers.push({ holder, worker });
+          haulers.push({ holder, worker, sledge });
           return { root, setLevel: (l) => sledge.setTier?.(l) };
         });
         return withUpdate(row, (_dt, time) => {
-          haulers.forEach(({ holder, worker }, i) => {
+          haulers.forEach(({ holder, worker, sledge }, i) => {
             holder.position.z = ((time * 0.8 + i * 0.7) % 2.4) - 1.2;
+            sledge.roll?.(time * 0.8 + i * 0.7);
             animateHuman(worker, { action: 'walk', walkPhase: time * 1.2 + i, swing: 0, time });
             haulPose(worker);
           });
@@ -902,6 +903,8 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         const raise = t < 2 ? 0 : t < 2.4 ? (t - 2) / 0.4 : t < 6.4 ? 1 : t < 7 ? 1 - (t - 6.4) / 0.6 : 0;
         if (raise > 0)
           reach(falconer, 'l', [-0.22, -0.05 + raise * 0.42, 0.3 + raise * 0.05], [-1, -0.4, -0.3]);
+        keepOnFist(walkBird, walker.root);
+        keepOnFist(onFist, falconer.root);
         falconer.root.updateMatrixWorld(true);
         onFist.root.getWorldPosition(fist);
         group.worldToLocal(fist);
@@ -1046,6 +1049,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
       const group = new Group();
       const pullers: {
         holder: Group;
+        cart: CartModel;
         people: { m: HumanModel; side: number }[];
         horses: { animate(p: number, m: boolean): void; side: number }[];
       }[] = [];
@@ -1060,7 +1064,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         cart.setLoad(load);
         cart.setDraught(horses);
         holder.add(cart.root);
-        const mover: (typeof pullers)[number] = { holder, people: [], horses: [] };
+        const mover: (typeof pullers)[number] = { holder, cart, people: [], horses: [] };
         pullers.push(mover);
         for (const side of [-1, 1]) {
           if (horses) {
@@ -1093,6 +1097,7 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         pullers.forEach((p, i) => {
           // Along +z (the way they face), round again every few metres.
           p.holder.position.z = ((time * 0.9 + i * 1.3) % 5) - 2.5;
+          p.cart.roll(time * 0.9 + i * 1.3);
           for (const { m, side } of p.people) {
             animateHuman(m, { action: 'walk', walkPhase: time * 1.3 + side * 0.25, swing: 0, time });
             m.handTool.visible = false;
@@ -2262,7 +2267,27 @@ function unitLookScene(
     row(() => v.build(s.teamColor), 0, 1.5);
   } else if (category === 'bannerBearer') {
     const v = resolveVariant(BANNER_BEARER_VARIANTS, variantId);
-    row(() => v.build(s.teamColor), 0, 1.6);
+    // A look that improves: one row per level, front to back, each named (lab note, 2026-12-31:
+    // "have 3 levels").
+    const levels = v.levelNames ?? [''];
+    levels.forEach((name, li) => {
+      const z = ((levels.length - 1) / 2 - li) * 1.7;
+      row(
+        () => {
+          const m = v.build(s.teamColor);
+          m.setLevel?.(li + 1);
+          return m;
+        },
+        z,
+        1.6,
+      );
+      if (name) {
+        const label = textSprite(name, '');
+        label.position.set(-2.1, 0.05, z);
+        label.scale.setScalar(0.6);
+        group.add(label);
+      }
+    });
   } else if (category === 'bagpiper') {
     const v = resolveVariant(BAGPIPER_VARIANTS, variantId);
     row(() => v.build(s.teamColor), 0, 1.4);
@@ -2303,25 +2328,57 @@ function quarryPatch(v: QuarryVariant, s: PreviewSettings): PreviewScene {
   return mapPatch(s, {
     design: s.design,
     center,
-    size: 54,
-    camera: [Math.sin(look + 0.5) * 40, 26, Math.cos(look + 0.5) * 40],
+    size: 70,
+    camera: [Math.sin(look + 0.5) * 52, 34, Math.cos(look + 0.5) * 52],
     extra: (_terrain, turntable) => {
-      [-0.5, 0, 0.5].forEach((da, i) => {
-        const a = look + da;
+      // A yard that shows its own stages (lab note, 2026-12-31: "show it before it's even built,
+      // then built, and its worked levels; animations change with the number of workers"): from
+      // the staked site to the fully worked face, left to right, each named. Others: three yards.
+      const staged = v.build(s.teamColor).setBuild !== undefined;
+      const stages = staged
+        ? [
+            { name: 'Site staked', build: 0.1, worked: 0, workers: 0, stock: 0 },
+            { name: 'Being built', build: 0.6, worked: 0, workers: 0, stock: 0 },
+            { name: 'Built, 1 miner', build: 1, worked: 0, workers: 1, stock: 0.1 },
+            { name: 'Worked I, 2 miners', build: 1, worked: 0.25, workers: 2, stock: 0.3 },
+            { name: 'Worked II, 4 miners', build: 1, worked: 0.5, workers: 4, stock: 0.6 },
+            { name: 'Worked out, 6 miners', build: 1, worked: 1, workers: 6, stock: 1 },
+          ]
+        : [0.15, 0.55, 1].map((stock, i) => ({
+            name: '',
+            build: 1,
+            worked: 1,
+            workers: i > 0 ? 6 : 0,
+            stock,
+          }));
+      const step = staged ? 0.44 : 0.5;
+      stages.forEach((st, i) => {
+        const a = look + (i - (stages.length - 1) / 2) * step;
         const d = footAt(a);
         const rockAt = foot(a, d + 1);
         const rock = s.design.mountainRock.build(11 + i);
-        rock.setAmount(1 - i * 0.25);
+        rock.setAmount(1 - st.worked * 0.6);
         rock.root.position.set(rockAt.x, terrainHeight(spec, rockAt.x, rockAt.z) - 0.3, rockAt.z);
         rock.root.rotation.y = a;
         turntable.add(rock.root);
         const at = foot(a, d + 1 + 8.4);
         const q = v.build(s.teamColor);
-        q.setStock([0.15, 0.55, 1][i] ?? 1);
-        q.setWorking(i > 0);
+        q.setStock(st.stock);
+        q.setWorking(st.workers > 0);
+        q.setWorkers?.(st.workers);
+        q.setWorked?.(st.worked);
+        q.setBuild?.(st.build);
         q.root.position.set(at.x, terrainHeight(spec, at.x, at.z), at.z);
         q.root.rotation.y = a;
         turntable.add(q.root);
+        if (st.name) {
+          const label = textSprite(st.name, '');
+          const lab = foot(a, d + 1 + 13.5);
+          label.position.set(lab.x, terrainHeight(spec, lab.x, lab.z) + 0.1, lab.z);
+          label.rotation.z = -a;
+          label.scale.setScalar(4.5);
+          turntable.add(label);
+        }
       });
       return undefined;
     },
