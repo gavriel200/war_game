@@ -2323,10 +2323,17 @@
           "notes": "im not sure - we already had good looking mountains - the big stone was suppose to be done into the mountain\ni do like the side muntain not the big pile but to the side where you have nice stone texture",
           "variantNotes": {},
           "resolution": "New option Mountain Face: no pile at all. The mountain itself is the stone: where the rock is, the mountain leaves a patch open and the face draws the same stone there; mined, level shelves are cut back into it (pale floors and cut walls up to the untouched stone), all one surface with the mountain, so nothing sits on it or floats. Shown round a real mountain; orbit close to see the cuts."
+        },
+        {
+          "at": "2027-01-01T16:03:40.310Z",
+          "selected": "granite-hill",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "New option Big Stone in the Mountain: one huge rounded granite boulder set into the mountain at its base, its foot buried in the ground, the slope over its back, rubble round it, nothing in the air; mined, its front is cut back in steps and it sinks a little. The quarries are built into it."
         }
       ],
-      "changeSummary": "New option Mountain Face: no pile at all. The mountain itself is the stone: where the rock is, the mountain leaves a patch open and the face draws the same stone there; mined, level shelves are cut back into it (pale floors and cut walls up to the untouched stone), all one surface with the mountain, so nothing sits on it or floats. Shown round a real mountain; orbit close to see the cuts.",
-      "updatedAt": "2027-01-01T15:41:05.993Z"
+      "changeSummary": "New option Big Stone in the Mountain: one huge rounded granite boulder set into the mountain at its base, its foot buried in the ground, the slope over its back, rubble round it, nothing in the air; mined, its front is cut back in steps and it sinks a little. The quarries are built into it.",
+      "updatedAt": "2027-01-01T16:03:40.310Z"
     },
     "cart": {
       "selected": "freight-wagon",
@@ -2455,7 +2462,7 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "open",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2511,9 +2518,17 @@
           "notes": "take notes from the mountain big rock and leter we will go back to it",
           "variantNotes": {},
           "resolution": "Noted: the Quarry will take the Mountain Face lessons when we go back to it."
+        },
+        {
+          "at": "2027-01-01T16:03:39.361Z",
+          "selected": "masons-lodge",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Rebuilt from your explanation: three new options built into the big stone. Scaffold and Jib Crane (staging and ladders on the face, a jib crane swinging blocks to the stacks), Staging and Treadwheel (a man walks the great wheel, a block rises up the face), Staging and Block Slide (sheerlegs and a plank slide to a sledge). The timber follows the face back as the stone is cut; one more person works per miner; the stacks grow with the stone kept and shrink as it is taken; staked site and frame while building. Open the lab with ?site=0..3 to look at one close."
         }
       ],
-      "updatedAt": "2027-01-01T15:41:06.629Z"
+      "changeSummary": "Rebuilt from your explanation: three new options built into the big stone. Scaffold and Jib Crane (staging and ladders on the face, a jib crane swinging blocks to the stacks), Staging and Treadwheel (a man walks the great wheel, a block rises up the face), Staging and Block Slide (sheerlegs and a plank slide to a sledge). The timber follows the face back as the stone is cut; one more person works per miner; the stacks grow with the stone kept and shrink as it is taken; staked site and frame while building. Open the lab with ?site=0..3 to look at one close.",
+      "updatedAt": "2027-01-01T16:03:39.361Z"
     },
     "archer": {
       "selected": "green-hood",
@@ -2831,5 +2846,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T15:52:29.786Z"
+  "updatedAt": "2027-01-01T16:03:40.311Z"
 }

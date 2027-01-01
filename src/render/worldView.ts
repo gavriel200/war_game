@@ -41,7 +41,14 @@ import type { NodeView } from './views/nodeView';
 import { PileView } from './views/pileView';
 import { RangeRing } from './views/rangeRing';
 import { buildFoundation } from './views/foundation';
-import { BUILDING_DEFS, QUARRY, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../sim/config';
+import {
+  BUILDING_DEFS,
+  QUARRY,
+  RESOURCE_NODE_DEFS,
+  secondsToTicks,
+  UNIT_DEFS,
+  WATCHTOWER,
+} from '../sim/config';
 import { terrainHeight } from '../sim/terrain';
 
 /** The Forester's Lodge's range on the ground: a leafy green. */
@@ -312,6 +319,18 @@ export class WorldView {
         // The stacks of cut stone grow with what its yard holds; one more person works there per
         // miner on its rock (checked twice a second). The cut face is the rock's own.
         const model = this.design.quarry.build(team);
+        // Built into its stone: its timber stands on the ground (its own frame turns with it).
+        const turn = (building.turn * 2 * Math.PI) / TURN_STEPS;
+        const qBase = terrainHeight(world.terrain, building.pos.x, building.pos.z);
+        model.fit?.(
+          (x, z) =>
+            terrainHeight(
+              world.terrain,
+              building.pos.x + x * Math.cos(turn) + z * Math.sin(turn),
+              building.pos.z - x * Math.sin(turn) + z * Math.cos(turn),
+            ) - qBase,
+        );
+        let worked = -1;
         let checked = -1;
         let fill = -1;
         let miners = -1;
@@ -330,6 +349,12 @@ export class WorldView {
             else model.setWorking(count > 0);
           }
           miners = count;
+          // Its works follow the stone's face back as it is cut.
+          const rock = b.rockId === undefined ? undefined : w.nodes.get(b.rockId);
+          const done = rock ? 1 - rock.amount / RESOURCE_NODE_DEFS.mountainRock.amount : 0;
+          const step = Math.round(done * 6);
+          if (step !== worked) model.setWorked?.(done);
+          worked = step;
         };
         const ownBuild = model.setBuild;
         return new ConstructionView(

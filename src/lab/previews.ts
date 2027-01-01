@@ -2349,9 +2349,15 @@ function mountainSitesPatch(
     { name: '6 miners, worked deep', build: 1, workers: 6, stock: 1, left: 0.15 },
   ];
   const rockStages = [1, 0.85, 0.6, 0.4, 0.2, 0.05];
-  const size = m.radius * 4.6;
+  // `?site=N` looks at one of them from in front, close (a stone and its quarry).
+  const focus = Number(new URLSearchParams(window.location.search).get('site') ?? NaN);
+  const one = Number.isFinite(focus) ? sites[focus] : undefined;
+  const size = one ? 34 : m.radius * 4.6;
   // From high over the plain side, so every side's rock shows round the peak (orbit to go round).
-  const toward = Math.atan2(-m.x, -m.z);
+  const toward = one ? Math.atan2(one.site.front.x, one.site.front.z) + 0.5 : Math.atan2(-m.x, -m.z);
+  const centre = one
+    ? { x: one.p.x + one.site.front.x * 4, z: one.p.z + one.site.front.z * 4 }
+    : { x: m.x, z: m.z };
   const cuts: RockCut[] = rockLook.cutsMountain
     ? sites.map(({ p, site }) => ({
         x: p.x,
@@ -2362,16 +2368,23 @@ function mountainSitesPatch(
     : [];
   return mapPatch(s, {
     design: s.design,
-    center: { x: m.x, z: m.z },
+    center: centre,
     size,
     cuts,
-    camera: [Math.sin(toward) * size * 0.3, size * 0.78, Math.cos(toward) * size * 0.3],
+    camera: one
+      ? [Math.sin(toward) * 20, 13, Math.cos(toward) * 20]
+      : [Math.sin(toward) * size * 0.3, size * 0.78, Math.cos(toward) * size * 0.3],
     extra: (_terrain, turntable) => {
       sites.forEach(({ p, site }, i) => {
         const f = site.front;
         const yaw = Math.atan2(f.x, f.z);
         const h = (d: number): number => terrainHeight(spec, p.x + f.x * d, p.z + f.z * d);
-        const rock = rockLook.build(11 + i);
+        // A Quarry built into the big stone needs that stone.
+        const stoneLook =
+          mode === 'quarry' && quarryLook.build(s.teamColor).fit
+            ? (MOUNTAIN_ROCK_VARIANTS.find((v) => v.id === 'embedded-boulder') ?? rockLook)
+            : rockLook;
+        const rock = stoneLook.build(11 + i);
         const left = mode === 'quarry' ? (quarryStages[i]?.left ?? 1) : (rockStages[i] ?? 1);
         rock.setAmount(left);
         const rootY = Math.min(h(0), h(2.8)) - 0.2;
@@ -2398,8 +2411,11 @@ function mountainSitesPatch(
           q.setWorking(workers > 0);
           q.setWorkers?.(workers);
           if (mode === 'quarry') q.setBuild?.(stage?.build ?? 1);
-          q.root.position.set(at.x, terrainHeight(spec, at.x, at.z), at.z);
+          const qy = terrainHeight(spec, at.x, at.z);
+          q.root.position.set(at.x, qy, at.z);
           q.root.rotation.y = yaw;
+          q.fit?.((x, z) => terrainHeight(spec, at.x + x * cy + z * sy, at.z - x * sy + z * cy) - qy);
+          q.setWorked?.(1 - left);
           turntable.add(q.root);
         }
         // What it is, and the rules it meets, on the ground beyond the yard.

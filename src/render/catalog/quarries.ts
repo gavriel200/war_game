@@ -15,6 +15,7 @@ import {
   type BufferGeometry,
   CylinderGeometry,
   Group,
+  Mesh,
   type Object3D,
   TorusGeometry,
 } from 'three';
@@ -30,6 +31,9 @@ import {
   TIMBER_FRESH,
 } from './levelKit';
 import type { VariantMeta } from './types';
+import { QUARRY } from '../../sim/config';
+import { BOULDER, boulderFaceZ } from './mountainRocks';
+import { flatMaterial } from '../models/modelKit';
 import { hoist, litter } from './yardKit';
 import { type YardJob, type YardLook, yardPerson } from './yardPeople';
 
@@ -53,6 +57,10 @@ export interface QuarryModel {
    * instead of rising out of the ground.
    */
   setBuild?(progress: number): void;
+  /** How far its big stone has been worked (0–1): the works at the face follow it back. */
+  setWorked?(fraction: number): void;
+  /** The ground under it, in its own frame (so poles and ladders stand on it). */
+  fit?(ground: (x: number, z: number) => number): void;
 }
 
 export interface QuarryVariant extends VariantMeta {
@@ -757,7 +765,451 @@ function stocked(root: Object3D, stock: readonly Object3D[]): QuarryModel {
   };
 }
 
+// ---------------------------------------------------------------- built into the big stone
+
+/**
+ * Quarries built into the big stone (Embedded Boulder; user, 2027-01-01: "the quarry is built into
+ * that big rock: ladders and wood built into it for mining, a crane takes and moves the blocks of
+ * stone mined… when people work, people in it working, by the number of workers… with time the
+ * big stone and the quarry change; the stone blocks grow with the stone gathered, and less when
+ * it is taken"). The stone's centre is QUARRY.yardDistance behind the yard's middle; its face
+ * (boulderFaceZ) moves back as it is worked, and the timber works at the face move with it.
+ */
+type Works = 'jib' | 'treadwheel' | 'slide';
+
+/** Where the big stone's face is at its foot, in the yard's frame, worked `t`. */
+function faceAt(t: number): number {
+  return -QUARRY.yardDistance + boulderFaceZ(t);
+}
+
+/** Calls `fn(seconds)` before each frame the object's meshes are drawn (visual only). */
+function animate(obj: Object3D, fn: (time: number) => void): void {
+  let last = -1;
+  const run = (): void => {
+    const now = performance.now() / 1000;
+    if (now === last) return;
+    last = now;
+    fn(now);
+  };
+  obj.traverse((o) => {
+    if ('isMesh' in o) o.onBeforeRender = run;
+  });
+}
+
+/** Timber poles from the ground up to `top` (absolute y), a ladder, planks: the face's staging. */
+function staging(
+  k: Kit,
+  ground: (x: number, z: number) => number,
+  face: number,
+  foot: number,
+  levels: number,
+  width: number,
+): void {
+  const half = width / 2;
+  for (let lv = 1; lv <= levels; lv++) {
+    // Each level on the step it works: the higher steps are further back.
+    const zBack = face - (lv - 1) * BOULDER.tread + 0.05;
+    const y = foot + lv * BOULDER.riser - 0.05;
+    const depth = 0.75;
+    k.box(width, 0.06, depth, PLANK, 0, y, zBack + depth / 2);
+    k.box(width, 0.05, 0.05, TIMBER_DARK, 0, y + 0.5, zBack + depth + 0.02);
+    for (const x of [-half, -half / 3, half / 3, half])
+      for (const z of [zBack + 0.08, zBack + depth]) {
+        const g = ground(x, z);
+        k.cyl(0.045, y + 0.55 - g, TIMBER_DARK, x, (y + 0.55 + g) / 2, z, undefined, 5);
+      }
+    // Cross braces on the front.
+    const g0 = ground(-half, zBack + depth);
+    k.beam([-half, g0 + 0.2, zBack + depth + 0.03], [half / 3, y - 0.05, zBack + depth + 0.03], 0.03, TIMBER);
+  }
+  // Ladders: from the ground up the front, then level to level.
+  for (let lv = 1; lv <= levels; lv++) {
+    const zBack = face - (lv - 1) * BOULDER.tread + 0.05;
+    const x = lv % 2 ? half - 0.4 : -half + 0.4;
+    const z = zBack + 0.95;
+    const from = lv === 1 ? ground(x, z + 0.35) : foot + (lv - 1) * BOULDER.riser;
+    const to = foot + lv * BOULDER.riser + 0.2;
+    for (const dx of [-0.18, 0.18]) k.beam([x + dx, from, z + 0.35], [x + dx, to, z - 0.05], 0.03, TIMBER);
+    for (let r = 1; r < 5; r++) {
+      const f = r / 5;
+      k.box(0.36, 0.03, 0.03, TIMBER_DARK, x, from + (to - from) * f, z + 0.35 - 0.4 * f);
+    }
+  }
+}
+
+/**
+ * The lifting gear, animated, in the yard's frame, between a pick-up at the face's foot and a
+ * drop on the stock: a jib crane (its jib swings, a trolley runs along it, the hook drops), a
+ * treadwheel crane (a man walks the wheel, the block rises up the face), or a plank slide (a
+ * block slides down from the first level to the sledge at its foot).
+ */
+function lifter(
+  kind: Works,
+  ground: (x: number, z: number) => number,
+  face: number,
+  foot: number,
+  team: number,
+  moving: () => boolean,
+): Object3D {
+  const g = new Group();
+  const k = new Kit();
+  if (kind === 'jib') {
+    // A mast by the face, a jib turning over the yard.
+    const mx = 2.9;
+    const mz = face + 1.9;
+    const base = ground(mx, mz);
+    const h = 4.6;
+    k.cyl(0.11, h, TIMBER_DARK, mx, base + h / 2, mz, undefined, 6);
+    for (const [dx, dz] of [
+      [0.6, 0],
+      [-0.6, 0],
+      [0, 0.6],
+      [0, -0.6],
+    ] as const)
+      k.beam([mx + dx, ground(mx + dx, mz + dz), mz + dz], [mx, base + 1.6, mz], 0.05, TIMBER);
+    k.box(0.5, 0.35, 0.5, TIMBER, mx, base + 0.18, mz + 0.55);
+    k.cyl(0.13, 0.5, TIMBER_FRESH, mx, base + 0.55, mz + 0.55, [0, 0, Math.PI / 2], 8);
+    g.add(k.mesh());
+    const arm = new Group();
+    arm.position.set(mx, base + h - 0.15, mz);
+    const jk = new Kit();
+    jk.box(0.12, 0.14, 6.4, TIMBER, 0, 0, 2.6);
+    jk.box(0.08, 0.08, 1.2, TIMBER_DARK, 0, 0, -0.8);
+    jk.box(0.5, 0.45, 0.5, STONE_DARK, 0, -0.1, -1.3);
+    jk.beam([0, 0.9, 0], [0, 0, 5.6], 0.025, ROPE);
+    jk.beam([0, 0.9, 0], [0, 0, -1.3], 0.025, ROPE);
+    jk.cyl(0.03, 0.9, TIMBER_DARK, 0, 0.45, 0, undefined, 4);
+    // Your colour on a board on the jib.
+    jk.box(0.14, 0.18, 0.7, team, 0, 0.02, 1.0);
+    arm.add(jk.mesh());
+    const trolley = new Group();
+    const rope = new Mesh(new CylinderGeometry(0.012, 0.012, 1, 4).translate(0, -0.5, 0), flatMaterial(ROPE));
+    const load = new Kit();
+    block(load, 0.6, 0.4, 0.5, 0, -0.45, 0);
+    const loadMesh = load.mesh();
+    trolley.add(rope, loadMesh);
+    arm.add(trolley);
+    g.add(arm);
+    // The pick-up at the face's foot, the drop on the stock, as angle and reach from the mast.
+    const pick = { x: 0.9, z: face + 0.9 };
+    const drop = { x: 0.2, z: 1.2 };
+    const polar = (p: { x: number; z: number }): [number, number] => [
+      Math.atan2(p.x - mx, p.z - mz),
+      Math.hypot(p.x - mx, p.z - mz),
+    ];
+    const [a0, r0] = polar(pick);
+    const [a1, r1] = polar(drop);
+    const top = arm.position.y;
+    const y0 = ground(pick.x, pick.z) + 0.45;
+    const y1 = ground(drop.x, drop.z) + 1.6;
+    animate(g, (time) => {
+      const c = moving() ? (time % 12) / 12 : 0.05;
+      // 0–.15 down at the face, .15–.25 up with a block, .25–.55 swing over, .55–.65 down,
+      // .65–.75 up empty, .75–1 swing back.
+      const e = (x: number): number => x * x * (3 - 2 * x);
+      const swing = c < 0.25 ? 0 : c < 0.55 ? e((c - 0.25) / 0.3) : c < 0.75 ? 1 : 1 - e((c - 0.75) / 0.25);
+      const low =
+        c < 0.15
+          ? e(c / 0.15)
+          : c < 0.25
+            ? 1 - e((c - 0.15) / 0.1)
+            : c < 0.55
+              ? 0
+              : c < 0.65
+                ? e((c - 0.55) / 0.1)
+                : c < 0.75
+                  ? 1 - e((c - 0.65) / 0.1)
+                  : 0;
+      arm.rotation.y = a0 + (a1 - a0) * swing;
+      trolley.position.z = r0 + (r1 - r0) * swing;
+      const hookY = top - 1.2 - (top - 1.2 - (swing > 0.5 ? y1 : y0)) * low;
+      const drop = top - hookY;
+      rope.scale.y = drop;
+      loadMesh.position.y = -drop;
+      loadMesh.visible = c > 0.1 && c < 0.62;
+    });
+    return g;
+  }
+  if (kind === 'treadwheel') {
+    // An A-frame over the face with a beam out, the great wheel beside it turned by a walker.
+    const x = -2.6;
+    const z = face + 1.5;
+    const base = ground(x, z);
+    for (const sx of [-0.7, 0.7]) {
+      k.beam([x + sx, ground(x + sx, z + 0.6), z + 0.6], [x, base + 4.2, z - 0.4], 0.07, TIMBER_DARK);
+      k.beam([x + sx, ground(x + sx, z - 1.2), z - 1.2], [x, base + 4.2, z - 0.4], 0.07, TIMBER_DARK);
+    }
+    k.beam([x, base + 4.2, z - 0.4], [x + 2.4, base + 4.0, z - 0.8], 0.08, TIMBER);
+    k.box(1.6, 0.12, 0.12, TIMBER_DARK, x, base + 1.5, z + 1.1);
+    g.add(k.mesh());
+    const wheel = new Group();
+    wheel.position.set(x, base + 1.5, z + 1.1);
+    const wk = new Kit();
+    wk.add(new TorusGeometry(1.35, 0.07, 5, 18), TIMBER, [0.3, 0, 0], [0, Math.PI / 2, 0], 0);
+    wk.add(new TorusGeometry(1.35, 0.07, 5, 18), TIMBER, [-0.3, 0, 0], [0, Math.PI / 2, 0], 0);
+    for (let i = 0; i < 8; i++)
+      wk.box(
+        0.66,
+        0.05,
+        0.12,
+        PLANK,
+        0,
+        Math.cos((i / 8) * Math.PI * 2) * 1.32,
+        Math.sin((i / 8) * Math.PI * 2) * 1.32,
+        [(i / 8) * Math.PI * 2, 0, 0],
+      );
+    for (let i = 0; i < 4; i++) wk.box(0.05, 2.6, 0.06, TIMBER_DARK, 0, 0, 0, [(i / 4) * Math.PI, 0, 0]);
+    wheel.add(wk.mesh());
+    g.add(wheel);
+    const walker = yardPerson({
+      job: 'walk',
+      look: 'labourer',
+      x,
+      z: z + 1.1,
+      yaw: Math.PI / 2,
+      seed: 141,
+      team,
+    });
+    walker.position.y = base + 0.22;
+    walker.userData['crew'] = true;
+    g.add(walker);
+    const rope = new Mesh(new CylinderGeometry(0.012, 0.012, 1, 4).translate(0, -0.5, 0), flatMaterial(ROPE));
+    const load = new Kit();
+    block(load, 0.6, 0.4, 0.5, 0, -0.45, 0);
+    const loadMesh = load.mesh();
+    const hook = new Group();
+    hook.position.set(x + 2.3, base + 3.95, z - 0.8);
+    hook.add(rope, loadMesh);
+    g.add(hook);
+    const low = ground(x + 2.3, z - 0.8) + 0.45;
+    animate(g, (time) => {
+      const go = moving();
+      wheel.rotation.x = go ? time * 0.9 : 0;
+      const c = go ? (time % 8) / 8 : 0;
+      const up = c < 0.5 ? c / 0.5 : 1 - (c - 0.5) / 0.5;
+      const drop = hook.position.y - (low + (hook.position.y - 0.6 - low) * up);
+      rope.scale.y = drop;
+      loadMesh.position.y = -drop;
+      loadMesh.visible = c < 0.5;
+    });
+    return g;
+  }
+  // The slide: planks from the first level down to the yard, a block sliding, sheerlegs at the top.
+  const topZ = face + 0.9;
+  const topY = foot + BOULDER.riser;
+  const endZ = face + 4.6;
+  const endY = ground(1.2, endZ) + 0.25;
+  for (const x of [0.75, 1.65]) k.beam([x, topY, topZ], [x, endY, endZ], 0.06, TIMBER_DARK);
+  const len = Math.hypot(endZ - topZ, endY - topY);
+  const tilt = Math.atan2(topY - endY, endZ - topZ);
+  k.box(1.0, 0.05, len, PLANK, 1.2, (topY + endY) / 2 + 0.05, (topZ + endZ) / 2, [tilt, 0, 0]);
+  for (const f of [0.3, 0.6]) {
+    const zz = topZ + (endZ - topZ) * f;
+    const yy = topY + (endY - topY) * f;
+    for (const x of [0.75, 1.65])
+      k.cyl(0.04, yy - ground(x, zz), TIMBER_DARK, x, (yy + ground(x, zz)) / 2, zz, undefined, 5);
+  }
+  g.add(k.mesh());
+  hoist(k, 1.2, face + 0.6, 2.6, (h, y) => block(h, 0.55, 0.36, 0.45, 0, y - 0.36, 0));
+  g.add(k.mesh());
+  const slider = new Kit();
+  block(slider, 0.6, 0.38, 0.5, 0, 0.08, 0);
+  const s2 = slider.mesh();
+  g.add(s2);
+  animate(g, (time) => {
+    const c = moving() ? (time % 6) / 6 : 0;
+    const f = c < 0.7 ? (c / 0.7) ** 1.6 : 1;
+    s2.position.set(1.2, topY + (endY - topY) * f + 0.06, topZ + (endZ - topZ) * f);
+    s2.rotation.x = tilt;
+    s2.visible = moving() && c < 0.85;
+  });
+  return g;
+}
+
+/** A quarry built into the big stone, with `kind` of lifting gear and a lodge of `lodge` style. */
+function builtIn(kind: Works) {
+  return (team: number): QuarryModel => {
+    const root = new Group();
+    let ground: (x: number, z: number) => number = () => 0;
+    let worked = 0;
+    let workers = PANEL_CREW;
+    let built = 1;
+    let fill = 0.4;
+    let works: Object3D | null = null;
+    let crew: Object3D[] = [];
+    const yard = new Kit();
+    yardGround(yard, 7.6, 6);
+    // The trodden way up to the face.
+    yard.add(bank(6.0, 2.6, 2.6, 1.0), DIRT, [0, 0.005, -4.3], undefined, 0);
+    yard.box(5.2, 0.028, 2.3, DIRT_DARK, 0, 0.014, -4.3);
+    root.add(yard.mesh());
+    // The yard's building: an open shed (jib), a masons' bench shelter (treadwheel), a tool hut (slide).
+    const shed = new Kit();
+    if (kind === 'slide') {
+      shed.group(-2.6, 1.4, 0, (g) => {
+        g.box(1.8, 1.7, 1.6, TIMBER, 0, 0.85, 0);
+        g.gable(2.1, 1.9, 1.7, 0.8, SHINGLE, 0, 0, 'x');
+        g.box(0.6, 1.2, 0.05, team, 0.2, 0.6, 0.81);
+      });
+    } else openShed(shed, -2.5, 0.6, 2.2, 1.8, team);
+    banker(shed, -2.5, kind === 'slide' ? -0.6 : 0.5, Math.PI / 2);
+    const shedPart = shed.mesh();
+    root.add(shedPart);
+    // Building it: stakes and timber first, then the frames.
+    const site = new Kit();
+    for (const [x, z] of [
+      [-3.5, -2.6],
+      [3.5, -2.6],
+      [-3.5, 2.6],
+      [3.5, 2.6],
+    ] as const)
+      site.box(0.05, 0.45, 0.05, TIMBER_FRESH, x, 0.22, z);
+    for (let i = 0; i < 6; i++)
+      site.log('z', 0.4, 2.8, 0.08 + (i % 2) * 0.12, 1.0 + (i >> 1) * 0.2 + (i % 2) * 0.1, 0.07, TIMBER);
+    const sitePart = site.mesh();
+    root.add(sitePart);
+    const stock = stockSteps(0.6, 1.3, 4, 2, 'pyramid', 7);
+    for (const st of stock) root.add(st);
+    // Yard people (always by the yard): a hauler with a sledge, a mason at the bench.
+    const people = new Kit();
+    sledge(people, 2.6, 1.5, 0, true, team);
+    const hauler = person(people, team, 'shuttle', 2.6, 2.6, 0, 34, 'carter', [
+      [2.6, 2.6],
+      [2.6, 3.0],
+    ]);
+    const mason = person(
+      people,
+      team,
+      'pound',
+      -1.9,
+      kind === 'slide' ? -0.6 : 0.5,
+      Math.PI / 2,
+      31,
+      'smith',
+    );
+    root.add(people.mesh());
+    const rebuild = (): void => {
+      if (works) {
+        root.remove(works);
+        works.traverse((o) => (o as Mesh).geometry?.dispose());
+      }
+      const face = faceAt(worked);
+      const foot = ground(0, face + 0.3);
+      const levels = worked > 0.66 ? 3 : 2;
+      const g = new Group();
+      const k = new Kit();
+      staging(k, ground, face, foot, levels, kind === 'treadwheel' ? 4.2 : 3.6);
+      g.add(k.mesh());
+      g.add(lifter(kind, ground, face, foot, team, () => workers > 1));
+      // Cutters at the face: one on each level, with a splitter at its foot.
+      crew = [];
+      for (let lv = 1; lv <= levels; lv++) {
+        const z = face - (lv - 1) * BOULDER.tread + 0.4;
+        const c = yardPerson({
+          job: lv === 1 ? 'mine' : 'pound',
+          look: lv === 1 ? 'labourer' : 'smith',
+          x: lv % 2 ? -0.6 : 0.5,
+          z,
+          yaw: Math.PI,
+          seed: 100 + lv,
+          team,
+        });
+        c.position.y = foot + lv * BOULDER.riser - 0.02;
+        g.add(c);
+        crew.push(c);
+      }
+      const splitter = yardPerson({
+        job: 'pound',
+        look: 'smith',
+        x: -1.5,
+        z: face + 1.3,
+        yaw: Math.PI * 0.85,
+        seed: 121,
+        team,
+      });
+      splitter.position.y = ground(-1.5, face + 1.3);
+      g.add(splitter);
+      crew.push(splitter);
+      works = g;
+      root.add(g);
+      show();
+    };
+    const show = (): void => {
+      const done = built >= 1;
+      sitePart.visible = !done && built < 0.5;
+      shedPart.visible = built >= 0.6;
+      if (works) works.visible = built >= 0.35;
+      // In this order as miners come: a cutter, the crane or wheel man, a hauler, the second cutter,
+      // a mason, the splitter (and a third cutter on the top level when it is there).
+      const [c1, c2, c3, split] = [
+        crew[0],
+        crew[1],
+        crew.length > 3 ? crew[2] : undefined,
+        crew[crew.length - 1],
+      ];
+      const order = [c1, hauler, c2, mason, split, c3].filter((o): o is Object3D => o !== undefined);
+      order.forEach((c, i) => (c.visible = done && i < workers));
+      const shown = !done || fill <= 0 ? 0 : Math.max(1, Math.ceil(Math.min(1, fill) * stock.length));
+      stock.forEach((st, i) => (st.visible = i < shown));
+    };
+    rebuild();
+    return {
+      root,
+      setStock: (f) => {
+        fill = f;
+        show();
+      },
+      setWorking: (on) => {
+        workers = on ? PANEL_CREW : 0;
+        show();
+      },
+      setWorkers: (n) => {
+        workers = Math.max(0, Math.floor(n));
+        show();
+      },
+      setBuild: (p) => {
+        built = Math.max(0, Math.min(1, p));
+        show();
+      },
+      setWorked: (f) => {
+        const step = Math.round(Math.max(0, Math.min(1, f)) * 6) / 6;
+        if (step === worked) return;
+        worked = step;
+        rebuild();
+      },
+      fit: (g) => {
+        ground = g;
+        rebuild();
+      },
+    };
+  };
+}
+
 export const QUARRY_VARIANTS: readonly QuarryVariant[] = [
+  {
+    id: 'stone-jib-crane',
+    name: 'Scaffold and Jib Crane',
+    description:
+      'Built into the big stone (your explanation, 2027-01-01): timber scaffolding and ladders against its cut face, a level on each step, cutters working on them; a jib crane by the face swings each block from the face’s foot over to the stacks in the yard (a board in your colour on its jib). An open shed with a mason’s bench. One more person at work for each miner; the scaffolding moves back with the face as the stone is cut; the stacks grow with the stone kept, and shrink as it is carried off.',
+    round: 4,
+    build: builtIn('jib'),
+  },
+  {
+    id: 'stone-treadwheel',
+    name: 'Staging and Treadwheel',
+    description:
+      'Built into the big stone: wide timber staging stepped up its face with ladders; beside it a great treadwheel, a man walking inside it to wind the rope over an A-frame, a block rising up the face and down to the yard. A masons’ bench under a shed. People by the number of miners; the staging follows the face back; the stacks follow the stone kept.',
+    round: 4,
+    build: builtIn('treadwheel'),
+  },
+  {
+    id: 'stone-slide',
+    name: 'Staging and Block Slide',
+    description:
+      'Built into the big stone: staging and ladders on the face, sheerlegs lowering the cut block to the first level, and a plank slide down which the blocks slide into the yard to a waiting sledge. A small tool hut with a door in your colour. People by the number of miners; the works follow the face back; the stacks follow the stone kept.',
+    round: 4,
+    build: builtIn('slide'),
+  },
   {
     id: 'jib-crane-yard',
     name: 'Jib Crane Yard',

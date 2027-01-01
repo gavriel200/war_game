@@ -13,6 +13,21 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's quarry explanation and lab notes of 2027-01-01 (fourth round)
+
+- [x] The big stone: one huge boulder set into the mountain at its base (Big Stone in the
+      Mountain), buried at the foot, the slope over its back, rubble round it; cut back in steps
+      as mined
+- [x] The Quarry built into it, three options (Scaffold and Jib Crane, Staging and Treadwheel,
+      Staging and Block Slide): timber staging and ladders on the face that follow it back, the
+      lifting gear animated, people by the number of miners, stacks by the stone kept, building
+      stages; lab `?site=N` looks at one close
+- [x] Topic Icons: the 5 new picks in the game
+- [ ] Topic Icons, still to do: more options (drawn ones where the library has none): stacked
+      cubes for Store Cellars and Timber Lofts, a defended longhouse (I, II), upgrade arrows for
+      Carpentry/Masonry/Stonecraft, scaffolding and building, fences, wall-walks, trenches, staked
+      trenches (stakes in a ditch, seen from the side), a war map for Stances
+
 ## Now: the user's lab notes of 2027-01-01 (third round)
 
 - [x] Topic Icons: the 22 picked pictures are in the game; more choices for the 20 flagged topics
