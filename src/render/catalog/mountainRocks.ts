@@ -652,7 +652,171 @@ function hash2(x: number, z: number, seed: number): number {
   return (h % 1000) / 1000;
 }
 
+/**
+ * The big stone's size and where its face is, shared with the Quarries built into it (they stand
+ * QUARRY.yardDistance in front of its centre, their back to it): the stone's centre is `depth`
+ * behind its anchor, its cut face starts `front` m in front of the anchor at its foot and goes
+ * back `cut` m by the time it is worked out, one more `riser` high step every `tread` m back.
+ */
+export const BOULDER = {
+  rx: 3.9,
+  ry: 2.9,
+  rz: 3.0,
+  depth: 0.6,
+  front: 2.2,
+  cut: 2.6,
+  riser: 1.1,
+  tread: 0.55,
+} as const;
+
+/** Where the big stone's cut face is at its foot, along its front (local z), worked `t` (0–1). */
+export function boulderFaceZ(t: number): number {
+  return BOULDER.front - Math.max(0, Math.min(1, t)) * BOULDER.cut;
+}
+
+const BOULDER_STAGES = 6;
+
+/**
+ * Embedded Boulder (user, 2027-01-01: "a big stone, not a stone mountain, a big stone into the
+ * mountain… right at its base, not crazy clipping, nothing in the air"): one huge rounded granite
+ * stone set into the mountain's foot, its front buried a metre and more in the ground, the slope
+ * covering its back, rubble round its foot. Mined, its front is cut back in steps (a pale floor
+ * and riser every metre up, the higher further back) and it sinks a little; a Quarry built into
+ * it puts its scaffolding on those steps.
+ */
+function embeddedBoulder(seed: number): MountainRockModel {
+  const root = new Group();
+  let ground: FaceGround = { top: () => 0, bare: () => 0, rock: 0x8f8a80, rockDark: 0x6f6a62 };
+  let left = 1;
+  let shown = -1;
+  let part: Object3D | null = null;
+  const draw = (): void => {
+    const stage =
+      left <= 0 ? BOULDER_STAGES : Math.min(BOULDER_STAGES - 1, Math.floor((1 - left) * BOULDER_STAGES));
+    if (stage === shown && part) return;
+    shown = stage;
+    if (part) {
+      root.remove(part);
+      part.traverse((o) => (o as Mesh).geometry?.dispose());
+    }
+    const t = stage / BOULDER_STAGES;
+    const g = new Group();
+    // Its foot: the ground at its face, buried well below it.
+    const foot = ground.bare(0, BOULDER.front);
+    if (stage < BOULDER_STAGES) g.add(boulderMesh(seed, t, foot));
+    // Rubble and scree round its foot, on the ground.
+    const rng = createRng(seed * 13 + 1);
+    const k = new Kit();
+    for (let i = 0; i < 22; i++) {
+      const a = rngFloat(rng) * Math.PI * 2;
+      const r = rngRange(rng, 3.0, 4.6) * (1 - t * 0.25);
+      const x = Math.sin(a) * r;
+      const z = -BOULDER.depth + Math.cos(a) * r * 0.85;
+      const size = rngRange(rng, 0.25, 0.7);
+      const geo = new IcosahedronGeometry(size, 0);
+      displace(geo, size * 0.15, seed + i);
+      k.add(geo, GRANITE[i % 3] ?? GRANITE[0], [x, ground.bare(x, z) + size * 0.2, z], [a, a * 2, 0], 0.08);
+    }
+    // Chips in front of the face once it is worked.
+    for (let i = 0; i < Math.round(t * 30); i++) {
+      const x = rngRange(rng, -2.6, 2.6);
+      const z = boulderFaceZ(t) + rngRange(rng, 0.3, 1.6);
+      k.add(
+        new DodecahedronGeometry(rngRange(rng, 0.05, 0.14), 0),
+        i % 3 ? 0x9e9a90 : CUT,
+        [x, ground.bare(x, z) + 0.04, z],
+        [i, i, 0],
+        0.1,
+      );
+    }
+    if (stage >= BOULDER_STAGES) {
+      // Worked out: a pale scar in the ground and the last chips.
+      for (let i = 0; i < 6; i++)
+        k.box(
+          1.1,
+          0.06,
+          0.9,
+          CUT_EDGE,
+          -1.8 + (i % 3) * 1.2,
+          ground.bare(0, -0.5) + 0.03,
+          -1 + Math.floor(i / 3) * 1.0,
+        );
+    }
+    g.add(k.mesh());
+    part = g;
+    root.add(part);
+  };
+  draw();
+  return {
+    root,
+    setAmount(l) {
+      left = l;
+      draw();
+    },
+    fit(f) {
+      ground = f;
+      shown = -1;
+      draw();
+    },
+  };
+}
+
+const stoneTint = new Color();
+
+/**
+ * The stone at `t` worked: a displaced ellipsoid of granite, its centre 1.3 m over the ground at its
+ * face (so its foot is well buried), its front clamped back to the stepped cut: no part of it in
+ * front of the face at any height, each step's floor and riser painted fresh-cut.
+ */
+function boulderMesh(seed: number, t: number, foot: number): Mesh {
+  const geo = new IcosahedronGeometry(1, 3);
+  const shrink = 1 - t * 0.18;
+  geo.scale(BOULDER.rx * shrink, BOULDER.ry * shrink, BOULDER.rz);
+  displace(geo, 0.32, seed * 7 + 3);
+  const cy = foot + 1.3 - t * 0.5;
+  geo.translate(0, cy, -BOULDER.depth);
+  const pos = geo.getAttribute('position');
+  const faceZ = boulderFaceZ(t);
+  const cut = new Uint8Array(pos.count);
+  if (t > 0)
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const step = Math.max(0, Math.floor((y - foot) / BOULDER.riser));
+      const limit = faceZ - step * BOULDER.tread;
+      if (pos.getZ(i) > limit) {
+        pos.setZ(i, limit);
+        cut[i] = 1;
+      }
+    }
+  geo.computeVertexNormals();
+  const normal = geo.getAttribute('normal');
+  const colors = new Float32Array(pos.count * 3);
+  for (let f = 0; f < pos.count; f += 3) {
+    const allCut = cut[f] && cut[f + 1] && cut[f + 2];
+    const ny = (normal.getY(f) + normal.getY(f + 1) + normal.getY(f + 2)) / 3;
+    const h = (((f * 2654435761) >>> 0) % 1000) / 1000;
+    if (allCut) stoneTint.setHex(ny > 0.6 ? 0xb7b1a4 : h > 0.5 ? CUT : 0xc9c3b6);
+    else
+      stoneTint.setHex(GRANITE[Math.floor(h * 3)] ?? GRANITE[0]).multiplyScalar(0.86 + ny * 0.12 + h * 0.06);
+    for (let k = 0; k < 3; k++) colors.set([stoneTint.r, stoneTint.g, stoneTint.b], (f + k) * 3);
+  }
+  geo.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  const mesh = new Mesh(geo, PAINTED_FLAT);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 export const MOUNTAIN_ROCK_VARIANTS: readonly MountainRockVariant[] = [
+  {
+    id: 'embedded-boulder',
+    name: 'Big Stone in the Mountain',
+    description:
+      'Your explanation (2027-01-01): not a stone mountain but one big stone set into the mountain at its base: a huge rounded granite boulder, its front buried well into the ground, the slope covering its back, rubble round its foot, nothing in the air. Mined, its front is cut back in steps (a pale floor and riser every metre up, the higher ones further back) and it sinks a little; worked out, a pale scar and chips are left. The Quarry is built into it.',
+    round: 4,
+    stages: BOULDER_STAGES,
+    build: embeddedBoulder,
+  },
   {
     id: 'mountain-face',
     name: 'Mountain Face',
