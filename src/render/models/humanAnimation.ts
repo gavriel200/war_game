@@ -997,7 +997,8 @@ export function animateHuman(m: HumanModel, s: HumanAnimState): void {
   const load = s.load ?? 'wood';
   for (const r of LOAD_TYPES) m.loads[r].visible = carrying && r === load;
   // Hands busy with something else: the tool goes on the belt.
-  const handsFree = carrying || s.action === 'pickup' || s.action === 'tend';
+  // Climbing takes both hands: the tool goes to the belt (audit 2027-01-01: the axe was held up overhead).
+  const handsFree = carrying || s.action === 'pickup' || s.action === 'tend' || s.action === 'climb';
   m.handTool.visible = !handsFree;
   m.beltTool.visible = handsFree;
   // Wrist: chopping turns the axe so its edge leads the level swing (toward

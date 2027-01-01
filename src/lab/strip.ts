@@ -109,7 +109,7 @@ async function main(): Promise<void> {
   const labels: Label[] = [];
   const content = new Group();
   scene.add(content);
-  let view = new Vector3(-1, 0.15, 0);
+  let view: Vector3;
 
   const town = params.get('town');
   const houses = params.get('houses');
@@ -124,9 +124,8 @@ async function main(): Promise<void> {
     view = new Vector3(0, 1.3, 0.75);
     townStrip(content, labels, town, design);
   } else {
-    const v = params.get('view') ?? 'side';
-    view = v === 'front' ? new Vector3(0, 0.15, 1) : v === 'three' ? new Vector3(-0.8, 0.35, 0.7) : view;
-    motionStrip(content, labels, design);
+    view = lookView();
+    motionStrip(content, labels, design, view);
   }
 
   // An orthographic camera along `view`, fitted to everything shown.
@@ -254,7 +253,17 @@ function lookStrip(root: Group, labels: Label[], spec: string, view: Vector3): v
 }
 
 /** Rows of a unit doing an action: each row one blow in turn, columns the moments of the swing. */
-function motionStrip(root: Group, labels: Label[], design: ReturnType<typeof designFromChoices>): void {
+function motionStrip(
+  root: Group,
+  labels: Label[],
+  design: ReturnType<typeof designFromChoices>,
+  view: Vector3,
+): void {
+  // Frames side by side across the view, whatever way it looks.
+  const across = new Vector3()
+    .crossVectors(new Vector3(0, 1, 0), view)
+    .setY(0)
+    .normalize();
   const unit = params.get('unit') ?? 'spearman';
   const action = (params.get('action') ?? 'thrust') as HumanAction;
   const frames = Number(params.get('frames') ?? 6);
@@ -269,9 +278,11 @@ function motionStrip(root: Group, labels: Label[], design: ReturnType<typeof des
   };
   const step = 1.3;
   for (let b = 0; b < blows; b++) {
-    const front0 = params.get('view') === 'front';
     labels.push({
-      at: new Vector3(front0 ? 1.1 * step : 0, 1.2 - b * 2.2, front0 ? 0 : -1.1 * step),
+      at: across
+        .clone()
+        .multiplyScalar(-1.1 * step)
+        .setY(1.2 - b * 2.2),
       text: `blow ${b + 1}`,
       big: true,
     });
@@ -291,15 +302,15 @@ function motionStrip(root: Group, labels: Label[], design: ReturnType<typeof des
           style: 0.37,
         });
       }
-      const z = f * step;
-      const y = -b * 2.2;
-      // Frames run across the view: along z seen from the side, along x seen from the front.
-      const front = params.get('view') === 'front';
-      m.root.position.set(front ? -z : 0, y, front ? 0 : z);
+      const at = across
+        .clone()
+        .multiplyScalar(f * step)
+        .setY(-b * 2.2);
+      m.root.position.copy(at);
       root.add(m.root);
       if (b === 0)
         labels.push({
-          at: new Vector3(front ? -z : 0, 2.1, front ? 0 : z),
+          at: at.clone().setY(2.1),
           text: f === 0 ? 'impact' : `swing ${swing.toFixed(2)}`,
         });
     }

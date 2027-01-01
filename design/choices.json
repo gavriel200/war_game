@@ -2092,7 +2092,7 @@
     },
     "motion": {
       "selected": "motion-library",
-      "status": "final",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2127,9 +2127,17 @@
             "motion-library": "looks good just fix the axe when chop beacuse it uses the dull side now"
           },
           "resolution": "The axe now strikes with its edge (it was turned the wrong way round in the chop)."
+        },
+        {
+          "at": "2027-01-01T17:16:40.896Z",
+          "selected": "motion-library",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Audit (2027-01-01): every unit's actions checked frame by frame from four sides. One fix: climbing (crossing a trench) now puts the tool on the belt; the axe was held up overhead."
         }
       ],
-      "updatedAt": "2026-12-24T18:33:26.007Z"
+      "updatedAt": "2027-01-01T17:16:40.896Z",
+      "changeSummary": "Audit (2027-01-01): every unit's actions checked frame by frame from four sides. One fix: climbing (crossing a trench) now puts the tool on the belt; the axe was held up overhead."
     },
     "market": {
       "selected": "market-square-growing",
@@ -2911,5 +2919,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T17:00:21.619Z"
+  "updatedAt": "2027-01-01T17:16:40.900Z"
 }

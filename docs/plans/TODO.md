@@ -13,6 +13,14 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: audit of all models and animations (2027-01-01), report in [AUDIT-2027-01-01.md](AUDIT-2027-01-01.md)
+
+- [x] Strips of every unit action from four sides; lab shots of every picked building and figure;
+      the running game
+- [x] Fixed: climbing puts the tool on the belt
+- [ ] User: decide on the pennants (Builder's Yard, Safe House, watchtower I); review the big
+      stone and quarry picks
+
 ## Now: the user's lab notes of 2027-01-01 (fifth round)
 
 - [x] Quarry: options 1 and 3 combined (Crane, Slide and Lodge); more detail (lodge, tools,
