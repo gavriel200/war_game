@@ -2698,9 +2698,13 @@
     },
     "topicIcon": {
       "selected": "brass-medallion",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "glyph:carpentry": "do like round start with II",
+        "glyph:masonry": "do like round start with III",
+        "glyph:stonecraft": "do like round start with IV"
+      },
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2799,7 +2803,7 @@
         }
       ],
       "changeSummary": "Drawn for the game where the library had nothing: stacked crates and 3D cubes (Store Cellars, Timber Lofts, General Storage), timber ends, a longhouse behind stakes and a house with a shield (Longhouse I and II), a house with an up arrow, chevrons and a house with a star (Joinery to Stonecraft), scaffolding and a house in scaffolding, a square and dividers, wattle and rail fences, a wall-walk with a guard, a ditch, a ditch and spade, stakes angled out of a ditch from the side (Trenches I and Staked Trenches II), and a war map with units and arrows (Stances).",
-      "updatedAt": "2027-01-01T16:44:12.070Z",
+      "updatedAt": "2027-01-01T16:48:15.360Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2826,7 +2830,7 @@
         "glyph:boxSledges": "now",
         "glyph:carryingFrames": "now",
         "glyph:hardyFolk": "now",
-        "glyph:timberLofts": "now",
+        "glyph:timberLofts": "drawn/beam-ends",
         "glyph:oreBaskets": "now",
         "glyph:sureFooting": "now",
         "glyph:herbLore": "now",
@@ -2837,10 +2841,35 @@
         "glyph:slingCraft": "now",
         "glyph:packHorses": "now",
         "glyph:militia": "now",
-        "glyph:generalStores": "delapouite/warehouse",
-        "glyph:palisades": "delapouite/stakes-fence",
-        "glyph:gates": "delapouite/closed-doors",
-        "glyph:skirmish": "lorc/arrow-flights"
+        "glyph:generalStores": "now",
+        "glyph:palisades": "now",
+        "glyph:gates": "now",
+        "glyph:skirmish": "now",
+        "glyph:hallCellar": "drawn/crates-pyramid",
+        "glyph:throwers": "now",
+        "glyph:warcraft": "now",
+        "glyph:scriptorium": "now",
+        "glyph:quarrying": "now",
+        "glyph:scouting": "now",
+        "glyph:swiftFeet": "now",
+        "glyph:wheeledCarts": "now",
+        "glyph:stoutBoots": "now",
+        "glyph:handcarts": "now",
+        "glyph:guildTools": "now",
+        "glyph:plankRoads": "now",
+        "glyph:longhouse": "drawn/house-shield",
+        "glyph:dirtRoads": "now",
+        "glyph:carefulDismantling": "now",
+        "glyph:greatLonghouse": "drawn/house-shield",
+        "glyph:builders": "now",
+        "glyph:joinery": "delapouite/round-star",
+        "glyph:scaffolding": "drawn/house-in-scaffold",
+        "glyph:masterBuilders": "drawn/house-in-scaffold",
+        "glyph:fences": "drawn/rail-fence",
+        "glyph:watchtowers": "now",
+        "glyph:trenches": "drawn/ditch-section",
+        "glyph:stakedTrenches": "drawn/staked-ditch",
+        "glyph:wallWalks": "now"
       }
     },
     "studyDisplay": {
@@ -2869,5 +2898,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T16:44:12.071Z"
+  "updatedAt": "2027-01-01T16:48:15.879Z"
 }
