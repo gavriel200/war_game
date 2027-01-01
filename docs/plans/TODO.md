@@ -39,6 +39,8 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 - [x] Topic Icons: one lab page showing every topic in every look, pick or note per topic
 - [x] Study Display: the mark over the building with a progress line; plus a place that lists
       everything going on (studies, builds, training): 4 options
+- [x] Picks shown inside the lab category (not a separate page); research split in two: the
+      loading (how progress shows: ring, bar, fill, clock sweep, share written) and the icons
 - [ ] After picks: offer only the flag shapes, patterns and symbols the user keeps; topic icons
       per topic into the research panel; the study display and work list into the game
 

@@ -13,6 +13,21 @@ export type TopicState = 'open' | 'studying' | 'paused' | 'done' | 'locked';
 
 export type TopicFrame = 'medallion' | 'shield' | 'tile' | 'seal';
 
+/**
+ * How a topic being studied shows how far along it is (lab note, 2026-12-31: research needs two
+ * choices, "one of loading and one of the icons"): a ring round it, a bar under it, the icon
+ * filling from the bottom, a clock sweep over it, or the share written on it.
+ */
+export type TopicProgress = 'ring' | 'bar' | 'fill' | 'clock' | 'number';
+
+export const TOPIC_PROGRESS: readonly { id: TopicProgress; name: string }[] = [
+  { id: 'ring', name: 'Ring round it' },
+  { id: 'bar', name: 'Bar under it' },
+  { id: 'fill', name: 'Fills from the bottom' },
+  { id: 'clock', name: 'Clock sweep' },
+  { id: 'number', name: 'Share written on it' },
+];
+
 export interface TopicIconVariant extends VariantMeta {
   readonly frame: TopicFrame;
 }
@@ -80,10 +95,17 @@ function badge(state: TopicState): string {
 }
 
 /** The look's frame around the glyph, in the field's color (grey while locked). */
-function framed(frame: TopicFrame, tech: TechId, color: string, state: TopicState, progress: number): string {
+function framed(
+  frame: TopicFrame,
+  tech: TechId,
+  color: string,
+  state: TopicState,
+  progress: number,
+  own: boolean,
+): string {
   const locked = state === 'locked';
   const field = locked ? GREY : color;
-  const showProgress = state === 'studying' || state === 'paused';
+  const showProgress = own && (state === 'studying' || state === 'paused');
   const track = state === 'paused' ? '#b9a88a' : '#ffd76a';
   switch (frame) {
     case 'medallion':
@@ -111,17 +133,51 @@ function framed(frame: TopicFrame, tech: TechId, color: string, state: TopicStat
   }
 }
 
-/** A topic's icon in `look`: its glyph framed in its field's color, with its state. */
+/** The progress drawn the `style` way over any frame. */
+function progressMark(style: TopicProgress, state: TopicState, p: number): string {
+  const track = state === 'paused' ? '#b9a88a' : '#ffd76a';
+  switch (style) {
+    case 'ring':
+      return `<circle cx="32" cy="32" r="30.5" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="3.4"/>${arc(32, 32, 30.5, p, track, 3.4)}`;
+    case 'bar':
+      return `<rect x="8" y="60" width="48" height="4" rx="2" fill="rgba(0,0,0,.55)"/><rect x="8" y="60" width="${(48 * p).toFixed(1)}" height="4" rx="2" fill="${track}"/>`;
+    case 'fill': {
+      // A golden wash rising over the icon as it is learnt.
+      const h = 52 * p;
+      return `<clipPath id="f${Math.round(p * 1000)}"><rect x="6" y="${(58 - h).toFixed(1)}" width="52" height="${h.toFixed(1)}"/></clipPath><circle cx="32" cy="32" r="26" fill="${track}" opacity="0.38" clip-path="url(#f${Math.round(p * 1000)})"/><line x1="8" x2="56" y1="${(58 - h).toFixed(1)}" y2="${(58 - h).toFixed(1)}" stroke="${track}" stroke-width="1.6"/>`;
+    }
+    case 'clock': {
+      // A dark veil over what is still to learn, swept away clockwise.
+      if (p >= 1) return '';
+      const a = p * Math.PI * 2;
+      const x = 32 + Math.sin(a) * 40;
+      const y = 32 - Math.cos(a) * 40;
+      const big = p < 0.5 ? 1 : 0;
+      return `<path d="M32 32L${x.toFixed(1)} ${y.toFixed(1)}A40 40 0 ${big} 1 32 -8Z" fill="rgba(10,6,2,.5)" clip-path="circle(27px at 32px 32px)"/><line x1="32" y1="32" x2="${(32 + Math.sin(a) * 27).toFixed(1)}" y2="${(32 - Math.cos(a) * 27).toFixed(1)}" stroke="${track}" stroke-width="2"/>`;
+    }
+    case 'number':
+      // Left of the state badge (bottom right), so both read.
+      return `<rect x="4" y="45" width="34" height="15" rx="5" fill="rgba(20,14,8,.85)" stroke="${track}" stroke-width="1.2"/><text x="21" y="56.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="11" fill="${track}">${Math.round(p * 100)}%</text>`;
+  }
+}
+
+/**
+ * A topic's icon in `look`: its glyph framed in its field's color, with its state; `style` the
+ * picked way of showing progress (else the look's own).
+ */
 export function topicIconSvg(
   look: TopicIconVariant,
   tech: TechId,
   branch: TechBranch,
   state: TopicState,
   progress = 0,
+  style?: TopicProgress,
 ): string {
   const p = Math.max(0, Math.min(1, progress));
   const dim = state === 'paused' ? ' opacity="0.82"' : '';
-  return `<svg class="topic-icon topic-${state}" viewBox="0 0 64 64" aria-hidden="true"><g${dim}>${framed(look.frame, tech, BRANCH_COLORS[branch], state, p)}</g>${badge(state)}</svg>`;
+  const going = state === 'studying' || state === 'paused';
+  const mark = style && going ? progressMark(style, state, p) : '';
+  return `<svg class="topic-icon topic-${state}" viewBox="0 0 64 64" aria-hidden="true"><g${dim}>${framed(look.frame, tech, BRANCH_COLORS[branch], state, p, style === undefined)}</g>${mark}${badge(state)}</svg>`;
 }
 
 export const TOPIC_ICON_VARIANTS: readonly TopicIconVariant[] = [

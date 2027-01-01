@@ -38,9 +38,7 @@ import {
   type PreviewSettings,
   type WorkerPoseMode,
 } from './previews';
-
-/** Categories chosen item by item on a picks page (picks.html, lab notes of 2026-12-31). */
-const PICK_PAGES: ReadonlySet<string> = new Set(['topicIcon', 'baseFlag']);
+import { PICK_SETS, picksHtml, wirePicks } from './picksPanel';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -441,7 +439,6 @@ export class LabApp {
         <div>
           <h1>${info.label} <span class="media-tag" title="What the cards show">${MEDIA_LABEL[info.media ?? 'model']}</span> ${closed ? '<span class="closed-tag">Closed</span>' : ''}</h1>
           <p>${info.description}</p>
-          ${PICK_PAGES.has(this.category) ? `<a class="pick-page" href="/picks.html?set=${this.category}">Open the page of every option, item by item →</a>` : ''}
         </div>
         <div class="toolbar">${this.toolbarHtml()}</div>
       </section>
@@ -458,6 +455,7 @@ export class LabApp {
         </div>
       </section>
       ${this.historyHtml(c, info)}
+      ${PICK_SETS[this.category] ? '<section class="picks-host" data-picks></section><h2 class="picks-cards-head">The looks as cards</h2>' : ''}
       <section class="grid-tools">
         <label>Show <select data-variant-show>${options(VARIANT_SHOWS, this.prefs.variantShow)}</select></label>
         <label>Sort <select data-variant-sort>${options(VARIANT_SORTS, this.prefs.variantSort)}</select></label>
@@ -473,7 +471,27 @@ export class LabApp {
     for (const ta of this.content.querySelectorAll<HTMLTextAreaElement>('[data-note]')) {
       ta.value = c.variantNotes[ta.dataset['note'] ?? ''] ?? '';
     }
+    this.renderPicks();
     this.buildCardViews();
+  }
+
+  /**
+   * The category's picks, item by item, right in the lab (lab note, 2026-12-31: "make the page part
+   * of the lab, not a page we need to open"); redrawn alone when a pick changes.
+   */
+  private renderPicks(): void {
+    const host = this.content.querySelector<HTMLElement>('[data-picks]');
+    const make = PICK_SETS[this.category];
+    if (!host || !make) return;
+    const c = this.choice();
+    const set = make(c.itemPicks ?? {});
+    host.innerHTML = picksHtml(set, c);
+    wirePicks(host, set, (fn, redraw) => {
+      fn(c);
+      if (c.status === 'review' || c.status === 'final') c.status = 'open';
+      this.changed(c);
+      if (redraw) this.renderPicks();
+    });
   }
 
   private reviewBannerHtml(c: CategoryChoice): string {
