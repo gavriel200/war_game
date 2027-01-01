@@ -38,7 +38,7 @@ import { MARKET_VARIANTS } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
-import { MOUNTAIN_ROCK_VARIANTS } from '../render/catalog/mountainRocks';
+import { MOUNTAIN_ROCK_VARIANTS, type MountainRockVariant } from '../render/catalog/mountainRocks';
 import { QUARRY_VARIANTS, type QuarryVariant } from '../render/catalog/quarries';
 import {
   ARCHER_VARIANTS,
@@ -53,7 +53,6 @@ import { STANCE_MARK_VARIANTS } from '../render/catalog/stanceMarks';
 import { ATTACK_MARKER_VARIANTS, type AttackMarkerVariant } from '../render/catalog/attackMarkers';
 import { SelectionRing } from '../render/views/selectionRing';
 import { CART_VARIANTS, type CartModel } from '../render/catalog/carts';
-import { yardPerson } from '../render/catalog/yardPeople';
 import { MUSIC_SETS, PLACE_SOUND_STYLES } from '../render/catalog/sounds';
 import { FENCE_STYLES } from '../render/catalog/fences';
 import { FORESTER_VARIANTS } from '../render/catalog/foresters';
@@ -149,6 +148,7 @@ import { stumpGeometry, treeGeometry } from '../render/views/treeView';
 import { createTerrainSpec, riverCenterZ, terrainHeight } from '../sim/terrain';
 import { ROCK_FACE_FOOT_Z, rockFaceGeometry } from './rockFace';
 import { QUARRY } from '../sim/config';
+import { type RockSite, rockSite } from '../sim/quarry';
 
 export type WorkerPoseMode = 'idle' | 'walk' | 'chop' | 'carry';
 
@@ -1110,40 +1110,26 @@ export function buildPreview(category: CatalogCategory, variantId: string, s: Pr
         });
       });
     }
-    case 'mountainRock': {
-      // Each stage as it is mined, left to right; eight miners at the whole one for scale.
-      const v = resolveVariant(MOUNTAIN_ROCK_VARIANTS, variantId);
-      const group = new Group();
-      const n = v.stages ?? 4;
-      const gap = n > 4 ? 7 : 8;
-      for (let i = 0; i < n; i++) {
-        const m = v.build(7);
-        m.setAmount(1 - i / (n - 1));
-        m.root.position.x = (i - (n - 1) / 2) * gap;
-        group.add(m.root);
-      }
-      for (let i = 0; i < 8; i++) {
-        const a = -1.1 + (i / 7) * 2.2;
-        const miner = yardPerson({
-          job: 'mine',
-          look: 'labourer',
-          x: -((n - 1) / 2) * gap + Math.sin(a) * 3.4,
-          z: Math.cos(a) * 3.0 + 0.4,
-          yaw: a + Math.PI,
-          seed: 600 + i,
-          team: s.teamColor,
-        });
-        group.add(miner);
-      }
-      return showcase(s, group, n > 4 ? 28 : 17, 0.5);
-    }
+    case 'mountainRock':
+      // In the mountain where the rules put it, several sides, several stages (lab note, 2027-01-01).
+      return mountainSitesPatch(
+        s,
+        'rock',
+        s.design.quarry,
+        resolveVariant(MOUNTAIN_ROCK_VARIANTS, variantId),
+      );
     case 'archer':
     case 'bannerBearer':
     case 'bagpiper':
     case 'shieldMen':
       return unitLookScene(category, variantId, s);
     case 'quarry':
-      return quarryPatch(resolveVariant(QUARRY_VARIANTS, variantId), s);
+      return mountainSitesPatch(
+        s,
+        'quarry',
+        resolveVariant(QUARRY_VARIANTS, variantId),
+        s.design.mountainRock,
+      );
     case 'barbarianCamp': {
       // Three camps from poor to rich: the heap grows with what it holds.
       const v = resolveVariant(BARBARIAN_CAMP_VARIANTS, variantId);
@@ -2199,7 +2185,10 @@ function mapPatch(s: PreviewSettings, o: PatchOptions): PreviewScene {
     }),
   );
   const water = new WaterView(spec, o.design.water, { minX: center.x - half, maxX: center.x + half });
-  turntable.add(water.mesh);
+  // Only where it runs over the patch (a river beyond its edge hung in the air).
+  water.mesh.geometry.computeBoundingBox();
+  const wb = water.mesh.geometry.boundingBox;
+  if (!wb || (wb.max.z > center.z - half && wb.min.z < center.z + half)) turntable.add(water.mesh);
   const tick = o.extra?.(terrain, turntable);
   turntable.position.set(-center.x, 0, -center.z);
   const pivot = new Group();
@@ -2304,88 +2293,98 @@ function unitLookScene(
 }
 
 /**
- * Three Quarries at the foot of a real mountain from the terrain (lab note, 2026-12-29: "show how
- * [the big rocks] are integrated into the mountains, nice and clean"): each Mountain Rock backs onto
- * the slope with its cut face out, the yard in front of it, nearly empty and idle (no miners: no
- * people), half full and full with its people at work.
+ * Mountain Rocks where the rules put them, on a real mountain from the terrain (lab notes,
+ * 2027-01-01: "show it in the mountain, how it is built into it, natural; several in different
+ * parts of the mountains; nice rules about the mountain's height, size, angle and the side";
+ * "more angles and examples on mountains"): round the mountain, every spot that passes
+ * QUARRY.rockSite, spread apart, each on a different side, its measurements written by it. Each
+ * rock faces downhill and sits on the ground at its front, as in the game; a Quarry stands where
+ * placing one snaps to. `mode` 'rock': the rock at several stages of being mined (the first one
+ * untouched, no Quarry yet); 'quarry': the Quarry's own stages.
  */
-function quarryPatch(v: QuarryVariant, s: PreviewSettings): PreviewScene {
+function mountainSitesPatch(
+  s: PreviewSettings,
+  mode: 'rock' | 'quarry',
+  quarryLook: QuarryVariant,
+  rockLook: MountainRockVariant,
+): PreviewScene {
   const spec = createTerrainSpec(1, 'frontier');
-  const m = spec.massifs[0] ?? { x: 50, z: 30, radius: 18, height: 20 };
-  // The side facing the middle of the map (the plain where the towns are), seen from there.
-  const look = Math.atan2(-m.x, -m.z);
-  const foot = (a: number, d: number): Vec2 => ({ x: m.x + Math.sin(a) * d, z: m.z + Math.cos(a) * d });
-  // Where the slope starts: walking in from the plain, the first spot 1.5 m above it.
-  const footAt = (a: number): number => {
-    const far = foot(a, m.radius * 2.4);
-    const base = terrainHeight(spec, far.x, far.z);
-    for (let d = m.radius * 2.4; d > m.radius * 0.4; d -= 0.5) {
-      const p = foot(a, d);
-      if (terrainHeight(spec, p.x, p.z) - base > 1.5) return d;
+  // The mountain with the most good spots.
+  type Site = { p: Vec2; site: RockSite };
+  // All round its foot (each site on its own side of the mountain).
+  const sitesOf = (m: { x: number; z: number; radius: number }): Site[] => {
+    const out: Site[] = [];
+    for (let a = 0; a < 48; a++) {
+      const ang = (a / 48) * Math.PI * 2;
+      for (const k of [0.9, 1.0, 1.1, 1.2, 1.3, 1.5]) {
+        const p = { x: m.x + Math.sin(ang) * m.radius * k, z: m.z + Math.cos(ang) * m.radius * k };
+        const site = rockSite(spec, p);
+        if (site.ok && out.every((o) => Math.hypot(o.p.x - p.x, o.p.z - p.z) > 15)) {
+          out.push({ p, site });
+          break;
+        }
+      }
     }
-    return m.radius;
+    return out;
   };
-  const center = foot(look, footAt(look) + 6);
+  const best = spec.massifs
+    .map((m) => ({ m, sites: sitesOf(m) }))
+    .sort((x, y) => y.sites.length - x.sites.length)[0];
+  const m = best?.m ?? { x: 50, z: 30, radius: 18 };
+  const sites = (best?.sites ?? []).slice(0, 6);
+  const quarryStages = [
+    { name: 'Site staked', build: 0.1, workers: 0, stock: 0, left: 1 },
+    { name: 'Being built', build: 0.6, workers: 0, stock: 0, left: 1 },
+    { name: 'Built, 1 miner', build: 1, workers: 1, stock: 0.1, left: 0.95 },
+    { name: '2 miners', build: 1, workers: 2, stock: 0.3, left: 0.7 },
+    { name: '4 miners', build: 1, workers: 4, stock: 0.6, left: 0.45 },
+    { name: '6 miners, worked deep', build: 1, workers: 6, stock: 1, left: 0.15 },
+  ];
+  const rockStages = [1, 0.85, 0.6, 0.4, 0.2, 0.05];
+  const size = m.radius * 4.6;
+  // From high over the plain side, so every side's rock shows round the peak (orbit to go round).
+  const toward = Math.atan2(-m.x, -m.z);
   return mapPatch(s, {
     design: s.design,
-    center,
-    size: 70,
-    camera: [Math.sin(look + 0.5) * 52, 34, Math.cos(look + 0.5) * 52],
+    center: { x: m.x, z: m.z },
+    size,
+    camera: [Math.sin(toward) * size * 0.3, size * 0.78, Math.cos(toward) * size * 0.3],
     extra: (_terrain, turntable) => {
-      // A yard that shows its own stages (lab note, 2026-12-31: "show it before it's even built,
-      // then built, and its worked levels; animations change with the number of workers"): from
-      // the staked site to the fully worked face, left to right, each named. Others: three yards.
-      const staged = v.build(s.teamColor).setBuild !== undefined;
-      const stages = staged
-        ? [
-            { name: 'Site staked', build: 0.1, worked: 0, workers: 0, stock: 0 },
-            { name: 'Being built', build: 0.6, worked: 0, workers: 0, stock: 0 },
-            { name: 'Built, 1 miner', build: 1, worked: 0, workers: 1, stock: 0.1 },
-            { name: 'Worked I, 2 miners', build: 1, worked: 0.25, workers: 2, stock: 0.3 },
-            { name: 'Worked II, 4 miners', build: 1, worked: 0.5, workers: 4, stock: 0.6 },
-            { name: 'Worked deep, 6 miners', build: 1, worked: 0.85, workers: 6, stock: 1 },
-          ]
-        : [0.15, 0.55, 1].map((stock, i) => ({
-            name: '',
-            build: 1,
-            worked: 1,
-            workers: i > 0 ? 6 : 0,
-            stock,
-          }));
-      const step = staged ? 0.44 : 0.5;
-      stages.forEach((st, i) => {
-        const a = look + (i - (stages.length - 1) / 2) * step;
-        const d = footAt(a);
-        const rockAt = foot(a, d + 1);
-        const rock = s.design.mountainRock.build(11 + i);
-        rock.setAmount(1 - st.worked * 0.95);
-        // On the ground at its front, as the game sets it (its back sinks into the slope).
-        const rockFrontAt = foot(a, d + 1 + 2.8);
-        const rockBase = Math.min(
-          terrainHeight(spec, rockAt.x, rockAt.z),
-          terrainHeight(spec, rockFrontAt.x, rockFrontAt.z),
-        );
-        rock.root.position.set(rockAt.x, rockBase - 0.2, rockAt.z);
-        rock.root.rotation.y = a;
+      sites.forEach(({ p, site }, i) => {
+        const f = site.front;
+        const yaw = Math.atan2(f.x, f.z);
+        const h = (d: number): number => terrainHeight(spec, p.x + f.x * d, p.z + f.z * d);
+        const rock = rockLook.build(11 + i);
+        const left = mode === 'quarry' ? (quarryStages[i]?.left ?? 1) : (rockStages[i] ?? 1);
+        rock.setAmount(left);
+        rock.root.position.set(p.x, Math.min(h(0), h(2.8)) - 0.2, p.z);
+        rock.root.rotation.y = yaw;
         turntable.add(rock.root);
-        // Right in front of the rock's cut face, facing it, as the game places it.
-        const at = foot(a, d + 1 + QUARRY.yardDistance);
-        const q = v.build(s.teamColor);
-        q.setStock(st.stock);
-        q.setWorking(st.workers > 0);
-        q.setWorkers?.(st.workers);
-        q.setBuild?.(st.build);
-        q.root.position.set(at.x, terrainHeight(spec, at.x, at.z), at.z);
-        q.root.rotation.y = a;
-        turntable.add(q.root);
-        if (st.name) {
-          const label = textSprite(st.name, '');
-          const lab = foot(a, d + 1 + 13.5);
-          label.position.set(lab.x, terrainHeight(spec, lab.x, lab.z) + 0.1, lab.z);
-          label.rotation.z = -a;
-          label.scale.setScalar(4.5);
-          turntable.add(label);
+        // No Quarry by the untouched rock on the rock page: mining needs one.
+        const stage = quarryStages[i];
+        if (mode === 'quarry' || i > 0) {
+          const q = quarryLook.build(s.teamColor);
+          const at = { x: p.x + f.x * QUARRY.yardDistance, z: p.z + f.z * QUARRY.yardDistance };
+          q.setStock(mode === 'quarry' ? (stage?.stock ?? 0.5) : 0.2 + i * 0.15);
+          const workers = mode === 'quarry' ? (stage?.workers ?? 0) : Math.min(6, i + 1);
+          q.setWorking(workers > 0);
+          q.setWorkers?.(workers);
+          if (mode === 'quarry') q.setBuild?.(stage?.build ?? 1);
+          q.root.position.set(at.x, terrainHeight(spec, at.x, at.z), at.z);
+          q.root.rotation.y = yaw;
+          turntable.add(q.root);
         }
+        // What it is, and the rules it meets, on the ground beyond the yard.
+        const name =
+          mode === 'quarry'
+            ? (stage?.name ?? '')
+            : `${Math.round(left * 100)}% left · rise ${site.behind.toFixed(0)} m / ${site.mountain.toFixed(0)} m`;
+        const lab = { x: p.x + f.x * (QUARRY.yardDistance + 6), z: p.z + f.z * (QUARRY.yardDistance + 6) };
+        const label = textSprite(name, '');
+        label.position.set(lab.x, terrainHeight(spec, lab.x, lab.z) + 0.15, lab.z);
+        label.rotation.z = -yaw;
+        label.scale.setScalar(4.2);
+        turntable.add(label);
       });
       return undefined;
     },

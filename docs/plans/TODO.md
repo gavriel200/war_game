@@ -13,6 +13,42 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's lab notes and answers of 2027-01-01 (second round)
+
+Lab:
+
+- [x] Archer: still something behind the back: frame by frame; the arrow line slanted back so the
+      draw hand ended behind the neck: fully side-on, the bow arm a little forward
+- [x] Topic Icons: medallion with the ring chosen; several picture choices per topic to pick from
+      (4–6 each, the topic's effect beside them); Builder's Yard gets choices too
+- [x] Mountain Rock: rules for where one stands (in a mountain, tall enough, slope, a flat yard in
+      front, facing in: QUARRY.rockSite, used by map generation, tested); shown round a real
+      mountain on several sides with its measurements
+- [x] Quarry: the yard 8 m out (placeable), a trodden way up to the face; more angles and
+      examples on the mountain (same scene)
+
+Answers (build in this order):
+
+- [x] Population in the top bar: one total, a people icon and the word People; hover lists each
+      kind; the People tab shows them too (popShow)
+- [ ] Research rules (studyOnePlace, whoStudies, topicLearners, scholarFrom, studyQueue):
+  - one topic at a time per kind of building in the whole town; no training at a building while
+    it studies; no study or training while a building is being upgraded
+  - workers and miners study; a Scholar studies a little faster and gets faster with research;
+    more small study bonuses across the tree so Scholars are worth it
+  - by field: mining needs miners, woodcraft and the guild need workers, building needs builders;
+    a Scholar can study any; show who a topic needs (icon on the topic and in the panel)
+  - the Scholar is trained at the Scriptorium from a worker for a little gold; a limit on Scholars
+    that grows with upgrades; no study queue: each topic started by hand
+- [ ] Auto-pause settings (autoPause): a setting per big moment, like "attacked out of view";
+      politics and talks always pause (when diplomacy comes)
+- [ ] New units into the game (shieldArt, volleyAim, bannerDies, piperWho, shieldsGame,
+      specialOrdersUi, plainNumbers): random shield per soldier; archers' area volley on a
+      clicked spot (higher, less accurate, longer); a fallen banner is lost until a new bearer is
+      trained; the piper trained at the War Tent, one per level, on its own research; Shields
+      researched once, then plain or shield at each training; special orders as a row of buttons
+      in the selection panel; plain soldiers 10% faster, 15% less health, 20% cheaper
+
 ## Now: the user's lab notes of 2027-01-01
 
 - [x] Topic icon picks: show each topic's effect, building and level beside its icons

@@ -19,8 +19,11 @@ import {
   TOPIC_ICON_VARIANTS,
   TOPIC_PROGRESS,
   topicIconSvg,
+  topicIconWithGlyph,
   type TopicProgress,
 } from '../render/catalog/topicIcons';
+import { TOPIC_GLYPHS } from '../render/catalog/topicGlyphs';
+import { GLYPH_PATHS, TOPIC_GLYPH_OPTIONS } from './topicGlyphOptions';
 import type { CatalogCategory } from '../render/catalog/types';
 import { BRANCHES, researchedAt, TECH_DEFS, type TechId } from '../sim/tech';
 import { buildingName } from '../ui/describe';
@@ -66,15 +69,18 @@ const OFFER = [
 /** The item key of the research "loading" choice (one for every topic). */
 export const TOPIC_LOADING_KEY = 'loading';
 
-function topicSet(picks: Record<string, string>): PickSet {
+function topicSet(picks: Record<string, string>, frame: string | null): PickSet {
   const techs = Object.keys(TECH_DEFS) as TechId[];
   const loading = (TOPIC_PROGRESS.find((p) => p.id === picks[TOPIC_LOADING_KEY])?.id ??
     'ring') as TopicProgress;
   const sample = TOPIC_ICON_VARIANTS[0];
+  // The look picked (the medallion) for every picture.
+  const look = TOPIC_ICON_VARIANTS.find((v) => v.id === frame) ?? sample;
   return {
     category: 'topicIcon',
     title: 'Research: loading and icons',
-    intro: 'Two choices: how a topic shows it is being learnt (loading), and the icon for each topic.',
+    intro:
+      'The medallion with the ring is chosen. Now the picture for each topic: several choices each (and what the topic is beside them).',
     sections: [
       {
         title: 'Loading: how a topic being studied shows its progress',
@@ -96,22 +102,31 @@ function topicSet(picks: Record<string, string>): PickSet {
         ],
       },
       ...BRANCHES.map((b) => ({
-        title: `Icons: ${b.name.replace(' (all)', '')}`,
-        setAll: TOPIC_ICON_VARIANTS.map((v) => ({ id: v.id, label: `All ${v.name}` })),
+        title: `Pictures: ${b.name.replace(' (all)', '')}`,
+        intro: 'Click the picture you want for each topic; "Now" is the one it has today.',
         items: techs
           .filter((t) => TECH_DEFS[t].branch === b.id)
           .map((t) => ({
-            key: `topic:${t}`,
+            key: `glyph:${t}`,
             name: TECH_DEFS[t].name,
             // What it is, so the picture can be judged against it (lab note, 2026-12-31: "on the
             // icons I need to know what it's related to: the text, effect, building").
             hint: `${TOPIC_LEVELS[t] ? `Level ${TOPIC_LEVELS[t]} · ` : ''}studied at the ${buildingName(researchedAt(t))}`,
             detail: TECH_DEFS[t].description,
-            fallback: TOPIC_ICON_VARIANTS[0]?.id ?? '',
-            options: TOPIC_ICON_VARIANTS.map((v) => ({
-              id: v.id,
-              label: v.name,
-              html: `${topicIconSvg(v, t, b.id, 'open')}${topicIconSvg(v, t, b.id, 'studying', 0.6, loading)}`,
+            fallback: 'now',
+            options: [
+              { id: 'now', label: 'Now', art: TOPIC_GLYPHS[t] },
+              ...(TOPIC_GLYPH_OPTIONS[t] ?? [])
+                .filter((g) => GLYPH_PATHS[g] !== TOPIC_GLYPHS[t])
+                .map((g) => ({
+                  id: g,
+                  label: g.split('/')[1]?.replace(/-/g, ' ') ?? g,
+                  art: GLYPH_PATHS[g] ?? '',
+                })),
+            ].map((o) => ({
+              id: o.id,
+              label: o.label,
+              html: look ? topicIconWithGlyph(look, o.art, TOPIC_LEVELS[t], b.id, 'open', 0, loading) : '',
             })),
           })),
       })).filter((s) => s.items.length > 0),
@@ -174,7 +189,9 @@ function flagSet(): PickSet {
 }
 
 /** The categories picked item by item, and how to make their page from the current picks. */
-export const PICK_SETS: Partial<Record<CatalogCategory, (picks: Record<string, string>) => PickSet>> = {
+export const PICK_SETS: Partial<
+  Record<CatalogCategory, (picks: Record<string, string>, selected: string | null) => PickSet>
+> = {
   topicIcon: topicSet,
   baseFlag: flagSet,
 };
@@ -264,7 +281,8 @@ const PICKS_CSS = `
 .picks-panel .opt { display: grid; grid-auto-flow: row; justify-items: center; gap: 2px; background: #28211a; border: 2px solid transparent; border-radius: 8px; padding: 4px 6px; cursor: pointer; color: #b9a888; font-family: inherit; font-size: 11px; }
 .picks-panel .opt:hover { border-color: rgba(214,178,112,.5); }
 .picks-panel .opt.on { border-color: #ffd36b; background: #3a2f22; color: #ffd36b; }
-.picks-panel .opt svg { width: 40px; height: 40px; }
+.picks-panel .opt svg { width: 52px; height: 52px; }
+.picks-panel .opt small { max-width: 70px; text-align: center; line-height: 1.1; }
 .picks-panel .opt .flag { height: 48px; max-width: 96px; object-fit: contain; }
 .picks-panel .opt .sym { width: 44px; height: 44px; }
 .picks-panel .opt .none { display: grid; place-items: center; width: 52px; height: 44px; border: 1px dashed rgba(214,178,112,.4); border-radius: 4px; font-size: 11px; }

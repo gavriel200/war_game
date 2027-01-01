@@ -53,9 +53,8 @@ const INK = '#3a2a1a';
 const GREY = '#77736b';
 
 /** The glyph, 512 grid, placed in a `size` box at (x, y). */
-function glyph(tech: TechId, x: number, y: number, size: number, fill: string): string {
+function glyph(g: string, x: number, y: number, size: number, fill: string): string {
   const k = (size / 512).toFixed(4);
-  const g = TOPIC_GLYPHS[tech];
   if (g.startsWith('<'))
     return `<g transform="translate(${x} ${y}) scale(${k})" fill="${fill}" stroke="${fill}">${g}</g>`;
   return `<path transform="translate(${x} ${y}) scale(${k})" fill="${fill}" d="${g}"/>`;
@@ -100,7 +99,7 @@ function badge(state: TopicState): string {
 /** The look's frame around the glyph, in the field's color (grey while locked). */
 function framed(
   frame: TopicFrame,
-  tech: TechId,
+  art: string,
   color: string,
   state: TopicState,
   progress: number,
@@ -114,24 +113,24 @@ function framed(
     case 'medallion':
       return `<circle cx="32" cy="32" r="27" fill="${field}" stroke="${locked ? '#9a958c' : BRASS}" stroke-width="4"/>
         <circle cx="32" cy="32" r="22" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
-        ${glyph(tech, 15, 15, 34, locked ? '#cfcac0' : PALE)}
+        ${glyph(art, 15, 15, 34, locked ? '#cfcac0' : PALE)}
         ${showProgress ? arc(32, 32, 30.5, progress, track, 3.4) : ''}`;
     case 'shield':
       return `<path d="M8 6h48v22c0 18-11 28-24 33C19 56 8 46 8 28z" fill="${field}" stroke="${locked ? '#9a958c' : BRASS}" stroke-width="3.5" stroke-linejoin="round"/>
         <path d="M8 6h48v7H8z" fill="rgba(255,255,255,.14)"/>
-        ${glyph(tech, 16, 12, 32, locked ? '#cfcac0' : PALE)}
+        ${glyph(art, 16, 12, 32, locked ? '#cfcac0' : PALE)}
         ${showProgress ? `<rect x="10" y="61" width="44" height="3" rx="1.5" fill="rgba(0,0,0,.5)"/><rect x="10" y="61" width="${(44 * progress).toFixed(1)}" height="3" rx="1.5" fill="${track}"/>` : ''}`;
     case 'tile':
       return `<rect x="5" y="5" width="54" height="54" rx="6" fill="${locked ? '#cbc5b8' : '#eadcb6'}" stroke="${INK}" stroke-width="2.5"/>
         <rect x="5" y="5" width="54" height="9" rx="6" fill="${field}"/><rect x="5" y="10" width="54" height="4" fill="${field}"/>
-        ${glyph(tech, 16, 17, 32, locked ? '#8a8478' : INK)}
+        ${glyph(art, 16, 17, 32, locked ? '#8a8478' : INK)}
         ${showProgress ? `<rect x="9" y="61" width="46" height="3" rx="1.5" fill="rgba(0,0,0,.45)"/><rect x="9" y="61" width="${(46 * progress).toFixed(1)}" height="3" rx="1.5" fill="${track}"/>` : ''}`;
     case 'seal':
       // A wax seal: a lumpy disc with a raised rim; the glyph pressed in, lighter.
       return `<path d="M32 4c5 0 7 3 11 4s8 0 10 4-1 8 1 12 4 6 2 11-6 4-8 8-1 9-5 11-8-1-11 1-6 3-11 1-5-6-9-8-9-1-10-5 1-7-1-11-4-7-1-11 7-3 9-7 2-8 6-10 8 1 13-2 5-4 10-4z" fill="${locked ? GREY : color}"/>
         <circle cx="32" cy="32" r="20" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
         <circle cx="32" cy="32" r="22.5" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/>
-        ${glyph(tech, 18, 18, 28, 'rgba(0,0,0,.35)')}${glyph(tech, 17, 17, 28, locked ? '#d0cbc2' : 'rgba(255,240,215,.92)')}
+        ${glyph(art, 18, 18, 28, 'rgba(0,0,0,.35)')}${glyph(art, 17, 17, 28, locked ? '#d0cbc2' : 'rgba(255,240,215,.92)')}
         ${showProgress ? arc(32, 32, 30, progress, track, 3.2) : ''}`;
   }
 }
@@ -176,15 +175,27 @@ export function topicIconSvg(
   progress = 0,
   style?: TopicProgress,
 ): string {
+  return topicIconWithGlyph(look, TOPIC_GLYPHS[tech], TOPIC_LEVELS[tech], branch, state, progress, style);
+}
+
+/** A topic icon with any glyph (path data or 512-grid markup) and level numeral: the lab's picture choices. */
+export function topicIconWithGlyph(
+  look: TopicIconVariant,
+  art: string,
+  level: string | undefined,
+  branch: TechBranch,
+  state: TopicState,
+  progress = 0,
+  style?: TopicProgress,
+): string {
   const p = Math.max(0, Math.min(1, progress));
   const dim = state === 'paused' ? ' opacity="0.82"' : '';
   const going = state === 'studying' || state === 'paused';
   const mark = style && going ? progressMark(style, state, p) : '';
-  const level = TOPIC_LEVELS[tech];
   const numeral = level
     ? `<circle cx="11" cy="11" r="10" fill="#2b1d10" stroke="#d4b061" stroke-width="1.8"/><text x="11" y="15" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${level.length > 2 ? 8.5 : 11}" fill="#f1c75b">${level}</text>`
     : '';
-  return `<svg class="topic-icon topic-${state}" viewBox="0 0 64 64" aria-hidden="true"><g${dim}>${framed(look.frame, tech, BRANCH_COLORS[branch], state, p, style === undefined)}</g>${mark}${badge(state)}${numeral}</svg>`;
+  return `<svg class="topic-icon topic-${state}" viewBox="0 0 64 64" aria-hidden="true"><g${dim}>${framed(look.frame, art, BRANCH_COLORS[branch], state, p, style === undefined)}</g>${mark}${badge(state)}${numeral}</svg>`;
 }
 
 export const TOPIC_ICON_VARIANTS: readonly TopicIconVariant[] = [

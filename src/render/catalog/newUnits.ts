@@ -320,8 +320,12 @@ const qRestElbow = new Quaternion();
 const qRestHand = new Quaternion();
 const qAim = new Quaternion();
 const nockAt = new Vector3();
-/** How far the body turns side-on to the target at full draw (rad). */
-const SIDE_ON = 1.3;
+/**
+ * How far the body turns side-on to the target at full draw (rad): fully, so the arrow line runs
+ * straight out along the bow arm and the draw hand comes to the jaw in front of the neck (lab
+ * note, 2027-01-01: at 75° the line slanted back and the hand ended behind the neck).
+ */
+const SIDE_ON = Math.PI / 2;
 /** Grip to nock at full draw, and grip to the string at rest (the bow's brace), metres. */
 const DRAW = 0.62;
 const BRACE = 0.36;
@@ -413,7 +417,12 @@ function archerPose(m: HumanModel, b: Bow, time: number, action: string, hip: bo
   const aim = mix([-Math.sin(SIDE_ON), 0, Math.cos(SIDE_ON)], [0, 1, 0], high ? 0.32 : 0.02);
   const sh = j.lShoulder.position;
   const reachDir = mix(aim, [0, 1, 0], 0.12);
-  const bowHand: V3 = [sh.x + reachDir[0] * 0.46, sh.y + reachDir[1] * 0.46, sh.z + reachDir[2] * 0.46];
+  // The bow arm a little forward of the shoulder line, so the arrow passes before the face.
+  const bowHand: V3 = [
+    sh.x + reachDir[0] * 0.45,
+    sh.y + reachDir[1] * 0.45,
+    sh.z + reachDir[2] * 0.45 + 0.11,
+  ];
   const onString = (k: number): V3 => [
     bowHand[0] - aim[0] * k,
     bowHand[1] - aim[1] * k,

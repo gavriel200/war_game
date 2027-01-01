@@ -55,7 +55,7 @@ class PicksPage {
     const make = PICK_SETS[this.category];
     if (!make) return;
     const c = this.choice();
-    const set = make(c.itemPicks ?? {});
+    const set = make(c.itemPicks ?? {}, c.selected);
     this.root.innerHTML = `<header style="display:flex;gap:18px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(214,178,112,.3)"><a href="/lab.html#${this.category}" style="color:#ffd36b;text-decoration:none">← Lab</a><h1 style="margin:0;font-size:20px;flex:1">${set.title}</h1><span data-status style="color:#b9a888;font-size:12px">Saved</span></header>${picksHtml(set, c)}`;
     wirePicks(this.root, set, (fn, redraw) => {
       fn(c);

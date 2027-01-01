@@ -16,7 +16,7 @@ import { rngInt, rngRange } from './core/rng';
 import { distanceSq, type Vec2 } from './core/vec2';
 import { turnPoint } from './footprint';
 import { goodGround } from './placement';
-import { terrainHeight, terrainSlope } from './terrain';
+import { terrainHeight, terrainSlope, type TerrainSpec } from './terrain';
 import type { Building, PlayerId, ResourceNode } from './types';
 import { checkPlacement } from './buildingPlacement';
 import { createGatherTask } from './systems/gathering';
@@ -144,13 +144,37 @@ export function placeMountainRocks(world: World): void {
   const feet = mountainFeet(world);
   const want = rngInt(world.rng, QUARRY.rocks[0], QUARRY.rocks[1] + 1);
   const placed: Vec2[] = [];
-  for (const { p } of [...feet.map((p) => ({ p })), ...candidates]) {
+  // Spots that meet the rules for a rock first (in a mountain, tall enough, a yard in front,
+  // facing in), then the rest so a map without such spots still gets its rocks.
+  const all = [...feet.map((p) => ({ p })), ...candidates];
+  const good = [...mountainSites(world).map((p) => ({ p })), ...all.filter(({ p }) => rockSite(t, p).ok)];
+  for (const { p } of [...good, ...all]) {
     if (placed.length >= want) break;
     if (placed.some((q) => distanceSq(p, q) < QUARRY.spacing * QUARRY.spacing)) continue;
     if (!clearOf(world, p, r + 4)) continue;
     placed.push(p);
     spawnResourceNode(world, 'mountainRock', p);
   }
+}
+
+/**
+ * Spots round each mountain that meet the rules for a rock (rockSite), mountain by mountain, round
+ * from its north, at a few distances out from its middle (a fixed order, no trig: the turn table).
+ */
+function mountainSites(world: World): Vec2[] {
+  const out: Vec2[] = [];
+  for (const m of world.terrain.massifs)
+    for (let a = 0; a < 32; a++) {
+      const dir = turnPoint(0, 1, a * 8);
+      for (const k of [0.9, 1.0, 1.1, 1.2, 1.3, 1.5]) {
+        const p = { x: m.x + dir.x * m.radius * k, z: m.z + dir.z * m.radius * k };
+        if (goodGround(world, p) && rockSite(world.terrain, p).ok) {
+          out.push(p);
+          break;
+        }
+      }
+    }
+  return out;
 }
 
 /**
@@ -199,22 +223,72 @@ export function clearOf(world: World, p: Vec2, clear: number): boolean {
   return true;
 }
 
-/**
- * Which way a Mountain Rock faces: downhill, out of the mountain toward the plain (of 16 ways, the
- * one whose ground 6 m out is lowest; a fixed order breaks ties). Its cut face is on that side.
- */
-export function rockFront(world: World, rock: ResourceNode): Vec2 {
+/** The downhill way from `p`: of 16 ways, the one whose ground 6 m out is lowest (a fixed order breaks ties). */
+export function downhillFrom(terrain: TerrainSpec, p: Vec2): Vec2 {
   let best = { x: 0, z: 1 };
   let low = Infinity;
   for (let i = 0; i < 16; i++) {
     const dir = turnPoint(0, 1, i * 16);
-    const h = terrainHeight(world.terrain, rock.pos.x + dir.x * 6, rock.pos.z + dir.z * 6);
+    const h = terrainHeight(terrain, p.x + dir.x * 6, p.z + dir.z * 6);
     if (h < low - 1e-6) {
       low = h;
       best = dir;
     }
   }
   return best;
+}
+
+/**
+ * Which way a Mountain Rock faces: downhill, out of the mountain toward the plain. Its cut face is
+ * on that side.
+ */
+export function rockFront(world: World, rock: ResourceNode): Vec2 {
+  return downhillFrom(world.terrain, rock.pos);
+}
+
+/** Why a spot is or isn't a place for a Mountain Rock (QUARRY.rockSite's rules), with its front. */
+export interface RockSite {
+  readonly ok: boolean;
+  readonly front: Vec2;
+  /** The first rule it fails ('' when ok). */
+  readonly why: string;
+  /** Measured: rise 8 m and 18 m behind, across its foot, across the yard (m). */
+  readonly behind: number;
+  readonly mountain: number;
+  readonly slope: number;
+  readonly yard: number;
+}
+
+/** Checks a spot against the rules for a Mountain Rock (in a mountain, tall enough, not flat or a cliff, a yard, facing in). */
+export function rockSite(terrain: TerrainSpec, p: Vec2): RockSite {
+  const R = QUARRY.rockSite;
+  const f = downhillFrom(terrain, p);
+  const h = (d: number, side = 0): number =>
+    terrainHeight(terrain, p.x + f.x * d - f.z * side, p.z + f.z * d + f.x * side);
+  const here = h(0);
+  const behind = h(-8) - here;
+  const mountain = h(-18) - here;
+  const slope = h(-3) - h(3);
+  const yardAt = QUARRY.yardDistance;
+  const ys = [h(yardAt - 3, -3.8), h(yardAt - 3, 3.8), h(yardAt + 1, -3.8), h(yardAt + 1, 3.8), h(yardAt)];
+  const yard = Math.max(...ys) - Math.min(...ys);
+  const len = Math.sqrt(p.x * p.x + p.z * p.z) || 1;
+  const facing = (f.x * -p.x + f.z * -p.z) / len;
+  const why =
+    behind < R.behindRise
+      ? 'not in a mountain'
+      : mountain < R.mountainRise
+        ? 'mountain too small'
+        : slope < R.slope[0]
+          ? 'too flat'
+          : slope > R.slope[1]
+            ? 'too steep'
+            : yard > R.yardRise
+              ? 'no flat yard in front'
+              : facing < R.facesIn
+                ? 'faces away from the map'
+                : '';
+  return { ok: why === '', front: f, why, behind, mountain, slope, yard };
 }
 
 /**
