@@ -138,6 +138,12 @@ const TOPICS: readonly TechId[] = [
   'trenches',
   'wrangling',
   'packHorses',
+  // The military topics last (defense round 3, 2027-01-02: they held most against late bands).
+  'clubDrill',
+  'slingCraft',
+  'shields',
+  'hardenedTips',
+  'stakedTrenches',
 ];
 
 /** Roads, defenses and horses wait for the hall's second level (they'd starve the opening). */
@@ -433,7 +439,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     const ranchUp = has('ranch').some((b) => b.complete);
     const toConvert =
       Math.max(0, rangedWanted(bot, mine) - ranged) + (ranchUp ? Math.max(0, MILITIA.mounted - mounted) : 0);
-    const spears = isUnlocked(world, me, 'spears') && units.filter((u) => u.kind === 'spearman').length < 2;
+    // Spearmen once known (defense round 3, 2027-01-02: a spear-heavy reserve held the hall against
+    // late bands in 90% of battles, all clubmen 45%), but clubmen while some are still to be
+    // retrained as slingers or riders.
+    const clubmen = units.filter((u) => u.kind === 'clubman').length;
+    const spears = isUnlocked(world, me, 'spears') && clubmen >= toConvert;
     const kind = spears ? 'spearman' : 'clubman';
     // An attacking town keeps raising melee for the strike force (the village's own grows with every wave).
     const extra = bot.offense ? STRIKE_EXTRA_MELEE : 0;
