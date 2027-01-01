@@ -64,6 +64,8 @@ import { farSource } from './farSource';
 import type { FarFigureStyle } from './catalog/farFigures';
 import { AutoBatch } from './batching/autoBatch';
 import { refreshMatrices, setMatricesFrozen } from './batching/freeze';
+import { BIG_STONE_IDS, MOUNTAIN_ROCK_VARIANTS, type MountainRockVariant } from './catalog/mountainRocks';
+import { QUARRY_VARIANTS, type QuarryVariant } from './catalog/quarries';
 
 export type PickKind = 'unit' | 'building' | 'node';
 
@@ -188,6 +190,23 @@ export class WorldView {
     this.setFarFigures(design.farFigures);
   }
 
+  /**
+   * The Mountain Rock and Quarry looks, kept as a pair (user, 2027-01-01: the new quarry showed
+   * on the old rock pile): a quarry built into a big stone gets a big stone, a big stone gets a
+   * quarry built into it.
+   */
+  private stoneLooks(): { rock: MountainRockVariant; quarry: QuarryVariant } {
+    const rock = this.design.mountainRock;
+    const quarry = this.design.quarry;
+    const bigRock = BIG_STONE_IDS.includes(rock.id);
+    const builtIn = quarry.id.startsWith('stone-');
+    if (builtIn && !bigRock)
+      return { rock: MOUNTAIN_ROCK_VARIANTS.find((v) => v.id === 'embedded-boulder') ?? rock, quarry };
+    if (bigRock && !builtIn)
+      return { rock, quarry: QUARRY_VARIANTS.find((v) => v.id === 'stone-crane-slide') ?? quarry };
+    return { rock, quarry };
+  }
+
   /** Draws far units in `style` from now on; null: always the full models. */
   setFarFigures(style: FarFigureStyle | null): void {
     if (this.crowd) {
@@ -208,7 +227,7 @@ export class WorldView {
       case 'goldDeposit':
         return new GoldView(node, world, this.design.gold);
       case 'mountainRock':
-        return new MountainRockView(node, world, this.design.mountainRock, this.design.mountains);
+        return new MountainRockView(node, world, this.stoneLooks().rock, this.design.mountains);
       case 'woodPile':
       case 'stonePile':
       case 'goldPile':
@@ -318,7 +337,7 @@ export class WorldView {
       case 'quarry': {
         // The stacks of cut stone grow with what its yard holds; one more person works there per
         // miner on its rock (checked twice a second). The cut face is the rock's own.
-        const model = this.design.quarry.build(team);
+        const model = this.stoneLooks().quarry.build(team);
         // Built into its stone: its timber stands on the ground (its own frame turns with it).
         const turn = (building.turn * 2 * Math.PI) / TURN_STEPS;
         const qBase = terrainHeight(world.terrain, building.pos.x, building.pos.z);

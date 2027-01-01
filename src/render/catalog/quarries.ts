@@ -1350,7 +1350,7 @@ export const QUARRY_VARIANTS: readonly QuarryVariant[] = [
     name: 'Scaffold and Jib Crane',
     description:
       'Built into the big stone (your explanation, 2027-01-01): timber scaffolding and ladders against its cut face, a level on each step, cutters working on them; a jib crane by the face swings each block from the face’s foot over to the stacks in the yard (a board in your colour on its jib). An open shed with a mason’s bench. One more person at work for each miner; the scaffolding moves back with the face as the stone is cut; the stacks grow with the stone kept, and shrink as it is carried off.',
-    round: 4,
+    round: 5,
     build: builtIn('jib'),
   },
   {
@@ -1358,7 +1358,7 @@ export const QUARRY_VARIANTS: readonly QuarryVariant[] = [
     name: 'Staging and Treadwheel',
     description:
       'Built into the big stone: wide timber staging stepped up its face with ladders; beside it a great treadwheel, a man walking inside it to wind the rope over an A-frame, a block rising up the face and down to the yard. A masons’ bench under a shed. People by the number of miners; the staging follows the face back; the stacks follow the stone kept.',
-    round: 4,
+    round: 5,
     build: builtIn('treadwheel'),
   },
   {
@@ -1366,7 +1366,7 @@ export const QUARRY_VARIANTS: readonly QuarryVariant[] = [
     name: 'Staging and Block Slide',
     description:
       'Built into the big stone: staging and ladders on the face, sheerlegs lowering the cut block to the first level, and a plank slide down which the blocks slide into the yard to a waiting sledge. A small tool hut with a door in your colour. People by the number of miners; the works follow the face back; the stacks follow the stone kept.',
-    round: 4,
+    round: 5,
     build: builtIn('slide'),
   },
   {

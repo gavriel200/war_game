@@ -38,7 +38,12 @@ import { MARKET_VARIANTS } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
-import { FACE_CUT, MOUNTAIN_ROCK_VARIANTS, type MountainRockVariant } from '../render/catalog/mountainRocks';
+import {
+  BIG_STONE_IDS,
+  FACE_CUT,
+  MOUNTAIN_ROCK_VARIANTS,
+  type MountainRockVariant,
+} from '../render/catalog/mountainRocks';
 import { QUARRY_VARIANTS, type QuarryVariant } from '../render/catalog/quarries';
 import {
   ARCHER_VARIANTS,
@@ -2310,6 +2315,8 @@ function unitLookScene(
  * placing one snaps to. `mode` 'rock': the rock at several stages of being mined (the first one
  * untouched, no Quarry yet); 'quarry': the Quarry's own stages.
  */
+const BIG_STONES = BIG_STONE_IDS;
+
 function mountainSitesPatch(
   s: PreviewSettings,
   mode: 'rock' | 'quarry',
@@ -2380,10 +2387,10 @@ function mountainSitesPatch(
         const yaw = Math.atan2(f.x, f.z);
         const h = (d: number): number => terrainHeight(spec, p.x + f.x * d, p.z + f.z * d);
         // A Quarry built into the big stone needs that stone.
+        // The quarry page always shows a big stone in the mountain (user, 2027-01-01: "back to the
+        // bad one"): the picked one if it is a big stone, else the first.
         const stoneLook =
-          mode === 'quarry' &&
-          quarryLook.build(s.teamColor).fit &&
-          !['embedded-boulder', 'split-stone', 'sandstone-slab', 'granite-tor'].includes(rockLook.id)
+          mode === 'quarry' && !BIG_STONES.includes(rockLook.id)
             ? (MOUNTAIN_ROCK_VARIANTS.find((v) => v.id === 'embedded-boulder') ?? rockLook)
             : rockLook;
         const rock = stoneLook.build(11 + i);

@@ -2541,10 +2541,17 @@
           "notes": "please combie 1 and 3\nalso please add more detail and make it better in general look better over all make it necer detailed and stuff use the skill for all the notes and stuff about design\nmake the quarry closer to the rock to feel all connected\nalso note that the ground is uneven and part of the building is under the ground now please fix that if needed build it abit on top of a platform make it higher or something to be good visabl",
           "variantNotes": {},
           "resolution": "New Crane, Slide and Lodge: options 1 and 3 combined. It stands right up against the big stone (6.5 m from its middle, still placeable); its yard sits on a level drystone platform with a timber curb, so no part is under uneven ground, with a ramp down at the front and a plank way to the face. Staging and ladders on the face, sheerlegs and a slide bringing the block down, a jib crane swinging it to the stacks. More detail: a masons lodge with barge boards in your colour, tool rack, water barrel, grindstone, a smoking hearth for the chisels, rope coils, wedges, spare timber, a block being squared on trestles. The other built-in quarries got the platform and the detail too. Lab ?site=0..3 for a close look."
+        },
+        {
+          "at": "2027-01-01T16:52:58.922Z",
+          "selected": "masons-lodge",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Lab shows every new quarry now (they were in an older round, hidden by the 'latest round' filter); the quarry page always shows a big stone; in the game a built-in quarry always comes with a big stone."
         }
       ],
       "changeSummary": "New Crane, Slide and Lodge: options 1 and 3 combined. It stands right up against the big stone (6.5 m from its middle, still placeable); its yard sits on a level drystone platform with a timber curb, so no part is under uneven ground, with a ramp down at the front and a plank way to the face. Staging and ladders on the face, sheerlegs and a slide bringing the block down, a jib crane swinging it to the stacks. More detail: a masons lodge with barge boards in your colour, tool rack, water barrel, grindstone, a smoking hearth for the chisels, rope coils, wedges, spare timber, a block being squared on trestles. The other built-in quarries got the platform and the detail too. Lab ?site=0..3 for a close look.",
-      "updatedAt": "2027-01-01T16:44:10.174Z"
+      "updatedAt": "2027-01-01T16:52:58.922Z"
     },
     "archer": {
       "selected": "green-hood",
@@ -2698,13 +2705,9 @@
     },
     "topicIcon": {
       "selected": "brass-medallion",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "glyph:carpentry": "do like round start with II",
-        "glyph:masonry": "do like round start with III",
-        "glyph:stonecraft": "do like round start with IV"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2800,10 +2803,21 @@
             "glyph:stances": "maybe something like a strategy map of war or something"
           },
           "resolution": "Drawn for the game where the library had nothing: stacked crates and 3D cubes (Store Cellars, Timber Lofts, General Storage), timber ends, a longhouse behind stakes and a house with a shield (Longhouse I and II), a house with an up arrow, chevrons and a house with a star (Joinery to Stonecraft), scaffolding and a house in scaffolding, a square and dividers, wattle and rail fences, a wall-walk with a guard, a ditch, a ditch and spade, stakes angled out of a ditch from the side (Trenches I and Staked Trenches II), and a war map with units and arrows (Stances)."
+        },
+        {
+          "at": "2027-01-01T16:52:57.993Z",
+          "selected": "brass-medallion",
+          "notes": "",
+          "variantNotes": {
+            "glyph:carpentry": "do like round start with II",
+            "glyph:masonry": "do like round start with III",
+            "glyph:stonecraft": "do like round start with IV"
+          },
+          "resolution": "Your picks are in the game: beam ends (Timber Lofts), crates (Store Cellars), house with a shield (Longhouse I and II), round star for Joinery I, Carpentry II, Masonry III and Stonecraft IV, house in scaffolding (Scaffolding, Master Builders), rail fence, ditch (Trenches I) and staked ditch (Staked Trenches II), and the rest you kept."
         }
       ],
-      "changeSummary": "Drawn for the game where the library had nothing: stacked crates and 3D cubes (Store Cellars, Timber Lofts, General Storage), timber ends, a longhouse behind stakes and a house with a shield (Longhouse I and II), a house with an up arrow, chevrons and a house with a star (Joinery to Stonecraft), scaffolding and a house in scaffolding, a square and dividers, wattle and rail fences, a wall-walk with a guard, a ditch, a ditch and spade, stakes angled out of a ditch from the side (Trenches I and Staked Trenches II), and a war map with units and arrows (Stances).",
-      "updatedAt": "2027-01-01T16:48:15.360Z",
+      "changeSummary": "Your picks are in the game: beam ends (Timber Lofts), crates (Store Cellars), house with a shield (Longhouse I and II), round star for Joinery I, Carpentry II, Masonry III and Stonecraft IV, house in scaffolding (Scaffolding, Master Builders), rail fence, ditch (Trenches I) and staked ditch (Staked Trenches II), and the rest you kept.",
+      "updatedAt": "2027-01-01T16:52:57.993Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2898,5 +2912,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T16:48:15.879Z"
+  "updatedAt": "2027-01-01T16:52:58.924Z"
 }
