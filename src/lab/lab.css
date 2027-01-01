@@ -830,17 +830,15 @@ textarea:focus {
   border-color: #2f6b3a;
 }
 
-/* The link to a category's picks page (picks.html). */
-.pick-page {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--accent, #ffd36b);
-  border-radius: 14px;
-  color: var(--accent, #ffd36b);
-  text-decoration: none;
-  font-weight: 600;
+/* A category picked item by item (picksPanel.ts), shown above its cards. */
+.picks-host {
+  margin: 10px 0 18px;
+  padding: 4px 16px 14px;
+  border: 1px solid rgba(214, 178, 112, 0.25);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
 }
-.pick-page:hover {
-  background: rgba(255, 211, 107, 0.12);
+.picks-cards-head {
+  margin: 8px 0 4px;
+  font-size: 16px;
 }

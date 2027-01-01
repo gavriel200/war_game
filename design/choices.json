@@ -1256,8 +1256,8 @@
           "resolution": "The club is now held the right way round (heavy head up, the handle in the fist): the shared club model had it upside down for every clubman."
         }
       ],
-      "updatedAt": "2027-01-01T13:01:50.898Z",
-      "changeSummary": "The club is now held the right way round (heavy head up, the handle in the fist): the shared club model had it upside down for every clubman."
+      "changeSummary": "The club is now held the right way round (heavy head up, the handle in the fist): the shared club model had it upside down for every clubman.",
+      "updatedAt": "2027-01-01T13:01:50.898Z"
     },
     "trainingYard": {
       "selected": "training-camp-open",
@@ -1570,10 +1570,17 @@
           "notes": "all of this should be options and configurations tha tthe player can choose from what is on it to the type and shape - instead of showing it like that maybe do show me all the options that you suggest both in symbol/patern/flag type and ill choose - and also allow to just not have a symbol so do that to show it best",
           "variantNotes": {},
           "resolution": "A picks page (link at the top of Base Flag): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is now a choice of its own on the New Game page, on any shape."
+        },
+        {
+          "at": "2027-01-01T13:10:36.905Z",
+          "selected": "chevron-banner",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Now right in this category above the cards (no page to open): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is a choice of its own on the New Game page, on any shape."
         }
       ],
-      "changeSummary": "A picks page (link at the top of Base Flag): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is now a choice of its own on the New Game page, on any shape.",
-      "updatedAt": "2027-01-01T13:01:44.131Z"
+      "changeSummary": "Now right in this category above the cards (no page to open): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is a choice of its own on the New Game page, on any shape.",
+      "updatedAt": "2027-01-01T13:10:36.905Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
@@ -2608,10 +2615,17 @@
           "notes": "find a better way to show it in lab maybe have a page where you show all of icons options for each thing and then i choose for each thing/or note on it instead of 4 options here just a whole page in the lab for this ",
           "variantNotes": {},
           "resolution": "A picks page (link at the top of Topic Icons): every topic in all four looks, click one per topic or set all at once, a note per topic."
+        },
+        {
+          "at": "2027-01-01T13:10:36.265Z",
+          "selected": null,
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Now right in this category (no page to open), in two parts: Loading, one choice for how a topic being studied shows its progress (ring round it, bar under it, fills from the bottom, clock sweep, share written on it); then Icons, every topic in the four looks, click one per topic or All per field, a note per topic."
         }
       ],
-      "changeSummary": "A picks page (link at the top of Topic Icons): every topic in all four looks, click one per topic or set all at once, a note per topic.",
-      "updatedAt": "2027-01-01T13:01:44.807Z"
+      "changeSummary": "Now right in this category (no page to open), in two parts: Loading, one choice for how a topic being studied shows its progress (ring round it, bar under it, fills from the bottom, clock sweep, share written on it); then Icons, every topic in the four looks, click one per topic or All per field, a note per topic.",
+      "updatedAt": "2027-01-01T13:10:36.265Z"
     },
     "studyDisplay": {
       "selected": null,
@@ -2631,5 +2645,5 @@
       "updatedAt": "2027-01-01T13:01:45.541Z"
     }
   },
-  "updatedAt": "2027-01-01T13:01:50.900Z"
+  "updatedAt": "2027-01-01T13:10:36.906Z"
 }
