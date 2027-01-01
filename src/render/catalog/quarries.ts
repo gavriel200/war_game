@@ -407,11 +407,15 @@ const PANEL_CREW = 6;
  * yard brings no rock of its own.
  */
 function faceCrew(k: Kit, team: number): Object3D[] {
+  // The trodden way from the yard's back edge up to the face (the yard stands QUARRY.yardDistance
+  // in front of the rock, clear of its foot), on its own earth bank.
+  k.add(bank(6.0, 2.2, 2.6, 1.0), DIRT, [0, 0.005, -4.1], undefined, 0);
+  k.box(5.2, 0.028, 1.9, DIRT_DARK, 0, 0.014, -4.1);
   const cutter = yardPerson({
     job: 'mine',
     look: 'labourer',
     x: 0.6,
-    z: -2.65,
+    z: -4.6,
     yaw: Math.PI,
     seed: 101,
     team,
@@ -420,13 +424,13 @@ function faceCrew(k: Kit, team: number): Object3D[] {
     job: 'pound',
     look: 'smith',
     x: -1.3,
-    z: -2.35,
+    z: -3.9,
     yaw: Math.PI * 0.8,
     seed: 121,
     team,
   });
-  block(k, 0.55, 0.32, 0.4, -1.3, 0, -2.8, 0.3);
-  litter(k, 0, -2.6, 1.6, CHIPS, 12, 11);
+  block(k, 0.55, 0.32, 0.4, -1.3, 0, -4.3, 0.3);
+  litter(k, 0, -4.3, 1.6, CHIPS, 12, 11);
   k.attach(cutter);
   k.attach(splitter);
   return [cutter, splitter];

@@ -223,7 +223,7 @@ export class Hud {
           ).join('')}
           <div class="res res-pop" data-ref="popBox">
             <span class="res-icon">${POP_ICON}</span>
-            <span class="res-text"><b data-ref="pop">0</b></span>
+            <span class="res-text"><b data-ref="pop">0</b><small class="res-word">People</small></span>
             <i class="res-bar"><i data-ref="popFill"></i></i>
           </div>
         </div>
@@ -518,9 +518,12 @@ export class Hud {
     setText(this.popValue, `${used}/${cap}`);
     this.popFill.style.width = `${cap > 0 ? Math.min(100, (used / cap) * 100) : 0}%`;
     this.popBox.classList.toggle('full', used >= cap);
+    // One total with a people icon and the word People; hovering lists each kind (question
+    // popShow, answered 2027-01-01).
+    const kinds = state.workforce.groups.map((g) => `${g.name}: ${g.count}`).join(' · ');
     setTip(this.popBox, {
-      title: 'Population',
-      body: `${used} of ${cap} (units plus those in training queues).`,
+      title: 'People',
+      body: `${used} of ${cap} (everyone, and those in training queues).${kinds ? ` ${kinds}.` : ''} The People tab (P) lists them by job.`,
       ...(used >= cap ? { warn: 'Full: research Longhouse for more room.' } : {}),
     });
     setText(this.clock, formatGameTime(state.gameSeconds));

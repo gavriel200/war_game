@@ -32,3 +32,7 @@
   wolf, dragon, bear, horse, raven, griffin, unicorn, rose, wheat, oak leaf, acorn) from
   [game-icons.net](https://game-icons.net) by **Lorc**, **Delapouite** and **Caro Asercion**,
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- Research topic picture choices shown in the Design Lab (`src/lab/topicGlyphOptions.ts`) from
+  [game-icons.net](https://game-icons.net) by **Lorc**, **Delapouite**, **Skoll**, **Caro
+  Asercion**, **Sbed** and **Willdabeast**,
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

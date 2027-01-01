@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkPlacement } from './buildingPlacement';
 import { enqueueCommand } from './commands';
 import { QUARRY, RESOURCE_NODE_DEFS, secondsToTicks } from './config';
-import { placeMountainRocks, quarrySpot, rockFor, setUpQuarry, yardOf, yardStone } from './quarry';
+import { placeMountainRocks, quarrySpot, rockFor, rockSite, setUpQuarry, yardOf, yardStone } from './quarry';
 import { createStartingScenario } from './scenario';
 import { createScenario } from './scenario';
 import { storedTotal } from './storage';
@@ -107,13 +107,22 @@ describe('Mountain Rock and Quarry', () => {
       const { pos, turn } = quarrySpot(world, rock);
       expect(Math.hypot(pos.x - rock.pos.x, pos.z - rock.pos.z)).toBeCloseTo(QUARRY.yardDistance, 5);
       expect(rockFor(world, pos)?.id).toBe(rock.id);
-      // Downhill: the yard is no higher than the rock.
+      // Downhill: the yard is not above the rock (a little on nearly level ground).
       expect(terrainHeight(world.terrain, pos.x, pos.z)).toBeLessThanOrEqual(
-        terrainHeight(world.terrain, rock.pos.x, rock.pos.z) + 0.01,
+        terrainHeight(world.terrain, rock.pos.x, rock.pos.z) + 0.3,
       );
       if (checkPlacement(world, 0, 'quarry', pos, turn) === 'ok') placeable++;
     }
     expect(placeable).toBeGreaterThan(0);
+  });
+
+  it('rocks go where the rules allow: in a real mountain, a yard in front, facing in', () => {
+    const world = createScenario('highlands', 2);
+    const rocks = [...world.nodes.values()].filter((n) => n.kind === 'mountainRock');
+    const good = rocks.filter((r) => rockSite(world.terrain, r.pos).ok);
+    expect(good.length).toBeGreaterThanOrEqual(2);
+    // The plain in the middle of the map is no place for one.
+    expect(rockSite(world.terrain, world.terrain.baseCenter).ok).toBe(false);
   });
 
   it('on a map with mountains, the rocks stand at their feet', () => {

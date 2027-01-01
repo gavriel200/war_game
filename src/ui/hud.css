@@ -4413,3 +4413,16 @@ body.no-tips .tip {
 .done-mark span:last-child {
   color: #ffd76a;
 }
+
+/* The word under the population total (question popShow: "a clear people icon and the word People"). */
+.res-pop .res-text {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.res-pop .res-word {
+  font: 600 9.5px var(--serif);
+  letter-spacing: 0.5px;
+  opacity: 0.75;
+  text-transform: uppercase;
+}

@@ -1623,7 +1623,17 @@ export const QUARRY = {
    * "think where in the mountain the stone is, then the quarry based on that"): its back edge
    * meets the rock's cut face.
    */
-  yardDistance: 7,
+  yardDistance: 8,
+  /**
+   * Where a Mountain Rock may stand (lab note, 2027-01-01: "nice rules about the mountain's
+   * height, size, angle and the side it is on"), measured along its front (downhill) line:
+   * - `behindRise`: the ground 8 m behind it is at least this much higher (it is in a mountain);
+   * - `mountainRise`: 18 m behind, at least this much higher (a real mountain, not a bump);
+   * - `slope`: the rise across its own foot (3 m either side), between these (no flat plain, no cliff);
+   * - `yardRise`: the most the ground may rise across its Quarry's yard (room to build);
+   * - `facesIn`: its front points no further from the map's middle than this (cos): towns reach it.
+   */
+  rockSite: { behindRise: 2.5, mountainRise: 5, slope: [0.5, 6] as const, yardRise: 1.2, facesIn: -0.2 },
   /** Mining a rock takes this many times as long as a deposit. */
   mineSlowdown: 2,
   /** Where the yard's stone lies, from the Quarry's centre (m, before turning). */

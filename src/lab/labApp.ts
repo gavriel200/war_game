@@ -484,7 +484,7 @@ export class LabApp {
     const make = PICK_SETS[this.category];
     if (!host || !make) return;
     const c = this.choice();
-    const set = make(c.itemPicks ?? {});
+    const set = make(c.itemPicks ?? {}, c.selected);
     host.innerHTML = picksHtml(set, c);
     wirePicks(host, set, (fn, redraw) => {
       fn(c);

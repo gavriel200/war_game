@@ -207,6 +207,13 @@ time is the point of this page.
   stands in front of its cut face, facing it (placing snaps there). Only one thing draws each
   part: the rock its stone and cut steps, the yard its yard. Check every side for floating parts.
   _(quarry, mountainRock)_
+- A Mountain Rock stands only where the rules allow (in a mountain, a real one, the slope between
+  flat and cliff, a flat yard in front, facing into the map); show such things on the real terrain,
+  several sides, with their numbers. _(mountainRock, quarry)_
+- When a picture is chosen per item, offer several pictures for each to choose from, not one
+  per item with notes to write. _(topicIcon)_
+- Check a motion frame by frame from above and behind, not only the key poses: where a line
+  (the arrow) runs decides where the hands go. _(archer)_
 - Research icons say what they are (a boot, a sledge, a target), not a war look for a work topic;
   topics that improve the same thing reuse its icon with its level (I, II, III). The picks show
   each topic's effect and building beside its icons. _(topicIcon)_
