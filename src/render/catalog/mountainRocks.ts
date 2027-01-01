@@ -786,10 +786,12 @@ const stoneTint = new Color();
  * front of the face at any height, each step's floor and riser painted fresh-cut.
  */
 function boulderMesh(seed: number, t: number, foot: number, part: StonePart): Mesh {
-  const geo = new IcosahedronGeometry(1, 3);
+  // Chunky facets and a rugged outline: a boulder, not a smooth hill (user, 2027-01-01: "there
+  // shouldn't be a stone mountain").
+  const geo = new IcosahedronGeometry(1, 2);
   const shrink = 1 - t * 0.18;
   geo.scale(BOULDER.rx * part.sx * shrink, BOULDER.ry * part.sy * shrink, BOULDER.rz * part.sz);
-  displace(geo, 0.32 * Math.min(part.sx, part.sy), seed * 7 + 3);
+  displace(geo, 0.5 * Math.min(part.sx, part.sy), seed * 7 + 3);
   const cy = foot + part.y - t * 0.5;
   geo.translate(part.x, cy, -BOULDER.depth + part.z);
   const pos = geo.getAttribute('position');

@@ -301,6 +301,18 @@ export function quarrySpot(world: World, rock: ResourceNode): { pos: Vec2; turn:
   return { pos: { x: rock.pos.x + f.x * d, z: rock.pos.z + f.z * d }, turn: turnToward(-f.x, -f.z) };
 }
 
+/** A finished Quarry at `rock`'s spot, its yard stocked and the miners sent, if it can stand there. */
+function quarryAt(world: World, owner: PlayerId, rock: ResourceNode): Building | undefined {
+  const { pos, turn } = quarrySpot(world, rock);
+  if (checkPlacement(world, owner, 'quarry', pos, turn) !== 'ok') return undefined;
+  const quarry = spawnBuilding(world, 'quarry', owner, pos, true, null, turn);
+  quarry.rockId = rock.id;
+  addToYard(world, quarry, 160);
+  for (const u of world.units.values())
+    if (u.owner === owner && u.kind === 'miner') u.task = createGatherTask(world, u, rock);
+  return quarry;
+}
+
 /** The turn (0–255) that points a Quarry's back (local -z, its crane and shed) along (dx, dz). */
 export function turnToward(dx: number, dz: number): number {
   let best = 0;
@@ -324,6 +336,23 @@ export function turnToward(dx: number, dz: number): number {
 export function setUpQuarry(world: World, owner: PlayerId): Building | undefined {
   const hall = [...world.buildings.values()].find((b) => b.owner === owner && b.kind === 'townHall');
   if (!hall) return undefined;
+  // A big stone in a mountain (user, 2027-01-01: "just a big stone in a mountain and the quarry in
+  // it"): the map's own rocks that stand where the rules put them first, nearest the town, then
+  // new rocks at mountain spots, and only then (a map with no mountains) one on open ground.
+  const rocks = [...world.nodes.values()]
+    .filter((n) => isMountainRock(n) && rockSite(world.terrain, n.pos).ok)
+    .sort((a, b) => distanceSq(a.pos, hall.pos) - distanceSq(b.pos, hall.pos));
+  for (const rock of rocks) {
+    const built = quarryAt(world, owner, rock);
+    if (built) return built;
+  }
+  for (const p of mountainSites(world).sort((a, b) => distanceSq(a, hall.pos) - distanceSq(b, hall.pos))) {
+    if (!clearOf(world, p, RESOURCE_NODE_DEFS.mountainRock.radius + 1)) continue;
+    const rock = spawnResourceNode(world, 'mountainRock', p);
+    const built = quarryAt(world, owner, rock);
+    if (built) return built;
+    removeResourceNode(world, rock);
+  }
   const r = RESOURCE_NODE_DEFS.mountainRock.radius;
   for (let d = 28; d <= 70; d += 3)
     for (let a = 0; a < 24; a++) {
