@@ -24,6 +24,31 @@ export interface RockArea {
   maxZ: number;
 }
 
+/**
+ * A hole in the carved rock where something is cut into the mountain (a Mountain Face quarry
+ * fills it with its own stone): a rectangle turned by `yaw` about (x, z), `halfW` to each side,
+ * from `back` to `front` along its facing (local z).
+ */
+export interface RockCut {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly halfW: number;
+  readonly back: number;
+  readonly front: number;
+}
+
+/** Whether (x, z) is inside `cut` (grown by `margin`, shrunk when negative). */
+export function inRockCut(cut: RockCut, x: number, z: number, margin = 0): boolean {
+  const dx = x - cut.x;
+  const dz = z - cut.z;
+  const c = Math.cos(cut.yaw);
+  const s = Math.sin(cut.yaw);
+  const lx = dx * c - dz * s;
+  const lz = dx * s + dz * c;
+  return Math.abs(lx) <= cut.halfW + margin && lz >= cut.back - margin && lz <= cut.front + margin;
+}
+
 /** How far past a massif's radius its rock can reach. */
 const REACH = 1.45;
 /** Below this rock amount the mesh dives under the grass (and cells are skipped). */
@@ -34,7 +59,12 @@ const SINK = 0.6;
 const MOSS = new Color(0x6b8f45);
 
 /** All massifs' rock in `style` (null when the style isn't carved); `area` clips it (lab patches). */
-export function createMountainRock(spec: TerrainSpec, style: MountainStyle, area?: RockArea): Group | null {
+export function createMountainRock(
+  spec: TerrainSpec,
+  style: MountainStyle,
+  area?: RockArea,
+  cuts: readonly RockCut[] = [],
+): Group | null {
   const carve = style.carve;
   if (!carve) return null;
   const group = new Group();
@@ -43,7 +73,7 @@ export function createMountainRock(spec: TerrainSpec, style: MountainStyle, area
     const reach = m.radius * REACH;
     if (area && (m.x + reach < area.minX || m.x - reach > area.maxX)) continue;
     if (area && (m.z + reach < area.minZ || m.z - reach > area.maxZ)) continue;
-    const mesh = new Mesh(massifGeometry(spec, style, carve, m, area), PAINTED_FLAT);
+    const mesh = new Mesh(massifGeometry(spec, style, carve, m, area, cuts), PAINTED_FLAT);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -66,6 +96,25 @@ function carveOffset(seed: number, x: number, z: number, y: number, c: Carve): n
   return d;
 }
 
+/**
+ * The height of the mountain's visible rock at (x, z) (the terrain where there is no carved rock),
+ * as massifGeometry lifts it, without the per-facet chips: for things cut into the mountain (the
+ * Mountain Face), so they follow the stone the player sees rather than the smooth height field.
+ */
+export function rockSurfaceHeight(spec: TerrainSpec, style: MountainStyle, x: number, z: number): number {
+  const ground = terrainHeight(spec, x, z);
+  const c = style.carve;
+  if (!c) return ground;
+  const slope = terrainSlope(spec, x, z);
+  const rock = mountainAmount(ground, slope);
+  const w = rock * (0.35 + 0.65 * smoothstep(0.6, 1, slope));
+  const lift = c.ledge * c.ledgeStrength * 0.45 + c.crag * 0.4 + c.chips * 0.5;
+  let y = ground + w * (carveOffset(spec.seed, x, z, ground, c) + lift);
+  y = Math.max(y, ground + 0.08 * w);
+  y -= (1 - smoothstep(EDGE, EDGE + 0.3, rock)) * SINK;
+  return Math.max(y, ground);
+}
+
 interface RockVertex {
   x: number;
   y: number;
@@ -80,6 +129,7 @@ function massifGeometry(
   c: Carve,
   m: Massif,
   area: RockArea | undefined,
+  cuts: readonly RockCut[] = [],
 ): BufferGeometry {
   const reach = m.radius * REACH;
   // Grid aligned to world multiples of the facet size, so lab patches and the
@@ -123,6 +173,12 @@ function massifGeometry(
       if (!a || !b || !d || !e) continue;
       if (Math.max(a.rock, b.rock, d.rock, e.rock) < EDGE) continue;
       if (!inArea(a) || !inArea(b) || !inArea(d) || !inArea(e)) continue;
+      // Left open where something is cut into the mountain.
+      if (cuts.length > 0) {
+        const cx = (a.x + b.x + d.x + e.x) / 4;
+        const cz = (a.z + b.z + d.z + e.z) / 4;
+        if (cuts.some((cut) => inRockCut(cut, cx, cz, -0.5))) continue;
+      }
       // Counter-clockwise from above (normals up).
       tris.push(a, d, b, b, d, e);
     }

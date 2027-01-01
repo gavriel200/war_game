@@ -38,7 +38,7 @@ import { MARKET_VARIANTS } from '../render/catalog/markets';
 import { BARBARIAN_CAMP_VARIANTS } from '../render/catalog/barbarianCamps';
 import { SAFE_HOUSE_VARIANTS } from '../render/catalog/safeHouses';
 import { WAR_TENT_VARIANTS } from '../render/catalog/warTents';
-import { MOUNTAIN_ROCK_VARIANTS, type MountainRockVariant } from '../render/catalog/mountainRocks';
+import { FACE_CUT, MOUNTAIN_ROCK_VARIANTS, type MountainRockVariant } from '../render/catalog/mountainRocks';
 import { QUARRY_VARIANTS, type QuarryVariant } from '../render/catalog/quarries';
 import {
   ARCHER_VARIANTS,
@@ -149,6 +149,7 @@ import { createTerrainSpec, riverCenterZ, terrainHeight } from '../sim/terrain';
 import { ROCK_FACE_FOOT_Z, rockFaceGeometry } from './rockFace';
 import { QUARRY } from '../sim/config';
 import { type RockSite, rockSite } from '../sim/quarry';
+import { type RockCut, rockSurfaceHeight } from '../render/mountainRock';
 
 export type WorkerPoseMode = 'idle' | 'walk' | 'chop' | 'carry';
 
@@ -2159,6 +2160,8 @@ interface PatchOptions {
   camera: [number, number, number];
   /** Adds to the patch once its terrain is built; may return a per-frame update. */
   extra?: (terrain: Mesh, turntable: Group) => ((time: number) => void) | undefined;
+  /** Holes in the mountain where a Mountain Face is cut into it. */
+  cuts?: readonly RockCut[];
 }
 
 /** A real piece of the game map (terrain, plants, rocks, water) in the given styles. */
@@ -2171,7 +2174,12 @@ function mapPatch(s: PreviewSettings, o: PatchOptions): PreviewScene {
   const half = size / 2;
 
   const turntable = new Group();
-  const terrain = createTerrainMesh(spec, o.design, { centerX: center.x, centerZ: center.z, size });
+  const terrain = createTerrainMesh(
+    spec,
+    o.design,
+    { centerX: center.x, centerZ: center.z, size },
+    o.cuts ?? [],
+  );
   turntable.add(terrain);
   turntable.add(
     scatterGroundDetail({
@@ -2344,10 +2352,19 @@ function mountainSitesPatch(
   const size = m.radius * 4.6;
   // From high over the plain side, so every side's rock shows round the peak (orbit to go round).
   const toward = Math.atan2(-m.x, -m.z);
+  const cuts: RockCut[] = rockLook.cutsMountain
+    ? sites.map(({ p, site }) => ({
+        x: p.x,
+        z: p.z,
+        yaw: Math.atan2(site.front.x, site.front.z),
+        ...FACE_CUT,
+      }))
+    : [];
   return mapPatch(s, {
     design: s.design,
     center: { x: m.x, z: m.z },
     size,
+    cuts,
     camera: [Math.sin(toward) * size * 0.3, size * 0.78, Math.cos(toward) * size * 0.3],
     extra: (_terrain, turntable) => {
       sites.forEach(({ p, site }, i) => {
@@ -2357,8 +2374,19 @@ function mountainSitesPatch(
         const rock = rockLook.build(11 + i);
         const left = mode === 'quarry' ? (quarryStages[i]?.left ?? 1) : (rockStages[i] ?? 1);
         rock.setAmount(left);
-        rock.root.position.set(p.x, Math.min(h(0), h(2.8)) - 0.2, p.z);
+        const rootY = Math.min(h(0), h(2.8)) - 0.2;
+        rock.root.position.set(p.x, rootY, p.z);
         rock.root.rotation.y = yaw;
+        // A look cut into the mountain follows the carved stone, as in the game.
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        rock.fit?.({
+          top: (x, z) =>
+            rockSurfaceHeight(spec, s.design.mountains, p.x + x * cy + z * sy, p.z - x * sy + z * cy) - rootY,
+          bare: (x, z) => terrainHeight(spec, p.x + x * cy + z * sy, p.z - x * sy + z * cy) - rootY,
+          rock: s.design.mountains.rock,
+          rockDark: s.design.mountains.rockDark,
+        });
         turntable.add(rock.root);
         // No Quarry by the untouched rock on the rock page: mining needs one.
         const stage = quarryStages[i];

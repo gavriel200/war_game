@@ -201,7 +201,7 @@ export class WorldView {
       case 'goldDeposit':
         return new GoldView(node, world, this.design.gold);
       case 'mountainRock':
-        return new MountainRockView(node, world, this.design.mountainRock);
+        return new MountainRockView(node, world, this.design.mountainRock, this.design.mountains);
       case 'woodPile':
       case 'stonePile':
       case 'goldPile':

@@ -5,7 +5,7 @@ import { terrainHeight, type TerrainSpec, waterDepthOver } from '../sim/terrain'
 import type { GroundStyle } from './catalog/grounds';
 import type { MountainStyle } from './catalog/mountains';
 import { groundDetailTexture } from './groundTexture';
-import { createMountainRock } from './mountainRock';
+import { createMountainRock, type RockCut } from './mountainRock';
 import { bareAmount, groundColor, mountainAmount, type Relief } from './terrainStyle';
 
 /** Vertices per meter along each axis. */
@@ -31,6 +31,8 @@ export function createTerrainMesh(
   spec: TerrainSpec,
   styles: { ground: GroundStyle; mountains?: MountainStyle },
   patch?: TerrainPatch,
+  /** Holes in the carved mountain rock where things are cut into it (Mountain Face quarries). */
+  cuts: readonly RockCut[] = [],
 ): Mesh {
   const style = styles.ground;
   const snow = styles.mountains?.snow;
@@ -87,6 +89,13 @@ export function createTerrainMesh(
       blocked[i] = style.walkable ? blockedAmount(spec, px, pz) : 0;
     }
   }
+  // Inside a cut, the rock's ground sinks out of sight under what is cut into it (the grassy foot
+  // stays: the Mountain Face draws only its stone).
+  if (cuts.length > 0)
+    for (let i = 0; i < positions.count; i++) {
+      const sink = cutSink(cuts, positions.getX(i), positions.getZ(i));
+      if (sink > 0) positions.setY(i, (heights[i] ?? 0) - sink * Math.min(1, (rock[i] ?? 0) / 0.3));
+    }
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
   geometry.setAttribute('aBare', new BufferAttribute(bare, 1));
   geometry.setAttribute('aRock', new BufferAttribute(rock, 1));
@@ -113,7 +122,7 @@ export function createTerrainMesh(
   if (styles.mountains) {
     const half = size / 2;
     const area = patch ? { minX: cx - half, maxX: cx + half, minZ: cz - half, maxZ: cz + half } : undefined;
-    const rock = createMountainRock(spec, styles.mountains, area);
+    const rock = createMountainRock(spec, styles.mountains, area, cuts);
     if (rock) mesh.add(rock);
   }
   return mesh;
@@ -379,4 +388,24 @@ function applyTerrainShader(
          #endif`,
       );
   };
+}
+
+/**
+ * How far the drawn ground sinks inside a cut (m): out of sight under what is cut into the mountain
+ * there (the Mountain Face draws that ground itself), easing back to nothing at the cut's edges.
+ * Colors and slopes still come from the true heights; walking is unchanged.
+ */
+function cutSink(cuts: readonly RockCut[], x: number, z: number): number {
+  let sink = 0;
+  for (const cut of cuts) {
+    const dx = x - cut.x;
+    const dz = z - cut.z;
+    const c = Math.cos(cut.yaw);
+    const s = Math.sin(cut.yaw);
+    const lx = dx * c - dz * s;
+    const lz = dx * s + dz * c;
+    const edge = Math.min(cut.halfW - Math.abs(lx), lz - cut.back, cut.front - lz);
+    if (edge > 0) sink = Math.max(sink, 2.5 * Math.min(1, edge / 0.8));
+  }
+  return sink;
 }

@@ -2272,8 +2272,8 @@
     },
     "mountainRock": {
       "selected": "granite-hill",
-      "status": "open",
-      "notes": "im not sure - we already had good looking mountains - the big stone was suppose to be done into the mountain\ni do like the side muntain not the big pile but to the side where you have nice stone texture",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -2316,9 +2316,17 @@
           "notes": "needs to be shown when its in the mountain how its built into in nice and beautiful that it looks natural in it\nmake sure you show several in diff mountins parts - that there is nice rules about the need of mountain hight/size/angle/and the side angle where it is",
           "variantNotes": {},
           "resolution": "Rules for where a rock may stand (sim, used when the map is made, tested): in a mountain (ground 2.5 m higher 8 m behind), a real mountain (5 m higher 18 m behind), its foot between flat and a cliff, a flat yard in front for the Quarry, facing into the map. The lab shows rocks round a real mountain on several sides, each at a spot passing the rules, its numbers written by it, at different stages with Quarries in front (orbit to go round)."
+        },
+        {
+          "at": "2027-01-01T15:41:05.993Z",
+          "selected": "granite-hill",
+          "notes": "im not sure - we already had good looking mountains - the big stone was suppose to be done into the mountain\ni do like the side muntain not the big pile but to the side where you have nice stone texture",
+          "variantNotes": {},
+          "resolution": "New option Mountain Face: no pile at all. The mountain itself is the stone: where the rock is, the mountain leaves a patch open and the face draws the same stone there; mined, level shelves are cut back into it (pale floors and cut walls up to the untouched stone), all one surface with the mountain, so nothing sits on it or floats. Shown round a real mountain; orbit close to see the cuts."
         }
       ],
-      "updatedAt": "2027-01-01T15:17:56.421Z"
+      "changeSummary": "New option Mountain Face: no pile at all. The mountain itself is the stone: where the rock is, the mountain leaves a patch open and the face draws the same stone there; mined, level shelves are cut back into it (pale floors and cut walls up to the untouched stone), all one surface with the mountain, so nothing sits on it or floats. Shown round a real mountain; orbit close to see the cuts.",
+      "updatedAt": "2027-01-01T15:41:05.993Z"
     },
     "cart": {
       "selected": "freight-wagon",
@@ -2448,7 +2456,7 @@
     "quarry": {
       "selected": "masons-lodge",
       "status": "open",
-      "notes": "take notes from the mountain big rock and leter we will go back to it",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -2496,9 +2504,16 @@
           "notes": "this one looks better - lets see the mountain rock after edits and then - also need more angels and examples on mountains",
           "variantNotes": {},
           "resolution": "Same mountain scene with the Quarrys own stages, the yard now 8 m out (so it can be placed), with a trodden way up to the face where the cutter and splitter work. Orbit for more angles."
+        },
+        {
+          "at": "2027-01-01T15:41:06.629Z",
+          "selected": "masons-lodge",
+          "notes": "take notes from the mountain big rock and leter we will go back to it",
+          "variantNotes": {},
+          "resolution": "Noted: the Quarry will take the Mountain Face lessons when we go back to it."
         }
       ],
-      "updatedAt": "2027-01-01T15:18:11.472Z"
+      "updatedAt": "2027-01-01T15:41:06.629Z"
     },
     "archer": {
       "selected": "green-hood",
@@ -2652,30 +2667,9 @@
     },
     "topicIcon": {
       "selected": "brass-medallion",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "glyph:hallCellar": "maybe have cube stacked ",
-        "glyph:militia": "like the battel gear options from warcraft here",
-        "glyph:longhouse": "other options please",
-        "glyph:greatLonghouse": "needs be other option nd long ouse II",
-        "glyph:joinery": "maybe stuff like this that allows all buildings to go to level 2 needs something else maybe star or something please think of options",
-        "glyph:carpentry": "same as above",
-        "glyph:masonry": "same",
-        "glyph:stonecraft": "same",
-        "glyph:scaffolding": "other options ",
-        "glyph:masterBuilders": "other options",
-        "glyph:timberLofts": "and more options please",
-        "glyph:generalStores": "cubes stacked something related more options",
-        "glyph:fences": "other options",
-        "glyph:palisades": "other option spike stuff",
-        "glyph:wallWalks": "other icons options",
-        "glyph:gates": "other icons",
-        "glyph:trenches": "other options",
-        "glyph:stakedTrenches": "try to show it on the side better maybe",
-        "glyph:stances": "other options",
-        "glyph:skirmish": "other otions"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2721,10 +2715,38 @@
             "topic:buildersGuild": "looks like spear - needs better something show more options for each to  choose also "
           },
           "resolution": "Recorded: the medallion with the ring. Now each topic offers 4 to 6 pictures to click (Now is todays), with its level, building and effect beside them; notes only if you want. Builders Yard has hammers, bricks and a crane to choose from."
+        },
+        {
+          "at": "2027-01-01T15:41:05.234Z",
+          "selected": "brass-medallion",
+          "notes": "",
+          "variantNotes": {
+            "glyph:hallCellar": "maybe have cube stacked ",
+            "glyph:militia": "like the battel gear options from warcraft here",
+            "glyph:longhouse": "other options please",
+            "glyph:greatLonghouse": "needs be other option nd long ouse II",
+            "glyph:joinery": "maybe stuff like this that allows all buildings to go to level 2 needs something else maybe star or something please think of options",
+            "glyph:carpentry": "same as above",
+            "glyph:masonry": "same",
+            "glyph:stonecraft": "same",
+            "glyph:scaffolding": "other options ",
+            "glyph:masterBuilders": "other options",
+            "glyph:timberLofts": "and more options please",
+            "glyph:generalStores": "cubes stacked something related more options",
+            "glyph:fences": "other options",
+            "glyph:palisades": "other option spike stuff",
+            "glyph:wallWalks": "other icons options",
+            "glyph:gates": "other icons",
+            "glyph:trenches": "other options",
+            "glyph:stakedTrenches": "try to show it on the side better maybe",
+            "glyph:stances": "other options",
+            "glyph:skirmish": "other otions"
+          },
+          "resolution": "Your 22 picked pictures are now the game's. More choices for every topic you flagged: stacked crates and cubes for Store Cellars and General Storage, battle gear and the Warcraft options for Militia, houses and huts for Longhouse (and Great Longhouse, now the same picture with II), level badges, stars and an upgrade arrow for Joinery, Carpentry, Masonry and Stonecraft, ladders and cranes, gates and doors, spikes seen from the side for Staked Trenches, guards and shields for Stances, daggers and arrows for Skirmish."
         }
       ],
-      "changeSummary": "Recorded: the medallion with the ring. Now each topic offers 4 to 6 pictures to click (Now is todays), with its level, building and effect beside them; notes only if you want. Builders Yard has hammers, bricks and a crane to choose from.",
-      "updatedAt": "2027-01-01T15:30:49.188Z",
+      "changeSummary": "Your 22 picked pictures are now the game's. More choices for every topic you flagged: stacked crates and cubes for Store Cellars and General Storage, battle gear and the Warcraft options for Militia, houses and huts for Longhouse (and Great Longhouse, now the same picture with II), level badges, stars and an upgrade arrow for Joinery, Carpentry, Masonry and Stonecraft, ladders and cranes, gates and doors, spikes seen from the side for Staked Trenches, guards and shields for Stances, daggers and arrows for Skirmish.",
+      "updatedAt": "2027-01-01T15:41:05.234Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2789,5 +2811,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T15:30:49.709Z"
+  "updatedAt": "2027-01-01T15:41:06.631Z"
 }

@@ -13,6 +13,17 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's lab notes of 2027-01-01 (third round)
+
+- [x] Topic Icons: the 22 picked pictures are in the game; more choices for the 20 flagged topics
+      (stacked crates for stores, level badges and stars for the building-level topics, spikes
+      from the side, gates, ladders and cranes…); Longhouse I / Great Longhouse II share one
+      picture
+- [x] Mountain Rock: "done into the mountain", no pile: new Mountain Face cut into the
+      mountain's own stone (the mountain leaves the cut open, terraces as worked)
+- [ ] Quarry: take the Mountain Face's lessons back to the Quarry later (user: "later we will go
+      back to it")
+
 ## Now: the user's lab notes and answers of 2027-01-01 (second round)
 
 Lab:

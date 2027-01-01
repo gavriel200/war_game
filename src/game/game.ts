@@ -154,6 +154,9 @@ import {
   QUALITY_SETTINGS,
 } from './graphicsQuality';
 import { loadSettings, PAN_SPEED_FACTOR, type PlayerSettings, saveSettings } from '../ui/settings';
+import { FACE_CUT } from '../render/catalog/mountainRocks';
+import type { RockCut } from '../render/mountainRock';
+import { rockFront } from '../sim/quarry';
 
 /** Where the player's banner choice is remembered (this browser). */
 const FPS_KEY = 'war-game.fps';
@@ -596,7 +599,16 @@ export class Game {
     );
     const canvas = this.ctx.renderer.domElement;
 
-    const terrainMesh = createTerrainMesh(this.world.terrain, design);
+    // A Mountain Face is cut into the mountain: its rock leaves the cut open for it.
+    const cuts: RockCut[] = design.mountainRock.cutsMountain
+      ? [...this.world.nodes.values()]
+          .filter((n) => n.kind === 'mountainRock')
+          .map((n) => {
+            const f = rockFront(this.world, n);
+            return { x: n.pos.x, z: n.pos.z, yaw: Math.atan2(f.x, f.z), ...FACE_CUT };
+          })
+      : [];
+    const terrainMesh = createTerrainMesh(this.world.terrain, design, undefined, cuts);
     this.terrainMesh = terrainMesh;
     this.water = this.world.terrain.river ? new WaterView(this.world.terrain, design.water) : null;
     this.decorations = createDecorations(this.world, design);

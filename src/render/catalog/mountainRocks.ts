@@ -6,20 +6,60 @@
  * quarry cuts into it in four stages (whole, a first bench, deep benches with a hoist, a stub), cut
  * blocks and chips piling up at its foot as it goes. Quarried from the front (+z).
  */
-import { CylinderGeometry, DodecahedronGeometry, Group, IcosahedronGeometry, type Object3D } from 'three';
+import {
+  BufferGeometry,
+  Color,
+  CylinderGeometry,
+  DodecahedronGeometry,
+  Float32BufferAttribute,
+  Group,
+  IcosahedronGeometry,
+  Mesh,
+  type Object3D,
+  Vector3,
+} from 'three';
+import { PAINTED_FLAT } from '../models/geometryKit';
 import { createRng, rngFloat, rngRange, type Rng } from '../../sim/core/rng';
 import { displace } from '../models/geometryKit';
 import { Kit, TIMBER, TIMBER_DARK, TIMBER_FRESH } from './levelKit';
 import type { VariantMeta } from './types';
 
+/** The ground's height under a model, in its own frame: (x, z) → y, relative to its root. */
+export type GroundAt = (x: number, z: number) => number;
+
 export interface MountainRockModel {
   root: Object3D;
   /** What is left of it (1 whole … 0 gone): the quarry shows that far along. */
   setAmount(left: number): void;
+  /**
+   * For a look cut into the mountain itself (Mountain Face): the stone's top and the bare ground
+   * under it, in its own frame, and the mountain's rock colours. Called once placed; without it
+   * the ground is taken as flat.
+   */
+  fit?(ground: FaceGround): void;
 }
+
+/** What a look cut into the mountain needs to know of it. */
+export interface FaceGround {
+  /** The top of the visible stone (or the ground where there is none). */
+  readonly top: GroundAt;
+  /** The ground itself (the smooth height field). */
+  readonly bare: GroundAt;
+  /** The mountain's rock colours, so the cut's untouched stone matches the rest. */
+  readonly rock: number;
+  readonly rockDark: number;
+}
+
+/**
+ * Where a Mountain Face is cut into the mountain, in its own frame (its front, downhill, toward
+ * +z): the mountain's carved rock leaves this open and the face draws the stone there.
+ */
+export const FACE_CUT = { halfW: 3.2, back: -5.4, front: 2.0 } as const;
 
 export interface MountainRockVariant extends VariantMeta {
   build(seed: number): MountainRockModel;
+  /** Cut into the mountain: the terrain and its carved rock leave FACE_CUT open for it. */
+  cutsMountain?: boolean;
   /** How many looks it goes through as it is mined (4 unless said). */
   stages?: number;
 }
@@ -431,7 +471,198 @@ function layeredMesa(seed: number): MountainRockModel {
   return staged([stage(0), stage(1), stage(2), stage(3)]);
 }
 
+/** How many looks the Mountain Face goes through as it is mined. */
+const FACE_STAGES = 7;
+
+/**
+ * Mountain Face (lab note, 2027-01-01: "we already had good-looking mountains; the big stone was
+ * supposed to be done into the mountain… I like the side of the mountain with the nice stone
+ * texture, not the big pile"): no pile at all. The mountain itself is the stone: over FACE_CUT
+ * (which the mountain's own rock leaves open) the face draws the mountain's stone surface in its
+ * colours; as it is worked, shelves are cut back into that surface one after another, each a
+ * level pale floor with a pale cut wall up to the untouched stone behind and cut cheeks at its
+ * ends, all part of one surface, so nothing stands on the mountain or floats. Cut blocks and
+ * chips lie at the foot.
+ */
+function mountainFace(seed: number): MountainRockModel {
+  const root = new Group();
+  let ground: FaceGround = { top: () => 0, bare: () => 0, rock: 0x8f8a80, rockDark: 0x6f6a62 };
+  let left = 1;
+  let shown = -1;
+  let part: Object3D | null = null;
+  const draw = (): void => {
+    const stage = left <= 0 ? FACE_STAGES : Math.min(FACE_STAGES - 1, Math.floor((1 - left) * FACE_STAGES));
+    if (stage === shown && part) return;
+    shown = stage;
+    if (part) {
+      root.remove(part);
+      part.traverse((o) => (o as Mesh).geometry?.dispose());
+    }
+    const group = new Group();
+    group.add(faceSurface(ground, Math.min(5, stage), seed));
+    const k = new Kit();
+    const rng = createRng(seed * 31 + 5);
+    const t = stage / FACE_STAGES;
+    if (stage === 0) {
+      // Marked for cutting: a chalk line and a row of wedge holes across the foot of the stone.
+      for (let i = 0; i < 9; i++) {
+        const x = -2 + i * 0.5;
+        k.box(0.5, 0.02, 0.04, 0xf2efe6, x, ground.top(x, 0.9) + 0.04, 0.9);
+        if (i % 2 === 0) k.box(0.06, 0.06, 0.04, 0x4a463f, x, ground.top(x, 0.7) + 0.06, 0.7);
+      }
+    }
+    // Cut blocks and chips at the foot, on the ground there.
+    const blocks = Math.round(Math.min(1, t * 2) * 4);
+    for (let i = 0; i < blocks; i++) {
+      const x = -1.6 + i * 0.9;
+      const z = 2.6 + (i % 2) * 0.3;
+      k.box(0.6, 0.4, 0.45, i % 2 ? CUT : CUT_EDGE, x, ground.top(x, z) + 0.2, z, [
+        0,
+        rngRange(rng, -0.2, 0.2),
+        0,
+      ]);
+    }
+    for (let i = 0; i < 8 + stage * 3; i++) {
+      const x = rngRange(rng, -2.4, 2.4);
+      const z = rngRange(rng, 1.6, 3.2);
+      k.add(
+        new DodecahedronGeometry(rngRange(rng, 0.06, 0.15), 0),
+        i % 3 ? 0x9e9a90 : CUT,
+        [x, ground.top(x, z) + 0.04, z],
+        [i, i * 2, 0],
+        0.1,
+      );
+    }
+    group.add(k.mesh());
+    part = group;
+    root.add(part);
+  };
+  draw();
+  return {
+    root,
+    setAmount(l) {
+      left = l;
+      draw();
+    },
+    fit(g) {
+      ground = g;
+      shown = -1;
+      draw();
+    },
+  };
+}
+
+const faceColor = new Color();
+
+/**
+ * The stone over FACE_CUT (a little past it, under the mountain's own rock at the edge) as one
+ * flat-shaded surface on a fine grid: the untouched stone at its height in the mountain's
+ * colours, and `shelves` level floors cut back into it from the front, each as wide as it is
+ * deep into the hill allows. Where there is no stone (the grassy foot), nothing is drawn.
+ */
+function faceSurface(g: FaceGround, shelves: number, seed: number): Mesh {
+  // Coarse enough to read like the mountain's own big facets, fine enough for the shelves.
+  const step = 0.45;
+  const grow = 0.6;
+  const x0 = -FACE_CUT.halfW - grow;
+  const z0 = FACE_CUT.back - grow;
+  const nx = Math.ceil((2 * (FACE_CUT.halfW + grow)) / step);
+  const nz = Math.ceil((FACE_CUT.front - FACE_CUT.back + 2 * grow) / step);
+  // Shelf floors: band i from zf - depth to zf, its floor just under the stone at its front.
+  const bands = Array.from({ length: shelves }, (_, i) => {
+    const zf = 1.1 - i * 1.15;
+    const w = 4.6 - i * 0.5;
+    return { zf, zb: zf - 1.15, w, floor: g.top(0, zf) - 0.08 };
+  });
+  const height = (x: number, z: number): { y: number; cut: boolean; stone: boolean } => {
+    const natural = g.top(x, z);
+    const stone = natural - g.bare(x, z) > 0.02;
+    for (const b of bands)
+      if (z <= b.zf && z > b.zb && Math.abs(x) <= b.w / 2 && natural > b.floor + 0.02)
+        return { y: b.floor, cut: true, stone };
+    return { y: natural, cut: false, stone };
+  };
+  const grid: { y: number; cut: boolean; stone: boolean }[] = [];
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) grid.push(height(x0 + i * step, z0 + j * step));
+  const pos: number[] = [];
+  const col: number[] = [];
+  const a = new Vector3();
+  const b = new Vector3();
+  const c = new Vector3();
+  const n = new Vector3();
+  const tri = (p: [number, number][], v: { y: number; cut: boolean; stone: boolean }[]): void => {
+    if (!v.some((q) => q.stone || q.cut)) return;
+    const [pa, pb, pc] = p;
+    const [va, vb, vc] = v;
+    if (!pa || !pb || !pc || !va || !vb || !vc) return;
+    a.set(pa[0], va.y, pa[1]);
+    b.set(pb[0], vb.y, pb[1]);
+    c.set(pc[0], vc.y, pc[1]);
+    n.subVectors(b, a).cross(c.clone().sub(a)).normalize();
+    const cut = va.cut || vb.cut || vc.cut;
+    const h = hash2(Math.floor((a.x + b.x + c.x) * 3), Math.floor((a.z + b.z + c.z) * 3), seed);
+    if (cut)
+      faceColor.setHex(Math.abs(n.y) > 0.8 ? (h > 0.5 ? 0xaca698 : 0xb3ad9f) : h > 0.5 ? CUT : 0xc6c0b3);
+    else faceColor.setHex(g.rock).lerp(new Color(g.rockDark), h * 0.5 + (1 - Math.abs(n.y)) * 0.4);
+    for (const p of [a, b, c]) {
+      pos.push(p.x, p.y, p.z);
+      col.push(faceColor.r, faceColor.g, faceColor.b);
+    }
+  };
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const xa = x0 + i * step;
+      const za = z0 + j * step;
+      const q00 = grid[j * (nx + 1) + i];
+      const q10 = grid[j * (nx + 1) + i + 1];
+      const q01 = grid[(j + 1) * (nx + 1) + i];
+      const q11 = grid[(j + 1) * (nx + 1) + i + 1];
+      if (!q00 || !q10 || !q01 || !q11) continue;
+      // Counter-clockwise from above.
+      tri(
+        [
+          [xa, za],
+          [xa, za + step],
+          [xa + step, za],
+        ],
+        [q00, q01, q10],
+      );
+      tri(
+        [
+          [xa + step, za],
+          [xa, za + step],
+          [xa + step, za + step],
+        ],
+        [q10, q01, q11],
+      );
+    }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const mesh = new Mesh(geo, PAINTED_FLAT);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** 0–1 from a cell and a seed (visual only). */
+function hash2(x: number, z: number, seed: number): number {
+  const h = Math.imul(x * 374761393 + z * 668265263 + seed * 1442695041, 1274126177) >>> 0;
+  return (h % 1000) / 1000;
+}
+
 export const MOUNTAIN_ROCK_VARIANTS: readonly MountainRockVariant[] = [
+  {
+    id: 'mountain-face',
+    name: 'Mountain Face',
+    description:
+      'Round 3 (your note: the stone done into the mountain, with its stone texture, no big pile): no pile at all. The mountain itself is the stone: where the rock is, the mountain leaves a patch open and this look draws the same stone there. Mined, level shelves are cut back into it one after another, pale floors and pale cut walls up to the untouched stone, all one surface with the mountain, so nothing sits on it or floats. Cut blocks and chips lie at the foot, where the Quarry stands.',
+    round: 3,
+    stages: FACE_STAGES,
+    cutsMountain: true,
+    build: mountainFace,
+  },
   {
     id: 'granite-hill',
     name: 'Granite Hill',
