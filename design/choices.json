@@ -1509,7 +1509,7 @@
     },
     "baseFlag": {
       "selected": "chevron-banner",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1583,12 +1583,11 @@
           "resolution": "16 more symbols: lion, eagle, fleur-de-lis, boar, stag, wolf, dragon, bear, horse, raven, griffin, unicorn, rose, wheat sheaf, oak leaf, acorn (also on the New Game page)."
         }
       ],
-      "changeSummary": "16 more symbols: lion, eagle, fleur-de-lis, boar, stag, wolf, dragon, bear, horse, raven, griffin, unicorn, rose, wheat sheaf, oak leaf, acorn (also on the New Game page).",
-      "updatedAt": "2027-01-01T13:54:00.082Z"
+      "updatedAt": "2027-01-01T14:33:11.587Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -1634,8 +1633,7 @@
           "resolution": "On the fist the hawk stands with its feet on the glove, facing in across the forearm."
         }
       ],
-      "changeSummary": "On the fist the hawk stands with its feet on the glove, facing in across the forearm.",
-      "updatedAt": "2027-01-01T13:54:00.764Z"
+      "updatedAt": "2027-01-01T14:27:37.867Z"
     },
     "wallwright": {
       "selected": "proving-ground",
@@ -2274,8 +2272,8 @@
     },
     "mountainRock": {
       "selected": "granite-hill",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "needs to be shown when its in the mountain how its built into in nice and beautiful that it looks natural in it\nmake sure you show several in diff mountins parts - that there is nice rules about the need of mountain hight/size/angle/and the side angle where it is",
       "variantNotes": {},
       "history": [
         {
@@ -2313,8 +2311,7 @@
           "resolution": "Granite Hill reworked with the quarry logic: faces downhill, sunk into the slope from its front, rounded tors instead of pale-topped pillars, cut steps in the mountains stone, no hoist or block yard of its own (the Quarry brings those)."
         }
       ],
-      "updatedAt": "2027-01-01T13:54:03.266Z",
-      "changeSummary": "Granite Hill reworked with the quarry logic: faces downhill, sunk into the slope from its front, rounded tors instead of pale-topped pillars, cut steps in the mountains stone, no hoist or block yard of its own (the Quarry brings those)."
+      "updatedAt": "2027-01-01T14:29:47.794Z"
     },
     "cart": {
       "selected": "freight-wagon",
@@ -2443,8 +2440,8 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "this one looks better - lets see the mountain rock after edits and then - also need more angels and examples on mountains",
       "variantNotes": {},
       "history": [
         {
@@ -2487,13 +2484,12 @@
           "resolution": "New logic: the stone decides the quarry. The Mountain Rock faces downhill out of the mountain, set on the ground at its front so its back sinks into the slope, and carries its own cut steps (the mountains stone colour, rough rock at their ends) as it is mined; its pillars and its own hoist and blocks are gone. A Quarry now always stands in front of the rocks face, facing it (placing snaps there), and brings no rock of its own: yard, lodge, sheerlegs, stock and the men at the face. Checked from four sides."
         }
       ],
-      "changeSummary": "New logic: the stone decides the quarry. The Mountain Rock faces downhill out of the mountain, set on the ground at its front so its back sinks into the slope, and carries its own cut steps (the mountains stone colour, rough rock at their ends) as it is mined; its pillars and its own hoist and blocks are gone. A Quarry now always stands in front of the rocks face, facing it (placing snaps there), and brings no rock of its own: yard, lodge, sheerlegs, stock and the men at the face. Checked from four sides.",
-      "updatedAt": "2027-01-01T13:54:02.014Z"
+      "updatedAt": "2027-01-01T14:29:15.529Z"
     },
     "archer": {
       "selected": "green-hood",
-      "status": "review",
-      "notes": "",
+      "status": "open",
+      "notes": "still something there goes behind the back - please again create screen shots checking it frame by frame see where it goes wrong",
       "variantNotes": {},
       "history": [
         {
@@ -2529,8 +2525,7 @@
           "resolution": "The draw hand comes round the front of the body from the quiver to the string and back down to rest; it no longer passes behind the back or through the body (checked from above, behind and the sides)."
         }
       ],
-      "changeSummary": "The draw hand comes round the front of the body from the quiver to the string and back down to rest; it no longer passes behind the back or through the body (checked from above, behind and the sides).",
-      "updatedAt": "2027-01-01T13:54:01.397Z"
+      "updatedAt": "2027-01-01T14:30:21.300Z"
     },
     "bannerBearer": {
       "selected": "square-banner",
@@ -2636,9 +2631,11 @@
     },
     "topicIcon": {
       "selected": null,
-      "status": "review",
-      "notes": "",
-      "variantNotes": {},
+      "status": "open",
+      "notes": "ok we have chosen the progress on icon and the cyrcle - so its good - i do need to see more options for each icon so i chose from there and not just icon per stuff and i need to write all the notes myself",
+      "variantNotes": {
+        "topic:buildersGuild": "looks like spear - needs better something show more options for each to  choose also "
+      },
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2678,7 +2675,7 @@
         }
       ],
       "changeSummary": "Each topic now shows its level, where it is studied and what it does beside its icons. New icons from your notes: horseshoe (Wrangling), target (Throwers), sword and shield (Militia), just a pickaxe (Quarrying), a hand truck for the Workers Guild (the anvil kept for metals), a trowel (Builders Yard), a wood axe (Sharp Axes), a boot (Swift Feet), a drawn sledge (Sledges), a simple wheel (Wheeled Carts), a drawn winding road (roads). Improvements reuse the icon with I, II, III: boots, picks, sledges, roads, horseshoe.",
-      "updatedAt": "2027-01-01T13:53:59.457Z",
+      "updatedAt": "2027-01-01T14:32:19.899Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2696,7 +2693,7 @@
     },
     "studyDisplay": {
       "selected": "marks-and-button",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2717,9 +2714,8 @@
           "resolution": "Three options for showing what is ready, on your pick (the At Work button): Button with Ready (a ready count that glows, a Ready group first: learnt, trained and waiting for orders, built, idle workers); plus short notices as things finish; or plus gold Done / Waiting / Idle marks over the building until you look."
         }
       ],
-      "changeSummary": "Three options for showing what is ready, on your pick (the At Work button): Button with Ready (a ready count that glows, a Ready group first: learnt, trained and waiting for orders, built, idle workers); plus short notices as things finish; or plus gold Done / Waiting / Idle marks over the building until you look.",
-      "updatedAt": "2027-01-01T13:54:02.632Z"
+      "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T13:54:03.267Z"
+  "updatedAt": "2027-01-01T14:33:12.156Z"
 }
