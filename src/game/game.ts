@@ -130,6 +130,7 @@ import {
   type ChargeStyle,
   SYMBOL_PLACES,
   FLAG_SYMBOLS,
+  FLAG_PATTERNS,
   FLAG_VARIANTS,
   type FlagSymbol,
   type FlagVariant,
@@ -2038,6 +2039,7 @@ export class Game {
       tint: arms.symbolTint ?? undefined,
       place: SYMBOL_PLACES.find((p) => p.id === arms.symbolPlace)?.id ?? 'own',
       scale: arms.symbolSize,
+      pattern: arms.pattern,
     };
   }
 
@@ -2073,6 +2075,12 @@ export class Game {
               ? bannerPicture(flag, arms.color, 'own', { tint: arms.symbolTint ?? undefined })
               : ''
             : symbolPicture(s.id, arms.color, arms.symbolTint ?? undefined),
+      })),
+      // Each pattern pictured on this banner, with no symbol so the field reads.
+      patterns: [{ id: 'own', name: "The banner's own" }, ...FLAG_PATTERNS].map((f) => ({
+        id: f.id,
+        name: f.name,
+        icon: flag ? bannerPicture(flag, arms.color, 'none', { pattern: f.id }) : '',
       })),
       places: SYMBOL_PLACES,
       preview: flag ? bannerPicture(flag, arms.color, symbol, this.chargeStyle(arms)) : '',

@@ -12,7 +12,9 @@ export interface PlayerArms {
   readonly flag: string;
   /** Team color, 0xRRGGBB (one of TEAM_COLORS). */
   readonly color: number;
-  /** A flag symbol id ('own' = the banner's own). */
+  /** The field's pattern (a flag pattern id, 'own' = the banner's own). */
+  readonly pattern: string;
+  /** A flag symbol id ('own' = the banner's own, 'none' = no symbol). */
   readonly symbol: string;
   /** The symbol's tincture, 0xRRGGBB, or null = gold (dark on light cloth). */
   readonly symbolTint: number | null;
@@ -57,6 +59,7 @@ export const TEAM_COLORS: readonly { value: number; name: string }[] = [
 export const DEFAULT_ARMS: PlayerArms = {
   flag: '',
   color: 0x3a6fd8,
+  pattern: 'own',
   symbol: 'own',
   symbolTint: null,
   symbolPlace: 'own',
@@ -82,6 +85,7 @@ export function parseArms(raw: string | null, oldBanner: string | null = null): 
   return {
     flag: typeof d['flag'] === 'string' ? d['flag'] : DEFAULT_ARMS.flag,
     color,
+    pattern: typeof d['pattern'] === 'string' ? d['pattern'] : DEFAULT_ARMS.pattern,
     symbol: typeof d['symbol'] === 'string' ? d['symbol'] : DEFAULT_ARMS.symbol,
     symbolTint: SYMBOL_TINTS.find((t) => t.value === d['symbolTint'])?.value ?? DEFAULT_ARMS.symbolTint,
     symbolPlace: typeof d['symbolPlace'] === 'string' ? d['symbolPlace'] : DEFAULT_ARMS.symbolPlace,

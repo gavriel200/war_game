@@ -35,8 +35,14 @@ export interface CategoryChoice {
   status: ChoiceStatus;
   /** Current (not yet handled) overall notes. */
   notes: string;
-  /** Current (not yet handled) notes per variant id. */
+  /** Current (not yet handled) notes per variant id (or per item key on a picks page). */
   variantNotes: Record<string, string>;
+  /**
+   * A picks page's choice per item (lab note, 2026-12-31: "a whole page where you show all the
+   * options for each thing and I choose for each"): item key → option id, e.g. `topic:sharpAxes`
+   * → `wax-seal`, or `symbol:moon` → `no` (not offered to players).
+   */
+  itemPicks?: Record<string, string>;
   /** Shown while status is 'review': what changed. */
   changeSummary?: string;
   /** Handled feedback, oldest first. */
@@ -109,6 +115,7 @@ export function parseChoices(raw: unknown): DesignChoices {
     };
     if (typeof value['changeSummary'] === 'string') choice.changeSummary = value['changeSummary'];
     if (typeof value['updatedAt'] === 'string') choice.updatedAt = value['updatedAt'];
+    if (isRecord(value['itemPicks'])) choice.itemPicks = stringRecord(value['itemPicks']);
     result.categories[key as CatalogCategory] = choice;
   }
   return result;

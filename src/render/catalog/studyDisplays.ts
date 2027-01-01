@@ -13,6 +13,13 @@ export interface StudyDisplayVariant extends VariantMeta {
   readonly marks: boolean;
   /** A small "Now studying" list on the left, under the goals. */
   readonly ledger: boolean;
+  /**
+   * Round 2 (lab note, 2026-12-31: "above the building like 2, maybe also a loading line, but
+   * when out of view a place where you could see all the current studying, maybe also the builds
+   * and recruits going on"): the marks get a progress line, and everything going on is listed in
+   * one place: a ledger on the left, a top-bar button, markers at the screen's edge, or a tray.
+   */
+  readonly list?: 'ledger' | 'button' | 'edges' | 'tray';
 }
 
 export const STUDY_DISPLAY_VARIANTS: readonly StudyDisplayVariant[] = [
@@ -54,5 +61,49 @@ export const STUDY_DISPLAY_VARIANTS: readonly StudyDisplayVariant[] = [
     strip: true,
     marks: true,
     ledger: false,
+  },
+  {
+    id: 'marks-and-ledger',
+    name: 'Marks and "At Work" Ledger',
+    description:
+      'Over each building its icon with a progress line and the time left; on the left under the goals, an "At work" list of everything going on: Studying, Building, Training, each row with where, who, a progress line and the time left. Click a row to fly there.',
+    round: 2,
+    strip: false,
+    marks: true,
+    ledger: false,
+    list: 'ledger',
+  },
+  {
+    id: 'marks-and-button',
+    name: 'Marks and "At Work" Button',
+    description:
+      'The marks with progress lines over the buildings; in the top bar a button "⚒ 5 at work" (and how many are paused). Click it and the same grouped list drops down; closed, it takes no room.',
+    round: 2,
+    strip: false,
+    marks: true,
+    ledger: false,
+    list: 'button',
+  },
+  {
+    id: 'marks-and-edges',
+    name: 'Marks and Edge Markers',
+    description:
+      'The marks with progress lines over the buildings in view; work out of view shows as a small marker at the screen’s edge: its icon, an arrow toward it and the time left. Click one to fly there. Nothing else on the screen.',
+    round: 2,
+    strip: false,
+    marks: true,
+    ledger: false,
+    list: 'edges',
+  },
+  {
+    id: 'marks-and-tray',
+    name: 'Marks and Work Tray',
+    description:
+      'The marks with progress lines over the buildings; a slim tray above the bottom dock with a chip for everything going on (studies, buildings, training): icon, name, a progress line and the time left.',
+    round: 2,
+    strip: false,
+    marks: true,
+    ledger: false,
+    list: 'tray',
   },
 ];

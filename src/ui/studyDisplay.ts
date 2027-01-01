@@ -7,8 +7,10 @@
 import { topicIconSvg, type TopicIconVariant } from '../render/catalog/topicIcons';
 import type { TechBranch, TechId } from '../sim/tech';
 
-/** One topic being studied. */
+/** One thing going on: a topic studied, a building going up, or people in training. */
 export interface StudyItem {
+  /** What it is (default: a study). */
+  readonly kind?: 'study' | 'build' | 'train';
   readonly tech: TechId;
   readonly branch: TechBranch;
   readonly name: string;
@@ -28,7 +30,19 @@ export function timeLeft(item: StudyItem): string {
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** A brass medallion with a glyph for building sites (a hammer) and training (a helmed head). */
+function workIcon(kind: 'build' | 'train', progress: number): string {
+  const glyph =
+    kind === 'build'
+      ? '<path d="M22 40l14-14 4 4-14 14zM34 20l10-4 6 6-4 10-6-6-4 2z" fill="#f4e8c8"/>'
+      : '<path d="M32 16c-8 0-13 6-13 14v6h26v-6c0-8-5-14-13-14zM21 38h22l-3 10H24z" fill="#f4e8c8"/><rect x="30" y="12" width="4" height="8" fill="#f4e8c8"/>';
+  const r = 30.5;
+  const len = 2 * Math.PI * r;
+  return `<svg class="topic-icon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="${kind === 'build' ? '#7a5a36' : '#5c4a6e'}" stroke="#d4b061" stroke-width="4"/>${glyph}<circle cx="32" cy="32" r="${r}" fill="none" stroke="#ffd76a" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="${(len * Math.max(0, Math.min(1, progress))).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`;
+}
+
 function icon(look: TopicIconVariant, item: StudyItem): string {
+  if (item.kind === 'build' || item.kind === 'train') return workIcon(item.kind, item.progress);
   return topicIconSvg(
     look,
     item.tech,
@@ -59,7 +73,80 @@ export function studyLedgerHtml(look: TopicIconVariant, items: readonly StudyIte
   return `<div class="study-ledger frame"><div class="study-ledger-head">Now studying</div>${rows}</div>`;
 }
 
-/** The mark over a building studying `item`. */
-export function studyMarkHtml(look: TopicIconVariant, item: StudyItem): string {
-  return `<div class="study-mark${item.secondsLeft === null ? ' paused' : ''}">${icon(look, item)}<span>${timeLeft(item)}</span></div>`;
+/** A thin progress line (lab note, 2026-12-31: "maybe have also like a loading line"). */
+function line(item: StudyItem): string {
+  return `<i class="study-line"><b style="width:${Math.round(Math.max(0, Math.min(1, item.progress)) * 100)}%"></b></i>`;
+}
+
+/** The mark over a building studying `item`: its icon, a progress line and the time left. */
+export function studyMarkHtml(look: TopicIconVariant, item: StudyItem, withLine = false): string {
+  return `<div class="study-mark${item.secondsLeft === null ? ' paused' : ''}">${icon(look, item)}${withLine ? line(item) : ''}<span>${timeLeft(item)}</span></div>`;
+}
+
+const GROUPS: readonly { kind: 'study' | 'build' | 'train'; title: string }[] = [
+  { kind: 'study', title: 'Studying' },
+  { kind: 'build', title: 'Building' },
+  { kind: 'train', title: 'Training' },
+];
+
+/** One row of the list of everything going on. */
+function workRow(look: TopicIconVariant, it: StudyItem, i: number): string {
+  const who =
+    (it.kind ?? 'study') === 'study'
+      ? it.learners === 0
+        ? 'no learners'
+        : `${it.learners} learner${it.learners === 1 ? '' : 's'}`
+      : it.kind === 'build'
+        ? `${it.learners} builder${it.learners === 1 ? '' : 's'}`
+        : `${it.learners} in line`;
+  return `<button class="study-row${it.secondsLeft === null ? ' paused' : ''}" data-study="${i}">${icon(look, it)}<span class="study-row-text"><b>${it.name}</b><small>${it.where} · ${who}</small>${line(it)}</span><em>${timeLeft(it)}</em></button>`;
+}
+
+/** Everything going on, grouped (studies, buildings going up, training), each row flies there. */
+export function workListHtml(look: TopicIconVariant, items: readonly StudyItem[]): string {
+  return GROUPS.map((g) => {
+    const rows = items.map((it, i) => ((it.kind ?? 'study') === g.kind ? workRow(look, it, i) : '')).join('');
+    return rows ? `<div class="work-group">${g.title}</div>${rows}` : '';
+  }).join('');
+}
+
+/** The "At work" ledger on the left (lab note: "a place where you could see all the current…"). */
+export function workLedgerHtml(look: TopicIconVariant, items: readonly StudyItem[]): string {
+  return `<div class="study-ledger work-ledger frame"><div class="study-ledger-head">At work</div>${workListHtml(look, items)}</div>`;
+}
+
+/** A top-bar button with the count; open, the same list hangs under it. */
+export function workButtonHtml(look: TopicIconVariant, items: readonly StudyItem[], open: boolean): string {
+  const going = items.filter((i) => i.secondsLeft !== null).length;
+  return `<div class="work-button"><button class="work-toggle${open ? ' on' : ''}">⚒ ${items.length} at work${going < items.length ? ` · ${items.length - going} paused` : ''}</button>${
+    open ? `<div class="work-drop frame">${workListHtml(look, items)}</div>` : ''
+  }</div>`;
+}
+
+/** A slim tray of chips above the bottom dock, one per thing going on. */
+export function workTrayHtml(look: TopicIconVariant, items: readonly StudyItem[]): string {
+  return `<div class="work-tray">${items
+    .map(
+      (it, i) =>
+        `<button class="study-chip${it.secondsLeft === null ? ' paused' : ''}" data-study="${i}" title="${it.name} at the ${it.where}">${icon(look, it)}<span><b>${it.name}</b>${line(it)}<small>${timeLeft(it)}</small></span></button>`,
+    )
+    .join('')}</div>`;
+}
+
+/**
+ * A marker at the screen's edge for work out of view: its icon, an arrow toward it and the time
+ * left, at `x`, `y` (% of the screen) pointing `angle` (rad, 0 = right).
+ */
+export function workEdgeHtml(
+  look: TopicIconVariant,
+  it: StudyItem,
+  x: number,
+  y: number,
+  angle: number,
+): string {
+  // The arrow just outside the icon, on the side toward the work.
+  const dx = Math.cos(angle) * 25;
+  // Below the icon is its time: an arrow pointing down goes under that.
+  const dy = Math.sin(angle) * 25 + (Math.sin(angle) > 0.5 ? 16 : 0);
+  return `<div class="work-edge${it.secondsLeft === null ? ' paused' : ''}" style="left:${x}%;top:${y}%">${icon(look, it)}<i class="work-arrow" style="left:calc(50% + ${dx.toFixed(1)}px);top:${(16 + dy).toFixed(1)}px;transform:translate(-50%, -50%) rotate(${angle}rad)"></i><span>${timeLeft(it)}</span></div>`;
 }

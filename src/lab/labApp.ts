@@ -39,6 +39,9 @@ import {
   type WorkerPoseMode,
 } from './previews';
 
+/** Categories chosen item by item on a picks page (picks.html, lab notes of 2026-12-31). */
+const PICK_PAGES: ReadonlySet<string> = new Set(['topicIcon', 'baseFlag']);
+
 const UP = new Vector3(0, 1, 0);
 
 const TEAM_COLORS: readonly { name: string; value: number }[] = [
@@ -438,6 +441,7 @@ export class LabApp {
         <div>
           <h1>${info.label} <span class="media-tag" title="What the cards show">${MEDIA_LABEL[info.media ?? 'model']}</span> ${closed ? '<span class="closed-tag">Closed</span>' : ''}</h1>
           <p>${info.description}</p>
+          ${PICK_PAGES.has(this.category) ? `<a class="pick-page" href="/picks.html?set=${this.category}">Open the page of every option, item by item →</a>` : ''}
         </div>
         <div class="toolbar">${this.toolbarHtml()}</div>
       </section>

@@ -53,6 +53,8 @@ export interface ArmsMenu {
   readonly flags: readonly { id: string; name: string }[];
   /** Symbols with an icon (data URL) on the chosen color. */
   readonly symbols: readonly { id: string; name: string; icon: string }[];
+  /** Field patterns, each pictured on the chosen banner (data URL). */
+  readonly patterns: readonly { id: string; name: string; icon: string }[];
   /** Where the symbol can sit on the banner. */
   readonly places: readonly { id: string; name: string }[];
   /** The chosen banner laid flat (data URL; '' if it has no cloth). */
@@ -178,6 +180,9 @@ export class GameMenu {
         break;
       case 'armsflag':
         s.arms = this.events.armsMenu({ ...s.arms.arms, flag: value ?? '' });
+        break;
+      case 'armspat':
+        s.arms = this.events.armsMenu({ ...s.arms.arms, pattern: value ?? 'own' });
         break;
       case 'armssym':
         s.arms = this.events.armsMenu({ ...s.arms.arms, symbol: value ?? 'own' });
@@ -326,7 +331,15 @@ function newGameHtml(m: ArmsMenu, raids: RaidChoice): string {
     .map(
       (s) =>
         `<button class="gm-symbol ${s.id === a.symbol ? 'on' : ''}" data-gm="armssym:${s.id}" title="${s.name}">${
-          s.icon ? `<img src="${s.icon}" alt="">` : '<span>—</span>'
+          s.icon ? `<img src="${s.icon}" alt="">` : '<span class="gm-none">None</span>'
+        }</button>`,
+    )
+    .join('');
+  const patterns = m.patterns
+    .map(
+      (p) =>
+        `<button class="gm-symbol gm-pattern ${p.id === a.pattern ? 'on' : ''}" data-gm="armspat:${p.id}" title="${p.name}">${
+          p.icon ? `<img src="${p.icon}" alt="">` : `<span>${p.name}</span>`
         }</button>`,
     )
     .join('');
@@ -352,8 +365,10 @@ function newGameHtml(m: ArmsMenu, raids: RaidChoice): string {
       <div class="gm-arms-pick gm-scroll">
         <div class="gm-section">Color</div>
         <div class="gm-swatches">${swatches}</div>
-        <div class="gm-section">Banner</div>
+        <div class="gm-section">Flag shape</div>
         <div class="gm-chips">${flags}</div>
+        <div class="gm-section">Pattern</div>
+        <div class="gm-symbols">${patterns}</div>
         <div class="gm-section">Symbol</div>
         <div class="gm-symbols">${symbols}</div>
         <div class="gm-section">Symbol color</div>

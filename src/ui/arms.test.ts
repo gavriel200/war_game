@@ -14,6 +14,7 @@ describe('player arms', () => {
     const arms = {
       flag: 'tower-gonfalon',
       color: 0x2f8a46,
+      pattern: 'saltire',
       symbol: 'pine',
       symbolTint: 0xb3261e,
       symbolPlace: 'pole',
@@ -25,6 +26,8 @@ describe('player arms', () => {
     expect(old?.symbolTint).toBeNull();
     expect(old?.symbolPlace).toBe('own');
     expect(old?.symbolSize).toBe(1);
+    // …and the banner's own pattern (the pattern choice came later).
+    expect(old?.pattern).toBe('own');
   });
 
   it('fall back to the default color for one not offered (e.g. the raiders’ crimson)', () => {

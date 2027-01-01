@@ -829,3 +829,18 @@ textarea:focus {
   color: #fff;
   border-color: #2f6b3a;
 }
+
+/* The link to a category's picks page (picks.html). */
+.pick-page {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent, #ffd36b);
+  border-radius: 14px;
+  color: var(--accent, #ffd36b);
+  text-decoration: none;
+  font-weight: 600;
+}
+.pick-page:hover {
+  background: rgba(255, 211, 107, 0.12);
+}
