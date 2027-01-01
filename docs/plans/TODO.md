@@ -13,6 +13,15 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: playtest and balance pass (2027-01-02, until the weekly reset 04:00), plan in [PLAYTEST-2027-01-02.md](PLAYTEST-2027-01-02.md)
+
+- [ ] Headless full-game runs with a timeline; economy, timing, idle people
+- [ ] Research buffs: value early vs late, split big ones?
+- [ ] AI behaviour (rivals, raids, long games)
+- [ ] Defense configurations (trials, duels): best set-ups start to late game
+- [ ] Looks and UI from screenshots (guide, HUD, battles)
+- [ ] Online research for missing pieces; questions to the Questions page; lab options for fixes
+
 ## Now: audit of all models and animations (2027-01-01), report in [AUDIT-2027-01-01.md](AUDIT-2027-01-01.md)
 
 - [x] Strips of every unit action from four sides; lab shots of every picked building and figure;

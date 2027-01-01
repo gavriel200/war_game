@@ -3,6 +3,12 @@
   "intro": "Questions from Claude about what is being built now, what is planned, later ideas, and things already in the game that could still change. Each card says where its subject stands: **In the game**, **Being built**, **Planned** or **Later idea** (filter by it at the top). Each question has a **Suggested** option; pick whichever you like (or several where it says **Pick any**), write your own answer in the note box, or press **You decide** to leave it to Claude.\n\nSkip anything you don’t care about. New questions keep coming here as work goes on. When you’ve answered what you want, tell Claude.",
   "sections": [
     {
+      "id": "balance",
+      "title": "Balance from the playtest (2 Jan)",
+      "stage": "built",
+      "blurb": "From full games played headless by the scripted town (60 min, two seeds): where time and resources go. Details in docs/plans/PLAYTEST-2027-01-02.md."
+    },
+    {
       "id": "pause",
       "title": "Pausing in a big real-time game",
       "stage": "planned",
@@ -52,6 +58,221 @@
     }
   ],
   "questions": [
+    {
+      "id": "earlyHousing",
+      "section": "balance",
+      "title": "The first 12 minutes: 8 people and nothing but chopping",
+      "context": "The hall houses 8. Both games reached 8 people by 3:00 and stayed there until hall II at about 15:00: twelve minutes with no growth, everyone chopping, wood at 0-150 all the time.\n\nThe Longhouse topic (+4) exists but costs 160 wood and 100 s and comes much later. How should early growth work?",
+      "options": [
+        {
+          "id": "hut",
+          "label": "A cheap early house",
+          "detail": "A Hut: +2 people for about 60 wood, built anywhere in the town, a few allowed; later houses replace it"
+        },
+        {
+          "id": "longhouseEarly",
+          "label": "Longhouse topic early and cheap",
+          "detail": "Open from the start, 80 wood: +4 people around 6-8 min"
+        },
+        {
+          "id": "hall10",
+          "label": "The hall houses 10",
+          "detail": "Simplest: two more at the start"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it",
+          "detail": "The quiet start is on purpose"
+        }
+      ],
+      "recommended": "hut"
+    },
+    {
+      "id": "goldUse",
+      "section": "balance",
+      "title": "Gold has almost nothing to buy",
+      "context": "Miners dig about 150-180 gold once, then it sits unspent to the end of the game. Only the hall's level V, the Safe House's level III and the Safe Houses after the first cost gold. What should gold pay for?",
+      "options": [
+        {
+          "id": "topics",
+          "label": "Late topics",
+          "detail": "The higher tiers of military and craft topics cost gold"
+        },
+        {
+          "id": "units",
+          "label": "Better soldiers",
+          "detail": "Veteran or equipped units (shields, iron tips) cost gold each"
+        },
+        {
+          "id": "levels",
+          "label": "Building levels III-IV",
+          "detail": "Towers, stores, yards at their top levels cost some gold"
+        },
+        {
+          "id": "trade",
+          "label": "Trade",
+          "detail": "A market: buy wood or stone for gold, or pay rivals"
+        }
+      ],
+      "multi": true,
+      "recommended": "topics"
+    },
+    {
+      "id": "lateWood",
+      "section": "balance",
+      "title": "Late in the game wood piles up and 20-30 woodcutters stand idle",
+      "context": "After about 45 min wood climbs to the storage cap (2250) and the woodcutters stop. Nothing late costs much wood: a late topic costs about one minute of income. What should soak it up?",
+      "options": [
+        {
+          "id": "tiers",
+          "label": "More research tiers",
+          "detail": "Each buff in three steps, the later ones dearer"
+        },
+        {
+          "id": "upkeep",
+          "label": "Upkeep",
+          "detail": "Soldiers and horses eat a little wood (fodder, firewood) every minute"
+        },
+        {
+          "id": "autoSwitch",
+          "label": "Workers switch work",
+          "detail": "A full store sends woodcutters to another job by a rule in the Rules tab"
+        },
+        {
+          "id": "buildings",
+          "label": "More to build",
+          "detail": "Houses, decorations, bigger walls, a second town"
+        }
+      ],
+      "multi": true,
+      "recommended": "tiers"
+    },
+    {
+      "id": "buffTiers",
+      "section": "balance",
+      "title": "Split the military buffs into smaller steps?",
+      "context": "Economy buffs are already in steps (Sharp Axes, Felling Saws, Guild Tools; three sledge tiers). The military ones are one step each: Club Drill +20% damage, Shields +25% health, Sling Craft +15% range, Hardened Tips +25% damage. Once bought they never grow, while later raids and rivals grow bigger.\n\nGames like Age of Empires split these into small steps, one per age. Proposal: three tiers each, one per hall level (II, III, IV), e.g. +10% each, the later ones costing stone, then gold.",
+      "options": [
+        {
+          "id": "three",
+          "label": "Three tiers each",
+          "detail": "I at hall II (wood), II at hall III (wood + stone), III at hall IV (stone + gold)"
+        },
+        {
+          "id": "two",
+          "label": "Two tiers each",
+          "detail": "Fewer, bigger steps"
+        },
+        {
+          "id": "keep",
+          "label": "Keep one step",
+          "detail": "Simple: one topic each"
+        }
+      ],
+      "recommended": "three"
+    },
+    {
+      "id": "fullStorage",
+      "section": "balance",
+      "title": "Miners idle when stone is full",
+      "context": "Miners stop when the stone stores are full (the People tab says \"Idle · storage full\", good), even with gold at 0 and a gold deposit in reach. What should happen?",
+      "options": [
+        {
+          "id": "auto",
+          "label": "They switch by themselves",
+          "detail": "Full stone: they dig gold; both full: they wait"
+        },
+        {
+          "id": "button",
+          "label": "A button on the idle row",
+          "detail": "\"Send to gold\" on the People tab row"
+        },
+        {
+          "id": "rule",
+          "label": "A rule in the Rules tab",
+          "detail": "When a store is full: wait / switch / help build"
+        }
+      ],
+      "recommended": "auto"
+    },
+    {
+      "id": "towerLabel",
+      "section": "balance",
+      "title": "Tower crews count as \"fighting\"",
+      "context": "On the People tab, slingers inside a watchtower show as fighting all game long. Call it:",
+      "options": [
+        {
+          "id": "watch",
+          "label": "On watch"
+        },
+        {
+          "id": "tower",
+          "label": "In a tower"
+        },
+        {
+          "id": "guarding",
+          "label": "Guarding (with the posts)"
+        }
+      ],
+      "recommended": "watch"
+    },
+    {
+      "id": "studySlots",
+      "section": "balance",
+      "title": "Late in the game research waits for slots",
+      "context": "After hall III there are more topics worth having (the military ones, Masonry, the roads) than places to study them: the hall studies 2 at a time, most buildings 1. In the playtest the military topics and Masonry queued behind each other and hall IV came 7 minutes later.",
+      "options": [
+        {
+          "id": "hallSlots",
+          "label": "More slots at hall III and IV",
+          "detail": "The hall studies 3 at III, 4 at IV"
+        },
+        {
+          "id": "ownBuildings",
+          "label": "Each field at its own building",
+          "detail": "Military topics at the Training Yard, Throwing Range and War Tent, so they never wait for the hall"
+        },
+        {
+          "id": "scriptorium",
+          "label": "The Scriptorium adds slots",
+          "detail": "Building one (and its levels) adds a slot everywhere"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it",
+          "detail": "Choosing what to study first is the point"
+        }
+      ],
+      "recommended": "ownBuildings"
+    },
+    {
+      "id": "raidScale",
+      "section": "balance",
+      "title": "Raids against a town that is ready are no threat",
+      "context": "In 240 battles, a prepared town (palisade, 4 gate towers with slingers, 12 soldiers) kept 97-99% of its buildings against every mid-game band; only bands 1.6x bigger with the enemy's upgrades hurt it. At the same time, the scripted player only has 3 soldiers at 37-39 min, just before the first raid, and a person is slower. How should raids size themselves?",
+      "options": [
+        {
+          "id": "matchTown",
+          "label": "By the town's strength",
+          "detail": "Bigger against a big army and towers, small against a town with few soldiers"
+        },
+        {
+          "id": "byTime",
+          "label": "By game time",
+          "detail": "Grow steadily, whatever the town has"
+        },
+        {
+          "id": "byDifficulty",
+          "label": "By a difficulty setting",
+          "detail": "Easy / normal / hard picks the growth"
+        },
+        {
+          "id": "keep",
+          "label": "Keep them as they are"
+        }
+      ],
+      "recommended": "matchTown"
+    },
     {
       "id": "bigScale",
       "section": "pause",

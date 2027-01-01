@@ -138,6 +138,12 @@ const TOPICS: readonly TechId[] = [
   'trenches',
   'wrangling',
   'packHorses',
+  // The military topics last (defense round 3, 2027-01-02: they held most against late bands).
+  'clubDrill',
+  'slingCraft',
+  'shields',
+  'hardenedTips',
+  'stakedTrenches',
 ];
 
 /** Roads, defenses and horses wait for the hall's second level (they'd starve the opening). */
@@ -433,7 +439,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     const ranchUp = has('ranch').some((b) => b.complete);
     const toConvert =
       Math.max(0, rangedWanted(bot, mine) - ranged) + (ranchUp ? Math.max(0, MILITIA.mounted - mounted) : 0);
-    const spears = isUnlocked(world, me, 'spears') && units.filter((u) => u.kind === 'spearman').length < 2;
+    // Spearmen once known (defense round 3, 2027-01-02: a spear-heavy reserve held the hall against
+    // late bands in 90% of battles, all clubmen 45%), but clubmen while some are still to be
+    // retrained as slingers or riders.
+    const clubmen = units.filter((u) => u.kind === 'clubman').length;
+    const spears = isUnlocked(world, me, 'spears') && clubmen >= toConvert;
     const kind = spears ? 'spearman' : 'clubman';
     // An attacking town keeps raising melee for the strike force (the village's own grows with every wave).
     const extra = bot.offense ? STRIKE_EXTRA_MELEE : 0;
@@ -567,7 +577,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   }
 
   // ---- Idle hands: workers chop near the hall, miners cut stone (gold for one once masonry is done).
-  if (storedTotal(world, me, 'gold') >= 150)
+  // Back to stone once there's enough gold, but only while stone has room (playtest 2027-01-02).
+  if (storedTotal(world, me, 'gold') >= 150 && storageFree(world, me, 'stone') > 0)
     for (const u of units)
       if (u.kind === 'miner' && u.task.kind === 'gather' && u.task.resource === 'gold') {
         const rock = findNearestNode(world, 'stone', u.pos, 90);
@@ -583,11 +594,22 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     } else if (u.kind === 'miner') {
       const goldMiners = units.filter((m) => m.task.kind === 'gather' && m.task.resource === 'gold').length;
       // Gold only a little (it isn't needed until stone buildings): it would fill the stone's store.
+      // A full stone store sends them to gold (playtest 2027-01-02: four miners stood idle by full
+      // stores with gold at 0); with both full they wait.
+      const stoneRoom = storageFree(world, me, 'stone') > 0;
+      const goldRoom = storageFree(world, me, 'gold') > 0;
+      // Not before the army: gold makes dearer things affordable that pull wood from the militia
+      // (the switch cost seed 1 48 s on its first soldiers).
+      const armyFirst = bot.militia && bot.milestones.armyReady === undefined;
+      if (!stoneRoom && (!goldRoom || armyFirst)) continue;
       const want: ResourceType =
-        hallLevel(world, me) >= 3 && goldMiners === 0 && storedTotal(world, me, 'gold') < 100
+        !stoneRoom ||
+        (goldRoom && hallLevel(world, me) >= 3 && goldMiners === 0 && storedTotal(world, me, 'gold') < 100)
           ? 'gold'
           : 'stone';
-      const node = findNearestNode(world, want, u.pos, 90) ?? findNearestNode(world, 'stone', u.pos, 90);
+      const node =
+        findNearestNode(world, want, u.pos, 90) ??
+        (stoneRoom ? findNearestNode(world, 'stone', u.pos, 90) : null);
       if (node) out.push({ type: 'gather', playerId: me, unitIds: [u.id], nodeId: node.id });
     }
   }

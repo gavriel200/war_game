@@ -30,6 +30,7 @@ import {
   type World,
 } from '../world';
 import { spawnForest } from '../placement';
+import type { TechId } from '../tech';
 
 export interface DefenseDoctrine {
   readonly id: string;
@@ -59,7 +60,26 @@ export interface DefenseDoctrine {
   readonly towerCrew: 0 | 2 | 3;
   /** Dirt roads from the hall to the gates (or out on spokes): the army gets about faster. */
   readonly roads: boolean;
+  /** The field army's make-up (12 soldiers; playtest 2027-01-02). Unset: the standard mix. */
+  readonly mix?: ArmyMix;
+  /** What the towers are crewed with. Unset: slingers. */
+  readonly towerUnit?: 'slinger' | 'javelineer';
+  /** Staked Trenches researched (climbing out takes half again as long). */
+  readonly staked?: boolean;
+  /** Military topics the town has learned (do the buffs hold against later bands?). */
+  readonly techs?: readonly TechId[];
 }
+
+/** Field army make-ups the playtest compares, 12 soldiers each. */
+export type ArmyMix = 'standard' | 'clubs' | 'spears' | 'ranged' | 'javelins' | 'mixed';
+const MIXES: Record<ArmyMix, Partial<Record<UnitKind, number>>> = {
+  standard: { clubman: 6, spearman: 3, slinger: 3 },
+  clubs: { clubman: 12 },
+  spears: { spearman: 9, slinger: 3 },
+  ranged: { clubman: 4, spearman: 2, slinger: 6 },
+  javelins: { clubman: 6, spearman: 3, javelineer: 3 },
+  mixed: { clubman: 4, spearman: 4, slinger: 2, javelineer: 2 },
+};
 
 export interface AttackDoctrine {
   readonly id: string;
@@ -70,6 +90,10 @@ export interface AttackDoctrine {
   readonly stagger: number;
   /** Where the bands come from: random bearings, or the side the town covers worst. */
   readonly aim: 'random' | 'weakest';
+  /** Attackers times this (late game: bigger bands). Unset: 1. */
+  readonly scale?: number;
+  /** The attackers know these topics (late game: drilled, shielded, harder tips). */
+  readonly techs?: readonly TechId[];
 }
 
 /** The town's standard garrison: the field army (towers get their own slingers on top). */
@@ -261,10 +285,11 @@ export function setupTrial(defense: DefenseDoctrine, attack: AttackDoctrine, see
     if (!at) continue;
     const tower = spawnBuilding(world, 'watchtower', TOWN_ID, at);
     cost += valueOf(BUILDING_DEFS.watchtower.cost);
+    const crewKind = defense.towerUnit ?? 'slinger';
     const crew = Array.from({ length: defense.towerCrew }, (_, i) =>
-      spawnUnit(world, 'slinger', TOWN_ID, { x: at.x + i, z: at.z + 2 }),
+      spawnUnit(world, crewKind, TOWN_ID, { x: at.x + i, z: at.z + 2 }),
     );
-    cost += crew.length * soldierValue('slinger');
+    cost += crew.length * soldierValue(crewKind);
     if (crew.length > 0)
       enqueueCommand(world, {
         type: 'garrison',
@@ -275,7 +300,10 @@ export function setupTrial(defense: DefenseDoctrine, attack: AttackDoctrine, see
   }
 
   // The field army, on its posts.
-  const army = ARMY.map((kind, i) =>
+  const kinds = defense.mix
+    ? Object.entries(MIXES[defense.mix]).flatMap(([k, n]) => Array.from({ length: n }, () => k as UnitKind))
+    : ARMY;
+  const army = kinds.map((kind, i) =>
     spawnUnit(world, kind, TOWN_ID, { x: -4 + (i % 6) * 1.4, z: 3 + Math.floor(i / 6) * 1.3 }),
   );
   for (const u of army) cost += soldierValue(u.kind);
@@ -317,12 +345,16 @@ export function setupTrial(defense: DefenseDoctrine, attack: AttackDoctrine, see
   town.devUnlockAll = false;
   // A prepared town knows its bell and horn (researched at the War Tent in a real game).
   town.techs.push('alarmBell', 'warHorn');
+  if (defense.staked) town.techs.push('stakedTrenches');
+  for (const t of defense.techs ?? []) town.techs.push(t);
+  const raiders = world.players[ATTACKER_ID];
+  if (raiders) for (const t of attack.techs ?? []) raiders.techs.push(t);
   hall.store.wood += 300;
   hall.store.stone += 100;
   world.bots.push(createWoodAgeBot(TOWN_ID));
 
   // The attack: bands from bearings (random, or the town's worst-covered side).
-  const total = Math.round(rngRange(attackRng, ATTACK_SIZE[0], ATTACK_SIZE[1]));
+  const total = Math.round(rngRange(attackRng, ATTACK_SIZE[0], ATTACK_SIZE[1]) * (attack.scale ?? 1));
   const bearings = attackBearings(world, attack, attackRng);
   const per = Math.ceil(total / bearings.length);
   bearings.forEach((b, i) => {

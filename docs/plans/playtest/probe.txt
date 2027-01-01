@@ -1,0 +1,11 @@
+1 slinger 444 {"x":55,"z":-52} {"kind":"garrison","buildingId":443,"phase":"inside"} 
+1 slinger 445 {"x":55,"z":-52} {"kind":"garrison","buildingId":443,"phase":"inside"} 
+1 slinger 447 {"x":65,"z":-52} {"kind":"garrison","buildingId":446,"phase":"inside"} 
+1 slinger 448 {"x":65,"z":-52} {"kind":"garrison","buildingId":446,"phase":"inside"} 
+1 clubman 449 {"x":59.819469812169885,"z":-55.59764211199865} {"kind":"guard","postId":453} 
+1 clubman 450 {"x":60.74892694326816,"z":-55.05127718026553} {"kind":"guard","postId":453} 
+1 spearman 451 {"x":60.291103937861,"z":-54.45727597523005} {"kind":"guard","postId":453} 
+1 spearman 452 {"x":59.336725345702945,"z":-54.82859067762075} {"kind":"guard","postId":453} 
+1 clubman 1043 {"x":-10.869213790171015,"z":-13.068013181117879} {"kind":"attack","targetId":1127} target worker owner 0 at {"x":-13.835740366304288,"z":-20.731677619898228}
+1 clubman 1044 {"x":-33.03716137064995,"z":-0.6297968836873178} {"kind":"attackMove","target":{"x":9,"z":-9}} 
+pastures []
