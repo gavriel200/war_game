@@ -830,7 +830,7 @@ export const MOUNTAIN_ROCK_VARIANTS: readonly MountainRockVariant[] = [
     name: 'Big Stone in the Mountain',
     description:
       'Your explanation (2027-01-01): not a stone mountain but one big stone set into the mountain at its base: a huge rounded granite boulder, its front buried well into the ground, the slope covering its back, rubble round its foot, nothing in the air. Mined, its front is cut back in steps (a pale floor and riser every metre up, the higher ones further back) and it sinks a little; worked out, a pale scar and chips are left. The Quarry is built into it.',
-    round: 4,
+    round: 5,
     stages: BOULDER_STAGES,
     build: (seed) => embeddedBoulder(seed),
   },
@@ -923,4 +923,12 @@ export const MOUNTAIN_ROCK_VARIANTS: readonly MountainRockVariant[] = [
     round: 1,
     build: layeredMesa,
   },
+];
+
+/** The looks that are one big stone set into the mountain (the quarries built into one need one). */
+export const BIG_STONE_IDS: readonly string[] = [
+  'embedded-boulder',
+  'split-stone',
+  'sandstone-slab',
+  'granite-tor',
 ];
