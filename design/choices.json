@@ -2667,9 +2667,24 @@
     },
     "topicIcon": {
       "selected": "brass-medallion",
-      "status": "review",
+      "status": "open",
       "notes": "",
-      "variantNotes": {},
+      "variantNotes": {
+        "glyph:hallCellar": "i ment cubes stacked like the berrels but maybe ddiff try it ",
+        "glyph:longhouse": "needs to be more about defence house",
+        "glyph:greatLonghouse": "same as above",
+        "glyph:carpentry": "like the upgrade but show more options for it",
+        "glyph:masonry": "as above",
+        "glyph:stonecraft": "as above",
+        "glyph:scaffolding": "more options think of Scaffolding and building",
+        "glyph:masterBuilders": "more options think of building ",
+        "glyph:timberLofts": "think as above the cubes stacked",
+        "glyph:fences": "more options",
+        "glyph:wallWalks": "more options related to what it is",
+        "glyph:trenches": "more options more trenches icons",
+        "glyph:stakedTrenches": "more options think of the what  Staked Trenches are",
+        "glyph:stances": "maybe something like a strategy map of war or something"
+      },
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2746,7 +2761,7 @@
         }
       ],
       "changeSummary": "Your 22 picked pictures are now the game's. More choices for every topic you flagged: stacked crates and cubes for Store Cellars and General Storage, battle gear and the Warcraft options for Militia, houses and huts for Longhouse (and Great Longhouse, now the same picture with II), level badges, stars and an upgrade arrow for Joinery, Carpentry, Masonry and Stonecraft, ladders and cranes, gates and doors, spikes seen from the side for Staked Trenches, guards and shields for Stances, daggers and arrows for Skirmish.",
-      "updatedAt": "2027-01-01T15:41:05.234Z",
+      "updatedAt": "2027-01-01T15:52:29.265Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2761,28 +2776,33 @@
         "topic:throwers": "brass-medallion",
         "topic:wrangling": "brass-medallion",
         "loading": "ring",
-        "glyph:falconry": "delapouite/falcon-moon",
-        "glyph:buildersGuild": "lorc/hammer-nails",
-        "glyph:workersGuild": "delapouite/toolbox",
-        "glyph:wallwrights": "delapouite/brick-wall",
-        "glyph:wrangling": "lorc/horse-head",
-        "glyph:sharpAxes": "lorc/hatchets",
-        "glyph:fellingSaws": "lorc/axe-in-stump",
-        "glyph:sawpits": "delapouite/axe-in-log",
-        "glyph:sledges": "delapouite/packed-planks",
-        "glyph:boxSledges": "delapouite/packed-planks",
-        "glyph:carryingFrames": "lorc/knapsack",
-        "glyph:hardyFolk": "lorc/strong",
-        "glyph:timberLofts": "delapouite/warehouse",
-        "glyph:oreBaskets": "delapouite/mine-wagon",
-        "glyph:sureFooting": "skoll/footsteps",
-        "glyph:herbLore": "lorc/falling-leaf",
-        "glyph:almanacs": "lorc/sun",
-        "glyph:studyHabits": "lorc/candle-holder",
-        "glyph:lecterns": "lorc/tied-scroll",
-        "glyph:shields": "delapouite/viking-shield",
-        "glyph:slingCraft": "lorc/rock",
-        "glyph:packHorses": "delapouite/saddle"
+        "glyph:falconry": "now",
+        "glyph:buildersGuild": "now",
+        "glyph:workersGuild": "now",
+        "glyph:wallwrights": "now",
+        "glyph:wrangling": "now",
+        "glyph:sharpAxes": "now",
+        "glyph:fellingSaws": "now",
+        "glyph:sawpits": "now",
+        "glyph:sledges": "now",
+        "glyph:boxSledges": "now",
+        "glyph:carryingFrames": "now",
+        "glyph:hardyFolk": "now",
+        "glyph:timberLofts": "now",
+        "glyph:oreBaskets": "now",
+        "glyph:sureFooting": "now",
+        "glyph:herbLore": "now",
+        "glyph:almanacs": "now",
+        "glyph:studyHabits": "now",
+        "glyph:lecterns": "now",
+        "glyph:shields": "now",
+        "glyph:slingCraft": "now",
+        "glyph:packHorses": "now",
+        "glyph:militia": "lorc/battle-gear",
+        "glyph:generalStores": "delapouite/warehouse",
+        "glyph:palisades": "delapouite/stakes-fence",
+        "glyph:gates": "delapouite/closed-doors",
+        "glyph:skirmish": "lorc/arrow-flights"
       }
     },
     "studyDisplay": {
@@ -2811,5 +2831,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T15:41:06.631Z"
+  "updatedAt": "2027-01-01T15:52:29.786Z"
 }
