@@ -150,3 +150,61 @@ export function workEdgeHtml(
   const dy = Math.sin(angle) * 25 + (Math.sin(angle) > 0.5 ? 16 : 0);
   return `<div class="work-edge${it.secondsLeft === null ? ' paused' : ''}" style="left:${x}%;top:${y}%">${icon(look, it)}<i class="work-arrow" style="left:calc(50% + ${dx.toFixed(1)}px);top:${(16 + dy).toFixed(1)}px;transform:translate(-50%, -50%) rotate(${angle}rad)"></i><span>${timeLeft(it)}</span></div>`;
 }
+
+/**
+ * Something finished and waiting for the player (lab note, 2026-12-31: "a way to tell that
+ * something is ready or trained and waiting a command, or a building finished, and also workers
+ * now waiting a command").
+ */
+export interface ReadyItem {
+  readonly kind: 'learnt' | 'trained' | 'built' | 'idle';
+  readonly name: string;
+  readonly where: string;
+}
+
+const READY_LABEL: Record<ReadyItem['kind'], string> = {
+  learnt: 'Learnt',
+  trained: 'Waiting for orders',
+  built: 'Built',
+  idle: 'Idle, waiting for work',
+};
+const READY_GLYPH: Record<ReadyItem['kind'], string> = {
+  learnt: '✓',
+  trained: '⚑',
+  built: '⌂',
+  idle: '…',
+};
+
+/** The Ready group at the top of the list: each row says what is done and flies there. */
+export function readyGroupHtml(items: readonly ReadyItem[]): string {
+  if (items.length === 0) return '';
+  return `<div class="work-group ready-head">Ready</div>${items
+    .map(
+      (r, i) =>
+        `<button class="study-row ready-row" data-ready="${i}"><span class="ready-glyph ready-${r.kind}">${READY_GLYPH[r.kind]}</span><span class="study-row-text"><b>${r.name}</b><small>${r.where} · ${READY_LABEL[r.kind]}</small></span><em>Go</em></button>`,
+    )
+    .join('')}`;
+}
+
+/** The top-bar button with work and ready counts; open, the Ready group then the work list. */
+export function workButtonReadyHtml(
+  look: TopicIconVariant,
+  items: readonly StudyItem[],
+  ready: readonly ReadyItem[],
+  open: boolean,
+): string {
+  const glow = ready.length > 0 ? ' glow' : '';
+  return `<div class="work-button"><button class="work-toggle${open ? ' on' : ''}${glow}">⚒ ${items.length} at work${
+    ready.length ? ` · <b class="ready-count">${ready.length} ready</b>` : ''
+  }</button>${open ? `<div class="work-drop frame">${readyGroupHtml(ready)}${workListHtml(look, items)}</div>` : ''}</div>`;
+}
+
+/** A short notice under the top bar as something finishes (it fades after a few seconds). */
+export function readyToastHtml(r: ReadyItem): string {
+  return `<div class="ready-toast"><span class="ready-glyph ready-${r.kind}">${READY_GLYPH[r.kind]}</span><span><b>${r.name}</b> ${READY_LABEL[r.kind].toLowerCase()} · ${r.where}</span></div>`;
+}
+
+/** The mark over a building once its work is done: a gold flag until the player looks. */
+export function doneMarkHtml(r: ReadyItem): string {
+  return `<div class="study-mark done-mark"><span class="ready-glyph ready-${r.kind} big">${READY_GLYPH[r.kind]}</span><span>${r.kind === 'trained' ? 'Waiting' : r.kind === 'idle' ? 'Idle' : 'Done'}</span></div>`;
+}

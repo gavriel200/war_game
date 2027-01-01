@@ -6,7 +6,7 @@
  * Pure SVG strings, drawn the same in the lab and the game.
  */
 import type { TechBranch, TechId } from '../../sim/tech';
-import { TOPIC_GLYPHS } from './topicGlyphs';
+import { TOPIC_GLYPHS, TOPIC_LEVELS } from './topicGlyphs';
 import type { VariantMeta } from './types';
 
 export type TopicState = 'open' | 'studying' | 'paused' | 'done' | 'locked';
@@ -55,7 +55,10 @@ const GREY = '#77736b';
 /** The glyph, 512 grid, placed in a `size` box at (x, y). */
 function glyph(tech: TechId, x: number, y: number, size: number, fill: string): string {
   const k = (size / 512).toFixed(4);
-  return `<path transform="translate(${x} ${y}) scale(${k})" fill="${fill}" d="${TOPIC_GLYPHS[tech]}"/>`;
+  const g = TOPIC_GLYPHS[tech];
+  if (g.startsWith('<'))
+    return `<g transform="translate(${x} ${y}) scale(${k})" fill="${fill}" stroke="${fill}">${g}</g>`;
+  return `<path transform="translate(${x} ${y}) scale(${k})" fill="${fill}" d="${g}"/>`;
 }
 
 /** A ring arc from 12 o'clock, `p` of the way round (0–1). */
@@ -177,7 +180,11 @@ export function topicIconSvg(
   const dim = state === 'paused' ? ' opacity="0.82"' : '';
   const going = state === 'studying' || state === 'paused';
   const mark = style && going ? progressMark(style, state, p) : '';
-  return `<svg class="topic-icon topic-${state}" viewBox="0 0 64 64" aria-hidden="true"><g${dim}>${framed(look.frame, tech, BRANCH_COLORS[branch], state, p, style === undefined)}</g>${mark}${badge(state)}</svg>`;
+  const level = TOPIC_LEVELS[tech];
+  const numeral = level
+    ? `<circle cx="11" cy="11" r="10" fill="#2b1d10" stroke="#d4b061" stroke-width="1.8"/><text x="11" y="15" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${level.length > 2 ? 8.5 : 11}" fill="#f1c75b">${level}</text>`
+    : '';
+  return `<svg class="topic-icon topic-${state}" viewBox="0 0 64 64" aria-hidden="true"><g${dim}>${framed(look.frame, tech, BRANCH_COLORS[branch], state, p, style === undefined)}</g>${mark}${badge(state)}${numeral}</svg>`;
 }
 
 export const TOPIC_ICON_VARIANTS: readonly TopicIconVariant[] = [

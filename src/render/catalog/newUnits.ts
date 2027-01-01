@@ -326,6 +326,32 @@ const SIDE_ON = 1.3;
 const DRAW = 0.62;
 const BRACE = 0.36;
 
+/**
+ * A hand target moved out of the body (chest frame): out of the torso's oval forward, out of the
+ * head's ball along its radius, so no path between poses runs through the person.
+ */
+function clearOfBody(p: V3): V3 {
+  let [x, y, z] = p;
+  // The trunk, from the hips to the shoulders (its front at about z 0.13).
+  const tx = x / 0.2;
+  const ty = (y + 0.05) / 0.3;
+  const tz = z / 0.15;
+  const k = tx * tx + ty * ty + tz * tz;
+  if (k < 1 && y < 0.24) z = Math.max(z, 0.15 * Math.sqrt(Math.max(0, 1 - tx * tx - ty * ty)) + 0.03);
+  // The head and neck.
+  const hx = x;
+  const hy = y - 0.4;
+  const hz = z - 0.02;
+  const d = Math.hypot(hx, hy, hz);
+  if (d < 0.16 && d > 1e-6) {
+    const s = 0.16 / d;
+    x = hx * s;
+    y = 0.4 + hy * s;
+    z = 0.02 + hz * s;
+  }
+  return [x, y, z];
+}
+
 /** Normalised a + b·k. */
 function mix(a: V3, b: V3, k: number): V3 {
   const x = a[0] + (b[0] - a[0]) * k;
@@ -416,19 +442,29 @@ function archerPose(m: HumanModel, b: Bow, time: number, action: string, hip: bo
   const atQuiver: V3 = hip ? [0.27, -0.1, 0.07] : [0.16, 0.36, -0.17];
   const lifted: V3 = hip ? [0.3, 0.16, 0.14] : [0.24, 0.5, 0.02];
   const after: V3 = [anchor[0] - aim[0] * 0.09, anchor[1] + 0.02, anchor[2] - aim[2] * 0.09 - 0.05];
-  const hand = along(
-    [
-      [0, rest],
-      [0.35, atQuiver],
-      [0.75, lifted],
-      [1.4, onString(BRACE)],
-      [2.2, anchor],
-      [2.75, anchor],
-      [2.85, after],
-      [3.55, rest],
-      [SHOT, rest],
-    ],
-    t,
+  // Round the front of the body, never through it (lab note, 2026-12-31: "the hand that pulls
+  // the arrow is going behind the back and clipping through the person"): from the quiver the
+  // arrow comes up and forward before the chest to the string, and after the loose the hand drops
+  // out in front of the right side to rest.
+  const beforeChest: V3 = [0.12, 0.2, 0.34];
+  const outFront: V3 = [0.3, 0.02, 0.26];
+  const hand = clearOfBody(
+    along(
+      [
+        [0, rest],
+        [0.35, atQuiver],
+        [0.75, lifted],
+        [1.1, beforeChest],
+        [1.4, onString(BRACE)],
+        [2.2, anchor],
+        [2.75, anchor],
+        [2.85, after],
+        [3.2, outFront],
+        [3.6, rest],
+        [SHOT, rest],
+      ],
+      t,
+    ),
   );
   const pole = along(
     [

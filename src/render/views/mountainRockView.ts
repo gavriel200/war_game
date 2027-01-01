@@ -4,7 +4,6 @@
  */
 import { Group, type Quaternion } from 'three';
 import { RESOURCE_NODE_DEFS } from '../../sim/config';
-import { hash2Unit } from '../../sim/core/noise';
 import { terrainHeight } from '../../sim/terrain';
 import type { ResourceNode } from '../../sim/types';
 import type { World } from '../../sim/world';
@@ -12,6 +11,7 @@ import type { MountainRockModel, MountainRockVariant } from '../catalog/mountain
 import { AmountBar } from './amountBar';
 import type { NodeView } from './nodeView';
 import { RESOURCE_RING_COLOR, type RingState, SelectionRing } from './selectionRing';
+import { rockFront } from '../../sim/quarry';
 
 export class MountainRockView implements NodeView {
   readonly root = new Group();
@@ -34,13 +34,20 @@ export class MountainRockView implements NodeView {
     this.model = look.build(node.id);
     this.pickTarget = new Group();
     this.pickTarget.add(this.model.root);
-    // Quarried from its front: the side facing the middle of the map is turned a little at random.
-    this.pickTarget.rotation.y = hash2Unit(node.id, 17, world.seed) * Math.PI * 2;
+    // Its cut face out of the mountain, downhill: where a Quarry for it will stand.
+    const front = rockFront(world, node);
+    this.pickTarget.rotation.y = Math.atan2(front.x, front.z);
     this.pickTarget.userData['entityId'] = node.id;
     this.pickTarget.userData['pickKind'] = 'node';
     this.bar.root.position.y = 6.5;
     this.root.add(this.pickTarget, this.ring.root, this.bar.root);
-    this.root.position.set(node.pos.x, terrainHeight(world.terrain, node.pos.x, node.pos.z), node.pos.z);
+    // Set on the ground at its front (the low side), so its back sinks into the mountain and its
+    // front never hangs over the plain (lab note, 2026-12-31: "many floating parts").
+    const base = Math.min(
+      terrainHeight(world.terrain, node.pos.x, node.pos.z),
+      terrainHeight(world.terrain, node.pos.x + front.x * 2.8, node.pos.z + front.z * 2.8),
+    );
+    this.root.position.set(node.pos.x, base - 0.2, node.pos.z);
   }
 
   update(node: ResourceNode, _dt: number, time: number, ring: RingState, cameraQuat: Quaternion): void {

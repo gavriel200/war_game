@@ -202,6 +202,16 @@ time is the point of this page.
 - A quarry is cut into the mountain's own rock: untouched at first, one more low step as it is
   worked, rough rock framing every cut; it shows its building stages (staked site, footing,
   frame, roof) and one more person at work per miner. _(quarry)_
+- **Where the stone is decides where the quarry is:** the Mountain Rock faces downhill out of the
+  mountain, set on the ground at its front so its back sinks into the slope; a Quarry always
+  stands in front of its cut face, facing it (placing snaps there). Only one thing draws each
+  part: the rock its stone and cut steps, the yard its yard. Check every side for floating parts.
+  _(quarry, mountainRock)_
+- Research icons say what they are (a boot, a sledge, a target), not a war look for a work topic;
+  topics that improve the same thing reuse its icon with its level (I, II, III). The picks show
+  each topic's effect and building beside its icons. _(topicIcon)_
+- Players are told what is done and waiting: learnt, trained and waiting for orders, built, idle
+  workers. _(studyDisplay)_
 - Wheels turn with the distance moved. _(cart, sledge)_
 - A player's banner is built from choices: shape, pattern, symbol (or none), symbol colour, place
   and size. _(baseFlag)_

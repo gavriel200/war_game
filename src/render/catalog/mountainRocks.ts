@@ -61,6 +61,32 @@ function bench(k: Kit, x: number, y: number, z: number, w: number, d: number, h:
     k.box(0.04, h * 0.7, 0.02, CUT_EDGE, x - w / 2 + 0.25 + i * 0.5, y - h * 0.45, z + d / 2 + 0.005);
 }
 
+/**
+ * A step cut into the granite (lab note, 2026-12-31: white boxes looked out of place): a face of
+ * the mountain's own stone, only a little paler where fresh, a dusty top, tool marks, and rough
+ * rock at both ends so it reads as cut out of the hill, not set against it.
+ */
+function cutStep(k: Kit, rng: Rng, x: number, y: number, z: number, w: number, d: number, h: number): void {
+  k.box(w, h + 1.5, d, 0xbdb7aa, x, y - (h + 1.5) / 2, z);
+  k.box(w - 0.08, 0.03, d - 0.06, 0xaca698, x, y + 0.01, z);
+  k.box(w + 0.01, 0.04, 0.04, CUT_EDGE, x, y - 0.02, z + d / 2);
+  for (let i = 0; i < Math.floor(w / 0.5); i++)
+    k.box(0.03, h * 0.6, 0.02, 0xa9a396, x - w / 2 + 0.25 + i * 0.5, y - h * 0.5, z + d / 2 + 0.005);
+  for (const sx of [-1, 1])
+    crag(
+      k,
+      rng,
+      0.6 + h * 0.4,
+      GRANITE[(sx + 3) % 3] ?? GRANITE[0],
+      x + sx * (w / 2 + 0.2),
+      y - h * 0.4,
+      z,
+      1,
+      1.1,
+      0.9,
+    );
+}
+
 /** Cut blocks stacked at the foot, `n` of them. */
 function blocks(k: Kit, rng: Rng, x: number, z: number, n: number): void {
   for (let i = 0; i < n; i++) {
@@ -279,26 +305,22 @@ function graniteHill(seed: number): MountainRockModel {
         undefined,
         0.1,
       );
-    // The outcrops: blunt granite tors, the front ones cut first and gone at the end.
+    // The outcrops: rounded granite tors sunk into the crown (lab note, 2026-12-31: pillars with
+    // pale flat tops looked out of place), the front ones cut down first and gone at the end.
     tors.forEach(([x, z, r, h], i) => {
       const front = (z + 1.3) / 1.9;
       const keep = 1 - t * (1.0 + front * 1.2);
       if (keep < 0.12) return;
-      const hh = h * Math.min(1, keep);
-      const g = new CylinderGeometry(r * 0.72, r, hh, 6);
-      displace(g, r * 0.1, i * 17 + seed);
-      k.add(g, GRANITE[i % 3] ?? GRANITE[0], [x, hill * 0.8 + hh / 2, z], [0, rngFloat(rng) * 6, 0], 0.07);
-      // A rounded weathered cap, or a pale flat cut top where it has been quarried.
-      if (keep < 0.95)
-        k.add(new CylinderGeometry(r * 0.7, r * 0.72, 0.07, 6), CUT, [x, hill * 0.8 + hh + 0.01, z]);
-      else crag(k, rng, r * 0.72, GRANITE[(i + 1) % 3] ?? GRANITE[0], x, hill * 0.8 + hh, z, 1, 0.35, 1);
+      const hh = h * Math.min(1, keep) * 0.75;
+      crag(k, rng, r, GRANITE[i % 3] ?? GRANITE[0], x, hill * 0.7 + hh * 0.3, z, 1, hh / r, 1);
     });
     // The face, benches stepping in deeper; they move back and down as the hill sinks.
     const back = t * 1.2;
     const benches = Math.min(4, Math.floor(t * 5.5));
     for (let b = 0; b < benches; b++)
-      bench(
+      cutStep(
         k,
+        rng,
         0.1 - b * 0.1,
         Math.min(hill * 0.95, 0.9 + b * 0.55) - t * 0.3,
         2.05 - b * 0.85 - back,
@@ -308,17 +330,15 @@ function graniteHill(seed: number): MountainRockModel {
       );
     // At the very end, a stepped pit where the hill stood.
     if (t > 0.8) {
-      bench(k, 0, 0.35, 1.9, 3.4, 1.4, 0.35);
-      bench(k, 0, 0.12, 3.1, 3.8, 1.0, 0.12);
+      cutStep(k, rng, 0, 0.35, 1.9, 3.4, 1.4, 0.35);
+      cutStep(k, rng, 0, 0.12, 3.1, 3.8, 1.0, 0.12);
     }
+    // A low apron of rock and scree down to the yard in front, so the face meets the ground.
+    crag(k, rng, 1.8, 0x9e9a90, 0, -0.85, 1.6, 1.5, 0.45, 0.7);
     if (t >= 0.12) ladder(k, [1.7, 0, 2.85], [1.6, Math.min(0.9, hill * 0.5), 2.55]);
-    if (t >= 0.3 && t < 0.95) hoist(k, -2.3, 2.3, 3.2 - t * 0.8);
-    // The longer it is worked, the bigger the yard: cut blocks and chips.
-    // The yard of cut blocks grows while the face is worked, then is carried off as it runs out.
-    const yard = t < 0.7 ? t / 0.7 : (1 - t) / 0.3;
-    blocks(k, rng, 2.5, 2.9, Math.round(yard * 9));
-    if (t > 0.4 && t < 0.9) blocks(k, rng, -2.6, 3.1, Math.round(yard * 5));
-    scree(k, rng, 0.5, 2.8, 1.6 + t * 1.4, 12 + Math.round(t * 28), 0x9e9a90);
+    // Chips at the foot of the face. The hoist and the yard of cut blocks are the Quarry's (it
+    // always stands right in front), so the rock carries none of its own.
+    scree(k, rng, 0.3, 1.5, 0.9 + t * 0.6, 8 + Math.round(t * 12), 0x9e9a90);
     return k;
   };
   return staged(

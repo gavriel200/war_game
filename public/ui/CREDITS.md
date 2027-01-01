@@ -28,3 +28,7 @@
 - Buildings, props and nature: KayKit Medieval Hexagon Pack by Kay Lousberg (CC0).
 - People, outfits, props and animations: Quaternius (CC0): Universal Base Characters, Modular
   Character Outfits – Fantasy, Fantasy Props MegaKit, Universal Animation Library 1 and 2.
+- Banner symbols (`src/render/catalog/flagSymbolPaths.ts`: lion, eagle, fleur-de-lis, boar, stag,
+  wolf, dragon, bear, horse, raven, griffin, unicorn, rose, wheat, oak leaf, acorn) from
+  [game-icons.net](https://game-icons.net) by **Lorc**, **Delapouite** and **Caro Asercion**,
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

@@ -41,14 +41,7 @@ import type { NodeView } from './views/nodeView';
 import { PileView } from './views/pileView';
 import { RangeRing } from './views/rangeRing';
 import { buildFoundation } from './views/foundation';
-import {
-  BUILDING_DEFS,
-  QUARRY,
-  RESOURCE_NODE_DEFS,
-  secondsToTicks,
-  UNIT_DEFS,
-  WATCHTOWER,
-} from '../sim/config';
+import { BUILDING_DEFS, QUARRY, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../sim/config';
 import { terrainHeight } from '../sim/terrain';
 
 /** The Forester's Lodge's range on the ground: a leafy green. */
@@ -317,12 +310,11 @@ export class WorldView {
       }
       case 'quarry': {
         // The stacks of cut stone grow with what its yard holds; one more person works there per
-        // miner on its rock; its face is cut into steps as the rock is worked (checked twice a second).
+        // miner on its rock (checked twice a second). The cut face is the rock's own.
         const model = this.design.quarry.build(team);
         let checked = -1;
         let fill = -1;
         let miners = -1;
-        let worked = -1;
         model.setStock(0);
         const refresh = (b: Building, w: World, time: number): void => {
           if (time - checked < 0.5) return;
@@ -338,11 +330,6 @@ export class WorldView {
             else model.setWorking(count > 0);
           }
           miners = count;
-          const rock = b.rockId === undefined ? undefined : w.nodes.get(b.rockId);
-          const done = rock ? 1 - rock.amount / RESOURCE_NODE_DEFS.mountainRock.amount : 1;
-          const step = Math.round(done * 8);
-          if (step !== worked) model.setWorked?.(done);
-          worked = step;
         };
         const ownBuild = model.setBuild;
         return new ConstructionView(

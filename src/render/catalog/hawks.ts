@@ -579,9 +579,10 @@ export const HAWK_VARIANTS: readonly HawkVariant[] = [
 export function seatOnFist(bird: HawkModel, hand: Object3D): void {
   // The seat only places the bird on the fist; `keepOnFist` turns it upright each frame.
   const seat = new Group();
-  seat.position.set(-0.07, 0, 0);
+  seat.position.set(-0.02, 0, 0);
   bird.root.rotation.set(0, 0, 0);
-  bird.root.position.set(0, bird.feet + 0.05, 0);
+  // Its feet on the top of the glove.
+  bird.root.position.set(0, bird.feet + 0.035, 0);
   seat.add(bird.root);
   hand.add(seat);
 }
@@ -592,20 +593,37 @@ const bodyAt = new Vector3();
 const facing = new Quaternion();
 const handTurn = new Quaternion();
 
+const elbowAt = new Vector3();
+
 /**
- * Stands a seated bird upright in the world, facing out to the side, away from the body (lab
- * note, 2026-12-31: "the hawk should face to the side when held in hand"): the arm swings and
- * tilts the fist, so the seat undoes the hand's turn every frame.
+ * Stands a seated bird upright in the world on the glove, facing across the forearm toward the
+ * body's side (lab notes, 2026-12-31: "face to the side when held in hand", then "the legs landing
+ * on the arm, facing the side, like inwards if he is holding the arm straight"): the arm swings
+ * and tilts the fist, so the seat undoes the hand's turn every frame.
  */
 export function keepOnFist(bird: HawkModel, body: Object3D): void {
   const seat = bird.root.parent;
   const hand = seat?.parent;
-  if (!seat || !hand) return;
+  const elbow = hand?.parent;
+  if (!seat || !hand || !elbow) return;
   hand.updateWorldMatrix(true, false);
   hand.getWorldPosition(fistAt);
+  elbow.getWorldPosition(elbowAt);
   body.getWorldPosition(bodyAt);
-  // The model faces +z: turn it toward the fist's side of the body.
-  facing.setFromAxisAngle(FIST_UP, Math.atan2(fistAt.x - bodyAt.x, fistAt.z - bodyAt.z));
+  // Across the forearm (level), the way that points in toward the body.
+  let fx = fistAt.x - elbowAt.x;
+  let fz = fistAt.z - elbowAt.z;
+  const len = Math.hypot(fx, fz) || 1;
+  fx /= len;
+  fz /= len;
+  let nx = -fz;
+  let nz = fx;
+  if (nx * (bodyAt.x - fistAt.x) + nz * (bodyAt.z - fistAt.z) < 0) {
+    nx = -nx;
+    nz = -nz;
+  }
+  // The model faces +z: turn it that way.
+  facing.setFromAxisAngle(FIST_UP, Math.atan2(nx, nz));
   hand.getWorldQuaternion(handTurn);
   seat.quaternion.copy(handTurn.invert().multiply(facing));
 }

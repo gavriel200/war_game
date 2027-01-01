@@ -4347,3 +4347,69 @@ body.no-tips .tip {
   border-bottom: 7px solid transparent;
   border-left: 11px solid var(--brass-hi);
 }
+
+/* What is done and waiting (study display round 3). */
+.ready-glyph {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #d4b061;
+  border-radius: 50%;
+  background: #3a2a12;
+  color: #ffd76a;
+  font: 700 14px var(--serif);
+}
+.ready-glyph.big {
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+  box-shadow: 0 0 10px rgba(255, 215, 106, 0.7);
+}
+.ready-trained {
+  background: #2c3a5a;
+}
+.ready-built {
+  background: #3a4a2a;
+}
+.ready-idle {
+  background: #4a3a2a;
+}
+.ready-head {
+  color: var(--brass-hi);
+}
+.ready-row em {
+  padding: 0 7px;
+  border: 1px solid var(--brass-dim);
+  border-radius: calc(8px * var(--round));
+}
+.work-toggle.glow {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 8px rgba(255, 215, 106, 0.55);
+}
+.ready-count {
+  color: #ffd76a;
+}
+.ready-toasts {
+  position: absolute;
+  top: 34px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ready-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 5px;
+  border: 1px solid var(--brass-hi);
+  border-radius: calc(16px * var(--round));
+  background: var(--frame-bg);
+  color: var(--text);
+  font: 12.5px var(--serif);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.done-mark span:last-child {
+  color: #ffd76a;
+}

@@ -4,7 +4,7 @@
  * Also runs building placement: a preview follows the cursor until the
  * player clicks a valid spot (or cancels).
  */
-import { yardOf } from '../sim/quarry';
+import { quarrySpot, rockFor, yardOf } from '../sim/quarry';
 import { FORMATIONS, formationAllowed, formationSlots, sharedFormation } from '../sim/formations';
 import { isSite, needsRepair } from '../sim/buildings';
 import type { Effects } from '../render/effects';
@@ -295,10 +295,20 @@ export class InputController {
       this.deps.ghost.hide();
       return;
     }
-    const spot = {
+    let spot = {
       x: Math.round(ground.x / PLACEMENT_SNAP) * PLACEMENT_SNAP,
       z: Math.round(ground.z / PLACEMENT_SNAP) * PLACEMENT_SNAP,
     };
+    // A Quarry goes where its rock says: in front of the cut face, facing it (lab note,
+    // 2026-12-31: the stone's place in the mountain first, then the quarry based on it).
+    if (kind === 'quarry') {
+      const rock = rockFor(this.deps.world, ground);
+      if (rock) {
+        const at = quarrySpot(this.deps.world, rock);
+        spot = at.pos;
+        this.placingTurn = at.turn;
+      }
+    }
     this.placingSpot = spot;
     const line = BUILDING_DEFS[kind].line;
     if (line) {

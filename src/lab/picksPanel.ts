@@ -22,7 +22,9 @@ import {
   type TopicProgress,
 } from '../render/catalog/topicIcons';
 import type { CatalogCategory } from '../render/catalog/types';
-import { BRANCHES, TECH_DEFS, type TechId } from '../sim/tech';
+import { BRANCHES, researchedAt, TECH_DEFS, type TechId } from '../sim/tech';
+import { buildingName } from '../ui/describe';
+import { TOPIC_LEVELS } from '../render/catalog/topicGlyphs';
 
 const TEAM = 0x3a6fd8;
 
@@ -31,6 +33,8 @@ interface Item {
   readonly key: string;
   readonly name: string;
   readonly hint?: string;
+  /** What it does, under its name. */
+  readonly detail?: string;
   readonly options: readonly { id: string; label: string; html: string }[];
   /** The option meant when nothing is picked yet. */
   readonly fallback: string;
@@ -99,6 +103,10 @@ function topicSet(picks: Record<string, string>): PickSet {
           .map((t) => ({
             key: `topic:${t}`,
             name: TECH_DEFS[t].name,
+            // What it is, so the picture can be judged against it (lab note, 2026-12-31: "on the
+            // icons I need to know what it's related to: the text, effect, building").
+            hint: `${TOPIC_LEVELS[t] ? `Level ${TOPIC_LEVELS[t]} · ` : ''}studied at the ${buildingName(researchedAt(t))}`,
+            detail: TECH_DEFS[t].description,
             fallback: TOPIC_ICON_VARIANTS[0]?.id ?? '',
             options: TOPIC_ICON_VARIANTS.map((v) => ({
               id: v.id,
@@ -186,7 +194,7 @@ export function picksHtml(set: PickSet, choice: CategoryChoice): string {
             )
             .join('');
           const note = (choice.variantNotes[it.key] ?? '').replace(/</g, '&lt;');
-          return `<div class="item ${picks[it.key] ? 'picked' : ''}"><div class="name"><b>${it.name}</b>${it.hint ? `<small>${it.hint}</small>` : ''}</div><div class="opts">${opts}</div><textarea data-pick-note="${it.key}" rows="1" placeholder="Note on ${it.name}…">${note}</textarea></div>`;
+          return `<div class="item ${picks[it.key] ? 'picked' : ''}"><div class="name"><b>${it.name}</b>${it.hint ? `<small>${it.hint}</small>` : ''}${it.detail ? `<span class="detail">${it.detail}</span>` : ''}</div><div class="opts">${opts}</div><textarea data-pick-note="${it.key}" rows="1" placeholder="Note on ${it.name}…">${note}</textarea></div>`;
         })
         .join('');
       const all = (sec.setAll ?? [])
@@ -247,10 +255,11 @@ const PICKS_CSS = `
 .picks-panel .chip:hover { border-color: #ffd36b; }
 .picks-panel textarea { background: #28211a; color: #f3e7cf; border: 1px solid rgba(214,178,112,.25); border-radius: 6px; padding: 5px 8px; font-family: inherit; font-size: 13px; line-height: 1.35; resize: vertical; }
 .picks-panel h2 { font-size: 16px; color: #ffd36b; border-bottom: 1px solid rgba(214,178,112,.22); padding-bottom: 4px; margin: 20px 0 6px; }
-.picks-panel .item { display: grid; grid-template-columns: 170px 1fr 230px; gap: 12px; align-items: center; padding: 6px 4px; border-bottom: 1px solid rgba(214,178,112,.08); }
+.picks-panel .item { display: grid; grid-template-columns: 290px 1fr 200px; gap: 12px; align-items: center; padding: 6px 4px; border-bottom: 1px solid rgba(214,178,112,.08); }
 .picks-panel .item.picked .name b::after { content: ' ✓'; color: #7ddc5a; }
 .picks-panel .name { display: grid; }
-.picks-panel .name small { color: #b9a888; }
+.picks-panel .name small { color: #ffd36b; opacity: .8; }
+.picks-panel .name .detail { color: #cdbd9c; font-size: 12.5px; line-height: 1.3; margin-top: 2px; }
 .picks-panel .opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .picks-panel .opt { display: grid; grid-auto-flow: row; justify-items: center; gap: 2px; background: #28211a; border: 2px solid transparent; border-radius: 8px; padding: 4px 6px; cursor: pointer; color: #b9a888; font-family: inherit; font-size: 11px; }
 .picks-panel .opt:hover { border-color: rgba(214,178,112,.5); }

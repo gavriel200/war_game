@@ -13,6 +13,21 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's lab notes of 2027-01-01
+
+- [x] Topic icon picks: show each topic's effect, building and level beside its icons
+- [x] Topic icons per the notes: horseshoe, target, sword and shield, pickaxe only, a new Workers'
+      Guild icon (anvil kept for metals), a building trowel, a wood axe, a boot, a sledge, a
+      simpler wheel, the winding road; improvements reuse the icon with I, II, III
+- [x] Base Flag: more symbols (16 heraldic charges and beasts)
+- [x] Hawk: feet on the glove, facing in across the forearm
+- [x] Archer: the draw hand no longer passes behind the back or through the body
+- [x] Quarry: the stone's place first (the rock faces downhill, sunk into the slope, carries its
+      own cut steps), the Quarry snaps in front of it facing it; no rock of its own in the yard;
+      checked from several sides
+- [x] Study Display (pick: At Work button): show what is ready: learnt, trained and waiting,
+      built, idle workers: 3 options
+
 ## Now: the user's lab notes of 2026-12-31 (in this order)
 
 - [x] Fences: Wattle picked for the player; Stake Palisade (option 4) kept for the barbarians

@@ -1618,6 +1618,12 @@ export const QUARRY = {
   maxRise: 1.4,
   /** A Quarry's centre must be within this of its rock's edge (m). */
   reach: 7,
+  /**
+   * A Quarry stands this far in front of its rock's centre, facing it (lab note, 2026-12-31:
+   * "think where in the mountain the stone is, then the quarry based on that"): its back edge
+   * meets the rock's cut face.
+   */
+  yardDistance: 7,
   /** Mining a rock takes this many times as long as a deposit. */
   mineSlowdown: 2,
   /** Where the yard's stone lies, from the Quarry's centre (m, before turning). */

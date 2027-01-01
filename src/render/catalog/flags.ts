@@ -19,6 +19,7 @@ import {
   type Object3D,
 } from 'three';
 import { GOLD, IRON, Kit, LOGS, STONE, STONE_DARK, TIMBER_DARK } from './levelKit';
+import { PATH_SYMBOL_NAMES, type PathSymbol, SYMBOL_PATHS } from './flagSymbolPaths';
 import type { VariantMeta } from './types';
 
 export interface FlagModel {
@@ -144,7 +145,8 @@ export type FlagSymbol =
   | 'moon'
   | 'pine'
   | 'axes'
-  | 'hammer';
+  | 'hammer'
+  | PathSymbol;
 
 /** The symbols offered at a new game and on the hall's panel. */
 export const FLAG_SYMBOLS: readonly { id: FlagSymbol; name: string }[] = [
@@ -159,6 +161,7 @@ export const FLAG_SYMBOLS: readonly { id: FlagSymbol; name: string }[] = [
   { id: 'pine', name: 'Pine' },
   { id: 'axes', name: 'Crossed axes' },
   { id: 'hammer', name: 'Hammer' },
+  ...PATH_SYMBOL_NAMES,
   { id: 'none', name: 'No symbol' },
 ];
 
@@ -438,6 +441,15 @@ export function paintSymbol(
   g.save();
   g.translate(cx, cy);
   g.fillStyle = css(color);
+  if (symbol in SYMBOL_PATHS) {
+    // A drawn charge: its 512 grid fitted to the symbol's box, centred.
+    const k = (2 * r) / 512;
+    g.scale(k, k);
+    g.translate(-256, -256);
+    g.fill(new Path2D(SYMBOL_PATHS[symbol as PathSymbol]));
+    g.restore();
+    return;
+  }
   const poly = (pts: readonly (readonly [number, number])[]): void => {
     g.beginPath();
     pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * r, y * r) : g.lineTo(x * r, y * r)));
