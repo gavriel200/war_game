@@ -11,6 +11,44 @@ import type { TechId } from '../sim/tech';
 
 /** Each glyph once, by its game-icons name (author/name), one SVG path on a 512 grid. */
 export const GLYPH_PATHS: Record<string, string> = {
+  // Drawn for this game (lab notes, 2027-01-01) where the library has nothing that fits: 512-grid markup.
+  'drawn/crates-pyramid':
+    '<rect x="72" y="372" width="118" height="104" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="10"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M82 382L180 466M72 424.0H190"/><rect x="196" y="372" width="118" height="104" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="10"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M206 382L304 466M196 424.0H314"/><rect x="320" y="372" width="118" height="104" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="10"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M330 382L428 466M320 424.0H438"/><rect x="134" y="262" width="118" height="104" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="10"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M144 272L242 356M134 314.0H252"/><rect x="258" y="262" width="118" height="104" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="10"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M268 272L366 356M258 314.0H376"/><rect x="196" y="152" width="118" height="104" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="10"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M206 162L304 246M196 204.0H314"/>',
+  'drawn/cubes-3d':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M60 330l100 -50.0l100 50.0l-100 50.0z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M60 330l100 50.0v100l-100 -50.0z" /><path fill="rgba(0,0,0,0.38)" d="M160 380.0l100 -50.0v100l-100 50.0z"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M160 380.0l100 -50.0v100l-100 50.0z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M260 330l100 -50.0l100 50.0l-100 50.0z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M260 330l100 50.0v100l-100 -50.0z" /><path fill="rgba(0,0,0,0.38)" d="M360 380.0l100 -50.0v100l-100 50.0z"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M360 380.0l100 -50.0v100l-100 50.0z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M160 220l100 -50.0l100 50.0l-100 50.0z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M160 220l100 50.0v100l-100 -50.0z" /><path fill="rgba(0,0,0,0.38)" d="M260 270.0l100 -50.0v100l-100 50.0z"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M260 270.0l100 -50.0v100l-100 50.0z"/>',
+  'drawn/beam-ends':
+    '<rect x="62.0" y="372.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="86.0" y="396.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/><rect x="162.0" y="372.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="186.0" y="396.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/><rect x="262.0" y="372.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="286.0" y="396.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/><rect x="362.0" y="372.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="386.0" y="396.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/><rect x="112.0" y="270.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="136.0" y="294.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/><rect x="212.0" y="270.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="236.0" y="294.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/><rect x="312.0" y="270.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="336.0" y="294.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/><rect x="162.0" y="168.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="186.0" y="192.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/><rect x="262.0" y="168.0" width="96" height="96" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="9"/><rect x="286.0" y="192.0" width="48.0" height="48.0" fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="7"/>',
+  'drawn/longhouse-palisade':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M70 300L256 130 442 300v60H70z"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M210 172l-40-60M302 172l40-60"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M40 470V360l24-40 24 40v110z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M92 470V360l24-40 24 40v110z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M144 470V360l24-40 24 40v110z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M196 470V360l24-40 24 40v110z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M248 470V360l24-40 24 40v110z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M300 470V360l24-40 24 40v110z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M352 470V360l24-40 24 40v110z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M404 470V360l24-40 24 40v110z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M456 470V360l24-40 24 40v110z"/>',
+  'drawn/house-shield':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M60 260L256 80l196 180v210H60z"/><path fill="rgba(0,0,0,0.38)" d="M176 250h160v90c0 60-40 96-80 112-40-16-80-52-80-112z"/><path d="M196 268h120v70c0 44-28 72-60 84-32-12-60-40-60-84z"/>',
+  'drawn/house-up-arrow':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M40 300L180 170l140 130v170H40z"/><rect x="150" y="380" width="60" height="90" fill="rgba(0,0,0,0.38)"/><path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M400 60l90 110h-56v180h-68V170h-56z"/>',
+  'drawn/chevrons-up':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M256 70l170 120v70L256 140l-170 120v-70z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M256 200l170 120v70L256 270l-170 120v-70z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M256 330l170 120v70L256 400l-170 120v-70z"/>',
+  'drawn/house-star':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M70 330L256 200l186 130v150H70z"/><rect x="220" y="380" width="72" height="100" fill="rgba(0,0,0,0.38)"/><path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M256 40l34 70 76 10-56 52 14 76-68-36-68 36 14-76-56-52 76-10z"/>',
+  'drawn/scaffold':
+    '<rect x="80" y="60" width="26" height="420" rx="6"/><rect x="243" y="60" width="26" height="420" rx="6"/><rect x="406" y="60" width="26" height="420" rx="6"/><rect x="60" y="150" width="392" height="28" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="6"/><rect x="60" y="280" width="392" height="28" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="6"/><rect x="60" y="410" width="392" height="28" rx="6" stroke="rgba(0,0,0,0.38)" stroke-width="6"/><path fill="none" stroke-width="16" d="M300 410L370 290M330 410l70-120"/><path fill="none" stroke-width="10" d="M306 386h34"/><path fill="none" stroke-width="10" d="M320 362h34"/><path fill="none" stroke-width="10" d="M334 338h34"/><path fill="none" stroke-width="10" d="M348 314h34"/>',
+  'drawn/house-in-scaffold':
+    '<path fill="none" stroke-width="22" stroke-linejoin="round" d="M140 470V260l116-100 116 100v210M140 260h232M140 360h232M256 160v310"/><rect x="70" y="120" width="20" height="360" rx="4"/><rect x="422" y="120" width="20" height="360" rx="4"/><rect x="56" y="250" width="400" height="20" rx="4" stroke="rgba(0,0,0,0.38)" stroke-width="5"/><rect x="56" y="360" width="400" height="20" rx="4" stroke="rgba(0,0,0,0.38)" stroke-width="5"/>',
+  'drawn/square-compass':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M60 80h60v310h300v60H60z"/><path fill="none" stroke-width="34" stroke-linecap="round" d="M330 60L250 400M330 60l90 330"/><circle cx="330" cy="64" r="34" stroke="rgba(0,0,0,0.38)" stroke-width="8"/>',
+  'drawn/wattle-fence':
+    '<path fill="none" stroke-width="30" stroke-linecap="round" d="M60 210Q150 184 256 210T452 210"/><path fill="none" stroke-width="30" stroke-linecap="round" d="M60 270Q150 244 256 270T452 270"/><path fill="none" stroke-width="30" stroke-linecap="round" d="M60 330Q150 304 256 330T452 330"/><path fill="none" stroke-width="30" stroke-linecap="round" d="M60 390Q150 364 256 390T452 390"/><rect x="60" y="150" width="30" height="330" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="6"/><rect x="241" y="150" width="30" height="330" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="6"/><rect x="422" y="150" width="30" height="330" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="6"/>',
+  'drawn/rail-fence':
+    '<rect x="70" y="130" width="34" height="350" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="6"/><rect x="240" y="130" width="34" height="350" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="6"/><rect x="410" y="130" width="34" height="350" rx="8" stroke="rgba(0,0,0,0.38)" stroke-width="6"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M40 230L472 190v36L40 266z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M40 350L472 310v36L40 386z"/>',
+  'drawn/wall-walk':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M30 480V250h50v-50h60v50h60v-50h60v50h60v-50h60v50h60v-50h60v280z"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M30 300h452M60 360h100M220 420h120M340 360h120"/><circle cx="256" cy="90" r="30"/><path d="M226 124h60l10 76h-80z"/><path fill="none" stroke-width="12" d="M320 40v170"/><path d="M320 24l14 30h-28z"/>',
+  'drawn/ditch-section':
+    '<path d="M20 240h130c30 0 40 20 56 120 10 70 90 70 100 0 16-100 26-120 56-120h130v250H20z"/><path fill="rgba(0,0,0,0.38)" d="M160 250c20 10 30 40 44 110 14 90 90 90 104 0 14-70 24-100 44-110-30 60-40 160-96 160s-66-100-96-160z"/><path d="M352 240c20-60 70-90 140-60v60z"/>',
+  'drawn/ditch-spade':
+    '<path d="M20 240h130c30 0 40 20 56 120 10 70 90 70 100 0 16-100 26-120 56-120h130v250H20z"/><path fill="rgba(0,0,0,0.38)" d="M160 250c20 10 30 40 44 110 14 90 90 90 104 0 14-70 24-100 44-110-30 60-40 160-96 160s-66-100-96-160z"/><path d="M352 240c20-60 70-90 140-60v60z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M300 60l26 14-84 190-26-14z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="8" d="M208 250l44 24-20 60c-12 24-44 10-44-14z"/><path fill="none" stroke-width="18" stroke-linecap="round" d="M290 56l40 20"/>',
+  'drawn/staked-ditch':
+    '<path d="M20 250h120c30 0 40 20 56 110 10 70 110 70 120 0 16-90 26-110 56-110h120v240H20z"/><path fill="rgba(0,0,0,0.38)" d="M150 260c20 10 30 40 44 100 14 80 110 80 124 0 14-60 24-90 44-100-30 60-40 150-106 150s-76-90-106-150z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M300 230l130 -120l18 10l-122 134z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M330 236l140 -90l18 10l-132 104z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M360 240l130 -60l18 10l-122 74z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M110 226l110 -120l18 10l-102 134z"/><path stroke="rgba(0,0,0,0.38)" stroke-width="6" d="M140 232l100 -80l18 10l-92 94z"/>',
+  'drawn/war-map':
+    '<path stroke="rgba(0,0,0,0.38)" stroke-width="10" d="M60 90c40-20 80 20 120 0s80-20 120 0 80 20 120 0 40 0 40 0v330c-40 20-80-20-120 0s-80 20-120 0-80-20-120 0-40 0-40 0z"/><g fill="rgba(0,0,0,0.38)"><rect x="110" y="300" width="60" height="34" rx="4"/><rect x="330" y="160" width="60" height="34" rx="4"/><rect x="340" y="230" width="60" height="34" rx="4"/></g><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="16" stroke-linecap="round" d="M150 280Q200 160 310 180"/><path fill="rgba(0,0,0,0.38)" d="M330 178l-44-30 6 54z"/><path fill="none" stroke="rgba(0,0,0,0.38)" stroke-width="12" stroke-dasharray="20 16" d="M170 360Q260 380 320 250"/><path fill="rgba(0,0,0,0.38)" d="M240 110v90h8v-90zM248 112l44 14-44 16z"/>',
+
   'caro-asercion/cloaked-figure-on-horseback':
     'M225.6 16.72S122.1 45.53 104.5 169.7l48.9-29.8 8.6 21.5S-47.78 300.6 46.01 449.3c9.45-61.8 76.09-77.7 85.99-142.2 12.5 39-28.4 98-28.4 98s103.3-44.1 82.6-148.6c35 25.2 17.1 106.2 17.1 106.2l45.2-96.3S113.7 130.9 231.8 39.81c60.1 45.37-12.3 126.59 37 180.49l5.8-14.9c-23.9-27.5 47.4-125.86-49-188.68zM353.6 96l3.9 25.2-55-23.2 16.4 51.4-62.1 158.3c9.7 14.9 55 77.1 137.6 83.2 4.4-40.3-1.5-90.7-32.3-148.5 39 38.1 51.3 2.6 109.5 59.3l7.4-16-121.7-77.8-13.1-70.6 6.8-3.5c13.6-7.2 27.5-11.8 41.7-13.1L353.6 96zm48.5 45.3c-11.8-.2-23.3 2.5-34.6 7.6l.7 3.5 55.2 44.9 10.9 35.1 53.4 34.2 2.4-5.1-66.5-116.4c-7.3-2.4-14.4-3.7-21.5-3.8zm-28 42.7 2 11.2 31 19.8-1.7-5.5-31.3-25.5zM247.7 330.7 183.1 495h169.2s27.6-30 38.8-83c-75.9-7-123.3-55.5-143.4-81.3z',
   'caro-asercion/mountain-climbing':
@@ -531,6 +569,8 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/road',
   ],
   longhouse: [
+    'drawn/longhouse-palisade',
+    'drawn/house-shield',
     'delapouite/hut',
     'delapouite/viking-longhouse',
     'delapouite/wood-cabin',
@@ -563,6 +603,8 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/stone-wall',
   ],
   greatLonghouse: [
+    'drawn/longhouse-palisade',
+    'drawn/house-shield',
     'delapouite/viking-longhouse',
     'delapouite/hut',
     'delapouite/wood-cabin',
@@ -668,6 +710,9 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/brick-wall',
   ],
   joinery: [
+    'drawn/house-up-arrow',
+    'drawn/chevrons-up',
+    'drawn/house-star',
     'delapouite/upgrade',
     'sbed/level-two',
     'sbed/level-two-advanced',
@@ -681,6 +726,9 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'skoll/joint',
   ],
   carpentry: [
+    'drawn/house-up-arrow',
+    'drawn/chevrons-up',
+    'drawn/house-star',
     'delapouite/upgrade',
     'sbed/level-two',
     'sbed/level-three',
@@ -694,6 +742,9 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/wood-beam',
   ],
   masonry: [
+    'drawn/house-up-arrow',
+    'drawn/chevrons-up',
+    'drawn/house-star',
     'delapouite/upgrade',
     'sbed/level-three',
     'sbed/level-three-advanced',
@@ -707,6 +758,9 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'lorc/stone-block',
   ],
   stonecraft: [
+    'drawn/house-up-arrow',
+    'drawn/chevrons-up',
+    'drawn/house-star',
     'delapouite/upgrade',
     'sbed/level-four',
     'sbed/level-four-advanced',
@@ -720,6 +774,8 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/stone-wall',
   ],
   scaffolding: [
+    'drawn/scaffold',
+    'drawn/house-in-scaffold',
     'delapouite/ladder',
     'delapouite/ladders-platform',
     'delapouite/hole-ladder',
@@ -730,6 +786,9 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
   ],
   handcarts: ['delapouite/wheelbarrow', 'delapouite/hand-truck', 'lorc/cartwheel', 'delapouite/old-wagon'],
   masterBuilders: [
+    'drawn/house-in-scaffold',
+    'drawn/square-compass',
+    'drawn/scaffold',
     'delapouite/crane',
     'lorc/cargo-crane',
     'delapouite/ancient-columns',
@@ -748,6 +807,9 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/wood-pile',
   ],
   timberLofts: [
+    'drawn/beam-ends',
+    'drawn/crates-pyramid',
+    'drawn/cubes-3d',
     'delapouite/barn',
     'delapouite/warehouse',
     'delapouite/granary',
@@ -758,6 +820,8 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/wood-cabin',
   ],
   generalStores: [
+    'drawn/crates-pyramid',
+    'drawn/cubes-3d',
     'delapouite/stack',
     'lorc/cubes',
     'delapouite/wooden-crate',
@@ -777,6 +841,8 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/chisel',
   ],
   fences: [
+    'drawn/wattle-fence',
+    'drawn/rail-fence',
     'lorc/wooden-fence',
     'delapouite/stakes-fence',
     'delapouite/ranch-gate',
@@ -799,6 +865,7 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/stone-wall',
   ],
   wallWalks: [
+    'drawn/wall-walk',
     'delapouite/stone-wall',
     'heavenly-dog/defensive-wall',
     'delapouite/spiked-wall',
@@ -830,6 +897,8 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'lorc/castle',
   ],
   trenches: [
+    'drawn/ditch-section',
+    'drawn/ditch-spade',
     'delapouite/dig-hole',
     'delapouite/hole',
     'skoll/trench-spade',
@@ -839,6 +908,7 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'lorc/dig-dug',
   ],
   stakedTrenches: [
+    'drawn/staked-ditch',
     'sbed/spikes-half',
     'sbed/spikes-init',
     'sbed/spikes',
@@ -958,6 +1028,7 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'lorc/sonic-shout',
   ],
   stances: [
+    'drawn/war-map',
     'lorc/static-guard',
     'lorc/shield-reflect',
     'delapouite/guards',
@@ -1017,6 +1088,8 @@ export const TOPIC_GLYPH_OPTIONS: Partial<Record<TechId, readonly string[]>> = {
     'delapouite/crane',
   ],
   hallCellar: [
+    'drawn/crates-pyramid',
+    'drawn/cubes-3d',
     'delapouite/stack',
     'lorc/cubes',
     'delapouite/stone-stack',

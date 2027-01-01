@@ -2272,11 +2272,9 @@
     },
     "mountainRock": {
       "selected": "granite-hill",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "granite-hill": "looks goood add more variants and again show its staes both of the rock and the quaarry mining it"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-12-27T14:17:59.251Z",
@@ -2332,9 +2330,19 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "New option Big Stone in the Mountain: one huge rounded granite boulder set into the mountain at its base, its foot buried in the ground, the slope over its back, rubble round it, nothing in the air; mined, its front is cut back in steps and it sinks a little. The quarries are built into it."
+        },
+        {
+          "at": "2027-01-01T16:44:11.117Z",
+          "selected": "granite-hill",
+          "notes": "",
+          "variantNotes": {
+            "granite-hill": "looks goood add more variants and again show its staes both of the rock and the quaarry mining it"
+          },
+          "resolution": "Three more big stones set into the mountain the same way: Split Stone (two stones and a cleft), Sandstone Slab (low, wide, banded), Granite Tor (a smaller stone resting on top). Each is shown round the mountain at its stages, untouched to nearly worked out, with the combined quarry built into it."
         }
       ],
-      "updatedAt": "2027-01-01T16:34:16.181Z"
+      "changeSummary": "Three more big stones set into the mountain the same way: Split Stone (two stones and a cleft), Sandstone Slab (low, wide, banded), Granite Tor (a smaller stone resting on top). Each is shown round the mountain at its stages, untouched to nearly worked out, with the combined quarry built into it.",
+      "updatedAt": "2027-01-01T16:44:11.117Z"
     },
     "cart": {
       "selected": "freight-wagon",
@@ -2463,8 +2471,8 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "open",
-      "notes": "please combie 1 and 3\nalso please add more detail and make it better in general look better over all make it necer detailed and stuff use the skill for all the notes and stuff about design\nmake the quarry closer to the rock to feel all connected\nalso note that the ground is uneven and part of the building is under the ground now please fix that if needed build it abit on top of a platform make it higher or something to be good visabl",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -2526,9 +2534,17 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Rebuilt from your explanation: three new options built into the big stone. Scaffold and Jib Crane (staging and ladders on the face, a jib crane swinging blocks to the stacks), Staging and Treadwheel (a man walks the great wheel, a block rises up the face), Staging and Block Slide (sheerlegs and a plank slide to a sledge). The timber follows the face back as the stone is cut; one more person works per miner; the stacks grow with the stone kept and shrink as it is taken; staked site and frame while building. Open the lab with ?site=0..3 to look at one close."
+        },
+        {
+          "at": "2027-01-01T16:44:10.174Z",
+          "selected": "masons-lodge",
+          "notes": "please combie 1 and 3\nalso please add more detail and make it better in general look better over all make it necer detailed and stuff use the skill for all the notes and stuff about design\nmake the quarry closer to the rock to feel all connected\nalso note that the ground is uneven and part of the building is under the ground now please fix that if needed build it abit on top of a platform make it higher or something to be good visabl",
+          "variantNotes": {},
+          "resolution": "New Crane, Slide and Lodge: options 1 and 3 combined. It stands right up against the big stone (6.5 m from its middle, still placeable); its yard sits on a level drystone platform with a timber curb, so no part is under uneven ground, with a ramp down at the front and a plank way to the face. Staging and ladders on the face, sheerlegs and a slide bringing the block down, a jib crane swinging it to the stacks. More detail: a masons lodge with barge boards in your colour, tool rack, water barrel, grindstone, a smoking hearth for the chisels, rope coils, wedges, spare timber, a block being squared on trestles. The other built-in quarries got the platform and the detail too. Lab ?site=0..3 for a close look."
         }
       ],
-      "updatedAt": "2027-01-01T16:33:54.552Z"
+      "changeSummary": "New Crane, Slide and Lodge: options 1 and 3 combined. It stands right up against the big stone (6.5 m from its middle, still placeable); its yard sits on a level drystone platform with a timber curb, so no part is under uneven ground, with a ramp down at the front and a plank way to the face. Staging and ladders on the face, sheerlegs and a slide bringing the block down, a jib crane swinging it to the stacks. More detail: a masons lodge with barge boards in your colour, tool rack, water barrel, grindstone, a smoking hearth for the chisels, rope coils, wedges, spare timber, a block being squared on trestles. The other built-in quarries got the platform and the detail too. Lab ?site=0..3 for a close look.",
+      "updatedAt": "2027-01-01T16:44:10.174Z"
     },
     "archer": {
       "selected": "green-hood",
@@ -2682,24 +2698,9 @@
     },
     "topicIcon": {
       "selected": "brass-medallion",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "glyph:hallCellar": "i ment cubes stacked like the berrels but maybe ddiff try it ",
-        "glyph:longhouse": "needs to be more about defence house",
-        "glyph:greatLonghouse": "same as above",
-        "glyph:carpentry": "like the upgrade but show more options for it",
-        "glyph:masonry": "as above",
-        "glyph:stonecraft": "as above",
-        "glyph:scaffolding": "more options think of Scaffolding and building",
-        "glyph:masterBuilders": "more options think of building ",
-        "glyph:timberLofts": "think as above the cubes stacked",
-        "glyph:fences": "more options",
-        "glyph:wallWalks": "more options related to what it is",
-        "glyph:trenches": "more options more trenches icons",
-        "glyph:stakedTrenches": "more options think of the what  Staked Trenches are",
-        "glyph:stances": "maybe something like a strategy map of war or something"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2773,10 +2774,32 @@
             "glyph:skirmish": "other otions"
           },
           "resolution": "Your 22 picked pictures are now the game's. More choices for every topic you flagged: stacked crates and cubes for Store Cellars and General Storage, battle gear and the Warcraft options for Militia, houses and huts for Longhouse (and Great Longhouse, now the same picture with II), level badges, stars and an upgrade arrow for Joinery, Carpentry, Masonry and Stonecraft, ladders and cranes, gates and doors, spikes seen from the side for Staked Trenches, guards and shields for Stances, daggers and arrows for Skirmish."
+        },
+        {
+          "at": "2027-01-01T16:44:12.070Z",
+          "selected": "brass-medallion",
+          "notes": "",
+          "variantNotes": {
+            "glyph:hallCellar": "i ment cubes stacked like the berrels but maybe ddiff try it ",
+            "glyph:longhouse": "needs to be more about defence house",
+            "glyph:greatLonghouse": "same as above",
+            "glyph:carpentry": "like the upgrade but show more options for it",
+            "glyph:masonry": "as above",
+            "glyph:stonecraft": "as above",
+            "glyph:scaffolding": "more options think of Scaffolding and building",
+            "glyph:masterBuilders": "more options think of building ",
+            "glyph:timberLofts": "think as above the cubes stacked",
+            "glyph:fences": "more options",
+            "glyph:wallWalks": "more options related to what it is",
+            "glyph:trenches": "more options more trenches icons",
+            "glyph:stakedTrenches": "more options think of the what  Staked Trenches are",
+            "glyph:stances": "maybe something like a strategy map of war or something"
+          },
+          "resolution": "Drawn for the game where the library had nothing: stacked crates and 3D cubes (Store Cellars, Timber Lofts, General Storage), timber ends, a longhouse behind stakes and a house with a shield (Longhouse I and II), a house with an up arrow, chevrons and a house with a star (Joinery to Stonecraft), scaffolding and a house in scaffolding, a square and dividers, wattle and rail fences, a wall-walk with a guard, a ditch, a ditch and spade, stakes angled out of a ditch from the side (Trenches I and Staked Trenches II), and a war map with units and arrows (Stances)."
         }
       ],
-      "changeSummary": "Your 22 picked pictures are now the game's. More choices for every topic you flagged: stacked crates and cubes for Store Cellars and General Storage, battle gear and the Warcraft options for Militia, houses and huts for Longhouse (and Great Longhouse, now the same picture with II), level badges, stars and an upgrade arrow for Joinery, Carpentry, Masonry and Stonecraft, ladders and cranes, gates and doors, spikes seen from the side for Staked Trenches, guards and shields for Stances, daggers and arrows for Skirmish.",
-      "updatedAt": "2027-01-01T16:34:26.195Z",
+      "changeSummary": "Drawn for the game where the library had nothing: stacked crates and 3D cubes (Store Cellars, Timber Lofts, General Storage), timber ends, a longhouse behind stakes and a house with a shield (Longhouse I and II), a house with an up arrow, chevrons and a house with a star (Joinery to Stonecraft), scaffolding and a house in scaffolding, a square and dividers, wattle and rail fences, a wall-walk with a guard, a ditch, a ditch and spade, stakes angled out of a ditch from the side (Trenches I and Staked Trenches II), and a war map with units and arrows (Stances).",
+      "updatedAt": "2027-01-01T16:44:12.070Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2846,5 +2869,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T16:34:26.718Z"
+  "updatedAt": "2027-01-01T16:44:12.071Z"
 }

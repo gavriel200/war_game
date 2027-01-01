@@ -210,6 +210,12 @@ time is the point of this page.
 - A Mountain Rock stands only where the rules allow (in a mountain, a real one, the slope between
   flat and cliff, a flat yard in front, facing into the map); show such things on the real terrain,
   several sides, with their numbers. _(mountainRock, quarry)_
+- **A building on uneven ground stands on a level platform** (retaining walls down into the ground,
+  a ramp down), never with part of it under the ground. _(quarry)_
+- **Built into what it works:** the Quarry stands right against its big stone, its staging and
+  ladders on the stone's face, the crane bridging stone and yard, so it all reads as one place.
+  _(quarry, mountainRock)_
+- When the library has no fitting picture, draw one for the game. _(topicIcon)_
 - **Cut into the land, don't pile on it:** a resource that is part of the mountain is drawn as the
   mountain's own stone (the mountain leaves that patch open for it), worked into terraces in the
   same surface, never a model set on top. _(mountainRock)_

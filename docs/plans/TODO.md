@@ -13,6 +13,19 @@ questions; don't guess these) → **Backlog**.
 list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 [ART_STYLE.md](../ART_STYLE.md); UI rules: [UI_UX.md](../UI_UX.md).
 
+## Now: the user's lab notes of 2027-01-01 (fifth round)
+
+- [x] Quarry: options 1 and 3 combined (Crane, Slide and Lodge); more detail (lodge, tools,
+      barrel, grindstone, hearth, ropes, wedges, timber, a block being squared); closer to the
+      stone (6.5 m, footprint trimmed, still placeable); the yard on a level drystone platform
+      so no part is under uneven ground
+- [x] Big stone: more options (Split Stone, Sandstone Slab, Granite Tor), each shown at its
+      stages with the quarry built into it
+- [x] Topic Icons: drawn options where the library had none (stacked crates and cubes, timber
+      ends, defended longhouses, upgrade arrow, chevrons, house with a star, scaffolding, house in
+      scaffolding, square and dividers, wattle and rail fences, wall-walk, ditch, ditch and spade,
+      staked ditch from the side, war map); Trenches I / Staked Trenches II
+
 ## Now: the user's quarry explanation and lab notes of 2027-01-01 (fourth round)
 
 - [x] The big stone: one huge boulder set into the mountain at its base (Big Stone in the
@@ -23,7 +36,7 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
       lifting gear animated, people by the number of miners, stacks by the stone kept, building
       stages; lab `?site=N` looks at one close
 - [x] Topic Icons: the 5 new picks in the game
-- [ ] Topic Icons, still to do: more options (drawn ones where the library has none): stacked
+- [x] Topic Icons, still to do: more options (drawn ones where the library has none): stacked
       cubes for Store Cellars and Timber Lofts, a defended longhouse (I, II), upgrade arrows for
       Carpentry/Masonry/Stonecraft, scaffolding and building, fences, wall-walks, trenches, staked
       trenches (stakes in a ditch, seen from the side), a war map for Stances

@@ -245,4 +245,6 @@ export const TOPIC_LEVELS: Partial<Record<TechId, string>> = {
   breeding: 'II',
   longhouse: 'I',
   greatLonghouse: 'II',
+  trenches: 'I',
+  stakedTrenches: 'II',
 };

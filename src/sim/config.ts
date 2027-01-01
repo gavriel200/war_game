@@ -1155,7 +1155,7 @@ export const BUILDING_DEFS: Record<BuildingKind, BuildingDef> = {
    */
   quarry: {
     radius: 4.4,
-    footprint: [{ shape: 'rect', minX: -3.8, maxX: 3.8, minZ: -3.0, maxZ: -0.9 }],
+    footprint: [{ shape: 'rect', minX: -3.8, maxX: 3.8, minZ: -2.4, maxZ: -0.9 }],
     dropOff: [],
     storage: {},
     population: 0,
@@ -1623,7 +1623,7 @@ export const QUARRY = {
    * "think where in the mountain the stone is, then the quarry based on that"): its back edge
    * meets the rock's cut face.
    */
-  yardDistance: 8,
+  yardDistance: 6.5,
   /**
    * Where a Mountain Rock may stand (lab note, 2027-01-01: "nice rules about the mountain's
    * height, size, angle and the side it is on"), measured along its front (downhill) line:

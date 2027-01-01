@@ -2381,7 +2381,9 @@ function mountainSitesPatch(
         const h = (d: number): number => terrainHeight(spec, p.x + f.x * d, p.z + f.z * d);
         // A Quarry built into the big stone needs that stone.
         const stoneLook =
-          mode === 'quarry' && quarryLook.build(s.teamColor).fit
+          mode === 'quarry' &&
+          quarryLook.build(s.teamColor).fit &&
+          !['embedded-boulder', 'split-stone', 'sandstone-slab', 'granite-tor'].includes(rockLook.id)
             ? (MOUNTAIN_ROCK_VARIANTS.find((v) => v.id === 'embedded-boulder') ?? rockLook)
             : rockLook;
         const rock = stoneLook.build(11 + i);
@@ -2401,10 +2403,15 @@ function mountainSitesPatch(
           rockDark: s.design.mountains.rockDark,
         });
         turntable.add(rock.root);
-        // No Quarry by the untouched rock on the rock page: mining needs one.
+        // No Quarry by the untouched rock on the rock page: mining needs one. A big stone gets the
+        // quarry built into it.
         const stage = quarryStages[i];
         if (mode === 'quarry' || i > 0) {
-          const q = quarryLook.build(s.teamColor);
+          const builtIn = QUARRY_VARIANTS.find((v) => v.id === 'stone-crane-slide');
+          const bigStone = ['embedded-boulder', 'split-stone', 'sandstone-slab', 'granite-tor'].includes(
+            rockLook.id,
+          );
+          const q = (mode === 'rock' && bigStone && builtIn ? builtIn : quarryLook).build(s.teamColor);
           const at = { x: p.x + f.x * QUARRY.yardDistance, z: p.z + f.z * QUARRY.yardDistance };
           q.setStock(mode === 'quarry' ? (stage?.stock ?? 0.5) : 0.2 + i * 0.15);
           const workers = mode === 'quarry' ? (stage?.workers ?? 0) : Math.min(6, i + 1);
