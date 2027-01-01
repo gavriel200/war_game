@@ -775,7 +775,7 @@ function stocked(root: Object3D, stock: readonly Object3D[]): QuarryModel {
  * it is taken"). The stone's centre is QUARRY.yardDistance behind the yard's middle; its face
  * (boulderFaceZ) moves back as it is worked, and the timber works at the face move with it.
  */
-type Works = 'jib' | 'treadwheel' | 'slide';
+type Works = 'jib' | 'treadwheel' | 'slide' | 'jibSlide';
 
 /** Where the big stone's face is at its foot, in the yard's frame, worked `t`. */
 function faceAt(t: number): number {
@@ -843,6 +843,52 @@ function staging(
  * treadwheel crane (a man walks the wheel, the block rises up the face), or a plank slide (a
  * block slides down from the first level to the sledge at its foot).
  */
+/**
+ * A plank slide from the first staging level down to `endZ`, sheerlegs at its top lowering the cut
+ * block onto it, a block sliding down it while people work.
+ */
+function addSlide(
+  g: Group,
+  ground: (x: number, z: number) => number,
+  face: number,
+  foot: number,
+  endZ: number,
+  moving: () => boolean,
+): { x: number; z: number; y: number } {
+  const k = new Kit();
+  const topZ = face + 0.9;
+  const topY = foot + BOULDER.riser;
+  const endY = ground(1.2, endZ) + 0.25;
+  for (const x of [0.75, 1.65]) k.beam([x, topY, topZ], [x, endY, endZ], 0.06, TIMBER_DARK);
+  const len = Math.hypot(endZ - topZ, endY - topY);
+  const tilt = Math.atan2(topY - endY, endZ - topZ);
+  k.box(1.0, 0.05, len, PLANK, 1.2, (topY + endY) / 2 + 0.05, (topZ + endZ) / 2, [tilt, 0, 0]);
+  // Side boards so the block stays on, and a stop at the foot.
+  for (const x of [0.7, 1.7])
+    k.box(0.05, 0.14, len, TIMBER, x, (topY + endY) / 2 + 0.12, (topZ + endZ) / 2, [tilt, 0, 0]);
+  k.box(1.0, 0.3, 0.1, TIMBER_DARK, 1.2, endY + 0.15, endZ + 0.05);
+  for (const f of [0.3, 0.6]) {
+    const zz = topZ + (endZ - topZ) * f;
+    const yy = topY + (endY - topY) * f;
+    for (const x of [0.75, 1.65])
+      k.cyl(0.04, yy - ground(x, zz), TIMBER_DARK, x, (yy + ground(x, zz)) / 2, zz, undefined, 5);
+  }
+  hoist(k, 1.2, face + 0.6, 2.6, (h, y) => block(h, 0.55, 0.36, 0.45, 0, y - 0.36, 0));
+  g.add(k.mesh());
+  const slider = new Kit();
+  block(slider, 0.6, 0.38, 0.5, 0, 0.08, 0);
+  const s2 = slider.mesh();
+  g.add(s2);
+  animate(s2, (time) => {
+    const c = moving() ? (time % 6) / 6 : 0;
+    const f = c < 0.7 ? (c / 0.7) ** 1.6 : 1;
+    s2.position.set(1.2, topY + (endY - topY) * f + 0.06, topZ + (endZ - topZ) * f);
+    s2.rotation.x = tilt;
+    s2.visible = moving() && c < 0.85;
+  });
+  return { x: 1.2, z: endZ - 0.3, y: endY };
+}
+
 function lifter(
   kind: Works,
   ground: (x: number, z: number) => number,
@@ -853,7 +899,10 @@ function lifter(
 ): Object3D {
   const g = new Group();
   const k = new Kit();
-  if (kind === 'jib') {
+  if (kind === 'jib' || kind === 'jibSlide') {
+    // Options 1 and 3 combined (lab note, 2027-01-01): the slide brings the block to the yard's
+    // back edge and the crane takes it from there to the stacks.
+    const slid = kind === 'jibSlide' ? addSlide(g, ground, face, foot, -3.0, moving) : null;
     // A mast by the face, a jib turning over the yard.
     const mx = 2.9;
     const mz = face + 1.9;
@@ -891,7 +940,7 @@ function lifter(
     arm.add(trolley);
     g.add(arm);
     // The pick-up at the face's foot, the drop on the stock, as angle and reach from the mast.
-    const pick = { x: 0.9, z: face + 0.9 };
+    const pick = slid ? { x: slid.x, z: slid.z } : { x: 0.9, z: face + 0.9 };
     const drop = { x: 0.2, z: 1.2 };
     const polar = (p: { x: number; z: number }): [number, number] => [
       Math.atan2(p.x - mx, p.z - mz),
@@ -994,67 +1043,117 @@ function lifter(
     });
     return g;
   }
-  // The slide: planks from the first level down to the yard, a block sliding, sheerlegs at the top.
-  const topZ = face + 0.9;
-  const topY = foot + BOULDER.riser;
-  const endZ = face + 4.6;
-  const endY = ground(1.2, endZ) + 0.25;
-  for (const x of [0.75, 1.65]) k.beam([x, topY, topZ], [x, endY, endZ], 0.06, TIMBER_DARK);
-  const len = Math.hypot(endZ - topZ, endY - topY);
-  const tilt = Math.atan2(topY - endY, endZ - topZ);
-  k.box(1.0, 0.05, len, PLANK, 1.2, (topY + endY) / 2 + 0.05, (topZ + endZ) / 2, [tilt, 0, 0]);
-  for (const f of [0.3, 0.6]) {
-    const zz = topZ + (endZ - topZ) * f;
-    const yy = topY + (endY - topY) * f;
-    for (const x of [0.75, 1.65])
-      k.cyl(0.04, yy - ground(x, zz), TIMBER_DARK, x, (yy + ground(x, zz)) / 2, zz, undefined, 5);
-  }
-  g.add(k.mesh());
-  hoist(k, 1.2, face + 0.6, 2.6, (h, y) => block(h, 0.55, 0.36, 0.45, 0, y - 0.36, 0));
-  g.add(k.mesh());
-  const slider = new Kit();
-  block(slider, 0.6, 0.38, 0.5, 0, 0.08, 0);
-  const s2 = slider.mesh();
-  g.add(s2);
-  animate(g, (time) => {
-    const c = moving() ? (time % 6) / 6 : 0;
-    const f = c < 0.7 ? (c / 0.7) ** 1.6 : 1;
-    s2.position.set(1.2, topY + (endY - topY) * f + 0.06, topZ + (endZ - topZ) * f);
-    s2.rotation.x = tilt;
-    s2.visible = moving() && c < 0.85;
-  });
+  addSlide(g, ground, face, foot, face + 4.6, moving);
   return g;
 }
 
-/** A quarry built into the big stone, with `kind` of lifting gear and a lodge of `lodge` style. */
+/** Half the yard platform's width and depth (the yard's floor). */
+const DECK = { hx: 3.9, hz: 3.2 } as const;
+
+/**
+ * Things that make a working yard (lab note, 2027-01-01: "more detail… nicer detailed"): a tool
+ * rack with mallets and picks, a water barrel, a grindstone, a small hearth for the chisels
+ * (smoking), rope coils, iron wedges, spare timber, a block being squared on trestles.
+ */
+function yardLife(k: Kit, team: number): void {
+  // Tool rack against the back of the lodge.
+  k.group(-3.3, -1.6, Math.PI / 2, (g) => {
+    for (const x of [-0.5, 0.5]) g.cyl(0.04, 1.3, TIMBER_DARK, x, 0.65, 0, undefined, 5);
+    g.box(1.1, 0.06, 0.08, TIMBER, 0, 1.15, 0);
+    for (let i = 0; i < 4; i++) {
+      g.cyl(0.02, 0.8, TIMBER_FRESH, -0.36 + i * 0.24, 0.75, 0.06, [0.1, 0, 0], 5);
+      g.box(i % 2 ? 0.16 : 0.1, 0.07, 0.07, IRON, -0.36 + i * 0.24, 1.12, 0.1);
+    }
+  });
+  // Water barrel and bucket.
+  k.cyl(0.26, 0.6, TIMBER, 3.2, 0.3, -2.4, undefined, 10);
+  k.add(new TorusGeometry(0.265, 0.02, 4, 12), IRON, [3.2, 0.45, -2.4], [Math.PI / 2, 0, 0]);
+  k.add(new TorusGeometry(0.265, 0.02, 4, 12), IRON, [3.2, 0.15, -2.4], [Math.PI / 2, 0, 0]);
+  k.box(0.46, 0.02, 0.46, 0x5a7fa0, 3.2, 0.6, -2.4);
+  k.cyl(0.14, 0.2, TIMBER_DARK, 2.75, 0.1, -2.6, undefined, 8);
+  // Grindstone on its frame.
+  k.group(-1.2, 2.6, 0, (g) => {
+    g.box(0.6, 0.5, 0.35, TIMBER_DARK, 0, 0.25, 0);
+    g.cyl(0.3, 0.1, STONE, 0, 0.62, 0, [0, 0, Math.PI / 2], 14);
+    g.cyl(0.02, 0.5, IRON, 0, 0.62, 0, [0, 0, Math.PI / 2], 4);
+  });
+  // A little hearth for the chisels, smoking.
+  k.group(-3.2, 2.7, 0, (g) => {
+    g.cyl(0.45, 0.35, STONE_DARK, 0, 0.18, 0, undefined, 8);
+    g.cyl(0.33, 0.05, 0xd9742a, 0, 0.37, 0, undefined, 8);
+    g.smoke(0, 0.5, 0, 0xc8c4bc, 0.6);
+  });
+  // Rope coils, wedges, spare timber.
+  k.add(new TorusGeometry(0.2, 0.05, 5, 12), ROPE, [1.9, 0.05, -2.6], [Math.PI / 2, 0, 0]);
+  k.add(new TorusGeometry(0.16, 0.045, 5, 12), ROPE, [1.9, 0.14, -2.6], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 5; i++) k.box(0.05, 0.05, 0.16, IRON, -0.6 + i * 0.09, 0.03, 2.9, [0, i * 0.5, 0]);
+  for (let i = 0; i < 4; i++)
+    k.log('x', 2.3, 3.7, 0.06 + (i % 2) * 0.11, 2.8 + (i >> 1) * 0.16 + (i % 2) * 0.08, 0.055, TIMBER);
+  // A block being squared on trestles, chips under it, a mallet on it.
+  k.group(0.9, 2.6, 0.3, (g) => {
+    for (const x of [-0.35, 0.35]) g.box(0.08, 0.5, 0.5, TIMBER_DARK, x, 0.25, 0);
+    block(g, 0.7, 0.36, 0.45, 0, 0.5, 0);
+    g.cyl(0.05, 0.14, TIMBER, 0.15, 0.92, 0, [0, 0, Math.PI / 2], 6);
+  });
+  litter(k, 0.9, 2.6, 0.7, CHIPS, 8, 5);
+  // Your colour on the lodge's door curtain.
+  k.box(0.04, 0.9, 0.5, team, -3.85, 0.9, 0.9);
+}
+
+/** The better masons' lodge for the combined quarry: stone footing, timber frame, shingles, your barge boards. */
+function lodge(k: Kit, team: number): void {
+  k.group(-2.6, 0.4, 0, (g) => {
+    g.box(1.9, 0.3, 3.6, STONE_DARK, 0, 0.15, 0);
+    for (const z of [-1.6, 0, 1.6]) {
+      g.cyl(0.07, 1.9, TIMBER_DARK, -0.8, 1.25, z, undefined, 6);
+      g.cyl(0.07, 1.9, TIMBER_DARK, 0.8, 1.25, z, undefined, 6);
+    }
+    g.box(0.07, 1.7, 3.4, TIMBER, -0.85, 1.15, 0);
+    g.box(1.7, 0.09, 3.5, TIMBER_DARK, 0, 2.2, 0);
+    g.gable(2.2, 3.9, 2.2, 1.0, SHINGLE, 0, 0, 'z');
+    for (const z of [-1.97, 1.97]) {
+      g.beam([-1.1, 2.2, z], [0, 3.2, z], 0.09, team);
+      g.beam([1.1, 2.2, z], [0, 3.2, z], 0.09, team);
+    }
+    for (let i = 0; i < 6; i++) g.box(0.03, 0.22, 0.55, i % 2 ? team : 0xefe4c6, 0.86, 2.0, -1.45 + i * 0.58);
+  });
+  banker(k, -2.5, -0.5, -Math.PI / 2);
+  banker(k, -2.5, 1.2, -Math.PI / 2);
+}
+
+/** A quarry built into the big stone, with `kind` of lifting gear. */
 function builtIn(kind: Works) {
   return (team: number): QuarryModel => {
     const root = new Group();
     let ground: (x: number, z: number) => number = () => 0;
+    let floor = 0;
     let worked = 0;
     let workers = PANEL_CREW;
     let built = 1;
     let fill = 0.4;
     let works: Object3D | null = null;
+    let plinth: Object3D | null = null;
     let crew: Object3D[] = [];
+    // Everything in the yard stands on its platform (the deck), level whatever the ground
+    // (lab note, 2027-01-01: "the ground is uneven and part of the building is under the ground").
+    const deck = new Group();
+    root.add(deck);
     const yard = new Kit();
     yardGround(yard, 7.6, 6);
-    // The trodden way up to the face.
-    yard.add(bank(6.0, 2.6, 2.6, 1.0), DIRT, [0, 0.005, -4.3], undefined, 0);
-    yard.box(5.2, 0.028, 2.3, DIRT_DARK, 0, 0.014, -4.3);
-    root.add(yard.mesh());
-    // The yard's building: an open shed (jib), a masons' bench shelter (treadwheel), a tool hut (slide).
+    deck.add(yard.mesh());
     const shed = new Kit();
-    if (kind === 'slide') {
+    if (kind === 'jibSlide') lodge(shed, team);
+    else if (kind === 'slide') {
       shed.group(-2.6, 1.4, 0, (g) => {
         g.box(1.8, 1.7, 1.6, TIMBER, 0, 0.85, 0);
         g.gable(2.1, 1.9, 1.7, 0.8, SHINGLE, 0, 0, 'x');
         g.box(0.6, 1.2, 0.05, team, 0.2, 0.6, 0.81);
       });
     } else openShed(shed, -2.5, 0.6, 2.2, 1.8, team);
-    banker(shed, -2.5, kind === 'slide' ? -0.6 : 0.5, Math.PI / 2);
+    if (kind !== 'jibSlide') banker(shed, -2.5, kind === 'slide' ? -0.6 : 0.5, Math.PI / 2);
+    yardLife(shed, team);
     const shedPart = shed.mesh();
-    root.add(shedPart);
+    deck.add(shedPart);
     // Building it: stakes and timber first, then the frames.
     const site = new Kit();
     for (const [x, z] of [
@@ -1067,15 +1166,15 @@ function builtIn(kind: Works) {
     for (let i = 0; i < 6; i++)
       site.log('z', 0.4, 2.8, 0.08 + (i % 2) * 0.12, 1.0 + (i >> 1) * 0.2 + (i % 2) * 0.1, 0.07, TIMBER);
     const sitePart = site.mesh();
-    root.add(sitePart);
-    const stock = stockSteps(0.6, 1.3, 4, 2, 'pyramid', 7);
-    for (const st of stock) root.add(st);
+    deck.add(sitePart);
+    const stock = stockSteps(0.6, 1.0, 4, 2, 'pyramid', 7);
+    for (const st of stock) deck.add(st);
     // Yard people (always by the yard): a hauler with a sledge, a mason at the bench.
     const people = new Kit();
-    sledge(people, 2.6, 1.5, 0, true, team);
-    const hauler = person(people, team, 'shuttle', 2.6, 2.6, 0, 34, 'carter', [
+    sledge(people, 2.6, 1.1, 0, true, team);
+    const hauler = person(people, team, 'shuttle', 2.6, 2.2, 0, 34, 'carter', [
+      [2.6, 2.2],
       [2.6, 2.6],
-      [2.6, 3.0],
     ]);
     const mason = person(
       people,
@@ -1087,8 +1186,58 @@ function builtIn(kind: Works) {
       31,
       'smith',
     );
-    root.add(people.mesh());
+    deck.add(people.mesh());
+    /** Where people and gear stand: on the deck inside the yard, on the ground outside it. */
+    const stand = (x: number, z: number): number =>
+      Math.abs(x) <= DECK.hx && Math.abs(z) <= DECK.hz ? floor : ground(x, z);
+    const buildPlinth = (): void => {
+      if (plinth) {
+        root.remove(plinth);
+        plinth.traverse((o) => (o as Mesh).geometry?.dispose());
+      }
+      // The deck's level: the highest ground under it, so no corner is buried.
+      let high = -Infinity;
+      let low = Infinity;
+      for (let x = -DECK.hx; x <= DECK.hx + 0.01; x += DECK.hx / 3)
+        for (let z = -DECK.hz; z <= DECK.hz + 0.01; z += DECK.hz / 3) {
+          const h = ground(x, z);
+          high = Math.max(high, h);
+          low = Math.min(low, h);
+        }
+      floor = high + 0.12;
+      deck.position.y = floor;
+      const k = new Kit();
+      // Drystone retaining walls round the deck down into the ground, a timber curb on top.
+      const depth = floor - low + 0.6;
+      k.box(2 * DECK.hx + 0.2, depth, 2 * DECK.hz + 0.2, STONE_DARK, 0, floor - depth / 2, 0);
+      for (let i = 1; i * 0.32 < depth - 0.2; i++)
+        k.box(2 * DECK.hx + 0.24, 0.03, 2 * DECK.hz + 0.24, STONE, 0, floor - i * 0.32, 0);
+      for (const sz of [-1, 1])
+        k.box(2 * DECK.hx + 0.3, 0.1, 0.16, TIMBER_DARK, 0, floor + 0.02, sz * (DECK.hz + 0.08));
+      for (const sx of [-1, 1])
+        k.box(0.16, 0.1, 2 * DECK.hz + 0.3, TIMBER_DARK, sx * (DECK.hx + 0.08), floor + 0.02, 0);
+      // A plank ramp down at the front, and a plank way to the stone's face at the back.
+      const ramp = (z0: number, z1: number, x: number, w: number): void => {
+        const y0 = floor;
+        const y1 = ground(x, z1) + 0.05;
+        if (Math.abs(y1 - y0) < 0.15) return;
+        const len = Math.hypot(z1 - z0, y1 - y0);
+        const tilt = Math.atan2(y0 - y1, z1 - z0) * (z1 > z0 ? 1 : -1);
+        k.box(w, 0.06, len, PLANK, x, (y0 + y1) / 2, (z0 + z1) / 2, [z1 > z0 ? tilt : -tilt, 0, 0]);
+        for (const sx of [-1, 1])
+          k.box(0.08, 0.08, len, TIMBER_DARK, x + (sx * w) / 2, (y0 + y1) / 2 - 0.04, (z0 + z1) / 2, [
+            z1 > z0 ? tilt : -tilt,
+            0,
+            0,
+          ]);
+      };
+      ramp(DECK.hz, DECK.hz + Math.max(1.5, (floor - ground(0, DECK.hz + 2)) * 2.2), 0.4, 1.8);
+      ramp(-DECK.hz, faceAt(worked) + 0.9, -1.0, 1.2);
+      plinth = k.mesh();
+      root.add(plinth);
+    };
     const rebuild = (): void => {
+      buildPlinth();
       if (works) {
         root.remove(works);
         works.traverse((o) => (o as Mesh).geometry?.dispose());
@@ -1099,8 +1248,10 @@ function builtIn(kind: Works) {
       const g = new Group();
       const k = new Kit();
       staging(k, ground, face, foot, levels, kind === 'treadwheel' ? 4.2 : 3.6);
+      // A lantern and a rope hung on the staging.
+      k.box(0.1, 0.16, 0.1, 0xf2c45a, 1.8, foot + BOULDER.riser + 0.62, face + 0.85);
       g.add(k.mesh());
-      g.add(lifter(kind, ground, face, foot, team, () => workers > 1));
+      g.add(lifter(kind, stand, face, foot, team, () => workers > 1));
       // Cutters at the face: one on each level, with a splitter at its foot.
       crew = [];
       for (let lv = 1; lv <= levels; lv++) {
@@ -1121,13 +1272,13 @@ function builtIn(kind: Works) {
       const splitter = yardPerson({
         job: 'pound',
         look: 'smith',
-        x: -1.5,
-        z: face + 1.3,
+        x: -1.6,
+        z: face + 1.2,
         yaw: Math.PI * 0.85,
         seed: 121,
         team,
       });
-      splitter.position.y = ground(-1.5, face + 1.3);
+      splitter.position.y = stand(-1.6, face + 1.2);
       g.add(splitter);
       crew.push(splitter);
       works = g;
@@ -1139,8 +1290,8 @@ function builtIn(kind: Works) {
       sitePart.visible = !done && built < 0.5;
       shedPart.visible = built >= 0.6;
       if (works) works.visible = built >= 0.35;
-      // In this order as miners come: a cutter, the crane or wheel man, a hauler, the second cutter,
-      // a mason, the splitter (and a third cutter on the top level when it is there).
+      // In this order as miners come: a cutter, a hauler, the second cutter, a mason, the
+      // splitter (and a third cutter on the top level when it is there).
       const [c1, c2, c3, split] = [
         crew[0],
         crew[1],
@@ -1186,6 +1337,14 @@ function builtIn(kind: Works) {
 }
 
 export const QUARRY_VARIANTS: readonly QuarryVariant[] = [
+  {
+    id: 'stone-crane-slide',
+    name: 'Crane, Slide and Lodge',
+    description:
+      'Options 1 and 3 combined (your note): built right up against the big stone, its yard on a level platform of drystone walls with a timber curb (the ground under it never shows through), a ramp down at the front and a plank way up to the face. Staging and ladders on the cut face, a cutter on each level; sheerlegs lower the block onto a plank slide down to the yard, where a jib crane (your colour on its jib) swings it onto the stacks. A masons’ lodge with barge boards in your colour, a tool rack, a water barrel, a grindstone, a smoking hearth for the chisels, rope coils, wedges, spare timber and a block being squared. One more person at work for each miner; the works follow the face back as it is cut; the stacks grow with the stone kept and shrink as it is taken.',
+    round: 5,
+    build: builtIn('jibSlide'),
+  },
   {
     id: 'stone-jib-crane',
     name: 'Scaffold and Jib Crane',

@@ -684,7 +684,24 @@ const BOULDER_STAGES = 6;
  * and riser every metre up, the higher further back) and it sinks a little; a Quarry built into
  * it puts its scaffolding on those steps.
  */
-function embeddedBoulder(seed: number): MountainRockModel {
+/** One stone of a big-stone look: its size (× BOULDER's), where it sits, its colours, banding. */
+interface StonePart {
+  readonly sx: number;
+  readonly sy: number;
+  readonly sz: number;
+  readonly x: number;
+  /** Height of its middle over the ground at the face. */
+  readonly y: number;
+  readonly z: number;
+  readonly colors: readonly number[];
+  /** Horizontal bands (sandstone), every this many metres. */
+  readonly strata?: number;
+}
+
+const ROUND: readonly StonePart[] = [{ sx: 1, sy: 1, sz: 1, x: 0, y: 1.3, z: 0, colors: GRANITE }];
+const SANDSTONE = [0xc9a678, 0xb8925f, 0xd6b88a] as const;
+
+function embeddedBoulder(seed: number, parts: readonly StonePart[] = ROUND): MountainRockModel {
   const root = new Group();
   let ground: FaceGround = { top: () => 0, bare: () => 0, rock: 0x8f8a80, rockDark: 0x6f6a62 };
   let left = 1;
@@ -703,7 +720,7 @@ function embeddedBoulder(seed: number): MountainRockModel {
     const g = new Group();
     // Its foot: the ground at its face, buried well below it.
     const foot = ground.bare(0, BOULDER.front);
-    if (stage < BOULDER_STAGES) g.add(boulderMesh(seed, t, foot));
+    if (stage < BOULDER_STAGES) parts.forEach((p, i) => g.add(boulderMesh(seed + i * 17, t, foot, p)));
     // Rubble and scree round its foot, on the ground.
     const rng = createRng(seed * 13 + 1);
     const k = new Kit();
@@ -768,13 +785,13 @@ const stoneTint = new Color();
  * face (so its foot is well buried), its front clamped back to the stepped cut: no part of it in
  * front of the face at any height, each step's floor and riser painted fresh-cut.
  */
-function boulderMesh(seed: number, t: number, foot: number): Mesh {
+function boulderMesh(seed: number, t: number, foot: number, part: StonePart): Mesh {
   const geo = new IcosahedronGeometry(1, 3);
   const shrink = 1 - t * 0.18;
-  geo.scale(BOULDER.rx * shrink, BOULDER.ry * shrink, BOULDER.rz);
-  displace(geo, 0.32, seed * 7 + 3);
-  const cy = foot + 1.3 - t * 0.5;
-  geo.translate(0, cy, -BOULDER.depth);
+  geo.scale(BOULDER.rx * part.sx * shrink, BOULDER.ry * part.sy * shrink, BOULDER.rz * part.sz);
+  displace(geo, 0.32 * Math.min(part.sx, part.sy), seed * 7 + 3);
+  const cy = foot + part.y - t * 0.5;
+  geo.translate(part.x, cy, -BOULDER.depth + part.z);
   const pos = geo.getAttribute('position');
   const faceZ = boulderFaceZ(t);
   const cut = new Uint8Array(pos.count);
@@ -815,7 +832,45 @@ export const MOUNTAIN_ROCK_VARIANTS: readonly MountainRockVariant[] = [
       'Your explanation (2027-01-01): not a stone mountain but one big stone set into the mountain at its base: a huge rounded granite boulder, its front buried well into the ground, the slope covering its back, rubble round its foot, nothing in the air. Mined, its front is cut back in steps (a pale floor and riser every metre up, the higher ones further back) and it sinks a little; worked out, a pale scar and chips are left. The Quarry is built into it.',
     round: 4,
     stages: BOULDER_STAGES,
-    build: embeddedBoulder,
+    build: (seed) => embeddedBoulder(seed),
+  },
+  {
+    id: 'split-stone',
+    name: 'Split Stone',
+    description:
+      'Your note: more big stones like it. Two great granite stones side by side with a dark cleft between them, set into the mountain at its base the same way (buried at the foot, rubble round it), cut back in the same steps as it is mined.',
+    round: 5,
+    stages: BOULDER_STAGES,
+    build: (seed) =>
+      embeddedBoulder(seed, [
+        { sx: 0.62, sy: 1.02, sz: 1, x: -1.55, y: 1.35, z: 0, colors: GRANITE },
+        { sx: 0.55, sy: 0.88, sz: 0.95, x: 1.75, y: 1.15, z: -0.2, colors: [0x9a968c, 0xa8a49a, 0x8f8b82] },
+      ]),
+  },
+  {
+    id: 'sandstone-slab',
+    name: 'Sandstone Slab',
+    description:
+      'A long, low slab of warm banded sandstone lying into the mountain’s foot, its layers showing; cut back in the same steps, the fresh cut paler than the weathered bands.',
+    round: 5,
+    stages: BOULDER_STAGES,
+    build: (seed) =>
+      embeddedBoulder(seed, [
+        { sx: 1.15, sy: 0.75, sz: 1.05, x: 0, y: 0.95, z: 0, colors: SANDSTONE, strata: 0.45 },
+      ]),
+  },
+  {
+    id: 'granite-tor',
+    name: 'Granite Tor',
+    description:
+      'A big rounded granite stone with a smaller one resting on its top, like a tor on the hills, set into the mountain’s foot; the face is cut back in steps beneath the resting stone.',
+    round: 5,
+    stages: BOULDER_STAGES,
+    build: (seed) =>
+      embeddedBoulder(seed, [
+        { sx: 1, sy: 0.9, sz: 1, x: 0, y: 1.1, z: 0, colors: GRANITE },
+        { sx: 0.45, sy: 0.42, sz: 0.5, x: -0.4, y: 3.6, z: -0.9, colors: [0xa8a49a, 0xb4b0a6, 0x9a968c] },
+      ]),
   },
   {
     id: 'mountain-face',
