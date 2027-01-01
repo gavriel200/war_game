@@ -15,11 +15,9 @@ import {
   type BufferGeometry,
   CylinderGeometry,
   Group,
-  IcosahedronGeometry,
   type Object3D,
   TorusGeometry,
 } from 'three';
-import { displace } from '../models/geometryKit';
 import {
   IRON,
   Kit,
@@ -50,8 +48,6 @@ export interface QuarryModel {
    * number of workers"): each more miner brings one more person at work, in a set order.
    */
   setWorkers?(count: number): void;
-  /** How far its rock has been worked (0 untouched … 1 worked out): steps cut into the face. */
-  setWorked?(fraction: number): void;
   /**
    * Being built (0 the staked site … 1 done), for a yard that shows its own building stages
    * instead of rising out of the ground.
@@ -400,115 +396,40 @@ function jibCraneYard(team: number): QuarryModel {
 
 // ---------------------------------------------------------------- 2 · Masons' Lodge
 
-/** The mountain's own rock (Mountain Rock's granite), so the worked face reads as part of it. */
-const GRANITE = [0xa8a49a, 0x9a968c, 0xb4b0a6] as const;
-/** A worked face: paler than the weathered rock, dustier on the flat tops. */
-const FACE = 0xc2bcaf;
-const BENCH_TOP = 0xb3ad9f;
-/** How many steps the face is cut into when worked out. */
-const WORKED_STEPS = 4;
 /** The most people the lodge shows at work. */
 const PANEL_CREW = 6;
 
-/** A rough lump of the mountain's rock, sunk so it never shows a flat underside. */
-function crag(
-  k: Kit,
-  r: number,
-  x: number,
-  y: number,
-  z: number,
-  seed: number,
-  sx = 1,
-  sy = 1,
-  sz = 1,
-): void {
-  const g = new IcosahedronGeometry(r, 1);
-  g.scale(sx, sy, sz);
-  displace(g, r * 0.17, seed);
-  k.add(g, GRANITE[seed % 3] ?? 0x9a968c, [x, y, z], [0, (seed * 1.7) % 6, 0], 0.06);
-}
-
 /**
- * The rock behind the yard, worked down `steps` steps (lab note, 2026-12-31: "more into the wall,
- * the stone a bit lower, and when it is being broken there should be the created steps of stone…
- * no unnatural parts, all connected to the mountain, built into it"). Untouched, the mountain's
- * rough rock comes down to the yard's back edge, a chalk line and the first wedge holes on it. Each
- * step worked cuts one more low step back into it: a pale cut face with tool marks, a dusty flat
- * top, rough rock left at both ends and above the highest cut, so every cut is framed by the
- * mountain, never a clean block standing in front of it. Its face workers stand on the steps.
+ * The people working the rock's cut face from the back of the yard: a cutter at the face and a
+ * splitter at a block beside it, chips round them. The face itself is the Mountain Rock's (it
+ * is cut in steps as it is mined, and a Quarry always stands right in front of it: lab note,
+ * 2026-12-31, "think where in the mountain the stone is, then the quarry based on that"), so the
+ * yard brings no rock of its own.
  */
-function workedFace(team: number, steps: number): { kit: Kit; crew: Object3D[] } {
-  const k = new Kit();
-  const crew: Object3D[] = [];
-  const rise = 0.55;
-  const tread = 0.9;
-  const front = -3.15;
-  const width = (i: number): number => 6.2 - i * 0.9;
-  for (let i = 0; i < steps; i++) {
-    const z = front - i * tread;
-    const top = rise * (i + 1);
-    const w = width(i);
-    // The step: its cut face toward the yard, its flat top, deep into the ground below.
-    k.box(w, top + 2.5, tread, FACE, 0, (top - 2.5) / 2, z - tread / 2);
-    k.box(w - 0.1, 0.03, tread - 0.08, BENCH_TOP, 0, top + 0.012, z - tread / 2);
-    k.box(w + 0.01, 0.04, 0.05, CUT, 0, top - 0.02, z - 0.02);
-    for (let j = 0; j < Math.floor(w / 0.45); j++)
-      k.box(0.025, rise * 0.75, 0.02, CUT_EDGE, -w / 2 + 0.25 + j * 0.45, top - rise * 0.5, z + 0.005);
-    // Rough rock at both ends of the cut, as high as the step above it.
-    for (const sx of [-1, 1])
-      crag(k, 0.75, sx * (w / 2 + 0.25), top - 0.2, z - tread / 2, 7 + i * 3 + (sx > 0 ? 1 : 0), 1, 1.2, 0.9);
-    // A split block and chips left on it.
-    block(k, 0.5, 0.28, 0.38, ((i * 1.37) % 2) - 1.2, top, z - tread * 0.55, 0.25 * i);
-    litter(k, 0.4 - i * 0.3, z - tread * 0.3, 0.5, CHIPS, 5, i + 3);
-  }
-  // The uncut rock: above and behind the last step (or down to the yard's edge, untouched).
-  const bz = front - steps * tread;
-  const by = rise * steps;
-  const w = width(steps);
-  for (let j = 0; j < 5; j++) {
-    const x = (j - 2) * (w / 4.2);
-    crag(k, 1.05 - Math.abs(j - 2) * 0.1, x, by + 0.35, bz - 0.55, 31 + j + steps * 5, 1.1, 0.95, 0.9);
-    crag(k, 1.2, x * 0.9, by + 1.2, bz - 1.5, 41 + j + steps * 5, 1.1, 1.1, 1);
-  }
-  if (steps === 0) {
-    // Untouched: a chalk line along the foot and a row of wedge holes where the first cut goes.
-    k.box(5.2, 0.02, 0.03, 0xf2efe6, 0, 0.55, front - 0.32);
-    for (let j = 0; j < 7; j++) k.box(0.05, 0.05, 0.03, 0x4a463f, -1.8 + j * 0.6, 0.42, front - 0.3);
-  } else {
-    // A ladder up the first step; a cutter at the top step's face; a splitter on the step below.
-    k.group(-1.6, front + 0.15, 0, (g) => {
-      for (const x of [-0.17, 0.17]) g.beam([x, 0, 0.25], [x, rise + 0.35, -0.2], 0.045, TIMBER);
-      for (let r = 1; r < 4; r++) g.box(0.36, 0.035, 0.035, TIMBER_DARK, 0, r * 0.22, 0.25 - r * 0.12);
-    });
-    const cutter = yardPerson({
-      job: 'mine',
-      look: 'labourer',
-      x: 0.6,
-      z: bz + tread * 0.45,
-      yaw: Math.PI,
-      seed: 100 + steps,
-      team,
-    });
-    cutter.position.y = rise * (steps - 1);
-    k.attach(cutter);
-    crew.push(cutter);
-  }
-  litter(k, 0, front + 0.3, 1.8, CHIPS, 10, steps + 11);
-  if (steps >= 2) {
-    const splitter = yardPerson({
-      job: 'pound',
-      look: 'smith',
-      x: -1.0,
-      z: front - (steps - 2) * tread - tread * 0.5,
-      yaw: Math.PI,
-      seed: 120 + steps,
-      team,
-    });
-    splitter.position.y = rise * (steps - 1);
-    k.attach(splitter);
-    crew.push(splitter);
-  }
-  return { kit: k, crew };
+function faceCrew(k: Kit, team: number): Object3D[] {
+  const cutter = yardPerson({
+    job: 'mine',
+    look: 'labourer',
+    x: 0.6,
+    z: -2.65,
+    yaw: Math.PI,
+    seed: 101,
+    team,
+  });
+  const splitter = yardPerson({
+    job: 'pound',
+    look: 'smith',
+    x: -1.3,
+    z: -2.35,
+    yaw: Math.PI * 0.8,
+    seed: 121,
+    team,
+  });
+  block(k, 0.55, 0.32, 0.4, -1.3, 0, -2.8, 0.3);
+  litter(k, 0, -2.6, 1.6, CHIPS, 12, 11);
+  k.attach(cutter);
+  k.attach(splitter);
+  return [cutter, splitter];
 }
 
 /**
@@ -526,12 +447,9 @@ function masonsLodge(team: number): QuarryModel {
   const ground = new Kit();
   yardGround(ground, 7.6, 6);
   root.add(ground.mesh());
-  const faces = Array.from({ length: WORKED_STEPS + 1 }, (_, i) => workedFace(team, i));
-  const faceParts = faces.map((f) => {
-    const part = f.kit.mesh();
-    root.add(part);
-    return part;
-  });
+  const faceKit = new Kit();
+  const [cutter, splitter] = faceCrew(faceKit, team);
+  root.add(faceKit.mesh());
 
   // Built in stages, each its own part.
   const site = new Kit();
@@ -637,7 +555,6 @@ function masonsLodge(team: number): QuarryModel {
   const stock = stockSteps(0.1, 1.5, 4, 2, 'pyramid', 2);
   for (const st of stock) root.add(st);
 
-  let worked = WORKED_STEPS;
   let workers = PANEL_CREW;
   let built = 1;
   let fill = 0.4;
@@ -649,15 +566,11 @@ function masonsLodge(team: number): QuarryModel {
     scaffoldPart.visible = !done && built >= 0.4;
     roofPart.visible = built >= 0.75;
     gearPart.visible = done;
-    faceParts.forEach((f, i) => (f.visible = i === worked));
-    const face = faces[worked];
     // The face cutter first, then the yard's people, the splitter last.
-    const order = [face?.crew[0], hauler, mason, tender, mason2, face?.crew[1]].filter(
+    const order = [cutter, hauler, mason, tender, mason2, splitter].filter(
       (o): o is Object3D => o !== undefined,
     );
-    for (const f of faces) for (const c of f.crew) c.visible = false;
-    for (const c of [hauler, mason, tender, mason2]) c.visible = false;
-    if (done) order.forEach((c, i) => (c.visible = i < workers));
+    order.forEach((c, i) => (c.visible = done && i < workers));
     const shown = !done || fill <= 0 ? 0 : Math.max(1, Math.ceil(Math.min(1, fill) * stock.length));
     stock.forEach((st, i) => (st.visible = i < shown));
   };
@@ -674,13 +587,6 @@ function masonsLodge(team: number): QuarryModel {
     },
     setWorkers: (n) => {
       workers = Math.max(0, Math.floor(n));
-      show();
-    },
-    setWorked: (f) => {
-      worked = Math.max(
-        0,
-        Math.min(WORKED_STEPS, Math.ceil(Math.max(0, Math.min(1, f)) * WORKED_STEPS - 0.001)),
-      );
       show();
     },
     setBuild: (p) => {

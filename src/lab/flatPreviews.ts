@@ -22,6 +22,10 @@ import {
   studyMarkHtml,
   studyStripHtml,
   workButtonHtml,
+  workButtonReadyHtml,
+  readyToastHtml,
+  doneMarkHtml,
+  type ReadyItem,
   workEdgeHtml,
   workLedgerHtml,
   workTrayHtml,
@@ -266,6 +270,14 @@ const MOCK_WORK: readonly (StudyItem & {
   },
 ];
 
+/** What is done and waiting in the mock (round 3), with where its mark sits. */
+const MOCK_READY: readonly (ReadyItem & { at: readonly [number, number] })[] = [
+  { kind: 'learnt', name: 'Sharp Axes', where: "Woodcutters' Hall", at: [18, 52] },
+  { kind: 'trained', name: '2 Spearmen', where: 'Hiring Hall', at: [66, 22] },
+  { kind: 'built', name: 'Stone Store', where: 'by the quarry', at: [44, 74] },
+  { kind: 'idle', name: '3 workers', where: 'by the Town Hall', at: [30, 74] },
+];
+
 /** A mock game screen with studies (one paused), and in round 2 builds and training too, shown the option's way. */
 function mountStudyDisplay(host: HTMLElement, id: string, theme: HudTheme, scale: number): () => void {
   const show = resolveVariant(STUDY_DISPLAY_VARIANTS, id);
@@ -286,6 +298,8 @@ function mountStudyDisplay(host: HTMLElement, id: string, theme: HudTheme, scale
     const buildings = items
       .map((m) => {
         if (!m.at) return '';
+        if (show.ready && m.tech === 'sharpAxes' && m.kind === undefined)
+          return `<div class="mock-b" style="left:${m.at[0]}%;top:${m.at[1]}%"></div><span class="mock-name" style="left:${m.at[0] + 6.5}%;top:${m.at[1] + 16}%">${m.where}</span>`;
         return `<div class="mock-b" style="left:${m.at[0]}%;top:${m.at[1]}%"></div><span class="mock-name" style="left:${m.at[0] + 6.5}%;top:${m.at[1] + 16}%">${m.where}</span>${
           show.marks
             ? `<div style="position:absolute;left:${m.at[0] + 6.5}%;top:${m.at[1] - 11}%;transform:translateX(-50%)">${studyMarkHtml(look, m, show.list !== undefined)}</div>`
@@ -300,7 +314,14 @@ function mountStudyDisplay(host: HTMLElement, id: string, theme: HudTheme, scale
             'class="study-ledger work-ledger frame" style="top:120px"',
           )
         : show.list === 'button'
-          ? workButtonHtml(look, items, true)
+          ? show.ready
+            ? workButtonReadyHtml(
+                look,
+                items.filter((m) => m.tech !== 'sharpAxes'),
+                MOCK_READY,
+                true,
+              )
+            : workButtonHtml(look, items, true)
           : show.list === 'tray'
             ? workTrayHtml(look, items)
             : show.list === 'edges'
@@ -310,14 +331,25 @@ function mountStudyDisplay(host: HTMLElement, id: string, theme: HudTheme, scale
                   )
                   .join('')
               : '';
-    const caption = show.list
-      ? 'Three studies (Store Cellars paused), a Stone Store going up, two Spearmen in training; two of them out of view'
-      : 'Three studies: Sharp Axes and Militia going, Store Cellars paused (no learners)';
+    const readyExtra =
+      show.ready === 'toasts'
+        ? `<div class="ready-toasts">${MOCK_READY.slice(1, 3).map(readyToastHtml).join('')}</div>`
+        : show.ready === 'marks'
+          ? MOCK_READY.map(
+              (r) =>
+                `<div style="position:absolute;left:${r.at[0] + 6.5}%;top:${r.at[1] - 11}%;transform:translateX(-50%)">${doneMarkHtml(r)}</div>`,
+            ).join('')
+          : '';
+    const caption = show.ready
+      ? 'Going on: two studies, Store Cellars paused, Spearmen training. Ready: Sharp Axes learnt, 2 Spearmen waiting, a Stone Store built, 3 workers idle'
+      : show.list
+        ? 'Three studies (Store Cellars paused), a Stone Store going up, two Spearmen in training; two of them out of view'
+        : 'Three studies: Sharp Axes and Militia going, Store Cellars paused (no learners)';
     screen.innerHTML = `<div class="mock-bar"></div><div class="mock-goals"></div>${show.list === 'tray' ? '<div class="mock-dock"></div>' : ''}${buildings}${
       show.strip
         ? studyStripHtml(look, items).replace('class="study-strip"', 'class="study-strip" style="top:34px"')
         : ''
-    }${show.ledger ? studyLedgerHtml(look, items).replace('class="study-ledger frame"', 'class="study-ledger frame" style="top:120px"') : ''}${list}
+    }${show.ledger ? studyLedgerHtml(look, items).replace('class="study-ledger frame"', 'class="study-ledger frame" style="top:120px"') : ''}${list}${readyExtra}
       <span class="caption">${caption}</span>`;
   };
   draw();

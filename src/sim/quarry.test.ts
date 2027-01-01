@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { checkPlacement } from './buildingPlacement';
 import { enqueueCommand } from './commands';
 import { QUARRY, RESOURCE_NODE_DEFS, secondsToTicks } from './config';
-import { placeMountainRocks, rockFor, setUpQuarry, yardOf, yardStone } from './quarry';
+import { placeMountainRocks, quarrySpot, rockFor, setUpQuarry, yardOf, yardStone } from './quarry';
 import { createStartingScenario } from './scenario';
 import { createScenario } from './scenario';
 import { storedTotal } from './storage';
 import { createTestWorld, freeSpot, runTicks, runUntil } from './testUtils';
+import { terrainHeight } from './terrain';
 import { spawnBuilding, spawnResourceNode, spawnUnit } from './world';
 
 /** A player with a Stone Store at the origin and a Mountain Rock 20 m east. */
@@ -95,6 +96,24 @@ describe('Mountain Rock and Quarry', () => {
     expect(q?.complete).toBe(true);
     expect(q && yardStone(world, q)).toBe(160);
     expect(miner.task.kind).toBe('gather');
+  });
+
+  it('a Quarry for a mountain rock stands in front of its face, facing it, and may be placed there', () => {
+    // Lab note, 2026-12-31: where the stone is first, then the quarry based on it.
+    const world = createScenario('highlands', 2);
+    const rocks = [...world.nodes.values()].filter((n) => n.kind === 'mountainRock');
+    let placeable = 0;
+    for (const rock of rocks) {
+      const { pos, turn } = quarrySpot(world, rock);
+      expect(Math.hypot(pos.x - rock.pos.x, pos.z - rock.pos.z)).toBeCloseTo(QUARRY.yardDistance, 5);
+      expect(rockFor(world, pos)?.id).toBe(rock.id);
+      // Downhill: the yard is no higher than the rock.
+      expect(terrainHeight(world.terrain, pos.x, pos.z)).toBeLessThanOrEqual(
+        terrainHeight(world.terrain, rock.pos.x, rock.pos.z) + 0.01,
+      );
+      if (checkPlacement(world, 0, 'quarry', pos, turn) === 'ok') placeable++;
+    }
+    expect(placeable).toBeGreaterThan(0);
   });
 
   it('on a map with mountains, the rocks stand at their feet', () => {

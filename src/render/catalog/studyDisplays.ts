@@ -20,6 +20,12 @@ export interface StudyDisplayVariant extends VariantMeta {
    * one place: a ledger on the left, a top-bar button, markers at the screen's edge, or a tray.
    */
   readonly list?: 'ledger' | 'button' | 'edges' | 'tray';
+  /**
+   * Round 3 (lab note on the pick, 2026-12-31: "a way to tell that something is ready or trained
+   * and waiting a command, or a building finished, and also workers now waiting a command"): how
+   * what is done and waiting shows.
+   */
+  readonly ready?: 'list' | 'toasts' | 'marks';
 }
 
 export const STUDY_DISPLAY_VARIANTS: readonly StudyDisplayVariant[] = [
@@ -105,5 +111,42 @@ export const STUDY_DISPLAY_VARIANTS: readonly StudyDisplayVariant[] = [
     marks: true,
     ledger: false,
     list: 'tray',
+  },
+
+  {
+    id: 'button-ready-list',
+    name: 'Button with Ready',
+    description:
+      'Your pick, and what is done: the button says "⚒ 6 at work · 4 ready" and glows while anything waits; opened, a Ready group comes first: a topic learnt, soldiers trained and waiting for orders, a building finished, workers idle. Click a row to go there (and give orders).',
+    round: 3,
+    strip: false,
+    marks: true,
+    ledger: false,
+    list: 'button',
+    ready: 'list',
+  },
+  {
+    id: 'button-ready-toasts',
+    name: 'Button, Ready and Notices',
+    description:
+      'As Button with Ready, and as each thing finishes a short notice slides in under the top bar ("Stone Store built · by the quarry") and fades after a few seconds; click it to go there.',
+    round: 3,
+    strip: false,
+    marks: true,
+    ledger: false,
+    list: 'button',
+    ready: 'toasts',
+  },
+  {
+    id: 'button-ready-marks',
+    name: 'Button, Ready and Done Marks',
+    description:
+      'As Button with Ready, and over the building itself the mark turns into a gold flag when its work is done ("Done", "Waiting" for trained soldiers, "Idle" over idle workers) until you look at it.',
+    round: 3,
+    strip: false,
+    marks: true,
+    ledger: false,
+    list: 'button',
+    ready: 'marks',
   },
 ];

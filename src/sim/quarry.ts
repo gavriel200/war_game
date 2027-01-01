@@ -199,6 +199,34 @@ export function clearOf(world: World, p: Vec2, clear: number): boolean {
   return true;
 }
 
+/**
+ * Which way a Mountain Rock faces: downhill, out of the mountain toward the plain (of 16 ways, the
+ * one whose ground 6 m out is lowest; a fixed order breaks ties). Its cut face is on that side.
+ */
+export function rockFront(world: World, rock: ResourceNode): Vec2 {
+  let best = { x: 0, z: 1 };
+  let low = Infinity;
+  for (let i = 0; i < 16; i++) {
+    const dir = turnPoint(0, 1, i * 16);
+    const h = terrainHeight(world.terrain, rock.pos.x + dir.x * 6, rock.pos.z + dir.z * 6);
+    if (h < low - 1e-6) {
+      low = h;
+      best = dir;
+    }
+  }
+  return best;
+}
+
+/**
+ * Where a Quarry for `rock` stands: in front of its cut face, facing it, so yard and rock always
+ * line up (placing a Quarry snaps here).
+ */
+export function quarrySpot(world: World, rock: ResourceNode): { pos: Vec2; turn: number } {
+  const f = rockFront(world, rock);
+  const d = QUARRY.yardDistance;
+  return { pos: { x: rock.pos.x + f.x * d, z: rock.pos.z + f.z * d }, turn: turnToward(-f.x, -f.z) };
+}
+
 /** The turn (0–255) that points a Quarry's back (local -z, its crane and shed) along (dx, dz). */
 export function turnToward(dx: number, dz: number): number {
   let best = 0;
@@ -228,10 +256,8 @@ export function setUpQuarry(world: World, owner: PlayerId): Building | undefined
       const dir = turnPoint(0, 1, Math.round((a / 24) * 256));
       const rockAt = { x: hall.pos.x + dir.x * d, z: hall.pos.z + dir.z * d };
       if (!goodGround(world, rockAt) || !clearOf(world, rockAt, r + 1)) continue;
-      const back = r + 4.6;
-      const at = { x: rockAt.x - dir.x * back, z: rockAt.z - dir.z * back };
-      const turn = turnToward(dir.x, dir.z);
       const rock = spawnResourceNode(world, 'mountainRock', rockAt);
+      const { pos: at, turn } = quarrySpot(world, rock);
       if (checkPlacement(world, owner, 'quarry', at, turn) !== 'ok') {
         removeResourceNode(world, rock);
         continue;

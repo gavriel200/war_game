@@ -148,6 +148,7 @@ import { createTerrainMesh } from '../render/terrainView';
 import { stumpGeometry, treeGeometry } from '../render/views/treeView';
 import { createTerrainSpec, riverCenterZ, terrainHeight } from '../sim/terrain';
 import { ROCK_FACE_FOOT_Z, rockFaceGeometry } from './rockFace';
+import { QUARRY } from '../sim/config';
 
 export type WorkerPoseMode = 'idle' | 'walk' | 'chop' | 'carry';
 
@@ -2342,7 +2343,7 @@ function quarryPatch(v: QuarryVariant, s: PreviewSettings): PreviewScene {
             { name: 'Built, 1 miner', build: 1, worked: 0, workers: 1, stock: 0.1 },
             { name: 'Worked I, 2 miners', build: 1, worked: 0.25, workers: 2, stock: 0.3 },
             { name: 'Worked II, 4 miners', build: 1, worked: 0.5, workers: 4, stock: 0.6 },
-            { name: 'Worked out, 6 miners', build: 1, worked: 1, workers: 6, stock: 1 },
+            { name: 'Worked deep, 6 miners', build: 1, worked: 0.85, workers: 6, stock: 1 },
           ]
         : [0.15, 0.55, 1].map((stock, i) => ({
             name: '',
@@ -2357,16 +2358,22 @@ function quarryPatch(v: QuarryVariant, s: PreviewSettings): PreviewScene {
         const d = footAt(a);
         const rockAt = foot(a, d + 1);
         const rock = s.design.mountainRock.build(11 + i);
-        rock.setAmount(1 - st.worked * 0.6);
-        rock.root.position.set(rockAt.x, terrainHeight(spec, rockAt.x, rockAt.z) - 0.3, rockAt.z);
+        rock.setAmount(1 - st.worked * 0.95);
+        // On the ground at its front, as the game sets it (its back sinks into the slope).
+        const rockFrontAt = foot(a, d + 1 + 2.8);
+        const rockBase = Math.min(
+          terrainHeight(spec, rockAt.x, rockAt.z),
+          terrainHeight(spec, rockFrontAt.x, rockFrontAt.z),
+        );
+        rock.root.position.set(rockAt.x, rockBase - 0.2, rockAt.z);
         rock.root.rotation.y = a;
         turntable.add(rock.root);
-        const at = foot(a, d + 1 + 8.4);
+        // Right in front of the rock's cut face, facing it, as the game places it.
+        const at = foot(a, d + 1 + QUARRY.yardDistance);
         const q = v.build(s.teamColor);
         q.setStock(st.stock);
         q.setWorking(st.workers > 0);
         q.setWorkers?.(st.workers);
-        q.setWorked?.(st.worked);
         q.setBuild?.(st.build);
         q.root.position.set(at.x, terrainHeight(spec, at.x, at.z), at.z);
         q.root.rotation.y = a;

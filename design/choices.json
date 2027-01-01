@@ -1509,8 +1509,8 @@
     },
     "baseFlag": {
       "selected": "chevron-banner",
-      "status": "open",
-      "notes": "all looking great add more symbols please",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -1574,17 +1574,23 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Now right in this category above the cards (no page to open): every flag shape, pattern and symbol (and No symbol), each Offered or Left out with a note. Pattern is a choice of its own on the New Game page, on any shape."
+        },
+        {
+          "at": "2027-01-01T13:54:00.082Z",
+          "selected": "chevron-banner",
+          "notes": "all looking great add more symbols please",
+          "variantNotes": {},
+          "resolution": "16 more symbols: lion, eagle, fleur-de-lis, boar, stag, wolf, dragon, bear, horse, raven, griffin, unicorn, rose, wheat sheaf, oak leaf, acorn (also on the New Game page)."
         }
       ],
-      "updatedAt": "2027-01-01T13:28:43.099Z"
+      "changeSummary": "16 more symbols: lion, eagle, fleur-de-lis, boar, stag, wolf, dragon, bear, horse, raven, griffin, unicorn, rose, wheat sheaf, oak leaf, acorn (also on the New Game page).",
+      "updatedAt": "2027-01-01T13:54:00.082Z"
     },
     "hawk": {
       "selected": "red-tailed-buzzard",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "red-tailed-buzzard": "the legs of the hawk should be lading on the arm of the person facing the side like inwards if he is holding the arm stirght"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2026-11-24T21:10:24.829Z",
@@ -1617,9 +1623,19 @@
             "red-tailed-buzzard": "hawk should face to the side when held in hand"
           },
           "resolution": "On the fist the hawk stands upright and faces out to the side, whatever the arm does (kept upright every frame)."
+        },
+        {
+          "at": "2027-01-01T13:54:00.764Z",
+          "selected": "red-tailed-buzzard",
+          "notes": "",
+          "variantNotes": {
+            "red-tailed-buzzard": "the legs of the hawk should be lading on the arm of the person facing the side like inwards if he is holding the arm stirght"
+          },
+          "resolution": "On the fist the hawk stands with its feet on the glove, facing in across the forearm."
         }
       ],
-      "updatedAt": "2027-01-01T13:23:38.258Z"
+      "changeSummary": "On the fist the hawk stands with its feet on the glove, facing in across the forearm.",
+      "updatedAt": "2027-01-01T13:54:00.764Z"
     },
     "wallwright": {
       "selected": "proving-ground",
@@ -2258,7 +2274,7 @@
     },
     "mountainRock": {
       "selected": "granite-hill",
-      "status": "final",
+      "status": "review",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2288,9 +2304,17 @@
             "granite-hill": "but also when all the rocks are taken there shouldnt be blocks of rock there to take.\n"
           },
           "resolution": "Granite Hill: used up, it is bare ground with a shallow scar and leftover chips (no blocks to take); the block yard grows then is carried off as it runs out; the empty look shows only at zero"
+        },
+        {
+          "at": "2027-01-01T13:54:03.266Z",
+          "selected": "granite-hill",
+          "notes": "",
+          "variantNotes": {},
+          "resolution": "Granite Hill reworked with the quarry logic: faces downhill, sunk into the slope from its front, rounded tors instead of pale-topped pillars, cut steps in the mountains stone, no hoist or block yard of its own (the Quarry brings those)."
         }
       ],
-      "updatedAt": "2026-12-27T21:08:51.902Z"
+      "updatedAt": "2027-01-01T13:54:03.266Z",
+      "changeSummary": "Granite Hill reworked with the quarry logic: faces downhill, sunk into the slope from its front, rounded tors instead of pale-topped pillars, cut steps in the mountains stone, no hoist or block yard of its own (the Quarry brings those)."
     },
     "cart": {
       "selected": "freight-wagon",
@@ -2419,8 +2443,8 @@
     },
     "quarry": {
       "selected": "masons-lodge",
-      "status": "open",
-      "notes": "nope still not looking good - need to think of some more logic on how and in the mountain the stone needs to be then the quarry based on that - make sure when editing you create screen shots from all sides checking all - there are still many flowting parts there looking out of place",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -2454,14 +2478,22 @@
             "masons-lodge": "should be even more into the wall - maybe thestone itself should be abit lower and then when its beng broken there should be the created steps of stone and stuff please improve on it even more see that there are no unatrual parts and its looks all connected to the mountian nice and built into it cool - need to work on parts of it show it before it seven build then build and its worked levels and all nice - and also add animations - note animations should change based on number of workers in there - and all should look great"
           },
           "resolution": "Masons Lodge reworked: the rock behind is the mountains own granite, cut into up to four low steps as it is worked (untouched at first, rough rock framing every cut). It shows its own building (staked site, footing, frame in scaffolding, roof, then gear) and one more person at work per miner. The lab shows six stages along the mountain; the game drives all three."
+        },
+        {
+          "at": "2027-01-01T13:54:02.014Z",
+          "selected": "masons-lodge",
+          "notes": "nope still not looking good - need to think of some more logic on how and in the mountain the stone needs to be then the quarry based on that - make sure when editing you create screen shots from all sides checking all - there are still many flowting parts there looking out of place",
+          "variantNotes": {},
+          "resolution": "New logic: the stone decides the quarry. The Mountain Rock faces downhill out of the mountain, set on the ground at its front so its back sinks into the slope, and carries its own cut steps (the mountains stone colour, rough rock at their ends) as it is mined; its pillars and its own hoist and blocks are gone. A Quarry now always stands in front of the rocks face, facing it (placing snaps there), and brings no rock of its own: yard, lodge, sheerlegs, stock and the men at the face. Checked from four sides."
         }
       ],
-      "updatedAt": "2027-01-01T13:25:03.166Z"
+      "changeSummary": "New logic: the stone decides the quarry. The Mountain Rock faces downhill out of the mountain, set on the ground at its front so its back sinks into the slope, and carries its own cut steps (the mountains stone colour, rough rock at their ends) as it is mined; its pillars and its own hoist and blocks are gone. A Quarry now always stands in front of the rocks face, facing it (placing snaps there), and brings no rock of its own: yard, lodge, sheerlegs, stock and the men at the face. Checked from four sides.",
+      "updatedAt": "2027-01-01T13:54:02.014Z"
     },
     "archer": {
       "selected": "green-hood",
-      "status": "open",
-      "notes": "hand that pulls the arrow is going behind the back and cliping through the person not good",
+      "status": "review",
+      "notes": "",
       "variantNotes": {},
       "history": [
         {
@@ -2488,9 +2520,17 @@
             "green-hood": "holding of the bow is wierd and doesnt seem natural - and animations are not great\ntaking the arrow doesnt seem right and is not facing right place please work on it more go over screen shots of positions placements and such"
           },
           "resolution": "Reworked and checked in strips from every side: at ease the bow is held upright by the grip (forearm forward, no bent wrist); the shot: the arrow comes out of the hip quiver head down, turns point-forward on the way to the bow, is nocked, drawn straight back to the jaw with the elbow back, the body side-on and the bow arm along the arrow; the free arm swings when walking."
+        },
+        {
+          "at": "2027-01-01T13:54:01.397Z",
+          "selected": "green-hood",
+          "notes": "hand that pulls the arrow is going behind the back and cliping through the person not good",
+          "variantNotes": {},
+          "resolution": "The draw hand comes round the front of the body from the quiver to the string and back down to rest; it no longer passes behind the back or through the body (checked from above, behind and the sides)."
         }
       ],
-      "updatedAt": "2027-01-01T13:25:35.633Z"
+      "changeSummary": "The draw hand comes round the front of the body from the quiver to the string and back down to rest; it no longer passes behind the back or through the body (checked from above, behind and the sides).",
+      "updatedAt": "2027-01-01T13:54:01.397Z"
     },
     "bannerBearer": {
       "selected": "square-banner",
@@ -2596,24 +2636,9 @@
     },
     "topicIcon": {
       "selected": null,
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "topic:wrangling": "maybe horse sho instead",
-        "topic:throwers": "maybe a target",
-        "topic:militia": "sword and shild",
-        "topic:quarrying": "just pickaxe notthing else ",
-        "topic:workersGuild": "needs something else - this icon will be needed for when we add metals",
-        "topic:buildersGuild": "needs to be more building hammer - looks to war hammer",
-        "topic:sharpAxes": "make it less war axe and more axe for wood",
-        "topic:swiftFeet": "boot",
-        "topic:sledges": "do a sledge",
-        "topic:boxSledges": "why just box icon not good just do sledge with II",
-        "topic:wheeledCarts": "more simple icon for it",
-        "topic:stoutBoots": "mybe boot with II if related to the one above",
-        "topic:plankRoads": "do a snake shaped road like going side to side with angels  and have just same icons for other roads with its level with relevant I II III IV etc - in general dont be afraid to reuse icon and just add its improve",
-        "topic:dirtRoads": "said on roads in gneral"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2027-01-01T13:01:44.807Z",
@@ -2628,10 +2653,32 @@
           "notes": "",
           "variantNotes": {},
           "resolution": "Now right in this category (no page to open), in two parts: Loading, one choice for how a topic being studied shows its progress (ring round it, bar under it, fills from the bottom, clock sweep, share written on it); then Icons, every topic in the four looks, click one per topic or All per field, a note per topic."
+        },
+        {
+          "at": "2027-01-01T13:53:59.457Z",
+          "selected": null,
+          "notes": "",
+          "variantNotes": {
+            "topic:wrangling": "maybe horse sho instead",
+            "topic:throwers": "maybe a target",
+            "topic:militia": "sword and shild",
+            "topic:quarrying": "just pickaxe notthing else ",
+            "topic:workersGuild": "needs something else - this icon will be needed for when we add metals",
+            "topic:buildersGuild": "needs to be more building hammer - looks to war hammer",
+            "topic:sharpAxes": "make it less war axe and more axe for wood",
+            "topic:swiftFeet": "boot",
+            "topic:sledges": "do a sledge",
+            "topic:boxSledges": "why just box icon not good just do sledge with II",
+            "topic:wheeledCarts": "more simple icon for it",
+            "topic:stoutBoots": "mybe boot with II if related to the one above",
+            "topic:plankRoads": "do a snake shaped road like going side to side with angels  and have just same icons for other roads with its level with relevant I II III IV etc - in general dont be afraid to reuse icon and just add its improve",
+            "topic:dirtRoads": "said on roads in gneral"
+          },
+          "resolution": "Each topic now shows its level, where it is studied and what it does beside its icons. New icons from your notes: horseshoe (Wrangling), target (Throwers), sword and shield (Militia), just a pickaxe (Quarrying), a hand truck for the Workers Guild (the anvil kept for metals), a trowel (Builders Yard), a wood axe (Sharp Axes), a boot (Swift Feet), a drawn sledge (Sledges), a simple wheel (Wheeled Carts), a drawn winding road (roads). Improvements reuse the icon with I, II, III: boots, picks, sledges, roads, horseshoe."
         }
       ],
-      "changeSummary": "Now right in this category (no page to open), in two parts: Loading, one choice for how a topic being studied shows its progress (ring round it, bar under it, fills from the bottom, clock sweep, share written on it); then Icons, every topic in the four looks, click one per topic or All per field, a note per topic.",
-      "updatedAt": "2027-01-01T13:33:50.555Z",
+      "changeSummary": "Each topic now shows its level, where it is studied and what it does beside its icons. New icons from your notes: horseshoe (Wrangling), target (Throwers), sword and shield (Militia), just a pickaxe (Quarrying), a hand truck for the Workers Guild (the anvil kept for metals), a trowel (Builders Yard), a wood axe (Sharp Axes), a boot (Swift Feet), a drawn sledge (Sledges), a simple wheel (Wheeled Carts), a drawn winding road (roads). Improvements reuse the icon with I, II, III: boots, picks, sledges, roads, horseshoe.",
+      "updatedAt": "2027-01-01T13:53:59.457Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2649,11 +2696,9 @@
     },
     "studyDisplay": {
       "selected": "marks-and-button",
-      "status": "open",
+      "status": "review",
       "notes": "",
-      "variantNotes": {
-        "marks-and-button": "and think of a way to tell that something is ready and or trained and waiting command or building finished and also workers now waiting command"
-      },
+      "variantNotes": {},
       "history": [
         {
           "at": "2027-01-01T13:01:45.541Z",
@@ -2661,10 +2706,20 @@
           "notes": "ok so it should have it above the building like 2 maybe have also like a loading line but when out of view there should be a place where you could see all the current studying maybe also see all the current builds and recrutes that are going on",
           "variantNotes": {},
           "resolution": "Four new options (round 2): the mark over the building with a progress line, plus one place listing everything going on (studies, buildings going up, training): an At Work ledger, a top-bar button, markers at the screen edge for work out of view, or a tray over the dock."
+        },
+        {
+          "at": "2027-01-01T13:54:02.632Z",
+          "selected": "marks-and-button",
+          "notes": "",
+          "variantNotes": {
+            "marks-and-button": "and think of a way to tell that something is ready and or trained and waiting command or building finished and also workers now waiting command"
+          },
+          "resolution": "Three options for showing what is ready, on your pick (the At Work button): Button with Ready (a ready count that glows, a Ready group first: learnt, trained and waiting for orders, built, idle workers); plus short notices as things finish; or plus gold Done / Waiting / Idle marks over the building until you look."
         }
       ],
-      "updatedAt": "2027-01-01T13:27:59.330Z"
+      "changeSummary": "Three options for showing what is ready, on your pick (the At Work button): Button with Ready (a ready count that glows, a Ready group first: learnt, trained and waiting for orders, built, idle workers); plus short notices as things finish; or plus gold Done / Waiting / Idle marks over the building until you look.",
+      "updatedAt": "2027-01-01T13:54:02.632Z"
     }
   },
-  "updatedAt": "2027-01-01T13:33:51.074Z"
+  "updatedAt": "2027-01-01T13:54:03.267Z"
 }
