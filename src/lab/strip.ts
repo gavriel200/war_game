@@ -115,9 +115,8 @@ async function main(): Promise<void> {
   const houses = params.get('houses');
   const look = params.get('look');
   if (look) {
-    const v = params.get('view') ?? 'side';
-    view = v === 'front' ? new Vector3(0, 0.15, 1) : v === 'three' ? new Vector3(-0.8, 0.35, 0.7) : view;
-    lookStrip(content, labels, look);
+    view = lookView();
+    lookStrip(content, labels, look, view);
   } else if (houses) {
     view = new Vector3(-0.45, 0.55, 1);
     houseGrid(content, labels, houses);
@@ -141,6 +140,9 @@ async function main(): Promise<void> {
   let minU = Infinity;
   let maxU = -Infinity;
   const p = new Vector3();
+  // `maxY=<m>` frames only what is below that height (a close look at a person under a tall pole).
+  const maxY = Number(params.get('maxY') ?? Infinity);
+  const minY = Number(params.get('minY') ?? -Infinity);
   content.traverse((o) => {
     const m = o as Mesh;
     if (!m.isMesh || !m.geometry) return;
@@ -148,6 +150,7 @@ async function main(): Promise<void> {
     if (!pos) return;
     for (let i = 0; i < pos.count; i += 7) {
       p.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      if (p.y > maxY || p.y < minY) continue;
       minR = Math.min(minR, p.dot(right));
       maxR = Math.max(maxR, p.dot(right));
       minU = Math.min(minU, p.dot(camUp));
@@ -157,6 +160,7 @@ async function main(): Promise<void> {
   for (const l of labels) {
     minR = Math.min(minR, l.at.dot(right));
     maxR = Math.max(maxR, l.at.dot(right));
+    if (l.at.y > maxY || l.at.y < minY) continue;
     minU = Math.min(minU, l.at.dot(camUp));
     maxU = Math.max(maxU, l.at.dot(camUp) + 0.4);
   }
@@ -198,7 +202,29 @@ async function main(): Promise<void> {
  * A new unit look (lab units: archer, banner bearer, piper, shield carriers) doing `action` at the
  * given `times` (s), side by side: `?look=<variant id>[:spearman|clubman]&action=shoot&times=0,0.5,1`.
  */
-function lookStrip(root: Group, labels: Label[], spec: string): void {
+/**
+ * Where a look strip is seen from: `view=side` (the figure's left), `right`, `front`, `back`,
+ * `three` (front left, from above), `threeRight`, `top`, or `yaw=<degrees>` round from the front.
+ */
+function lookView(): Vector3 {
+  const yaw = params.get('yaw');
+  if (yaw !== null) {
+    const a = (Number(yaw) * Math.PI) / 180;
+    return new Vector3(Math.sin(a), Number(params.get('pitch') ?? 0.2), Math.cos(a));
+  }
+  const views: Record<string, Vector3> = {
+    side: new Vector3(-1, 0.15, 0),
+    right: new Vector3(1, 0.15, 0),
+    front: new Vector3(0, 0.15, 1),
+    back: new Vector3(0, 0.15, -1),
+    three: new Vector3(-0.8, 0.35, 0.7),
+    threeRight: new Vector3(0.8, 0.35, 0.7),
+    top: new Vector3(0, 1, 0.25),
+  };
+  return views[params.get('view') ?? 'side'] ?? new Vector3(-1, 0.15, 0);
+}
+
+function lookStrip(root: Group, labels: Label[], spec: string, view: Vector3): void {
   const [id, kind] = spec.split(':');
   const action = params.get('action') ?? 'walk';
   const times = (params.get('times') ?? '0,0.5,1,1.5,2,2.5,3,3.5').split(',').map(Number);
@@ -206,15 +232,21 @@ function lookStrip(root: Group, labels: Label[], spec: string): void {
     const shield = SHIELD_LOOK_VARIANTS.find((v) => v.id === id);
     if (shield) return shield.build(TEAM, kind === 'clubman' ? 'clubman' : 'spearman', 3);
     const v = [...ARCHER_VARIANTS, ...BANNER_BEARER_VARIANTS, ...BAGPIPER_VARIANTS].find((x) => x.id === id);
-    return v ? v.build(TEAM, 3) : null;
+    if (!v) return null;
+    const m = v.build(TEAM, 3);
+    m.setLevel?.(Number(params.get('level') ?? 1));
+    return m;
   };
   times.forEach((t, i) => {
     const m = build();
     if (!m) return;
     m.pose(t, action);
-    // Side by side across the view: along z seen from the side, along x seen from the front.
-    const front = params.get('view') === 'front';
-    const at = new Vector3(front ? i * 1.3 : 0, 0, front ? 0 : i * 1.1);
+    // Side by side across the view, whatever way it looks.
+    const across = new Vector3()
+      .crossVectors(new Vector3(0, 1, 0), view)
+      .setY(0)
+      .normalize();
+    const at = across.multiplyScalar(i * Number(params.get('gap') ?? 1.3));
     m.human.root.position.copy(at);
     root.add(m.human.root);
     labels.push({ text: `${t}s`, at: at.clone().setY(2.15), big: false });

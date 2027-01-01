@@ -29,6 +29,11 @@ export interface Outfit {
   sleeves: 'long' | 'rolled';
   trousers: number;
   boots: number;
+  /**
+   * Kilt hose: knee socks in this colour from below the bare knee down to low shoes (`boots` then
+   * colours only the feet). For kilted pipers (lab note, 2026-12-31: legs showed bare to the hip).
+   */
+  kiltHose?: number;
   belt?: number;
   /** Tunic hem over the hips (thigh length). */
   tunicSkirt?: number;
@@ -188,10 +193,10 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
   }
 
   if (o.strap !== undefined) {
-    part(new BoxGeometry(0.035, 0.42, 0.012), o.strap, 0, 0.27 - cy, 0.104 * w, chest, {
+    part(new BoxGeometry(0.035, 0.36, 0.012), o.strap, 0, 0.27 - cy, 0.104 * w, chest, {
       rotation: [0, 0, -0.7],
     });
-    part(new BoxGeometry(0.035, 0.42, 0.012), o.strap, 0, 0.27 - cy, -0.1 * w, chest, {
+    part(new BoxGeometry(0.035, 0.36, 0.012), o.strap, 0, 0.27 - cy, -0.1 * w, chest, {
       rotation: [0, 0, 0.7],
     });
   }
@@ -392,13 +397,31 @@ export function dressHuman(m: HumanModel, o: Outfit): void {
     part(new CylinderGeometry(0.068 * w, 0.052 * w, p.thigh, 12), o.trousers, 0, -p.thigh / 2, 0, hip);
     part(new SphereGeometry(0.067 * w, 12, 8), o.trousers, 0, 0, 0, hip);
     part(new SphereGeometry(0.047 * w, 12, 8), o.boots, 0, 0, 0, ankle);
-    part(new SphereGeometry(0.052 * w, 12, 8), o.trousers, 0, 0, 0, knee);
-    part(new CylinderGeometry(0.05 * w, 0.038 * w, p.shin * 0.5, 12), o.trousers, 0, -p.shin * 0.25, 0, knee);
-    part(new CylinderGeometry(0.048 * w, 0.046 * w, p.shin * 0.55, 12), o.boots, 0, -p.shin * 0.73, 0, knee);
+    const hose = o.kiltHose;
+    part(new SphereGeometry(0.052 * w, 12, 8), hose === undefined ? o.trousers : o.skin, 0, 0, 0, knee);
+    part(
+      new CylinderGeometry(0.05 * w, 0.038 * w, p.shin * 0.5, 12),
+      hose ?? o.trousers,
+      0,
+      -p.shin * 0.25,
+      0,
+      knee,
+    );
+    part(
+      new CylinderGeometry(0.048 * w, 0.046 * w, p.shin * 0.55, 12),
+      hose ?? o.boots,
+      0,
+      -p.shin * 0.73,
+      0,
+      knee,
+    );
     // The calf's swell at the back of the leg.
-    part(new SphereGeometry(0.045 * w, 12, 8), o.trousers, 0, -p.shin * 0.3, -0.012, knee, {
+    part(new SphereGeometry(0.045 * w, 12, 8), hose ?? o.trousers, 0, -p.shin * 0.3, -0.012, knee, {
       scale: [1, 1.6, 1],
     });
+    // The hose's turned-down top just under the knee.
+    if (hose !== undefined)
+      part(new CylinderGeometry(0.056 * w, 0.054 * w, 0.045, 12), darken(hose, 0.88), 0, -0.06, -0.004, knee);
     part(new BoxGeometry(0.085 * w, 0.07, 0.17), o.boots, 0, -p.ankle / 2 + 0.003, 0.025, ankle);
     // A rounded toe cap.
     part(

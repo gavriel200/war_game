@@ -14,6 +14,7 @@
  * held things (standard, pipes, shield) hang from the body, steady, not from a swinging hand.
  */
 import {
+  Box3,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -45,10 +46,14 @@ export interface UnitLookModel {
   readonly actions: readonly { id: string; label: string }[];
   /** Poses it doing `action` at `time` (s): the whole body, legs and arms. */
   pose(time: number, action: string): void;
+  /** Looks that improve over the game: shows level 1..`levels`. */
+  setLevel?(level: number): void;
 }
 
 export interface UnitLookVariant extends VariantMeta {
   build(team: number, seed?: number): UnitLookModel;
+  /** The names of its levels, when it improves over the game (lab shows each). */
+  readonly levelNames?: readonly string[];
 }
 
 /** Shield carriers come as both melee kinds. */
@@ -315,26 +320,52 @@ const qRestElbow = new Quaternion();
 const qRestHand = new Quaternion();
 const qAim = new Quaternion();
 const nockAt = new Vector3();
+/** How far the body turns side-on to the target at full draw (rad). */
+const SIDE_ON = 1.3;
+/** Grip to nock at full draw, and grip to the string at rest (the bow's brace), metres. */
+const DRAW = 0.62;
+const BRACE = 0.36;
+
+/** Normalised a + b·k. */
+function mix(a: V3, b: V3, k: number): V3 {
+  const x = a[0] + (b[0] - a[0]) * k;
+  const y = a[1] + (b[1] - a[1]) * k;
+  const z = a[2] + (b[2] - a[2]) * k;
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+}
 
 /**
- * The shot, every 4 s, one smooth cycle (lab note, 2026-12-30: "taking an arrow from the back
- * before shooting… some animations jump; smooth between them"): the right hand reaches to the
- * quiver and draws an arrow, the bow comes up as it is nocked, the string comes back with the hand
- * to the cheek, holds, looses, and both arms ease back to rest. `up` aims high for the area volley.
- * At ease and walking, the bow hangs along the arm.
+ * The shot, every 4 s, one smooth cycle (lab notes, 2026-12-30/31: "taking an arrow from the back
+ * before shooting… smooth"; "holding of the bow is weird… taking the arrow doesn't seem right and
+ * is not facing the right place"). Worked out in the chest frame, like a real archer:
+ * - the body turns side-on, the left shoulder to the target, the head turned back to look down
+ *   the arrow;
+ * - the bow arm comes up nearly straight at shoulder height, the bow upright, its string toward
+ *   the archer, the arrow line from the bow hand to the jaw (the anchor) pointing at the target;
+ * - the draw hand takes an arrow at the quiver (head down in it), lifts it out, turns it point
+ *   forward as it comes to the bow, nocks it on the string at rest, draws straight back along the
+ *   arrow line to the jaw with the elbow back at shoulder height, holds, looses (the hand flicks
+ *   back), and eases down.
+ * `volley` aims high for the area shot (leaning back). At ease and walking, the bow is held by the
+ * grip, upright, clear of the ground.
  */
 function archerPose(m: HumanModel, b: Bow, time: number, action: string, hip: boolean): void {
   const j = m.joints;
-  j.lShoulder.rotation.order = 'XYZ';
   m.lHand.quaternion.identity();
   const restLeft = (walk: boolean): void => {
-    reach(m, 'l', [-0.26, -0.3, walk ? 0.12 : 0.06], [-1, 0.3, -0.3]);
-    orient(m, 'l', [0, 0, 1], [0, 1, 0.15]);
+    // The grip in the fist, forearm forward and thumb up, so the bow stands upright beside the
+    // body without bending the wrist (its lower tip clear of the ground); tipped forward walking.
+    reach(m, 'l', [-0.2, -0.1, 0.21], [-0.2, -1, -0.5]);
+    orient(m, 'l', walk ? [0.05, -0.3, 1] : [0.05, 0, 1], walk ? [0, 1, 0.3] : [0, 1, 0]);
   };
   if (action === 'walk' || action === 'rest') {
     stand(m, time, action === 'walk');
     restLeft(action === 'walk');
-    b.bow.rotation.x = 0;
+    // The free right arm hangs and swings against the stride (the walk clip holds it up as if an
+    // axe were on the shoulder).
+    const swing = action === 'walk' ? Math.sin(time * 1.1 * Math.PI * 2) * 0.13 : 0;
+    reach(m, 'r', [0.22, -0.33, 0.04 + swing], [0.3, -0.2, -1]);
     b.arrow.visible = false;
     b.inHand.visible = false;
     setString(b, b.rest);
@@ -343,22 +374,34 @@ function archerPose(m: HumanModel, b: Bow, time: number, action: string, hip: bo
   stand(m, time * 0.3, false, 0.1);
   const high = action === 'volley';
   const t = time % SHOT;
-  // The bow arm: up from 0.9 s, held, down after the loose.
-  const up = t < 0.9 ? 0 : t < 1.4 ? ease((t - 0.9) / 0.5) : t < 2.9 ? 1 : ease(1 - (t - 2.9) / 0.6);
-  j.hips.rotation.y = 0.35 * up;
-  j.chest.rotation.y = 0.45 * up;
-  // Leaning back to send it high.
-  j.torso.rotation.x = high ? -0.22 * up : 0;
-  j.neck.rotation.set(high ? -0.35 * up : 0, -0.7 * up, 0);
-  // Rest and aim are blended, so the arm never jumps between them.
+  // The bow comes up from 0.8 s (while the arrow comes out), is held, and goes down after the loose.
+  const up = t < 0.8 ? 0 : t < 1.4 ? ease((t - 0.8) / 0.6) : t < 2.95 ? 1 : ease(1 - (t - 2.95) / 0.6);
+  j.hips.rotation.y = SIDE_ON * 0.55 * up;
+  j.chest.rotation.y = SIDE_ON * 0.45 * up;
+  // Leaning back to send it high; the head turned back to the target, tipped onto the arrow.
+  j.torso.rotation.x = high ? -0.25 * up : 0;
+  j.neck.rotation.set((high ? -0.25 : 0.12) * up, -SIDE_ON * 0.95 * up, 0);
+
+  // The arrow line in the chest frame at full draw: toward the target (which the turn put at -x),
+  // higher for the volley. The bow hand at arm's length along it, a touch above the shoulder.
+  const aim = mix([-Math.sin(SIDE_ON), 0, Math.cos(SIDE_ON)], [0, 1, 0], high ? 0.32 : 0.02);
+  const sh = j.lShoulder.position;
+  const reachDir = mix(aim, [0, 1, 0], 0.12);
+  const bowHand: V3 = [sh.x + reachDir[0] * 0.46, sh.y + reachDir[1] * 0.46, sh.z + reachDir[2] * 0.46];
+  const onString = (k: number): V3 => [
+    bowHand[0] - aim[0] * k,
+    bowHand[1] - aim[1] * k,
+    bowHand[2] - aim[2] * k,
+  ];
+  const anchor = onString(DRAW);
+
+  // The bow arm: rest and aim blended, so it never jumps between them.
   restLeft(false);
   qRestShoulder.copy(j.lShoulder.quaternion);
   qRestElbow.copy(j.lElbow.quaternion);
   qRestHand.copy(m.lHand.quaternion);
-  j.lShoulder.rotation.order = 'YXZ';
-  j.lShoulder.rotation.set(high ? -2.25 : -1.5, -0.8, -0.1);
-  j.lElbow.rotation.set(-0.05, 0, 0);
-  m.lHand.quaternion.identity();
+  reach(m, 'l', bowHand, [0, -1, -0.2]);
+  orient(m, 'l', aim, [0, 1, 0]);
   for (const [q, from] of [
     [j.lShoulder.quaternion, qRestShoulder],
     [j.lElbow.quaternion, qRestElbow],
@@ -367,32 +410,45 @@ function archerPose(m: HumanModel, b: Bow, time: number, action: string, hip: bo
     qAim.copy(q);
     q.copy(from).slerp(qAim, up);
   }
-  // The draw hand: to the quiver, the arrow out, to the string, back to the cheek, loose, rest.
+
+  // The draw hand: to the quiver, the arrow up out of it, to the string, back to the jaw, loose, rest.
   const rest: V3 = [0.24, -0.3, 0.06];
-  const quiverTop: V3 = hip ? [0.24, -0.3, -0.06] : [0.13, 0.42, -0.16];
-  const pulled: V3 = hip ? [0.28, -0.08, 0.04] : [0.18, 0.58, -0.08];
-  const nock: V3 = [0.24, 0.2, 0.25];
-  const cheek: V3 = high ? [0.05, 0.3, 0.05] : [0.06, 0.26, 0.12];
-  const after: V3 = [cheek[0] + 0.08, cheek[1] + 0.02, cheek[2] - 0.08];
+  const atQuiver: V3 = hip ? [0.27, -0.1, 0.07] : [0.16, 0.36, -0.17];
+  const lifted: V3 = hip ? [0.3, 0.16, 0.14] : [0.24, 0.5, 0.02];
+  const after: V3 = [anchor[0] - aim[0] * 0.09, anchor[1] + 0.02, anchor[2] - aim[2] * 0.09 - 0.05];
   const hand = along(
     [
       [0, rest],
-      [0.45, quiverTop],
-      [0.75, pulled],
-      [1.4, nock],
-      [2.2, cheek],
-      [2.75, cheek],
+      [0.35, atQuiver],
+      [0.75, lifted],
+      [1.4, onString(BRACE)],
+      [2.2, anchor],
+      [2.75, anchor],
       [2.85, after],
-      [3.5, rest],
+      [3.55, rest],
       [SHOT, rest],
     ],
     t,
   );
-  reach(m, 'r', hand, [1, 0.2, -0.6]);
-  b.bow.rotation.x = 0;
-  b.inHand.visible = t > 0.55 && t < 1.4;
-  b.inHand.rotation.set(0.4, 0, 0.3);
-  b.inHand.position.set(0, -0.05, 0.04);
+  const pole = along(
+    [
+      [0, [0.4, -1, -0.3]],
+      [0.35, [1, -0.3, -0.5]],
+      [1.4, [1, 0, -0.2]],
+      [3.55, [0.4, -1, -0.3]],
+      [SHOT, [0.4, -1, -0.3]],
+    ],
+    t,
+  );
+  reach(m, 'r', hand, pole);
+  // The arrow held near its nock along the hand's length: head down in the quiver, turned to
+  // point at the target on the way to the bow; the open hand turns back down after the loose.
+  const down: V3 = [0, -1, 0];
+  const turnIn = t < 0.75 ? 0 : t < 1.4 ? ease((t - 0.75) / 0.65) : t < 2.85 ? 1 : 1 - ease((t - 2.85) / 0.7);
+  orient(m, 'r', mix(down, aim, turnIn), mix([0, 0, 1], [0, 1, 0], turnIn));
+  b.inHand.visible = t > 0.35 && t < 1.4;
+  b.inHand.rotation.set(0, 0, 0);
+  b.inHand.position.set(0, -0.63, 0);
   // On the string from the nock until the loose; the string follows the hand while it draws.
   const drawing = t >= 1.4 && t < 2.8;
   b.arrow.visible = drawing;
@@ -401,7 +457,7 @@ function archerPose(m: HumanModel, b: Bow, time: number, action: string, hip: bo
     m.rHand.getWorldPosition(nockAt);
     b.bow.worldToLocal(nockAt);
     // The nock stays on the bow's middle line (the string only bends back).
-    nockAt.set(0, Math.max(b.rest.y, Math.min(b.rest.y + 0.75, nockAt.y)), 0);
+    nockAt.set(0, Math.max(b.rest.y, Math.min(DRAW + 0.04, nockAt.y)), 0);
     setString(b, nockAt);
     // The arrow from the nock forward past the grip.
     b.arrow.quaternion.identity();
@@ -515,44 +571,70 @@ export const ARCHER_VARIANTS: readonly UnitLookVariant[] = [
 
 // ---------------------------------------------------------------- banner bearer
 
-/** Where the standard stands in the chest frame (its foot on the ground when held at rest). */
-const POLE_AT: V3 = [0.17, 0, 0.26];
+/** Where the standard stands in the chest frame: before the right side, clear of the face. */
+const POLE_AT: V3 = [0.13, 0, 0.28];
+/** Marching with the butt in the belt cup (levels II and III): closer in, its foot at the belt. */
+const POLE_CUP: V3 = [0.09, -0.27, 0.18];
 const POLE_LEN = 3.1;
 /** From the pole's foot to the chest's height (the chest is about 0.93 m up). */
 const POLE_FOOT = -0.93;
 
+/** One level's top of the standard: its head and cloth. */
+interface StandardTop {
+  head(g: Group, team: number): void;
+  cloth(team: number): {
+    w: number;
+    h: number;
+    n: number;
+    paint: (g: Group, i: number, n: number, sw: number) => void;
+  };
+  /** Extra things hung from the head, rippling with the cloth (cords, a streamer), as strips. */
+  extras?(g: Group, team: number): Group[];
+}
+
 interface Standard {
   pole: Group;
-  strips: Group[];
+  /** Per level: the top (shown at that level) and the strips that ripple. */
+  tops: { top: Group; strips: Group[] }[];
+  /** The leather cup on the belt the butt rests in (levels II and III). */
+  cup: Group;
 }
 
 /**
  * A standard: a pole hung from the chest (steady, not swinging with a hand), the cloth made of
  * strips hung straight from the crossbar or head (no gap: lab note "make it connect more right"),
- * which ripple one after another like cloth in the wind. `paint` draws strip i of n.
+ * which ripple one after another like cloth in the wind. Each level its own top.
  */
-function standard(
-  m: HumanModel,
-  head: (g: Group) => void,
-  cloth: { w: number; h: number; n: number; paint: (g: Group, i: number, n: number, sw: number) => void },
-): Standard {
+function standard(m: HumanModel, team: number, levels: readonly StandardTop[]): Standard {
   const pole = new Group();
   part(new CylinderGeometry(0.022, 0.026, POLE_LEN, 6), WOOD_DARK, 0, POLE_LEN / 2, 0, pole);
-  const top = new Group();
-  top.position.y = POLE_LEN - 0.2;
-  pole.add(top);
-  head(top);
-  const strips: Group[] = [];
-  const sw = cloth.w / cloth.n;
-  for (let i = 0; i < cloth.n; i++) {
-    const strip = new Group();
-    strip.position.set(0.03 + (i + 0.5) * sw, -0.02, 0);
-    cloth.paint(strip, i, cloth.n, sw);
-    top.add(strip);
-    strips.push(strip);
-  }
+  const tops = levels.map((lv) => {
+    const top = new Group();
+    top.position.y = POLE_LEN - 0.2;
+    pole.add(top);
+    lv.head(top, team);
+    const cloth = lv.cloth(team);
+    const strips: Group[] = [];
+    const sw = cloth.w / cloth.n;
+    for (let i = 0; i < cloth.n; i++) {
+      const strip = new Group();
+      strip.position.set(0.03 + (i + 0.5) * sw, -0.02, 0);
+      cloth.paint(strip, i, cloth.n, sw);
+      top.add(strip);
+      strips.push(strip);
+    }
+    strips.push(...(lv.extras?.(top, team) ?? []));
+    return { top, strips };
+  });
   m.joints.chest.add(pole);
-  return { pole, strips };
+  // A banner belt's cup: a leather socket at the front of the belt.
+  const cup = new Group();
+  part(new CylinderGeometry(0.045, 0.035, 0.1, 8), LEATHER_DARK, 0, 0, 0, cup);
+  part(new TorusGeometry(0.045, 0.008, 4, 10), GOLD, 0, 0.05, 0, cup, { rotation: [Math.PI / 2, 0, 0] });
+  cup.position.set(POLE_CUP[0], -0.24, POLE_CUP[2]);
+  cup.visible = false;
+  m.joints.chest.add(cup);
+  return { pole, tops, cup };
 }
 
 // Only standing and walking (lab note, 2026-12-30: "no need for raise and plant, also wave; just
@@ -563,50 +645,52 @@ const BEARER_ACTIONS = [
 ] as const;
 
 /**
- * Both hands on the pole: the right high, the left lower (reach). Walking it is carried a little
- * off the ground.
+ * Both hands round the pole in front of the body, thumbs up, elbows down (lab note, 2026-12-31:
+ * "the upper hand doesn't hold the flag at the right place": the pole stood before the right
+ * shoulder, so the arm folded out sideways and missed it): the right hand at shoulder height, the
+ * left at the belly. Standing, the foot is on the ground; walking it is carried a little off it,
+ * or from level II with its butt in the belt cup, as real bearers marched.
  */
-function bearerPose(m: HumanModel, s: Standard, time: number, action: string): void {
+function bearerPose(m: HumanModel, s: Standard, level: number, time: number, action: string): void {
   stand(m, time, action === 'walk');
-  const lift = action === 'walk' ? 0.25 : 0;
-  const lean = 0;
-  // Swinging from the hands' height, so the hands stay on it.
-  const pivotY = 0.12;
-  const arm = pivotY - POLE_FOOT - lift;
-  s.pole.position.set(POLE_AT[0] + Math.sin(lean) * arm, pivotY - Math.cos(lean) * arm, POLE_AT[2]);
-  s.pole.rotation.set(0, 0, lean);
-  const on = (y: number): V3 => {
-    const along = y - POLE_FOOT - lift;
-    return [
-      s.pole.position.x - Math.sin(lean) * along - 0.03,
-      s.pole.position.y + Math.cos(lean) * along,
-      POLE_AT[2] - 0.02,
-    ];
+  const cupped = action === 'walk' && level >= 2;
+  const at = cupped ? POLE_CUP : POLE_AT;
+  const foot = cupped ? POLE_CUP[1] : POLE_FOOT + (action === 'walk' ? 0.22 : 0);
+  s.pole.position.set(at[0], foot, at[2]);
+  s.pole.rotation.set(0, 0, 0);
+  s.cup.visible = level >= 2;
+  // The wrist sits a fist's depth from the pole, the hand's length pointing at it.
+  const grip = (side: 'l' | 'r', y: number, toward: V3, pole: V3): void => {
+    const l = Math.hypot(toward[0], toward[1], toward[2]);
+    const wrist: V3 = [at[0] - (toward[0] / l) * 0.075, y, at[2] - (toward[2] / l) * 0.075];
+    reach(m, side, wrist, pole);
+    orient(m, side, toward, [0, 1, 0]);
   };
-  reach(m, 'r', on(lift > 0.4 ? 0.42 : 0.24), [1, -0.6, -0.3]);
-  reach(m, 'l', on(lift > 0.4 ? 0.12 : -0.02), [-1, -0.8, -0.2]);
+  grip('r', 0.13, [-0.25, 0, 1], [0.2, -1, -0.1]);
+  grip('l', cupped ? -0.02 : -0.1, [0.7, 0, 1], [-0.4, -1, -0.2]);
   // The cloth ripples away from the pole, a little more each strip.
-  s.strips.forEach((st, i) => {
-    const k = (i + 1) / s.strips.length;
+  const shown = s.tops[Math.min(s.tops.length, Math.max(1, level)) - 1];
+  for (const t of s.tops) t.top.visible = t === shown;
+  shown?.strips.forEach((st, i, all) => {
+    const k = (i + 1) / all.length;
     st.position.z = Math.sin(time * 3.1 - i * 0.9) * 0.045 * k;
     st.rotation.y = Math.cos(time * 3.1 - i * 0.9) * 0.18 * k;
   });
 }
 
-function bearer(
-  outfit: (team: number) => Outfit,
-  head: (g: Group, team: number) => void,
-  cloth: (team: number) => {
-    w: number;
-    h: number;
-    n: number;
-    paint: (g: Group, i: number, n: number, sw: number) => void;
-  },
-) {
+function bearer(outfit: (team: number) => Outfit, levels: readonly StandardTop[]) {
   return (team: number): UnitLookModel => {
     const m = dressed(outfit(team));
-    const s = standard(m, (g) => head(g, team), cloth(team));
-    return { human: m, actions: BEARER_ACTIONS, pose: (time, action) => bearerPose(m, s, time, action) };
+    const s = standard(m, team, levels);
+    let level = 1;
+    return {
+      human: m,
+      actions: BEARER_ACTIONS,
+      pose: (time, action) => bearerPose(m, s, level, time, action),
+      setLevel: (l) => {
+        level = Math.min(levels.length, Math.max(1, Math.round(l)));
+      },
+    };
   };
 }
 
@@ -627,6 +711,78 @@ const bearerOutfit = (team: number): Outfit => ({
   hat: { kind: 'nasalHelm', color: STEEL },
 });
 
+/** A gold fringe under a strip `h` long (threads in two golds). */
+function fringe(g: Group, sw: number, h: number): void {
+  part(new BoxGeometry(sw + 0.002, 0.045, 0.016), GOLD, 0, -h - 0.02, 0, g);
+  part(new BoxGeometry(sw * 0.5, 0.03, 0.018), 0xb88a2a, -sw * 0.25, -h - 0.05, 0, g);
+}
+
+/** A cord hanging from (x, 0) with a gold tassel: its own strip, so it sways with the cloth. */
+function tassel(top: Group, x: number, len: number): Group {
+  const g = new Group();
+  g.position.set(x, 0, 0.02);
+  part(new CylinderGeometry(0.006, 0.006, len, 4), GOLD, 0, -len / 2, 0, g);
+  part(new SphereGeometry(0.025, 6, 4), GOLD, 0, -len, 0, g);
+  part(new CylinderGeometry(0.012, 0.035, 0.09, 6), 0xb88a2a, 0, -len - 0.06, 0, g);
+  top.add(g);
+  return g;
+}
+
+/** A long swallow-tailed streamer under the head, flying past the banner: strips that ripple. */
+function streamer(top: Group, team: number, len: number): Group[] {
+  const n = 7;
+  const sw = len / n;
+  const out: Group[] = [];
+  for (let i = 0; i < n; i++) {
+    const g = new Group();
+    g.position.set(0.03 + (i + 0.5) * sw, 0.13, 0.01);
+    const h = 0.16 - (i / n) * 0.06;
+    // The tails: a notch in the last two strips.
+    if (i >= n - 2) {
+      part(new BoxGeometry(sw + 0.002, h * 0.38, 0.01), team, 0, -h * 0.19, 0, g);
+      part(new BoxGeometry(sw + 0.002, h * 0.38, 0.01), CLOTH_LIGHT, 0, -h * 0.81, 0, g);
+    } else {
+      part(new BoxGeometry(sw + 0.002, h / 2, 0.01), team, 0, -h / 4, 0, g);
+      part(new BoxGeometry(sw + 0.002, h / 2, 0.01), CLOTH_LIGHT, 0, (-h * 3) / 4, 0, g);
+    }
+    top.add(g);
+    out.push(g);
+  }
+  return out;
+}
+
+/** The square banner's cloth at a size, with its border, cross and (at III) a gold charge. */
+function squareCloth(w: number, h: number, border: boolean, fringed: boolean, charge: boolean) {
+  return (team: number) => ({
+    w,
+    h,
+    n: 6,
+    paint: (g: Group, i: number, n: number, sw: number) => {
+      strip(g, sw, h, team);
+      if (border) {
+        strip(g, sw, 0.05, GOLD, 0, 0.004);
+        strip(g, sw, 0.05, GOLD, -h + 0.05, 0.004);
+        if (i === n - 1) part(new BoxGeometry(0.05, h, 0.014), GOLD, sw / 2 - 0.025, -h / 2, 0.004, g);
+      }
+      strip(g, sw, h * 0.14, CLOTH_LIGHT, -h * 0.43, 0.005);
+      const mid = i === Math.floor(n / 2) - 1 || i === Math.floor(n / 2);
+      // The upright: half on each middle strip, meeting where they join.
+      if (mid) {
+        const toJoin = i === Math.floor(n / 2) - 1 ? sw * 0.37 : -sw * 0.37;
+        part(new BoxGeometry(sw * 0.26, h * 0.8, 0.012), CLOTH_LIGHT, toJoin, -h * 0.5, 0.006, g);
+      }
+      // A gold lozenge where the arms of the cross meet, half on each middle strip.
+      if (charge && mid) {
+        const left = i === Math.floor(n / 2) - 1;
+        part(new BoxGeometry(0.1, 0.1, 0.012), GOLD, left ? sw / 2 : -sw / 2, -h * 0.5, 0.008, g, {
+          rotation: [0, 0, Math.PI / 4],
+        });
+      }
+      if (fringed) fringe(g, sw, h);
+    },
+  });
+}
+
 /** A crossbar the cloth hangs from, with rings over it, and a finial. */
 function crossbar(g: Group, w: number, finial: number, point = false): void {
   part(new BoxGeometry(w + 0.08, 0.035, 0.035), WOOD_DARK, w / 2 + 0.02, 0, 0, g);
@@ -644,6 +800,9 @@ function strip(g: Group, sw: number, h: number, color: number, y0 = 0, z = 0): v
   part(new BoxGeometry(sw + 0.002, h, 0.012), color, 0, y0 - h / 2, z, g);
 }
 
+/** One top, the same at every level (the looks that don't improve). */
+const single = (head: StandardTop['head'], cloth: StandardTop['cloth']): StandardTop[] => [{ head, cloth }];
+
 export const BANNER_BEARER_VARIANTS: readonly UnitLookVariant[] = [
   {
     id: 'swallowtail',
@@ -653,43 +812,54 @@ export const BANNER_BEARER_VARIANTS: readonly UnitLookVariant[] = [
     round: 1,
     build: bearer(
       bearerOutfit,
-      (g) => crossbar(g, 0.62, GOLD),
-      (team) => ({
-        w: 0.62,
-        h: 1.0,
-        n: 6,
-        paint: (g, i, n, sw) => {
-          // The tails: the outer strips longer, a notch in the middle of the fly.
-          const len = i < n / 2 ? 0.9 : i === n - 1 || i === n - 3 ? 1.0 : 0.72;
-          strip(g, sw, len, team);
-          strip(g, sw, 0.1, CLOTH_LIGHT, -0.3, 0.004);
-        },
-      }),
+      single(
+        (g) => crossbar(g, 0.62, GOLD),
+        (team) => ({
+          w: 0.62,
+          h: 1.0,
+          n: 6,
+          paint: (g, i, n, sw) => {
+            // The tails: the outer strips longer, a notch in the middle of the fly.
+            const len = i < n / 2 ? 0.9 : i === n - 1 || i === n - 3 ? 1.0 : 0.72;
+            strip(g, sw, len, team);
+            strip(g, sw, 0.1, CLOTH_LIGHT, -0.3, 0.004);
+          },
+        }),
+      ),
     ),
   },
   {
     id: 'square-banner',
     name: 'Square Banner',
     description:
-      'A square banner in your colour with gold borders and a white cross, hung on gilt rings from its crossbar under an iron spear point: a captain’s banner. Round 2 (your note: connect the flag better, and the bearer’s animations): the cloth hangs straight from the rings and ripples; he holds it planted and walks with it.',
+      'A square banner in your colour with a white cross, hung on gilt rings from its crossbar under an iron spear point: a captain’s banner. Round 3 (your notes: the upper hand on the pole, and three levels that add to the flag, like real carried banners): I Banner, the plain cloth; II Fringed Banner, a gold border and fringe, cords with tassels, a gilt ball under the point, and a belt cup the pole rests in on the march; III Great Banner, a bigger cloth with a gold lozenge on the cross, a long streamer flying above it, and a winged gilt head. Held in front with both hands, the upper at the shoulder.',
     round: 1,
-    build: bearer(
-      bearerOutfit,
-      (g) => crossbar(g, 0.66, GOLD, true),
-      (team) => ({
-        w: 0.66,
-        h: 0.7,
-        n: 6,
-        paint: (g, i, n, sw) => {
-          strip(g, sw, 0.7, team);
-          strip(g, sw, 0.05, GOLD, 0, 0.004);
-          strip(g, sw, 0.05, GOLD, -0.65, 0.004);
-          strip(g, sw, 0.1, CLOTH_LIGHT, -0.3, 0.005);
-          if (i === Math.floor(n / 2) - 1 || i === Math.floor(n / 2))
-            strip(g, sw * 0.5, 0.56, CLOTH_LIGHT, -0.07, 0.006);
+    levels: 3,
+    levelNames: ['I Banner', 'II Fringed Banner', 'III Great Banner'],
+    build: bearer(bearerOutfit, [
+      {
+        head: (g) => crossbar(g, 0.6, GOLD, true),
+        cloth: squareCloth(0.6, 0.62, false, false, false),
+      },
+      {
+        head: (g) => {
+          crossbar(g, 0.66, GOLD, true);
+          part(new SphereGeometry(0.045, 8, 6), GOLD, 0, 0.17, 0, g);
         },
-      }),
-    ),
+        cloth: squareCloth(0.66, 0.7, true, true, false),
+        extras: (g) => [tassel(g, -0.01, 0.42), tassel(g, 0.72, 0.42)],
+      },
+      {
+        head: (g) => {
+          crossbar(g, 0.8, GOLD, true);
+          part(new SphereGeometry(0.055, 8, 6), GOLD, 0, 0.17, 0, g);
+          // The spear head's wings (lugs) under the point, gilt.
+          part(new BoxGeometry(0.16, 0.03, 0.02), GOLD, 0, 0.24, 0, g);
+        },
+        cloth: squareCloth(0.8, 0.86, true, true, true),
+        extras: (g, team) => [tassel(g, -0.01, 0.5), tassel(g, 0.86, 0.5), ...streamer(g, team, 1.15)],
+      },
+    ]),
   },
   {
     id: 'horn-totem',
@@ -699,34 +869,34 @@ export const BANNER_BEARER_VARIANTS: readonly UnitLookVariant[] = [
     round: 1,
     build: bearer(
       (team) => ({ ...bearerOutfit(team), hat: { kind: 'furCap', color: 0x6a5038 }, apron: HIDE }),
-      (g) => {
-        for (const s of [-1, 1])
-          part(new CylinderGeometry(0.01, 0.035, 0.36, 5), 0xe8dcc0, s * 0.14, 0.28, 0, g, {
-            rotation: [0, 0, -s * 0.9],
+      single(
+        (g) => {
+          for (const s of [-1, 1])
+            part(new CylinderGeometry(0.01, 0.035, 0.36, 5), 0xe8dcc0, s * 0.14, 0.28, 0, g, {
+              rotation: [0, 0, -s * 0.9],
+            });
+          part(new TorusGeometry(0.09, 0.03, 5, 10), 0x7a5a3a, 0, 0.15, 0, g, {
+            rotation: [Math.PI / 2, 0, 0],
           });
-        part(new TorusGeometry(0.09, 0.03, 5, 10), 0x7a5a3a, 0, 0.15, 0, g, {
-          rotation: [Math.PI / 2, 0, 0],
-        });
-        for (let i = 0; i < 5; i++)
-          part(
-            new BoxGeometry(0.02, 0.18, 0.05),
-            FLETCH,
-            Math.cos(i * 1.26) * 0.1,
-            0.05,
-            Math.sin(i * 1.26) * 0.1,
-            g,
-            {
-              rotation: [0.3, i * 1.26, 0],
-            },
-          );
-      },
-      (team) => ({
-        w: 0.3,
-        h: 0.9,
-        n: 4,
-        paint: (g, i, _n, sw) =>
-          strip(g, sw * 0.7, 0.9 - i * 0.08, [team, HIDE, team, CLOTH_LIGHT][i] ?? team),
-      }),
+          for (let i = 0; i < 5; i++)
+            part(
+              new BoxGeometry(0.02, 0.18, 0.05),
+              FLETCH,
+              Math.cos(i * 1.26) * 0.1,
+              0.05,
+              Math.sin(i * 1.26) * 0.1,
+              g,
+              { rotation: [0.3, i * 1.26, 0] },
+            );
+        },
+        (team) => ({
+          w: 0.3,
+          h: 0.9,
+          n: 4,
+          paint: (g, i, _n, sw) =>
+            strip(g, sw * 0.7, 0.9 - i * 0.08, [team, HIDE, team, CLOTH_LIGHT][i] ?? team),
+        }),
+      ),
     ),
   },
 ];
@@ -776,106 +946,221 @@ function tartanPanel(w: number, h: number, t: Tartan, u0 = 0): BufferGeometry {
   return g;
 }
 
-/** A kilt's pleats: each hangs from the waist and swings with the thigh on its side. */
+/** A kilt: its panels round the waist, each swung by how far front or back it hangs. */
 interface Kilt {
-  readonly pleats: readonly { pivot: Group; side: number }[];
+  readonly panels: readonly { pivot: Group; front: number; back: number }[];
+  readonly sporran: Group;
 }
 
-const PLEATS = 14;
+const PANELS = 26;
+const KILT_DROP = 0.43;
+const box = new Box3();
+
+/** The half-widths (x, z) of the meshes hung straight on `joint` (its own frame). */
+function meshExtent(joint: Object3D): { x: number; z: number } {
+  let x = 0;
+  let z = 0;
+  for (const c of joint.children) {
+    const mesh = c as Mesh;
+    if (!mesh.isMesh) continue;
+    mesh.geometry.computeBoundingBox();
+    const bb = mesh.geometry.boundingBox;
+    if (!bb) continue;
+    mesh.updateMatrix();
+    box.copy(bb).applyMatrix4(mesh.matrix);
+    x = Math.max(x, Math.abs(box.min.x), Math.abs(box.max.x));
+    z = Math.max(z, Math.abs(box.min.z), Math.abs(box.max.z));
+  }
+  return { x, z };
+}
 
 /**
- * A pleated kilt in a tartan, a sporran in front. Its pleats hang from the waist on their own
- * pivots and each frame swing with the thigh on their side (`swingKilt`), so the legs never pass
- * through it (lab note, 2026-12-30: "the legs clip through the dress").
+ * A kilt (lab notes: 2026-12-30 "the legs clip through the dress"; 2026-12-31 "looks like baggy
+ * pants, not a Scottish skirt… you could see his ass and legs"): one wrapped skirt from the waist
+ * to the knee, sized to this body and its legs, in a tartan: a flat apron in front and knife
+ * pleats round the back. It is not split per leg: the whole front swings forward with whichever
+ * knee is ahead, the back pleats with whichever leg is behind, so it moves as one cloth and no leg
+ * passes through it. A sporran hangs on the apron.
  */
 function kilt(m: HumanModel, t: Tartan): Kilt {
   const g = new Group();
-  g.position.y = -0.04;
-  part(new CylinderGeometry(0.15, 0.15, 0.04, 16), t.base, 0, 0.02, 0, g);
-  const pleats: { pivot: Group; side: number }[] = [];
-  const width = ((2 * Math.PI * 0.18) / PLEATS) * 1.1;
-  for (let i = 0; i < PLEATS; i++) {
-    const a = ((i + 0.5) / PLEATS) * Math.PI * 2;
-    // Swung about the waist's own side-to-side axis, like the thigh it follows.
-    const swing = new Group();
-    const pv = new Group();
-    pv.position.set(Math.sin(a) * 0.155, 0, Math.cos(a) * 0.155);
-    pv.rotation.y = a;
-    const cloth = new Mesh(tartanPanel(width, 0.38, t, i * width), PAINTED_FLAT);
-    // Hanging from the waist, flared a little outward.
-    cloth.position.set(0, -0.19, 0.022);
-    cloth.rotation.x = 0.17;
+  g.position.y = 0.03;
+  const pelvis = meshExtent(m.joints.hips);
+  const thigh = meshExtent(m.joints.lHip);
+  const rx = Math.max(pelvis.x, Math.abs(m.joints.lHip.position.x) + thigh.x) + 0.018;
+  const rz = Math.max(pelvis.z, thigh.z) + 0.022;
+  // The waistband, the tartan's base, round the top.
+  part(new CylinderGeometry(rx + 0.004, rx + 0.002, 0.06, 20), t.base, 0, 0, 0, g, {
+    scale: [1, 1, rz / rx],
+  });
+  const perimeter = 2 * Math.PI * Math.sqrt((rx * rx + rz * rz) / 2);
+  const width = (perimeter / PANELS) * 1.35;
+  const panels: { pivot: Group; front: number; back: number }[] = [];
+  for (let i = 0; i < PANELS; i++) {
+    const a = ((i + 0.5) / PANELS) * Math.PI * 2;
+    const ca = Math.cos(a);
+    const pivot = new Group();
+    const seat = new Group();
+    seat.position.set(Math.sin(a) * rx, 0, ca * rz);
+    // Facing out from the ellipse; at the back, knife pleats turned alternately.
+    const nx = Math.sin(a) / rx;
+    const nz = ca / rz;
+    const pleat = ca < -0.35 ? (i % 2 ? 0.32 : -0.32) : 0;
+    seat.rotation.y = Math.atan2(nx, nz) + pleat;
+    const cloth = new Mesh(tartanPanel(width, KILT_DROP, t, (i * perimeter) / PANELS), PAINTED_FLAT);
+    // Hanging from the waist, flared only a little.
+    cloth.position.set(0, -KILT_DROP / 2, 0.006);
+    cloth.rotation.x = 0.09;
     cloth.castShadow = true;
-    pv.add(cloth);
-    swing.add(pv);
-    g.add(swing);
-    // Left of the body is -x (the left hip).
-    pleats.push({ pivot: swing, side: Math.sin(a) });
+    seat.add(cloth);
+    pivot.add(seat);
+    g.add(pivot);
+    // How much of the front (forward knee) and back (trailing leg) swing it takes: the whole
+    // apron and the sides near the legs fully, easing to none at the hips' sides.
+    panels.push({
+      pivot,
+      front: Math.min(1, Math.max(0, ca * 1.7)),
+      back: Math.min(1, Math.max(0, -ca * 1.7)),
+    });
   }
-  // The sporran: a pouch on a chain in front, over the pleats.
-  part(new BoxGeometry(0.13, 0.15, 0.04), LEATHER_DARK, 0, -0.1, 0.205, g);
-  part(new SphereGeometry(0.02, 6, 4), STEEL, 0, -0.05, 0.23, g);
+  // The sporran on its chain, lying on the apron.
+  const sporran = new Group();
+  sporran.position.set(0, -0.03, rz + 0.02);
+  part(new BoxGeometry(0.13, 0.15, 0.035), LEATHER_DARK, 0, -0.12, 0.01, sporran);
+  part(new SphereGeometry(0.02, 6, 4), STEEL, 0, -0.07, 0.03, sporran);
   for (const x of [-0.04, 0, 0.04])
-    part(new CylinderGeometry(0.008, 0.008, 0.08, 4), CLOTH_LIGHT, x, -0.2, 0.225, g);
+    part(new CylinderGeometry(0.008, 0.008, 0.08, 4), CLOTH_LIGHT, x, -0.22, 0.025, sporran);
+  part(new CylinderGeometry(0.004, 0.004, 0.06, 3), GOLD, -0.05, -0.02, 0, sporran);
+  part(new CylinderGeometry(0.004, 0.004, 0.06, 3), GOLD, 0.05, -0.02, 0, sporran);
+  g.add(sporran);
   m.joints.hips.add(g);
-  return { pleats };
+  return { panels, sporran };
 }
 
-/** Swings each pleat with its side's thigh (the middle ones with both), after the legs are posed. */
+/** Swings the kilt with the legs, after they are posed (forward is a negative turn about x). */
 function swingKilt(m: HumanModel, k: Kilt): void {
   const l = m.joints.lHip.rotation.x;
   const r = m.joints.rHip.rotation.x;
-  for (const p of k.pleats) {
-    const w = Math.max(-1, Math.min(1, p.side * 2.2));
-    // The side's thigh, blended to both in the middle.
-    p.pivot.rotation.x = (((l + r) / 2) * (1 - Math.abs(w)) + (w < 0 ? l : r) * Math.abs(w)) * 0.95;
-  }
+  const ahead = Math.min(0, l, r) * 1.05;
+  const behind = Math.max(0, l, r) * 1.05;
+  for (const p of k.panels) p.pivot.rotation.x = ahead * p.front + behind * p.back;
+  k.sporran.rotation.x = ahead * 0.9;
 }
 
-const tmpA = new Vector3();
-const tmpB = new Vector3();
-const tmpN = new Vector3();
-const tmpX = new Vector3();
-const basis = new Matrix4();
+/** A point on a closed path through `pts` (Catmull-Rom), u in [0, 1). */
+function loopAt(pts: readonly V3[], u: number, out: Vector3): Vector3 {
+  const n = pts.length;
+  const f = (((u % 1) + 1) % 1) * n;
+  const i = Math.floor(f);
+  const t = f - i;
+  const p = (k: number): V3 => pts[(((i + k) % n) + n) % n] ?? [0, 0, 0];
+  const [p0, p1, p2, p3] = [p(-1), p(0), p(1), p(2)];
+  const c = (j: 0 | 1 | 2): number =>
+    0.5 *
+    (2 * p1[j] +
+      (-p0[j] + p2[j]) * t +
+      (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t +
+      (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t * t * t);
+  return out.set(c(0), c(1), c(2));
+}
 
 /**
- * The plaid: a band of the kilt's tartan over the left shoulder, down across the chest to the
- * right hip, and the same way round the back (lab note, 2026-12-30: "the shirt [plaid] should go
- * around the shoulder and back"), pinned with a gold brooch at the shoulder.
+ * The plaid (lab notes: 2026-12-30 "it should go around the shoulder and back"; 2026-12-31 "the
+ * thing around doesn't look good"): one smooth band of the kilt's tartan, sized to this chest,
+ * from over the left shoulder across the chest to the right hip and round the back up again,
+ * lying on the body (no separate boards), pinned with a gold brooch at the shoulder.
  */
 function plaid(m: HumanModel, t: Tartan): void {
-  const g = new Group();
-  const over: V3 = [-0.12, 0.235, 0];
-  const front: V3[] = [over, [-0.06, 0.13, 0.13], [0.04, -0.03, 0.145], [0.13, -0.24, 0.12]];
-  const back: V3[] = [over, [-0.06, 0.13, -0.125], [0.04, -0.03, -0.14], [0.13, -0.24, -0.115]];
-  let u = 0;
-  for (const path of [front, back])
-    for (let i = 1; i < path.length; i++) {
-      const a = path[i - 1];
-      const b = path[i];
-      if (!a || !b) continue;
-      tmpA.set(...a);
-      tmpB.set(...b);
-      const len = tmpA.distanceTo(tmpB);
-      const along = tmpB.clone().sub(tmpA).normalize();
-      // Lying on the body: the band's face points out from the chest's middle line.
-      tmpN.set((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2).normalize();
-      tmpX.crossVectors(along, tmpN).normalize();
-      tmpN.crossVectors(tmpX, along).normalize();
-      basis.makeBasis(tmpX, along, tmpN);
-      const seg = new Mesh(tartanPanel(0.13, len + 0.03, t, u), PAINTED_FLAT);
-      seg.quaternion.setFromRotationMatrix(basis);
-      seg.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-      seg.castShadow = true;
-      g.add(seg);
-      u += 0.05;
+  const chest = meshExtent(m.joints.chest);
+  const sx = chest.x * 0.86;
+  const sz = chest.z + 0.012;
+  // In the chest frame: over the shoulder's top, down the front, round the right side, up the back.
+  const loop: V3[] = [
+    [-sx * 0.62, 0.245, 0],
+    [-sx * 0.55, 0.2, sz * 0.85],
+    [-sx * 0.2, 0.08, sz * 1.02],
+    [sx * 0.3, -0.08, sz * 1.0],
+    [sx * 0.78, -0.2, sz * 0.75],
+    [sx * 1.02, -0.25, 0],
+    [sx * 0.78, -0.2, -sz * 0.75],
+    [sx * 0.3, -0.08, -sz * 1.0],
+    [-sx * 0.2, 0.08, -sz * 1.02],
+    [-sx * 0.55, 0.2, -sz * 0.85],
+  ];
+  const steps = 60;
+  const half = 0.06;
+  const pos: number[] = [];
+  const col: number[] = [];
+  const at = new Vector3();
+  const next = new Vector3();
+  const out = new Vector3();
+  const side = new Vector3();
+  const ring: Vector3[][] = [];
+  for (let i = 0; i <= steps; i++) {
+    loopAt(loop, i / steps, at);
+    loopAt(loop, (i + 0.5) / steps, next);
+    const along = next.sub(at).normalize();
+    // Out from the body: from the spine, tipped up over the shoulder's top.
+    const up = Math.min(1, Math.max(0, (at.y - 0.14) / 0.09));
+    out.set(at.x * (1 - up * 0.6), up * 0.9, at.z).normalize();
+    side.crossVectors(along, out).normalize();
+    out.crossVectors(side, along).normalize();
+    ring.push([
+      at.clone().addScaledVector(side, -half),
+      at.clone().addScaledVector(side, half),
+      at.clone().addScaledVector(side, -half).addScaledVector(out, 0.012),
+      at.clone().addScaledVector(side, half).addScaledVector(out, 0.012),
+    ]);
+  }
+  const quad = (a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: number): void => {
+    for (const v of [a, b, c, a, c, d]) pos.push(v.x, v.y, v.z);
+    tartanColor.setHex(color);
+    for (let k = 0; k < 6; k++) col.push(tartanColor.r, tartanColor.g, tartanColor.b);
+  };
+  const across = 6;
+  for (let i = 0; i < steps; i++) {
+    const r0 = ring[i];
+    const r1 = ring[i + 1];
+    if (!r0 || !r1) continue;
+    const [a0, b0, a0o, b0o] = r0;
+    const [a1, b1, a1o, b1o] = r1;
+    if (!a0 || !b0 || !a0o || !b0o || !a1 || !b1 || !a1o || !b1o) continue;
+    const u = ((i / steps) * 1.6) % 0.12;
+    for (let j = 0; j < across; j++) {
+      const v = (j / across) * 0.12;
+      const c =
+        (u > 0.03 && u < 0.045) || (v > 0.03 && v < 0.045)
+          ? t.accent
+          : u < 0.012 || v < 0.012 || (u > 0.075 && u < 0.087) || (v > 0.075 && v < 0.087)
+            ? t.lines
+            : t.base;
+      const k0 = j / across;
+      const k1 = (j + 1) / across;
+      const lerp = (p: Vector3, q: Vector3, k: number): Vector3 => p.clone().lerp(q, k);
+      // The outer face (seen) and the inner face (so it reads from inside the arm too).
+      quad(lerp(a0o, b0o, k0), lerp(a0o, b0o, k1), lerp(a1o, b1o, k1), lerp(a1o, b1o, k0), c);
+      quad(lerp(a0, b0, k0), lerp(a1, b1, k0), lerp(a1, b1, k1), lerp(a0, b0, k1), darkenTartan(c));
     }
-  // Over the shoulder itself, lying on it.
-  part(new BoxGeometry(0.13, 0.035, 0.27), t.base, over[0] - 0.01, over[1] - 0.005, 0, g, {
-    rotation: [0, 0, 0.3],
+    // The band's two edges.
+    quad(a0, a0o, a1o, a1, t.lines);
+    quad(b0, b1, b1o, b0o, t.lines);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const band = new Mesh(geo, PAINTED_FLAT);
+  band.castShadow = true;
+  m.joints.chest.add(band);
+  // The brooch where it crosses the shoulder in front.
+  const brooch = loopAt(loop, 0.08, new Vector3());
+  part(new SphereGeometry(0.026, 6, 4), GOLD, brooch.x, brooch.y, brooch.z + 0.012, m.joints.chest, {
+    scale: [1, 1, 0.5],
   });
-  part(new SphereGeometry(0.028, 6, 4), GOLD, -0.09, 0.16, 0.135, g);
-  m.joints.chest.add(g);
+}
+
+function darkenTartan(c: number): number {
+  return ((((c >> 16) & 255) * 0.8) << 16) | ((((c >> 8) & 255) * 0.8) << 8) | ((c & 255) * 0.8);
 }
 
 /** Garter flashes in the team's colour at the top of each hose (a touch more colour). */
@@ -1000,8 +1285,8 @@ function piper(
   };
 }
 
-/** Bare knees, kilt hose and brogues: the kilt replaces the trousers. */
-const piperLegs = { trousers: SKIN, legWraps: SOCK, boots: BOOT } as const;
+/** Bare knees, kilt hose and brogues; dark under the kilt (nothing bare shows through a gap). */
+const piperLegs = { trousers: 0x2b2522, kiltHose: SOCK, boots: BOOT } as const;
 
 export const BAGPIPER_VARIANTS: readonly UnitLookVariant[] = [
   {
@@ -1360,16 +1645,35 @@ function shieldPose(
   }
 }
 
-function shieldMan(look: ShieldLook, outfit: (team: number, kind: ShieldKind) => Outfit) {
+function shieldMan(
+  look: ShieldLook | ((seed: number) => ShieldLook),
+  outfit: (team: number, kind: ShieldKind) => Outfit,
+) {
   return (team: number, kind: ShieldKind, seed = 1): UnitLookModel => {
     const m = dressed(outfit(team, kind), kind === 'spearman' ? 'spear' : 'club');
-    const s = shield(m, look, team, shieldDesign(seed));
+    const l = typeof look === 'function' ? look(seed) : look;
+    const s = shield(m, l, team, shieldDesign(seed));
     return {
       human: m,
       actions: SHIELD_ACTIONS,
-      pose: (time, action) => shieldPose(m, kind, s, look.shape, time, action),
+      pose: (time, action) => shieldPose(m, kind, s, l.shape, time, action),
     };
   };
+}
+
+/** The shapes a mixed band's shields come in (lab note, 2026-12-31: "either square, ellipse and circle"). */
+const MIXED_SHAPES: readonly ShieldShape[] = ['bigRound', 'ellipse', 'square'];
+
+/**
+ * Each soldier's own shield, made when he is (lab note, 2026-12-31: "random shields that could be
+ * either square, ellipse and circle, and the pattern random, so combine all"): its shape, rim
+ * and boss from the seed, independent of its painted design (which `shieldDesign` picks).
+ */
+function mixedShield(seed: number): ShieldLook {
+  const h = Math.imul(Math.floor(seed) + 0x9e37, 0x85ebca6b) >>> 0;
+  const shape = MIXED_SHAPES[(h >>> 3) % MIXED_SHAPES.length] ?? 'bigRound';
+  const iron = ((h >>> 9) & 1) === 1;
+  return { shape, rim: iron ? IRON : WOOD_DARK, boss: IRON, back: WOOD_DARK };
 }
 
 const warbandOutfit = (team: number, kind: ShieldKind): Outfit => ({
@@ -1390,6 +1694,14 @@ const warbandOutfit = (team: number, kind: ShieldKind): Outfit => ({
 });
 
 export const SHIELD_LOOK_VARIANTS: readonly ShieldLookVariant[] = [
+  {
+    id: 'mixed-shields',
+    name: 'Every Man His Own Shield',
+    description:
+      'Round 4 (your note: random shields when each soldier is made, square, ellipse or round, with a random pattern, all combined; the club held the right way): each soldier gets his own shield when he is trained: round, a tall ellipse or a square board, an iron or wooden rim, an iron boss, painted with one of eight simple designs in your colour and cream. The club now has its heavy head at the top, the handle in the fist.',
+    round: 4,
+    build: shieldMan(mixedShield, warbandOutfit),
+  },
   {
     id: 'big-round',
     name: 'Big Round Shield',

@@ -229,8 +229,34 @@ describe('catalog', () => {
       // ground, a slope of earth on a downhill side).
       expect(Math.max(-box.min.x, box.max.x), v.id).toBeLessThan(5.4);
       expect(box.max.z, v.id).toBeLessThan(4.8);
-      // The back runs into the rock (four benches), never further.
-      expect(-box.min.z, v.id).toBeLessThan(7.2);
+      // The back runs into the rock (four steps and the rough rock behind them), never further.
+      expect(-box.min.z, v.id).toBeLessThan(10);
+    }
+  });
+
+  it('shows a staged quarry being built, its face worked, one more person per miner', () => {
+    for (const v of QUARRY_VARIANTS) {
+      const model = v.build(0x3a6fd8);
+      if (!model.setBuild || !model.setWorkers || !model.setWorked) continue;
+      const count = (): number => {
+        let n = 0;
+        model.root.traverseVisible(() => n++);
+        return n;
+      };
+      model.setBuild(0.1);
+      const site = count();
+      model.setBuild(1);
+      expect(count(), v.id).toBeGreaterThan(site);
+      model.setWorked(0);
+      model.setWorkers(0);
+      const none = count();
+      model.setWorkers(1);
+      const one = count();
+      model.setWorkers(4);
+      expect(one, v.id).toBeGreaterThan(none);
+      expect(count(), v.id).toBeGreaterThan(one);
+      model.setWorked(1);
+      expect(count(), v.id).not.toBe(none);
     }
   });
 

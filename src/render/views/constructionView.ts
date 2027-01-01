@@ -65,12 +65,15 @@ export class ConstructionView implements BuildingView {
    * the person inside with an animation shouldn't be there; they appear once it's done").
    */
   private readonly people: Object3D[] = [];
-  /** Original materials while the model is shown clipped; null once built. */
+  /** Original materials while the model is shown clipped; null once built (or never clipped). */
   private originals: Map<Mesh, Material | Material[]> | null = new Map();
+  private finished = false;
 
   /**
    * @param refresh called every frame once the building is finished (e.g. to
    *   show stored goods), with the world and the time in seconds
+   * @param ownBuild for a model that shows its own building stages (the Quarry's staked site,
+   *   footing, frame, roof): called with the progress instead of clipping it and showing a ghost
    */
   constructor(
     building: Building,
@@ -78,6 +81,7 @@ export class ConstructionView implements BuildingView {
     model: Object3D,
     teamColor: number,
     private readonly refresh?: (building: Building, world: World, time: number) => void,
+    private readonly ownBuild?: (progress: number) => void,
   ) {
     this.pickTarget = model;
     model.userData['entityId'] = building.id;
@@ -106,36 +110,40 @@ export class ConstructionView implements BuildingView {
     // The model, its ghost and the site's piles turn with the building (Building.turn); the ring and
     // bar stay unturned (the bar faces the camera).
     this.body.rotation.y = (building.turn * 2 * Math.PI) / TURN_STEPS;
-    this.body.add(model, this.ghost);
+    this.body.add(model);
+    if (!ownBuild) this.body.add(this.ghost);
+    else this.originals = null;
     this.root.add(this.body, this.ring.root, this.bar.root);
     this.buildPiles(building);
     const { x, z } = building.pos;
     this.root.position.set(x, terrainHeight(world.terrain, x, z), z);
 
     // Clipped copies of the materials, so only this building is cut off.
-    model.traverse((o) => {
-      if (!(o instanceof Mesh) || !this.originals) return;
-      this.originals.set(o, o.material);
-      const clone = (m: Material): Material => {
-        const c = m.clone();
-        c.clippingPlanes = [this.clip];
-        c.clipShadows = true;
-        return c;
-      };
-      o.material = Array.isArray(o.material) ? o.material.map(clone) : clone(o.material);
-    });
+    if (this.originals)
+      model.traverse((o) => {
+        if (!(o instanceof Mesh) || !this.originals) return;
+        this.originals.set(o, o.material);
+        const clone = (m: Material): Material => {
+          const c = m.clone();
+          c.clippingPlanes = [this.clip];
+          c.clipShadows = true;
+          return c;
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(clone) : clone(o.material);
+      });
     if (building.complete) this.finish();
   }
 
   update(building: Building, world: World, f: BuildingFrame): void {
     this.ring.update(f.ring, f.time);
     if (building.complete) {
-      if (this.originals) this.finish();
+      if (!this.finished) this.finish();
       this.refresh?.(building, world, f.time);
       return;
     }
     const progress = buildFraction(building);
     this.updatePiles(building, progress);
+    this.ownBuild?.(progress);
     // Always show a little (the foundation) so a fresh site is visible.
     const top = this.root.position.y + this.height * (0.04 + 0.96 * progress);
     this.clip.constant = top;
@@ -177,8 +185,10 @@ export class ConstructionView implements BuildingView {
 
   /** Puts the shared materials back and drops the construction extras. */
   private finish(): void {
-    if (!this.originals) return;
-    for (const [mesh, material] of this.originals) {
+    if (this.finished) return;
+    this.finished = true;
+    this.ownBuild?.(1);
+    for (const [mesh, material] of this.originals ?? []) {
       const clipped = mesh.material;
       for (const m of Array.isArray(clipped) ? clipped : [clipped]) m.dispose();
       mesh.material = material;

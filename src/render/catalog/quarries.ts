@@ -10,7 +10,16 @@
  * - the player's colour on cloth (awnings, sledge blankets, shutters), no flag, no numbers;
  * - the stone the yard holds shows: dressed blocks stack up in steps as it fills (setStock).
  */
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, type Object3D, TorusGeometry } from 'three';
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  CylinderGeometry,
+  Group,
+  IcosahedronGeometry,
+  type Object3D,
+  TorusGeometry,
+} from 'three';
+import { displace } from '../models/geometryKit';
 import {
   IRON,
   Kit,
@@ -36,6 +45,18 @@ export interface QuarryModel {
    * miners assigned to it").
    */
   setWorking(on: boolean): void;
+  /**
+   * How many people work there (lab note, 2026-12-31: "animations should change based on the
+   * number of workers"): each more miner brings one more person at work, in a set order.
+   */
+  setWorkers?(count: number): void;
+  /** How far its rock has been worked (0 untouched … 1 worked out): steps cut into the face. */
+  setWorked?(fraction: number): void;
+  /**
+   * Being built (0 the staked site … 1 done), for a yard that shows its own building stages
+   * instead of rising out of the ground.
+   */
+  setBuild?(progress: number): void;
 }
 
 export interface QuarryVariant extends VariantMeta {
@@ -379,25 +400,200 @@ function jibCraneYard(team: number): QuarryModel {
 
 // ---------------------------------------------------------------- 2 · Masons' Lodge
 
+/** The mountain's own rock (Mountain Rock's granite), so the worked face reads as part of it. */
+const GRANITE = [0xa8a49a, 0x9a968c, 0xb4b0a6] as const;
+/** A worked face: paler than the weathered rock, dustier on the flat tops. */
+const FACE = 0xc2bcaf;
+const BENCH_TOP = 0xb3ad9f;
+/** How many steps the face is cut into when worked out. */
+const WORKED_STEPS = 4;
+/** The most people the lodge shows at work. */
+const PANEL_CREW = 6;
+
+/** A rough lump of the mountain's rock, sunk so it never shows a flat underside. */
+function crag(
+  k: Kit,
+  r: number,
+  x: number,
+  y: number,
+  z: number,
+  seed: number,
+  sx = 1,
+  sy = 1,
+  sz = 1,
+): void {
+  const g = new IcosahedronGeometry(r, 1);
+  g.scale(sx, sy, sz);
+  displace(g, r * 0.17, seed);
+  k.add(g, GRANITE[seed % 3] ?? 0x9a968c, [x, y, z], [0, (seed * 1.7) % 6, 0], 0.06);
+}
+
 /**
- * A long half-open masons' lodge (stone footing, timber frame, shingled roof) with masons at their
- * bankers inside, sheerlegs at the rock lifting a block onto a sledge, a log roller track to the
- * front with a man hauling the sledge along it, the stock as a stepped pyramid.
+ * The rock behind the yard, worked down `steps` steps (lab note, 2026-12-31: "more into the wall,
+ * the stone a bit lower, and when it is being broken there should be the created steps of stone…
+ * no unnatural parts, all connected to the mountain, built into it"). Untouched, the mountain's
+ * rough rock comes down to the yard's back edge, a chalk line and the first wedge holes on it. Each
+ * step worked cuts one more low step back into it: a pale cut face with tool marks, a dusty flat
+ * top, rough rock left at both ends and above the highest cut, so every cut is framed by the
+ * mountain, never a clean block standing in front of it. Its face workers stand on the steps.
+ */
+function workedFace(team: number, steps: number): { kit: Kit; crew: Object3D[] } {
+  const k = new Kit();
+  const crew: Object3D[] = [];
+  const rise = 0.55;
+  const tread = 0.9;
+  const front = -3.15;
+  const width = (i: number): number => 6.2 - i * 0.9;
+  for (let i = 0; i < steps; i++) {
+    const z = front - i * tread;
+    const top = rise * (i + 1);
+    const w = width(i);
+    // The step: its cut face toward the yard, its flat top, deep into the ground below.
+    k.box(w, top + 2.5, tread, FACE, 0, (top - 2.5) / 2, z - tread / 2);
+    k.box(w - 0.1, 0.03, tread - 0.08, BENCH_TOP, 0, top + 0.012, z - tread / 2);
+    k.box(w + 0.01, 0.04, 0.05, CUT, 0, top - 0.02, z - 0.02);
+    for (let j = 0; j < Math.floor(w / 0.45); j++)
+      k.box(0.025, rise * 0.75, 0.02, CUT_EDGE, -w / 2 + 0.25 + j * 0.45, top - rise * 0.5, z + 0.005);
+    // Rough rock at both ends of the cut, as high as the step above it.
+    for (const sx of [-1, 1])
+      crag(k, 0.75, sx * (w / 2 + 0.25), top - 0.2, z - tread / 2, 7 + i * 3 + (sx > 0 ? 1 : 0), 1, 1.2, 0.9);
+    // A split block and chips left on it.
+    block(k, 0.5, 0.28, 0.38, ((i * 1.37) % 2) - 1.2, top, z - tread * 0.55, 0.25 * i);
+    litter(k, 0.4 - i * 0.3, z - tread * 0.3, 0.5, CHIPS, 5, i + 3);
+  }
+  // The uncut rock: above and behind the last step (or down to the yard's edge, untouched).
+  const bz = front - steps * tread;
+  const by = rise * steps;
+  const w = width(steps);
+  for (let j = 0; j < 5; j++) {
+    const x = (j - 2) * (w / 4.2);
+    crag(k, 1.05 - Math.abs(j - 2) * 0.1, x, by + 0.35, bz - 0.55, 31 + j + steps * 5, 1.1, 0.95, 0.9);
+    crag(k, 1.2, x * 0.9, by + 1.2, bz - 1.5, 41 + j + steps * 5, 1.1, 1.1, 1);
+  }
+  if (steps === 0) {
+    // Untouched: a chalk line along the foot and a row of wedge holes where the first cut goes.
+    k.box(5.2, 0.02, 0.03, 0xf2efe6, 0, 0.55, front - 0.32);
+    for (let j = 0; j < 7; j++) k.box(0.05, 0.05, 0.03, 0x4a463f, -1.8 + j * 0.6, 0.42, front - 0.3);
+  } else {
+    // A ladder up the first step; a cutter at the top step's face; a splitter on the step below.
+    k.group(-1.6, front + 0.15, 0, (g) => {
+      for (const x of [-0.17, 0.17]) g.beam([x, 0, 0.25], [x, rise + 0.35, -0.2], 0.045, TIMBER);
+      for (let r = 1; r < 4; r++) g.box(0.36, 0.035, 0.035, TIMBER_DARK, 0, r * 0.22, 0.25 - r * 0.12);
+    });
+    const cutter = yardPerson({
+      job: 'mine',
+      look: 'labourer',
+      x: 0.6,
+      z: bz + tread * 0.45,
+      yaw: Math.PI,
+      seed: 100 + steps,
+      team,
+    });
+    cutter.position.y = rise * (steps - 1);
+    k.attach(cutter);
+    crew.push(cutter);
+  }
+  litter(k, 0, front + 0.3, 1.8, CHIPS, 10, steps + 11);
+  if (steps >= 2) {
+    const splitter = yardPerson({
+      job: 'pound',
+      look: 'smith',
+      x: -1.0,
+      z: front - (steps - 2) * tread - tread * 0.5,
+      yaw: Math.PI,
+      seed: 120 + steps,
+      team,
+    });
+    splitter.position.y = rise * (steps - 1);
+    k.attach(splitter);
+    crew.push(splitter);
+  }
+  return { kit: k, crew };
+}
+
+/**
+ * Masons' Lodge, round 3 (lab note, 2026-12-31: "show it before it's even built, then built, and
+ * its worked levels… animations that change with the number of workers"). A long half-open
+ * masons' lodge (stone footing, timber frame, shingled roof) with masons at their bankers, sheerlegs
+ * lowering a block onto a sledge, a roller track out, the stock a stepped pyramid; behind it the
+ * mountain's rock, cut into more steps the more it is worked. It shows its own building: a staked
+ * site with timber laid out, the footing, the frame in scaffolding, the roof on, then the gear.
+ * Its people come one per miner: a cutter at the face, a hauler, a mason, a man at the sheerlegs,
+ * a second mason, a splitter on the steps.
  */
 function masonsLodge(team: number): QuarryModel {
-  const k = new Kit();
-  yardGround(k, 7.6, 6);
-  rockFace(k, team, 2);
-  // The lodge along the left side, open toward the yard (+x) and the play camera, so the masons
-  // inside are seen at work.
-  k.group(-2.55, -0.2, 0, (g) => {
-    g.box(2.0, 0.4, 4.6, STONE_DARK, 0, 0.2, 0);
+  const root = new Group();
+  const ground = new Kit();
+  yardGround(ground, 7.6, 6);
+  root.add(ground.mesh());
+  const faces = Array.from({ length: WORKED_STEPS + 1 }, (_, i) => workedFace(team, i));
+  const faceParts = faces.map((f) => {
+    const part = f.kit.mesh();
+    root.add(part);
+    return part;
+  });
+
+  // Built in stages, each its own part.
+  const site = new Kit();
+  // Stakes and lines marking the lodge and the yard, timber laid out ready, a cart of stone.
+  for (const [x, z] of [
+    [-3.55, -2.5],
+    [-1.55, -2.5],
+    [-3.55, 2.1],
+    [-1.55, 2.1],
+    [3.5, 2.8],
+    [3.5, -2.6],
+  ] as const)
+    site.box(0.05, 0.45, 0.05, TIMBER_FRESH, x, 0.22, z);
+  for (const [a, b] of [
+    [
+      [-3.55, -2.5],
+      [-1.55, -2.5],
+    ],
+    [
+      [-1.55, -2.5],
+      [-1.55, 2.1],
+    ],
+    [
+      [-1.55, 2.1],
+      [-3.55, 2.1],
+    ],
+    [
+      [-3.55, 2.1],
+      [-3.55, -2.5],
+    ],
+  ] as const)
+    site.beam([a[0], 0.38, a[1]], [b[0], 0.38, b[1]], 0.008, 0xf2efe6);
+  for (let i = 0; i < 5; i++)
+    site.log('z', 0.2, 2.6, 0.08 + (i % 2) * 0.12, 0.6 + (i >> 1) * 0.2 + (i % 2) * 0.1, 0.07, TIMBER);
+  const sitePart = site.mesh();
+
+  const footing = new Kit();
+  footing.group(-2.55, -0.2, 0, (g) => g.box(2.0, 0.4, 4.6, STONE_DARK, 0, 0.2, 0));
+  const footingPart = footing.mesh();
+
+  const frame = new Kit();
+  frame.group(-2.55, -0.2, 0, (g) => {
     for (const z of [-2.1, -0.7, 0.7, 2.1]) {
       g.cyl(0.08, 2.1, TIMBER_DARK, -0.85, 1.45, z, undefined, 6);
       g.cyl(0.08, 2.1, TIMBER_DARK, 0.85, 1.45, z, undefined, 6);
     }
     g.box(0.08, 1.9, 4.4, TIMBER, -0.9, 1.35, 0);
     g.box(1.8, 0.1, 4.5, TIMBER_DARK, 0, 2.5, 0);
+  });
+  const framePart = frame.mesh();
+
+  // Scaffold poles and a walk board round the frame while it goes up.
+  const scaffold = new Kit();
+  scaffold.group(-2.55, -0.2, 0, (g) => {
+    for (const z of [-2.4, 0, 2.4]) g.cyl(0.04, 2.9, TIMBER_FRESH, 1.2, 1.45, z, undefined, 5);
+    g.box(0.35, 0.05, 5.0, PLANK, 1.15, 1.9, 0);
+    g.box(0.05, 0.05, 5.0, TIMBER_FRESH, 1.2, 2.5, 0);
+  });
+  const scaffoldPart = scaffold.mesh();
+
+  const roof = new Kit();
+  roof.group(-2.55, -0.2, 0, (g) => {
     g.gable(2.4, 5.0, 2.5, 1.1, SHINGLE, 0, 0, 'z');
     // Barge boards in the player's colour on both gable ends, and a cloth over the open side's
     // beam (no flag).
@@ -411,26 +607,87 @@ function masonsLodge(team: number): QuarryModel {
     g.box(0.04, 0.4, 0.06, TIMBER_FRESH, -0.84, 1.7, -1.6);
     for (let i = 0; i < 3; i++) g.cyl(0.02, 0.8, TIMBER_FRESH, -0.82, 1.2, 0.9 + i * 0.3, [0.15, 0, 0], 5);
   });
-  banker(k, -2.45, -1.3, -Math.PI / 2);
-  person(k, team, 'pound', -1.85, -1.3, Math.PI / 2, 31, 'smith');
-  banker(k, -2.45, 0.3, -Math.PI / 2);
-  person(k, team, 'hammer', -1.85, 0.3, Math.PI / 2, 32);
-  // Sheerlegs at the back, by the rock, a block on the rope over a waiting sledge.
-  hoist(k, 1.4, -2.1, 3.0, (g, y) => block(g, 0.6, 0.4, 0.5, 0, y - 0.4, 0));
-  sledge(k, 1.4, -1.45, 0, false, team);
-  person(k, team, 'tend', 0.5, -1.7, 1.2, 33);
-  // The roller track: logs across the way out, a loaded sledge being hauled along it.
-  for (let i = 0; i < 6; i++) k.log('x', 2.1, 2.9, 0.07, -0.4 + i * 0.55, 0.07, TIMBER);
-  sledge(k, 2.5, 1.2, 0, true, team);
-  person(k, team, 'shuttle', 2.5, 2.3, 0, 34, 'carter', [
+  const roofPart = roof.mesh();
+
+  const gear = new Kit();
+  banker(gear, -2.45, -1.3, -Math.PI / 2);
+  banker(gear, -2.45, 0.3, -Math.PI / 2);
+  // Sheerlegs on the yard floor at the foot of the face, a block on the rope over a waiting sledge.
+  hoist(gear, 1.4, -2.2, 3.0, (g, y) => block(g, 0.6, 0.4, 0.5, 0, y - 0.4, 0));
+  sledge(gear, 1.4, -1.55, 0, false, team);
+  // The roller track: logs across the way out, a loaded sledge on it.
+  for (let i = 0; i < 6; i++) gear.log('x', 2.1, 2.9, 0.07, -0.4 + i * 0.55, 0.07, TIMBER);
+  sledge(gear, 2.5, 1.2, 0, true, team);
+  bearers(gear, 0.1, 1.5, 2.8, 1.4);
+  const gearPart = gear.mesh();
+  root.add(sitePart, footingPart, framePart, scaffoldPart, roofPart, gearPart);
+
+  // The yard's people, in the order they come: (the face cutter,) a hauler, a mason, the man at
+  // the sheerlegs, a second mason (the splitter on the steps last).
+  const yard = new Kit();
+  const hauler = person(yard, team, 'shuttle', 2.5, 2.3, 0, 34, 'carter', [
     [2.5, 2.4],
     [2.5, 2.9],
   ]);
-  bearers(k, 0.1, 1.5, 2.8, 1.4);
+  const mason = person(yard, team, 'pound', -1.85, -1.3, Math.PI / 2, 31, 'smith');
+  const tender = person(yard, team, 'tend', 0.5, -1.8, 1.2, 33);
+  const mason2 = person(yard, team, 'hammer', -1.85, 0.3, Math.PI / 2, 32);
+  root.add(yard.mesh());
+
   const stock = stockSteps(0.1, 1.5, 4, 2, 'pyramid', 2);
-  const root = k.mesh();
-  for (const s of stock) root.add(s);
-  return stocked(root, stock);
+  for (const st of stock) root.add(st);
+
+  let worked = WORKED_STEPS;
+  let workers = PANEL_CREW;
+  let built = 1;
+  let fill = 0.4;
+  const show = (): void => {
+    const done = built >= 1;
+    sitePart.visible = !done && built < 0.35;
+    footingPart.visible = built >= 0.15;
+    framePart.visible = built >= 0.4;
+    scaffoldPart.visible = !done && built >= 0.4;
+    roofPart.visible = built >= 0.75;
+    gearPart.visible = done;
+    faceParts.forEach((f, i) => (f.visible = i === worked));
+    const face = faces[worked];
+    // The face cutter first, then the yard's people, the splitter last.
+    const order = [face?.crew[0], hauler, mason, tender, mason2, face?.crew[1]].filter(
+      (o): o is Object3D => o !== undefined,
+    );
+    for (const f of faces) for (const c of f.crew) c.visible = false;
+    for (const c of [hauler, mason, tender, mason2]) c.visible = false;
+    if (done) order.forEach((c, i) => (c.visible = i < workers));
+    const shown = !done || fill <= 0 ? 0 : Math.max(1, Math.ceil(Math.min(1, fill) * stock.length));
+    stock.forEach((st, i) => (st.visible = i < shown));
+  };
+  show();
+  return {
+    root,
+    setStock: (f) => {
+      fill = f;
+      show();
+    },
+    setWorking: (on) => {
+      workers = on ? PANEL_CREW : 0;
+      show();
+    },
+    setWorkers: (n) => {
+      workers = Math.max(0, Math.floor(n));
+      show();
+    },
+    setWorked: (f) => {
+      worked = Math.max(
+        0,
+        Math.min(WORKED_STEPS, Math.ceil(Math.max(0, Math.min(1, f)) * WORKED_STEPS - 0.001)),
+      );
+      show();
+    },
+    setBuild: (p) => {
+      built = Math.max(0, Math.min(1, p));
+      show();
+    },
+  };
 }
 
 // ---------------------------------------------------------------- 3 · Slipway Yard

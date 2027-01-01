@@ -41,7 +41,14 @@ import type { NodeView } from './views/nodeView';
 import { PileView } from './views/pileView';
 import { RangeRing } from './views/rangeRing';
 import { buildFoundation } from './views/foundation';
-import { BUILDING_DEFS, QUARRY, secondsToTicks, UNIT_DEFS, WATCHTOWER } from '../sim/config';
+import {
+  BUILDING_DEFS,
+  QUARRY,
+  RESOURCE_NODE_DEFS,
+  secondsToTicks,
+  UNIT_DEFS,
+  WATCHTOWER,
+} from '../sim/config';
 import { terrainHeight } from '../sim/terrain';
 
 /** The Forester's Lodge's range on the ground: a leafy green. */
@@ -309,28 +316,43 @@ export class WorldView {
         });
       }
       case 'quarry': {
-        // The stacks of cut stone grow with what its yard holds (checked twice a second).
+        // The stacks of cut stone grow with what its yard holds; one more person works there per
+        // miner on its rock; its face is cut into steps as the rock is worked (checked twice a second).
         const model = this.design.quarry.build(team);
         let checked = -1;
         let fill = -1;
-        let working: boolean | null = null;
+        let miners = -1;
+        let worked = -1;
         model.setStock(0);
-        return new ConstructionView(building, world, model.root, team, (b, w, time) => {
+        const refresh = (b: Building, w: World, time: number): void => {
           if (time - checked < 0.5) return;
           checked = time;
           const now = Math.min(1, yardStone(w, b) / QUARRY.fullLook);
           if (now !== fill) model.setStock(now);
           fill = now;
-          // Its people are at work only while miners are on its rock (lab note, 2026-12-29).
-          let mining = false;
+          let count = 0;
           for (const u of w.units.values())
-            if (u.owner === b.owner && u.task.kind === 'gather' && u.task.nodeId === b.rockId) {
-              mining = true;
-              break;
-            }
-          if (mining !== working) model.setWorking(mining);
-          working = mining;
-        });
+            if (u.owner === b.owner && u.task.kind === 'gather' && u.task.nodeId === b.rockId) count++;
+          if (count !== miners) {
+            if (model.setWorkers) model.setWorkers(count);
+            else model.setWorking(count > 0);
+          }
+          miners = count;
+          const rock = b.rockId === undefined ? undefined : w.nodes.get(b.rockId);
+          const done = rock ? 1 - rock.amount / RESOURCE_NODE_DEFS.mountainRock.amount : 1;
+          const step = Math.round(done * 8);
+          if (step !== worked) model.setWorked?.(done);
+          worked = step;
+        };
+        const ownBuild = model.setBuild;
+        return new ConstructionView(
+          building,
+          world,
+          model.root,
+          team,
+          refresh,
+          ownBuild ? (p) => ownBuild(p) : undefined,
+        );
       }
       case 'safeHouse': {
         const model = this.design.safeHouse.build(team);
