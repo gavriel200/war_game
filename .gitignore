@@ -6,3 +6,4 @@ dist
 !.vscode/extensions.json
 # graphify knowledge-graph output (generated, regenerate with /graphify)
 graphify-out/
+docs/plans/playtest/shots/
