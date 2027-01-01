@@ -12,7 +12,7 @@ import { it } from 'vitest';
 import { createWoodAgeBot, think } from '../../src/sim/ai/woodAgeBot.ts';
 import { enqueueCommand } from '../../src/sim/commands.ts';
 import { secondsToTicks } from '../../src/sim/config.ts';
-import { createStartingScenario } from '../../src/sim/scenario.ts';
+import { addHerds, createStartingScenario } from '../../src/sim/scenario.ts';
 import { storageCapacity, storedTotal } from '../../src/sim/storage.ts';
 import { setRaids } from '../../src/sim/systems/raids.ts';
 import { runTicks } from '../../src/sim/testUtils.ts';
@@ -25,6 +25,7 @@ const clock = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).pad
 function play(seed: number, minutes: number, raids: boolean): string[] {
   const world = createStartingScenario(seed);
   setRaids(world, 0, raids);
+  addHerds(world);
   const bot = createWoodAgeBot(0, { militia: true });
   const rows: string[] = [
     `# Timeline, seed ${seed} (${minutes} min, raids ${raids ? 'on' : 'off'})`,
@@ -93,7 +94,10 @@ function play(seed: number, minutes: number, raids: boolean): string[] {
     got.wood = got.stone = got.gold = 0;
     events.length = 0;
   }
-  rows.push('', `Mean idle people (10 s samples): ${(idleSum.idle / Math.max(1, idleSum.samples)).toFixed(1)}`);
+  rows.push(
+    '',
+    `Mean idle people (10 s samples): ${(idleSum.idle / Math.max(1, idleSum.samples)).toFixed(1)}`,
+  );
   rows.push(`Milestones: ${JSON.stringify(bot.milestones)}`);
   return rows;
 }

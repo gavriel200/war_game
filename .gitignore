@@ -7,3 +7,4 @@ dist
 # graphify knowledge-graph output (generated, regenerate with /graphify)
 graphify-out/
 docs/plans/playtest/shots/
+docs/plans/playtest/*.json

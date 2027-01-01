@@ -6,13 +6,6 @@
 1 clubman 450 {"x":60.74892694326816,"z":-55.05127718026553} {"kind":"guard","postId":453} 
 1 spearman 451 {"x":60.291103937861,"z":-54.45727597523005} {"kind":"guard","postId":453} 
 1 spearman 452 {"x":59.336725345702945,"z":-54.82859067762075} {"kind":"guard","postId":453} 
-0 slinger 925 {"x":-3.5,"z":-15.600000000000001} {"kind":"garrison","buildingId":1413,"phase":"inside"} 
-0 slinger 947 {"x":6.5,"z":24.6} {"kind":"garrison","buildingId":1453,"phase":"inside"} 
-0 clubman 980 {"x":-47.523480619495906,"z":-6.365199159653166} {"kind":"guard","postId":1505} 
-0 slinger 1004 {"x":-2.5,"z":24.6} {"kind":"garrison","buildingId":1492,"phase":"inside"} 
-0 clubman 1037 {"x":-48.56978126016943,"z":-6.91289214877457} {"kind":"guard","postId":1505} 
-0 spearman 1068 {"x":1.4026892007849792,"z":-15.184123496661039} {"kind":"guard","postId":1495} 
-0 spearman 1271 {"x":2.995989562837836,"z":-14.455506428299797} {"kind":"guard","postId":1495} 
-0 slinger 1295 {"x":4.5,"z":-16.6} {"kind":"garrison","buildingId":1315,"phase":"inside"} 
-0 clubman 1482 {"x":5.158305196928563,"z":-20.936510360736566} {"kind":"idle"} 
-0 clubman 1509 {"x":16,"z":11.05} {"kind":"idle"} 
+1 clubman 1043 {"x":-10.869213790171015,"z":-13.068013181117879} {"kind":"attack","targetId":1127} target worker owner 0 at {"x":-13.835740366304288,"z":-20.731677619898228}
+1 clubman 1044 {"x":-33.03716137064995,"z":-0.6297968836873178} {"kind":"attackMove","target":{"x":9,"z":-9}} 
+pastures []

@@ -1,0 +1,3 @@
+1 {"firstResearch":231,"secondStore":280,"woodHall":364,"builderYard":521,"people10":953,"hallLevel2":962,"quarrying":1660,"workshop":1685,"firstMiner":1724,"people20":1760,"hallLevel3":1983,"firstSoldier":2289,"armyReady":2325}
+2 {"firstResearch":226,"secondStore":285,"woodHall":378,"builderYard":585,"people10":882,"hallLevel2":896,"quarrying":1569,"workshop":1593,"firstMiner":1630,"people20":1651,"hallLevel3":1894,"firstSoldier":2181,"armyReady":2227}
+3 {"firstResearch":191,"secondStore":299,"woodHall":383,"builderYard":539,"people10":935,"hallLevel2":943,"quarrying":1603,"workshop":1630,"firstMiner":1667,"people20":1688,"hallLevel3":1945,"firstSoldier":2249,"armyReady":2285}
