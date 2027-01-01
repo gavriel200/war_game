@@ -2271,7 +2271,7 @@
       "updatedAt": "2026-12-27T16:26:40.236Z"
     },
     "mountainRock": {
-      "selected": "granite-hill",
+      "selected": "embedded-boulder",
       "status": "review",
       "notes": "",
       "variantNotes": {},
@@ -2341,7 +2341,7 @@
           "resolution": "Three more big stones set into the mountain the same way: Split Stone (two stones and a cleft), Sandstone Slab (low, wide, banded), Granite Tor (a smaller stone resting on top). Each is shown round the mountain at its stages, untouched to nearly worked out, with the combined quarry built into it."
         }
       ],
-      "changeSummary": "Three more big stones set into the mountain the same way: Split Stone (two stones and a cleft), Sandstone Slab (low, wide, banded), Granite Tor (a smaller stone resting on top). Each is shown round the mountain at its stages, untouched to nearly worked out, with the combined quarry built into it.",
+      "changeSummary": "Set as the pick from your words (\"just a big stone in a mountain and the quarry in it\"): the Big Stone in the Mountain, smaller and more rugged so it reads as a stone, not a hill; the old stone hills (Granite Hill and the rest) are no longer used.",
       "updatedAt": "2027-01-01T16:44:11.117Z"
     },
     "cart": {
@@ -2470,7 +2470,7 @@
       "updatedAt": "2026-12-28T21:31:26.267Z"
     },
     "quarry": {
-      "selected": "masons-lodge",
+      "selected": "stone-crane-slide",
       "status": "review",
       "notes": "",
       "variantNotes": {},
@@ -2550,7 +2550,7 @@
           "resolution": "Lab shows every new quarry now (they were in an older round, hidden by the 'latest round' filter); the quarry page always shows a big stone; in the game a built-in quarry always comes with a big stone."
         }
       ],
-      "changeSummary": "New Crane, Slide and Lodge: options 1 and 3 combined. It stands right up against the big stone (6.5 m from its middle, still placeable); its yard sits on a level drystone platform with a timber curb, so no part is under uneven ground, with a ramp down at the front and a plank way to the face. Staging and ladders on the face, sheerlegs and a slide bringing the block down, a jib crane swinging it to the stacks. More detail: a masons lodge with barge boards in your colour, tool rack, water barrel, grindstone, a smoking hearth for the chisels, rope coils, wedges, spare timber, a block being squared on trestles. The other built-in quarries got the platform and the detail too. Lab ?site=0..3 for a close look.",
+      "changeSummary": "Set as the pick from your words (\"just a big stone in a mountain and the quarry in it\"): Crane, Slide and Lodge, built into the big stone. The quarry test game (?scenario=quarry) now puts it at a stone in a real mountain.",
       "updatedAt": "2027-01-01T16:52:58.922Z"
     },
     "archer": {
@@ -2705,7 +2705,7 @@
     },
     "topicIcon": {
       "selected": "brass-medallion",
-      "status": "review",
+      "status": "final",
       "notes": "",
       "variantNotes": {},
       "history": [
@@ -2816,8 +2816,7 @@
           "resolution": "Your picks are in the game: beam ends (Timber Lofts), crates (Store Cellars), house with a shield (Longhouse I and II), round star for Joinery I, Carpentry II, Masonry III and Stonecraft IV, house in scaffolding (Scaffolding, Master Builders), rail fence, ditch (Trenches I) and staked ditch (Staked Trenches II), and the rest you kept."
         }
       ],
-      "changeSummary": "Your picks are in the game: beam ends (Timber Lofts), crates (Store Cellars), house with a shield (Longhouse I and II), round star for Joinery I, Carpentry II, Masonry III and Stonecraft IV, house in scaffolding (Scaffolding, Master Builders), rail fence, ditch (Trenches I) and staked ditch (Staked Trenches II), and the rest you kept.",
-      "updatedAt": "2027-01-01T16:52:57.993Z",
+      "updatedAt": "2027-01-01T17:00:21.099Z",
       "itemPicks": {
         "topic:scouting": "brass-medallion",
         "topic:falconry": "brass-medallion",
@@ -2844,7 +2843,7 @@
         "glyph:boxSledges": "now",
         "glyph:carryingFrames": "now",
         "glyph:hardyFolk": "now",
-        "glyph:timberLofts": "drawn/beam-ends",
+        "glyph:timberLofts": "now",
         "glyph:oreBaskets": "now",
         "glyph:sureFooting": "now",
         "glyph:herbLore": "now",
@@ -2859,7 +2858,7 @@
         "glyph:palisades": "now",
         "glyph:gates": "now",
         "glyph:skirmish": "now",
-        "glyph:hallCellar": "drawn/crates-pyramid",
+        "glyph:hallCellar": "now",
         "glyph:throwers": "now",
         "glyph:warcraft": "now",
         "glyph:scriptorium": "now",
@@ -2877,9 +2876,9 @@
         "glyph:greatLonghouse": "drawn/house-shield",
         "glyph:builders": "now",
         "glyph:joinery": "delapouite/round-star",
-        "glyph:scaffolding": "drawn/house-in-scaffold",
-        "glyph:masterBuilders": "drawn/house-in-scaffold",
-        "glyph:fences": "drawn/rail-fence",
+        "glyph:scaffolding": "now",
+        "glyph:masterBuilders": "now",
+        "glyph:fences": "now",
         "glyph:watchtowers": "now",
         "glyph:trenches": "drawn/ditch-section",
         "glyph:stakedTrenches": "drawn/staked-ditch",
@@ -2912,5 +2911,5 @@
       "updatedAt": "2027-01-01T14:32:44.650Z"
     }
   },
-  "updatedAt": "2027-01-01T16:52:58.924Z"
+  "updatedAt": "2027-01-01T17:00:21.619Z"
 }
