@@ -169,6 +169,18 @@ What it says (now in `src/sim/ai/doctrine.ts`):
 Put into the AI: the scripted town mans every tower with three throwers (as many as it holds) and
 sets the call to arms to muster (`setRally`, a new command).
 
+## Round 3 (2027-01-02, playtest): army make-up, tower crews, staked trenches, military topics
+
+480 battles (12 defenses × 4 attacks × 5 seeds, twice: mid-game bands and late bands 1.6× bigger
+with Club Drill, Shields and Hardened Tips). Tables: [mid](playtest/defense-round3-mid.md),
+[late](playtest/defense-round3-late.md); runner `tools/trials/round3.ts`.
+
+- Mid-game bands can't hurt round 2's best town: 97–99% kept whatever the army or walls.
+- Late bands: spear-heavy reserve best (hall 90%), all clubmen worst (45%); slinger tower crews
+  beat javelineers (80% vs 50%); the military topics +8 points kept, with staked trenches the
+  fewest losses; a fence as good as a palisade for 83% of the cost.
+- Put into the AI: spearmen once Spears is known; the military topics and Staked Trenches studied.
+
 ## Next
 
 - **Muster vs charge in detail**: where to muster (the hall, the threatened gate), when to stand
