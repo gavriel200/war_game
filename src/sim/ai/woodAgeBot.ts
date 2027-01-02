@@ -465,7 +465,10 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     const kind = spears ? 'spearman' : 'clubman';
     // An attacking town keeps raising melee for the strike force (the village's own grows with every wave).
     const extra = bot.offense ? STRIKE_EXTRA_MELEE : 0;
-    if (melee < MILITIA.melee + toConvert + extra && hasRoomFor(world, me, kind))
+    // The melee line grows with the hall (playtest 2027-01-02: with a fixed 4 the town lost 6-13
+    // people to every raid after 75 min): 4 at III, 8 at IV, 10 at V.
+    const grown = hall.level >= 5 ? 6 : hall.level >= 4 ? 4 : 0;
+    if (melee < MILITIA.melee + grown + toConvert + extra && hasRoomFor(world, me, kind))
       out.push({ type: 'train', playerId: me, buildingId: yardM.id, unit: kind });
   }
   if (bot.militia && rangeM) {
