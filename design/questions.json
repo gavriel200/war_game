@@ -304,6 +304,86 @@
       "recommended": "byPersonality"
     },
     {
+      "id": "autoMoveOn",
+      "section": "balance",
+      "title": "Gatherers stop when their forest or deposit runs out",
+      "context": "Measured: a crew of woodcutters left alone stood idle 46-74% of a 10-minute stretch. When a woodcutter's patch is down to its seed trees, or a miner's deposit is gone, it stops and waits for a new order. The more topics it has, the sooner it stops. The scripted player re-orders its people every second; a person doesn't notice for a while.",
+      "options": [
+        {
+          "id": "walkOn",
+          "label": "They walk on by themselves",
+          "detail": "To the nearest forest or deposit within ~40 m of the old one (seed trees still kept)"
+        },
+        {
+          "id": "reason",
+          "label": "Say why on the People tab",
+          "detail": "\"forest used up\" / \"deposit gone\", with a button to send them to the nearest"
+        },
+        {
+          "id": "both",
+          "label": "Both"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it",
+          "detail": "Watching your workers is part of the game"
+        }
+      ],
+      "recommended": "both"
+    },
+    {
+      "id": "minerCap",
+      "section": "balance",
+      "title": "Stone topics hardly pay at 4 miners",
+      "context": "Measured with 4 miners: Iron Picks gives +9% stone (its text says 25% faster) and pays back in 24 min; Ore Baskets +5% (53 min), Carrying Frames +4% (56 min), Sure Footing +2% (110 min). Miners spend ~76% of their time mining, so walking and carrying topics do little, and with at most 4 miners no topic can pay much.",
+      "options": [
+        {
+          "id": "cap",
+          "label": "More miners with the workshop's levels",
+          "detail": "4 at I, 6 at II, 8 at III: the topics then pay two to three times as fast"
+        },
+        {
+          "id": "cheaper",
+          "label": "Cheaper stone topics",
+          "detail": "About half their cost"
+        },
+        {
+          "id": "stronger",
+          "label": "Stronger stone topics",
+          "detail": "Iron Picks mines 40% faster; Sure Footing folded into Ore Baskets"
+        },
+        {
+          "id": "keep",
+          "label": "Keep them"
+        }
+      ],
+      "multi": true,
+      "recommended": "cap"
+    },
+    {
+      "id": "topicEffectText",
+      "section": "balance",
+      "title": "Show what a topic really adds?",
+      "context": "Measured: Sharp Axes (\"fell and pick up 15% faster\") gives about +6% wood, because felling is only a fifth of a woodcutter's time; Carrying Frames about +9%. The texts describe the stat, not the outcome.",
+      "options": [
+        {
+          "id": "both",
+          "label": "The stat and the outcome",
+          "detail": "\"Workers fell 15% faster (about +6% wood)\""
+        },
+        {
+          "id": "outcome",
+          "label": "Only the outcome",
+          "detail": "\"About +6% wood\""
+        },
+        {
+          "id": "keep",
+          "label": "Keep the stat only"
+        }
+      ],
+      "recommended": "both"
+    },
+    {
       "id": "bigScale",
       "section": "pause",
       "title": "When it gets too big to handle by hand",
