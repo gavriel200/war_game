@@ -62,7 +62,7 @@
       "id": "earlyHousing",
       "section": "balance",
       "title": "The first 12 minutes: 8 people and nothing but chopping",
-      "context": "The hall houses 8. Both games reached 8 people by 3:00 and stayed there until hall II at about 15:00: twelve minutes with no growth, everyone chopping, wood at 0-150 all the time.\n\nThe Longhouse topic (+4) exists but costs 160 wood and 100 s and comes much later. How should early growth work?",
+      "context": "The hall houses 8. Both games reached 8 people by 3:00 and stayed there until hall II at about 15:00: twelve minutes with no growth, everyone chopping, wood at 0-150 all the time.\n\nThe Longhouse topic (+4) exists but costs 160 wood and 100 s and comes much later. How should early growth work?\n\n**Measured (the scripted player, 2 games):** housing 10 instead of 8 gives hall II 1.7 min sooner, Quarrying 3 min, 20 people 7.5 min, the army 2.7 min. Housing 12 brings hall IV 12 min forward (42 instead of 54), probably too fast. A Hut (+2) or hall 10 is about the right size.",
       "options": [
         {
           "id": "hut",
