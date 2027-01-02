@@ -1,0 +1,27 @@
+5:00 Player: hall 1, 8 people (0 soldiers, 0 idle), 3 buildings, 2 topics
+5:00 Greywater: hall 1, 8 people (0 soldiers, 0 idle), 2 buildings, 1 topics
+10:00 Player: hall 1, 8 people (0 soldiers, 0 idle), 6 buildings, 6 topics
+10:00 Greywater: hall 1, 8 people (0 soldiers, 0 idle), 5 buildings, 4 topics
+15:00 Player: hall 1, 10 people (0 soldiers, 0 idle), 6 buildings, 8 topics
+15:00 Greywater: hall 1, 8 people (0 soldiers, 0 idle), 6 buildings, 8 topics
+20:00 Player: hall 2, 14 people (0 soldiers, 2 idle), 6 buildings, 10 topics
+20:00 Greywater: hall 2, 12 people (0 soldiers, 0 idle), 6 buildings, 10 topics
+25:00 Player: hall 2, 18 people (0 soldiers, 2 idle), 6 buildings, 16 topics
+25:00 Greywater: hall 2, 18 people (0 soldiers, 2 idle), 6 buildings, 13 topics
+30:00 Player: hall 2, 22 people (0 soldiers, 0 idle), 9 buildings, 18 topics
+30:00 Greywater: hall 2, 18 people (0 soldiers, 2 idle), 8 buildings, 17 topics
+35:00 Player: hall 3, 26 people (0 soldiers, 0 idle), 12 buildings, 26 topics
+35:00 Greywater: hall 3, 22 people (0 soldiers, 0 idle), 8 buildings, 19 topics
+40:00 Player: hall 3, 32 people (6 soldiers, 0 idle), 15 buildings, 32 topics
+40:00 Greywater: hall 3, 26 people (0 soldiers, 0 idle), 11 buildings, 21 topics
+45:00 Player: hall 3, 32 people (6 soldiers, 2 idle), 15 buildings, 36 topics
+45:00 Greywater: hall 3, 28 people (2 soldiers, 6 idle), 13 buildings, 28 topics
+50:00 Player: hall 3, 38 people (6 soldiers, 0 idle), 15 buildings, 37 topics
+50:00 Greywater: hall 3, 32 people (6 soldiers, 5 idle), 14 buildings, 33 topics
+55:00 Player: hall 3, 38 people (6 soldiers, 20 idle), 15 buildings, 37 topics
+55:00 Greywater: hall 3, 32 people (6 soldiers, 6 idle), 14 buildings, 33 topics
+60:00 Player: hall 4, 47 people (9 soldiers, 1 idle), 23 buildings, 38 topics
+60:00 Greywater: hall 3, 32 people (1 soldiers, 1 idle), 14 buildings, 36 topics
+milestones you: {"firstResearch":190.35,"secondStore":292.35,"woodHall":365.35,"builderYard":548.35,"people10":888.35,"hallLevel2":902.35,"quarrying":1564.35,"workshop":1618.35,"firstMiner":1656.35,"people20":1692.35,"hallLevel3":1888.35,"firstSoldier":2127.35,"armyReady":2167.35,"masonry":2857.35,"hallLevel4":3388.35}
+milestones rival: {"firstResearch":258.35,"secondStore":387.35,"woodHall":452.35,"builderYard":655.35,"hallLevel2":964.35,"people10":1052.35,"quarrying":1726.35,"workshop":1765.35,"firstMiner":1808.35,"people20":1844.35,"hallLevel3":2074.35,"firstSoldier":2677.35,"armyReady":2713.35}
+scores: you 1403, rival 1100

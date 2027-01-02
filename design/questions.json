@@ -274,6 +274,36 @@
       "recommended": "matchTown"
     },
     {
+      "id": "rivalAggression",
+      "section": "balance",
+      "title": "The warlike rival never attacks in the first hour",
+      "context": "In two 60-minute games the rival town grew to hall III with up to 6 soldiers but never struck: it waits until it is twice as strong as you, with each of your towers counted three times, and never gets there.",
+      "options": [
+        {
+          "id": "earlier",
+          "label": "Strike earlier and smaller",
+          "detail": "Raid outlying buildings and workers at 1x your strength; a full strike at 1.5x"
+        },
+        {
+          "id": "harass",
+          "label": "Small harassing raids",
+          "detail": "3-4 soldiers at your woodcutters or quarry every ~8 minutes from hall III"
+        },
+        {
+          "id": "byPersonality",
+          "label": "By personality",
+          "detail": "Warlike rivals strike early, careful ones late (the brain's personality numbers)"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it",
+          "detail": "Rivals attack only when clearly stronger"
+        }
+      ],
+      "multi": true,
+      "recommended": "byPersonality"
+    },
+    {
       "id": "bigScale",
       "section": "pause",
       "title": "When it gets too big to handle by hand",

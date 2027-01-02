@@ -179,7 +179,26 @@ function updateGatherer(world: World, unit: Unit, task: GatherTask, tally: Tally
         bump(tally.working, node.id);
         task.phase = 'harvesting';
       } else if (result === 'stuck') {
-        unit.task = { kind: 'idle' }; // can't reach this resource
+        // Can't reach it: the next one in the area, else idle (playtest 2027-01-02: a town's
+        // woodcutters were sent back to an unreachable tree every time they gave up, for 25 min).
+        const next = pickGatherTarget(
+          world,
+          task.resource,
+          task.anchor,
+          unit.pos,
+          unit.owner,
+          false,
+          { tally, avoid: node.id },
+          carriesOnly(unit, task.resource),
+        );
+        if (next) {
+          bump(tally.claimed, node.id, -1);
+          bump(tally.claimed, next.id);
+          task.nodeId = next.id;
+          task.anchor = copyVec2(next.pos);
+          task.progress = 0;
+          unit.path = null;
+        } else unit.task = { kind: 'idle' };
       }
       return;
     }

@@ -210,6 +210,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     out.push({ type: 'setRally', playerId: me, mode: rally });
   /** Units given an order this second (not to be sent gathering on top of it). */
   const busy = new Set<number>();
+  /** Trees given a woodcutter this second (the orders apply next tick). */
+  const chopClaimed = new Set<number>();
   const workers = (): Unit[] =>
     units.filter(
       (u) =>
@@ -259,6 +261,19 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   };
   // Line sites (roads, walls) are built by builders on their own: they don't hold up the next building.
   const sites = mine.filter((b) => !b.complete && !b.line);
+  // A site nobody works on any more gets the nearest two again (playtest 2027-01-02: a rival's
+  // store site lay abandoned and held up every later building for 45 min).
+  for (const site of sites) {
+    const manned = units.some(
+      (u) =>
+        (u.task.kind === 'build' && u.task.buildingId === site.id) ||
+        (u.task.kind === 'gather' && u.task.forSite === site.id),
+    );
+    if (manned) continue;
+    const ids = nearest(workers(), site.pos, 2).map((u) => u.id);
+    for (const id of ids) busy.add(id);
+    if (ids.length > 0) out.push({ type: 'build', playerId: me, unitIds: ids, buildingId: site.id });
+  }
   if (sites.length === 0) {
     const wood = storedTotal(world, me, 'wood');
     const want = (kind: BuildingKind): boolean =>
@@ -571,8 +586,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
       for (const u of units)
         if (u.task.kind === 'wrangle' && u.task.buildingId === ranch.id && !busy.has(u.id)) {
           busy.add(u.id);
-          const tree = rulesTree(world, me, u.pos, hall.pos);
-          if (tree) out.push({ type: 'gather', playerId: me, unitIds: [u.id], nodeId: tree.id });
+          const tree = rulesTree(world, me, u.pos, hall.pos, 160, chopClaimed);
+          if (tree) {
+            chopClaimed.add(tree.id);
+            out.push({ type: 'gather', playerId: me, unitIds: [u.id], nodeId: tree.id });
+          }
         }
   }
 
@@ -588,9 +606,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     // Idle hands outside (those sheltering from the bell stay in until the all-clear).
     if (busy.has(u.id) || u.task.kind !== 'idle' || isInside(u)) continue;
     if (u.kind === 'worker') {
-      const tree = rulesTree(world, me, u.pos, hall.pos);
-      if (tree && storageFree(world, me, 'wood') > 0)
+      const tree = rulesTree(world, me, u.pos, hall.pos, 160, chopClaimed);
+      if (tree && storageFree(world, me, 'wood') > 0) {
+        chopClaimed.add(tree.id);
         out.push({ type: 'gather', playerId: me, unitIds: [u.id], nodeId: tree.id });
+      }
     } else if (u.kind === 'miner') {
       const goldMiners = units.filter((m) => m.task.kind === 'gather' && m.task.resource === 'gold').length;
       // Gold only a little (it isn't needed until stone buildings): it would fill the stone's store.
@@ -1263,10 +1283,21 @@ function rulesTree(
   from: Vec2,
   hall: Vec2 | null,
   range = 160,
+  claimed: ReadonlySet<number> = new Set(),
 ): ResourceNode | undefined {
+  // A tree takes one woodcutter: skip those someone of ours is on or walking to (playtest
+  // 2027-01-02: nine were sent to one tree that none of them could reach).
+  const taken = new Set<number>(claimed);
+  for (const u of world.units.values())
+    if (u.owner === me && u.task.kind === 'gather' && u.task.nodeId !== null) taken.add(u.task.nodeId);
   const near = [...world.nodes.values()]
     .filter(
-      (n) => n.kind === 'tree' && !n.felled && n.stage === 'mature' && dist2(n.pos, from) <= range * range,
+      (n) =>
+        n.kind === 'tree' &&
+        !n.felled &&
+        n.stage === 'mature' &&
+        !taken.has(n.id) &&
+        dist2(n.pos, from) <= range * range,
     )
     .sort((a, b) => dist2(a.pos, from) - dist2(b.pos, from) || a.id - b.id);
   // Seed trees cluster in cut forests: skip a whole forest once one of its trees is a seed tree.
