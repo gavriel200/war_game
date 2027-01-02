@@ -334,31 +334,31 @@
     {
       "id": "minerCap",
       "section": "balance",
-      "title": "Stone topics hardly pay at 4 miners",
-      "context": "Measured with 4 miners: Iron Picks gives +9% stone (its text says 25% faster) and pays back in 24 min; Ore Baskets +5% (53 min), Carrying Frames +4% (56 min), Sure Footing +2% (110 min). Miners spend ~76% of their time mining, so walking and carrying topics do little, and with at most 4 miners no topic can pay much.",
+      "title": "Stone topics pay slowly",
+      "context": "Measured with 4 miners: Iron Picks gives +9% stone (its text says 25% faster) and pays back in 24 min; Ore Baskets +5% (53 min), Carrying Frames +4% (56 min), Sure Footing +2% (110 min). Miners spend ~76% of their time mining, so walking and carrying topics do little.\n\nThe Mining Workshop houses more miners with its levels (4, then +2 a level), so with 8 miners these pay back about twice as fast; but stone also fills its stores quickly in the Wood Age, so more stone isn't needed yet.",
       "options": [
-        {
-          "id": "cap",
-          "label": "More miners with the workshop's levels",
-          "detail": "4 at I, 6 at II, 8 at III: the topics then pay two to three times as fast"
-        },
         {
           "id": "cheaper",
           "label": "Cheaper stone topics",
-          "detail": "About half their cost"
+          "detail": "About half their cost, so they pay at 4 miners"
         },
         {
           "id": "stronger",
-          "label": "Stronger stone topics",
+          "label": "Stronger, fewer stone topics",
           "detail": "Iron Picks mines 40% faster; Sure Footing folded into Ore Baskets"
         },
         {
+          "id": "later",
+          "label": "Keep them for the Stone Age",
+          "detail": "They pay once stone buildings need much more stone"
+        },
+        {
           "id": "keep",
-          "label": "Keep them"
+          "label": "Keep them as they are"
         }
       ],
-      "multi": true,
-      "recommended": "cap"
+      "multi": false,
+      "recommended": "stronger"
     },
     {
       "id": "topicEffectText",
