@@ -1,0 +1,32 @@
+
+equal cost
+vs                 clubman  spearman   slinger javelinee     rider horseSpea horseSlin horseJave
+clubman (30)             -        13        50        69        -9        45       -24       -61
+spearman (40)           10         -        44        61        74        83        36       -18
+slinger (35)           -57       -32         -        64       -88       -75        61       -48
+javelineer (50)        -72       -63       -63         -       -73       -52        76        59
+rider (110)             16       -74        89        73         -       -42        98        91
+horseSpearman (140)       -53       -83        77        52        42         -        95        81
+horseSlinger (125)        21       -19       -54       -78       -99       -96         -       -76
+horseJavelineer (150)        39        28        38       -57       -91       -81        77         -
+
+one on one
+vs                 clubman  spearman   slinger javelinee     rider horseSpea horseSlin horseJave
+clubman (30)             -       -36        53        59       -89       -92      -100      -100
+spearman (40)           36         -        32        31       -53       -56      -100      -100
+slinger (35)           -59       -32         -       -16       -97       -97       -87      -100
+javelineer (50)        -59       -31        16         -       -98       -92       -18       -45
+rider (110)             89        53        97        98         -       -61        98        92
+horseSpearman (140)        92        56        97        92        61         -        96        84
+horseSlinger (125)       100       100        84        19       -98       -96         -       -85
+horseJavelineer (150)       100       100       100        40       -93       -84        85         -
+
+mixed armies
+vs                    clubs       spears clubs+slings  spears+javs   clubs+javs       slings       riders
+clubs                     -           13           18           44           41           50           -9
+spears                   10            -          -45           25           22           44           74
+clubs+slings             11           38            -           52           43           38          -56
+spears+javs             -47          -29          -57            -          -41          -36           20
+clubs+javs              -43          -25          -37           29            -            9          -29
+slings                  -57          -32          -62           31           20            -          -88
+riders                   16          -74           63          -11           30           89            -

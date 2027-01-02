@@ -390,6 +390,35 @@
       "recommended": "both"
     },
     {
+      "id": "unitBalance",
+      "section": "balance",
+      "title": "Javelin throwers and horse slingers are too weak for their price",
+      "context": "The duel matrix (equal cost, 3 seeds): javelin throwers (50, made from spearmen) lose to every foot unit: -72 against clubmen, -63 against spearmen and slingers. They beat only horse slingers and horse throwers. The defense trials agree: javelins in the army or the towers did worse than slings. Horse slingers (125) lose to almost everything.\n\nSpearmen are the strongest buy: about even with clubmen, and they beat slingers, javelin throwers, riders and horse spearmen. Riders work as meant (beat throwers, lose to spears); clubs + slings is the best mixed army.",
+      "options": [
+        {
+          "id": "javRole",
+          "label": "Javelins: a clear job",
+          "detail": "Much more damage against riders and horses (the anti-cavalry thrower), same price"
+        },
+        {
+          "id": "javCheaper",
+          "label": "Javelins cheaper and tougher",
+          "detail": "40, with a little more health: a thrower that can stand near the line"
+        },
+        {
+          "id": "horseSling",
+          "label": "Horse slingers cheaper",
+          "detail": "About 100: raiders who hit and ride away"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it"
+        }
+      ],
+      "multi": true,
+      "recommended": "javRole"
+    },
+    {
       "id": "bigScale",
       "section": "pause",
       "title": "When it gets too big to handle by hand",
