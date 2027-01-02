@@ -1,0 +1,62 @@
+40:04 strike 14 power 5461 | attackMove 14 | mine 14 theirs 8 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:0 watchtower:0
+40:19 strike 14 power 5461 | attack:watchtower 8, attackMove 6 | mine 14 theirs 8 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:0 watchtower:0
+40:34 strike 11 power 5461 | attack:watchtower 9, dead 2 | mine 9 theirs 4 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:252.6499999999999 watchtower:0
+40:49 strike none |  | mine 6 theirs 4 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:0
+41:04 strike none |  | mine 6 theirs 4 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:0
+41:19 strike none |  | mine 7 theirs 4 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:0
+41:34 strike 8 power 2770 | attackMove 8 | mine 8 theirs 4 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:0
+41:49 strike 8 power 2770 | attack:watchtower 7, attackMove 1 | mine 8 theirs 4 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:0
+42:04 strike 5 power 2770 | attack:watchtower 5 | mine 6 theirs 2 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:262.2499999999999
+42:19 strike none |  | mine 5 theirs 2 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:319.85
+42:34 strike none |  | mine 5 theirs 2 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:319.85
+42:49 strike none |  | mine 6 theirs 2 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:319.85
+43:04 strike none |  | mine 7 theirs 2 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:319.85
+43:19 strike none |  | mine 7 theirs 2 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:319.85
+43:34 strike 8 power 3213 | attackMove 8 | mine 8 theirs 2 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:319.85
+43:49 strike 7 power 3213 | attack:watchtower 6, dead 1 | mine 7 theirs 2 | townHall:0 trainingYard:0 throwingRange:0 storehouse:0 watchtower:476.30000000000024
+44:04 strike 6 power 3213 | attack:trainingYard 6 | mine 8 theirs 0 | townHall:0 trainingYard:317.59999999999997 throwingRange:0 storehouse:0
+44:19 strike 6 power 3213 | attack:throwingRange 6 | mine 8 theirs 0 | townHall:0 throwingRange:112.94999999999999 storehouse:0
+44:34 strike 6 power 3213 | attack:throwingRange 6 | mine 9 theirs 0 | townHall:0 throwingRange:526.3500000000004 storehouse:0
+44:49 strike 6 power 3213 | attack:storehouse 6 | mine 10 theirs 0 | townHall:0 storehouse:356
+45:04 strike 6 power 3213 | attack:townHall 6 | mine 10 theirs 0 | townHall:312.49999999999994
+45:19 strike 6 power 3213 | attack:townHall 6 | mine 11 theirs 0 | townHall:735.7000000000012
+45:34 strike 6 power 3213 | attack:townHall 6 | mine 12 theirs 0 | townHall:1146.6500000000012
+45:49 strike 6 power 3213 | attack:townHall 6 | mine 12 theirs 0 | townHall:1550.249999999998
+46:04 strike none |  | mine 13 theirs 0 | 
+46:19 strike none |  | mine 14 theirs 0 | 
+46:34 strike none |  | mine 14 theirs 0 | 
+46:49 strike none |  | mine 15 theirs 0 | 
+47:04 strike none |  | mine 16 theirs 0 | 
+47:19 strike none |  | mine 17 theirs 0 | 
+47:34 strike none |  | mine 17 theirs 0 | 
+47:49 strike none |  | mine 18 theirs 0 | 
+48:04 strike none |  | mine 19 theirs 0 | 
+48:19 strike none |  | mine 19 theirs 0 | 
+48:34 strike none |  | mine 19 theirs 0 | 
+48:49 strike none |  | mine 19 theirs 0 | 
+49:04 strike none |  | mine 19 theirs 0 | 
+49:19 strike none |  | mine 19 theirs 0 | 
+49:34 strike none |  | mine 19 theirs 0 | 
+49:49 strike none |  | mine 20 theirs 0 | 
+50:04 strike none |  | mine 20 theirs 0 | 
+50:19 strike none |  | mine 20 theirs 0 | 
+50:34 strike none |  | mine 20 theirs 0 | 
+50:49 strike none |  | mine 20 theirs 0 | 
+51:04 strike none |  | mine 20 theirs 0 | 
+51:19 strike none |  | mine 20 theirs 0 | 
+51:34 strike none |  | mine 20 theirs 0 | 
+51:49 strike none |  | mine 20 theirs 0 | 
+52:04 strike none |  | mine 20 theirs 0 | 
+52:19 strike none |  | mine 20 theirs 0 | 
+52:34 strike none |  | mine 20 theirs 0 | 
+52:49 strike none |  | mine 20 theirs 0 | 
+53:04 strike none |  | mine 20 theirs 0 | 
+53:19 strike none |  | mine 20 theirs 0 | 
+53:34 strike none |  | mine 20 theirs 0 | 
+53:49 strike none |  | mine 20 theirs 0 | 
+54:04 strike none |  | mine 20 theirs 0 | 
+54:19 strike none |  | mine 20 theirs 0 | 
+54:34 strike none |  | mine 20 theirs 0 | 
+54:49 strike none |  | mine 20 theirs 0 | 
+55:04 strike none |  | mine 20 theirs 0 | 
+55:19 strike none |  | mine 20 theirs 0 | 

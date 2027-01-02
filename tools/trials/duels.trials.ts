@@ -3,6 +3,7 @@
  * printed as a table (row = attacker side a; +n = a won keeping n % of its worth, -n = b won).
  * `npm run trials -- duels`.
  */
+import { appendFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { army, battle, DUEL_KINDS, duel, unitWorth } from '../../src/sim/trials/duels.ts';
 import type { UnitKind } from '../../src/sim/types.ts';
@@ -30,7 +31,9 @@ it.each([
     }
     lines.push(`${a} (${unitWorth(a)})`.padEnd(16) + cells.join(''));
   }
-  process.stdout.write(`\n${label}\n${lines.join('\n')}\n`);
+  const text = `\n${label}\n${lines.join('\n')}\n`;
+  appendFileSync('docs/plans/playtest/duels.txt', text);
+  process.stdout.write(text);
 });
 
 it('prints mixed armies against pure ones (equal cost)', () => {
@@ -79,5 +82,7 @@ it('prints mixed armies against pure ones (equal cost)', () => {
     }
     lines.push(na.padEnd(14) + cells.join(''));
   }
-  process.stdout.write(`\nmixed armies\n${lines.join('\n')}\n`);
+  const text = `\nmixed armies\n${lines.join('\n')}\n`;
+  appendFileSync('docs/plans/playtest/duels.txt', text);
+  process.stdout.write(text);
 });
