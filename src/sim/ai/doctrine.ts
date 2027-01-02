@@ -26,6 +26,15 @@
  *   (−1 to −2, and much worse against a band at the weak side).
  * - Keep the army together, again: scattered pairs −7.5, at the gates −4, half and half −5.
  * - Roads to the gates: no difference. No wall at all: −18.
+ *
+ * Round 3 (2027-01-02, 480 battles, docs/plans/playtest/defense-round3-*.md): mid-game bands
+ * can't hurt round 2's best town (97–99% kept); against bands 1.6× bigger with the enemy's drill,
+ * shields and tips:
+ * - A spear-heavy reserve held the hall in 90% of battles, all clubmen 45% (the scripted town
+ *   trains spearmen once Spears is known).
+ * - Towers crewed with slingers, not javelineers (80% against 50%): the sling's reach counts.
+ * - The military topics kept the most (+8 points); with staked trenches 97% of attackers fell.
+ * - A fence still does as well as a palisade, for 83% of the cost.
  */
 import { BUILDING_DEFS } from '../config';
 import type { Vec2 } from '../core/vec2';

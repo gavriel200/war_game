@@ -3,6 +3,7 @@
  * (sim/rivals.ts) on the Highlands, raids on. Prints when each reaches its hall levels, when the
  * rival's strikes set out and at whom, and both whole-game scores. `npm run trials -- rivals`.
  */
+import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { gameScore } from '../../src/sim/ai/score.ts';
 import { createWoodAgeBot } from '../../src/sim/ai/woodAgeBot.ts';
@@ -46,6 +47,17 @@ it('plays a game against a warlike rival', () => {
           log.push(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} ${JSON.stringify(e)}`);
       }
     }
+    if (s % 300 === 299)
+      for (const p of [0, rivalId]) {
+        const us = [...world.units.values()].filter((u) => u.owner === p);
+        const soldiers = us.filter((u) => !['worker', 'miner', 'builder', 'scout'].includes(u.kind)).length;
+        const bs = [...world.buildings.values()].filter((b) => b.owner === p && b.complete && !b.line);
+        const hall = bs.find((b) => b.kind === 'townHall');
+        const idle = us.filter((u) => u.task.kind === 'idle').length;
+        log.push(
+          `${Math.floor((s + 1) / 60)}:00 ${world.players[p]?.name}: hall ${hall?.level ?? '-'}, ${us.length} people (${soldiers} soldiers, ${idle} idle), ${bs.length} buildings, ${world.players[p]?.techs.length ?? 0} topics`,
+        );
+      }
     if (rival?.strike && !striking)
       log.push(
         `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} the rival strikes (${rival.strike.ids.length} soldiers)`,
@@ -64,7 +76,13 @@ it('plays a game against a warlike rival', () => {
           ).total,
         )
       : 0;
-  process.stdout.write(
-    `\n${log.join('\n')}\nmilestones you: ${JSON.stringify(me.milestones)}\nmilestones rival: ${JSON.stringify(rival?.milestones)}\nscores: you ${score(0, me)}, rival ${score(rivalId, rival)}\n`,
-  );
+  const text = [
+    ...log,
+    `milestones you: ${JSON.stringify(me.milestones)}`,
+    `milestones rival: ${JSON.stringify(rival?.milestones)}`,
+    `scores: you ${score(0, me)}, rival ${score(rivalId, rival)}`,
+    '',
+  ].join('\n');
+  writeFileSync(`docs/plans/playtest/rivals-seed${process.env['TRIALS_SEED'] ?? 1}.txt`, text);
+  process.stdout.write(text);
 });

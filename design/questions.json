@@ -62,7 +62,7 @@
       "id": "earlyHousing",
       "section": "balance",
       "title": "The first 12 minutes: 8 people and nothing but chopping",
-      "context": "The hall houses 8. Both games reached 8 people by 3:00 and stayed there until hall II at about 15:00: twelve minutes with no growth, everyone chopping, wood at 0-150 all the time.\n\nThe Longhouse topic (+4) exists but costs 160 wood and 100 s and comes much later. How should early growth work?",
+      "context": "The hall houses 8. Both games reached 8 people by 3:00 and stayed there until hall II at about 15:00: twelve minutes with no growth, everyone chopping, wood at 0-150 all the time.\n\nThe Longhouse topic (+4) exists but costs 160 wood and 100 s and comes much later. How should early growth work?\n\n**Measured (the scripted player, 2 games):** housing 10 instead of 8 gives hall II 1.7 min sooner, Quarrying 3 min, 20 people 7.5 min, the army 2.7 min. Housing 12 brings hall IV 12 min forward (42 instead of 54), probably too fast. A Hut (+2) or hall 10 is about the right size.",
       "options": [
         {
           "id": "hut",
@@ -90,13 +90,13 @@
     {
       "id": "goldUse",
       "section": "balance",
-      "title": "Gold has almost nothing to buy",
-      "context": "Miners dig about 150-180 gold once, then it sits unspent to the end of the game. Only the hall's level V, the Safe House's level III and the Safe Houses after the first cost gold. What should gold pay for?",
+      "title": "Gold sits unused for 30-40 minutes",
+      "context": "Miners fill the 300 gold store by about 40 min. The first real use comes only after hall IV: Stonecraft (100 gold) opens level V, which costs gold for every building and 200 for the hall. The scripted player got there at 80 min; a person later. Until then gold just sits, and miners stop once stone and gold are both full.\n\nShould gold have uses earlier?",
       "options": [
         {
           "id": "topics",
-          "label": "Late topics",
-          "detail": "The higher tiers of military and craft topics cost gold"
+          "label": "Mid-game topics",
+          "detail": "The higher tiers of military and craft topics cost some gold (from hall III)"
         },
         {
           "id": "units",
@@ -105,13 +105,18 @@
         },
         {
           "id": "levels",
-          "label": "Building levels III-IV",
-          "detail": "Towers, stores, yards at their top levels cost some gold"
+          "label": "Level IV costs a little gold",
+          "detail": "Towers, stores and yards at level IV"
         },
         {
           "id": "trade",
           "label": "Trade",
           "detail": "A market: buy wood or stone for gold, or pay rivals"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it",
+          "detail": "Gold is saved up for level V"
         }
       ],
       "multi": true,
@@ -248,30 +253,141 @@
     {
       "id": "raidScale",
       "section": "balance",
-      "title": "Raids against a town that is ready are no threat",
-      "context": "In 240 battles, a prepared town (palisade, 4 gate towers with slingers, 12 soldiers) kept 97-99% of its buildings against every mid-game band; only bands 1.6x bigger with the enemy's upgrades hurt it. At the same time, the scripted player only has 3 soldiers at 37-39 min, just before the first raid, and a person is slower. How should raids size themselves?",
+      "title": "Late raids can't hurt a town that is ready",
+      "context": "Raids grow by wave: 2, 3, 4, 5, 7, 9, 11, 13, 15, then 18 raiders, the first at 39-45 min and then every 4-10 min, so the first ones suit a town with few soldiers.\n\nIn 240 battles, a prepared town (palisade, 4 gate towers with slingers, 12 soldiers) kept 97-99% of its buildings against bands of 16-26 (the 9th raid and later, about an hour in). Only bands 1.6x bigger with the enemy's upgrades hurt it. Should the later raids keep growing?\n\nBut in the 90-minute game the scripted town (about 9 soldiers, not 24) lost 6-13 people to each raid after 75 min, so late raids do hurt a town that keeps a small army.",
       "options": [
         {
           "id": "matchTown",
-          "label": "By the town's strength",
-          "detail": "Bigger against a big army and towers, small against a town with few soldiers"
+          "label": "Grow with the town's strength",
+          "detail": "Past the 10th raid, bands match your army and towers (and learn upgrades)"
         },
         {
           "id": "byTime",
-          "label": "By game time",
-          "detail": "Grow steadily, whatever the town has"
+          "label": "Keep growing with time",
+          "detail": "More waves past 18, upgrades from the 10th raid"
         },
         {
           "id": "byDifficulty",
           "label": "By a difficulty setting",
-          "detail": "Easy / normal / hard picks the growth"
+          "detail": "Easy / normal / hard picks how far they grow"
+        },
+        {
+          "id": "keep",
+          "label": "Keep them as they are",
+          "detail": "A prepared town should feel safe"
+        }
+      ],
+      "recommended": "matchTown"
+    },
+    {
+      "id": "rivalAggression",
+      "section": "balance",
+      "title": "The warlike rival never attacks in the first hour",
+      "context": "In two 60-minute games the rival town grew to hall III with up to 6 soldiers but never struck: it waits until it is twice as strong as you, with each of your towers counted three times, and never gets there.",
+      "options": [
+        {
+          "id": "earlier",
+          "label": "Strike earlier and smaller",
+          "detail": "Raid outlying buildings and workers at 1x your strength; a full strike at 1.5x"
+        },
+        {
+          "id": "harass",
+          "label": "Small harassing raids",
+          "detail": "3-4 soldiers at your woodcutters or quarry every ~8 minutes from hall III"
+        },
+        {
+          "id": "byPersonality",
+          "label": "By personality",
+          "detail": "Warlike rivals strike early, careful ones late (the brain's personality numbers)"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it",
+          "detail": "Rivals attack only when clearly stronger"
+        }
+      ],
+      "multi": true,
+      "recommended": "byPersonality"
+    },
+    {
+      "id": "autoMoveOn",
+      "section": "balance",
+      "title": "Gatherers stop when their forest or deposit runs out",
+      "context": "Measured: a crew of woodcutters left alone stood idle 46-74% of a 10-minute stretch. When a woodcutter's patch is down to its seed trees, or a miner's deposit is gone, it stops and waits for a new order. The more topics it has, the sooner it stops. The scripted player re-orders its people every second; a person doesn't notice for a while.",
+      "options": [
+        {
+          "id": "walkOn",
+          "label": "They walk on by themselves",
+          "detail": "To the nearest forest or deposit within ~40 m of the old one (seed trees still kept)"
+        },
+        {
+          "id": "reason",
+          "label": "Say why on the People tab",
+          "detail": "\"forest used up\" / \"deposit gone\", with a button to send them to the nearest"
+        },
+        {
+          "id": "both",
+          "label": "Both"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it",
+          "detail": "Watching your workers is part of the game"
+        }
+      ],
+      "recommended": "both"
+    },
+    {
+      "id": "minerCap",
+      "section": "balance",
+      "title": "Stone topics pay slowly",
+      "context": "Measured with 4 miners: Iron Picks gives +9% stone (its text says 25% faster) and pays back in 24 min; Ore Baskets +5% (53 min), Carrying Frames +4% (56 min), Sure Footing +2% (110 min). Miners spend ~76% of their time mining, so walking and carrying topics do little.\n\nThe Mining Workshop houses more miners with its levels (4, then +2 a level), so with 8 miners these pay back about twice as fast; but stone also fills its stores quickly in the Wood Age, so more stone isn't needed yet.",
+      "options": [
+        {
+          "id": "cheaper",
+          "label": "Cheaper stone topics",
+          "detail": "About half their cost, so they pay at 4 miners"
+        },
+        {
+          "id": "stronger",
+          "label": "Stronger, fewer stone topics",
+          "detail": "Iron Picks mines 40% faster; Sure Footing folded into Ore Baskets"
+        },
+        {
+          "id": "later",
+          "label": "Keep them for the Stone Age",
+          "detail": "They pay once stone buildings need much more stone"
         },
         {
           "id": "keep",
           "label": "Keep them as they are"
         }
       ],
-      "recommended": "matchTown"
+      "multi": false,
+      "recommended": "stronger"
+    },
+    {
+      "id": "topicEffectText",
+      "section": "balance",
+      "title": "Show what a topic really adds?",
+      "context": "Measured: Sharp Axes (\"fell and pick up 15% faster\") gives about +6% wood, because felling is only a fifth of a woodcutter's time; Carrying Frames about +9%. The texts describe the stat, not the outcome.",
+      "options": [
+        {
+          "id": "both",
+          "label": "The stat and the outcome",
+          "detail": "\"Workers fell 15% faster (about +6% wood)\""
+        },
+        {
+          "id": "outcome",
+          "label": "Only the outcome",
+          "detail": "\"About +6% wood\""
+        },
+        {
+          "id": "keep",
+          "label": "Keep the stat only"
+        }
+      ],
+      "recommended": "both"
     },
     {
       "id": "bigScale",

@@ -76,6 +76,7 @@ export interface Milestones {
   hallLevel3?: number;
   masonry?: number;
   hallLevel4?: number;
+  hallLevel5?: number;
   people10?: number;
   people20?: number;
   /** The first fighter trained. */
@@ -128,6 +129,8 @@ const TOPICS: readonly TechId[] = [
   'ironPicks',
   'greatLonghouse',
   'masonry',
+  // Level V in stone (hall IV): the late game's use for gold (playtest 2027-01-02).
+  'stonecraft',
   'oreBaskets',
   'handcarts',
   // Defenses and horses once the levels are under way (they only take free slots).
@@ -210,6 +213,8 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     out.push({ type: 'setRally', playerId: me, mode: rally });
   /** Units given an order this second (not to be sent gathering on top of it). */
   const busy = new Set<number>();
+  /** Trees given a woodcutter this second (the orders apply next tick). */
+  const chopClaimed = new Set<number>();
   const workers = (): Unit[] =>
     units.filter(
       (u) =>
@@ -259,6 +264,19 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
   };
   // Line sites (roads, walls) are built by builders on their own: they don't hold up the next building.
   const sites = mine.filter((b) => !b.complete && !b.line);
+  // A site nobody works on any more gets the nearest two again (playtest 2027-01-02: a rival's
+  // store site lay abandoned and held up every later building for 45 min).
+  for (const site of sites) {
+    const manned = units.some(
+      (u) =>
+        (u.task.kind === 'build' && u.task.buildingId === site.id) ||
+        (u.task.kind === 'gather' && u.task.forSite === site.id),
+    );
+    if (manned) continue;
+    const ids = nearest(workers(), site.pos, 2).map((u) => u.id);
+    for (const id of ids) busy.add(id);
+    if (ids.length > 0) out.push({ type: 'build', playerId: me, unitIds: ids, buildingId: site.id });
+  }
   if (sites.length === 0) {
     const wood = storedTotal(world, me, 'wood');
     const want = (kind: BuildingKind): boolean =>
@@ -383,14 +401,14 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
 
   // ---- The hall's next level as soon as it's researched; builders (or workers) go and build it.
   const next = BUILDING_DEFS.townHall.levels?.[hall.level - 1];
-  if (next && !hall.upgrade && hall.level < 4 && next.unlock && isUnlocked(world, me, next.unlock))
+  if (next && !hall.upgrade && hall.level < 5 && next.unlock && isUnlocked(world, me, next.unlock))
     out.push({ type: 'upgrade', playerId: me, buildingId: hall.id });
   if (hall.upgrade) sendBuilders(units, hall, workers, busy, out, me);
   // Stores up a level when their resource is nearly full (and nothing else is being upgraded).
   for (const r of ['wood', 'stone'] as const) {
     if (storageFree(world, me, r) > 80 || mine.some((b) => b.upgrade && b.kind === 'storehouse')) continue;
     const store = mine.find(
-      (b) => b.kind === 'storehouse' && b.complete && b.accepts?.includes(r) && b.level < 3,
+      (b) => b.kind === 'storehouse' && b.complete && b.accepts?.includes(r) && b.level < 5,
     );
     const lv = store && BUILDING_DEFS.storehouse.levels?.[store.level - 1];
     if (store && lv?.unlock && isUnlocked(world, me, lv.unlock))
@@ -447,7 +465,10 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     const kind = spears ? 'spearman' : 'clubman';
     // An attacking town keeps raising melee for the strike force (the village's own grows with every wave).
     const extra = bot.offense ? STRIKE_EXTRA_MELEE : 0;
-    if (melee < MILITIA.melee + toConvert + extra && hasRoomFor(world, me, kind))
+    // The melee line grows with the hall (playtest 2027-01-02: with a fixed 4 the town lost 6-13
+    // people to every raid after 75 min): 4 at III, 8 at IV, 10 at V.
+    const grown = hall.level >= 5 ? 6 : hall.level >= 4 ? 4 : 0;
+    if (melee < MILITIA.melee + grown + toConvert + extra && hasRoomFor(world, me, kind))
       out.push({ type: 'train', playerId: me, buildingId: yardM.id, unit: kind });
   }
   if (bot.militia && rangeM) {
@@ -571,8 +592,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
       for (const u of units)
         if (u.task.kind === 'wrangle' && u.task.buildingId === ranch.id && !busy.has(u.id)) {
           busy.add(u.id);
-          const tree = rulesTree(world, me, u.pos, hall.pos);
-          if (tree) out.push({ type: 'gather', playerId: me, unitIds: [u.id], nodeId: tree.id });
+          const tree = rulesTree(world, me, u.pos, hall.pos, 160, chopClaimed);
+          if (tree) {
+            chopClaimed.add(tree.id);
+            out.push({ type: 'gather', playerId: me, unitIds: [u.id], nodeId: tree.id });
+          }
         }
   }
 
@@ -588,9 +612,11 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
     // Idle hands outside (those sheltering from the bell stay in until the all-clear).
     if (busy.has(u.id) || u.task.kind !== 'idle' || isInside(u)) continue;
     if (u.kind === 'worker') {
-      const tree = rulesTree(world, me, u.pos, hall.pos);
-      if (tree && storageFree(world, me, 'wood') > 0)
+      const tree = rulesTree(world, me, u.pos, hall.pos, 160, chopClaimed);
+      if (tree && storageFree(world, me, 'wood') > 0) {
+        chopClaimed.add(tree.id);
         out.push({ type: 'gather', playerId: me, unitIds: [u.id], nodeId: tree.id });
+      }
     } else if (u.kind === 'miner') {
       const goldMiners = units.filter((m) => m.task.kind === 'gather' && m.task.resource === 'gold').length;
       // Gold only a little (it isn't needed until stone buildings): it would fill the stone's store.
@@ -1200,6 +1226,7 @@ function record(bot: WoodAgeBot, world: World, mine: readonly Building[], units:
   if (m.hallLevel3 === undefined && level >= 3) m.hallLevel3 = t;
   if (m.masonry === undefined && techs.includes('masonry')) m.masonry = t;
   if (m.hallLevel4 === undefined && level >= 4) m.hallLevel4 = t;
+  if (m.hallLevel5 === undefined && level >= 5) m.hallLevel5 = t;
   if (m.people10 === undefined && people >= 10) m.people10 = t;
   if (m.people20 === undefined && people >= 20) m.people20 = t;
   const fighters = units.filter((u) => UNIT_DEFS[u.kind].damage > 0).length;
@@ -1263,10 +1290,21 @@ function rulesTree(
   from: Vec2,
   hall: Vec2 | null,
   range = 160,
+  claimed: ReadonlySet<number> = new Set(),
 ): ResourceNode | undefined {
+  // A tree takes one woodcutter: skip those someone of ours is on or walking to (playtest
+  // 2027-01-02: nine were sent to one tree that none of them could reach).
+  const taken = new Set<number>(claimed);
+  for (const u of world.units.values())
+    if (u.owner === me && u.task.kind === 'gather' && u.task.nodeId !== null) taken.add(u.task.nodeId);
   const near = [...world.nodes.values()]
     .filter(
-      (n) => n.kind === 'tree' && !n.felled && n.stage === 'mature' && dist2(n.pos, from) <= range * range,
+      (n) =>
+        n.kind === 'tree' &&
+        !n.felled &&
+        n.stage === 'mature' &&
+        !taken.has(n.id) &&
+        dist2(n.pos, from) <= range * range,
     )
     .sort((a, b) => dist2(a.pos, from) - dist2(b.pos, from) || a.id - b.id);
   // Seed trees cluster in cut forests: skip a whole forest once one of its trees is a seed tree.

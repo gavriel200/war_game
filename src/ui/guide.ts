@@ -451,7 +451,8 @@ export function firstTimeTips(f: GuideFacts): FirstTip[] {
   tip(f.idle > 0 && f.minutes >= 1, 'idle', 'Someone is idle: press <kbd>.</kbd> to find them');
   tip(full, 'full', 'A store is full: build another store or spend it');
   tip(f.stalled > 0, 'learners', 'A topic is paid for but nobody studies it: send learners inside');
-  tip(f.techs > 0, 'firstTopic', 'Your first topic is learned: the Research tab shows what it opened');
+  // Only while it is true (playtest 2027-01-02: it showed in a 38-minute scenario town with 30 learned).
+  tip(f.techs === 1, 'firstTopic', 'Your first topic is learned: the Research tab shows what it opened');
   tip(
     f.raidIn !== null && f.raidIn <= 2,
     'raid',
@@ -463,6 +464,10 @@ export function firstTimeTips(f: GuideFacts): FirstTip[] {
     'soldier',
     'Your first soldier: right-click an enemy to fight; it holds its ground until told',
   );
-  tip(f.hall >= 2, 'hall2', 'Town Hall II: new buildings and topics are open in the Build and Research tabs');
+  tip(
+    f.hall === 2,
+    'hall2',
+    'Town Hall II: new buildings and topics are open in the Build and Research tabs',
+  );
   return out;
 }

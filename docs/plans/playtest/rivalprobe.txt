@@ -1,0 +1,15 @@
+bot {"player":3,"militia":true,"offense":false,"strike":null,"milestones":{"firstResearch":258.35},"woodGathered":0,"roaded":[],"wall":null,"trenched":false,"guarded":false}
+stock {"wood":400,"stone":0,"gold":0} cap wood 400 stone 0
+techs workersGuild,buildersGuild,hallCellar
+b 597 townHall L1 complete=true upgrade=null research=[] queue=0 at 38,89
+b 598 storehouse L1 complete=true upgrade=null research=[] queue=0 at 46,88
+b 780 storehouse L1 complete=false upgrade=null research=[] queue=0 at 23,100
+u 599 worker {"kind":"idle"}
+u 600 worker {"kind":"idle"}
+u 601 worker {"kind":"idle"}
+u 737 worker {"kind":"idle"}
+u 746 worker {"kind":"idle"}
+u 751 worker {"kind":"idle"}
+u 764 worker {"kind":"idle"}
+u 770 worker {"kind":"idle"}
+node708 {"id":708,"kind":"tree","pos":{"x":53.33057784309014,"z":67.6125285613547},"amount":40,"stage":"mature","growthTicks":0,"felled":false,"work":0,"idleTicks":0,"resting":false,"watered":0}

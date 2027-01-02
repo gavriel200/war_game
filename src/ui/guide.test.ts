@@ -34,6 +34,11 @@ describe('the guide', () => {
     expect(ids({ ...f, minutes: 2 })).toContain('idle');
     expect(ids({ ...f, attacked: true })).toContain('attacked');
     expect(ids({ ...f, soldiers: 0 })).not.toContain('soldier');
+    // "Your first topic" / "Town Hall II" only while true (not in a late scenario town).
+    expect(ids({ ...f, techs: 1 })).toContain('firstTopic');
+    expect(ids({ ...f, techs: 30 })).not.toContain('firstTopic');
+    expect(ids({ ...f, hall: 2 })).toContain('hall2');
+    expect(ids({ ...f, hall: 3 })).not.toContain('hall2');
   });
 
   it('soldiers unlock their entries; enemies close with no soldiers come first', () => {

@@ -15,12 +15,16 @@ list ([GAMEPLAY_PARKED.md](GAMEPLAY_PARKED.md) keeps the history). Style rules:
 
 ## Now: playtest and balance pass (2027-01-02, until the weekly reset 04:00), plan in [PLAYTEST-2027-01-02.md](PLAYTEST-2027-01-02.md)
 
-- [ ] Headless full-game runs with a timeline; economy, timing, idle people
-- [ ] Research buffs: value early vs late, split big ones?
-- [ ] AI behaviour (rivals, raids, long games)
-- [ ] Defense configurations (trials, duels): best set-ups start to late game
-- [ ] Looks and UI from screenshots (guide, HUD, battles)
-- [ ] Online research for missing pieces; questions to the Questions page; lab options for fixes
+- [x] Headless full-game runs with a timeline; economy, timing, idle people (bot fixes: miners to
+      gold, spearmen, military topics studied)
+- [x] Research buffs: value measured (payback trial); proposal to split the military topics
+- [x] AI behaviour: rival town stalled (fixed: unreachable trees, abandoned sites); never attacks
+      (question)
+- [x] Defense configurations: round 3 (480 battles), into the doctrine
+- [x] Looks and UI from screenshots; first-time tips fixed
+- [x] Questions page: 12 balance questions (section "Balance from the playtest")
+- [ ] User: answer the balance questions; then balance changes (housing, gold, late wood, tiers,
+      raids, rival aggression, study slots, auto move-on, topic texts)
 
 ## Now: audit of all models and animations (2027-01-01), report in [AUDIT-2027-01-01.md](AUDIT-2027-01-01.md)
 
