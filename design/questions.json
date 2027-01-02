@@ -248,27 +248,28 @@
     {
       "id": "raidScale",
       "section": "balance",
-      "title": "Raids against a town that is ready are no threat",
-      "context": "In 240 battles, a prepared town (palisade, 4 gate towers with slingers, 12 soldiers) kept 97-99% of its buildings against every mid-game band; only bands 1.6x bigger with the enemy's upgrades hurt it. At the same time, the scripted player only has 3 soldiers at 37-39 min, just before the first raid, and a person is slower. How should raids size themselves?",
+      "title": "Late raids can't hurt a town that is ready",
+      "context": "Raids grow by wave: 2, 3, 4, 5, 7, 9, 11, 13, 15, then 18 raiders, the first at 39-45 min and then every 4-10 min, so the first ones suit a town with few soldiers.\n\nIn 240 battles, a prepared town (palisade, 4 gate towers with slingers, 12 soldiers) kept 97-99% of its buildings against bands of 16-26 (the 9th raid and later, about an hour in). Only bands 1.6x bigger with the enemy's upgrades hurt it. Should the later raids keep growing?",
       "options": [
         {
           "id": "matchTown",
-          "label": "By the town's strength",
-          "detail": "Bigger against a big army and towers, small against a town with few soldiers"
+          "label": "Grow with the town's strength",
+          "detail": "Past the 10th raid, bands match your army and towers (and learn upgrades)"
         },
         {
           "id": "byTime",
-          "label": "By game time",
-          "detail": "Grow steadily, whatever the town has"
+          "label": "Keep growing with time",
+          "detail": "More waves past 18, upgrades from the 10th raid"
         },
         {
           "id": "byDifficulty",
           "label": "By a difficulty setting",
-          "detail": "Easy / normal / hard picks the growth"
+          "detail": "Easy / normal / hard picks how far they grow"
         },
         {
           "id": "keep",
-          "label": "Keep them as they are"
+          "label": "Keep them as they are",
+          "detail": "A prepared town should feel safe"
         }
       ],
       "recommended": "matchTown"
