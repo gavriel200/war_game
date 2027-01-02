@@ -1112,6 +1112,10 @@ function warCouncil(
       .map((id) => world.units.get(id))
       .filter((u): u is Unit => u !== undefined && u.hp > 0);
     bot.strike.ids = ids(alive);
+    // Strikers are the strike's alone: `defend` (run after) posted the idle ones home on guard in
+    // the same second the strike sent them at the next building (playtest 2027-01-02: six stood
+    // guard for the rest of the game, the strike never ended and none other began).
+    for (const u of alive) busy.add(u.id);
     if (alive.length === 0) {
       bot.strike = null;
       return;
@@ -1131,11 +1135,11 @@ function warCouncil(
     // At the village, nobody left to fight in the open: break its towers (they shoot), then
     // its other buildings, the hall last. Marching on the hall's middle left them standing about.
     const idle = alive.filter(
-      (u) => (u.task.kind === 'idle' || u.task.kind === 'attackMove') && !busy.has(u.id),
+      (u) => u.task.kind === 'idle' || u.task.kind === 'attackMove' || u.task.kind === 'guard',
     );
     if (idle.length === 0) return;
     const near = idle.filter((u) => distanceSq(u.pos, village.pos) < 35 * 35);
-    const far = idle.filter((u) => u.task.kind === 'idle' && distanceSq(u.pos, village.pos) >= 35 * 35);
+    const far = idle.filter((u) => u.task.kind !== 'attackMove' && distanceSq(u.pos, village.pos) >= 35 * 35);
     if (far.length > 0)
       out.push({ type: 'attackMove', playerId: me, unitIds: ids(far), target: village.pos });
     const target = villageTarget(world, village);
