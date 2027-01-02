@@ -76,6 +76,7 @@ export interface Milestones {
   hallLevel3?: number;
   masonry?: number;
   hallLevel4?: number;
+  hallLevel5?: number;
   people10?: number;
   people20?: number;
   /** The first fighter trained. */
@@ -128,6 +129,8 @@ const TOPICS: readonly TechId[] = [
   'ironPicks',
   'greatLonghouse',
   'masonry',
+  // Level V in stone (hall IV): the late game's use for gold (playtest 2027-01-02).
+  'stonecraft',
   'oreBaskets',
   'handcarts',
   // Defenses and horses once the levels are under way (they only take free slots).
@@ -398,14 +401,14 @@ export function think(bot: WoodAgeBot, world: World): Command[] {
 
   // ---- The hall's next level as soon as it's researched; builders (or workers) go and build it.
   const next = BUILDING_DEFS.townHall.levels?.[hall.level - 1];
-  if (next && !hall.upgrade && hall.level < 4 && next.unlock && isUnlocked(world, me, next.unlock))
+  if (next && !hall.upgrade && hall.level < 5 && next.unlock && isUnlocked(world, me, next.unlock))
     out.push({ type: 'upgrade', playerId: me, buildingId: hall.id });
   if (hall.upgrade) sendBuilders(units, hall, workers, busy, out, me);
   // Stores up a level when their resource is nearly full (and nothing else is being upgraded).
   for (const r of ['wood', 'stone'] as const) {
     if (storageFree(world, me, r) > 80 || mine.some((b) => b.upgrade && b.kind === 'storehouse')) continue;
     const store = mine.find(
-      (b) => b.kind === 'storehouse' && b.complete && b.accepts?.includes(r) && b.level < 3,
+      (b) => b.kind === 'storehouse' && b.complete && b.accepts?.includes(r) && b.level < 5,
     );
     const lv = store && BUILDING_DEFS.storehouse.levels?.[store.level - 1];
     if (store && lv?.unlock && isUnlocked(world, me, lv.unlock))
@@ -1220,6 +1223,7 @@ function record(bot: WoodAgeBot, world: World, mine: readonly Building[], units:
   if (m.hallLevel3 === undefined && level >= 3) m.hallLevel3 = t;
   if (m.masonry === undefined && techs.includes('masonry')) m.masonry = t;
   if (m.hallLevel4 === undefined && level >= 4) m.hallLevel4 = t;
+  if (m.hallLevel5 === undefined && level >= 5) m.hallLevel5 = t;
   if (m.people10 === undefined && people >= 10) m.people10 = t;
   if (m.people20 === undefined && people >= 20) m.people20 = t;
   const fighters = units.filter((u) => UNIT_DEFS[u.kind].damage > 0).length;

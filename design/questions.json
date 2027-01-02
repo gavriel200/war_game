@@ -90,13 +90,13 @@
     {
       "id": "goldUse",
       "section": "balance",
-      "title": "Gold has almost nothing to buy",
-      "context": "Miners dig about 150-180 gold once, then it sits unspent to the end of the game. Only the hall's level V, the Safe House's level III and the Safe Houses after the first cost gold. What should gold pay for?",
+      "title": "Gold sits unused for 30-40 minutes",
+      "context": "Miners fill the 300 gold store by about 40 min. The first real use comes only after hall IV: Stonecraft (100 gold) opens level V, which costs gold for every building and 200 for the hall. The scripted player got there at 80 min; a person later. Until then gold just sits, and miners stop once stone and gold are both full.\n\nShould gold have uses earlier?",
       "options": [
         {
           "id": "topics",
-          "label": "Late topics",
-          "detail": "The higher tiers of military and craft topics cost gold"
+          "label": "Mid-game topics",
+          "detail": "The higher tiers of military and craft topics cost some gold (from hall III)"
         },
         {
           "id": "units",
@@ -105,13 +105,18 @@
         },
         {
           "id": "levels",
-          "label": "Building levels III-IV",
-          "detail": "Towers, stores, yards at their top levels cost some gold"
+          "label": "Level IV costs a little gold",
+          "detail": "Towers, stores and yards at level IV"
         },
         {
           "id": "trade",
           "label": "Trade",
           "detail": "A market: buy wood or stone for gold, or pay rivals"
+        },
+        {
+          "id": "keep",
+          "label": "Keep it",
+          "detail": "Gold is saved up for level V"
         }
       ],
       "multi": true,
@@ -249,7 +254,7 @@
       "id": "raidScale",
       "section": "balance",
       "title": "Late raids can't hurt a town that is ready",
-      "context": "Raids grow by wave: 2, 3, 4, 5, 7, 9, 11, 13, 15, then 18 raiders, the first at 39-45 min and then every 4-10 min, so the first ones suit a town with few soldiers.\n\nIn 240 battles, a prepared town (palisade, 4 gate towers with slingers, 12 soldiers) kept 97-99% of its buildings against bands of 16-26 (the 9th raid and later, about an hour in). Only bands 1.6x bigger with the enemy's upgrades hurt it. Should the later raids keep growing?",
+      "context": "Raids grow by wave: 2, 3, 4, 5, 7, 9, 11, 13, 15, then 18 raiders, the first at 39-45 min and then every 4-10 min, so the first ones suit a town with few soldiers.\n\nIn 240 battles, a prepared town (palisade, 4 gate towers with slingers, 12 soldiers) kept 97-99% of its buildings against bands of 16-26 (the 9th raid and later, about an hour in). Only bands 1.6x bigger with the enemy's upgrades hurt it. Should the later raids keep growing?\n\nBut in the 90-minute game the scripted town (about 9 soldiers, not 24) lost 6-13 people to each raid after 75 min, so late raids do hurt a town that keeps a small army.",
       "options": [
         {
           "id": "matchTown",
